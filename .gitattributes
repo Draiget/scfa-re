@@ -13,3 +13,7 @@ tests/replay_sets/*.tsv text eol=lf
 
 # FAF Lua that faf-re ships (tools/fa-lua/refresh.py): kept byte for byte as FAF has it (LF).
 data/fa-lua/** -text
+
+# Map format goldens are byte-exact binary and text
+tests/mapformat/golden/* -text
+*.fmap binary
