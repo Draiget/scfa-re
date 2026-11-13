@@ -1972,6 +1972,16 @@ technique EditorMeshFill
                 gpg::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
               }
             }
+            // The detailed water draws the edge of a lake or a river from the cut-out mask where the banks are cut per
+            // pixel, not from the baked depth of the water map (a staircase of 2 x 2 unit blocks).
+            if (waterVariant.find(".waterbank1") != std::string::npos) {
+              const water::BankPatchResult patch = water::PatchWaterDetailBanks(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water follows the banks");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched for the banks: %s", patch.error.c_str());
+              }
+            }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());
             constexpr std::string_view kFafPass = "compile ps_2_a HighFidelityPS(";
             constexpr std::string_view kRoutedPass = "compile ps_2_a WaterHdSelectPS(";

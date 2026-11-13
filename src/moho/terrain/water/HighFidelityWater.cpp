@@ -549,6 +549,8 @@ namespace moho
       water::BindRiverFlow(mTerrainRes);
       for (const WaterBodySurfaces::Level& level : *levels) {
         GetWater2WaterElevationShaderVar().SetFloat(level.elevation);
+        // FAF (banks): the detailed water takes the edge of a lake or a river from the mask, not the baked depth
+        water::BindBankWater(!level.sea);
         GetWater2ReflectionMapShaderVar().SetRenderTargetTexture(
           level.sea
             ? reflectionTexture
@@ -582,6 +584,7 @@ namespace moho
         }
       }
       water::EndWaterGridLevels();
+      water::BindBankWater(false);
       return drawn;
     }
     if (projectedGrid) {
