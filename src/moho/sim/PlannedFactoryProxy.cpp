@@ -177,8 +177,9 @@ namespace moho
       unit->mVariableData.mFractionComplete = 0.0f;
       unit->mVariableData.mHealth = 0.0f;
       unit->mVariableData.mMaxHealth = 0.0f;
+      constexpr std::uint32_t kRolloverHealthValidMask = 0x08u;
       constexpr std::uint32_t kStrategicIconEntitySuppressedMask = 0x20u;
-      unit->mIntelStateFlags |= kStrategicIconEntitySuppressedMask;
+      unit->mIntelStateFlags |= kRolloverHealthValidMask | kStrategicIconEntitySuppressedMask;
 
       if (const auto* const unitBp = dynamic_cast<const RUnitBlueprint*>(proxy.mBlueprint); unitBp != nullptr) {
         if (session.mRules != nullptr) {
