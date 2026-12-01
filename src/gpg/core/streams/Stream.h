@@ -268,7 +268,8 @@ namespace gpg
      * Endianness: bytes are emitted as-is (little-endian on x86).
      */
     template <class T>
-    std::enable_if_t<std::is_trivially_copyable_v<T> && !std::is_pointer_v<T> && !std::is_enum_v<T>, void> Write(
+      requires(std::is_trivially_copyable_v<T> && !std::is_pointer_v<T> && !std::is_enum_v<T>)
+    void Write(
       const T& value
     )
     {
@@ -281,7 +282,8 @@ namespace gpg
      * Write enum by its underlying integral type.
      */
     template <class E>
-    std::enable_if_t<std::is_enum_v<E>, void> Write(
+      requires std::is_enum_v<E>
+    void Write(
       const E value
     )
     {
@@ -295,7 +297,8 @@ namespace gpg
      * Write fixed-size C array (e.g., byte blobs).
      */
     template <class T, std::size_t N>
-    std::enable_if_t<std::is_trivially_copyable_v<T>, void> Write(
+      requires std::is_trivially_copyable_v<T>
+    void Write(
       const T (&arr)[N]
     )
     {
@@ -371,7 +374,7 @@ namespace gpg
      */
     int GetByte();
   };
-  static_assert(sizeof(Stream) == 0x1C, "gpg::Stream size must be 0x1C");
+  FAF_LAYOUT_ASSERT(sizeof(Stream) == 0x1C, "gpg::Stream size must be 0x1C");
 
   /**
    * Note: helper wrapper (no stable standalone symbol mapping).
@@ -438,7 +441,7 @@ namespace gpg
     Stream* mStream{};
     bool mNormalizeCrAsLf{};
   };
-  static_assert(sizeof(TextReader) == 0x08, "gpg::TextReader size must be 0x08");
+  FAF_LAYOUT_ASSERT(sizeof(TextReader) == 0x08, "gpg::TextReader size must be 0x08");
 
   class TextWriter
   {
@@ -514,5 +517,5 @@ namespace gpg
     int mMode{};
     bool mSawCarriageReturn{};
   };
-  static_assert(sizeof(TextWriter) == 0x0C, "gpg::TextWriter size must be 0x0C");
+  FAF_LAYOUT_ASSERT(sizeof(TextWriter) == 0x0C, "gpg::TextWriter size must be 0x0C");
 } // namespace gpg

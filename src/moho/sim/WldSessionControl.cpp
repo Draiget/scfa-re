@@ -13,6 +13,7 @@
 #include "moho/render/SkyDome.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/CWldMap.h"
+#include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
 
 namespace moho
@@ -608,6 +609,11 @@ namespace moho
           ) {
             heights = wldSession->mWldMap->mTerrainRes->mMap->mHeightField.get();
           }
+          // What a lockstep client does when its sim is made (Sim_Create_exxt's client half): the range rings' and
+          // vision circles' heights from the map, and those renderers' init. This client makes no sim.
+          if (heights != nullptr && sMapHeightsRenderHook != nullptr) {
+            sMapHeightsRenderHook(*heights);
+          }
           // Plan WP2.6: what the loaded rules hold goes to the server before the driver says the game is loaded.
           const fa::string& gameMods = sessionInfo->mLaunchInfo->mGameMods;
           faf::remote::ReportServerContent(*wldSession->mRules, std::string(gameMods.c_str(), gameMods.size()));
@@ -815,6 +821,43 @@ namespace moho
      * session info, runs the loader's teardown callbacks, and finally tells the
      * client manager that this client has finished loading.
      */
+    /**
+     * Engine addition (the launcher's background battle): whether the user interface asks the load to wait before it
+     * switches to the game's interface. The launcher is built over a loading battle in the user Lua state, and the
+     * switch rebuilds the whole UI in the session's state, so while the player has a dialog open or is typing there
+     * the launcher's `FafreHoldLoadEnd()` answers true and the session waits (the sim not started), for at most
+     * `kMaxHoldSeconds` per session. No such global, or a script error, holds nothing.
+     */
+    [[nodiscard]] bool UiHoldsLoadEnd()
+    {
+      constexpr double kMaxHoldSeconds = 90.0;
+      static const CWldSession* sHeldFor = nullptr;
+      static std::chrono::steady_clock::time_point sHeldSince{};
+      const auto now = std::chrono::steady_clock::now();
+      if (sHeldFor != gActiveWldSession) {
+        sHeldFor = gActiveWldSession;
+        sHeldSince = now;
+      }
+      if (std::chrono::duration<double>(now - sHeldSince).count() > kMaxHoldSeconds) {
+        return false;
+      }
+      LuaPlus::LuaState* const state = USER_GetLuaState();
+      if (state == nullptr) {
+        return false;
+      }
+      try {
+        const LuaPlus::LuaObject hold = state->GetGlobal("FafreHoldLoadEnd"); // a raw read: no strict-globals error
+        if (!hold.IsFunction()) {
+          return false;
+        }
+        LuaPlus::LuaFunction<bool> holdFn(hold);
+        return holdFn();
+      } catch (const std::exception& error) {
+        gpg::Warnf("FafreHoldLoadEnd: %s", error.what());
+      } catch (...) {}
+      return false;
+    }
+
     void WLD_DoInitializing(
       bool* const outContinue
     )
@@ -825,6 +868,9 @@ namespace moho
           *outContinue = false;
         }
         gWldFrameAction = EWldFrameAction::Exit;
+        return;
+      }
+      if (UiHoldsLoadEnd()) {
         return;
       }
 
@@ -1089,8 +1135,13 @@ namespace moho
       sessionInfo->mClientManager = nullptr;
       sessionInfo->mSourceId = 0xFFu;
 
-      const SSTICommandSource& localSource = session->cmdSources[static_cast<std::size_t>(session->ourCmdSource)];
-      SetupSinglePlayerCommandSourceLane(*sessionInfo, localSource.mName.c_str());
+      // Engine addition: the binary indexes the command sources unchecked. Only a
+      // single-player session can get here (see `cfunc_RestartSessionL`), but a
+      // session without a local source (0xFF) would read past the vector.
+      const std::size_t localSourceIndex = static_cast<std::uint32_t>(session->ourCmdSource);
+      const char* const localName =
+        localSourceIndex < session->cmdSources.size() ? session->cmdSources[localSourceIndex].mName.c_str() : "";
+      SetupSinglePlayerCommandSourceLane(*sessionInfo, localName);
       WLD_BeginSession(sessionInfo);
     }
   } // namespace

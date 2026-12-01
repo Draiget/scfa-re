@@ -66,7 +66,7 @@ namespace
     float inverseResistanceSq = 0.0f; // +0x58
   };
 
-  static_assert(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
+  FAF_LAYOUT_ASSERT(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
 
   /**
    * Address: 0x00496710 (FUN_00496710, sub_496710)
@@ -190,7 +190,7 @@ namespace
     float emitterAge = 0.0f;      // +0x30  SWorldTrail::mEmitterAge
   };
 
-  static_assert(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
+  FAF_LAYOUT_ASSERT(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
 
   /// Vertices emitted per trail segment: two ribbon ends, two sides each.
   inline constexpr std::size_t kTrailSegmentVertexCount = 4U;
@@ -359,16 +359,18 @@ namespace moho
       // The legacy Vector3<float> assignment is three float assignments but
       // lacks noexcept. Audit that body if the vector implementation changes;
       // the whole-particle noexcept trait cannot express this source fact.
-      // A type requirement, unlike the retail-layout static_assert macro,
-      // also checks the owning members in normal x64 builds.
-      using SafeOwnedMembers = std::enable_if_t<
+      // Unlike the retail-layout static_assert macro (x86 only), this also
+      // checks the owning members in normal x64 builds.
+      static_assert(
         std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTexture)> &&
-        std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
-        std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTypeTag)> &&
-        std::is_nothrow_destructible_v<SWorldParticle> &&
-        std::is_same_v<decltype(SWorldParticle::mPos), Wm3::Vector3<float>> &&
-        std::is_same_v<decltype(SWorldParticle::mDir), Wm3::Vector3<float>> &&
-        std::is_same_v<decltype(SWorldParticle::mAccel), Wm3::Vector3<float>>>;
+          std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
+          std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTypeTag)> &&
+          std::is_nothrow_destructible_v<SWorldParticle> &&
+          std::is_same_v<decltype(SWorldParticle::mPos), Wm3::Vector3<float>> &&
+          std::is_same_v<decltype(SWorldParticle::mDir), Wm3::Vector3<float>> &&
+          std::is_same_v<decltype(SWorldParticle::mAccel), Wm3::Vector3<float>>,
+        "a particle member's move or destructor can throw, or a vector member changed type"
+      );
 
       ~ParticlePendingCursor() noexcept
       {

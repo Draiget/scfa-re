@@ -277,7 +277,7 @@ namespace
         static_cast<std::int32_t>(adapterMode.height),
         static_cast<std::int32_t>(adapterMode.refreshRate)
       );
-      if (published.find(mode) != published.end()) {
+      if (published.contains(mode)) {
         continue;
       }
       (void)published.insert(mode);
@@ -435,7 +435,9 @@ int moho::cfunc_GetCommandLineArgL(
 
   LuaPlus::LuaStackObject optionArg(state, 1);
   const char* const optionText = optionArg.GetString();
-  gpg::Logf(optionText != nullptr ? optionText : "");
+  // Engine fix: the binary logs the option's text as the format. The text is Lua's, a mod's among it: a '%' in it read
+  // arguments that were never passed. "%n" wrote through one on POSIX; the Windows CRT refuses it (an empty line).
+  gpg::Logf("%s", optionText != nullptr ? optionText : "");
 
   LuaPlus::LuaStackObject requestedCountArg(state, 2);
   const int requestedArgCount = requestedCountArg.GetInteger();
@@ -1624,12 +1626,12 @@ namespace
    * map-height lanes the range and vision renderers build their rings from,
    * and initializes the active viewport's range and vision renderers.
    */
-  void InitRenderersForCreatedSim(
-    moho::Sim& sim
+  void InitRenderersForMapHeights(
+    const moho::CHeightField& heights
   )
   {
     // Scan the terrain heightfield for its extreme 16-bit samples.
-    moho::CHeightField* const heightField = sim.mMapData->mHeightField.get();
+    const moho::CHeightField* const heightField = &heights;
     const std::int32_t sampleCount = heightField->height * heightField->width;
     const std::uint16_t* const samples = heightField->data;
 
@@ -1659,8 +1661,17 @@ namespace
     }
   }
 
+  void InitRenderersForCreatedSim(
+    moho::Sim& sim
+  )
+  {
+    InitRenderersForMapHeights(*sim.mMapData->mHeightField);
+  }
+
   [[maybe_unused]] const bool gSimCreatedRenderHookSet =
-    (moho::sSimCreatedRenderHook = &InitRenderersForCreatedSim, true);
+    (moho::sSimCreatedRenderHook = &InitRenderersForCreatedSim,
+     moho::sMapHeightsRenderHook = &InitRenderersForMapHeights,
+     true);
 
   /** MOV_GetDuration's `sMovieManager.get() != nullptr` (StartupHelpers.cpp). */
   bool MovieManagerPresent()

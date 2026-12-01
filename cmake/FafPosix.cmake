@@ -159,7 +159,8 @@ option(FAF_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at co
 if(FAF_FETCH_DEPENDENCIES)
   # Wild Magic and zlib with their patches (a Linux tree synced from elsewhere has them already;
   # a fresh checkout, as on a Mac, needs them applied here).
-  set(FAF_DEPENDENCIES_ONLY WildMagic3p8 zlib-1.2.3 monocypher zstd googletest)
+  # Mbed TLS for faf_online (below), which every Linux / macOS build adds, not only the client.
+  set(FAF_DEPENDENCIES_ONLY WildMagic3p8 zlib-1.2.3 monocypher zstd googletest mbedtls)
   include(FafDependencies)
 endif()
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
@@ -330,6 +331,24 @@ if(FAF_POSIX_CLIENT OR FAF_LINUX_CLIENT)
   include(FafPosixClient)
 endif()
 
+# --- faf_online (in-game launcher plan) ------------------------------------------------------
+# FAF's sign-in and lobby, HTTPS and WebSocket on Mbed TLS (src/online, src/platform/posix): in every Linux / macOS
+# build, built only for what asks for it (faf_online_tests, faf_online_probe, and the client once it links them).
+# Without the Mbed TLS download (FAF_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out,
+# as the net channel above; the client links faf_online, so there cmake/deps/mbedtls stops with what to fetch.
+if(TARGET faf_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR FAF_POSIX_CLIENT
+   OR FAF_LINUX_CLIENT)
+  if(NOT TARGET faf_mbedtls)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
+  endif()
+  add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${CMAKE_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
+  add_executable(faf_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp")
+  target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)
+  add_test(NAME online COMMAND faf_online_tests)
+else()
+  message(STATUS "faf_online: left out, no Mbed TLS in ${FAF_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/FafDependencies.cmake)")
+endif()
+
 # --- faf_sim_math_tests (plan WPL.23) ---------------------------------------------------
 # The golden sim-math tests (tests/sim_math) on every faf_sim object, as Windows runs
 # them on faf_engine: every golden case, the pathfinder's and the random stream's too.
@@ -485,6 +504,8 @@ add_executable(faf_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/re
   "${PROJECT_SOURCE_DIR}/tests/remote/ViewAuditTests.cpp"
   # Plan WP5.14: the command-records lane, the server's per-view routes and the client's applier.
   "${PROJECT_SOURCE_DIR}/tests/remote/CommandLaneTests.cpp"
+  # The decals and sounds lanes: their framing, the server's per-army decal routes, the client's receiver.
+  "${PROJECT_SOURCE_DIR}/tests/remote/DecalSoundLaneTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(faf_remote_tests PRIVATE faf_sim gtest_main)
@@ -510,6 +531,12 @@ add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/test
 target_link_libraries(faf_lobby_wire_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_lobby_wire_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)
+# The game's TCP stream (GPGNet's link, a live replay's stream) over loopback sockets, as Windows
+# runs it.
+add_executable(faf_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
+target_link_libraries(faf_tcp_stream_tests PRIVATE faf_sim gtest_main)
+target_link_options(faf_tcp_stream_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+add_test(NAME net_tcp_stream COMMAND faf_tcp_stream_tests)
 # The Win32 shim's handles when one thread closes what another still uses, its shell folders and
 # its shell deletes (Windows' behaviour).
 add_executable(faf_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimHandleTests.cpp"
@@ -623,8 +650,12 @@ _faf_linux_portable_test(faf_interp_buffer_tests interp_buffer
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _faf_linux_portable_test(faf_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _faf_linux_portable_test(faf_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
+_faf_linux_portable_test(faf_spirv_reflect_tests spirv_reflect
+  tests/gal/SpirvReflectTests.cpp src/gpg/gal/effects/SpirvReflect.cpp)
 _faf_linux_portable_test(faf_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
+_faf_linux_portable_test(faf_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle
+  tests/vulkan/SurfaceLifecycleTests.cpp)
 
 # The software x87 (legacy/math/X87Soft.cpp, #262): its double fast path against its exact model,
 # the x87's special values and known retail results, on every target.

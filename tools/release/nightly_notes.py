@@ -1,7 +1,7 @@
-"""Writes a nightly release's notes: the parity run it passed, every commit since the previous
-nightly (or release), how to install it, and the zips' checksums.
+"""Writes a nightly's or a release's notes: a release's changelog (tools/release/changelog/<tag>.md), the parity run
+it passed, every commit since the previous nightly (or release), how to install it, and the zips' checksums.
 
-usage: TAG=... SHA=... PREVIOUS=... [PARITY_RUN=... PARITY_URL=... NOTE=...] nightly_notes.py --out notes.md
+usage: TAG=... SHA=... PREVIOUS=... [RELEASE=true PARITY_RUN=... PARITY_URL=... NOTE=...] nightly_notes.py --out notes.md
            [--player-notes player-notes.md]
 
 --player-notes also writes the short notes for players that FAF Develop's changelog shows (issue #323):
@@ -16,7 +16,7 @@ import os
 import re
 import subprocess
 
-REPO = "https://github.com/Draiget/faf-re"
+REPO = "https://github.com/Draiget/scfa-re"
 # GitHub refuses a release body over 125,000 characters.
 MAX_CHANGES = 100_000
 # `Player-Note:` values that say the change has no note
@@ -64,7 +64,7 @@ def parity_line():
         with open("report/report.json", encoding="utf-8") as f:
             report = json.load(f)
         counts, new = report["counts"], report.get("regressions", [])
-    text = ("**Built despite new failures in** the [nightly replay parity](%s)" if new else "Passed the [nightly replay parity](%s)") % url
+    text = ("**Built despite new failures in** the [replay parity run](%s)" if new else "Passed the [replay parity run](%s)") % url
     if counts:
         shown = [(counts.get(k, 0), k) for k in ("pass", "desync", "crash", "expected-desync", "expected-crash", "not-run")]
         text += " on Linux x64: " + ", ".join("%d %s" % (n, k.replace("expected-", "expected ")) for n, k in shown if n)
@@ -72,6 +72,21 @@ def parity_line():
             text += ". New failures: " + ", ".join(str(i) for i in new)
         text += ". What is expected is [listed with why](%s/tree/%s/tools/parity-data/expected), one file per game version" % (REPO, os.environ["SHA"])
     return text + "."
+
+
+def tested_line():
+    """The FAF game versions the release was tested on, from zips/release.json (tools/release/release_manifest.py)."""
+    if not os.path.isfile("zips/release.json"):
+        return None
+    with open("zips/release.json", encoding="utf-8") as f:
+        versions = json.load(f)["faf_game_versions"]
+    tested = ", ".join(str(v) for v in versions["tested"])
+    text = ("**Tested on FAF game version %s** (the replay parity run above). " % tested if tested
+            else "No parity run tested this build on a FAF game version. ")
+    checked = ", ".join(str(v) for v in versions["replay_checked"])
+    text += ("This build's replay checks cover game versions %s, and it carries the engine patches of %d to %d."
+             % (checked, versions["oldest"], versions["latest"]))
+    return text
 
 
 def main():
@@ -93,15 +108,26 @@ def main():
     with open("zips/SHA256SUMS.txt", encoding="utf-8") as f:
         sums = f.read().strip()
 
-    lines = ["A nightly build of master at [`%s`](%s/commit/%s). It has had no testing beyond the checks below."
-             % (sha[:7], REPO, sha), "",
-             parity_line(), ""] + ([os.environ["NOTE"], ""] if os.environ.get("NOTE") else []) + [
+    if os.environ.get("RELEASE") == "true":
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "changelog", tag + ".md"), encoding="utf-8") as f:
+            changelog = f.read().strip()
+        lines = ["Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
+                 changelog, "", "## Checks", "", parity_line(), ""]
+    else:
+        lines = ["A nightly build of master at [`%s`](%s/commit/%s). It has had no testing beyond the checks below."
+                 % (sha[:7], REPO, sha), "",
+                 parity_line(), ""]
+    if tested_line():
+        lines += [tested_line(), ""]
+    lines += ([os.environ["NOTE"], ""] if os.environ.get("NOTE") else []) + [
              "## Changes since %s (%d)" % (previous, len(commits)), ""]
     lines += shown or ["No commits."]
     if len(shown) < len(commits):
         lines += ["", "%d more in the comparison below." % (len(commits) - len(shown))]
     lines += ["", "All changes: %s/compare/%s...%s" % (REPO, previous, tag), "",
               "## Install", "",
+              "**The easy way:** download `scfa-re-setup.exe` (Windows) or `scfa-re-setup-linux` (Linux, `chmod +x` it first) and run it. It checks that FAF's client and Forged Alliance are installed and that the game isn't running, downloads this release's package for your system, checks it against the SHA-256 below, installs it and adds a shortcut. `--check` only runs the checks; `--help` lists the rest. It updates an earlier install the same way, and `--uninstall` removes it.", "",
+              "By hand:", "",
               "- **x64:** extract `faf-engine-%s-x64.zip` into the folder you run the x64 engine from. `INSTALL.txt` inside lists the steps." % tag,
               "- **x86:** extract `faf-engine-%s-x86.zip` into FAF's `bin` folder." % tag,
               "- **Linux x64 (native, Vulkan; glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and newer):** extract `faf-engine-%s-linux-x64.tar.gz` into a folder of its own and start `./faf-launch`, which finds Forged Alliance and FAF's game data. `INSTALL.txt` inside lists the steps; it plays with the rebuilt engine on Windows or Linux, not with the original exe." % tag,

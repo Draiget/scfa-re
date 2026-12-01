@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <ranges>
+#include <functional>
 
 namespace faf::editor
 {
@@ -343,7 +345,7 @@ namespace faf::editor
     if (ImGui::Button("Delete the chosen points")) {
       EdDocument::PathsState before = mDocument.PathsNow();
       std::vector<int> order = sel;
-      std::sort(order.rbegin(), order.rend());
+      std::ranges::sort(order, std::ranges::greater{});
       for (const int i : order) {
         path.points.erase(path.points.begin() + i);
       }
@@ -368,10 +370,10 @@ namespace faf::editor
           current = static_cast<int>(i);
         }
       }
-      std::vector<const char*> labels;
-      for (const auto& p : presets) {
-        labels.push_back(p.label);
-      }
+      auto labels = presets | std::views::transform([&](const auto& p) {
+        return p.label;
+      }) |
+        std::ranges::to<std::vector<const char*>>();
       RowLabel("Preset");
       ImGui::SetNextItemWidth(-1.0f);
       const bool changed = EdCombo("##preset", &current, labels.data(), static_cast<int>(labels.size()));

@@ -195,6 +195,15 @@ target_link_libraries(faf_client_imaging PUBLIC faf_directxtex_linux)
 target_compile_options(faf_client_imaging PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=FAFRE_PLATFORM_ -Werror=undef-prefix)
 
+# BC1 to BC3 decoded on the CPU for a Vulkan device without BC textures (BlockCompression.cpp), as Windows
+# runs it in faf_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
+add_executable(faf_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/BlockCompression.cpp")
+target_include_directories(faf_block_compression_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_link_libraries(faf_block_compression_tests PRIVATE gtest_main)
+add_test(NAME block_compression COMMAND faf_block_compression_tests)
+
 # Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
 # build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
@@ -270,6 +279,14 @@ endforeach()
 target_include_directories(faf_ffmpeg SYSTEM INTERFACE "${_faf_ffmpeg_prefix}/include")
 target_link_libraries(faf_ffmpeg INTERFACE m)
 
+# What a failed call a Vulkan frame stands on leads to (VulkanFrameFailure.h), as Windows runs it
+# (tests/vulkan): header-only, on the Vulkan headers alone.
+add_executable(faf_vulkan_frame_failure_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/FrameFailureTests.cpp")
+target_include_directories(faf_vulkan_frame_failure_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+target_link_libraries(faf_vulkan_frame_failure_tests PRIVATE gtest_main)
+add_test(NAME vulkan_frame_failure COMMAND faf_vulkan_frame_failure_tests)
+
 add_library(faf_client_objs OBJECT ${_faf_client_files})
 if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
   # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for faf_client_imaging, where DirectX-Headers'
@@ -284,12 +301,22 @@ foreach(_src IN LISTS FAF_SHELL_EVENT_TABLE_SOURCES)
     APPEND PROPERTY COMPILE_OPTIONS ${FAF_SHELL_EVENT_TABLE_OPTIONS})
 endforeach()
 add_dependencies(faf_client_objs faf_client_dxc faf_client_imaging faf_ffmpeg_build)
+# The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; faf_online, cmake/FafPosix.cmake).
+target_link_libraries(faf_client_objs PUBLIC faf_online)
 target_link_libraries(faf_client_objs PUBLIC faf_sim_settings Wm3Headers zlib123 faf_monocypher faf_zstd
   FAudio-static SDL3::SDL3-static faf_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   faf_freetype faf_msdfgen faf_ffmpeg faf_netlink)
 target_include_directories(faf_client_objs PRIVATE
   "${FAF_DEPENDENCIES_DIR}/vulkan/include"
   "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+
+# What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
+# (tests/vulkan): header-only, on the Vulkan headers alone.
+add_executable(faf_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
+target_include_directories(faf_vulkan_limits_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+target_link_libraries(faf_vulkan_limits_tests PRIVATE gtest_main)
+add_test(NAME vulkan_limits COMMAND faf_vulkan_limits_tests)
 
 # The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
 # WinMain's place), the client objects and the simulation. Not built by default until it links;
@@ -318,6 +345,9 @@ add_custom_command(TARGET faf_client POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/fafengine"
           "$<TARGET_FILE_DIR:faf_client>/fafengine"
   VERBATIM)
+# faf-re-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
+faf_stage_fa_lua_archive(faf_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # The shader compiler: DXC v1.9.2609 (cmake/FafDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
@@ -354,3 +384,11 @@ if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for ma
       "$<TARGET_FILE_DIR:faf_client>"
     VERBATIM)
 endif()
+
+# What a Vulkan swap chain is made with on a surface (VulkanSwapChain.h), as Windows runs it (tests/vulkan):
+# header-only, on the Vulkan headers alone.
+add_executable(faf_vulkan_swapchain_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/SwapChainTests.cpp")
+target_include_directories(faf_vulkan_swapchain_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+target_link_libraries(faf_vulkan_swapchain_tests PRIVATE gtest_main)
+add_test(NAME vulkan_swap_chain COMMAND faf_vulkan_swapchain_tests)

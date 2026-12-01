@@ -59,6 +59,12 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
+      "name": "clang-x64-release-noserver",
+      "displayName": "clang-cl x64 Release without server mode (main_x64.exe)",
+      "inherits": "clang-x64-release",
+      "cacheVariables": { "FAF_SERVER_MODE": "OFF" }
+    },
+    {
       "name": "clang-x64-release-server",
       "displayName": "clang-cl x64 Release with server mode (main_x64.exe)",
       "inherits": "clang-x64-release",
@@ -181,6 +187,7 @@
     { "name": "clang-x86-profile", "configurePreset": "clang-x86-profile" },
     { "name": "clang-x64-debug", "configurePreset": "clang-x64-debug" },
     { "name": "clang-x86-debug", "configurePreset": "clang-x86-debug" },
+    { "name": "clang-x64-release-noserver", "configurePreset": "clang-x64-release-noserver" },
     { "name": "clang-x64-release-server", "configurePreset": "clang-x64-release-server" },
     { "name": "clang-x86-release-server", "configurePreset": "clang-x86-release-server" },
     { "name": "linux-clang-x64-release", "configurePreset": "linux-clang-x64-release" },

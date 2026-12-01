@@ -426,7 +426,9 @@ namespace
       out.type = down ? EventType::MouseDown : EventType::MouseUp;
       out.window = window;
       out.button = button;
-      out.clicks = source.button.clicks;
+      // Issue #478: as Windows counts them, a press after a double click starts over, so only every
+      // second press of a run is a double click (SDL counts on: 3 for a triple click).
+      out.clicks = source.button.clicks >= 2 && source.button.clicks % 2 == 0 ? 2 : (source.button.clicks > 0 ? 1 : 0);
       ToPixels(window, source.button.x, source.button.y, out.x, out.y);
       out.buttonsDown = ButtonsDownOf(SDL_GetMouseState(nullptr, nullptr));
       out.modifiers = ModifiersOf(SDL_GetModState());
@@ -762,6 +764,19 @@ namespace platform::window
     for (auto it = gQueued.begin(); it != gQueued.end();) {
       it = it->window == window ? gQueued.erase(it) : it + 1;
     }
+    // SDL destroys the windows it owns with it, but a tool window's maker destroys it
+    // (ToolWindow::SetOwner): they are let go and hidden, as Windows takes owned windows down
+    // with their owner.
+    int count = 0;
+    if (SDL_Window** const windows = SDL_GetWindows(&count); windows != nullptr) {
+      for (int index = 0; index < count; ++index) {
+        if (SDL_GetWindowParent(windows[index]) == AsWindow(window)) {
+          (void)SDL_HideWindow(windows[index]);
+          (void)SDL_SetWindowParent(windows[index], nullptr);
+        }
+      }
+      SDL_free(windows);
+    }
     sdl::OnWindowDestroyed(AsWindow(window));
     SDL_DestroyWindow(AsWindow(window));
     if (native != nullptr) {
@@ -954,6 +969,68 @@ namespace platform::window
     if (window != nullptr) {
       (void)SDL_SetWindowFullscreen(AsWindow(window), fullscreen);
     }
+  }
+
+  bool SetFullscreenMode(
+    const Handle window,
+    const int width,
+    const int height,
+    const int refreshHz
+  )
+  {
+    if (window == nullptr || sdl::IsChild(AsWindow(window))) {
+      return false;
+    }
+    SDL_Window* const sdlWindow = AsWindow(window);
+    const bool wasOwnMode = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(sdlWindow);
+    const SDL_DisplayMode* const desktop = display != 0 ? SDL_GetDesktopDisplayMode(display) : nullptr;
+    SDL_DisplayMode mode{};
+    const bool found = desktop != nullptr && width > 0 && height > 0 &&
+      SDL_GetClosestFullscreenDisplayMode(
+                         display, width, height, refreshHz > 0 ? static_cast<float>(refreshHz) : 0.0f, false, &mode
+      );
+    // Only a size of its own changes the mode: at the desktop's size the window covers the display
+    // as it is, so a refresh rate alone never costs the player a mode switch on every Alt+Tab.
+    const bool ownMode = found && (mode.w != desktop->w || mode.h != desktop->h);
+    if (width > 0 && height > 0 && !found) {
+      gpg::Warnf("display: no mode near %dx%d on the window's display (%s)", width, height, SDL_GetError());
+    }
+
+    if (!ownMode) {
+      if (wasOwnMode) {
+        (void)SDL_SetWindowFullscreen(sdlWindow, false);
+        (void)SDL_SyncWindow(sdlWindow);
+        sdl::OnWindowRectChanged(sdlWindow);
+        gpg::Logf(
+          "display: back to the desktop mode %dx%d",
+          desktop != nullptr ? desktop->w : 0,
+          desktop != nullptr ? desktop->h : 0
+        );
+      }
+      return false;
+    }
+
+    if (!SDL_SetWindowFullscreenMode(sdlWindow, &mode) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
+      gpg::Warnf("display: switching to %dx%d failed (%s)", mode.w, mode.h, SDL_GetError());
+      return false;
+    }
+    (void)SDL_SyncWindow(sdlWindow);
+    sdl::OnWindowRectChanged(sdlWindow);
+    const bool holds = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+    gpg::Logf(
+      "display: %dx%d at %.0f Hz for %dx%d asked (desktop %dx%d)%s",
+      mode.w,
+      mode.h,
+      static_cast<double>(mode.refresh_rate),
+      width,
+      height,
+      desktop->w,
+      desktop->h,
+      holds ? "" : ", not taken"
+    );
+    return holds;
   }
 
   void Raise(
@@ -1242,6 +1319,21 @@ namespace platform::window
     }
     SDL_free(displays);
     return found;
+  }
+
+  bool GetPrimaryUsableSize(
+    int* const width,
+    int* const height
+  )
+  {
+    SDL_Rect bounds{};
+    const SDL_DisplayID primary = SDL_GetPrimaryDisplay();
+    if (primary == 0 || !SDL_GetDisplayUsableBounds(primary, &bounds) || bounds.w <= 0 || bounds.h <= 0) {
+      return false;
+    }
+    *width = bounds.w;
+    *height = bounds.h;
+    return true;
   }
 
   float DisplayScale(

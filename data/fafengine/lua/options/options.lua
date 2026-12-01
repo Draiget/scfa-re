@@ -116,6 +116,208 @@ do
                 },
             },
         })
+        Add({
+            title = "Planned factory pre-orders",
+            key = 'factory_preorders',
+            type = 'toggle',
+            default = 1,
+            tip = "Allow selecting planned factories under construction to queue production orders, set rally points, and toggle repeat build ahead of time.",
+            set = function(key, value, startup)
+                if value ~= 0 then
+                    value = 1
+                end
+                ConExecute("ui_FactoryPreOrders " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    {text = "<LOC _On>", key = 1},
+                    {text = "<LOC _Off>", key = 0},
+                },
+            },
+        })
+    end
+end
+
+-- Transport cargo pre-orders and drop ghosts (ui_TransportPreOrders):
+do
+    local command = 'ui_TransportPreOrders'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local gameplay = options and options.gameplay
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'transport_preorders') then
+        local entry = {
+            title = "Transport Cargo Pre-orders",
+            key = 'transport_preorders',
+            type = 'toggle',
+            default = 1,
+            tip = "Allow issuing pre-orders and previewing drop ghosts for units inside transports.",
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (on).
+                if value ~= 0 and value ~= 1 then
+                    value = 1
+                end
+                ConExecute("ui_TransportPreOrders " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _On>", key = 1 },
+                    { text = "<LOC _Off>", key = 0 },
+                },
+            },
+        }
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'assist_to_upgrade' or item.title == '<LOC OPTIONS_0323>Commands' then
+                position = index + 1
+                break
+            end
+        end
+        table.insert(gameplay.items, position, entry)
+    end
+end
+
+-- Planned factory pre-orders (ui_FactoryPreOrders): off unless the player turns it on.
+do
+    local command = 'ui_FactoryPreOrders'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local gameplay = options and options.gameplay
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'factory_preorders') then
+        local entry = {
+            title = "Planned Factory Pre-orders",
+            key = 'factory_preorders',
+            type = 'toggle',
+            default = 0,
+            tip = "Select a factory an engineer is ordered to build before it is started, and give it build orders, "
+                .. "a rally point and repeat. They are sent to the factory when its construction starts.",
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (off).
+                if value ~= 1 then
+                    value = 0
+                end
+                ConExecute("ui_FactoryPreOrders " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _On>", key = 1 },
+                    { text = "<LOC _Off>", key = 0 },
+                },
+            },
+        }
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'transport_preorders' or item.key == 'assist_to_upgrade' then
+                position = index + 1
+                break
+            end
+        end
+        table.insert(gameplay.items, position, entry)
+    end
+end
+
+-- Queue editing from the game view (ui_QueueReorder, ui_QueueTakeFirstKeepsRest): client-only,
+-- sent as ordinary orders. Older executables have neither command, so neither option is shown.
+do
+    local function Supported(command)
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function Toggle(command, key, title, tip)
+        return {
+            title = title,
+            key = key,
+            type = 'toggle',
+            default = 1,
+            tip = tip,
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (on).
+                if value ~= 0 and value ~= 1 then
+                    value = 1
+                end
+                ConExecute(command .. " " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _On>", key = 1 },
+                    { text = "<LOC _Off>", key = 0 },
+                },
+            },
+        }
+    end
+
+    local gameplay = options and options.gameplay
+    if gameplay and gameplay.items then
+        local entries = {}
+        if Supported('ui_QueueReorder') and not HasOptionKey(gameplay.items, 'queue_reorder') then
+            table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
+                "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..
+                "Hold Alt when you drop a dragged order on another one to move it there in the queue. " ..
+                "Off while Alt forces attack-move."))
+        end
+        if Supported('ui_QueueTakeFirstKeepsRest') and not HasOptionKey(gameplay.items, 'queue_take_first_keeps_rest') then
+            table.insert(entries, Toggle('ui_QueueTakeFirstKeepsRest', 'queue_take_first_keeps_rest',
+                "Queue Editing: Keep Earlier Orders",
+                "On: an order done first goes to the front and the units keep the orders that were before it. " ..
+                "Off: those units drop the orders that were before it."))
+        end
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'transport_preorders' or item.key == 'assist_to_upgrade' then
+                position = index + 1
+                if item.key == 'transport_preorders' then
+                    break
+                end
+            end
+        end
+        for offset, entry in ipairs(entries) do
+            table.insert(gameplay.items, position + offset - 1, entry)
+        end
     end
 end
 
@@ -508,6 +710,183 @@ do
     end
 end
 
+-- HDR lighting (ren_Hdr, ren_HdrCurve), on Direct3D 12 and Vulkan: off until the player turns it on.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_Hdr') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'atmosphere' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'HDR lighting',
+            key = 'hdr',
+            type = 'toggle',
+            default = 0,
+            tip = 'Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright '
+                .. 'lights keep their detail. Soft changes only the brightest parts; Film shapes the whole picture like a film camera, '
+                .. 'which also shifts the colours of selection brackets and range rings.',
+            set = function(key, value, startup)
+                local mode = tonumber(value) or 0
+                if mode == 2 then
+                    ConExecute('ren_HdrCurve 2')
+                elseif mode == 1 then
+                    ConExecute('ren_HdrCurve 1')
+                end
+                ConExecute('ren_Hdr ' .. (mode > 0 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = 'Soft', key = 2 },
+                    { text = 'Film', key = 1 },
+                    { text = '<LOC _Off>', key = 0 },
+                },
+            },
+        })
+    end
+end
+
+-- Computed sky and clouds (ren_SkySim, ren_Clouds), and weather (ren_Weather), on Direct3D 12 and Vulkan: off until
+-- the player turns them on.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_SkySim') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'hdr' or item.key == 'atmosphere' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'Sky',
+            key = 'sky_sim',
+            type = 'toggle',
+            default = 0,
+            tip = 'Direct3D 12 and Vulkan: a sky lit by the map\'s sun, in the map\'s own colours, with or without '
+                .. 'clouds. Clouds show only above the horizon, never over the battlefield.',
+            set = function(key, value, startup)
+                local mode = tonumber(value) or 0
+                ConExecute('ren_Clouds ' .. (mode == 2 and '1' or '0'))
+                ConExecute('ren_SkySim ' .. (mode > 0 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = 'With clouds', key = 2 },
+                    { text = 'Clear', key = 1 },
+                    { text = 'Classic', key = 0 },
+                },
+            },
+        })
+        if Supported('ren_Weather') then
+            table.insert(video.items, position + 1, {
+                title = 'Weather',
+                key = 'weather',
+                type = 'toggle',
+                default = 0,
+                tip = 'Direct3D 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow '
+                    .. 'build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+                set = function(key, value, startup)
+                    ConExecute('ren_Weather ' .. tostring(tonumber(value) or 0))
+                end,
+                custom = {
+                    states = {
+                        { text = 'Rain', key = 1 },
+                        { text = 'Snow', key = 2 },
+                        { text = 'Storm', key = 3 },
+                        { text = '<LOC _Off>', key = 0 },
+                    },
+                },
+            })
+        end
+    end
+end
+
+-- Detailed water (ren_WaterDetail), on Direct3D 12 and Vulkan at high fidelity: on by default.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_WaterDetail') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'atmosphere' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'Detailed water',
+            key = 'water_detail',
+            type = 'toggle',
+            default = 1,
+            tip = 'Direct3D 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, clear '
+                .. 'shallows and foam at the shore.',
+            set = function(key, value, startup)
+                ConExecute('ren_WaterDetail ' .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = '<LOC _On>', key = 1 },
+                    { text = '<LOC _Off>', key = 0 },
+                },
+            },
+        })
+    end
+end
+
 -- Texture filtering (ren_TextureAnisotropy), on Direct3D 12 and Vulkan: anisotropic filtering for the tiled ground
 -- and unit textures. Shown only by an engine that has the command, as the ones below.
 do
@@ -865,6 +1244,99 @@ do
                         break
                     end
                 end
+            end
+        end
+    end
+end
+
+-- Reduce motion (/fafengine/modules/lua/ui/launcher/anim.lua): the launcher's page, dialog, list and hover animations
+-- put at their end at once. After the interface scale entries, where the interface's own settings are.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'fafre_reduce_motion') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'ui_scale_auto' or (item.key == 'ui_scale' and not at) then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Reduce motion",
+                    key = 'fafre_reduce_motion',
+                    type = 'toggle',
+                    default = false,
+                    custom = {
+                        states = {
+                            { text = "<LOC _Off>", key = false },
+                            { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Battle behind the launcher (/fafengine/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
+-- the launcher's pages. Off gives the menu movie back. After Reduce motion.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'fafre_menu_battle') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'fafre_reduce_motion' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Battle behind the launcher",
+                    key = 'fafre_menu_battle',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Updates of this engine (/fafengine/modules/lua/ui/launcher/updates.lua): on, a new release downloads by itself
+-- and installs when the game closes; off, the launcher only says one is out. After the battle behind the launcher.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'fafre_auto_update') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'fafre_menu_battle' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Update automatically",
+                    key = 'fafre_auto_update',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
             end
         end
     end

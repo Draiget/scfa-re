@@ -80,6 +80,7 @@ set(FAF_ENGINE_SOURCES
   gpg/gal/backends/d3d11/EffectSourceD3D11.cpp
   gpg/gal/backends/d3d11/GpuDrivenD3D11.cpp
   gpg/gal/backends/common/BackendErrors.cpp
+  gpg/gal/backends/common/BlockCompression.cpp
   gpg/gal/backends/dxgi/DxgiFormats.cpp
   gpg/gal/effects/EffectText.cpp
   gpg/gal/effects/EffectDescription.cpp
@@ -194,6 +195,7 @@ set(FAF_ENGINE_SOURCES
   moho/misc/TimeBar.cpp
   moho/misc/TimeBarRender.cpp
   moho/misc/StartupHelpers.cpp
+  moho/misc/FafLuaOverrides.cpp
   moho/app/StartupClientHelpers.cpp
   moho/misc/IConOutputHandler.cpp
   moho/misc/MiscellaneousExtractor.cpp
@@ -238,6 +240,8 @@ set(FAF_ENGINE_SOURCES
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
   moho/net/NetConVars.cpp
+  moho/net/LagControl.cpp
+  moho/net/NetGameChannel.cpp
   moho/net/NetPeerTransport.cpp
   moho/net/NetlinkPeers.cpp
   moho/net/IClient.cpp
@@ -428,6 +432,9 @@ set(FAF_ENGINE_SOURCES
   moho/sim/UserLuaArmies.cpp
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
+  moho/ui/UserQueueReorder.cpp
+  moho/ui/QueueReorderPlan.cpp
+  moho/sim/PlannedFactoryProxy.cpp
   moho/render/CDebugCanvasRender.cpp
   moho/sim/SimArmy.cpp
   moho/sim/RRuleGameRulesTypeInfo.cpp
@@ -934,6 +941,10 @@ set(FAF_ENGINE_SOURCES
   moho/render/BoundaryRenderer.cpp
   moho/render/FxaaRenderer.cpp
   moho/render/PostRenderer.cpp
+  moho/render/HdrRenderer.cpp
+  moho/render/SkySim.cpp
+  moho/render/EnvPrefilter.cpp
+  moho/render/Weather.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/BoxRenderer.cpp
   moho/render/CRenFrame.cpp
@@ -953,6 +964,9 @@ set(FAF_ENGINE_SOURCES
   moho/ui/CMauiHistogram.cpp
   moho/ui/CMauiGroup.cpp
   moho/ui/CMauiBitmap.cpp
+  moho/ui/UiArt.cpp
+  moho/ui/UiArtLua.cpp
+  moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp
   moho/ui/CMauiScrollbar.cpp
   moho/ui/CMauiMeshLua.cpp
@@ -1096,6 +1110,9 @@ set(FAF_ENGINE_SOURCES
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
   moho/app/CScApp.cpp
+  moho/app/LauncherLibrary.cpp
+  moho/app/LauncherUpdates.cpp
+  moho/app/OnlineLauncher.cpp
   moho/app/ServerLobbyUi.cpp
   moho/app/UserWorkerPool.cpp
   moho/app/CWaitHandleSet.cpp

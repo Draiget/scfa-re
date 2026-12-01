@@ -32,6 +32,7 @@
 #include <zstd.h>
 
 #include <memory>
+#include <ranges>
 #include "gpg/core/containers/ReadArchive.h"
 #include "gpg/core/containers/WriteArchive.h"
 #include "gpg/core/utils/SharedPtrUtils.h"
@@ -1040,11 +1041,7 @@ namespace moho
 
   std::vector<std::int32_t> REPLAY_KeyframeTicks()
   {
-    std::vector<std::int32_t> ticks;
-    ticks.reserve(sKeyframes.size());
-    for (const auto& keyframe : sKeyframes) {
-      ticks.push_back(keyframe.first);
-    }
+    auto ticks = sKeyframes | std::views::keys | std::ranges::to<std::vector<std::int32_t>>();
     return ticks;
   }
 
@@ -1177,9 +1174,13 @@ namespace moho
     }
     // Or will be: a save stops the sim, which shows.
 #if !FAFRE_PLATFORM_WINDOWS
-    // Still running: waitpid reaps nothing yet.
-    if (replay_KeyframeQuietDisk && sPreparePid > 0 && ::waitpid(sPreparePid, nullptr, WNOHANG) == 0) {
-      return;
+    // Still running: waitpid reaps nothing yet. One it has reaped is forgotten: its id is free for a process started
+    // later, which StopKeyframePreparation's kill would hit. Windows' handle holds the id until it is closed.
+    if (replay_KeyframeQuietDisk && sPreparePid > 0) {
+      if (::waitpid(sPreparePid, nullptr, WNOHANG) == 0) {
+        return;
+      }
+      sPreparePid = 0;
     }
 #else
     if (

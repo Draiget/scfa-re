@@ -48,6 +48,7 @@
 #include "moho/net/CGpgNetInterface.h"
 #include "moho/net/Common.h"
 #include "moho/app/CWaitHandleSet.h"
+#include "moho/app/OnlineLauncher.h"
 #include "moho/app/WinApp.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
@@ -959,6 +960,34 @@ namespace
       IsPositiveIntegerArg((*outArgs)[0]) && IsPositiveIntegerArg((*outArgs)[1]);
   }
 
+  /**
+   * Engine addition: the size of the game's window before the player has one saved (Windows.Main.width/height).
+   * Retail opens 1024x768; the launcher's screens are laid out for 1600x900 and larger, so that is the first window
+   * when the primary display has room for it with its frame, else retail's size. A size the player saved, or one on
+   * the command line (/windowed), stays as it is.
+   */
+  void FirstWindowSize(
+    int* const width,
+    int* const height
+  )
+  {
+    constexpr int kWidth = 1600;
+    constexpr int kHeight = 900;
+    constexpr int kFrame = 80; // the window's border and title, and some room around it
+    int usableWidth = 0;
+    int usableHeight = 0;
+    if (
+      platform::window::GetPrimaryUsableSize(&usableWidth, &usableHeight) && usableWidth >= kWidth + kFrame &&
+      usableHeight >= kHeight + kFrame
+    ) {
+      *width = kWidth;
+      *height = kHeight;
+      return;
+    }
+    *width = moho::wnd_DefaultCreateWidth;
+    *height = moho::wnd_DefaultCreateHeight;
+  }
+
   [[nodiscard]] bool IsDisabledAdapterToken(
     const fa::string& value
   )
@@ -971,48 +1000,6 @@ namespace
   )
   {
     return value.equals_no_case("windowed");
-  }
-
-  /**
-   * Pulls a saved window origin back onto the monitor nearest to it.
-   *
-   * The bound is the far edge minus the window extent, not the far edge
-   * itself. Clamping the origin to rcMonitor.right/bottom is the degenerate
-   * case: it places the top-left corner exactly on the edge the window is
-   * meant to stay inside, so the whole frame ends up past it. A saved
-   * y of 5978 came back as 1440 on a 2560x1440 monitor - technically clamped,
-   * entirely invisible - which read as the engine having drawn nothing.
-   */
-  void ClampPositionToMonitor(
-    ShellPoint* const inOutPosition,
-    const std::uint32_t width,
-    const std::uint32_t height
-  )
-  {
-    if (inOutPosition == nullptr) {
-      return;
-    }
-
-    const POINT monitorPoint{inOutPosition->x, inOutPosition->y};
-    const HMONITOR monitor = ::MonitorFromPoint(monitorPoint, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO monitorInfo{};
-    monitorInfo.cbSize = sizeof(monitorInfo);
-    if (monitor == nullptr || ::GetMonitorInfoW(monitor, &monitorInfo) == FALSE) {
-      return;
-    }
-
-    // A window wider or taller than the monitor cannot fit; the max() then
-    // wins and the origin sits on the near edge, which is the best available.
-    const LONG rightBound = monitorInfo.rcMonitor.right - static_cast<LONG>(width);
-    const LONG bottomBound = monitorInfo.rcMonitor.bottom - static_cast<LONG>(height);
-
-    const LONG clampedX =
-      (std::max)(monitorInfo.rcMonitor.left, (std::min)(static_cast<LONG>(inOutPosition->x), rightBound));
-    const LONG clampedY =
-      (std::max)(monitorInfo.rcMonitor.top, (std::min)(static_cast<LONG>(inOutPosition->y), bottomBound));
-
-    inOutPosition->x = static_cast<std::int32_t>(clampedX);
-    inOutPosition->y = static_cast<std::int32_t>(clampedY);
   }
 
   void ApplyPackedAntiAliasing(
@@ -1120,6 +1107,51 @@ namespace
     moho::SetupAntiAliasingSettings();
   }
 } // namespace
+
+namespace moho
+{
+  /**
+   * Pulls a saved window origin back onto the monitor nearest to it.
+   *
+   * The bound is the far edge minus the window extent, not the far edge
+   * itself. Clamping the origin to rcMonitor.right/bottom is the degenerate
+   * case: it places the top-left corner exactly on the edge the window is
+   * meant to stay inside, so the whole frame ends up past it. A saved
+   * y of 5978 came back as 1440 on a 2560x1440 monitor - technically clamped,
+   * entirely invisible - which read as the engine having drawn nothing.
+   */
+  void ClampPositionToMonitor(
+    ShellPoint* const inOutPosition,
+    const std::uint32_t width,
+    const std::uint32_t height
+  )
+  {
+    if (inOutPosition == nullptr) {
+      return;
+    }
+
+    const POINT monitorPoint{inOutPosition->x, inOutPosition->y};
+    const HMONITOR monitor = ::MonitorFromPoint(monitorPoint, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO monitorInfo{};
+    monitorInfo.cbSize = sizeof(monitorInfo);
+    if (monitor == nullptr || ::GetMonitorInfoW(monitor, &monitorInfo) == FALSE) {
+      return;
+    }
+
+    // A window wider or taller than the monitor cannot fit; the max() then
+    // wins and the origin sits on the near edge, which is the best available.
+    const LONG rightBound = monitorInfo.rcMonitor.right - static_cast<LONG>(width);
+    const LONG bottomBound = monitorInfo.rcMonitor.bottom - static_cast<LONG>(height);
+
+    const LONG clampedX =
+      (std::max)(monitorInfo.rcMonitor.left, (std::min)(static_cast<LONG>(inOutPosition->x), rightBound));
+    const LONG clampedY =
+      (std::max)(monitorInfo.rcMonitor.top, (std::min)(static_cast<LONG>(inOutPosition->y), bottomBound));
+
+    inOutPosition->x = static_cast<std::int32_t>(clampedX);
+    inOutPosition->y = static_cast<std::int32_t>(clampedY);
+  }
+} // namespace moho
 
 /**
  * Address: 0x008D5280 (FUN_008D5280, sub_8D5280)
@@ -1522,6 +1554,7 @@ void CScApp::Main()
     moho::SND_Frame();
   }
   moho::DISK_UpdateWatcher();
+  moho::ONLINE_Frame(); // engine addition (in-game launcher): nothing until its Lua is used
 
   float smoothedFrameSeconds = fixedFrameSeconds > 0.0f ? fixedFrameSeconds : framerates.Median();
   if (realTimeClock) {
@@ -1647,6 +1680,7 @@ void CScApp::Destroy()
   moho::REN_SaveGlyphCache(true);          // engine addition (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // engine addition (res_UiScriptChunkCache)
   moho::WLD_Teardown();
+  moho::ONLINE_Shutdown(); // engine addition (in-game launcher), before GPGNet goes
   moho::GPGNET_Shutdown();
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
@@ -1929,13 +1963,14 @@ namespace
         primaryHead->mWindowed = false;
         const fa::string widthKey("Windows.Main.width");
         const fa::string heightKey("Windows.Main.height");
+        int firstWidth = 0;
+        int firstHeight = 0;
+        FirstWindowSize(&firstWidth, &firstHeight);
         primaryHead->mWidth = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(widthKey, moho::wnd_DefaultCreateWidth)
-                                 : moho::wnd_DefaultCreateWidth
+          preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth
         );
         primaryHead->mHeight = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(heightKey, moho::wnd_DefaultCreateHeight)
-                                 : moho::wnd_DefaultCreateHeight
+          preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight
         );
       }
     }
@@ -2029,7 +2064,7 @@ bool CScApp::CreateDevice()
       position.y = preferences->GetInteger(fa::string("Windows.Main.y"), position.y);
     }
 
-    ClampPositionToMonitor(&position, primaryHead.mWidth, primaryHead.mHeight);
+    moho::ClampPositionToMonitor(&position, primaryHead.mWidth, primaryHead.mHeight);
   }
 
   const std::int32_t packedAntiAliasing = moho::OPTIONS_GetInt("antialiasing");
@@ -2232,6 +2267,17 @@ bool CScApp::CreateAppFrame(
     supcomFrame->Show(true);
     if (frame != nullptr) {
       frame->Show(true);
+    }
+    // Engine change (issue #505): full screen below the display's own resolution switches the display to it,
+    // as the binary's Direct3D 9 device did, so that the frame covers the display (SC_PrimaryAdapter does the
+    // same on a switch). Two heads keep their borderless frames.
+    if (primaryHead.mWindowed && !hasSecondHead) {
+      (void)platform::window::SetFullscreenMode(
+        supcomFrame->GetPlatformWindow(),
+        static_cast<int>(primaryHead.mWidth),
+        static_cast<int>(primaryHead.mHeight),
+        static_cast<int>(primaryHead.framesPerSecond)
+      );
     }
 
     moho::ren_Viewport = static_cast<moho::WRenViewport*>(viewport);

@@ -1,6 +1,9 @@
 #include "moho/ui/UiPrivate.h"
+#include "moho/ui/UserQueueReorder.h"
+#include "moho/unit/core/UserUnit.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/sim/PlannedFactoryProxy.h"
 #include <utility>
 
 #if FAFRE_PLATFORM_POSIX
@@ -189,6 +192,55 @@ int moho::cfunc_CUIWorldViewProjectMultipleL(
     lua_rawset(L, resultIndex);
     lua_pop(L, 1);
   }
+  return 1;
+}
+
+// --- Engine addition (`ui_TransportPreOrders`): WorldView:IsInView(position). No `Address:`.
+// `Project` divides by the point's depth, so a point behind the camera lands mirrored on the
+// screen; the hologram click uses this to skip points outside the camera's view volume, with the
+// same unit-sized sphere as the band-box hologram test.
+
+namespace
+{
+  constexpr const char* kCUIWorldViewIsInViewHelpText = "WorldView:IsInView(position)";
+}
+
+int moho::cfunc_CUIWorldViewIsInView(
+  lua_State* const luaContext
+)
+{
+  return cfunc_CUIWorldViewIsInViewL(ResolveBindingState(luaContext));
+}
+
+moho::CScrLuaInitForm* moho::func_CUIWorldViewIsInView_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "IsInView",
+    &moho::cfunc_CUIWorldViewIsInView,
+    &moho::CScrLuaMetatableFactory<moho::CUIWorldView>::Instance(),
+    "CUIWorldView",
+    kCUIWorldViewIsInViewHelpText
+  );
+  return &binder;
+}
+
+int moho::cfunc_CUIWorldViewIsInViewL(
+  LuaPlus::LuaState* const state
+)
+{
+  moho::SCR_ExpectExactArgs(state, 2, kCUIWorldViewIsInViewHelpText);
+
+  const LuaPlus::LuaObject worldViewObject(LuaPlus::LuaStackObject(state, 1));
+  CUIWorldView* const worldView = SCR_FromLua_CUIWorldView(worldViewObject, state);
+  moho::CameraImpl* const camera = worldView != nullptr ? worldView->GetCamera() : nullptr;
+  bool inView = false;
+  if (camera != nullptr) {
+    const LuaPlus::LuaObject worldPointObject(LuaPlus::LuaStackObject(state, 2));
+    const Wm3::Vector3f worldPoint = SCR_FromLuaCopy<Wm3::Vector3f>(worldPointObject);
+    inView = camera->CameraGetView().solid2.Intersects(Wm3::Sphere3f(worldPoint, 1.0f));
+  }
+  lua_pushboolean(state->m_state, inView ? 1 : 0);
   return 1;
 }
 
@@ -2815,6 +2867,36 @@ void moho::CUIWorldView::UpdateSelection(
         }
       }
     }
+
+    // Resolve hovered cargo hologram AFTER the attachmentParent->TRANSPORTATION redirect,
+    // and allow holograms on the ground to take hover priority over a transport flying overhead.
+    if (
+      (bestCandidate == nullptr || bestCandidate->IsInCategory(fa::string("TRANSPORTATION"))) &&
+      moho::ui_TransportPreOrders && mCamera != nullptr && mWldSession != nullptr
+    ) {
+      const auto& overrides = UserUnit::GetAllSelectionBracketPositionOverrides();
+      if (!overrides.empty()) {
+        const GeomCamera3& cameraView = mCamera->CameraGetView();
+        float bestHoloDistSq = 900.0f;
+        for (const auto& [entId, holoPos] : overrides) {
+          UserEntity* const candidate = mWldSession->LookupEntityId(static_cast<EntId>(entId));
+          if (candidate == nullptr || candidate->mVariableData.mIsDead != 0) {
+            continue;
+          }
+          if (candidate->mArmy != mWldSession->GetFocusUserArmy()) {
+            continue;
+          }
+          const Wm3::Vector2f projected = cameraView.Project(holoPos);
+          const float dx = projected.x - mouseScreenPos.x;
+          const float dy = projected.y - mouseScreenPos.y;
+          const float distSq = (dx * dx) + (dy * dy);
+          if (distSq < bestHoloDistSq) {
+            bestHoloDistSq = distSq;
+            bestCandidate = candidate;
+          }
+        }
+      }
+    }
   }
 
   // The rest of the frame's cursor-state update runs unconditionally,
@@ -2913,6 +2995,20 @@ void moho::CUIWorldView::UpdateSelection(
   // from the pieces with a real, traceable source instead: hit validity and
   // world position from the fresh raycast, and hover unit from the resolved
   // selection.
+  // Engine addition (`ui_FactoryPreOrders`): a planned factory has no mesh for the pick above. With nothing
+  // else under the cursor, the planned factory whose footprint holds the cursor's ground point is hovered,
+  // so clicks, orders and the right-click action see it the way they see a unit.
+  if (bestCandidate == nullptr && hit.mHitValid != 0 && !mIsMiniMap && IsFactoryPreOrdersEnabled()) {
+    if (
+      const PlannedUnitProxy* const planned = PlannedFactoryManager::Get().FindByFootprint(
+        Vector3f{hit.mMouseWorldPos.x, hit.mMouseWorldPos.y, hit.mMouseWorldPos.z}
+      );
+      planned != nullptr
+    ) {
+      bestCandidate = planned->mUserUnit;
+    }
+  }
+
   MouseInfo resultCursor;
   resultCursor.mHitValid = hit.mHitValid;
   resultCursor.mMouseWorldPos = hit.mMouseWorldPos;
@@ -3385,6 +3481,27 @@ bool moho::CUIWorldView::HandleEvent(
     const bool overHoveredCommand = HasHoveredCommand(cursorInfo);
     const auto modifiers = std::to_underlying(eventData.mModifiers);
 
+    // Engine addition (`ui_QueueReorder`): Shift+Alt right-release on an order node makes the
+    // selected units do that order first. Sent as ordinary queue edits (moho/ui/UserQueueReorder.h).
+    // The click is taken even when nothing applies, so it never turns into retail's queued move;
+    // a short note says nothing moved.
+    if (
+      overHoveredCommand && (modifiers & MEM_Shift) != 0u && (modifiers & MEM_Alt) != 0u &&
+      (modifiers & MEM_Ctrl) == 0u && QUEUE_IsQueueOrder(*mWldSession, cursorInfo.mIsDragger)
+    ) {
+      if (!QUEUE_TakeCommandFirst(*mWldSession, cursorInfo.mIsDragger)) {
+        UI_StartCursorText(
+          ToHintBannerPos(cursorInfo.mMouseScreenPos),
+          "Nothing to move first: this order stays where it is",
+          kHintBannerDefaultColor,
+          2.0f,
+          false
+        );
+      }
+      ClearPendingDragFormation(*mWldSession);
+      return false;
+    }
+
     if (
       overHoveredCommand && (modifiers & MEM_Shift) != 0u && (modifiers & MEM_Ctrl) != 0u && !mWldSession->IsObserver()
     ) {
@@ -3399,6 +3516,8 @@ bool moho::CUIWorldView::HandleEvent(
         for (UserUnit* const unit : *ResolveCommandIssueCursorEntities(*hoveredCommand)) {
           ISSUE_RemoveCommandFromUnitQueue(hoveredCommand, unit);
         }
+      } else if (UserUnit::RemoveTransportPreOrderById(cursorInfo.mIsDragger)) {
+        mWldSession->DirtyCommandGraph();
       }
     } else {
       if (mCommandData.mMode != COMMOD_None && sMouseIsScrubbing == 0u) {

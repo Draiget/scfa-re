@@ -13,6 +13,7 @@
 #include <cstring>
 #include <cwchar>
 #include <new>
+#include <utility>
 #if !FAFRE_PLATFORM_WINDOWS
 #include <pthread.h>
 #endif
@@ -62,14 +63,14 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  static_assert(sizeof(ThreadSmallBlockLane) == 0x0C, "ThreadSmallBlockLane size must be 0x0C");
+  FAF_LAYOUT_ASSERT(sizeof(ThreadSmallBlockLane) == 0x0C, "ThreadSmallBlockLane size must be 0x0C");
 
   struct ThreadHeapCache
   {
     ThreadSmallBlockLane lanes[kSmallBlockClassCount];
     std::int32_t cachedBytes;
   };
-  static_assert(sizeof(ThreadHeapCache) == 0x214, "ThreadHeapCache size must be 0x214");
+  FAF_LAYOUT_ASSERT(sizeof(ThreadHeapCache) == 0x214, "ThreadHeapCache size must be 0x214");
 
   struct HeapRecord
   {
@@ -84,23 +85,23 @@ namespace
     std::int32_t blocks;
     std::int32_t lowWatermark;
   };
-  static_assert(offsetof(HeapRecord, recordTag) == 0x00, "HeapRecord::recordTag offset must be 0x00");
-  static_assert(offsetof(HeapRecord, reservedBase) == 0x04, "HeapRecord::reservedBase offset must be 0x04");
-  static_assert(offsetof(HeapRecord, allocation) == 0x08, "HeapRecord::allocation offset must be 0x08");
-  static_assert(offsetof(HeapRecord, sizePages) == 0x0C, "HeapRecord::sizePages offset must be 0x0C");
-  static_assert(offsetof(HeapRecord, previous) == 0x10, "HeapRecord::previous offset must be 0x10");
-  static_assert(offsetof(HeapRecord, next) == 0x14, "HeapRecord::next offset must be 0x14");
-  static_assert(offsetof(HeapRecord, kind) == 0x18, "HeapRecord::kind offset must be 0x18");
-  static_assert(offsetof(HeapRecord, tail) == 0x1C, "HeapRecord::tail offset must be 0x1C");
-  static_assert(offsetof(HeapRecord, blocks) == 0x20, "HeapRecord::blocks offset must be 0x20");
-  static_assert(offsetof(HeapRecord, lowWatermark) == 0x24, "HeapRecord::lowWatermark offset must be 0x24");
-  static_assert(sizeof(HeapRecord) == 0x28, "HeapRecord size must be 0x28");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, recordTag) == 0x00, "HeapRecord::recordTag offset must be 0x00");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, reservedBase) == 0x04, "HeapRecord::reservedBase offset must be 0x04");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, allocation) == 0x08, "HeapRecord::allocation offset must be 0x08");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, sizePages) == 0x0C, "HeapRecord::sizePages offset must be 0x0C");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, previous) == 0x10, "HeapRecord::previous offset must be 0x10");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, next) == 0x14, "HeapRecord::next offset must be 0x14");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, kind) == 0x18, "HeapRecord::kind offset must be 0x18");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, tail) == 0x1C, "HeapRecord::tail offset must be 0x1C");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, blocks) == 0x20, "HeapRecord::blocks offset must be 0x20");
+  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, lowWatermark) == 0x24, "HeapRecord::lowWatermark offset must be 0x24");
+  FAF_LAYOUT_ASSERT(sizeof(HeapRecord) == 0x28, "HeapRecord size must be 0x28");
 
   struct AllocatorLockToken
   {
     std::uint8_t hasLock;
   };
-  static_assert(sizeof(AllocatorLockToken) == 0x01, "AllocatorLockToken size must be 0x01");
+  FAF_LAYOUT_ASSERT(sizeof(AllocatorLockToken) == 0x01, "AllocatorLockToken size must be 0x01");
 
   struct SmallBlockRequestLane
   {
@@ -108,7 +109,7 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  static_assert(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
+  FAF_LAYOUT_ASSERT(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
 
   /**
    * Address: 0x00957CF0 (FUN_00957CF0)
@@ -1859,6 +1860,13 @@ void gpg::LogHighMemoryReservation()
 }
 #endif
 
+namespace
+{
+  // Set while HandleAssertFailure runs the die handler on this thread, until a crash report takes it
+  // (gpg::TakeAssertFailureReport).
+  thread_local bool tAssertReportPending = false;
+} // namespace
+
 // 0x0093EDE0
 void gpg::HandleAssertFailure(
   const char* msg,
@@ -1866,7 +1874,22 @@ void gpg::HandleAssertFailure(
   const char* file
 )
 {
+  // Engine addition: the crash report writer takes this (TakeAssertFailureReport). The previous value comes back,
+  // also if the handler throws, for an assertion that fails inside the die handler of another.
+  struct PendingScope
+  {
+    bool outer = std::exchange(tAssertReportPending, true);
+    ~PendingScope()
+    {
+      tAssertReportPending = outer;
+    }
+  } const scope;
   InvokeDieHandler(STR_Printf("Failed assertion: %s\nFile: %s\nLine: %d", msg, file, line).c_str());
+}
+
+bool gpg::TakeAssertFailureReport()
+{
+  return std::exchange(tAssertReportPending, false);
 }
 
 /**
@@ -1912,6 +1935,9 @@ void gpg::Die(
   va_start(va, args);
   const fa::string msg = STR_Va(args, va);
   va_end(va);
+  // Engine addition: a Die inside an assertion's die handler ends the process all the same, so its report is a
+  // fatal one (TakeAssertFailureReport).
+  tAssertReportPending = false;
   InvokeDieHandler(msg.c_str());
   __debugbreak();
   while (true) {}

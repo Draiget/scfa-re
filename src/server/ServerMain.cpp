@@ -32,6 +32,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <print>
 #include <set>
 #include <span>
 #include <sstream>
@@ -41,6 +42,7 @@
 #include <vector>
 
 #include <memory>
+#include <ranges>
 #include "gpg/core/containers/String.h"
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
@@ -53,7 +55,9 @@
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "gpg/core/streams/BinaryReader.h"
+#include "moho/audio/CSimSoundManager.h"
 #include "moho/net/CMessage.h"
+#include "moho/net/NetConVars.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/ELobbyMsg.h"
 #include "remote/net/LobbySignals.h"
@@ -193,7 +197,8 @@ namespace
     (void)localtime_r(&now, &local);
     char stamp[32];
     (void)std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
-    std::printf("[%s] %s\n", stamp, text);
+    // As C strings: std::format prints a char array whole, its NULs and the bytes past the text included.
+    std::println("[{}] {}", static_cast<const char*>(stamp), static_cast<const char*>(text));
     gpg::Logf("server: %s", text);
     if (gControl != nullptr) {
       gControl->Event("log", "\"text\":" + faf::server::JsonString(text));
@@ -672,6 +677,9 @@ namespace
     std::optional<int> gameVersion; // plan WP15.1: the FAF game version the match is for (`/lua/version.lua`)
     // Plan WPR.8: the download each player needs, KB/s, published with the match (WPR.7's measured rates).
     std::optional<double> minConnectionKBps;
+    // A player-hosted game on our servers is for players against players: the host's Launch is refused while fewer
+    // of the match's players are in the lobby, and a lobby whose time runs out with fewer ends with no game.
+    std::optional<int> minPlayers;
   };
 
   [[nodiscard]] std::expected<void, std::string> ReadMatchRules(
@@ -724,6 +732,15 @@ namespace
         return std::unexpected("MatchRules.MinConnectionKBps is the download each player needs, KB/s, above 0");
       }
       matchRules.minConnectionKBps = value.GetNumber();
+    }
+    if (const LuaPlus::LuaObject value = table["MinPlayers"]; !value.IsNil()) {
+      if (
+        !value.IsNumber() || value.GetNumber() < 1.0 || value.GetNumber() > 16.0 ||
+        value.GetNumber() != static_cast<double>(static_cast<int>(value.GetNumber()))
+      ) {
+        return std::unexpected("MatchRules.MinPlayers is how many players the game needs in the lobby, 1 to 16");
+      }
+      matchRules.minPlayers = static_cast<int>(value.GetNumber());
     }
     if (const LuaPlus::LuaObject version = table["GameVersion"]; !version.IsNil()) {
       // A number, or the text FAF's `GetVersion()` returns ("3839").
@@ -1128,7 +1145,7 @@ namespace
     (void)moho::SCR_LuaDoString("GetPreference = function(_, default) return default end", state);
     for (const char* const script : {"/lua/system/import.lua", "/lua/system/utils.lua"}) {
       if (!moho::SCR_LuaDoScript(state, script, nullptr)) {
-        std::printf("--describe-settings: %s didn't run (is the game's data mounted? /init)\n", script);
+        std::println("--describe-settings: {} didn't run (is the game's data mounted? /init)", script);
         return kExitBadInput;
       }
     }
@@ -1188,10 +1205,10 @@ namespace
     std::ofstream out(outPath, std::ios::binary | std::ios::trunc);
     out << json;
     if (!out) {
-      std::printf("--describe-settings: cannot write %s\n", outPath.c_str());
+      std::println("--describe-settings: cannot write {}", outPath);
       return kExitBadInput;
     }
-    std::printf("Settings: %zu bytes of JSON in %s\n", json.size(), outPath.c_str());
+    std::println("Settings: {} bytes of JSON in {}", json.size(), outPath);
     return 0;
   }
 
@@ -1267,7 +1284,8 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
-    if (ReadOption("--join-seconds", text)) {
+    const bool joinSecondsGiven = ReadOption("--join-seconds", text);
+    if (joinSecondsGiven) {
       netConfig.joinSeconds = std::atof(text.c_str());
     }
     const bool reconnectGiven = ReadOption("--reconnect-seconds", text);
@@ -1288,6 +1306,11 @@ namespace
     // Plan WP2.2: a lobby before the game, the server signalling it. Until launch interception (WP2.14) it stays
     // open this long and then the game starts as the match file says.
     const double lobbySeconds = ReadOption("--lobby-seconds", text) ? std::atof(text.c_str()) : 0.0;
+    // A lobby's players may join while it is open: a friend joining a player's game a few minutes in kept the default
+    // 120 s, was ejected as "never joined", and the host's Launch was refused from then on.
+    if (!joinSecondsGiven && lobbySeconds > netConfig.joinSeconds) {
+      netConfig.joinSeconds = lobbySeconds;
+    }
     // Plan WP16.1 (I2): per-beat digests beside the replay, in headless's formats, so the game's replay played back
     // elsewhere (Windows x64, x86) compares beat by beat (tools/server-i2): `--digests` the sim's own checksum digest
     // of every checksummed beat, `--state-digests` what the sim published each beat. The checksums the server records
@@ -1672,6 +1695,8 @@ namespace
             ",\"loaded\":" + flag(seat.loaded) + ",\"lost\":" + flag(seat.lost) + ",\"gone\":" + flag(seat.gone) +
             ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + std::to_string(seat.pingMs) +
             ",\"ready\":" + faf::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
+            ",\"country\":" + faf::server::JsonString(seat.country) +
+            ",\"address\":" + faf::server::JsonString(seat.address) +
             ",\"speed_limit\":" + (seat.speedLimit ? std::to_string(*seat.speedLimit) : std::string("null")) +
             ",\"camera_updates\":" + std::to_string(seat.cameraUpdates) +
             ",\"backlog_kb\":" + std::to_string(seat.backlogBytes / 1024u) +
@@ -1836,6 +1861,7 @@ namespace
         std::size_t lastIn = 0;
         std::uint64_t toServer = 0;
         bool hostLeftSaid = false;
+        bool everyoneLeftLobby = false; // every player who joined left before the game: no game
         bool launched = false;
         std::int32_t lastHost = signaller.Host();
         const int forceStartsBefore = gForceStartRequests;
@@ -1844,6 +1870,9 @@ namespace
         std::optional<Clock::time_point> countdownEnd;
         if (startWhenReadySeconds > 0.0) {
           Say("Lobby: the game starts %.0f s after every player is ready", startWhenReadySeconds);
+        }
+        if (matchRules.minPlayers) {
+          Say("Lobby: the game needs at least %d players in the lobby (MatchRules.MinPlayers)", *matchRules.minPlayers);
         }
         if (matchRules.minConnectionKBps) {
           Say(
@@ -1900,7 +1929,13 @@ namespace
             }
             LuaPlus::LuaObject requested;
             std::string refusal;
-            if (!DecodeLaunchConfig(state, bytes, config, requested)) {
+            // First the plainest reason a player can act on: too few players in the lobby.
+            if (
+              const int in = static_cast<int>(signaller.InLobby()); matchRules.minPlayers && in < *matchRules.minPlayers
+            ) {
+              refusal = "the game needs at least " + std::to_string(*matchRules.minPlayers) +
+                " players in the lobby; " + std::to_string(in) + (in == 1 ? " is" : " are") + " in";
+            } else if (!DecodeLaunchConfig(state, bytes, config, requested)) {
               refusal = "the launch couldn't be read";
             } else {
               refusal = faf::server::CheckLaunch(ReadLaunchFacts(requested), matchFacts);
@@ -1985,6 +2020,11 @@ namespace
           }
           if (signaller.HostLeft() && !std::exchange(hostLeftSaid, true)) {
             Say("Lobby: the host left and nobody is left to take over; the lobby can't go on");
+          }
+          if (net->EveryoneGone()) {
+            // Nobody is left to play: the lobby ends here, with no game of the AI alone after it.
+            everyoneLeftLobby = true;
+            break;
           }
           for (const std::string& line : net->TakeNews()) {
             Say("%s", line.c_str());
@@ -2232,6 +2272,28 @@ namespace
           std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
         net->CloseLobby();
+        // The lobby's time ran out short of players: no game (an operator's force start still starts it).
+        if (
+          const int in = static_cast<int>(signaller.InLobby());
+          !launched && !everyoneLeftLobby && gStopSignal == 0 && matchRules.minPlayers && in < *matchRules.minPlayers
+        ) {
+          end.stoppedBy = "too few players";
+          Say(
+            "Lobby: the time to start ran out with %d of the %d players the game needs; no game",
+            in,
+            *matchRules.minPlayers
+          );
+          controlEvent("ended", "\"reason\":\"too few players\"");
+          WriteResult(resultPath, end);
+          return kExitEnded;
+        }
+        if (everyoneLeftLobby) {
+          end.stoppedBy = "every player left";
+          Say("Lobby: every player left before the game; no game");
+          controlEvent("ended", "\"reason\":\"every player left\"");
+          WriteResult(resultPath, end);
+          return kExitEnded;
+        }
         Say(
           "Lobby closed: %d of %d participants in, %llu messages to the server",
           static_cast<int>(lastIn),
@@ -2330,6 +2392,8 @@ namespace
     const float mapSizeX = mapBounds.Max.x - mapBounds.Min.x;
     const float mapSizeZ = mapBounds.Max.z - mapBounds.Min.z;
 
+    // The sim's sounds go to the players (the views' sounds lane): its sound manager is made without audio here.
+    moho::sSimSoundsForClients = true;
     // Each player's view, before the driver: the sync walk's observer sees the sim from its first beat.
     const faf::remote::wire::SContentTables contentTables = faf::remote::BuildContentTables(*rules);
     std::unique_ptr<faf::server::CServerViews> views;
@@ -2364,6 +2428,9 @@ namespace
       }
       std::map<std::size_t, std::int32_t> viewPlayers;
       const auto& armies = sessionInfo->mLaunchInfo->mArmyLaunchInfo;
+      // As each army decides it (CArmyImpl, 0x006FECF6): fog unless the game option FogOfWar is "none".
+      const LuaPlus::LuaObject fogOption = config["GameOptions"]["FogOfWar"];
+      const bool fogOfWar = !(fogOption.IsString() && std::strcmp(fogOption.GetString(), "none") == 0);
       for (const moho::SLaunchClient& client : roster.Remotes()) {
         std::int32_t playerArmy = -1;
         for (std::size_t army = 0; army < armies.size(); ++army) {
@@ -2374,7 +2441,9 @@ namespace
           }
         }
         net->QueueView(client.uid, launchInfo);
-        net->QueueView(client.uid, faf::server::MakeGameInfo(mapSizeX, mapSizeZ, playerArmy, client.commandSource));
+        net->QueueView(
+          client.uid, faf::server::MakeGameInfo(mapSizeX, mapSizeZ, playerArmy, client.commandSource, fogOfWar)
+        );
         net->SetFocusRule(client.uid, playerArmy); // plan WP11.1: their SetFocusArmy keeps them on it
       }
       armyUids = viewPlayers;
@@ -2538,6 +2607,7 @@ namespace
     // game's pace is when beats are taken: a client's frames, or this program's loop below.
     moho::sim_LocalLead = 0;
     moho::net_Lag = leadMs;
+    moho::net_LagAuto = 0; // the lead is this program's pacing, not an order delay to adapt
     moho::SIM_SetSessionPacing(moho::ESimSessionPacing::Local);
     moho::SIM_SetIssueWhilePaused(true);
     moho::IClientManager* const clientManager = sessionInfo->mClientManager;
@@ -2584,10 +2654,10 @@ namespace
     std::int32_t pausedBy = -1;
     faf::server::CArmyBoard armyBoard; // plan WP17.15: each army's state for `armies`
     const auto boardPlayers = [&end]() {
-      std::vector<faf::server::CArmyBoard::SPlayer> players;
-      for (const SMatchPlayer& player : end.players) {
-        players.push_back({player.name, player.team, player.human, player.uid, player.result});
-      }
+      auto players = end.players | std::views::transform([&](const SMatchPlayer& player) {
+        return faf::server::CArmyBoard::SPlayer{player.name, player.team, player.human, player.uid, player.result};
+      }) |
+        std::ranges::to<std::vector<faf::server::CArmyBoard::SPlayer>>();
       return players;
     };
     // The operator's (SIGUSR1, control API) pause or resume asked of the driver, until the game is so: a beat or more.
@@ -2992,6 +3062,11 @@ namespace
         Say("Nobody connected in time");
         break;
       }
+      if (net && net->EveryoneGone()) {
+        end.stoppedBy = "every player left";
+        Say("Every player left: the game ends");
+        break;
+      }
       if (const int requests = gPauseRequests; started && requests != pauseRequestsDone) {
         pauseRequestsDone = requests;
         const bool pause =
@@ -3113,7 +3188,7 @@ namespace
             const gpg::MD5Digest& digest = sim->mSimHashes[static_cast<std::uint32_t>(packet->mCurBeat) & 0x7Fu];
             if (!IsZeroDigest(digest)) {
               if (digestFile) {
-                std::fprintf(digestFile.get(), "%d %s\n", packet->mCurBeat, digest.ToString().c_str());
+                std::println(digestFile.get(), "{} {}", packet->mCurBeat, digest.ToString().c_str());
                 ++digestsWritten;
               }
               if (checksumEvents) {
@@ -3126,9 +3201,9 @@ namespace
           }
         }
         if (stateDigestFile) {
-          std::fprintf(
+          std::println(
             stateDigestFile.get(),
-            "%d %016llx\n",
+            "{} {:016x}",
             packet->mCurBeat,
             static_cast<unsigned long long>(faf::headless::DigestPublishedState(*packet))
           );
@@ -3403,7 +3478,7 @@ int main(
     }
   }
   if (!describe && (!ReadOption("--match", matchPath) || !ReadOption("--out", outDir))) {
-    std::printf("%s", kUsage);
+    std::print("{}", kUsage);
     return kExitBadInput;
   }
   // Plan WP0.7: `--data <dir>`, the game data a deployment ships in one folder (fa/, faf/, vault/, as the server's
@@ -3414,7 +3489,7 @@ int main(
     const std::filesystem::path init = std::filesystem::path(dataDir) / "faf" / "bin" / "init_replay.lua";
     std::error_code initError;
     if (!std::filesystem::is_regular_file(init, initError)) {
-      std::printf("--data %s: no %s\n", dataDir.c_str(), init.string().c_str());
+      std::println("--data {}: no {}", dataDir, init.string());
       return kExitBadInput;
     }
     static std::vector<std::string> sDataArgs{"/init", init.string()};
@@ -3435,7 +3510,7 @@ int main(
   {
     std::string cpuList;
     if (ReadOption("--cpus", cpuList) && !moho::AssignProcessCpus(cpuList.c_str())) {
-      std::printf("--cpus %s: not CPUs this process may run on\n", cpuList.c_str());
+      std::println("--cpus {}: not CPUs this process may run on", cpuList);
       return kExitBadInput;
     }
     moho::LockAssignedProcessCpus();
@@ -3443,8 +3518,8 @@ int main(
       DWORD_PTR processMask = 0;
       DWORD_PTR systemMask = 0;
       (void)::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask);
-      std::printf(
-        "CPUs: mask %llx of %llx, kept (scripts can't change it)\n",
+      std::println(
+        "CPUs: mask {:x} of {:x}, kept (scripts can't change it)",
         static_cast<unsigned long long>(processMask),
         static_cast<unsigned long long>(systemMask)
       );
@@ -3485,7 +3560,7 @@ int main(
     try {
       describeCode = DescribeSettings(describePath, mapScenario, mapOptions);
     } catch (const std::exception& error) {
-      std::printf("--describe-settings: %s\n", error.what());
+      std::println("--describe-settings: {}", error.what());
     }
     // Nothing of a game was made: leave without the engine's teardown, which expects a session.
     std::fflush(stdout);

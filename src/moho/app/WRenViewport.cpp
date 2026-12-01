@@ -8,6 +8,9 @@
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
 #include "moho/render/PostRenderer.h"
+#include "moho/render/HdrRenderer.h"
+#include "moho/render/SkySim.h"
+#include "moho/render/Weather.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
@@ -1904,7 +1907,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
 }
 
 void moho::WRenViewport::RenderWorldView(
-  const SWorldViewInfo* const worldView,
+  SWorldViewInfo* const worldView,
   const int head,
   const SWorldViewInfo* const begin,
   const bool regenerateShoreline
@@ -1958,6 +1961,13 @@ void moho::WRenViewport::RenderWorldView(
     mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
   }
 
+  // Engine addition (ren_Hdr, #511): the first view's world passes draw into a floating-point frame, mapped into
+  // the head just before the post passes (EndView below); the scope puts the head back on any other way out.
+  const moho::HdrRenderer::ViewScope hdrScope{};
+  if (worldView == begin && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()) {
+    (void)moho::HdrRenderer::Get().BeginView(mHead, mPrimaryTargetLocks[mHead]);
+  }
+
   // Ground clutter, refreshed once per frame off the primary world view.
   // Binary 0x007F9301..0x007F9330: gated on `ren_Clutter` and on this entry
   // being the first in the world-view list (the same `== begin` comparison
@@ -1975,6 +1985,23 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::ren_Clutter && worldView == begin && !RenderAdditionsDisabled() && !sClutterDisabled) {
     mClutter.UpdateCurrent(mCam);
     mClutter.GenerateNew(mCam);
+  }
+
+  // Binary 0x007F9334..0x007F936F: a view whose terrain renderer was made for
+  // another fidelity gets a new one. `[edi]` is the view's terrain, slot 1 is
+  // IsFidelity, called with graphics_Fidelity (0x00F58E88); when it answers
+  // false, IRenTerrain::Create (0x00809DA0) goes into mTerrain (0x007FB7C0)
+  // and slot 2 creates it over REN_GetTerrainRes (0x007FA170); 0x007F936A
+  // copies mTerrain back into the binary's local shared_ptr (0x007F7B00),
+  // which this function reads as worldView->mTerrain below. This is what
+  // makes graphics_Fidelity, which the Options screen changes live, take
+  // effect in a running game: starting on Low and choosing High left the Low
+  // terrain and water in place without it.
+  if (worldView->mTerrain && !worldView->mTerrain->IsFidelity(moho::graphics_Fidelity)) {
+    worldView->mTerrain.reset(IRenTerrain::Create());
+    if (worldView->mTerrain) {
+      (void)worldView->mTerrain->Create(REN_GetTerrainRes());
+    }
   }
 
   // Refresh mScreenPos/mScreenSize/mFullScreen from THIS view's camera
@@ -2068,7 +2095,10 @@ void moho::WRenViewport::RenderWorldView(
     moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
     if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
       const gpg::gal::RenderProfileScope profileRanges("Ranges");
+      // Engine addition (ren_Hdr): the rings keep the 8-bit picture's colours (HdrRenderer).
+      moho::HdrRenderer::Get().BeginInterface();
       mRangeRenderer.Render(rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds());
+      moho::HdrRenderer::Get().EndInterface();
     }
   }
 
@@ -2141,6 +2171,16 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // Engine addition (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water.
+  if (terrain != nullptr) {
+    moho::SkySim::Get().RenderCloudShadows(*mCam);
+  }
+  // Engine addition (ren_Weather): wet ground, puddles and snow on the opaque scene, before effects and water.
+  moho::Weather& weather = moho::Weather::Get();
+  const bool weatherActive = terrain != nullptr && weather.IsActive();
+  if (weatherActive) {
+    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  }
   {
     const gpg::gal::RenderProfileScope profileEffects("Effects");
     RenderEffects(true);
@@ -2166,6 +2206,13 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::Atmosphere& atmosphere = moho::Atmosphere::Get(); terrain != nullptr && atmosphere.IsActive()) {
     const gpg::gal::RenderProfileScope profileAtmosphere("Atmosphere");
     atmosphere.Render(
+      *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+    );
+  }
+  // Engine addition (ren_Weather): the rain on the water, then the falling rain or snow, in front of the fog.
+  if (weatherActive) {
+    weather.RenderWaterRain(*mCam);
+    weather.RenderPrecipitation(
       *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
     );
   }
@@ -2201,6 +2248,8 @@ void moho::WRenViewport::RenderWorldView(
   // The session the binary tests is the plain `sWldSession` global, cached
   // into a stack local ahead of the loop (`v79 = Moho::sWldSession`).
   moho::CWldSession* const renderSession = moho::WLD_GetActiveSession();
+  // Engine addition (ren_Hdr): the interface drawn here keeps the 8-bit picture's colours (HdrRenderer).
+  moho::HdrRenderer::Get().BeginInterface();
   if (moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr) {
     moho::RenderPlayableBoundary(static_cast<unsigned int>(head), mBoundaryRenderer, *renderSession, *mCam);
   }
@@ -2211,6 +2260,7 @@ void moho::WRenViewport::RenderWorldView(
       renderSession, mCam, mPrimBatcher.get(), moho::REN_GetSimDeltaSeconds(), moho::REN_GetWeightedFrameSeconds()
     );
   }
+  moho::HdrRenderer::Get().EndInterface();
 
   {
     const gpg::gal::RenderProfileScope profileMeshes("Meshes");
@@ -2269,6 +2319,7 @@ void moho::WRenViewport::RenderWorldView(
   // one in `Cartographic::Render` only ever runs for a view whose
   // orthographic flag is set, which is the minimap and whichever view the
   // player has toggled into cartographic mode.
+  moho::HdrRenderer::Get().EndView(); // ren_Hdr: the float frame into the head; the post passes work on the head
   RenderWorldViewPostEffects();
   mCam = unjitteredCamera;           // ren_Taa: overlays stay pixel-exact
   UpdateRenderViewportCoordinates(); // ren_RenderScale: the view's full rectangle again
@@ -2477,10 +2528,10 @@ void moho::WRenViewport::Render(
   // strand the scene BeginScene opened above, and the Present that
   // CD3DDevice::Paint issues at the head of the next frame would fail with
   // D3DERR_INVALIDCALL.
-  const SWorldViewInfo* const begin = worldViews.begin();
-  const SWorldViewInfo* const end = worldViews.end();
+  SWorldViewInfo* const begin = worldViews.begin();
+  SWorldViewInfo* const end = worldViews.end();
 
-  for (const SWorldViewInfo* worldView = begin; worldView != end; ++worldView) {
+  for (SWorldViewInfo* worldView = begin; worldView != end; ++worldView) {
     RenderWorldView(worldView, head, begin, regenerateShoreline);
   }
 
@@ -2633,7 +2684,23 @@ void moho::WRenViewport::RenderSkyDome()
   // but the 3D viewport is empty. Step markers to find which call throws.
 
   skyDome.CreateRenderAbility();
-  skyDome.RenderAtmosphere(cam);
+  // Engine addition (ren_SkySim): the computed sky takes the gradient's place; the map's sky decals and then the
+  // clouds (ren_Clouds) draw over it.
+  const float skySeconds = (static_cast<float>(gameTick) + simDeltaSeconds) * 0.1f; // ticks are 0.1 s
+  if (!moho::SkySim::Get().Render(cam, skyDome, skySeconds, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y)) {
+    skyDome.RenderAtmosphere(cam);
+  } else {
+    if (moho::ren_SkySimDecals != 0) {
+      skyDome.RenderDecals(cam);
+    }
+    // ren_Clouds replaces the map's cirrus and cumulus layers, and covers the sun's disc and the decals.
+    if (moho::SkySim::Get().RenderClouds()) {
+      return;
+    }
+    skyDome.RenderCirrus(gameTick, simDeltaSeconds, cam);
+    skyDome.RenderCumulus(mHead, simDeltaSeconds, cam, cumulusVertices);
+    return;
+  }
   skyDome.RenderDecals(cam);
   skyDome.RenderCirrus(gameTick, simDeltaSeconds, cam);
   skyDome.RenderCumulus(mHead, simDeltaSeconds, cam, cumulusVertices);

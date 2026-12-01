@@ -221,6 +221,14 @@ namespace fa
       return tree_.count(k);
     }
 
+    /** C++20 membership test: the same node walk as `find(k) != end()`. */
+    [[nodiscard]] bool contains(
+      const key_type& k
+    ) const
+    {
+      return tree_.find_node(k) != tree_.header();
+    }
+
     /**
      * Address: 0x004AD790 (FUN_004AD790 -- `lower_bound` for `fa::set<moho::ResourceRecord, moho::ResourceRecordLess>`
      * (`ResourceManager::mRecords`, node 0x50, value 0x40, isNil@+0x4D); callers 0x004AB780, 0x004AC9B0; formerly
@@ -613,11 +621,9 @@ namespace fa
   };
 
   // The 2007 layout: 12 bytes, the comparator and std::allocator taking no storage. Checked in the
-  // clang-x86-retail-layout build (platform/LayoutAsserts.h turns static_assert off elsewhere).
-#if FAFRE_ARCH_X86
-  static_assert(sizeof(set<int>) == 12, "fa::set must be 12 bytes on x86");
-  static_assert(sizeof(multiset<int>) == 12, "fa::multiset must be 12 bytes on x86");
-#endif
+  // clang-x86-retail-layout build.
+  FAF_LAYOUT_ASSERT(sizeof(set<int>) == 12, "fa::set must be 12 bytes on x86");
+  FAF_LAYOUT_ASSERT(sizeof(multiset<int>) == 12, "fa::multiset must be 12 bytes on x86");
 
 } // namespace fa
 

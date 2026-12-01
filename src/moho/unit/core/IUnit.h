@@ -71,7 +71,7 @@ namespace moho
     UNITSTATE_SiloBuildingAmmo = 45,
   };
   enum ELayer : std::int32_t;
-  typedef std::int32_t EntId;
+  using EntId = std::int32_t;
   class IUnit;
   struct RUnitBlueprint;
   class STIMap;
@@ -267,5 +267,5 @@ namespace moho
     CalcSpawnElevation(const STIMap* map, ELayer layer, VTransform transform, const UnitAttributes& attributes);
   };
 
-  static_assert(sizeof(IUnit) == 0x08, "IUnit head must be 8 bytes");
+  FAF_LAYOUT_ASSERT(sizeof(IUnit) == 0x08, "IUnit head must be 8 bytes");
 } // namespace moho
