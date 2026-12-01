@@ -21,6 +21,7 @@
 #include "moho/terrain/water/HullFoot.h"
 #include "moho/terrain/water/HullOutline.h"
 #include "moho/terrain/water/WaterHull.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
@@ -487,6 +488,14 @@ namespace moho::water
           !SimLevelAt(instance->sphere.Center.x, instance->sphere.Center.z, level)
         ) {
           continue;
+        }
+        // a hull at the surface keeps the ocean's lift off it (WaterOcean.h), moving or not
+        if (instance->isHidden == 0) {
+          const float radius = instance->sphere.Radius;
+          const float cy = instance->sphere.Center.y;
+          if (radius > 0.4f && radius < 40.0f && cy - radius < level + 0.5f && cy + radius > level) {
+            OceanNoteHull(instance->sphere.Center.x, instance->sphere.Center.z, radius);
+          }
         }
         if (!AddWaterBody(*instance, *lod, level)) {
           AddWaterSource(*instance, *lod, level);

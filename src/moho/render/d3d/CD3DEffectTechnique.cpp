@@ -35,6 +35,7 @@
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
@@ -1615,6 +1616,22 @@ technique EditorMeshFill
                 "Water: %s not patched with the wave simulation: %s", effectBaseName.c_str(), patch.error.c_str()
               );
             }
+            // the ocean (ren_WaterOcean, WaterOcean.h) continues from the simulation's patch
+            const bool wantsOcean = water::OceanWanted(deviceContext->mDeviceType);
+            bool oceanPatched = false;
+            if (wantsOcean && patch.patched) {
+              std::string oceaned = text;
+              const water::SimPatchResult ocean = water::PatchWaterOcean(oceaned);
+              if (ocean.patched) {
+                text = std::move(oceaned);
+                tags += ".ocean1";
+                oceanPatched = true;
+                gpg::Logf("Water: %s patched with the ocean", effectBaseName.c_str());
+              } else {
+                gpg::Warnf("Water: %s not patched with the ocean: %s", effectBaseName.c_str(), ocean.error.c_str());
+              }
+            }
+            water::SetOceanPatched(wantsOcean, oceanPatched);
           }
           if (wantsFilter) {
             std::string filtered = text;
@@ -1665,6 +1682,14 @@ technique EditorMeshFill
               const water::SimPatchResult patch = water::PatchWaterDetail(waterDetailText);
               if (patch.patched) {
                 gpg::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
+                if (waterVariant.find(".ocean1") != std::string::npos) {
+                  const water::SimPatchResult ocean = water::PatchWaterDetailOcean(waterDetailText);
+                  if (ocean.patched) {
+                    gpg::Logf("Water: water_hd.fx patched with the ocean");
+                  } else {
+                    gpg::Warnf("Water: water_hd.fx not patched with the ocean: %s", ocean.error.c_str());
+                  }
+                }
               } else {
                 gpg::Warnf("Water: water_hd.fx not patched with the wave simulation: %s", patch.error.c_str());
               }

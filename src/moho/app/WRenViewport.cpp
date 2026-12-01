@@ -14,6 +14,7 @@
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
@@ -1588,7 +1589,10 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // The terrain renderers set the water and terrain variables once, when they are made: when the terrain effect of a
   // map with water bodies is built again (the water level patch, TerrainWaterLevels.h) the new effect has lost them, so
   // they are made again.
-  if (moho::water::ApplyTerrainWaterLevelsLive()) {
+  // (the water effect too, when the ocean is switched: its terrain makes the water surface again, WaterOcean.h)
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive();
+  const bool waterEffectRebuilt = moho::water::ApplyOceanLive();
+  if (terrainEffectRebuilt || waterEffectRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
         worldView.mTerrain.reset(IRenTerrain::Create());
