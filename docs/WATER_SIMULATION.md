@@ -115,6 +115,11 @@ Measured (SCMP_009, 1920 x 1080, paused, a sandbox with a line of ships; frames 
 open sea up close, 45 to 47 % at mid zoom, 12.6 to 13.6 % of a coast view and 10.5 to 10.7 % at play zoom over the ships, on Direct3D 12 and Vulkan; off
 against off again 0.05 to 0.30 % (the water's wall-clock animation). The hulls show whole in the close views.
 
+Cost (the same scene at 1920 x 1080, the ships at mid zoom, the ocean switched every 8 s, `FAF_GPU_PROFILE=60`, 54 and 31
+profile blocks on Direct3D 12, 39 and 44 on Vulkan): the `WaterOcean` pass (the spectrum's two FFT passes and the atlas copy)
+0.68 ms on Direct3D 12 and 0.11 ms on Vulkan; the whole frame's median GPU time +0.235 ms and +0.230 ms. Not measured at
+3840 x 2160 (the test monitor is 1920 x 1080).
+
 ## Water Quality
 
 `ren_WaterQuality` 0 to 3. Level 0 is the shipped renderer. The shipped pixel shader looks up the reflection (the mirrored units) and the refraction (the scene
