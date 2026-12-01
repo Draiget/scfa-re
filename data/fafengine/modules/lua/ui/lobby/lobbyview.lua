@@ -390,8 +390,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.SetDimensions(ready, 20, 20)
     CenterOnColumn(ready, row, 'ready', layout)
     LayoutHelpers.AtVerticalCenterIn(ready, row)
-    ready.check = Theme.Icon(ready, 'check', 14, C.good, 2.6)
-    LayoutHelpers.AtCenterIn(ready.check, ready)
+    ready.check = Theme.Tick(ready, 20, 14, C.good, 2.6)
     parts.ready = ready
 
     local menu = Theme.Button(row, '', function()
@@ -1290,6 +1289,15 @@ function LobbyView:Build()
     end, 'primary', { height = 44, width = 200 })
     LayoutHelpers.AtRightIn(self.launch, actions, 0)
     LayoutHelpers.AtBottomIn(self.launch, actions, 0)
+    -- Why Launch is greyed, over it while the mouse is (only for a reason of ours: Refresh sets launchWhy).
+    self.launchTip = Theme.Tip(self.root, 320)
+    self.launch.onDisabledHover = function(over)
+        if over and view.launchWhy then
+            view.launchTip:Say(view.launchWhy, C.warn, view.launch)
+        else
+            view.launchTip:Quiet()
+        end
+    end
     self.ready = Theme.Button(actions, 'Ready', function()
         api.ToggleReady()
     end, 'secondary', { height = 44, width = 140, icon = 'check' })
@@ -1338,8 +1346,9 @@ function LobbyView:Build()
     end)
     onlyChanged:SetOn(self.onlyChanged)
     self.onlyChangedBox = onlyChanged
+    -- Left of All options, which every player has (the host changes options there, the others read them).
     onlyChanged.Left:Set(function()
-        return (hostsGame and (view.advanced.Left() - Scale(12)) or rightCol.Right()) - onlyChanged.Width()
+        return view.advanced.Left() - Scale(12) - onlyChanged.Width()
     end)
     onlyChanged.Top:Set(function() return optionsCaption.Top() - Scale(11) end)
     self.options = Widgets.VirtualList(rightCol, {
@@ -1653,10 +1662,16 @@ function LobbyView:Refresh()
         end
         Theme.SetText(self.observerText, table.getn(observerNames) > 0 and table.concat(observerNames, ', ') or 'Nobody watches')
 
+        -- A game on our server is players against players: Launch waits for a second player, however many AIs there
+        -- are (the server refuses the launch too, and a lobby whose time runs out short of players ends with no game).
+        local shortOfPlayers = rawget(_G, 'ServerLobbySession') and humans < kServerMinPlayers
         local waiting = ''
         if not api.IsSinglePlayer() then
             waiting = readyCount .. ' of ' .. humans .. ' ready'
-            if table.getn(notReady) > 0 then
+            if shortOfPlayers then
+                waiting = waiting .. '  -  waiting for another player: games on our server are for ' ..
+                    kServerMinPlayers .. ' or more players'
+            elseif table.getn(notReady) > 0 then
                 waiting = waiting .. '  -  waiting for ' .. table.concat(notReady, ', ')
             elseif api.IsHost() then
                 waiting = waiting .. '  -  everyone is ready'
@@ -1668,7 +1683,15 @@ function LobbyView:Refresh()
 
         local launchButton = fafGui.launchGameButton
         Theme.SetVisible(self.launch, api.IsHost())
-        self.launch:SetEnabled(Enabled(launchButton))
+        local missing = kServerMinPlayers - humans
+        self.launchWhy = shortOfPlayers and (missing .. ' more real player' .. (missing == 1 and ' is' or 's are') ..
+            ' required to launch: games on our server are players against players, and AIs don\'t count.') or nil
+        if (self.launchWhy or false) ~= (self.launchWhySaid or false) then
+            self.launchWhySaid = self.launchWhy or false
+            LOG('faf-re lobby: Launch ' ..
+                (self.launchWhy and ('greyed: ' .. self.launchWhy) or 'no longer held for players'))
+        end
+        self.launch:SetEnabled(Enabled(launchButton) and not shortOfPlayers)
         local mySlot = api.LocalSlot()
         local mine = mySlot and info.PlayerOptions[mySlot]
         Theme.SetVisible(self.ready, mine ~= nil and not api.IsSinglePlayer())
@@ -1685,6 +1708,9 @@ function LobbyView:Refresh()
         self:SetClassic(true)
     end
 end
+
+--- Human players a game on our server needs before its host may launch (AIs don't count).
+kServerMinPlayers = 2
 
 --- Builds the screen over FAF's lobby; `api` is the hook's FafReLobbyApi.
 function Create(api)

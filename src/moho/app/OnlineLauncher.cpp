@@ -48,6 +48,7 @@
 #include "online/ReplayRelay.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
+#include "platform/SecretStore.h"
 
 namespace
 {
@@ -212,7 +213,8 @@ namespace
   /**
    * One FAF server: the main one players use, or FAF's test server, with the addresses FAF's client config lists for
    * them (content.faforever.com/dfc-config.json). Each keeps its own sign-in (token file): an account and its tokens
-   * on one are not the other's.
+   * on one are not the other's. Beside it, the account's name (account file, plain text), so the launcher can show
+   * whose sign-in each server keeps while the other one is in use.
    */
   struct FafServer
   {
@@ -226,6 +228,7 @@ namespace
     const char* website; ///< FAF's website (its news posts)
     const char* chat;
     const char* tokenFile;
+    const char* accountFile;
   };
 
   constexpr FafServer kServers[] = {
@@ -238,7 +241,8 @@ namespace
      "https://replay.faforever.com",
      "https://direct.faforever.com",
      "wss://chat.faforever.com",
-     "game.token"},
+     "game.token",
+     "game.account"},
     {"test",
      "FAF test server",
      "https://hydra.faforever.xyz",
@@ -248,7 +252,8 @@ namespace
      "https://replay.faforever.xyz",
      "https://direct.faforever.xyz",
      "wss://chat.faforever.xyz",
-     "game-test.token"},
+     "game-test.token",
+     "game-test.account"},
   };
 
   std::string gServerName; ///< the chosen server's name, read from server.txt on first use (main thread)
@@ -272,6 +277,28 @@ namespace
       }
     }
     return kServers[0];
+  }
+
+  /** The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused). */
+  std::string KeptAccount(
+    const FafServer& server
+  )
+  {
+    std::ifstream token(DataFolder() / server.tokenFile, std::ios::binary);
+    const std::string sealed((std::istreambuf_iterator<char>(token)), std::istreambuf_iterator<char>());
+    if (sealed.empty()) {
+      return {};
+    }
+    if (const auto opened = platform::secret::Open(sealed); !opened || opened->empty()) {
+      return {};
+    }
+    std::ifstream in(DataFolder() / server.accountFile, std::ios::binary);
+    std::string name;
+    std::getline(in, name);
+    while (!name.empty() && (name.back() == '\r' || name.back() == ' ')) {
+      name.pop_back();
+    }
+    return name.empty() ? std::string("?") : name; // a sign-in kept before account files: its name is unknown
   }
 
   FafEndpoints GameEndpoints()
@@ -366,6 +393,7 @@ namespace
     std::string state = "sending"; ///< sending, queued, starting, lobby, game, ended, refused, cancelled, failed
     std::string message;           ///< the service's or host's reason, or why the job failed
     int position = 0;              ///< in the host's queue, 1 is next
+    std::string waitingFor;        ///< while queued: games, cores, memory, network or ports; empty: it starts next
     std::string ref;               ///< <host>/<id>
     std::string lobbyKey;          ///< <host>/<lobby id> once it has one
     std::string join;              ///< the player's join line
@@ -452,6 +480,7 @@ namespace
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
     std::string fixedToken; ///< FAF_ONLINE_ACCESS_TOKEN_FILE's, a test hook
+    std::string accountWritten; ///< the name last written to this server's account file
     /// Our control services (ControlServiceAddresses), followed while the player is signed in to FAF.
     std::vector<std::unique_ptr<ControlServiceClient>> controls;
 
@@ -765,6 +794,7 @@ namespace
 #if FAF_SERVER_MODE
       moho::SERVERLOBBY_End();
 #endif
+      moho::CFG_ClearLaunchArgs();
       s.serverGame = false;
       s.match = MatchState::Idle;
       s.matchMessage.clear();
@@ -1091,6 +1121,9 @@ namespace
     s.lobbyFailures = 0;
     s.haveMe = false;
     s.auth.Logout();
+    s.accountWritten.clear();
+    std::error_code ignored;
+    std::filesystem::remove(DataFolder() / CurrentServer().accountFile, ignored);
     return 0;
   }
 
@@ -1807,7 +1840,9 @@ namespace
     return 2;
   }
 
-  /** table FafOnline_Server(): the chosen server (name, title) and every server there is (servers = {{name, title}}).
+  /**
+   * table FafOnline_Server(): the chosen server (name, title) and every server there is (servers = {{name, title,
+   * account}}), account naming whose sign-in that server keeps ("" for none, "?" for one kept with no name).
    */
   int ServerBody(
     lua_State* const L
@@ -1823,6 +1858,7 @@ namespace
       lua_newtable(L);
       SetField(L, "name", server.name);
       SetField(L, "title", server.title);
+      SetField(L, "account", KeptAccount(server));
       lua_rawseti(L, -2, index++);
     }
     lua_rawset(L, -3);
@@ -2485,6 +2521,9 @@ namespace
     }
     s.serverGame = true;
     s.serverGameKey = key;
+    // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
+    // rating into the player's slot, which every other player's lobby shows and the server reads.
+    moho::CFG_SetLaunchArgs(faf::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
     s.endedFromLobby = false;
     s.match = MatchState::Preparing;
     s.matchMessage = "Connecting to the game server";
@@ -2624,6 +2663,7 @@ namespace
     job.position =
       position != nullptr && position->kind == JsonNode::Kind::Number ? static_cast<int>(position->number) : 0;
     job.message = record.String("reason");
+    job.waitingFor = record.String("waiting_for");
     const JsonNode* const lobby = record.Get("lobby");
     if (lobby == nullptr || lobby->kind != JsonNode::Kind::Object) {
       return;
@@ -2709,6 +2749,11 @@ namespace
       }
     }
     lua_pop(L, 1);
+    // Our servers host players against players: another seat must be a player's (the AI may fill the rest). The
+    // control service and the host refuse it too; this says so before asking.
+    if (std::find(request.otherSeats.begin(), request.otherSeats.end(), "human") == request.otherSeats.end()) {
+      return fail("games on our servers are for 2 or more players: make another seat a player (AI may fill the rest)");
+    }
     lua_pushstring(L, "options");
     lua_gettable(L, 1);
     if (lua_istable(L, -1)) {
@@ -2826,8 +2871,8 @@ namespace
   }
 
   /**
-   * table FafOnline_ServerRequest(): the player's request (state, message, position, ref, lobbyKey, ready: its lobby
-   * has the player's seat to join, service), or nil without one.
+   * table FafOnline_ServerRequest(): the player's request (state, message, position, waitingFor, ref, lobbyKey, ready:
+   * its lobby has the player's seat to join, service), or nil without one.
    */
   int ServerRequestBody(
     lua_State* const L
@@ -2843,6 +2888,7 @@ namespace
     SetField(L, "state", job.state);
     SetField(L, "message", job.message);
     SetField(L, "position", static_cast<double>(job.position));
+    SetField(L, "waitingFor", job.waitingFor);
     SetField(L, "ref", job.ref);
     SetField(L, "lobbyKey", job.lobbyKey);
     SetField(L, "service", job.service);
@@ -3275,7 +3321,8 @@ namespace
       &Binding<&ServerBody>,
       nullptr,
       "<global>",
-      "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are."
+      "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the "
+      "account its kept sign-in is for."
     );
     static CScrLuaBinder setServer(
       moho::SCR_UserLuaInitSet(),
@@ -3415,6 +3462,13 @@ void moho::ONLINE_Frame()
   // file's protocol list allows, from the game's thread).
   if (s.auth.TakeOpenPage()) {
     OpenSignInPage(s);
+  }
+  // Signed in with a name: it goes beside this server's sign-in, for the launcher's server menus (KeptAccount).
+  if (s.fixedToken.empty() && s.SignedIn()) {
+    if (const std::string name = s.auth.UserName(); !name.empty() && name != s.accountWritten) {
+      s.accountWritten = name;
+      std::ofstream(DataFolder() / CurrentServer().accountFile, std::ios::binary | std::ios::trunc) << name << "\n";
+    }
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
   if (s.SignedIn() && !s.lobbyStarted) {

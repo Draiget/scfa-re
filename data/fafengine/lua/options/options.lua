@@ -567,6 +567,135 @@ do
     end
 end
 
+-- HDR lighting (ren_Hdr, ren_HdrCurve), on Direct3D 12 and Vulkan: off until the player turns it on.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_Hdr') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'atmosphere' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'HDR lighting',
+            key = 'hdr',
+            type = 'toggle',
+            default = 0,
+            tip = 'Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright '
+                .. 'lights keep their detail. Soft changes only the brightest parts; Film shapes the whole picture like a film camera, '
+                .. 'which also shifts the colours of selection brackets and range rings.',
+            set = function(key, value, startup)
+                local mode = tonumber(value) or 0
+                if mode == 2 then
+                    ConExecute('ren_HdrCurve 2')
+                elseif mode == 1 then
+                    ConExecute('ren_HdrCurve 1')
+                end
+                ConExecute('ren_Hdr ' .. (mode > 0 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = 'Soft', key = 2 },
+                    { text = 'Film', key = 1 },
+                    { text = '<LOC _Off>', key = 0 },
+                },
+            },
+        })
+    end
+end
+
+-- Computed sky and clouds (ren_SkySim, ren_Clouds), and weather (ren_Weather), on Direct3D 12 and Vulkan: off until
+-- the player turns them on.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_SkySim') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'hdr' or item.key == 'atmosphere' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'Sky',
+            key = 'sky_sim',
+            type = 'toggle',
+            default = 0,
+            tip = 'Direct3D 12 and Vulkan: a sky lit by the map\'s sun, in the map\'s own colours, with or without '
+                .. 'clouds. Clouds show only above the horizon, never over the battlefield.',
+            set = function(key, value, startup)
+                local mode = tonumber(value) or 0
+                ConExecute('ren_Clouds ' .. (mode == 2 and '1' or '0'))
+                ConExecute('ren_SkySim ' .. (mode > 0 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = 'With clouds', key = 2 },
+                    { text = 'Clear', key = 1 },
+                    { text = 'Classic', key = 0 },
+                },
+            },
+        })
+        if Supported('ren_Weather') then
+            table.insert(video.items, position + 1, {
+                title = 'Weather',
+                key = 'weather',
+                type = 'toggle',
+                default = 0,
+                tip = 'Direct3D 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow '
+                    .. 'build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+                set = function(key, value, startup)
+                    ConExecute('ren_Weather ' .. tostring(tonumber(value) or 0))
+                end,
+                custom = {
+                    states = {
+                        { text = 'Rain', key = 1 },
+                        { text = 'Snow', key = 2 },
+                        { text = 'Storm', key = 3 },
+                        { text = '<LOC _Off>', key = 0 },
+                    },
+                },
+            })
+        end
+    end
+end
+
 -- Detailed water (ren_WaterDetail), on Direct3D 12 and Vulkan at high fidelity: on by default.
 do
     local function Supported(command)
