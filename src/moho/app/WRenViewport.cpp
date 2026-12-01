@@ -20,6 +20,7 @@
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
@@ -1594,10 +1595,13 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // Dynamic Lights switched on after the effects were built without the light pass: rebuild them now, before anything
   // of this frame is drawn. The terrain renderers set the water and terrain variables once, when they are made: the new
   // effects have lost them, so they are made again.
-  // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h).
+  // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h), and for
+  // the water effect when the ocean is switched (its terrain makes the water surface again, WaterOcean.h).
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
-  if (moho::water::ApplyTerrainWaterLevelsLive() || lightsRebuilt) {
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive();
+  const bool waterEffectRebuilt = moho::water::ApplyOceanLive();
+  if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
         worldView.mTerrain.reset(IRenTerrain::Create());

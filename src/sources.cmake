@@ -355,6 +355,7 @@ set(FAF_ENGINE_SOURCES
   moho/terrain/water/LowFidelityWater.cpp
   moho/terrain/water/WaterFactory.cpp
   moho/terrain/water/WaterShaderVars.cpp
+  moho/terrain/water/WaterOcean.cpp
   moho/terrain/water/WaterQuality.cpp
   moho/terrain/water/WaterEffectPatch.cpp
   moho/terrain/water/WaterSimulation.cpp
