@@ -286,6 +286,7 @@ set(FAF_ENGINE_SOURCES
   moho/render/lights/LightGrid.cpp
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
+  moho/render/lights/PropsMaterialPatch.cpp
   moho/render/lights/LightDebugView.cpp
   moho/render/lights/LightTexture.cpp
   moho/render/lights/LightTextureCache.cpp

@@ -13,6 +13,7 @@
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
+#include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
@@ -1593,6 +1594,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // effects have lost them, so they are made again.
   // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h).
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
+  (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
   if (moho::water::ApplyTerrainWaterLevelsLive() || lightsRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
