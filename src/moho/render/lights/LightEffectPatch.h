@@ -27,6 +27,7 @@ namespace moho::lights
   {
     bool patched = false;
     int techniques = 0;     // techniques that got the light pass
+    int factionPasses = 0;  // of them, light passes that shade a faction's own material (DynLightsFactionPS, #512)
     bool sunShadow = false; // the sun shadow term of the effect also takes the terrain's shadow from the light field
     int sunShadowSites = 0; // how many shadow reads were wrapped
     std::string error;      // why nothing was patched, when `patched` is false
