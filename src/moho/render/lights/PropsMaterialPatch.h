@@ -12,7 +12,9 @@ namespace moho::lights
    * sun's GGX lobe (roughness from the gloss in specular.g, a dielectric's 0.04 facing reflectance: props have no metal
    * mask) and an environment reflection filtered by that roughness, as PBR() reads it. The other users of the same
    * lines (the Nomads and cloak shaders) are left alone, and so are wrecks (WreckagePS has no highlight by design).
-   * Applied when mesh.fx is built while the switch is on (Direct3D 10 dialect backends); switching rebuilds mesh.fx.
+   * Units of medium fidelity also draw with NormalMappedPS (with maskAlbedo set): they keep the Phong lobe (#512 item
+   * 5). Applied when mesh.fx is built while the switch is on (Direct3D 10 dialect backends); switching rebuilds
+   * mesh.fx.
    */
   extern int ren_PropsGgx;
 

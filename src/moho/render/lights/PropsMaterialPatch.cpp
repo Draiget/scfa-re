@@ -97,8 +97,11 @@ void FafPropsGgx(float3 n, float3 viewDirection, float4 specular, float shadow, 
     text.replace(
       lightAt,
       lightLine.size(),
+      // props and trees only: the units of medium fidelity (Unit_MedFidelity) draw with NormalMappedPS too, with
+      // maskAlbedo set; they keep their cheaper path (#512 item 5). maskAlbedo is a uniform: the branch compiles away.
       "float fafShadow = ComputeShadow( vertex.shadow, hiDefShadows);\n"
-      "    FafPropsGgx(normal, vertex.viewDirection, specular, fafShadow, phongAdditive, phongMultiplicative);\n"
+      "    if (!maskAlbedo) { FafPropsGgx(normal, vertex.viewDirection, specular, fafShadow, phongAdditive, "
+      "phongMultiplicative); }\n"
       "    float3 light = ComputeLight( dotLightNormal, fafShadow);"
     );
     text.insert(begin, std::string(kPropsCode) + "\n");
