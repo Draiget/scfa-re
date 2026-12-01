@@ -1030,44 +1030,6 @@ namespace
     return QuaternionFromBasis(right, up, forward);
   }
 
-  /**
-   * Address: 0x004D82A0 (FUN_004D82A0, func_ApplySettingsToCue)
-   *
-   * What it does:
-   * Applies one X3DAudio matrix and per-cue runtime variables (`Distance`,
-   * `DopplerPitchScalar`, `OrientationAngle`) to the target cue.
-   */
-  int ApplySettingsToCue(
-    const moho::Audio3DDspSettings* settings,
-    moho::IXACTCue* cue
-  )
-  {
-    if (settings == nullptr || cue == nullptr) {
-      return static_cast<int>(0x80004003u);
-    }
-
-    int result =
-      cue->SetMatrixCoefficients(settings->mSrcChannelCount, settings->mDstChannelCount, settings->mMatrixCoefficients);
-    if (result < 0) {
-      return result;
-    }
-
-    const std::uint16_t distanceVariable = cue->GetVariableIndex("Distance");
-    result = cue->SetVariable(distanceVariable, settings->mEmitterToListenerDistance);
-    if (result < 0) {
-      return result;
-    }
-
-    const std::uint16_t dopplerVariable = cue->GetVariableIndex("DopplerPitchScalar");
-    result = cue->SetVariable(dopplerVariable, settings->mDopplerFactor);
-    if (result < 0) {
-      return result;
-    }
-
-    const std::uint16_t orientationVariable = cue->GetVariableIndex("OrientationAngle");
-    return cue->SetVariable(orientationVariable, settings->mEmitterToListenerAngle * 57.295776f);
-  }
-
 #if FAFRE_PLATFORM_WINDOWS
   /**
    * Engine addition (output recovery, see `SND_RecoverOutput`): what an engine needs, besides its
@@ -1279,6 +1241,14 @@ namespace moho
     static const bool startupOff = CFG_GetArgOption("/nosndretailspatial", 0u, nullptr);
     return snd_RetailSpatial && !startupOff;
   }
+
+  float snd_DistantSounds = 0.0f;
+  TConVar<float> gTConVar_snd_DistantSounds(
+    "snd_DistantSounds",
+    "Minimum distance-attenuation gain in [0.0, 1.0] for 3D sounds outside camera LOD cutoff (still gated by "
+    "fog-of-war/LOS), or 0.0 for retail distance culling (default).",
+    &snd_DistantSounds
+  );
 
   // X3DAudio's SPEAKER_LOW_FREQUENCY and X3DAUDIO_CALCULATE_REDIRECT_TO_LFE.
   constexpr std::uint32_t kSpeakerLowFrequency = 0x8u;
@@ -2809,6 +2779,94 @@ namespace moho
     mImpl->mListener.mOrientTop.z = ((y * z) + (w * x)) * 2.0f;
   }
 
+  float SND_ComputeDistantSoundGain(
+    const float distance,
+    const float minGain
+  )
+  {
+    const float clampedMin = std::clamp(minGain, 0.0f, 1.0f);
+    constexpr float kDistantFadeStart = 50.0f;
+    constexpr float kDistantFadeEnd = 300.0f;
+    if (distance <= kDistantFadeStart) {
+      return 1.0f;
+    }
+    if (distance >= kDistantFadeEnd) {
+      return clampedMin;
+    }
+    const float t = (distance - kDistantFadeStart) / (kDistantFadeEnd - kDistantFadeStart);
+    return 1.0f - t * (1.0f - clampedMin);
+  }
+
+  /**
+   * Address: 0x004D9860 (FUN_004D9860)
+   *
+   * What it does:
+   * Applies one X3DAudio matrix and per-cue runtime variables (`Distance`,
+   * `DopplerPitchScalar`, `OrientationAngle`) to the target cue.
+   * When `distantSoundMinGain` > 0, clamps distance attenuation at that floor
+   * via matrix gain and sets XACT's `Distance` variable to 0 so bank RPC
+   * curves do not silence distant cues.
+   */
+  int SND_Apply3DSettingsToCue(
+    const Audio3DDspSettings* const settings,
+    IXACTCue* const cue,
+    const float distantSoundMinGain
+  )
+  {
+    if (settings == nullptr || cue == nullptr) {
+      return static_cast<int>(0x80004003u);
+    }
+
+    const bool distantEnabled = distantSoundMinGain > 0.0f;
+    int result = 0;
+    if (!distantEnabled) {
+      result = cue->SetMatrixCoefficients(
+        settings->mSrcChannelCount, settings->mDstChannelCount, settings->mMatrixCoefficients
+      );
+    } else if (
+      settings->mMatrixCoefficients != nullptr && settings->mSrcChannelCount > 0u && settings->mDstChannelCount > 0u
+    ) {
+      const float gain = SND_ComputeDistantSoundGain(settings->mEmitterToListenerDistance, distantSoundMinGain);
+      const std::size_t coeffCount =
+        static_cast<std::size_t>(settings->mSrcChannelCount) * static_cast<std::size_t>(settings->mDstChannelCount);
+      std::array<float, 64> stackScaled{};
+      std::vector<float> heapScaled;
+      float* scaledPtr = stackScaled.data();
+      if (coeffCount > stackScaled.size()) {
+        heapScaled.resize(coeffCount);
+        scaledPtr = heapScaled.data();
+      }
+      for (std::size_t i = 0; i < coeffCount; ++i) {
+        scaledPtr[i] = settings->mMatrixCoefficients[i] * gain;
+      }
+      result = cue->SetMatrixCoefficients(settings->mSrcChannelCount, settings->mDstChannelCount, scaledPtr);
+    } else {
+      result = cue->SetMatrixCoefficients(
+        settings->mSrcChannelCount, settings->mDstChannelCount, settings->mMatrixCoefficients
+      );
+    }
+
+    if (result < 0) {
+      return result;
+    }
+
+    const std::uint16_t distanceVariable = cue->GetVariableIndex("Distance");
+    const float xactDistance = distantEnabled ? 0.0f : settings->mEmitterToListenerDistance;
+    result = cue->SetVariable(distanceVariable, xactDistance);
+    if (result < 0) {
+      return result;
+    }
+
+    const std::uint16_t dopplerVariable = cue->GetVariableIndex("DopplerPitchScalar");
+    result = cue->SetVariable(dopplerVariable, settings->mDopplerFactor);
+    if (result < 0) {
+      return result;
+    }
+
+    const std::uint16_t orientationVariable = cue->GetVariableIndex("OrientationAngle");
+    return cue->SetVariable(orientationVariable, settings->mEmitterToListenerAngle * 57.295776f);
+  }
+
   /**
    * Address: 0x004D9A60 (FUN_004D9A60)
    * Address: 0x0128E866 (FUN_0128E866, patch_AudioEngine_Calculate3D)
@@ -2860,9 +2918,11 @@ namespace moho
     // output, its SetMatrixCoefficients refused them with E_INVALIDARG and nothing was applied (see the
     // switch). The same refusal here, without passing XACT a matrix of the wrong size.
     constexpr int kHresultInvalidArg = static_cast<int>(0x80070057u);
-    const bool retailRefuses =
-      RetailSpatialOn() && ResolveDstChannelCount(sSoundConfiguration.get()) != impl->mSettings.mDstChannelCount;
-    const int applyResult = retailRefuses ? kHresultInvalidArg : ApplySettingsToCue(&impl->mSettings, cue);
+    const bool distantEnabled = snd_DistantSounds > 0.0f;
+    const bool retailRefuses = !distantEnabled && RetailSpatialOn() &&
+      ResolveDstChannelCount(sSoundConfiguration.get()) != impl->mSettings.mDstChannelCount;
+    const int applyResult =
+      retailRefuses ? kHresultInvalidArg : SND_Apply3DSettingsToCue(&impl->mSettings, cue, snd_DistantSounds);
     if (applyResult < 0) {
       // FAF hot-patch (FA-Binary-Patches xact_3dapply.cpp / section/xact_3d_fix.cpp):
       // 0x004D9A60 jumps to a copy of this body at 0x01291B52 in which this warning

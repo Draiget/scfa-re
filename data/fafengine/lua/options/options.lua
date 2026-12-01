@@ -1341,3 +1341,26 @@ do
         end
     end
 end
+
+-- Distant 3D sounds minimum volume floor (`snd_DistantSounds` convar): keeps 3D sounds audible
+-- outside camera LOD cutoff (still gated by fog-of-war / `snd_CheckLOS`) with attenuation floored
+-- at the chosen percentage; Off (0) restores retail distance culling.
+do
+    if options and options.sound and options.sound.items and not HasOptionKey(options.sound.items, 'snd_DistantSounds') then
+        table.insert(options.sound.items, {
+            title = "<LOC options_distant_sounds_title>Distant 3D Sounds Min Volume",
+            tip = "Minimum volume floor (10%-100%) for 3D sounds outside camera LOD cutoff in explored/visible areas; Off restores retail distance culling.",
+            key = 'snd_DistantSounds',
+            type = 'slider',
+            default = 0,
+            set = function(key, value, startup)
+                ConExecute("snd_DistantSounds " .. tostring(value / 100))
+            end,
+            custom = {
+                min = 0,
+                max = 100,
+                inc = 5,
+            },
+        })
+    end
+end

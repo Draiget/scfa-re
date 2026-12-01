@@ -988,7 +988,7 @@ namespace moho
       worldCamera = camManager->GetCamera(kWorldCameraName);
       if (CameraImpl* const camera = worldCamera; camera != nullptr) {
         if (IsSndVarReady(mCameraDistanceVar)) {
-          const float lodMetric = camera->LODMetric(camera->CameraGetOffset());
+          const float lodMetric = (snd_DistantSounds > 0.0f) ? 0.0f : camera->LODMetric(camera->CameraGetOffset());
           if (lodMetric != mCurrentCameraDistanceMetric) {
             mCurrentCameraDistanceMetric = lodMetric;
             SND_SetGlobalFloat(mCameraDistanceVar.mState, lodMetric);
@@ -1196,7 +1196,7 @@ namespace moho
     if (worldCamera == nullptr) {
       return;
     }
-    if (mCurrentCameraDistanceMetric > kEntityLoopListenerCutoff) {
+    if (snd_DistantSounds <= 0.0f && mCurrentCameraDistanceMetric > kEntityLoopListenerCutoff) {
       return;
     }
 
@@ -1904,7 +1904,7 @@ namespace moho
       return EFilterType::MissingParams;
     }
 
-    if (snd_CheckDistance && params->mLodCutoff != nullptr) {
+    if (snd_DistantSounds <= 0.0f && snd_CheckDistance && params->mLodCutoff != nullptr) {
       const float lodCutoff = SND_GetGlobalFloat(params->mLodCutoff->mState);
       if (lodCutoff > -1.0f && mCurrentCameraDistanceMetric > lodCutoff) {
         return EFilterType::DistanceCulled;
