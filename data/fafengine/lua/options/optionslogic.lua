@@ -146,6 +146,30 @@ do
                         end
                         pending = waiting
                     end
+                    -- A Lua block of options.lua whose neighbour is a feature of this list (sun shafts) could not
+                    -- find it when options.lua ran and went to the end of the tab; it names that neighbour in
+                    -- `follows` and moves next to it now, in the order of the tab.
+                    local following = {}
+                    for _, item in video.items do
+                        if item.follows and not item.renderFeature then
+                            table.insert(following, item)
+                        end
+                    end
+                    for _, item in following do
+                        local anchor = PositionAfter(item.follows)
+                        if anchor then
+                            for index, other in video.items do
+                                if other == item then
+                                    table.remove(video.items, index)
+                                    if index < anchor then
+                                        anchor = anchor - 1
+                                    end
+                                    break
+                                end
+                            end
+                            table.insert(video.items, anchor, item)
+                        end
+                    end
                 end
             end
         end

@@ -598,6 +598,7 @@ do
         table.insert(video.items, position, {
             title = 'HDR lighting',
             key = 'hdr',
+            follows = 'atmosphere',
             type = 'toggle',
             default = 0,
             tip = 'Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright '
@@ -655,6 +656,7 @@ do
         table.insert(video.items, position, {
             title = 'Sky',
             key = 'sky_sim',
+            follows = 'hdr',
             type = 'toggle',
             default = 0,
             tip = 'Direct3D 12 and Vulkan: a sky lit by the map\'s sun, in the map\'s own colours, with or without '
@@ -676,6 +678,7 @@ do
             table.insert(video.items, position + 1, {
                 title = 'Weather',
                 key = 'weather',
+                follows = 'sky_sim',
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow '
@@ -727,6 +730,7 @@ do
         table.insert(video.items, position, {
             title = 'Detailed water',
             key = 'water_detail',
+            follows = 'atmosphere',
             type = 'toggle',
             default = 1,
             tip = 'Direct3D 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, clear '
