@@ -567,7 +567,7 @@ do
     end
 end
 
--- HDR lighting (ren_Hdr, ren_HdrCurve), on Direct3D 12 and Vulkan: off until the player turns it on.
+-- HDR lighting (ren_Hdr, ren_HdrCurve), on Direct3D 11, 12 and Vulkan: off until the player turns it on.
 do
     local function Supported(command)
         -- The engine's Lua reports C functions as 'cfunction'.
