@@ -415,13 +415,13 @@ void DynLightsBRDFQuad(float4 e, float3 worldPos, float2 occ, float3 n, float3 v
 
 // The field path of the mesh light: the lights of the position as one light (their summed colour from their mean direction; the
 // directional share of the sum decides how much of it is specular), diffuse from the linear wrap of the field.
-float3 DynFieldBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness)
+float3 DynFieldBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness, float facing = 0.04)
 {
     float3 E;
     float4 DW;
     DynFieldSample(worldPos, E, DW);
     float nDotV = abs(dot(n, v)) + 0.001;
-    float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, metallic);
+    float3 F0 = lerp(float3(facing, facing, facing), albedo, metallic);
     float lenD = length(DW.xyz);
     float3 l = DW.xyz / max(lenD, 0.0001);
     float dirness = saturate(lenD / max(DW.w, 0.0001));
@@ -437,18 +437,18 @@ float3 DynFieldBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float me
     return total / (1.0 + 0.2 * top);
 }
 
-float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness)
+float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness, float facing = 0.04)
 {
     if (dynFieldParams2.x > 0.5)
     {
-        return DynFieldBRDF(worldPos, n, v, albedo, metallic, roughness);
+        return DynFieldBRDF(worldPos, n, v, albedo, metallic, roughness, facing);
     }
     float first;
     float texels;
     float2 occ;
     DynLightCell(worldPos, first, texels, occ);
     float nDotV = abs(dot(n, v)) + 0.001;
-    float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, metallic);
+    float3 F0 = lerp(float3(facing, facing, facing), albedo, metallic);
     float3 total = float3(0, 0, 0);
     // the whole list of the cell, four lights to a texel, strongest first (a cell holds 256 lights at most)
     for (int t = 0; t < 64; ++t)
@@ -478,6 +478,106 @@ float4 DynLightsPS(NORMALMAPPED_VERTEX vertex) : COLOR0
         lit = DynLightsBRDF(dynLightCamera.xyz - v * vertex.depth.y, n, v, albedo, saturate(specular.r), saturate(0.8 - specular.g * 0.5));
     }
     return float4(lit, albedoTex.a);   // alpha: the alpha test of the technique still applies
+}
+
+// The material of each faction as FAF's own shader derives it for the sun (mesh.fx PBR_UEF, PBR_Aeon, PBR_AeonCZARPS,
+// PBR_Cybran, PBR_Seraphim, team colour factor 1): the lights shade the same albedo, metal, roughness and facing
+// reflectance as the sun's PBR(), so a light's highlight on a hull has the sun's size and colour (#512).
+// faction: 0 UEF, 1 Aeon, 2 Cybran, 3 Seraphim, 4 the CZAR. dynLightCamera.w 0 (ren_DynLightsMaterial 0): DynLightsPS's
+// one formula for every faction.
+float4 DynLightsFactionPS(NORMALMAPPED_VERTEX vertex, uniform int faction) : COLOR0
+{
+    float3x3 rotationMatrix = float3x3(vertex.binormal, vertex.tangent, vertex.normal);
+    float3 n = ComputeNormal(normalsSampler, vertex.texcoord0.zw, rotationMatrix);
+    float4 albedoTex = tex2D(albedoSampler, vertex.texcoord0.xy);
+    float4 specular = tex2D(specularSampler, vertex.texcoord0.xy);
+    float3 v = normalize(vertex.viewDirection);
+    float3 albedo = lerp(albedoTex.rgb, vertex.color.rgb * 0.6, saturate(specular.a * 2.5));
+    float metallic = saturate(specular.r);
+    float roughness = saturate(0.8 - specular.g * 0.5);
+    float facing = 0.04;
+    float keep = 1.0;   // the share of the result the faction's shader keeps lit (Seraphim replaces team colour and glow)
+    if (dynLightCamera.w > 0.5)
+    {
+        if (faction == 0)
+        {
+            float teamcolor = min(pow(specular.a * 1.1, 0.6), 1);
+            metallic = max(1 - teamcolor * 2.2, 0);
+            albedo = lerp(albedoTex.rgb, albedoTex.rgb * 1.9, metallic);
+            albedo = lerp(albedo, vertex.color.rgb * 0.6, teamcolor);
+            float cockpit = saturate((specular.r - 0.65) * 3);
+            albedo += cockpit;
+            roughness = specular.g * 0.6 + 0.35 + saturate(pow(specular.a * 3.7, 0.6)) * 0.3;
+            roughness += cockpit - specular.b * 3;
+            roughness = saturate(1 - roughness);
+        }
+        else if (faction == 1 || faction == 4)
+        {
+            float g = specular.g < 0.45 ? 0.022 * (exp(6 * specular.g) - 1) + 0.023 + specular.a * 0.2 : 0.762 * specular.g - 0.014;
+            float border = saturate(mapRange(specular.a, 0.54, 0.6, 0, 1));
+            if (faction == 1)
+            {
+                float fullTeamColor = saturate(specular.a * 2.5);
+                float m = specular.r < 0.4 ? saturate(mapRange(specular.r, 0.2267, 0.3643, 0, 1))
+                                           : min(max(mapRange(specular.r, 0.4129, 0.5384, 1, 0), 0.3), 1);
+                metallic = saturate(m - fullTeamColor);
+                float dark = saturate(saturate(mapRange(specular.r, 0.3, 0.44, 1, 0)) - length(albedoTex.rgb));
+                roughness = saturate(lerp(g, 0.03, border) + dark);
+                albedo = albedoTex.rgb * (specular.r + 0.3) * 1.25;
+                albedo = pow(albedo, (1 - metallic * 0.95));
+                albedo = lerp(albedo, vertex.color.rgb * specular.a * 0.4, fullTeamColor);
+                facing = lerp(lerp(0.08, 0, dark), 0.04, fullTeamColor);
+            }
+            else
+            {
+                metallic = saturate((specular.r - 0.02) * 4 - specular.a * 5);
+                albedo = albedoTex.rgb * (1 + metallic);
+                float x = albedo.r;
+                albedo = (pow(x, 3) - 3 * pow(x, 2) + 3 * x) * albedo;
+                albedo = lerp(albedo, vertex.color.rgb * 0.8, specular.a);
+                float dark = specular.r < 0.18 ? saturate(0.7 - pow(specular.r, 0.6)) : 0;
+                roughness = max(lerp(g, 0.03, border), dark);
+                facing = lerp(lerp(0.08, 0, dark), 0.04, saturate(specular.a * 3));
+            }
+        }
+        else if (faction == 2)
+        {
+            metallic = saturate(specular.r + saturate(specular.g - 0.1) * 0.87 - specular.a * 2.2);
+            roughness = lerp(0.8 * (1 - specular.g), lerp(0.5, 0.25, specular.g), metallic);
+            albedo = albedoTex.rgb + specular.r * 0.1;
+            albedo = min(lerp(albedo, albedo * 2.3, pow(metallic, 2.5)), float3(0.9, 0.9, 0.9));
+            albedo = lerp(albedo, vertex.color.rgb, specular.a);
+        }
+        else
+        {
+            float nDotV = saturate(dot(v, n));
+            nDotV = 2 * pow(nDotV, 6) - 2 * nDotV + 1.5;
+            float3 teamColor = nDotV * vertex.color.rgb;
+            albedo = (albedoTex.bbg + float3(0.4, 0.43, 0.47)) * 0.8;
+            albedo = lerp(albedo, teamColor, albedoTex.a);
+            metallic = 1;
+            roughness = saturate((1 - pow(specular.g, 0.5) + 0.3) * 0.7);
+            // PBR_Seraphim then blends towards the team colour and the glow: that share is not lit
+            keep = (1.0 - saturate(albedoTex.a - 0.2)) * (1.0 - saturate(saturate(specular.b * 2) - albedoTex.a));
+        }
+        if (vertex.depth.x < 0)
+        {
+            facing *= 0.05;   // as PBR(): the specular of dielectrics mostly disappears under water
+        }
+    }
+    float3 lit = float3(0, 0, 0);
+    if (mirrored < 0.5)
+    {
+        lit = DynLightsBRDF(dynLightCamera.xyz - v * vertex.depth.y, n, v, albedo, metallic, roughness, facing) * keep;
+    }
+    if (dynLightCamera.w > 1.5)
+    {
+        // ren_DynLightsMaterial 2: which faction's material each light pass took (UEF blue, Aeon green, Cybran red,
+        // Seraphim yellow, the CZAR cyan), lit or not
+        lit = faction == 0 ? float3(0.0, 0.0, 0.6) : (faction == 1 ? float3(0.0, 0.6, 0.0) : (faction == 2 ? float3(0.6, 0.0, 0.0)
+            : (faction == 3 ? float3(0.6, 0.6, 0.0) : float3(0.0, 0.6, 0.6))));
+    }
+    return float4(lit, albedoTex.a);
 }
 
 // vertex-normal props (trees, rocks, ...): no tangent frame, no specular map
@@ -1172,7 +1272,34 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       }
       const string rasterizer = FindRasterizerLine(block);
       const string alphaTest = FindAlphaTestBlock(block);
-      const char* const ps = tangent ? "DynLightsPS" : "DynLightsVertexNormalPS";
+      // the material of the technique's own pixel shader (FAF's PBR shader of a faction; #512): its light pass shades
+      // what that shader derives. Other techniques keep the one formula.
+      string psCall = tangent ? "DynLightsPS()" : "DynLightsVertexNormalPS()";
+      ShaderCall own;
+      if (tangent && ParseShaderAssignment(block, "PixelShader", own)) {
+        const auto starts = [&own](const char* const prefix) {
+          return own.name.rfind(prefix, 0) == 0;
+        };
+        int faction = -1;
+        if (starts("PBR_UEF")) {
+          faction = 0;
+        } else if (starts("PBR_AeonCZAR")) {
+          faction = 4;
+        } else if (starts("PBR_AeonBuildPuddle") || starts("PBR_AeonBuildOverlay")) {
+          faction = -1; // their own fixed materials
+        } else if (starts("PBR_Aeon")) {
+          faction = 1;
+        } else if (starts("PBR_Cybran")) {
+          faction = 2;
+        } else if (starts("PBR_Seraphim")) {
+          faction = 3;
+        }
+        if (faction >= 0) {
+          psCall = "DynLightsFactionPS(" + std::to_string(faction) + ")";
+          ++result.factionPasses;
+        }
+      }
+      const string ps = psCall.substr(0, psCall.find('('));
 
       string pass = "\n    pass PDynLight\n    {\n        // FAF dynamic lights: light-only pass, additive (see " +
         string(ps) + ")\n";
@@ -1186,7 +1313,7 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
               "DestBlend = One;\n"
               "        ZEnable = true;\n        ZFunc = LessEqual;\n        ZWriteEnable = false;\n\n";
       pass += "        VertexShader = compile " + vs.profile + " " + vs.call +
-        ";\n        PixelShader = compile ps_3_0 " + ps + "();\n    }\n";
+        ";\n        PixelShader = compile ps_3_0 " + psCall + ";\n    }\n";
 
       const size_t close = block.find_last_of('}');
       if (close == npos) {

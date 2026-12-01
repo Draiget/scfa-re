@@ -255,6 +255,31 @@ function Icon(parent, name, size, color, stroke)
     return icon
 end
 
+--- A tick mark over `box` (`units` square): drawn at the box's own size and placed on it, the mark centred in the
+--- picture, so no rounding moves it off centre (centring a smaller icon floors an odd half pixel, and the check icon's
+--- own lines sit half a grid unit above its middle). The mark is as big as Icon(box, 'check', markUnits, color, stroke).
+function Tick(box, units, markUnits, color, stroke)
+    local k = markUnits / units
+    local function At(x, y)
+        return string.format('%.3f %.3f', 12 + (x - 12) * k, 12 + (y - 11.5) * k)
+    end
+    local svg = '<path d="M' .. At(20, 6) .. ' L' .. At(9, 17) .. ' L' .. At(4, 12) .. '" />'
+    local px = Scale(units)
+    local tick = Bitmap(box)
+    tick:DisableHitTest()
+    tick.SetColor = function(self, tickColor)
+        if self.tickColor == tickColor then
+            return
+        end
+        self.tickColor = tickColor
+        Picture(self, rawget(_G, 'FafUi_Icon') and FafUi_Icon(svg, px, tickColor, (stroke or 1.8) * k) or nil, px)
+    end
+    tick:SetColor(color or Colors.text)
+    tick.Left:Set(box.Left)
+    tick.Top:Set(box.Top)
+    return tick
+end
+
 -- FAF's logo, as the FAF Rust client ships it (ui/public/assets/faflogo.svg, a 703 x 374 drawing), filled.
 local kFafLogo = '<polygon fill="currentColor" stroke="none" points="561.3 187.18 653.75 347.29 594.8 347.29 473.49 136.23 659.6 136.23 689 187.16 561.32 187.16 561.3 187.18"/>' ..
     '<polygon fill="currentColor" stroke="none" points="410.52 26.71 596.34 26.71 628.74 82.81 442.76 82.81 410.52 26.71"/>' ..
@@ -530,6 +555,9 @@ function Button(parent, label, onClick, kind, opts)
         if self.enabled ~= enabled then
             self.enabled = enabled
             Paint(false)
+            if enabled and self.onDisabledHover then
+                self.onDisabledHover(false) -- a tip saying why it was greyed goes with the grey
+            end
         end
     end
     button.Paint = function(self, over)
@@ -553,6 +581,12 @@ function Button(parent, label, onClick, kind, opts)
     button.onClick = onClick -- what a click runs (the launcher's test walk presses buttons with it)
     HitArea(button, function(self, event)
         if not button.enabled then
+            -- A greyed button can still say why (onDisabledHover(true) on enter, (false) on exit), as a choice does.
+            if button.onDisabledHover and event.Type == 'MouseEnter' then
+                button.onDisabledHover(true)
+            elseif button.onDisabledHover and event.Type == 'MouseExit' then
+                button.onDisabledHover(false)
+            end
             return false
         end
         if event.Type == 'MouseEnter' then
@@ -783,14 +817,15 @@ function Checkbox(parent, label, onToggle)
     LayoutHelpers.SetDimensions(box, 16, 16)
     LayoutHelpers.AtLeftIn(box, row, 0)
     LayoutHelpers.AtVerticalCenterIn(box, row)
-    local check = Icon(box, 'check', 12, Colors.page, 2.6)
-    LayoutHelpers.AtCenterIn(check, box)
+    local check = Tick(box, 16, 12, Colors.page, 2.6)
     local text = Text(row, label, 13, Colors.muted)
     LayoutHelpers.AtVerticalCenterIn(text, row)
     text.Left:Set(function() return box.Right() + Scale(8) end)
     LayoutHelpers.SetHeight(row, 34)
     -- Box, gap and label: not from Left, so a caller may place the checkbox by its right edge.
     row.Width:Set(function() return Scale(28) + text.Width() end)
+    row.box = box -- its pieces, for tests
+    row.check = check
     row.on = false
     row.onToggle = onToggle -- what a click runs (tests toggle with it)
     row.Paint = function(self, over)
@@ -830,6 +865,7 @@ function Choice(parent, label, width, onPick)
     choice.selected = false
     choice.enabled = true
     choice.onPick = onPick -- what a click runs (the launcher's test walk picks with it)
+    choice.text = text -- its label (SetText to change it)
     choice.Paint = function(self, over)
         if self.selected then
             self:SetColors(Colors.selected, Colors.accent)
