@@ -286,6 +286,7 @@ set(FAF_ENGINE_SOURCES
   moho/render/lights/LightGrid.cpp
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
+  moho/render/lights/PropsMaterialPatch.cpp
   moho/render/lights/LightDebugView.cpp
   moho/render/lights/LightTexture.cpp
   moho/render/lights/LightTextureCache.cpp
@@ -354,6 +355,7 @@ set(FAF_ENGINE_SOURCES
   moho/terrain/water/LowFidelityWater.cpp
   moho/terrain/water/WaterFactory.cpp
   moho/terrain/water/WaterShaderVars.cpp
+  moho/terrain/water/WaterOcean.cpp
   moho/terrain/water/WaterQuality.cpp
   moho/terrain/water/WaterEffectPatch.cpp
   moho/terrain/water/WaterSimulation.cpp
@@ -971,6 +973,9 @@ set(FAF_ENGINE_SOURCES
   moho/render/PostRenderer.cpp
   moho/render/HdrRenderer.cpp
   moho/render/SmaaRenderer.cpp
+  moho/render/SkySim.cpp
+  moho/render/EnvPrefilter.cpp
+  moho/render/Weather.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/BoxRenderer.cpp
   moho/render/CRenFrame.cpp

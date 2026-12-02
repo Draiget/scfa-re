@@ -102,7 +102,14 @@ namespace
     PCHECK(Braces(text) == Braces(original));
     PCHECK(Count(text, "pass PDynLight") == static_cast<std::size_t>(r.techniques));
     PCHECK(Count(text, "int dynLightPasses = 1;") == static_cast<std::size_t>(r.techniques));
-    PCHECK(Count(text, "dynLightCamera.xyz") == 2);
+    PCHECK(Count(text, "dynLightCamera.xyz") == 3); // DynLightsPS, DynLightsVertexNormalPS, DynLightsFactionPS
+    // #512: the light passes of FAF's faction shaders shade that faction's own material; the others keep DynLightsPS
+    PCHECK(r.factionPasses > 0 && r.factionPasses < r.techniques);
+    PCHECK(
+      Count(text, "PixelShader = compile ps_3_0 DynLightsFactionPS(") == static_cast<std::size_t>(r.factionPasses)
+    );
+    PCHECK(Count(text, "float4 DynLightsFactionPS(") == 1);
+    PCHECK(text.find("float4 DynLightsFactionPS(") < text.find("PixelShader = compile ps_3_0 DynLightsFactionPS("));
     PCHECK(text.find("0.01 * vertex.depth.y") == std::string::npos);
     PCHECK(Count(text, "vertex.depth.y = length(vertex.viewDirection);") >= 2);
     PCHECK(Count(text, "vertex.texcoord0.z = dynLightDist;") == 1);

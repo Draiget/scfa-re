@@ -11,15 +11,19 @@
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
+#include "moho/render/SkySim.h"
+#include "moho/render/Weather.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
+#include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
@@ -1598,12 +1602,16 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // Dynamic Lights switched on after the effects were built without the light pass: rebuild them now, before anything
   // of this frame is drawn. The terrain renderers set the water and terrain variables once, when they are made: the new
   // effects have lost them, so they are made again.
-  // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h).
+  // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h), and for
+  // the water effect when the ocean is switched (its terrain makes the water surface again, WaterOcean.h).
   // The particle effect is patched only while the soft particles or the large-particle quality are on: built again when
   // that changes (its variables find the new effect by name, nothing else holds on to it).
   (void)moho::particlelowres::ApplyLive();
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
-  if (moho::water::ApplyTerrainWaterLevelsLive() || lightsRebuilt) {
+  (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive();
+  const bool waterEffectRebuilt = moho::water::ApplyOceanLive();
+  if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
         worldView.mTerrain.reset(IRenTerrain::Create());
@@ -2248,7 +2256,10 @@ void moho::WRenViewport::RenderWorldView(
     moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
     if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
       const gpg::gal::RenderProfileScope profileRanges("Ranges");
+      // Engine addition (ren_Hdr): the rings keep the 8-bit picture's colours (HdrRenderer).
+      moho::HdrRenderer::Get().BeginInterface();
       mRangeRenderer.Render(rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds());
+      moho::HdrRenderer::Get().EndInterface();
     }
   }
 
@@ -2343,6 +2354,16 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // Engine addition (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water.
+  if (terrain != nullptr) {
+    moho::SkySim::Get().RenderCloudShadows(*mCam);
+  }
+  // Engine addition (ren_Weather): wet ground, puddles and snow on the opaque scene, before effects and water.
+  moho::Weather& weather = moho::Weather::Get();
+  const bool weatherActive = terrain != nullptr && weather.IsActive();
+  if (weatherActive) {
+    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  }
   {
     const gpg::gal::RenderProfileScope profileEffects("Effects");
     RenderEffects(true);
@@ -2368,6 +2389,13 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::Atmosphere& atmosphere = moho::Atmosphere::Get(); terrain != nullptr && atmosphere.IsActive()) {
     const gpg::gal::RenderProfileScope profileAtmosphere("Atmosphere");
     atmosphere.Render(
+      *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+    );
+  }
+  // Engine addition (ren_Weather): the rain on the water, then the falling rain or snow, in front of the fog.
+  if (weatherActive) {
+    weather.RenderWaterRain(*mCam);
+    weather.RenderPrecipitation(
       *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
     );
   }
@@ -2403,6 +2431,8 @@ void moho::WRenViewport::RenderWorldView(
   // The session the binary tests is the plain `sWldSession` global, cached
   // into a stack local ahead of the loop (`v79 = Moho::sWldSession`).
   moho::CWldSession* const renderSession = moho::WLD_GetActiveSession();
+  // Engine addition (ren_Hdr): the interface drawn here keeps the 8-bit picture's colours (HdrRenderer).
+  moho::HdrRenderer::Get().BeginInterface();
   if (moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr) {
     moho::RenderPlayableBoundary(static_cast<unsigned int>(head), mBoundaryRenderer, *renderSession, *mCam);
   }
@@ -2413,6 +2443,7 @@ void moho::WRenViewport::RenderWorldView(
       renderSession, mCam, mPrimBatcher.get(), moho::REN_GetSimDeltaSeconds(), moho::REN_GetWeightedFrameSeconds()
     );
   }
+  moho::HdrRenderer::Get().EndInterface();
 
   {
     const gpg::gal::RenderProfileScope profileMeshes("Meshes");
@@ -2875,7 +2906,23 @@ void moho::WRenViewport::RenderSkyDome()
   // but the 3D viewport is empty. Step markers to find which call throws.
 
   skyDome.CreateRenderAbility();
-  skyDome.RenderAtmosphere(cam);
+  // Engine addition (ren_SkySim): the computed sky takes the gradient's place; the map's sky decals and then the
+  // clouds (ren_Clouds) draw over it.
+  const float skySeconds = (static_cast<float>(gameTick) + simDeltaSeconds) * 0.1f; // ticks are 0.1 s
+  if (!moho::SkySim::Get().Render(cam, skyDome, skySeconds, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y)) {
+    skyDome.RenderAtmosphere(cam);
+  } else {
+    if (moho::ren_SkySimDecals != 0) {
+      skyDome.RenderDecals(cam);
+    }
+    // ren_Clouds replaces the map's cirrus and cumulus layers, and covers the sun's disc and the decals.
+    if (moho::SkySim::Get().RenderClouds()) {
+      return;
+    }
+    skyDome.RenderCirrus(gameTick, simDeltaSeconds, cam);
+    skyDome.RenderCumulus(mHead, simDeltaSeconds, cam, cumulusVertices);
+    return;
+  }
   skyDome.RenderDecals(cam);
   skyDome.RenderCirrus(gameTick, simDeltaSeconds, cam);
   skyDome.RenderCumulus(mHead, simDeltaSeconds, cam, cumulusVertices);
