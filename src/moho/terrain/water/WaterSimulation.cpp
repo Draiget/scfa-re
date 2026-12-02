@@ -2,6 +2,7 @@
 #include "moho/terrain/water/ShoreField.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterDomains.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterHull.h"
 #include "moho/terrain/water/WaterImpact.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
@@ -935,6 +936,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       if (s.vars.levelParams.Exists()) {
         s.vars.levelParams.mEffectVariable->SetVector(off);
       }
+      OceanOff();
     }
 
     bool EnsureResources(
@@ -1517,6 +1519,12 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         } else {
           dist = ComputeShoreDistance(rawAt, hw, hh, shoreLevel, windAngle);
         }
+        // the ocean's open-water field (WaterOcean.h): the distance and the fetch are the first two parts of the buffer
+        BuildOceanField(dist, hw, hh, [](const float x, const float z, float& level) {
+          return SimLevelAt(x, z, level);
+        }, [&s](const float x, const float z) {
+          return s.field->GetElevation(x, z);
+        });
         const std::uint32_t samples = static_cast<std::uint32_t>(dist.size());
         if (s.shore == nullptr || s.shore->Desc().capacity != samples) {
           GpuBufferDesc desc;
@@ -1753,7 +1761,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       constants.c[1] = 1.0f - kDamping * 0.01f * static_cast<float>(std::max(ren_WaterSimDamping, 0));
       constants.d[3] = kCapillary * 0.01f * static_cast<float>(std::max(ren_WaterSimCapillary, 0));
       constants.f[0] = s.time;
-      constants.f[1] = 0.01f * static_cast<float>(ren_WaterSwell);
+      // (the ocean, when it runs, replaces the simulation's own swell in the lift)
+      constants.f[1] = OceanActive() ? 0.0f : 0.01f * static_cast<float>(ren_WaterSwell);
       constants.f[2] = kFoamKept; // foam kept per step: gone in a couple of seconds
       constants.f[3] = 1.0f;      // surf at the beach
       constants.e[0] = static_cast<float>(s.heightWidth);
@@ -1938,6 +1947,19 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       call.vertexCountPerInstance = 3U;
       call.instanceCount = 1U;
       device->DrawGpuProgram(call);
+    }
+    {
+      const float oceanSeed = WaterSeedValue(s.heightWidth, s.heightHeight, elevation);
+      const float eyeY = camera.inverseView.r[3].y;
+      StepOcean(
+        *device,
+        s.time,
+        oceanSeed,
+        6.2832f * WaterHashCorner(oceanSeed, 91.7f),
+        std::isfinite(eyeY) ? eyeY - elevation : 0.0f,
+        centreX,
+        centreZ
+      );
     }
     device->ClearTarget(&saved);
     device->SetViewport(&savedViewport);
@@ -2178,6 +2200,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.copy.reset();
     s.texture.reset();
     s.device = nullptr;
+    ReleaseOcean();
     s.hasHistory = false;
     s.failed = false;
   }

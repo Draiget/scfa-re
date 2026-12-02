@@ -12,11 +12,23 @@
 #include "gpg/gal/RenderTarget.hpp"
 #include "gpg/gal/Texture.hpp"
 #include "gpg/gal/TextureContext.h"
+#include "moho/console/CConCommand.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/lights/LightField.h"
 
 namespace moho::lights
 {
+  // #512: the light pass of a faction's units shades the material FAF's PBR shader of that faction derives
+  // (DynLightsFactionPS); 0 uses the one formula of DynLightsPS for every faction. Live (dynLightCamera.w).
+  static int ren_DynLightsMaterial = 1;
+  static TConVar<int> gTConVar_ren_DynLightsMaterial(
+    "ren_DynLightsMaterial",
+    "Dynamic Lights on units: 1 (default) shades each faction's own material (albedo, metal, roughness as FAF's PBR "
+    "shader of the faction derives them for the sun); 0 one formula for every faction; 2 paints each faction's light "
+    "pass a flat colour (UEF blue, Aeon green, Cybran red, Seraphim yellow, the CZAR cyan) to show which it takes",
+    &ren_DynLightsMaterial
+  );
+
   namespace
   {
     // The parameters of one effect. Never destroyed: the effect unlinks its shader-vars when it goes, and that may
@@ -344,7 +356,8 @@ namespace moho::lights
     const float z
   )
   {
-    const float position[4] = {x, y, z, 0.0f};
+    // w: the faction materials of the light pass (ren_DynLightsMaterial)
+    const float position[4] = {x, y, z, static_cast<float>(std::clamp(ren_DynLightsMaterial, 0, 2))};
     State& s = GetState();
     (void)SetVec(s.mesh.camera, position); // only the mesh effect declares it
   }
