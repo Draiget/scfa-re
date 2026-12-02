@@ -2335,7 +2335,7 @@ namespace
     }
     // `WLD_DoLoading`: the game version (and with it the engine patches) is fixed before the replay
     // names it and before the driver creates the sim.
-    moho::FAF_BeginSession(false);
+    moho::FAF_BeginSession(false, moho::FAF_SessionScenarioText(*sessionInfo));
     // Plan WP15.1: a match for one FAF release is played on that release's game data, or not at all. The players' data
     // is the content check's (WP2.6).
     if (matchRules.gameVersion && *matchRules.gameVersion != moho::FAF_GetSessionGameVersion()) {
