@@ -306,8 +306,12 @@ void Sim::RefreshBlips()
   // `CUnitIterAllArmies::Next`, refreshing each blip from its source unit.
   auto& entities = mEntityDB->mAllUnits;
   const auto blipsEnd = entities.lower_bound(kReconBlipFamilyEndId);
+  std::vector<ReconBlip*>& walk = CAiReconDBImpl::RefreshWalk(); // engine addition (sim_ReconRefreshByBlip)
+  walk.clear();
   for (auto it = entities.lower_bound(kReconBlipFamilyBeginId); it != blipsEnd; ++it) {
-    static_cast<ReconBlip*>(it->second)->Refresh();
+    ReconBlip* const blip = static_cast<ReconBlip*>(it->second);
+    blip->Refresh();
+    walk.push_back(blip);
   }
 }
 

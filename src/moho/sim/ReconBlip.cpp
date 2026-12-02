@@ -669,6 +669,10 @@ CScrLuaInitForm* moho::func_ReconBlipIsKnownFake_LuaFuncDef()
  * What it does:
  * Constructs serializer-load baseline state for `ReconBlip`.
  */
+// The list keeps the binary's member order; 64-bit builds declare some members earlier (platform/FieldOrder.h).
+// Every initialiser is empty, zero or reads the source unit, so the order changes nothing.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreorder-ctor"
 ReconBlip::ReconBlip(
   Sim* const sim
 )
@@ -683,6 +687,7 @@ ReconBlip::ReconBlip(
   , mUnitVarDat{}
   , mReconDat{}
 {}
+#pragma clang diagnostic pop
 
 /**
  * Address: 0x005C8DE0 (FUN_005C8DE0, Moho::SPerArmyReconInfo::MemberDeserialize)
@@ -763,6 +768,8 @@ void SPerArmyReconInfo::MemberSerialize(
  * Constructs a recon blip from `unit`, allocates a 0x3xx-family entity id,
  * initializes per-army recon state storage, and performs an initial refresh.
  */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreorder-ctor"
 ReconBlip::ReconBlip(
   Unit* const sourceUnit,
   Sim* const sim,
@@ -845,6 +852,7 @@ ReconBlip::ReconBlip(
   mReconDat.resize(armyCount, defaultReconInfo);
   Refresh();
 }
+#pragma clang diagnostic pop
 
 /**
  * Address: 0x005BEC90 (FUN_005BEC90, Moho::ReconBlip::~ReconBlip)

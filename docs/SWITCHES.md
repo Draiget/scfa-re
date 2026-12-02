@@ -39,6 +39,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `sim_ReconSkipSelfAlly` | 1 | `/con` | live | Recon merges skip the army's own database on its repeat ally-loop visit |
 | `sim_ReconBlipHandleAssign` | 1 | `/con` | live | Blip refresh copies mesh and pose handles without temporaries (no refcount traffic when unchanged) |
 | `sim_ReconFlatWalk` | 1 | `/con` | live | Recon refresh walks the blip list with prefetches instead of the blip tree (same blips, same order) |
+| `sim_ReconRefreshByBlip` | 1 | `/con` | live | Recon refresh reads each blip and its unit once for all armies instead of once per army (4 armies or more; same records) |
 | `sim_SyncInPlace` | 1 | `/con` | live | The serial unit-update queue builds each record in place, not from a default copy |
 | `sim_IntelRasterRows` | 1 | `/con` | live | Intel circles rastered row by row instead of column by column |
 | `sim_EntityPool` | 1 | `/con` | startup only (first entity) | Units, props, recon blips, collision beams, shields and plain entities come from one free list per object size instead of the global allocator; projectiles keep their own allocator. The value is read at the first entity allocation and logged, so every block is freed the way it was allocated |

@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -18,6 +20,7 @@
 
 #include "moho/ai/CAiBrain.h"
 #include "moho/animation/CAniActor.h"
+#include "moho/animation/CAniPose.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/console/CConCommand.h"
@@ -463,6 +466,13 @@ namespace moho
     "sim_ReconFlatWalk",
     "Recon refresh walks the blip list with prefetches instead of the blip tree (same blips, same order).",
     &sim_ReconFlatWalk
+  );
+
+  bool sim_ReconRefreshByBlip = true;
+  TConVar<bool> gTConVar_sim_ReconRefreshByBlip(
+    "sim_ReconRefreshByBlip",
+    "Recon refresh reads each blip and its unit once for all armies instead of once per army (same records).",
+    &sim_ReconRefreshByBlip
   );
 
   bool sim_ReconBlipHandleAssign = true;
@@ -1328,6 +1338,7 @@ void CAiReconDBImpl::RefreshDeferringHandles(
 {
   fixups.mCount = 0u;
   fixups.mOverflow = false;
+  fixups.mByBlip = false;
   if (!mArmy || mArmy->mConstDat.mArmyIndex < 0) {
     return;
   }
@@ -1368,10 +1379,132 @@ void CAiReconDBImpl::RefreshDeferringHandles(
   });
 }
 
+std::vector<ReconBlip*>& CAiReconDBImpl::RefreshWalk()
+{
+  static std::vector<ReconBlip*> sWalk;
+  return sWalk;
+}
+
+namespace
+{
+  /// Writes only a value that changed: most of a step's values are the last step's, and a line left clean moves
+  /// between cores and to memory for free.
+  void AssignIfChanged(
+    float& target,
+    const float& source
+  ) noexcept
+  {
+    if (std::bit_cast<std::uint32_t>(target) != std::bit_cast<std::uint32_t>(source)) {
+      target = source;
+    }
+  }
+
+  [[nodiscard]] bool IsBinaryLanePose(
+    const std::shared_ptr<CAniPose>& pose
+  ) noexcept
+  {
+    return pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
+  }
+} // namespace
+
+void CAiReconDBImpl::RefreshByBlip(
+  const std::size_t chunk,
+  const std::span<const SRefreshTarget> targets
+)
+{
+  const std::vector<ReconBlip*>& walk = RefreshWalk();
+  const std::size_t count = walk.size();
+  const std::size_t begin = std::min(count, chunk * SRefreshFixups::kChunk);
+  const std::size_t end = std::min(count, begin + SRefreshFixups::kChunk);
+  for (const SRefreshTarget& target : targets) {
+    target.mFixups->mChunkCounts[chunk] = 0u;
+  }
+
+  for (std::size_t i = begin; i < end; ++i) {
+    if (i + kBlipPrefetchFar < count) {
+      const ReconBlip* const ahead = walk[i + kBlipPrefetchFar];
+      __builtin_prefetch(&ahead->mCreator);
+      __builtin_prefetch(&ahead->mReconDat);
+    }
+    if (i + kBlipPrefetchNear < count) {
+      const ReconBlip* const ahead = walk[i + kBlipPrefetchNear];
+      if (const Unit* const unit = ahead->mCreator.GetObjectPtr(); unit != nullptr) {
+        __builtin_prefetch(&unit->DestroyQueuedFlag);
+        __builtin_prefetch(&unit->mVarDat.mHealth);
+        __builtin_prefetch(&unit->AniActor);
+        __builtin_prefetch(ahead->mReconDat.begin());
+      }
+    }
+
+    ReconBlip* const blip = walk[i];
+    const Unit* const sourceUnit = blip->mCreator.GetObjectPtr();
+    if (sourceUnit == nullptr || sourceUnit->DestroyQueuedFlag != 0u || blip->IsFake()) {
+      continue;
+    }
+
+    const CAniActor* const sourceActor = sourceUnit->AniActor;
+    const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
+    const std::uint8_t maybeDead = sourceUnit->IsDead() ? 1u : 0u;
+    for (const SRefreshTarget& target : targets) {
+      SPerArmyReconInfo* const perArmy = blip->GetPerArmyReconInfo(target.mArmyIndex);
+      if (perArmy == nullptr) {
+        continue;
+      }
+      const std::uint32_t flags = perArmy->mReconFlags;
+      if ((flags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u) {
+        if (perArmy->mMeshTypeClassId != sourceUnit->mVarDat.mMeshBlueprint) {
+          perArmy->mMeshTypeClassId = sourceUnit->mVarDat.mMeshBlueprint;
+        }
+        if ((holdPoses || BlipHoldsPoses(*perArmy, *sourceActor)) && BlipHandlesDiffer(*perArmy, *sourceUnit)) {
+          SRefreshFixups& fixups = *target.mFixups;
+          SRefreshFixups::SReleasedHandles& released = fixups.mReleased[begin + fixups.mChunkCounts[chunk]++];
+          ExchangeBlipHandles(*perArmy, *sourceUnit, released);
+          released.mSourceEntityId = static_cast<std::uint32_t>(sourceUnit->id_);
+          released.mBinaryLane = IsBinaryLanePose(released.mPriorPose) || IsBinaryLanePose(released.mPose);
+        }
+        AssignIfChanged(perArmy->mHealth, sourceUnit->mVarDat.mHealth);
+        AssignIfChanged(perArmy->mMaxHealth, sourceUnit->mVarDat.mMaxHealth);
+        AssignIfChanged(perArmy->mFractionComplete, sourceUnit->mVarDat.mFractionComplete);
+      }
+      if ((flags & static_cast<std::uint32_t>(RECON_AnySense)) != 0u && perArmy->mMaybeDead != maybeDead) {
+        perArmy->mMaybeDead = maybeDead;
+      }
+    }
+  }
+}
+
 void CAiReconDBImpl::ApplyRefreshFixups(
   SRefreshFixups& fixups
 )
 {
+  if (fixups.mByBlip) {
+    fixups.mByBlip = false;
+    // Only a binary-lane pose's place in the order is visible (the lane's next block): those go last, in map order.
+    static std::vector<SRefreshFixups::SReleasedHandles*> sInOrder;
+    sInOrder.clear();
+    const std::size_t chunks = (RefreshWalk().size() + SRefreshFixups::kChunk - 1u) / SRefreshFixups::kChunk;
+    for (std::size_t chunk = 0u; chunk < chunks; ++chunk) {
+      for (std::uint32_t i = 0u; i < fixups.mChunkCounts[chunk]; ++i) {
+        SRefreshFixups::SReleasedHandles& released = fixups.mReleased[chunk * SRefreshFixups::kChunk + i];
+        if (released.mBinaryLane) {
+          sInOrder.push_back(&released);
+          continue;
+        }
+        released.mMesh.reset();
+        released.mPriorPose.reset();
+        released.mPose.reset();
+      }
+      fixups.mChunkCounts[chunk] = 0u;
+    }
+    std::ranges::sort(sInOrder, {}, &SRefreshFixups::SReleasedHandles::mSourceEntityId);
+    for (SRefreshFixups::SReleasedHandles* const released : sInOrder) {
+      released->mMesh.reset();
+      released->mPriorPose.reset();
+      released->mPose.reset();
+    }
+    return;
+  }
+
   // The releases RefreshBlip would have made, in its order: blip by blip in map order, and mesh,
   // prior pose, pose within a blip.
   for (std::size_t i = 0; i < fixups.mCount; ++i) {
