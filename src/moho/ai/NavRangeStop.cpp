@@ -196,8 +196,49 @@ namespace moho
     }
   }
 
+  namespace
+  {
+    struct SSettle
+    {
+      std::uint32_t lastTick{0};
+      std::int32_t ticks{0};
+    };
+
+    // group leader entity id -> its settle count. Looked up only; stale entries restart on their next tick.
+    std::unordered_map<std::uint32_t, SSettle>& Settles()
+    {
+      static std::unordered_map<std::uint32_t, SSettle> settles;
+      return settles;
+    }
+  } // namespace
+
+  bool NAV_FormationSettled(
+    const std::uint32_t leaderId,
+    const std::uint32_t tick,
+    const int near,
+    const int checked
+  )
+  {
+    auto& settles = Settles();
+    if (checked <= 0 || near * 10 < checked * 8) {
+      if (!settles.empty()) {
+        settles.erase(leaderId);
+      }
+      return false;
+    }
+    SSettle& settle = settles[leaderId];
+    settle.ticks = (settle.ticks > 0 && settle.lastTick + 1u == tick) ? settle.ticks + 1 : 1;
+    settle.lastTick = tick;
+    if (settle.ticks < kFormationSettleTicks) {
+      return false;
+    }
+    settles.erase(leaderId);
+    return true;
+  }
+
   void NAV_ResetSession()
   {
+    Settles().clear();
     Stops().clear();
     Walks().clear();
     Arrivals().clear();

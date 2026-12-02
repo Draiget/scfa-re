@@ -35,6 +35,8 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/Sim.h"
+#include "moho/ai/NavRangeStop.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/STIMap.h"
 #include "moho/unit/Broadcaster.h"
@@ -4070,6 +4072,48 @@ namespace moho
               inFormation = false;
               break;
             }
+          }
+        }
+
+        // Engine addition, flow-field pathing (NavRangeStop.h): a formation whose units mostly reached their
+        // slots for a few seconds counts as arrived, so a crowd stops instead of circling slots it cannot all take.
+        if (!inFormation && FAF_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
+          int checked = 0;
+          int near = 0;
+          bool refueling = false;
+          for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
+            Unit* const unit = UnitOf(unitInfo.mUnit);
+            if (unit == nullptr) {
+              continue;
+            }
+            if (unit->IsUnitState(UNITSTATE_Refueling)) {
+              refueling = true;
+              break;
+            }
+            if (!alwaysTopSpeed && (!CommandIsForm() || !unit->IsUnit()->mIsAir)) {
+              if (unit->IsUnit()->AiNavigator->IsIgnoringFormation()) {
+                continue;
+              }
+            } else if (groupLeader != unit) {
+              continue;
+            }
+            SCoordsVec2 formationPos{};
+            GetFormationPosition(&formationPos, unit, &group);
+            const Wm3::Vec3f& unitPos = unit->GetPosition();
+            const float dx = unitPos.x - formationPos.x;
+            const float dz = unitPos.z - formationPos.z;
+            const float reach = arrivalThreshold * 2.0f;
+            ++checked;
+            if ((dx * dx) + (dz * dz) <= reach * reach) {
+              ++near;
+            }
+          }
+          const std::uint32_t tick = groupLeader->SimulationRef != nullptr ? groupLeader->SimulationRef->mCurTick : 0u;
+          if (
+            !refueling &&
+            NAV_FormationSettled(static_cast<std::uint32_t>(groupLeader->GetEntityId()), tick, near, checked)
+          ) {
+            inFormation = true;
           }
         }
 

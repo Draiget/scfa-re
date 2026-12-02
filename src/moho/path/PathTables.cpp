@@ -1928,7 +1928,7 @@ namespace moho
           const int dz = std::max({key.goalOuter.z0 - anchor.z, anchor.z - (key.goalOuter.z1 - 1), 0});
           return std::max(dx, dz);
         };
-        constexpr int kScanLimit = 64;
+        constexpr int kScanLimit = 16; // a crowd queues together: 16 waiting units find a group of 3
         constexpr int kWindowSlack = 6;
         // Only travelers starting within the largest window count: the field is for a crowd near its goal.
         const int own = distanceToGoal(traveler);
