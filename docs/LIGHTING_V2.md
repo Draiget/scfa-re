@@ -80,7 +80,7 @@ Survey facts (water2.fx, `WaterEffectPatch`, `STIMap`): the water is one quad at
 
 Built:
 
-- **Full-resolution terrain in the compute pass.** The map's raw height samples go to the GPU once (again when `HeightFieldRevision()` changes), two to a word; the pass reads them bilinear (it used a 129x129 lattice before). A log line checks the unit against `GetElevation` at start (19.000 against 19.000 on Adaptive Acid Lakes).
+- **Full-resolution terrain in the compute pass.** The map's raw height samples go to the GPU once (again when the drawn field's `HeightFieldRevision(field)` changes), two to a word; the pass reads them bilinear (it used a 129x129 lattice before). A log line checks the unit against `GetElevation` at start (19.000 against 19.000 on Adaptive Acid Lakes).
 - **Ridge shadows for lights.** Each shadow sample marches its ray over the terrain (12 steps, soft penumbra widening along the ray) next to the caster test; a light behind a ridge no longer lights the ground behind it.
 - **Water in the field.** Layers are now: 0 the terrain 0.5 above it (the sea bed under water), 1 to 4 the surface (water or terrain) 0.3, 3, 10, 30 above it; the alpha of layers 0 and 1 holds the terrain and the surface height. The shaders sample by height: a point under the surface blends the sea bed and surface layers, one above uses the layers above the surface.
 - **Underwater lights and water depth.** Every light is weakened by the length of its path inside the water (`WaterTransmit`, Beer-Lambert, absorption 0.25 / 0.06 / 0.03 per unit for red / green / blue), for lights below the surface and for lights above it that reach a submerged point.
