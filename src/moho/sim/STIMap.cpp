@@ -39,6 +39,15 @@
 namespace moho
 {
   bool map_HeightErrorWide = true;
+  bool map_FieldRevisions = true;
+
+  /** Engine addition: see HeightFieldRevision(field). */
+  TConVar<bool> gTConVar_map_FieldRevisions(
+    "map_FieldRevisions",
+    "Results the renderer keeps from the terrain's heights are rebuilt when the drawn heights change (1, the default), "
+    "or when any copy of them does, the simulation's included (0).",
+    &map_FieldRevisions
+  );
 
   /** Engine addition: see MaxPlaneDistance. */
   TConVar<bool> gTConVar_map_HeightErrorWide(
@@ -1217,9 +1226,32 @@ namespace moho
   {
     std::atomic<std::uint64_t> sHeightFieldRevision{0U};
 
-    void BumpHeightFieldRevision() noexcept
+    // The revision of each field, found by its address: a slot is claimed once and kept. A new field at the address of
+    // a freed one takes its slot over with a higher revision (InitField). With no slot left, a field reads as the
+    // counter of all fields.
+    struct FieldRevisionSlot
     {
-      sHeightFieldRevision.fetch_add(1U, std::memory_order_relaxed);
+      std::atomic<const CHeightField*> field{nullptr};
+      std::atomic<std::uint64_t> revision{0U};
+    };
+    constexpr std::size_t kFieldRevisionSlots = 64U;
+    FieldRevisionSlot sFieldRevisions[kFieldRevisionSlots];
+
+    void BumpHeightFieldRevision(
+      const CHeightField* const field
+    ) noexcept
+    {
+      const std::uint64_t revision = sHeightFieldRevision.fetch_add(1U, std::memory_order_relaxed) + 1U;
+      for (FieldRevisionSlot& slot : sFieldRevisions) {
+        const CHeightField* owner = slot.field.load(std::memory_order_acquire);
+        if (owner == nullptr && slot.field.compare_exchange_strong(owner, field, std::memory_order_acq_rel)) {
+          owner = field;
+        }
+        if (owner == field) {
+          slot.revision.store(revision, std::memory_order_release);
+          return;
+        }
+      }
     }
   } // namespace
 
@@ -1228,12 +1260,30 @@ namespace moho
     return sHeightFieldRevision.load(std::memory_order_relaxed);
   }
 
+  std::uint64_t HeightFieldRevision(
+    const CHeightField* const field
+  ) noexcept
+  {
+    if (map_FieldRevisions) {
+      for (const FieldRevisionSlot& slot : sFieldRevisions) {
+        const CHeightField* const owner = slot.field.load(std::memory_order_acquire);
+        if (owner == field) {
+          return slot.revision.load(std::memory_order_acquire);
+        }
+        if (owner == nullptr) {
+          return 0U; // never changed
+        }
+      }
+    }
+    return sHeightFieldRevision.load(std::memory_order_relaxed);
+  }
+
   void CHeightField::InitField(
     const std::int32_t widthArg,
     const std::int32_t heightArg
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     width = widthArg;
     height = heightArg;
 
@@ -1627,7 +1677,7 @@ namespace moho
     gpg::Rect2i rect
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1663,7 +1713,7 @@ namespace moho
     gpg::Rect2i rect
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1701,7 +1751,7 @@ namespace moho
     const std::int32_t z1
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     UpdateErrorKernel(*this, &loadControl, x0, z0, x1, z1);
   }
 
@@ -1715,7 +1765,7 @@ namespace moho
     gpg::Rect2i rect
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1828,7 +1878,7 @@ namespace moho
     const float* const sourceHeights
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1887,7 +1937,7 @@ namespace moho
     const std::int32_t sourceRowStride
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1935,7 +1985,7 @@ namespace moho
     const float scale
   )
   {
-    BumpHeightFieldRevision(); // engine addition, see HeightFieldRevision
+    BumpHeightFieldRevision(this); // engine addition, see HeightFieldRevision
     if (!data) {
       return;
     }
