@@ -23,7 +23,7 @@ namespace moho
   /**
    * Engine addition (`ren_Hdr`, issue #511): the first world view draws into a floating-point frame
    * (R16G16B16A16_FLOAT) instead of the 8-bit head, so light above white survives until one tone-map pass
-   * writes the head. Direct3D 12 and Vulkan; off by default.
+   * writes the head. Direct3D 11, 12 and Vulkan (the backends whose gal programs have vertex pulling); off by default.
    *
    * Every world pass binds the head through the device's writer lock (`CD3DDevice::SetRenderTarget2`,
    * `GetWriterLock1`) and the water and effects read the view's frame copy (`WRenViewport::mPrimaryTargetLocks`).

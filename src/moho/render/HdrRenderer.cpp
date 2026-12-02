@@ -20,8 +20,8 @@ namespace moho
 
   TConVar<int> gTConVar_ren_Hdr(
     "ren_Hdr",
-    "Draw the main world view into a floating-point frame and map it to the screen with ren_HdrCurve, on Direct3D 12 "
-    "and Vulkan: 1 on, 0 (the default) off.",
+    "Draw the main world view into a floating-point frame and map it to the screen with ren_HdrCurve, on Direct3D 11, "
+    "12 and Vulkan: 1 on, 0 (the default) off.",
     &ren_Hdr
   );
 
@@ -95,7 +95,8 @@ namespace moho
       mDevice = device;
       gpg::gal::DeviceContext* const context = device->GetDeviceContext();
       const bool modern = context != nullptr &&
-        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
+        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D11 ||
+         context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
          context->mDeviceType == gpg::gal::DeviceApi::Vulkan);
       if (modern && (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureVertexPulling) != 0U) {
         gpg::gal::GpuProgramDesc desc{};
