@@ -988,7 +988,7 @@ namespace moho
       worldCamera = camManager->GetCamera(kWorldCameraName);
       if (CameraImpl* const camera = worldCamera; camera != nullptr) {
         if (IsSndVarReady(mCameraDistanceVar)) {
-          const float lodMetric = (snd_DistantSounds > 0.0f) ? 0.0f : camera->LODMetric(camera->CameraGetOffset());
+          const float lodMetric = camera->LODMetric(camera->CameraGetOffset());
           if (lodMetric != mCurrentCameraDistanceMetric) {
             mCurrentCameraDistanceMetric = lodMetric;
             SND_SetGlobalFloat(mCameraDistanceVar.mState, lodMetric);
@@ -1196,6 +1196,7 @@ namespace moho
     if (worldCamera == nullptr) {
       return;
     }
+    // Engine addition: with snd_DistantSounds on, loops start at any zoom (the LOS check still applies).
     if (snd_DistantSounds <= 0.0f && mCurrentCameraDistanceMetric > kEntityLoopListenerCutoff) {
       return;
     }
@@ -1904,6 +1905,7 @@ namespace moho
       return EFilterType::MissingParams;
     }
 
+    // Engine addition: with snd_DistantSounds on, no sound is culled by the camera's zoom.
     if (snd_DistantSounds <= 0.0f && snd_CheckDistance && params->mLodCutoff != nullptr) {
       const float lodCutoff = SND_GetGlobalFloat(params->mLodCutoff->mState);
       if (lodCutoff > -1.0f && mCurrentCameraDistanceMetric > lodCutoff) {
