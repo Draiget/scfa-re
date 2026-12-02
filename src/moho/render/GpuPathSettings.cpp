@@ -206,6 +206,15 @@ namespace moho
       "decode every time (0).",
       &gpg::gal::imaging::gTextureDecodeCache
     );
+
+    /** Engine addition: `ren_TextureCacheWarm` (see gpg/gal/backends/common/ImageCodec.h). */
+    TConVar<bool> gTConVar_ren_TextureCacheWarm(
+      "ren_TextureCacheWarm",
+      "Direct3D 12 / Vulkan on Windows: open every cached texture once on a background thread when the cache is first "
+      "read (1, the default), so the virus scanner's check of each file (5-10 ms) is not paid by the frame that first "
+      "draws it (0). Read once.",
+      &gpg::gal::imaging::gTextureCacheWarm
+    );
   } // namespace
 
   extern int ren_GpuIcons;

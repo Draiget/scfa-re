@@ -262,7 +262,7 @@ namespace moho
     }
     // The revision moves on every terrain change and map load (as Atmosphere.cpp uses it); the whole field is
     // packed again, which a building's flattened ground does now and then.
-    const std::uint64_t revision = HeightFieldRevision();
+    const std::uint64_t revision = HeightFieldRevision(field);
     if (field == mHeightsField && revision == mHeightsRevision) {
       return;
     }
