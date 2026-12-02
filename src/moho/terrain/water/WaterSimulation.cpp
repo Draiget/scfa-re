@@ -796,7 +796,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       std::uint32_t domainBlocksX = 0U; // the domain table behind the shore fields (0 when the buffer has none)
       std::uint32_t domainBlocksZ = 0U;
       std::uint64_t heightRevision = ~0ull;
-      std::uint32_t heightAge = 1000U; // frames since the land mask went up
+      std::chrono::steady_clock::time_point heightsAt{}; // when the land mask went up
       std::uint32_t heightWidth = 0U;
       std::uint32_t heightHeight = 0U;
       const CHeightField* field = nullptr;
@@ -1426,17 +1426,15 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     if (s.field != nullptr && s.field->Width() >= 2 && s.field->Height() >= 2) {
       const std::uint32_t hw = static_cast<std::uint32_t>(s.field->Width());
       const std::uint32_t hh = static_cast<std::uint32_t>(s.field->Height());
-      const std::uint64_t revision = HeightFieldRevision();
-      // A new revision comes with every building that flattens ground: the land mask is refreshed at most every 90
-      // frames.
-      if (s.heightAge < 1000000U) {
-        ++s.heightAge;
-      }
+      const std::uint64_t revision = HeightFieldRevision(s.field);
+      // A new revision comes with every building that flattens ground: the land mask is refreshed at most every 1.5 s.
+      const auto now = std::chrono::steady_clock::now();
       if (
-        s.heights == nullptr || (s.heightRevision != revision && s.heightAge >= 90U) || s.heightWidth != hw ||
+        s.heights == nullptr ||
+        (s.heightRevision != revision && now - s.heightsAt >= std::chrono::milliseconds(1500)) || s.heightWidth != hw ||
         s.heightHeight != hh
       ) {
-        s.heightAge = 0U;
+        s.heightsAt = now;
         const std::size_t samples = static_cast<std::size_t>(hw) * hh;
         const std::uint32_t words = static_cast<std::uint32_t>((samples + 1U) / 2U);
         if (s.heights == nullptr || s.heights->Desc().capacity != words) {
@@ -1448,14 +1446,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         }
         if (s.heights != nullptr) {
           std::vector<std::uint32_t> packed(words, 0U);
-          for (std::uint32_t z = 0; z < hh; ++z) {
-            for (std::uint32_t x = 0; x < hw; ++x) {
-              const std::size_t index = static_cast<std::size_t>(z) * hw + x;
-              packed[index >> 1U] |= static_cast<std::uint32_t>(
-                                       s.field->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z))
-                                     )
-                << ((index & 1U) * 16U);
-            }
+          const std::uint16_t* const raw = s.field->data;
+          for (std::size_t index = 0U; index < samples; ++index) {
+            packed[index >> 1U] |= static_cast<std::uint32_t>(raw[index]) << ((index & 1U) * 16U);
           }
           device->UpdateGpuBuffer(*s.heights, 0U, words, packed.data());
           s.heightRevision = revision;

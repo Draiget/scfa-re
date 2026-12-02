@@ -231,7 +231,7 @@ namespace moho
     }
     // The revision moves on every terrain change and map load (RayScene.cpp uses it the same way): a building's
     // flattened ground synced into the view (CWldTerrainRes::SyncTerrain), the map editor's brush.
-    const std::uint64_t revision = HeightFieldRevision();
+    const std::uint64_t revision = HeightFieldRevision(field);
     const bool sameShape =
       field == mBakedField && field->Width() == mFieldWidth && field->Height() == mFieldHeight && mHeights != nullptr;
     const bool sunMoved = sun[0] != mBakedSun[0] || sun[1] != mBakedSun[1] || sun[2] != mBakedSun[2];
