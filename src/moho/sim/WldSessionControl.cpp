@@ -351,7 +351,7 @@ namespace moho
       }
       sEarlySim.language = language;
 
-      FAF_BeginSession(sessionInfo->mIsReplay);
+      FAF_BeginSession(sessionInfo->mIsReplay, moho::FAF_SessionScenarioText(*sessionInfo));
       fa::auto_ptr<gpg::Stream> replayStream(nullptr);
       if (sessionInfo->mIsBeingRecorded) {
         const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
@@ -509,7 +509,7 @@ namespace moho
       // patches the sim applies - before the replay sink records it and before
       // the driver creates the sim.
       if (!simStartedEarly) {
-        FAF_BeginSession(sessionInfo->mIsReplay);
+        FAF_BeginSession(sessionInfo->mIsReplay, moho::FAF_SessionScenarioText(*sessionInfo));
       }
 
       // The replay sink, when this session records one. A sink that cannot be

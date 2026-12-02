@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -137,6 +138,19 @@ namespace moho
      * Engine addition, not in the binary: takes a peer's `LOBMSG_PeerFeatures`.
      */
     void OnPeerFeatures(CMessage* message, INetConnection* connection);
+
+    /**
+     * Engine addition (experimental flow-field pathing): a player whose announcement says the other flow-field
+     * choice can't play in this game. The host removes them; a client tells its player.
+     */
+    void CheckFlowField(SPeer& peer);
+
+    /// Engine addition: with flow-field pathing on, a player who announced nothing within a few seconds of their
+    /// link (a retail client, an old build) is treated as one without it.
+    void CheckSilentFlowFieldPeers();
+
+    /// Engine addition: whether every player of this lobby has this client's flow-field choice; `reason` says who not.
+    [[nodiscard]] bool FlowFieldLaunchAllowed(std::string& reason) const;
 
     /**
      * Address: 0x007C5B60
