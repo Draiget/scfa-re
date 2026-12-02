@@ -2798,14 +2798,17 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9860 (FUN_004D9860)
+   * Address: 0x004D82A0 (FUN_004D82A0, func_ApplySettingsToCue)
    *
    * What it does:
    * Applies one X3DAudio matrix and per-cue runtime variables (`Distance`,
    * `DopplerPitchScalar`, `OrientationAngle`) to the target cue.
-   * When `distantSoundMinGain` > 0, clamps distance attenuation at that floor
-   * via matrix gain and sets XACT's `Distance` variable to 0 so bank RPC
-   * curves do not silence distant cues.
+   *
+   * Engine addition (`snd_DistantSounds`): when `distantSoundMinGain` > 0, the
+   * matrix is scaled by `SND_ComputeDistantSoundGain` and XACT's `Distance` is
+   * set to 0. The sound data's own distance fade (SupCom.xgs's `Distance`
+   * curves, all of them on volume) is then replaced by that one fade, so a
+   * cue never drops below the floor however far away it is.
    */
   int SND_Apply3DSettingsToCue(
     const Audio3DDspSettings* const settings,

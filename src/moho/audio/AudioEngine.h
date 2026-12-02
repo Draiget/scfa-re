@@ -811,8 +811,10 @@ namespace moho
   [[nodiscard]] float SND_ComputeDistantSoundGain(float distance, float minGain);
 
   /**
-   * Engine addition: applies X3DAudio DSP settings to `cue`. When `distantSoundMinGain` > 0,
-   * clamps distance attenuation at that floor via matrix gain and sets XACT `Distance` to 0.
+   * Address: 0x004D82A0 (FUN_004D82A0, func_ApplySettingsToCue)
+   *
+   * Applies X3DAudio DSP settings to `cue`. Engine addition: when `distantSoundMinGain` > 0,
+   * the matrix is scaled by `SND_ComputeDistantSoundGain` and XACT `Distance` is set to 0.
    */
   int SND_Apply3DSettingsToCue(const Audio3DDspSettings* settings, IXACTCue* cue, float distantSoundMinGain);
 
