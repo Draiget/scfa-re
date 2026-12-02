@@ -1741,6 +1741,16 @@ namespace moho
     bool PrepareMove(int moveFlags, Wm3::Vector3f* inOutPos, gpg::Rect2f* skirtRect, bool useWholeMap);
 
     /**
+     * Engine addition, not in the binary (flow-field pathing): `PrepareMove`'s spot search for a builder, from the
+     * outside in. Rings of cells around `*inOutPos` (the target's centre) are tried from the largest whose spots lie
+     * within `reach` of the centre down to the skirt; the first ring with a free spot gives the one nearest this
+     * unit. A crowd of builders then fills the edge of their range first and leaves the space near the target free
+     * to walk through. Returns false, leaving `*inOutPos`, when no ring has a free spot.
+     */
+    [[nodiscard]]
+    bool PrepareMoveWithinReach(Wm3::Vector3f* inOutPos, const gpg::Rect2f& skirtRect, float reach, bool useWholeMap);
+
+    /**
      * Address: 0x0062BEE0 (FUN_0062BEE0, Moho::Unit::HasMeleeSpaceAroundSmallTarget)
      *
      * What it does:

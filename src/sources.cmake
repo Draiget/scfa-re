@@ -575,6 +575,7 @@ set(FAF_ENGINE_SOURCES
   moho/ai/IAiReconDB.cpp
   moho/ai/CAiNavigatorImplTypeInfo.cpp
   moho/ai/CAiNavigatorLand.cpp
+  moho/ai/NavRangeStop.cpp
   moho/ai/CAiNavigatorImpl.cpp
   moho/ai/CAiNavigatorLandTypeInfo.cpp
   moho/ai/CAiNavigatorAirTypeInfo.cpp
@@ -926,6 +927,7 @@ set(FAF_ENGINE_SOURCES
   moho/ai/HPathCellVectorReflection.cpp
   moho/ai/CAiPathNavigator.cpp
   moho/ai/CAiPathFinder.cpp
+  moho/path/FlowField.cpp
   moho/path/PathTables.cpp
   moho/containers/BVIntSet.cpp
   moho/path/IPathTravelerTypeInfo.cpp
