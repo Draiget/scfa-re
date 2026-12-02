@@ -334,12 +334,12 @@ namespace moho
   void MirrorUploadedParticles(ParticleBuffer& particleBuffer, std::uint32_t first, std::uint32_t count);
   void ForgetMirroredParticles(const ParticleBuffer& particleBuffer);
 
-  int ren_ParticleLinearUpload = 0;
+  int ren_ParticleLinearUpload = 1;
 
   TConVar<int> gTConVar_ren_ParticleLinearUpload(
     "ren_ParticleLinearUpload",
     "Consume pending particle uploads without repeatedly moving the remaining vector. "
-    "0 (the default) keeps the original per-batch erase; 1 enables linear consumption. "
+    "1 (the default) enables linear consumption; 0 keeps the original per-batch erase. "
     "Sampled once per upload call. Render-only; does not change particle pool limits.",
     &ren_ParticleLinearUpload
   );
