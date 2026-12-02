@@ -435,7 +435,7 @@ namespace moho
       mTerrainTilesZ = tilesZ;
       mTerrainRevision = ~0ULL;
     }
-    const std::uint64_t revision = HeightFieldRevision();
+    const std::uint64_t revision = HeightFieldRevision(&field);
     if (revision != mTerrainRevision) {
       // Rehash every tile, starting where the last pass stopped, a few a frame.
       mTerrainRevision = revision;
