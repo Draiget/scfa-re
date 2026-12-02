@@ -10,6 +10,8 @@ namespace
   {
     Sim* mSim = nullptr;
     std::size_t mEnd = 0; // armies [0, mEnd) are being refreshed
+    std::span<const CAiReconDBImpl::SRefreshTarget> mTargets; // those armies, when refreshed blip by blip
+    std::size_t mRefreshParts = 0;                            // the job's parts that refresh: blip chunks or armies
     bool mPending = false;
     std::uint64_t mStarted = 0;
     std::uint64_t mEndedEarly = 0;
@@ -1032,6 +1034,83 @@ namespace
   // One fixup list per army slot; static so that no worker allocates (see SRefreshFixups).
   CAiReconDBImpl::SRefreshFixups sReconRefreshFixups[kMaxParallelReconArmies];
 
+  // sim_ReconRefreshByBlip: below this many armies the walk would mostly pass blips of units the armies own.
+  constexpr std::size_t kReconWalkMinArmies = 3u;
+
+  CAiReconDBImpl::SRefreshTarget sReconTargets[kMaxParallelReconArmies];
+
+  /// The armies [begin, end) as RefreshByBlip's targets; none when they are refreshed army by army instead.
+  [[nodiscard]] std::span<const CAiReconDBImpl::SRefreshTarget> ReconWalkTargets(
+    Sim& sim,
+    const std::size_t begin,
+    const std::size_t end
+  )
+  {
+    if (
+      !sim_ReconRefreshByBlip || end > kMaxParallelReconArmies || end < begin + kReconWalkMinArmies ||
+      CAiReconDBImpl::RefreshWalk().size() > CAiReconDBImpl::SRefreshFixups::kCapacity
+    ) {
+      return {};
+    }
+    std::size_t count = 0u;
+    for (std::size_t i = begin; i < end; ++i) {
+      CArmyImpl* const army = sim.mArmiesList[i];
+      if (army == nullptr || army->GetReconDB() == nullptr || army->mConstDat.mArmyIndex < 0) {
+        continue;
+      }
+      CAiReconDBImpl::SRefreshFixups& fixups = sReconRefreshFixups[i];
+      fixups.mCount = 0u;
+      fixups.mOverflow = false;
+      fixups.mByBlip = true;
+      sReconTargets[count++] = {army->mConstDat.mArmyIndex, &fixups};
+    }
+    return std::span(sReconTargets).first(count);
+  }
+
+  [[nodiscard]] std::size_t ReconWalkChunks()
+  {
+    constexpr std::size_t kChunk = CAiReconDBImpl::SRefreshFixups::kChunk;
+    return (CAiReconDBImpl::RefreshWalk().size() + kChunk - 1u) / kChunk;
+  }
+
+  /// The armies' deferred handle releases, in army order, exactly where the serial loop would have made them.
+  void ApplyReconFixups(
+    Sim& sim,
+    const std::size_t begin,
+    const std::size_t end
+  )
+  {
+    for (std::size_t i = begin; i < end; ++i) {
+      CArmyImpl* const army = sim.mArmiesList[i];
+      if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
+        reconDb->ApplyRefreshFixups(sReconRefreshFixups[i]);
+      }
+    }
+  }
+
+  /// Refreshes the recon DBs of armies [begin, end) on this thread.
+  void RefreshReconArmiesSerially(
+    Sim& sim,
+    const std::size_t begin,
+    const std::size_t end
+  )
+  {
+    if (const auto targets = ReconWalkTargets(sim, begin, end); !targets.empty()) {
+      const std::size_t chunks = ReconWalkChunks();
+      for (std::size_t chunk = 0u; chunk < chunks; ++chunk) {
+        CAiReconDBImpl::RefreshByBlip(chunk, targets);
+      }
+      ApplyReconFixups(sim, begin, end);
+      return;
+    }
+    for (std::size_t i = begin; i < end; ++i) {
+      CArmyImpl* const army = sim.mArmiesList[i];
+      if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
+        reconDb->ReconRefresh();
+      }
+    }
+  }
+
   /// Refreshes the recon DBs of armies [begin, end) on the pool, then applies their deferred
   /// handle assignments on this thread in army order, exactly where the serial loop would have.
   void RefreshReconArmyRange(
@@ -1043,6 +1122,17 @@ namespace
     if (begin >= end) {
       return;
     }
+    if (const auto targets = ReconWalkTargets(sim, begin, end); !targets.empty()) {
+      CSimWorkerPool::Get().ParallelFor(
+        ReconWalkChunks(), 1u, [targets](const std::size_t first, const std::size_t last) {
+        for (std::size_t chunk = first; chunk < last; ++chunk) {
+          CAiReconDBImpl::RefreshByBlip(chunk, targets);
+        }
+      }
+      );
+      ApplyReconFixups(sim, begin, end);
+      return;
+    }
     CSimWorkerPool::Get().ParallelFor(end - begin, 1u, [&sim, begin](const std::size_t first, const std::size_t last) {
       for (std::size_t i = begin + first; i < begin + last; ++i) {
         CArmyImpl* const army = sim.mArmiesList[i];
@@ -1051,12 +1141,7 @@ namespace
         }
       }
     });
-    for (std::size_t i = begin; i < end; ++i) {
-      CArmyImpl* const army = sim.mArmiesList[i];
-      if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
-        reconDb->ApplyRefreshFixups(sReconRefreshFixups[i]);
-      }
-    }
+    ApplyReconFixups(sim, begin, end);
   }
 
   /// Waits for the overlapped refreshes and drops their displaced handles, in army order. Called
@@ -1070,12 +1155,7 @@ namespace
     LUA_SetCallGate(nullptr);
     RECON_StopQueryCache();
     CSimWorkerPool::Get().FinishAsync();
-    for (std::size_t i = 0; i < sReconOverlap.mEnd; ++i) {
-      CArmyImpl* const army = sReconOverlap.mSim->mArmiesList[i];
-      if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
-        reconDb->ApplyRefreshFixups(sReconRefreshFixups[i]);
-      }
-    }
+    ApplyReconFixups(*sReconOverlap.mSim, 0u, sReconOverlap.mEnd);
   }
 
   /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries
@@ -1117,12 +1197,20 @@ namespace
     if (sim_ReconOverlap && reconTickIndex + queryChunks > 0u && heavyDb != nullptr) {
       sReconOverlap.mSim = &sim;
       sReconOverlap.mEnd = reconTickIndex;
+      sReconOverlap.mTargets = ReconWalkTargets(sim, 0u, reconTickIndex);
+      sReconOverlap.mRefreshParts = sReconOverlap.mTargets.empty() ? reconTickIndex : ReconWalkChunks();
       const bool running = CSimWorkerPool::Get().StartAsync(
-        reconTickIndex + queryChunks, 1u, [](void* const context, const std::size_t first, const std::size_t last) {
+        sReconOverlap.mRefreshParts + queryChunks,
+        1u,
+        [](void* const context, const std::size_t first, const std::size_t last) {
         Sim& owner = *static_cast<Sim*>(context);
         for (std::size_t i = first; i < last; ++i) {
-          if (i >= sReconOverlap.mEnd) {
-            RECON_FillQueryCache(i - sReconOverlap.mEnd, i - sReconOverlap.mEnd + 1u);
+          if (i >= sReconOverlap.mRefreshParts) {
+            RECON_FillQueryCache(i - sReconOverlap.mRefreshParts, i - sReconOverlap.mRefreshParts + 1u);
+            continue;
+          }
+          if (!sReconOverlap.mTargets.empty()) {
+            CAiReconDBImpl::RefreshByBlip(i, sReconOverlap.mTargets);
             continue;
           }
           CArmyImpl* const army = owner.mArmiesList[i];
@@ -1130,7 +1218,8 @@ namespace
             reconDb->RefreshDeferringHandles(sReconRefreshFixups[i]);
           }
         }
-      }, &sim
+      },
+        &sim
       );
       sReconOverlap.mPending = true;
       if (running) {
@@ -1276,23 +1365,12 @@ void Sim::AdvanceBeat(
         FAF_PROFILE_ZONE_NAMED("Recon::Serial");
         const std::size_t armyCount = mArmiesList.size();
         const std::size_t reconTickIndex = static_cast<std::size_t>(mCurTick) % armyCount;
-        for (std::size_t i = 0; i < armyCount; ++i) {
-          CArmyImpl* army = mArmiesList[i];
-          if (!army) {
-            continue;
-          }
-
-          CAiReconDBImpl* reconDb = army->GetReconDB();
-          if (!reconDb) {
-            continue;
-          }
-
-          if (i == reconTickIndex) {
-            reconDb->ReconTick(static_cast<int>(armyCount));
-          } else {
-            reconDb->ReconRefresh();
-          }
+        RefreshReconArmiesSerially(*this, 0u, reconTickIndex);
+        CArmyImpl* const army = mArmiesList[reconTickIndex];
+        if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
+          reconDb->ReconTick(static_cast<int>(armyCount));
         }
+        RefreshReconArmiesSerially(*this, reconTickIndex + 1u, armyCount);
       }
     }
 
