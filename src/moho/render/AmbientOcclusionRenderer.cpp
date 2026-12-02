@@ -1,6 +1,7 @@
 #include "moho/render/AmbientOcclusionRenderer.h"
 #include "moho/render/camera/EyeRelative.h"
 
+#include <chrono>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -120,6 +121,14 @@ namespace moho
     &ren_TerrainShadows
   );
 
+  int ren_TerrainShadowBakeMs = 500;
+  TConVar<int> gTConVar_ren_TerrainShadowBakeMs(
+    "ren_TerrainShadowBakeMs",
+    "Terrain shadows: the shortest time between two bakes for changed heights, in milliseconds (0 bakes at every "
+    "change).",
+    &ren_TerrainShadowBakeMs
+  );
+
   // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170).
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
@@ -234,12 +243,27 @@ namespace moho
     }
     // The key holds the heights' revision: a map allocated at the address of the one before with the same size, and a
     // field that was terraformed, both rebake.
-    const std::uint64_t revision = HeightFieldRevision();
+    const std::uint64_t revision = HeightFieldRevision(field);
     if (
       field == mBakedField && revision == mBakedRevision && field->Width() == mFieldWidth &&
       field->Height() == mFieldHeight && sun[0] == mBakedSun[0] && sun[1] == mBakedSun[1] && sun[2] == mBakedSun[2]
     ) {
       return mTerrainShadow != nullptr;
+    }
+    // Heights that moved (a foundation, a crater) rebake at most every ren_TerrainShadowBakeMs: the whole map is
+    // packed, uploaded and marched again, and only the shadow of the moved ground is late meanwhile.
+    const bool sameShape = field == mBakedField && field->Width() == mFieldWidth && field->Height() == mFieldHeight;
+    const auto now = std::chrono::steady_clock::now();
+    if (
+      sameShape && mTerrainShadow != nullptr && sun[0] == mBakedSun[0] && sun[1] == mBakedSun[1] &&
+      sun[2] == mBakedSun[2] && now - mBakedAt < std::chrono::milliseconds(ren_TerrainShadowBakeMs)
+    ) {
+      return true;
+    }
+    mBakedAt = now;
+    if (!sameShape) {
+      mTerrainShadow.reset();
+      mHeights.reset();
     }
 
     mBakedField = field;
@@ -247,7 +271,6 @@ namespace moho
     mFieldWidth = field->Width();
     mFieldHeight = field->Height();
     std::copy(sun, sun + 3, mBakedSun);
-    mTerrainShadow.reset();
 
     const std::size_t samples = static_cast<std::size_t>(mFieldWidth) * static_cast<std::size_t>(mFieldHeight);
     std::vector<std::uint32_t> packed((samples + 1U) / 2U, 0U);
@@ -259,8 +282,11 @@ namespace moho
     heightDesc.name = "TerrainShadowHeights";
     heightDesc.stride = sizeof(std::uint32_t);
     heightDesc.capacity = static_cast<std::uint32_t>(packed.size());
-    mHeights = mDevice->CreateGpuBuffer(heightDesc);
     if (mHeights == nullptr) {
+      mHeights = mDevice->CreateGpuBuffer(heightDesc);
+    }
+    if (mHeights == nullptr) {
+      mTerrainShadow.reset();
       return false;
     }
     mDevice->UpdateGpuBuffer(*mHeights, 0U, static_cast<std::uint32_t>(packed.size()), packed.data());
@@ -274,7 +300,9 @@ namespace moho
     shadowDesc.stride = sizeof(float);
     shadowDesc.capacity = mShadowAcross * mShadowDown;
     shadowDesc.shaderWrite = true;
-    mTerrainShadow = mDevice->CreateGpuBuffer(shadowDesc);
+    if (mTerrainShadow == nullptr) {
+      mTerrainShadow = mDevice->CreateGpuBuffer(shadowDesc);
+    }
     if (mTerrainShadow == nullptr) {
       return false;
     }

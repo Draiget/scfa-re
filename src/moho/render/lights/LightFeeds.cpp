@@ -422,7 +422,7 @@ namespace moho::lights
         };
         terrain.width = static_cast<std::uint32_t>(heightField->Width());
         terrain.height = static_cast<std::uint32_t>(heightField->Height());
-        terrain.revision = HeightFieldRevision();
+        terrain.revision = HeightFieldRevision(heightField);
         terrain.waterEnabled = map->IsWaterEnabled();
         terrain.waterElevation = map->GetWaterElevation();
         // A map with water bodies has a level per water: the field reads the level of each block (the same blocks the
