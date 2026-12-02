@@ -739,7 +739,7 @@ namespace moho
     // Engine change (ren_ShadowVolumeCache): the same frustum and terrain give the same box, and this
     // walk of the height field's tiers was 2 % of a frame at near zoom.
     Wm3::AxisAlignedBox3f volume{};
-    const std::uint64_t terrainRevision = HeightFieldRevision();
+    const std::uint64_t terrainRevision = HeightFieldRevision(heightField);
     const std::uint32_t planeCount = static_cast<std::uint32_t>(shadowFrustum.planes_.Size());
     bool cached = ren_ShadowVolumeCache && sShadowVolume.valid && sShadowVolume.field == heightField &&
       sShadowVolume.terrainRevision == terrainRevision && sShadowVolume.planeCount == planeCount &&
