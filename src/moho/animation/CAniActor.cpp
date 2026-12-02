@@ -492,17 +492,23 @@ namespace moho
     // control block; the referent this lane held before the swap is released.
     // Engine addition (sim_RecyclePose): when unique, overwrite in-place without heap reallocation.
     // Not an 11-bone pose: the block order of the binary's allocator class depends on these (see SimBlockLane).
+    bool started = false;
     if (
       sim_RecyclePose && mPose != nullptr && mPose.use_count() == 1 &&
       mPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones
     ) {
-      mPose->OverwritePose(*mPriorPose);
+      started = mPose->StartFromRest(*mPriorPose, worldTransform); // engine addition (sim_PoseRestStart)
+      if (!started) {
+        mPose->OverwritePose(*mPriorPose);
+      }
     } else {
       mPose.reset(new CAniPose(*mPriorPose));
     }
 
-    mPose->UpdateBones();                     // 0x0063AAEE
-    mPose->SetWorldTransform(worldTransform); // 0x0063AAFA
+    if (!started) {
+      mPose->UpdateBones();                     // 0x0063AAEE
+      mPose->SetWorldTransform(worldTransform); // 0x0063AAFA
+    }
 
     const AniBoneWriteHook hook = gAniBoneWriteHook;
     std::vector<VTransform> before;
