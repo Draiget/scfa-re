@@ -23,6 +23,7 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLightsShader.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -182,8 +183,11 @@ namespace moho
     const int tick
   )
   {
-    // The fog volume (ren_AtmosphereVolume) glows round the same lights.
-    if (ren_DynamicLights <= 0 && ren_AtmosphereVolume <= 0) {
+    // The dynamic lights of the irradiance field (docs/DYNAMIC_LIGHTS.md) light the world from the same effects: while
+    // they are on, this screen-space version draws nothing, so the ground is never lit twice. The fog volume
+    // (ren_AtmosphereVolume) still glows round the lights collected here.
+    const bool drawsLights = ren_DynamicLights > 0 && !lights::Enabled();
+    if (!drawsLights && ren_AtmosphereVolume <= 0) {
       mLights.clear();
       return;
     }
@@ -304,7 +308,7 @@ namespace moho
 
   bool DynamicLights::IsActive()
   {
-    if (ren_DynamicLights <= 0) {
+    if (ren_DynamicLights <= 0 || lights::Enabled()) {
       return false;
     }
     gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
