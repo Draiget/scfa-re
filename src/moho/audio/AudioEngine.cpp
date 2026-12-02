@@ -1219,11 +1219,12 @@ namespace moho
    * - The distance fade on outputs the speaker setting doesn't describe. The original sized the 3D
    *   settings from DirectSound's speaker setting (ResolveDstChannelCount); when the output had another
    *   channel count (7.1 or 5.1 "surround", which it read as stereo), SetMatrixCoefficients refused
-   *   the matrix, the apply stopped before `Distance` (ApplySettingsToCue) and every 3D sound played at
+   *   the matrix, the apply stopped before `Distance` (SND_Apply3DSettingsToCue) and every 3D sound played at
    *   full volume wherever it was; FAF's patch only logs that once ("SND: XACT3DApply failed").
    *   This engine sizes them from the real output (ConfigureEngineForOutput), so the apply works and
    *   the sound data's distance fade applies. With the switch on, the apply is skipped in that case,
-   *   as it failed in the original, without its write past the buffer.
+   *   as it failed in the original, without its write past the buffer. `snd_DistantSounds` above 0
+   *   applies its own fade there too (the matrix is sized from the real output, so XACT takes it).
    *
    * 0 keeps the fade on every output and no LFE send.
    */
