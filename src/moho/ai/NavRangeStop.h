@@ -47,6 +47,17 @@ namespace moho
   /// Drops every record (a game begins): what one game left must not reach the next.
   void NAV_ResetSession();
 
+  /**
+   * Formation settle. A formation move ends only when every ground unit stands within its arrival distance of its
+   * slot, facing the formation's way; in a crowd a few never get there, and all of them keep steering for their
+   * slots for as long as the order lasts. Called by the formation's arrival check every tick, with how many of the
+   * units it checks (`checked`) stand within twice that distance (`near`): once at least 80 % have for
+   * `kFormationSettleTicks` ticks in a row, the group counts as arrived. Keyed by the group leader's entity id and the
+   * tick, so a record that missed a tick starts again.
+   */
+  [[nodiscard]] bool NAV_FormationSettled(std::uint32_t leaderId, std::uint32_t tick, int near, int checked);
+  inline constexpr std::int32_t kFormationSettleTicks = 30;
+
   /// What the feature's crowd rules do (`path_AssistSpread`, for measuring; every player the same): bit 0 picks the
   /// assist spot at the edge of build range (`Unit::PrepareMoveWithinReach`), bit 1 the build range stop, bit 2 the
   /// crowd arrival.

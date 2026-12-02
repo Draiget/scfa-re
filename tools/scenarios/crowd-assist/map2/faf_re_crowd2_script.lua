@@ -1,9 +1,9 @@
 -- faf_re_crowd2: second crowd pathing test (tools/scenarios/1p-crowd-assist2.yaml). Like faf_re_crowd, the script
 -- orders everything, so its replay plays the same test under any pathing switch.
 --
--- Phase 1 (factory): a T1 land factory builds T1 tanks; 60 T1 engineers 50 units away assist it (IssueGuard on the
+-- Phase 1 (factory, 40 s): a T1 land factory builds T1 tanks; 60 T1 engineers 50 units away assist it (IssueGuard on the
 -- factory: the repair target is the unit inside it). Each second logs how many are working.
--- Phase 2 (formation): 120 T1 tanks get a formation move (IssueFormMove, as a right-click group order) to one point
+-- Phase 2 (formation, 90 s: a formation moves at its slowest unit's pace and takes most of a minute to arrive): 120 T1 tanks get a formation move (IssueFormMove, as a right-click group order) to one point
 -- 60 units away. Each second logs how many still move and how many are near the point.
 -- Phase 3 (detour): a tank stands 3 cells from its goal with a 41-cell wall line between them, open at both ends.
 -- Logs when it arrives (within 2 cells of the goal) or that it did not.
@@ -83,7 +83,7 @@ local function FactoryPhase(army, cx, cz)
     IssueGuard(engineers, factory)
     LOG('CROWD2 factory START engineers=60')
     local half, most = -1, -1
-    for t = 1, 60 do
+    for t = 1, 40 do
         WaitTicks(10)
         local working, moving = 0, 0
         for _, e in Alive(engineers) do
@@ -122,7 +122,7 @@ local function FormationPhase(army, cx, cz)
     local settled = -1
     local moving, near, jammed, circling = 0, 0, 0, 0
     local last = {}
-    for t = 1, 50 do
+    for t = 1, 90 do
         WaitTicks(10)
         moving, near, jammed, circling = 0, 0, 0, 0
         for i, u in tanks do
