@@ -409,8 +409,9 @@ namespace moho
       if (res_SpewLoadSpam) {
         gpg::Debugf("Prefetching %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
       }
-      prefetch->mPrefetchData = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
+      std::shared_ptr<void> preloaded = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
       lock.lock();
+      prefetch->mPrefetchData = std::move(preloaded); // engine change: under the lock, IsPrefetched reads it
 
       if (record->mReloadPending) {
         record->mReloadPending = false;
@@ -421,6 +422,112 @@ namespace moho
 
       SleepUnlocked(lock, std::chrono::steady_clock::now() + std::chrono::milliseconds(res_AfterPrefetchDelay));
     }
+  }
+
+  namespace
+  {
+    /** Engine addition: the queue of PrefetchResourceSoon. Never freed: its worker may outlive the statics. */
+    struct SoonQueue
+    {
+      fa::deque<std::weak_ptr<PrefetchData>> queue;
+      fa::condition queued;
+      bool started = false;
+    };
+
+    SoonQueue& Soon()
+    {
+      static SoonQueue* const soon = new SoonQueue();
+      return *soon;
+    }
+  } // namespace
+
+  void ResourceManager::PreloadLocked(
+    const std::shared_ptr<PrefetchData>& prefetch,
+    fa::recursive_mutex::scoped_lock& lock
+  )
+  {
+    ResourceRecord* const record = prefetch->mRecord;
+    if (record->mLoading || record->mLoadFailed || prefetch->mPrefetchData) {
+      return;
+    }
+    prefetch->mResource = record->mResource.lock();
+    if (prefetch->mResource) {
+      return;
+    }
+    ResourceFactoryBase* const factory = FindFactory(record->mType);
+    record->mLoading = true;
+    lock.unlock();
+    std::shared_ptr<void> preloaded = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
+    lock.lock();
+    prefetch->mPrefetchData = std::move(preloaded);
+    if (record->mReloadPending) {
+      record->mReloadPending = false;
+      prefetch->mPrefetchData.reset();
+    }
+    record->mLoading = false;
+    mLoadFinished.notify_all();
+  }
+
+  void ResourceManager::PrefetchSoonThread()
+  {
+    gpg::SetThreadName(0xFFFFFFFFu, "Prefetch soon thread.");
+    (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    SoonQueue& soon = Soon();
+    fa::recursive_mutex::scoped_lock lock(mLock);
+    while (mRunning) {
+      if (soon.queue.empty()) {
+        soon.queued.wait(lock);
+        continue;
+      }
+      const std::shared_ptr<PrefetchData> prefetch = soon.queue.front().lock();
+      soon.queue.pop_front();
+      if (prefetch) {
+        PreloadLocked(prefetch, lock);
+      }
+    }
+  }
+
+  PrefetchHandleBase ResourceManager::PrefetchResourceSoon(
+    const gpg::StrArg path,
+    const gpg::RType* const type
+  )
+  {
+    fa::recursive_mutex::scoped_lock lock(mLock);
+    const fa::string name = IsLiteralName(path) ? fa::string(path) : FindMountedFile(path);
+    if (name.empty()) {
+      return PrefetchHandleBase();
+    }
+    ResourceRecord& record = Record(mRecords.insert(ResourceRecord(name.c_str(), type)).first);
+    std::shared_ptr<PrefetchData> prefetch = record.mPrefetch.lock();
+    if (!prefetch) {
+      prefetch = std::shared_ptr<PrefetchData>(new PrefetchData(&record));
+      record.mPrefetch = prefetch;
+    }
+    if (const std::shared_ptr<void> resource = record.mResource.lock(); !resource && !prefetch->mPrefetchData) {
+      SoonQueue& soon = Soon();
+      soon.queue.push_back(prefetch);
+      if (soon.started) {
+        soon.queued.notify_all();
+      } else {
+        soon.started = true;
+        std::thread([this] {
+          PrefetchSoonThread();
+        }).detach();
+      }
+    }
+    return PrefetchHandleBase(prefetch);
+  }
+
+  bool ResourceManager::IsPrefetched(
+    const PrefetchHandleBase& handle
+  )
+  {
+    if (!handle.mPtr) {
+      return true;
+    }
+    fa::recursive_mutex::scoped_lock lock(mLock);
+    const ResourceRecord& record = *handle.mPtr->mRecord;
+    return handle.mPtr->mPrefetchData != nullptr || record.mLoadFailed || !record.mResource.expired();
   }
 
   /**

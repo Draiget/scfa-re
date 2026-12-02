@@ -64,7 +64,7 @@ namespace moho
 
     // The bake: the heightfield it was made from, the sun, the buffers.
     const void* mBakedField = nullptr;
-    std::uint64_t mBakedRevision = ~0ULL; // HeightFieldRevision() of the bake
+    std::uint64_t mBakedRevision = ~0ULL; // HeightFieldRevision(field) of the bake
     std::int32_t mFieldWidth = 0;
     std::int32_t mFieldHeight = 0;
     float mBakedSun[3]{};
