@@ -121,6 +121,14 @@ namespace moho
    */
   [[nodiscard]] std::uint64_t HeightFieldRevision() noexcept;
 
+  /**
+   * Engine addition: the same for one field. The sim's own field moves with every crater and flattened foundation, the
+   * drawn one only where the player sees it, and a renderer that keys on every field rebuilt whole-map results about
+   * twice a second for changes it does not draw.
+   */
+  class CHeightField;
+  [[nodiscard]] std::uint64_t HeightFieldRevision(const CHeightField* field) noexcept;
+
   class CHeightField
   {
   public:

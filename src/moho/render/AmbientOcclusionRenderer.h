@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 
@@ -64,6 +65,7 @@ namespace moho
     std::shared_ptr<gpg::gal::GpuBuffer> mTerrainShadow;
     const void* mBakedField = nullptr;
     std::uint64_t mBakedRevision = 0U;
+    std::chrono::steady_clock::time_point mBakedAt{};
     float mBakedSun[3]{};
     std::int32_t mFieldWidth = 0;
     std::int32_t mFieldHeight = 0;
