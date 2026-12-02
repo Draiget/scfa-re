@@ -215,12 +215,12 @@ namespace moho
   bool NAV_FormationSettled(
     const std::uint32_t leaderId,
     const std::uint32_t tick,
-    const int near,
+    const int nearCount,
     const int checked
   )
   {
     auto& settles = Settles();
-    if (checked <= 0 || near * 10 < checked * 8) {
+    if (checked <= 0 || nearCount * 10 < checked * 8) {
       if (!settles.empty()) {
         settles.erase(leaderId);
       }

@@ -4079,7 +4079,7 @@ namespace moho
         // slots for a few seconds counts as arrived, so a crowd stops instead of circling slots it cannot all take.
         if (!inFormation && FAF_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
           int checked = 0;
-          int near = 0;
+          int nearCount = 0;
           bool refueling = false;
           for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
             Unit* const unit = UnitOf(unitInfo.mUnit);
@@ -4105,13 +4105,13 @@ namespace moho
             const float reach = arrivalThreshold * 2.0f;
             ++checked;
             if ((dx * dx) + (dz * dz) <= reach * reach) {
-              ++near;
+              ++nearCount;
             }
           }
           const std::uint32_t tick = groupLeader->SimulationRef != nullptr ? groupLeader->SimulationRef->mCurTick : 0u;
           if (
             !refueling &&
-            NAV_FormationSettled(static_cast<std::uint32_t>(groupLeader->GetEntityId()), tick, near, checked)
+            NAV_FormationSettled(static_cast<std::uint32_t>(groupLeader->GetEntityId()), tick, nearCount, checked)
           ) {
             inFormation = true;
           }
