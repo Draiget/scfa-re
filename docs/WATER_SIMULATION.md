@@ -71,6 +71,56 @@ happens in the fog.
 * **Foam**: a channel that spreads a little and fades in a couple of seconds, thrown by sources, by breaking crests and by the surf at the beach, drawn as a
   noise-broken threshold (`WaterShaderCommon.h`: value and gradient noise, the foam look).
 
+## The ocean
+
+`ren_WaterOcean` (0 by default; Direct3D 12 and Vulkan, with `ren_WaterSim` and `ren_WaterGrid`), `WaterOcean.{h,cpp}`: the open sea's waves come from a
+wind-sea spectrum transformed by an FFT, not from the simulation's own swell.
+
+* **Spectrum.** A directional JONSWAP spectrum (peak enhancement 3.3, spread cos^16 of half the angle to the wind) along the heading of the wind the
+  simulation draws from the map's seed, with the deep-water dispersion of the simulation (omega = sqrt(3.2 k), world units). It is split into three cascades
+  of 256 x 256 samples that repeat over 192, 48 and 12 units; each holds the wave numbers of its own band (up to six waves of the next cascade), so no
+  wave is counted twice. A Gaussian draw per wave number from the seed, scaled so the significant height is `ren_WaterOceanHeight` percent of one unit
+  (four standard deviations of the surface); the peak wave length is `ren_WaterOceanLength` units. The frequencies are multiples of 2 pi / 256 s, so the
+  sea repeats exactly and the time never loses precision. Made on the CPU once per seed and setting, a few milliseconds.
+* **Each frame**, in compute, after the simulation's step: the spectrum is moved to the game time (it stops with the game) and transformed by an inverse
+  FFT of 256 points per row, then per column (radix 2, Stockham, in group shared memory: one group per row or column of a cascade). Four complex
+  signals carry eight real fields: height, horizontal displacement x and z, slopes x and z, and the three derivatives of the displacement that give the
+  fold of the surface (the Jacobian). Where it folds below 0.55 a whitecap starts; it fades with a time constant of 2.5 s of game time. A pixel pass
+  copies the result into an RGBA16F atlas of 774 x 516 (each cascade with one wrapped texel on each side, so a bilinear tap wraps): displacement x,
+  height, displacement z and fold on top, slopes and foam below.
+* **The open-water field**, made with the shore field (`BuildOceanField`): per 2 x 2 unit block, how much of the open sea's waves the place has: the fetch
+  of the wind calms lakes and lee shores like the simulation's own calm (0.08 at a fetch of 25 units to 1 at 160), the waves fall over the last 4 units
+  of depth and within 10 units of land, where the simulation's surf takes over. B8G8R8A8: red that amount, green the nearness of the shore, blue the
+  depth.
+* **The water effect.** `PatchWaterOcean` continues from the simulation's patch of `water2.fx`: the projected grid's vertex keeps the undisplaced place
+  as its uv (the pixel shader reads the ocean there) and is then moved by the two longer cascades (`FafOceanOffset`): sideways by the displacement,
+  which pulls the crests sharp, and up by the height. `HighFidelityPS` and `WaterHdPS` (`PatchWaterDetailOcean`) bend their normals with the slopes
+  of all three cascades, each faded out where its samples are much smaller than a pixel (it would only shimmer), and take the whitecaps into the
+  simulation's foam. The simulation's own swell (`FafOceanSwell`) is not added to the lift while the ocean runs.
+* **Hulls stay visible.** The 16 surface hulls nearest the middle of the view (any unit or building mesh whose sphere crosses the water level, moving or
+  not, from the mesh feed) keep the water at the sea's level within 1.2 times their radius (`ren_WaterOceanHullCalm`); the normals keep the waves there.
+  From high above (eye 80 to 300 units over the water) the lift is held back to 60 %. Mouse picking and the sim read the flat level: nothing changes for
+  them.
+* **Switching.** The ocean's text is in the water effect only while the switch is on: a change rebuilds `water2.fx` and the terrain (and with it the water
+  surface) at the next frame, as the terrain's water level patch does. With the switch off the effect is the simulation's alone.
+
+| Variable | Default | What |
+|---|---|---|
+| `ren_WaterOcean` | 0 | The ocean (1); the water effect is built again when it changes |
+| `ren_WaterOceanHeight` / `ren_WaterOceanLength` | 100 / 40 | Significant height of the open sea, percent of one unit / the wave length its energy peaks at, units |
+| `ren_WaterOceanChop` | 100 | How far the crests are pulled together, percent |
+| `ren_WaterOceanFoam` / `ren_WaterOceanNormal` | 100 / 100 | Whitecaps / how strongly the slopes bend the normal, percent |
+| `ren_WaterOceanHullCalm` | 100 | The calm around a hull, percent of 1.2 times its radius; 0 none |
+
+Measured (SCMP_009, 1920 x 1080, paused, a sandbox with a line of ships; frames off, on, off again): the ocean changes 53.7 to 57.0 % of the pixels of the
+open sea up close, 45 to 47 % at mid zoom, 12.6 to 13.6 % of a coast view and 10.5 to 10.7 % at play zoom over the ships, on Direct3D 12 and Vulkan; off
+against off again 0.05 to 0.30 % (the water's wall-clock animation). The hulls show whole in the close views.
+
+Cost (the same scene at 1920 x 1080, the ships at mid zoom, the ocean switched every 8 s, `FAF_GPU_PROFILE=60`, 54 and 31
+profile blocks on Direct3D 12, 39 and 44 on Vulkan): the `WaterOcean` pass (the spectrum's two FFT passes and the atlas copy)
+0.68 ms on Direct3D 12 and 0.11 ms on Vulkan; the whole frame's median GPU time +0.235 ms and +0.230 ms. Not measured at
+3840 x 2160 (the test monitor is 1920 x 1080).
+
 ## Water Quality
 
 `ren_WaterQuality` 0 to 3. Level 0 is the shipped renderer. The shipped pixel shader looks up the reflection (the mirrored units) and the refraction (the scene
