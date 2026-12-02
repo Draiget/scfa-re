@@ -1349,7 +1349,9 @@ do
     if options and options.sound and options.sound.items and not HasOptionKey(options.sound.items, 'snd_DistantSounds') then
         table.insert(options.sound.items, {
             title = "<LOC options_distant_sounds_title>Distant 3D Sounds Min Volume",
-            tip = "Minimum volume floor (10%-100%) for 3D sounds outside camera LOD cutoff in explored/visible areas; Off restores retail distance culling.",
+            tip = "Keeps battle sounds audible when the camera is zoomed out or far away, in areas you have explored. "
+                .. "Sounds play at full volume up close and fade to this level at a distance, in place of each sound's own fade. "
+                .. "0: the original game's fades, and sounds beyond the camera's range are not played.",
             key = 'snd_DistantSounds',
             type = 'slider',
             default = 0,
