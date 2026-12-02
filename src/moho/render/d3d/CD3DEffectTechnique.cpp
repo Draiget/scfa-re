@@ -32,6 +32,7 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
 #include "moho/render/shadow/ShadowFilter.h"
+#include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/particles/ParticleEffectPatch.h"
@@ -45,6 +46,7 @@
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
+#include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterReflectionPatch.h"
 #include "moho/terrain/water/WaterReflections.h"
@@ -1395,6 +1397,31 @@ technique EditorMeshFill
       // text, which keeps all their anchors), independent of both; the cache name carries a tag.
       // FAF_NO_RENDER_ADDITIONS=1 leaves the effect alone.
       std::string terrainLevelVariant;
+      // Engine addition (ren_PropsGgx, PropsMaterialPatch.h, #512): mesh.fx's NormalMappedPS (props, trees) takes the
+      // sun's GGX lobe. Also the first patch of its chain (the light patch continues from its text); a tag of its own.
+      if (std::strcmp(effectBaseName.c_str(), "mesh") == 0) {
+        const bool propsWanted = deviceContext != nullptr &&
+          gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
+          lights::PropsGgxWanted();
+        lights::SetPropsGgxBuilt(lights::PropsGgxWanted());
+        if (propsWanted) {
+          std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
+          const lights::PropsPatchResult patch = lights::PatchPropsMaterial(text);
+          if (patch.patched) {
+            effectSourceBuffer = gpg::CopyMemBuffer(text.data(), text.size());
+            effectByteCount = text.size();
+            mergedBuffer = gpg::AllocMemBuffer(compatByteCount + effectByteCount);
+            if (compatByteCount > 0U) {
+              std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+            }
+            std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+            terrainLevelVariant = ".propsggx1";
+            gpg::Logf("Props material: %s patched, NormalMappedPS takes the GGX lobe", effectBaseName.c_str());
+          } else {
+            gpg::Warnf("Props material: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+          }
+        }
+      }
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
         water::SetTerrainWaterLevelsPatched(false);
         if (
@@ -1873,6 +1900,22 @@ technique EditorMeshFill
                 "Water: %s not patched with the wave simulation: %s", effectBaseName.c_str(), patch.error.c_str()
               );
             }
+            // the ocean (ren_WaterOcean, WaterOcean.h) continues from the simulation's patch
+            const bool wantsOcean = water::OceanWanted(deviceContext->mDeviceType);
+            bool oceanPatched = false;
+            if (wantsOcean && patch.patched) {
+              std::string oceaned = text;
+              const water::SimPatchResult ocean = water::PatchWaterOcean(oceaned);
+              if (ocean.patched) {
+                text = std::move(oceaned);
+                tags += ".ocean1";
+                oceanPatched = true;
+                gpg::Logf("Water: %s patched with the ocean", effectBaseName.c_str());
+              } else {
+                gpg::Warnf("Water: %s not patched with the ocean: %s", effectBaseName.c_str(), ocean.error.c_str());
+              }
+            }
+            water::SetOceanPatched(wantsOcean, oceanPatched);
           }
           if (wantsRivers) {
             std::string rivered = text;
@@ -1958,6 +2001,14 @@ technique EditorMeshFill
               const water::SimPatchResult patch = water::PatchWaterDetail(waterDetailText);
               if (patch.patched) {
                 gpg::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
+                if (waterVariant.find(".ocean1") != std::string::npos) {
+                  const water::SimPatchResult ocean = water::PatchWaterDetailOcean(waterDetailText);
+                  if (ocean.patched) {
+                    gpg::Logf("Water: water_hd.fx patched with the ocean");
+                  } else {
+                    gpg::Warnf("Water: water_hd.fx not patched with the ocean: %s", ocean.error.c_str());
+                  }
+                }
               } else {
                 gpg::Warnf("Water: water_hd.fx not patched with the wave simulation: %s", patch.error.c_str());
               }

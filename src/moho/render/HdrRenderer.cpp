@@ -7,6 +7,7 @@
 #include "gpg/gal/Device.hpp"
 #include "gpg/gal/DeviceContext.hpp"
 #include "gpg/gal/GpuDriven.h"
+#include "gpg/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/ID3DRenderTarget.h"
@@ -19,26 +20,27 @@ namespace moho
 
   TConVar<int> gTConVar_ren_Hdr(
     "ren_Hdr",
-    "Draw the main world view into a floating-point frame and map it to the screen with ren_HdrCurve, on Direct3D 12 "
-    "and Vulkan: 1 on, 0 (the default) off.",
+    "Draw the main world view into a floating-point frame and map it to the screen with ren_HdrCurve, on Direct3D 11, "
+    "12 and Vulkan: 1 on, 0 (the default) off.",
     &ren_Hdr
   );
 
-  int ren_HdrCurve = 1;
+  int ren_HdrCurve = 2;
 
   TConVar<int> gTConVar_ren_HdrCurve(
     "ren_HdrCurve",
-    "Tone curve of ren_Hdr: 0 clamp (the 8-bit picture), 1 (the default) the ACES filmic fit, 2 roll-off (linear "
-    "light below ren_HdrKnee unchanged, highlights compressed above it).",
+    "Tone curve of ren_Hdr: 0 clamp (the 8-bit picture), 1 the ACES filmic fit, 2 (the default) roll-off (linear "
+    "light below ren_HdrKnee unchanged, highlights compressed above it, so the interface drawn in the world keeps its "
+    "colours).",
     &ren_HdrCurve
   );
 
-  float ren_HdrExposure = 1.1f;
+  float ren_HdrExposure = 1.0f;
 
   TConVar<float> gTConVar_ren_HdrExposure(
     "ren_HdrExposure",
-    "Multiplier on linear light before ren_HdrCurve (1.1 by default: under the ACES fit it keeps the mean brightness "
-    "of land views about where the 8-bit picture has it), 0.05 to 8.",
+    "Multiplier on linear light before ren_HdrCurve, 0.05 to 8 (1 the default; the ACES fit adds its own 1.1, which "
+    "keeps the mean brightness of land views about where the 8-bit picture has it).",
     &ren_HdrExposure
   );
 
@@ -48,6 +50,15 @@ namespace moho
     "ren_HdrKnee",
     "Linear light below which ren_HdrCurve 2 changes nothing (0.6 by default), 0.1 to 0.95.",
     &ren_HdrKnee
+  );
+
+  int ren_HdrUiExact = 1;
+
+  TConVar<int> gTConVar_ren_HdrUiExact(
+    "ren_HdrUiExact",
+    "With ren_Hdr: the range rings, selection brackets and playable boundary keep the colours they have without "
+    "ren_Hdr (1, the default), by a mask of the pixels those passes change; 0 lets them take the tone curve.",
+    &ren_HdrUiExact
   );
 
   int ren_HdrDebug = 0;
@@ -63,6 +74,8 @@ namespace moho
   {
     // Render-target format token for R16G16B16A16_FLOAT (gpg/gal/backends/dxgi/DxgiFormats.cpp).
     constexpr int kFloatFrameFormat = 9;
+    // B8G8R8A8_UNORM: the interface mask.
+    constexpr int kMaskFormat = 2;
   } // namespace
 
   HdrRenderer& HdrRenderer::Get()
@@ -82,7 +95,8 @@ namespace moho
       mDevice = device;
       gpg::gal::DeviceContext* const context = device->GetDeviceContext();
       const bool modern = context != nullptr &&
-        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
+        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D11 ||
+         context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
          context->mDeviceType == gpg::gal::DeviceApi::Vulkan);
       if (modern && (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureVertexPulling) != 0U) {
         gpg::gal::GpuProgramDesc desc{};
@@ -98,6 +112,23 @@ namespace moho
         desc.cullBackFaces = false;
         desc.sampler = gpg::gal::GpuSampler::LinearClamp;
         mProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrMask";
+        desc.pixelEntry = "HdrMaskPS";
+        mMaskProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrMaskCut";
+        desc.colorWriteMask = 0x0EU; // green, blue, alpha: the cut factors; red, the frame's mask, stays
+        mMaskCutProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrMaskAdd";
+        desc.pixelEntry = "HdrMaskAddPS";
+        desc.blend = gpg::gal::GpuBlend::Additive;
+        desc.colorWriteMask = 0x01U;
+        mMaskAddProgram = device->CreateGpuProgram(desc);
+        desc.blend = gpg::gal::GpuBlend::Opaque;
+        desc.name = "HdrInterfaceClamp";
+        desc.pixelEntry = "HdrClampPS";
+        desc.blend = gpg::gal::GpuBlend::Multiply;
+        desc.colorWriteMask = 0x07U; // the glow amount in alpha stays
+        mClampProgram = device->CreateGpuProgram(desc);
       }
       mSupported = mProgram != nullptr;
       if (mSupported) {
@@ -119,6 +150,7 @@ namespace moho
     mHeight = height;
     mScene.reset();
     mCopy.reset();
+    mMask.reset();
     ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
     ID3DDeviceResources::RenderTargetHandle scene{};
     resources->CreateRenderTarget(scene, width, height, kFloatFrameFormat);
@@ -126,6 +158,10 @@ namespace moho
     resources->CreateRenderTarget(copy, width, height, kFloatFrameFormat);
     mScene = scene;
     mCopy = copy;
+    // The interface mask; without it the interface takes the curve like the rest of the frame.
+    ID3DDeviceResources::RenderTargetHandle mask{};
+    resources->CreateRenderTarget(mask, width, height, kMaskFormat);
+    mMask = mask;
     if (!mScene || !mCopy) {
       gpg::Logf("Hdr: float frame %dx%d could not be created; ren_Hdr off for this device", width, height);
       mScene.reset();
@@ -158,6 +194,7 @@ namespace moho
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
 
+    const gpg::gal::RenderProfileScope profile("HdrBegin"); // FAF instrumentation (gpg/gal/RenderProfiler.h)
     // The float frame starts as what the head holds (its clear, the interface frames under the view), converted
     // by the backend's blit, so a pass that leaves pixels untouched shows what it would have shown.
     device->SetViewRect(headLock.get(), mScene.get(), nullptr, nullptr);
@@ -172,12 +209,103 @@ namespace moho
     return true;
   }
 
+  void HdrRenderer::BeginInterface()
+  {
+    mInterfaceBegun = false;
+    if (
+      !mInView || ren_HdrUiExact == 0 || std::clamp(ren_HdrCurve, 0, 2) == 0 || ren_HdrDebug != 0 || !mMask ||
+      mMaskProgram == nullptr || mClampProgram == nullptr || mMaskAddProgram == nullptr || mMaskCutProgram == nullptr
+    ) {
+      return;
+    }
+    const gpg::gal::RenderProfileScope profile("HdrInterfaceCopy"); // FAF instrumentation
+    CD3DDevice* const device = D3D_GetDevice();
+    Wm3::Vector2i viewPos{};
+    Wm3::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    // Inside the view the head's lock holds the float frame and mScene the head itself.
+    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mScene.get(), nullptr, nullptr);
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    mInterfaceBegun = true;
+  }
+
+  void HdrRenderer::EndInterface()
+  {
+    if (!mInterfaceBegun || !mInView) {
+      mInterfaceBegun = false;
+      return;
+    }
+    mInterfaceBegun = false;
+    const gpg::gal::RenderProfileScope profile("HdrInterfaceMask"); // FAF instrumentation
+    CD3DDevice* const device = D3D_GetDevice();
+    std::shared_ptr<ID3DRenderTarget>& lock = device->mRenderTargetLocks[mHead];
+    ID3DRenderTarget::SurfaceHandle scene{};
+    (void)lock->GetSurface(scene);
+    ID3DRenderTarget::SurfaceHandle before{};
+    (void)mScene->GetSurface(before);
+    if (!scene || !before) {
+      return;
+    }
+    Wm3::Vector2i viewPos{};
+    Wm3::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
+    std::swap(lock, mMask);
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    const float constants[8] = {};
+    gpg::gal::GpuDrawCall draw{};
+    draw.bindings.constants = constants;
+    draw.bindings.constantBytes = sizeof(constants);
+    draw.bindings.targets[0] = scene.get();
+    draw.bindings.targets[1] = before.get();
+    draw.vertexCountPerInstance = 3U;
+    draw.instanceCount = 1U;
+    if (!mMaskReady) {
+      // The view's first interface pass writes the whole mask.
+      draw.program = mMaskProgram.get();
+      mDevice->DrawGpuProgram(draw);
+    } else {
+      draw.program = mMaskAddProgram.get();
+      mDevice->DrawGpuProgram(draw);
+      draw.program = mMaskCutProgram.get();
+      mDevice->DrawGpuProgram(draw);
+    }
+    std::swap(lock, mMask);
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+
+    // The interface's pixels cut to 1 in the float frame, as the 8-bit head held them.
+    ID3DRenderTarget::SurfaceHandle mask{};
+    (void)mMask->GetSurface(mask);
+    if (mask) {
+      gpg::gal::GpuDrawCall clamp{};
+      clamp.program = mClampProgram.get();
+      clamp.bindings.constants = constants;
+      clamp.bindings.constantBytes = sizeof(constants);
+      clamp.bindings.targets[0] = mask.get();
+      clamp.vertexCountPerInstance = 3U;
+      clamp.instanceCount = 1U;
+      mDevice->DrawGpuProgram(clamp);
+    }
+    mMaskReady = true;
+  }
+
   void HdrRenderer::EndView()
   {
     if (!mInView) {
       return;
     }
     mInView = false;
+    mInterfaceBegun = false;
+    const bool maskReady = mMaskReady;
+    mMaskReady = false;
+    const gpg::gal::RenderProfileScope profile("HdrToneMap"); // FAF instrumentation (gpg/gal/RenderProfiler.h)
     CD3DDevice* const device = D3D_GetDevice();
     std::swap(device->mRenderTargetLocks[mHead], mScene);
     std::swap(*mCopySlot, mCopy);
@@ -196,17 +324,26 @@ namespace moho
     if (!scene) {
       return;
     }
-    const float constants[4] = {
+    ID3DRenderTarget::SurfaceHandle mask{};
+    if (maskReady && mMask) {
+      (void)mMask->GetSurface(mask);
+    }
+    const float constants[8] = {
       std::clamp(ren_HdrExposure, 0.05f, 8.0f),
       static_cast<float>(std::clamp(ren_HdrCurve, 0, 2)),
       ren_HdrDebug != 0 ? 1.0f : 0.0f,
       std::clamp(ren_HdrKnee, 0.1f, 0.95f),
+      mask ? 1.0f : 0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
     };
     gpg::gal::GpuDrawCall draw{};
     draw.program = mProgram.get();
     draw.bindings.constants = constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.targets[0] = scene.get();
+    draw.bindings.targets[1] = mask.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
