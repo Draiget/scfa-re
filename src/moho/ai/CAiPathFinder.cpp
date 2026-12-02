@@ -1,7 +1,9 @@
 #include "moho/ai/CAiPathFinder.h"
 #include "moho/ai/CAiPathFinderSearch.h"
 
+#include "moho/path/FlowField.h"
 #include "moho/path/PathTables.h"
+#include "moho/path/SNamedFootprint.h"
 #include "moho/sim/SimConVarAccess.h"
 
 #include <utility>
@@ -834,6 +836,74 @@ bool CAiPathFinder::ShouldSearchRect(
 ) const
 {
   return SearchWantsRect(rect);
+}
+
+/**
+ * Engine addition (flow-field pathing, FlowField.h). A search whose goal border the footprint fits nowhere
+ * (`mGoalBoundaryFits == 0`) hands back its closest approach after a capped search, and a goal-boundary probe
+ * ignores structures: both keep the original A*, as nothing would share their field.
+ */
+bool CAiPathFinder::GetFlowFieldKey(
+  SFlowFieldKey& outKey
+) const
+{
+  if (mGoalBoundaryFits == 0u || mUseGoalBoundaryProbe != 0u || mUnit == nullptr || mOGrid == nullptr) {
+    return false;
+  }
+  const SFootprint* const footprint = GetFootprint();
+  if (footprint == nullptr) {
+    return false;
+  }
+  outKey.footprintIndex = static_cast<const SNamedFootprint*>(footprint)->mIndex;
+  outKey.goalOuter = GoalOuterRect(mGoal);
+  outKey.goalInner = GoalInnerRect(mGoal);
+  // The square of side kFlowFieldBlockSize holding the goal's centre (floor division: cells are never negative here).
+  const int centreX = (outKey.goalOuter.x0 + outKey.goalOuter.x1) / 2;
+  const int centreZ = (outKey.goalOuter.z0 + outKey.goalOuter.z1) / 2;
+  outKey.block.x0 = (centreX / kFlowFieldBlockSize) * kFlowFieldBlockSize;
+  outKey.block.z0 = (centreZ / kFlowFieldBlockSize) * kFlowFieldBlockSize;
+  outKey.block.x1 = outKey.block.x0 + kFlowFieldBlockSize;
+  outKey.block.z1 = outKey.block.z0 + kFlowFieldBlockSize;
+  outKey.footprint = mUnit->GetFootprint();
+  outKey.waterLayer = (mUnit->mVarDat.mLayerMask == LAYER_Water) ? 1u : 0u;
+  outKey.useWholeMap = mUseWholeMap;
+  outKey.insidePlayableRect = mInsidePlayableRect;
+  outKey.maxFootprintSpan = mMaxFootprintSpan;
+  return true;
+}
+
+/**
+ * Engine addition (flow-field pathing): the footprint-fit test of `CanTraverseCell` (0x005AA710) as it runs with an
+ * occupancy mask, without the mobile-unit test: what a cell is for every unit of this footprint, now and later.
+ */
+bool CAiPathFinder::CanTraverseCellStatic(
+  const SOCellPos& cellPos
+) const
+{
+  const SFootprint& footprint = mUnit->GetFootprint();
+  EOccupancyCaps caps = OCCUPY_MobileCheck(footprint, *mOGrid->sim->mMapData, cellPos);
+  if (mUnit->mVarDat.mLayerMask == LAYER_Water) {
+    caps = static_cast<EOccupancyCaps>(std::to_underlying(caps) & ~std::to_underlying(EOccupancyCaps::OC_SUB));
+  }
+  return std::to_underlying(OCCUPY_FootprintFits(*mOGrid, cellPos, footprint, caps)) != 0u;
+}
+
+/**
+ * Engine addition (flow-field pathing): `ShouldSearchRect` (0x005AA860) from its goal arm on, so a field searches
+ * finely only around the goal, whoever's search started it.
+ */
+bool CAiPathFinder::ShouldSearchGoalRect(
+  const gpg::Rect2i& rect
+) const
+{
+  if (!IsStrictRect(rect)) {
+    return false;
+  }
+  const gpg::Rect2i goalOuter = GoalOuterRect(mGoal);
+  if (!RectsOverlapStrict(rect, goalOuter) || !IsStrictRect(goalOuter)) {
+    return false;
+  }
+  return !RectInsideRect(rect, GoalInnerRect(mGoal));
 }
 
 /**
