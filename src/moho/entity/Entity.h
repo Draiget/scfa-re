@@ -7,6 +7,7 @@
 #include <utility>
 
 #include <memory>
+#include "platform/FieldOrder.h"
 #include "gpg/core/utils/SharedPtrUtils.h"
 #include "../script/CScriptObject.h"
 #include "../task/CTask.h"
@@ -1457,8 +1458,18 @@ namespace moho
     // 0x08) subobjects.
     EntId id_;                   // 0x0068
     REntityBlueprint* BluePrint; // 0x006C
-    std::uint32_t mTickCreated;  // 0x0070
-    std::uint32_t mReserved74;   // 0x0074
+    // Engine change (64-bit): the owners, the destroy flags and the replicated block's health, layer and
+    // mesh, which most per-unit walks read, sit side by side (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(CArmyImpl* ArmyRef);
+    FAF_PACKED_PLACE(Sim* SimulationRef);
+    FAF_PACKED_PLACE(std::uint8_t mQueueRelinkBlocked);
+    FAF_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
+    FAF_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
+    FAF_PACKED_PLACE(char pad_01BB[1]);
+    FAF_PACKED_PLACE(std::uint8_t mInterfaceCreated);
+    FAF_PACKED_PLACE(char pad_01ED[3]);
+    FAF_RETAIL_PLACE(std::uint32_t mTickCreated); // 0x0070
+    FAF_RETAIL_PLACE(std::uint32_t mReserved74);  // 0x0074
     /**
      * The replicated variable-data block, +0x78 through +0x147.
      *
@@ -1487,45 +1498,56 @@ namespace moho
      *     mode, whose default is `MapPlayableRect` rather than zero.
      */
     SSTIEntityVariableData mVarDat; // 0x0078 .. 0x0147
-    Sim* SimulationRef;             // 0x0148
+    FAF_RETAIL_PLACE(Sim* SimulationRef); // 0x0148
     // +0x014C is the owning army pointer in constructor/init and callsite evidence.
     // Attachment parent linkage is represented by mAttachInfo (+0x018C).
-    CArmyImpl* ArmyRef; // 0x014C
+    FAF_RETAIL_PLACE(CArmyImpl* ArmyRef); // 0x014C
     // The transform `AdvanceCoords` (0x00678F10) commits into
     // `mVarDat.mCurTransform` next tick. `SetPendingTransform` (0x00678E90,
     // `?SetPendingTransform@Entity@Moho@@QAEXABVVTransform@2@M@Z`) stores a
     // whole `VTransform` here, and the serializer moves it through `VTransform`'s
     // RType. The constructors' identity stores are its default constructor.
-    VTransform mPendingTransform;          // 0x0150
-    PositionHistory* mPositionHistory;     // 0x016C
-    float mPendingVelocityScale;           // 0x0170
-    std::uint32_t mLastTickProcessed;      // 0x0174
-    CColPrimitiveBase* CollisionExtents;   // 0x0178
+    VTransform mPendingTransform; // 0x0150
+    FAF_RETAIL_PLACE(PositionHistory* mPositionHistory); // 0x016C
+    float mPendingVelocityScale;      // 0x0170
+    std::uint32_t mLastTickProcessed; // 0x0174
+    FAF_PACKED_PLACE(std::uint32_t mTickCreated);
+    FAF_PACKED_PLACE(PositionHistory* mPositionHistory);
+    CColPrimitiveBase* CollisionExtents; // 0x0178
+    FAF_PACKED_PLACE(CIntel* mIntelManager);
+    FAF_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
+    FAF_PACKED_PLACE(std::int32_t mVizToAllies);
+    FAF_PACKED_PLACE(std::int32_t mVizToEnemies);
+    FAF_PACKED_PLACE(std::int32_t mVizToNeutrals);
+    FAF_PACKED_PLACE(CTextureScroller* mScroller);
+    FAF_PACKED_PLACE(SPhysBody* mPhysBody);
+    FAF_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
     fa::vector<Entity*> mAttachedEntities; // 0x017C
     SEntAttachInfo mAttachInfo;            // 0x018C
-    std::uint8_t mQueueRelinkBlocked;      // 0x01B8
-    std::uint8_t DestroyQueuedFlag;        // 0x01B9
-    std::uint8_t mOnDestroyDispatched;     // 0x01BA
-    char pad_01BB[1];                      // 0x01BB
-    RResId mResId;                         // 0x01BC (serialized resource id; RResId, 0x1C)
-    CIntel* mIntelManager;                 // 0x01D8
-    std::int32_t mVizToFocusPlayer;        // 0x01DC
-    std::int32_t mVizToAllies;             // 0x01E0
-    std::int32_t mVizToEnemies;            // 0x01E4
-    std::int32_t mVizToNeutrals;           // 0x01E8
-    std::uint8_t mInterfaceCreated;        // 0x01EC
-    char pad_01ED[3];                      // 0x01ED
-    CTextureScroller* mScroller;           // 0x01F0 (owned texture-scroller; serialized OWNED)
-    SPhysBody* mPhysBody;                  // 0x01F4 (owned physics body; serialized OWNED)
-    std::uint8_t RealtimeStatsEnabled;     // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
-    char pad_01F9_01FB[0x03];              // 0x01F9
-    fa::string mUniqueName;                // 0x01FC (FUN_00689F20)
-    EntitySetTemplate<Entity> mShooters;   // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
+    FAF_RETAIL_PLACE(std::uint8_t mQueueRelinkBlocked);  // 0x01B8
+    FAF_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);    // 0x01B9
+    FAF_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched); // 0x01BA
+    FAF_RETAIL_PLACE(char pad_01BB[1]);                  // 0x01BB
+    RResId mResId; // 0x01BC (serialized resource id; RResId, 0x1C)
+    FAF_RETAIL_PLACE(CIntel* mIntelManager);          // 0x01D8
+    FAF_RETAIL_PLACE(std::int32_t mVizToFocusPlayer); // 0x01DC
+    FAF_RETAIL_PLACE(std::int32_t mVizToAllies);      // 0x01E0
+    FAF_RETAIL_PLACE(std::int32_t mVizToEnemies);     // 0x01E4
+    FAF_RETAIL_PLACE(std::int32_t mVizToNeutrals);    // 0x01E8
+    FAF_RETAIL_PLACE(std::uint8_t mInterfaceCreated); // 0x01EC
+    FAF_RETAIL_PLACE(char pad_01ED[3]);               // 0x01ED
+    FAF_RETAIL_PLACE(CTextureScroller* mScroller);    // 0x01F0 (owned texture-scroller; serialized OWNED)
+    FAF_RETAIL_PLACE(SPhysBody* mPhysBody);           // 0x01F4 (owned physics body; serialized OWNED)
+    std::uint8_t RealtimeStatsEnabled;   // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
+    char pad_01F9_01FB[0x03];            // 0x01F9
+    fa::string mUniqueName;              // 0x01FC (FUN_00689F20)
+    EntitySetTemplate<Entity> mShooters; // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`
     // (0x00679180, `?UpdateAABox@Entity@Moho@@QAEXXZ`); serialized through the
     // `Wm3::AxisAlignedBox3<float>` RType.
-    Wm3::AxisAlignedBox3f mAABox;         // 0x0240
+    FAF_RETAIL_PLACE(Wm3::AxisAlignedBox3f mAABox); // 0x0240
     LuaPlus::LuaObject mLuaPositionCache; // 0x0258 (cached `Entity:GetPosition()` vector table)
+    FAF_PACKED_PLACE(std::uint32_t mReserved74);
     Motor* mMotor;                        // 0x026C
   };
 
