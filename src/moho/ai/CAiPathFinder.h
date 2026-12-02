@@ -289,6 +289,15 @@ namespace moho
      */
     void GetResultCell(HPathCell* outCell) const override;
 
+    /// Engine addition (flow-field pathing): the goal, footprint and bounds this search's field depends on.
+    [[nodiscard]] bool GetFlowFieldKey(SFlowFieldKey& outKey) const override;
+
+    /// Engine addition (flow-field pathing): the footprint fit of `CanTraverseCell`, without other units.
+    [[nodiscard]] bool CanTraverseCellStatic(const SOCellPos& cellPos) const override;
+
+    /// Engine addition (flow-field pathing): the goal arm of `ShouldSearchRect` alone.
+    [[nodiscard]] bool ShouldSearchGoalRect(const gpg::Rect2i& rect) const override;
+
     /**
      * Address: 0x005ABED0 (FUN_005ABED0, Moho::CAiPathFinder::MemberDeserialize)
      *
