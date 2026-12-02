@@ -27,7 +27,7 @@ splash becomes a train of crests) and lose their shortest part to viscosity. A c
 slope z, height, foam) in the window.
 
 * **Land is a wall.** A cell whose ground (bilinear raw height) is above the water level holds no wave, so a wave dies at the beach and nothing that happens
-  ashore moves the sea. The height map goes to the GPU once and again when it changes (at most every 90 frames). On a map with water bodies "the water
+  ashore moves the sea. The height map goes to the GPU once and again when the drawn heights change (at most every 1.5 s). On a map with water bodies "the water
   level" is the level of the cell's own water and the water of another level is a wall too, see ["Water bodies"](#water-bodies).
 * **Normals.** `water2.fx` `HighFidelityPS` is patched (`PatchWaterSimulation`) so the ripples bend the normal before the reflection, the refraction offset
   and the sun glints read it (the bend is capped, `ren_WaterSimStrength`), and the wave crest colour (foam) follows the height and the foam channel.
