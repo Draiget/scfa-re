@@ -129,6 +129,9 @@ namespace moho
         desc.blend = gpg::gal::GpuBlend::Multiply;
         desc.colorWriteMask = 0x07U; // the glow amount in alpha stays
         mClampProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrInterfaceRecut";
+        desc.pixelEntry = "HdrRecutPS";
+        mRecutProgram = device->CreateGpuProgram(desc);
       }
       mSupported = mProgram != nullptr;
       if (mSupported) {
@@ -294,6 +297,40 @@ namespace moho
       mDevice->DrawGpuProgram(clamp);
     }
     mMaskReady = true;
+  }
+
+  void HdrRenderer::CutInterface()
+  {
+    if (!mInView || !mMaskReady || !mMask || mCopySlot == nullptr || !*mCopySlot || mRecutProgram == nullptr) {
+      return;
+    }
+    const gpg::gal::RenderProfileScope profile("HdrInterfaceCut"); // FAF instrumentation
+    CD3DDevice* const device = D3D_GetDevice();
+    Wm3::Vector2i viewPos{};
+    Wm3::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mCopySlot->get(), nullptr, nullptr);
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    ID3DRenderTarget::SurfaceHandle now{};
+    (void)(*mCopySlot)->GetSurface(now);
+    ID3DRenderTarget::SurfaceHandle mask{};
+    (void)mMask->GetSurface(mask);
+    if (!now || !mask) {
+      return;
+    }
+    const float constants[8] = {};
+    gpg::gal::GpuDrawCall draw{};
+    draw.program = mRecutProgram.get();
+    draw.bindings.constants = constants;
+    draw.bindings.constantBytes = sizeof(constants);
+    draw.bindings.targets[0] = now.get();
+    draw.bindings.targets[1] = mask.get();
+    draw.vertexCountPerInstance = 3U;
+    draw.instanceCount = 1U;
+    mDevice->DrawGpuProgram(draw);
   }
 
   void HdrRenderer::EndView()

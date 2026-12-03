@@ -2477,6 +2477,7 @@ void moho::WRenViewport::RenderWorldView(
   // `ren_FogOfWarHidden` (engine addition): the map editor's "Hide the fog" leaves the overlay out.
   if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && renderSession != nullptr && renderSession->FocusArmy != -1) {
     const gpg::gal::RenderProfileScope profileFog("FogOfWar");
+    moho::HdrRenderer::Get().CutInterface(); // engine addition (ren_Hdr)
     moho::RenderFogOfWar(
       *renderSession, mVisionRenderer, static_cast<unsigned int>(head), *mCam, moho::REN_GetSimDeltaSeconds()
     );
