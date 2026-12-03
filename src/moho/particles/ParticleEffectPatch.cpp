@@ -74,7 +74,7 @@ bool LRCull(float halfSize, float viewDepth)
 
 // The distance along the view axis of a depth value, in world units (positive in front of the camera). The engine's projection is right
 // handed (Projection[2][3] is -1, the eye z is negative); the first version of this function left out that term and returned about -3 to -6
-// at any depth, so the composite's depth weights below compared nonsense. Same formula as SoftViewDistance.
+// at any depth, so the composite's depth weights below compared nonsense.
 float LRViewZ(float depth)
 {
 	return -Projection[3][2] / (depth * Projection[2][3] - Projection[2][2]);
@@ -93,11 +93,11 @@ float LRViewZ(float depth)
 // ---- FAF: soft particles (ParticleLowRes.cpp) ---------------------------------------------------------------------------------
 // The gap between the scene and the fragment is LRViewZ(scene depth) - LRViewZ(fragment depth), over one denominator. The soft edge is a part of
 // the quad's own size (`halfSize`, from the vertex shader) up to the level's distance: an edge as deep for every size would fade a hit on the
-// ground or a thin beam away.
-float SoftFade(float2 sceneUV, float fragmentDepth, float halfSize)
+// ground or a thin beam away. `strength` is how much the pixel shows: most of a smoke or fire quad is empty, and reads no depth.
+float SoftFade(float2 sceneUV, float fragmentDepth, float halfSize, float strength)
 {
 	float fade = 1.0;
-	[branch] if (SoftParams.x > 0.0)
+	[branch] if (SoftParams.x > 0.0 && strength > 0.002)
 	{
 		float sceneDepth = tex2Dlod(LRSceneDepthSampler, float4(sceneUV, 0, 0)).x;
 		float2 view = float2(sceneDepth, fragmentDepth) * Projection[2][3] - Projection[2][2];
@@ -112,7 +112,7 @@ PS_OUTPUT WorldPSSoft(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize, color.a);
 	o.color = color;
 	return o;
 }
@@ -121,7 +121,7 @@ PS_OUTPUT WorldPSSoftPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
+	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize, max(max(color.r, color.g), max(color.b, color.a)));
 	return o;
 }
 
@@ -153,7 +153,7 @@ PS_OUTPUT WorldPSSoftLR(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, color.a);
 	o.color = color;
 	return o;
 }
@@ -162,7 +162,7 @@ PS_OUTPUT WorldPSSoftLRPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, max(max(color.r, color.g), max(color.b, color.a)));
 	return o;
 }
 
@@ -170,7 +170,7 @@ PS_OUTPUT WorldPSSoftLRPremultiplied(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, color.a);
 	o.color = float4(color.rgb * color.a, color.a);
 	return o;
 }
@@ -538,16 +538,20 @@ technique LRComposite
       const std::size_t at = patched.find(kBillboard);
       patched.insert(
         at,
-        // At most half of the way to the camera: a flash right at the camera neither passes it nor divides by 0.
-        "if( !inFlat && FlashParams.x > 0 && lifetime < FlashParams.z && (Size.x + (Size.y * t)) < FlashParams.y )\n"
+        // At most half of the way to the camera: a flash right at the camera neither passes it nor divides by 0. Not a
+        // quad that counts as large: its size is judged where it is (here and by the estimate that bounds the
+        // composite).
+        "bool fafLarge = LRIsLarge(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w);\n\t\t"
+        "Out.mFafSize = Size.x + (Size.y * t);\n\t\t"
+        "if( LRParams.x != 0 && (LRParams.x < 1.5 ? fafLarge : !fafLarge) )\n"
+        "\t\t\treturn Out;\n\n\t\t"
+        "if( !inFlat && !fafLarge && FlashParams.x > 0 && lifetime < FlashParams.z && (Size.x + (Size.y * t)) < "
+        "FlashParams.y )\n"
         "\t\t{\n"
         "\t\t\tfloat3 toCamera = InverseViewMatrix[3].xyz - pos;\n"
         "\t\t\tfloat flashPull = (Size.x + (Size.y * t)) * FlashParams.x;\n"
         "\t\t\tpos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);\n"
         "\t\t}\n\n\t\t"
-        "Out.mFafSize = Size.x + (Size.y * t);\n\t\t"
-        "if( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w) )\n"
-        "\t\t\treturn Out;\n\n\t\t"
       );
     }
     {

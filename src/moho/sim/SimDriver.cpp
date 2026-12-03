@@ -636,6 +636,11 @@ SEntityVariableUpdateEntry* moho::QueueEntityVariableUpdate(
     return nullptr;
   }
 
+  // Engine change (sim_SyncBuildOnce): the same record, written once.
+  if (sim_SyncBuildOnce) {
+    return &syncData->mEntityUpdates.emplace_back(entityId, variableData);
+  }
+
   syncData->mEntityUpdates.push_back(SEntityVariableUpdateEntry{});
   if (syncData->mEntityUpdates.empty()) {
     return nullptr;
@@ -697,6 +702,11 @@ moho::SUnitVariableUpdateEntry* moho::QueueUnitVariableUpdate(
 {
   if (!syncData) {
     return nullptr;
+  }
+
+  // Engine change (sim_SyncBuildOnce): the same record, written once.
+  if (sim_SyncBuildOnce) {
+    return &syncData->mUnitUpdates.emplace_back(entityId, variableData);
   }
 
   // Engine change (sim_SyncInPlace): the same record without building and copying a default one.

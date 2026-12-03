@@ -46,12 +46,11 @@ namespace moho
       feature.after = "soft_particles";
       feature.title = "Frame Rate Limit";
       feature.tip =
-        "Caps the frames per second the game draws. A cap saves power, heat and fan noise, and avoids the "
-        "coil whine some graphics cards "
-        "make when they run at several hundred frames per second. With vsync on, a limit that divides the "
-        "screen's refresh rate (a half or "
-        "a quarter) keeps the frames evenly spaced. While a limit is set, the Frametime slider has no effect; Off "
-        "follows the slider. Render only, never affects the game. Takes effect at once.";
+        "Caps the frames per second the game draws. A cap saves power, heat and fan noise, and avoids the coil whine "
+        "some graphics cards make when they run at several hundred frames per second. With vsync on, a limit that "
+        "divides the screen's refresh rate (a half or a quarter) keeps the frames evenly spaced. While a limit is set, "
+        "the Frametime slider has no effect; Off follows the slider. Render only, never affects the game. Takes effect "
+        "at once.";
       feature.console = "ren_FpsLimit";
       feature.states = {
         {"Off", "off"},
