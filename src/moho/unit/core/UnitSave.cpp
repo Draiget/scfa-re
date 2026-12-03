@@ -366,9 +366,27 @@ SSTIUnitVariableData::~SSTIUnitVariableData()
 }
 
 SSTIUnitVariableData::SSTIUnitVariableData(
+  const SUnfilled
+)
+  : mAutoMode(false)
+  , mAutoSurfaceMode(false)
+  , mIsBusy(false)
+  , mIsPaused(false)
+  , mIsValidTarget(true)
+  , mRepeatQueue(false)
+  , mWeaponInfo(0)
+{
+  mDidRefresh = true;
+  mOverchargePaused = false;
+  mAttributes.unknown_0004 = 0;
+  mAttributes.mReclaimable = true;
+  mAttributes.mCapturable = true;
+}
+
+SSTIUnitVariableData::SSTIUnitVariableData(
   const SSTIUnitVariableData& other
 )
-  : SSTIUnitVariableData()
+  : SSTIUnitVariableData(SUnfilled{})
 {
   AssignFrom(other);
 }

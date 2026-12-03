@@ -15,6 +15,7 @@ on:
       - "tools/difffuzz/**"
       - "cmake/**"
       - "dependencies/patches/**"
+      - "data/fafengine/modules/lua/ui/launcher/**" # faf_lua_tests runs the launcher's update Lua
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - ".github/workflows/linux-client.yml"

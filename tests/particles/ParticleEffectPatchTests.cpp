@@ -170,7 +170,7 @@ TEST(
   EXPECT_TRUE(Count(text, "technique TRamp_PREMODALPHA_LR") == 1U);
   EXPECT_TRUE(Count(text, "MODULATEINVERSE_LR") == 0U);
   EXPECT_TRUE(Count(text, "TLight_ADD_LR") == 0U);
-  EXPECT_TRUE(Count(text, "LRCull(") >= 3U);                      // the declaration and the two vertex shader hooks
+  EXPECT_TRUE(Count(text, "LRCull(") >= 2U);                      // the declaration and the aligned quads' hook
   EXPECT_TRUE(Count(text, "WorldPSSoftLRPremultiplied()") == 1U); // only the ALPHABLEND twin
   EXPECT_TRUE(Count(text, "WorldPSSoftLR()") == 1U);              // the ADD twin
   EXPECT_TRUE(Count(text, "WorldPSSoftLRPremod()") == 1U);        // the PREMODALPHA twin
@@ -203,7 +203,9 @@ TEST(
   // uses the pulled position.
   EXPECT_EQ(Count(text, "float4 FlashParams"), 1U);
   EXPECT_EQ(Count(text, "FlashParams.x > 0"), 1U);
-  EXPECT_TRUE(text.find("FlashParams.x > 0") < text.find("LRCull(Size.x + (Size.y * t), mul("));
+  // The size test stands before the pull and takes the position the CPU's estimate has; a large quad is not pulled.
+  EXPECT_LT(text.find("bool fafLarge = LRIsLarge("), text.find("FlashParams.x > 0"));
+  EXPECT_TRUE(text.contains("!inFlat && !fafLarge && FlashParams.x > 0"));
   // Lifetimes are in game ticks, and the pull never reaches the camera or divides by its distance of 0.
   EXPECT_TRUE(text.contains("float4 FlashParams = float4(0, 2.5, 6, 0);"));
   EXPECT_TRUE(text.contains("pos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);"));
@@ -214,7 +216,7 @@ TEST(
   // The soft edge follows the particle's size: both vertex shaders hand it on, every soft shader passes it.
   EXPECT_EQ(Count(text, "float mFafSize : TEXCOORD7;"), 1U);
   EXPECT_EQ(Count(text, "Out.mFafSize = Size.x + (Size.y * t);"), 2U);
-  EXPECT_EQ(Count(text, "inData.mPos.z, inData.mFafSize)"), 5U);
+  EXPECT_EQ(Count(text, "inData.mPos.z, inData.mFafSize, "), 5U);
 
   // A patched source is not patched twice.
   std::string again = text;
