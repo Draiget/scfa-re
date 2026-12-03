@@ -1922,7 +1922,7 @@ technique EditorMeshFill
             const water::RiverPatchResult patch = water::PatchWaterRivers(rivered);
             if (patch.patched) {
               text = std::move(rivered);
-              tags += ".waterriv1";
+              tags += ".waterriv2";
               gpg::Logf("Water: %s patched, the rivers slope and flow", effectBaseName.c_str());
             } else {
               gpg::Warnf("Water: %s not patched for rivers: %s", effectBaseName.c_str(), patch.error.c_str());
@@ -1957,7 +1957,7 @@ technique EditorMeshFill
             const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
             if (patch.patched) {
               text = std::move(reflected);
-              tags += ".waterssr1";
+              tags += ".waterssr2";
               gpg::Logf("Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str());
             } else {
               gpg::Warnf(
@@ -2025,12 +2025,30 @@ technique EditorMeshFill
             }
             // The detailed water draws the edge of a lake or a river from the cut-out mask where the banks are cut per
             // pixel, not from the baked depth of the water map (a staircase of 2 x 2 unit blocks).
-            if (waterVariant.find(".waterbank1") != std::string::npos) {
+            if (waterVariant.contains(".waterbank1")) {
               const water::BankPatchResult patch = water::PatchWaterDetailBanks(waterDetailText);
               if (patch.patched) {
                 gpg::Logf("Water: water_hd.fx patched, the detailed water follows the banks");
               } else {
                 gpg::Warnf("Water: water_hd.fx not patched for the banks: %s", patch.error.c_str());
+              }
+            }
+            // What the water shows of the scene: the detailed water takes the reflections and the shade too.
+            if (waterVariant.contains(".waterssr2")) {
+              const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
+              }
+            }
+            // Rivers: the detailed water flows along them too.
+            if (waterVariant.contains(".waterriv2")) {
+              const water::RiverPatchResult patch = water::PatchWaterDetailRivers(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water flows along the rivers");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched for rivers: %s", patch.error.c_str());
               }
             }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());

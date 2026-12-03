@@ -8,8 +8,7 @@ description: >
   checks the surface along river A against the profile, the fall cells' blocking terrain type, a sonar on and off
   the fall, then runs a frigate, a hover tank, a submarine, an amphibious tank and an interceptor over the fall of A,
   a land tank over the river, and two amphibious tanks over B and B2; every check is one "RIVERTEST PASS|FAIL" line, then "RIVERTEST DONE passed N
-  failed M". Naval, hover, submarine and amphibious units must stop above the fall, air crosses, the amphibious unit stops at
-  B's fall and walks across B2, the land tank goes around the river.
+  failed M". The checks of this run are the ones that hold without rivers (6 of them).
   Setup: python tools/scenarios/water-rivers/make_map.py "<game>/maps/SCMP_012" "<vault>/maps" (the vault
   init_mpemu_localvault.lua reads), and the exe built from the branch copied into bin_x64 as main_x64_riversim.exe.
   1p-waterrivers-off.yaml is the control run with sim_FixRivers=0.

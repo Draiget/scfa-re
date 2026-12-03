@@ -2923,9 +2923,11 @@ namespace gpg::gal
   {
     auto& to = static_cast<DepthStencilTargetD3D11&>(destination);
     auto& from = static_cast<DepthStencilTargetD3D11&>(source);
+    const DepthStencilTargetContext& toContext = *to.GetContext();
+    const DepthStencilTargetContext& fromContext = *from.GetContext();
     if (
-      &to == &from || to.GetContext()->width_ != from.GetContext()->width_ ||
-      to.GetContext()->height_ != from.GetContext()->height_
+      &to == &from || toContext.width_ != fromContext.width_ || toContext.height_ != fromContext.height_ ||
+      toContext.format_ != fromContext.format_
     ) {
       return false;
     }

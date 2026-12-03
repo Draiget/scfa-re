@@ -21,13 +21,15 @@ Options > Video has an entry for the reflections and one for the caustics (shown
 Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr1`); a source a patch does not recognise is left without it, and a patched
 source the backend rejects falls back to the shipped effect.
 
+The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/fafengine/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions (`PatchWaterDetailReflections`); the thickness, caustic and sheen switches act on FAF's water only. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.
+
 ## What each part does
 
 - **Screen-space reflections.** The reflected view ray is marched through a copy of the scene depth: 32 steps in screen space with perspective-correct 1/w
   interpolation, a per-pixel jitter and five binary-search steps at the hit. A hit takes the pixel of the scene colour the refraction already holds (terrain,
   buildings, trees, units, effects; never the water). It replaces the sky and the mirrored units by the hit's confidence (a fade at the screen edge and at the end
   of the ray) before the Fresnel mix, and the sun glint is cut where a hit is reflected. A hit counts only if the ray went behind the scene by less than about two
-  steps, so foreground objects do not smear. The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
+  steps, so foreground objects do not smear. Seen steeply from above (the view more than about 64 degrees over the surface) the reflection fades out and the march is skipped: the reflected ray goes up past everything, the Fresnel term leaves next to nothing of it, and that is the usual game camera. The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
   hang with a page fault in the water draw, reproduced in every real game on Direct3D 12 and an RX 7900 XTX). The ray uses the wave normal with its tilt scaled by
   `ren_WaterSSRTilt`: with the full per-pixel tilt a forest or a dark hill reflects as pixel-scale speckle (the sky cube map is smooth, a scene is not).
 - **Thickness.** The map's baked half resolution depth map is replaced by the distance the view ray travels through the water before it meets the scene depth:
@@ -37,7 +39,7 @@ source the backend rejects falls back to the shipped effect.
 - **Caustics.** For the bed point seen through the water (rebuilt from the thickness) `FafCaustic` takes the sun ray's entry point on the surface (the bed point
   shifted up-sun by the refracted sun direction times the depth), shifts it by the wave simulation's slope there (refraction), multiplies a smooth analytic web
   (`FafCausticWeb`: an iterated sine warp of two layers of different scale and heading, a slow noise warp, no texture lookups, mean 1) by a focus term from the
-  simulation's curvature (a crest is a lens), and fades it with the thickness and with the pixel's footprint on the surface so it cannot alias. Without the
+  simulation's curvature (a crest is a lens), and fades it with the thickness and with the pixel's footprint on the surface so it cannot alias; where nothing of it would show (deep water, the map's baked shade, far water) the web is skipped. Without the
   simulation patch in the shader the surface is flat and only the web remains. The web is a block of its own that `tools/watersimlab.py caustic --check` compiles
   and measures (mean 0.99, no tile, 0.99 correlation a tick later, 0.78 a second later).
 - **Sheen.** The shipped Fresnel is F0 0.08 on the sharpened per-pixel normal, so random facets at grazing angles light up with the grey sky. 0 is that;

@@ -5,10 +5,11 @@
 #include "moho/sim/WaterRivers.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdio>
-#include <cstring>
 #include <limits>
+#include <utility>
 
 namespace moho
 {
@@ -17,13 +18,6 @@ namespace moho
     constexpr std::uint16_t kNoLevel = 0xFFFFu;
     constexpr float kLevelStep = 1.0f / kRiverLevelQuantum;
     constexpr float kCoordinateLimit = 100000.0f;
-
-    [[nodiscard]] bool Finite(
-      const float value
-    ) noexcept
-    {
-      return std::isfinite(value);
-    }
 
     /// `value` truncated toward the cell below it and clamped to `[0, count - 1]`; NaN gives 0.
     [[nodiscard]] std::int32_t ClampedCell(
@@ -106,8 +100,7 @@ namespace moho
         const float number
       ) noexcept
       {
-        std::uint32_t bits = 0;
-        std::memcpy(&bits, &number, sizeof(bits));
+        const auto bits = std::bit_cast<std::uint32_t>(number);
         Bytes(&bits, sizeof(bits));
       }
     };
@@ -139,7 +132,7 @@ namespace moho
       );
       return line;
     }
-    if (!Finite(desc.flowScale) || desc.flowScale < 0.0f) {
+    if (!std::isfinite(desc.flowScale) || desc.flowScale < 0.0f) {
       return "River.FlowScale must be a number of 0 or more";
     }
 
@@ -149,9 +142,10 @@ namespace moho
     for (std::size_t i = 0; i < count; ++i) {
       const SRiverPoint& point = desc.points[i];
       if (
-        !Finite(point.x) || !Finite(point.z) || !Finite(point.level) || !Finite(point.below) ||
-        !Finite(point.halfWidth) || std::fabs(point.x) > kCoordinateLimit || std::fabs(point.z) > kCoordinateLimit ||
-        std::fabs(point.level) > kCoordinateLimit || std::fabs(point.below) > kCoordinateLimit
+        !std::isfinite(point.x) || !std::isfinite(point.z) || !std::isfinite(point.level) ||
+        !std::isfinite(point.below) || !std::isfinite(point.halfWidth) || std::fabs(point.x) > kCoordinateLimit ||
+        std::fabs(point.z) > kCoordinateLimit || std::fabs(point.level) > kCoordinateLimit ||
+        std::fabs(point.below) > kCoordinateLimit
       ) {
         std::snprintf(line, sizeof(line), "point %zu has a value that is not a usable number", i + 1u);
         return line;
@@ -306,27 +300,19 @@ namespace moho
     return segments;
   }
 
-  std::shared_ptr<const CWaterRiver> CWaterRiver::Build(
+  std::expected<std::shared_ptr<const CWaterRiver>, std::string> CWaterRiver::Build(
     const SRiverDesc& desc,
     const std::uint16_t* const heights,
     const std::int32_t width,
     const std::int32_t height,
-    const float heightScale,
-    std::string* const error
+    const float heightScale
   )
   {
-    const auto fail = [&](const std::string& why) -> std::shared_ptr<const CWaterRiver> {
-      if (error != nullptr) {
-        *error = why;
-      }
-      return nullptr;
-    };
     if (heights == nullptr || width < 2 || height < 2) {
-      return fail("there is no height field");
+      return std::unexpected("there is no height field");
     }
-    const std::string invalid = ValidateRiver(desc);
-    if (!invalid.empty()) {
-      return fail(invalid);
+    if (std::string invalid = ValidateRiver(desc); !invalid.empty()) {
+      return std::unexpected(std::move(invalid));
     }
 
     std::shared_ptr<CWaterRiver> river(new CWaterRiver());
@@ -336,7 +322,7 @@ namespace moho
     river->mSegments = RiverSegments(desc, &river->mFalls);
     const std::vector<SRiverSegment>& segments = river->mSegments;
     if (segments.empty()) {
-      return fail("the centreline has no length");
+      return std::unexpected("the centreline has no length");
     }
 
     // Levels of the river, and the rectangle the field covers: every segment padded by its half
@@ -363,7 +349,7 @@ namespace moho
     const float lastX = static_cast<float>(width - 1);
     const float lastZ = static_cast<float>(height - 1);
     if (maxX < 0.0f || maxZ < 0.0f || minX > lastX || minZ > lastZ) {
-      return fail("the river lies off the map");
+      return std::unexpected("the river lies off the map");
     }
     river->mX0 = static_cast<std::int32_t>(std::clamp(std::floor(minX), 0.0f, lastX));
     river->mZ0 = static_cast<std::int32_t>(std::clamp(std::floor(minZ), 0.0f, lastZ));
@@ -383,13 +369,17 @@ namespace moho
         rectWidth,
         rectHeight
       );
-      return fail(line);
+      return std::unexpected(line);
     }
 
-    // The nearest centreline segment of every vertex of the rectangle (ties: the lower segment).
+    // The centreline segment of every vertex of the rectangle: the nearest whose channel holds it, else the nearest
+    // whose margin does (ties: the lower segment). A segment that reaches a vertex with neither never takes it, or a
+    // narrow piece of the river would leave dry spots in the channel of the wide one beside it.
     std::vector<float> bestDistance(rectVertices, std::numeric_limits<float>::max());
     std::vector<float> bestAlong(rectVertices, 0.0f);
     std::vector<std::int32_t> bestSegment(rectVertices, -1);
+    std::vector<std::uint8_t> inChannel(rectVertices, 0u);
+    std::int64_t segmentVertices = 0;
     for (std::size_t index = 0; index < segments.size(); ++index) {
       const SRiverSegment& segment = segments[index];
       const float pad = std::max(segment.half0, segment.half1) + desc.margin;
@@ -409,6 +399,11 @@ namespace moho
         river->mZ1,
         static_cast<std::int32_t>(std::clamp(std::ceil(std::max(segment.z0, segment.z1) + pad), 0.0f, lastZ))
       );
+      segmentVertices +=
+        static_cast<std::int64_t>(std::max(x1 - x0 + 1, 0)) * static_cast<std::int64_t>(std::max(z1 - z0 + 1, 0));
+      if (segmentVertices > kRiverMaxSegmentVertices) {
+        return std::unexpected("its centreline is too long for its width");
+      }
       const float dx = segment.x1 - segment.x0;
       const float dz = segment.z1 - segment.z0;
       const float lengthSquared = (dx * dx) + (dz * dz);
@@ -420,11 +415,18 @@ namespace moho
           const float ex = px - (dx * t);
           const float ez = pz - (dz * t);
           const float distanceSquared = (ex * ex) + (ez * ez);
+          const float half = segment.half0 + ((segment.half1 - segment.half0) * t);
+          const float support = half + desc.margin;
+          if (distanceSquared > support * support) {
+            continue;
+          }
+          const std::uint8_t holds = distanceSquared <= half * half ? 1u : 0u;
           const std::size_t at = river->VertexIndex(x, z);
-          if (distanceSquared < bestDistance[at]) {
+          if (holds > inChannel[at] || (holds == inChannel[at] && distanceSquared < bestDistance[at])) {
             bestDistance[at] = distanceSquared;
             bestAlong[at] = t;
             bestSegment[at] = static_cast<std::int32_t>(index);
+            inChannel[at] = holds;
           }
         }
       }
@@ -443,11 +445,6 @@ namespace moho
         }
         const SRiverSegment& segment = segments[static_cast<std::size_t>(bestSegment[at])];
         const float t = bestAlong[at];
-        const float half = segment.half0 + ((segment.half1 - segment.half0) * t);
-        const float support = half + desc.margin;
-        if (bestDistance[at] > support * support) {
-          continue;
-        }
         const float level = segment.level0 + ((segment.level1 - segment.level0) * t);
         const float steps = std::floor(((level - river->mBaseLevel) * kRiverLevelQuantum) + 0.5f);
         const auto word = static_cast<std::uint16_t>(std::clamp(steps, 0.0f, 65534.0f));
@@ -461,14 +458,14 @@ namespace moho
             heights[static_cast<std::size_t>(z) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)]
           ) *
           heightScale;
-        if (bestDistance[at] <= half * half && terrain < stored) {
+        if (inChannel[at] != 0u && terrain < stored) {
           SetBit(river->mWet, at);
           ++river->mWetVertexCount;
         }
       }
     }
     if (river->mWetVertexCount == 0u) {
-      return fail("no terrain inside its channel is below its level");
+      return std::unexpected("no terrain inside its channel is below its level");
     }
 
     // Falls: a cell with two wet corners whose levels differ by the drop.
@@ -503,21 +500,19 @@ namespace moho
     return river;
   }
 
-  bool CWaterRiver::VertexLevel(
+  std::optional<float> CWaterRiver::VertexLevel(
     const std::int32_t x,
-    const std::int32_t z,
-    float& level
+    const std::int32_t z
   ) const noexcept
   {
     if (!InRect(x, z)) {
-      return false;
+      return std::nullopt;
     }
     const std::uint16_t word = mLevel[VertexIndex(x, z)];
     if (word == kNoLevel) {
-      return false;
+      return std::nullopt;
     }
-    level = mBaseLevel + (static_cast<float>(word) * kLevelStep);
-    return true;
+    return mBaseLevel + (static_cast<float>(word) * kLevelStep);
   }
 
   bool CWaterRiver::IsWetVertex(
@@ -528,10 +523,9 @@ namespace moho
     return InRect(x, z) && BitSet(mWet, VertexIndex(x, z));
   }
 
-  bool CWaterRiver::LevelAt(
+  std::optional<float> CWaterRiver::LevelAt(
     const float x,
-    const float z,
-    float& level
+    const float z
   ) const noexcept
   {
     const std::int32_t cx = ClampedCell(x, mMapVertexWidth - 1);
@@ -541,30 +535,23 @@ namespace moho
     u = u >= 0.0f ? (u > 1.0f ? 1.0f : u) : 0.0f;
     v = v >= 0.0f ? (v > 1.0f ? 1.0f : v) : 0.0f;
 
-    float corner[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    bool have[4] = {false, false, false, false};
+    std::optional<float> corner[4];
     float sum = 0.0f;
     std::int32_t count = 0;
     for (std::int32_t i = 0; i < 4; ++i) {
-      have[i] = VertexLevel(cx + (i & 1), cz + (i >> 1), corner[i]);
-      if (have[i]) {
-        sum += corner[i];
+      corner[i] = VertexLevel(cx + (i & 1), cz + (i >> 1));
+      if (corner[i]) {
+        sum += *corner[i];
         ++count;
       }
     }
     if (count == 0) {
-      return false;
+      return std::nullopt;
     }
     const float mean = sum / static_cast<float>(count);
-    for (std::int32_t i = 0; i < 4; ++i) {
-      if (!have[i]) {
-        corner[i] = mean;
-      }
-    }
-    const float top = (corner[0] * (1.0f - u)) + (corner[1] * u);
-    const float bottom = (corner[2] * (1.0f - u)) + (corner[3] * u);
-    level = (top * (1.0f - v)) + (bottom * v);
-    return true;
+    const float top = (corner[0].value_or(mean) * (1.0f - u)) + (corner[1].value_or(mean) * u);
+    const float bottom = (corner[2].value_or(mean) * (1.0f - u)) + (corner[3].value_or(mean) * u);
+    return (top * (1.0f - v)) + (bottom * v);
   }
 
   bool CWaterRiver::FlowAt(

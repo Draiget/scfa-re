@@ -1,6 +1,7 @@
 #include "moho/terrain/water/WaterReflectionPatch.h"
 
 #include <cstddef>
+#include <string_view>
 #include <utility>
 
 // The text of the water pixel shader's reflection, thickness, caustic, sheen and shadow additions
@@ -232,14 +233,10 @@ float FafWaterPath(float2 uv, float surfaceZ, float eyeDistance)
     return max(sceneZ - surfaceZ, 0.0) * eyeDistance / max(surfaceZ, 0.01);
 }
 
-// rgb: the scene colour the reflected ray meets; a: how sure the hit is (0: nothing, use the sky and the mirrored units)
-float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
+// The march of FafWaterSSR below.
+float4 FafWaterMarch(float3 position, float3 dir, float2 pixel)
 {
     float4 result = float4(0.0, 0.0, 0.0, 0.0);
-    if (waterSsrParams.x < 0.5 || dir.y < 0.02)
-    {
-        return result;
-    }
     float4x4 viewProjection = mul(WorldToView, Projection);
     float4 c0 = mul(float4(position, 1.0), viewProjection);
     float4 dc = mul(float4(dir, 0.0), viewProjection);
@@ -305,6 +302,30 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
     return result;
 }
 
+// rgb: the scene colour the reflected ray meets; a: how sure the hit is (0: nothing, use the sky and the mirrored units).
+// `view` points from the surface to the camera. Seen steeply from above, the reflected ray goes up past everything and the Fresnel term leaves
+// next to nothing of it, so the reflection fades out there and the march (32 depth reads a pixel) is skipped: that is the usual game camera.
+float4 FafWaterSSR(float3 position, float3 view, float3 dir, float2 pixel)
+{
+    float4 result = float4(0.0, 0.0, 0.0, 0.0);
+    float grazing = saturate((0.9 - view.y) * 10.0);
+    [branch] if (waterSsrParams.x > 0.5 && dir.y > 0.02 && grazing > 0.0)
+    {
+        result = FafWaterMarch(position, dir, pixel);
+        result.a *= grazing;
+    }
+    return result;
+}
+
+// The ray of a surface with the normal `normal`: the wave normal with its tilt scaled (ren_WaterSSRTilt).
+float4 FafWaterReflection(float3 position, float3 view, float3 normal, float2 screenPos)
+{
+    float3 flatter = normalize(float3(normal.x * waterSsrParams2.z, normal.y, normal.z * waterSsrParams2.z));
+    float4 hit = FafWaterSSR(position, view, reflect(-view, flatter), screenPos * waterSsrParams.zw);
+    hit.a = saturate(hit.a * waterSsrParams2.x);
+    return hit;
+}
+
 )HLSL";
   } // namespace
 
@@ -331,16 +352,15 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
       "float3 water = lerp(refractedPixels, reflections, saturate(fresnel * skyreflectionAmount));";
     if (
       count(waterMix) != 1 || count(shader) != 1 || count(mixLine) != 1 || count(unitSun) != 1 || count(sunAdd) != 1 ||
-      count(refractOffset) != 1 || count(tintLine) != 1 || source.find("FafWaterSSR") != std::string::npos
+      count(refractOffset) != 1 || count(tintLine) != 1 || source.contains("FafWaterSSR")
     ) {
       result.error = "HighFidelityPS, the reflection mix lines or the refraction lines not found exactly once";
       return result;
     }
     if (
-      source.find("sampler RefractionSampler") == std::string::npos ||
-      source.find("ViewportScaleOffset;") == std::string::npos || source.find("Projection;") == std::string::npos ||
-      source.find("WorldToView;") == std::string::npos || source.find("float waterDepth") == std::string::npos ||
-      source.find("mScreenPos") == std::string::npos
+      !source.contains("sampler RefractionSampler") || !source.contains("ViewportScaleOffset;") ||
+      !source.contains("Projection;") || !source.contains("WorldToView;") || !source.contains("float waterDepth") ||
+      !source.contains("mScreenPos")
     ) {
       result.error =
         "RefractionSampler, ViewportScaleOffset, Projection, WorldToView, waterDepth or mScreenPos not declared";
@@ -369,13 +389,16 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
       "\n    float fafFoot = length(ddx(fafSurfaceXZ)) + length(ddy(fafSurfaceXZ));"
       "\n    if (waterAbsorbParams.x > 1.5) { refractedPixels.rgb *= exp(-float3(1.0, 0.4, 0.15) * fafPath / "
       "(waterAbsorbParams.y * 4.0)); }"
-      "\n    if (waterAbsorbParams.x > 0.5 && waterAbsorbParams.z > 0.0 && fafPath > 0.0)"
+      // Deep water, the map's baked shade and far water have no caustics to show: most of a map's water skips the web.
+      "\n    float fafVerticalDepth = fafPath * abs(viewVector.y);"
+      "\n    float fafCausticAmount = waterAbsorbParams.x > 0.5 && fafPath > 0.0 ? waterAbsorbParams.z * "
+      "waterTexture.r * "
+      "exp(-fafVerticalDepth / (waterAbsorbParams.y * 0.5)) : 0.0;"
+      "\n    [branch] if (fafCausticAmount > 0.004 && fafFoot < 1.0)"
       "\n    {"
-      "\n        float fafVerticalDepth = fafPath * abs(viewVector.y);"
       "\n        float3 fafBed = ViewPosition - inV.mViewVec - viewVector * fafPath;"
-      "\n        float fafFade = exp(-fafVerticalDepth / (waterAbsorbParams.y * 0.5));"
       "\n        fafDebugCaustic = FafCaustic(fafBed.xz, fafVerticalDepth, fafFoot);"
-      "\n        refractedPixels.rgb *= 1.0 + waterAbsorbParams.z * fafFade * waterTexture.r * (fafDebugCaustic - 1.0);"
+      "\n        refractedPixels.rgb *= 1.0 + fafCausticAmount * (fafDebugCaustic - 1.0);"
       "\n    }"
       "\n    "
     );
@@ -398,10 +421,7 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
       "waterSsrParams2.y); }"
     );
     const std::size_t unitSunAt = text.find(unitSun);
-    text.insert(
-      unitSunAt + unitSun.size(),
-      "\n\tsunReflection *= (1.0 - saturate(ssrHit.a * waterSsrParams2.x));\n\tsunReflection *= fafShadow;"
-    );
+    text.insert(unitSunAt + unitSun.size(), "\n\tsunReflection *= (1.0 - ssrHit.a) * fafShadow;");
     // the transmitted light is darker where a unit, a building or a tree shades the surface
     text.insert(text.find(waterMix), "refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, fafShadow);\n    ");
     const std::size_t mixAt = text.find(mixLine);
@@ -410,9 +430,8 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
       "\n    reflections *= lerp(float3(1.0, 1.0, 1.0), waterColor / max(max(waterColor.r, max(waterColor.g, "
       "waterColor.b)), 0.001), 0.3 * waterAbsorbParams.w);"
       "\n    float fafShadow = FafWaterShadow(ViewPosition - inV.mViewVec);"
-      "\n    float4 ssrHit = FafWaterSSR(ViewPosition - inV.mViewVec, reflect(-viewVector, normalize(float3(N.x * "
-      "waterSsrParams2.z, N.y, N.z * waterSsrParams2.z))), screenPos * waterSsrParams.zw);"
-      "\n    reflections = lerp(reflections, ssrHit.rgb, saturate(ssrHit.a * waterSsrParams2.x));"
+      "\n    float4 ssrHit = FafWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos);"
+      "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
     );
     // The thickness the view ray crosses replaces the baked depth: the map's waterLerp range, the refraction strength
     // and the tint keep their meaning (the depth stays 0..1). The first pass sizes the refraction offset, the second
@@ -445,9 +464,55 @@ float4 FafWaterSSR(float3 position, float3 dir, float2 pixel)
     // pixel shader then)
     text.insert(
       text.find(shader),
-      std::string(text.find("float4 FafWaterRipple(") != std::string::npos ? "#define FAF_WATER_SIM 1\n" : "") +
-        kDeclarations
+      std::string(text.contains("float4 FafWaterRipple(") ? "#define FAF_WATER_SIM 1\n" : "") + kDeclarations
     );
+    source = std::move(text);
+    result.patched = true;
+    return result;
+  }
+
+  ReflectionPatchResult PatchWaterDetailReflections(
+    std::string& source
+  )
+  {
+    ReflectionPatchResult result;
+    std::string text = source;
+    const auto replace = [&](const std::string_view anchor, const std::string_view replacement) {
+      const std::size_t at = text.find(anchor);
+      if (at == std::string::npos || text.find(anchor, at + anchor.size()) != std::string::npos) {
+        result.error = "not found exactly once: " + std::string(anchor);
+        return false;
+      }
+      text.replace(at, anchor.size(), replacement);
+      return true;
+    };
+    constexpr std::string_view kMix =
+      "float3 reflections = lerp(skyReflection.rgb, unitReflections.rgb, saturate(unitReflections.a));";
+    if (text.contains("FafWaterReflection(")) {
+      result.error = "already patched";
+      return result;
+    }
+    // The detailed water keeps its own depth tint and caustics: it takes the reflections of the scene and the shade of
+    // units, buildings and trees. The debug views (ren_WaterSSRDebug) are in FAF's shader, which draws while one is on.
+    if (
+      !replace("float4 WaterHdPS(", "float4 WaterHdPS(") ||
+      !replace(
+        kMix,
+        std::string(kMix) +
+          "\n    const float fafShadow = FafWaterShadow(worldPos);"
+          "\n    const float4 ssrHit = FafWaterReflection(worldPos, viewVector, N, screenPos);"
+          "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
+          "\n    refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, fafShadow);"
+      ) ||
+      !replace(
+        "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);",
+        "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y) * "
+        "(1.0 - ssrHit.a) * fafShadow;"
+      ) ||
+      !replace("if (WaterHdEnabled > 0.5) {", "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {")
+    ) {
+      return result;
+    }
     source = std::move(text);
     result.patched = true;
     return result;

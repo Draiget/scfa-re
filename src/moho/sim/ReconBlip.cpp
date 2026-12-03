@@ -669,6 +669,10 @@ CScrLuaInitForm* moho::func_ReconBlipIsKnownFake_LuaFuncDef()
  * What it does:
  * Constructs serializer-load baseline state for `ReconBlip`.
  */
+// The list keeps the binary's member order; 64-bit builds declare some members earlier (platform/FieldOrder.h).
+// Every initialiser is empty, zero or reads the source unit, so the order changes nothing.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreorder-ctor"
 ReconBlip::ReconBlip(
   Sim* const sim
 )
@@ -683,6 +687,7 @@ ReconBlip::ReconBlip(
   , mUnitVarDat{}
   , mReconDat{}
 {}
+#pragma clang diagnostic pop
 
 /**
  * Address: 0x005C8DE0 (FUN_005C8DE0, Moho::SPerArmyReconInfo::MemberDeserialize)
@@ -763,6 +768,8 @@ void SPerArmyReconInfo::MemberSerialize(
  * Constructs a recon blip from `unit`, allocates a 0x3xx-family entity id,
  * initializes per-army recon state storage, and performs an initial refresh.
  */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreorder-ctor"
 ReconBlip::ReconBlip(
   Unit* const sourceUnit,
   Sim* const sim,
@@ -845,6 +852,7 @@ ReconBlip::ReconBlip(
   mReconDat.resize(armyCount, defaultReconInfo);
   Refresh();
 }
+#pragma clang diagnostic pop
 
 /**
  * Address: 0x005BEC90 (FUN_005BEC90, Moho::ReconBlip::~ReconBlip)
@@ -1045,6 +1053,42 @@ void ReconBlip::Refresh()
   mUnitVarDat.mAttributes.mReclaimable = sourceAttributes.mReclaimable;
   mUnitVarDat.mAttributes.mCapturable = sourceAttributes.mCapturable;
   mVarDat.mIsBeingBuilt = sourceUnit->IsBeingBuilt() ? 1u : 0u;
+}
+
+void ReconBlip::SetReconFlags(
+  const std::int32_t armyIndex,
+  const std::uint32_t flags
+) noexcept
+{
+  SPerArmyReconInfo* const record = GetPerArmyReconInfo(armyIndex);
+  if (record == nullptr) {
+    return;
+  }
+  record->mReconFlags = flags;
+#if FAFRE_ARCH_64BIT
+  if (armyIndex < 32) {
+    const std::uint32_t bit = 1u << armyIndex;
+    std::atomic_ref known(mKnownByArmies);
+    if (flags != 0u) {
+      known.fetch_or(bit, std::memory_order_relaxed);
+    } else {
+      known.fetch_and(~bit, std::memory_order_relaxed);
+    }
+  }
+#endif
+}
+
+void ReconBlip::RebuildKnownByArmies() noexcept
+{
+#if FAFRE_ARCH_64BIT
+  mKnownByArmies = 0u;
+  const std::ptrdiff_t count = mReconDat.end() - mReconDat.begin();
+  for (std::ptrdiff_t army = 0; army < count && army < 32; ++army) {
+    if (mReconDat.begin()[army].mReconFlags != 0u) {
+      mKnownByArmies |= 1u << army;
+    }
+  }
+#endif
 }
 
 /**

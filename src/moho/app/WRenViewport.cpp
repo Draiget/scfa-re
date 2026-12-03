@@ -2492,6 +2492,7 @@ void moho::WRenViewport::RenderWorldView(
   // `ren_FogOfWarHidden` (engine addition): the map editor's "Hide the fog" leaves the overlay out.
   if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && renderSession != nullptr && renderSession->FocusArmy != -1) {
     const gpg::gal::RenderProfileScope profileFog("FogOfWar");
+    moho::HdrRenderer::Get().CutInterface(); // engine addition (ren_Hdr)
     moho::RenderFogOfWar(
       *renderSession, mVisionRenderer, static_cast<unsigned int>(head), *mCam, moho::REN_GetSimDeltaSeconds()
     );
@@ -3328,6 +3329,20 @@ namespace
     }
     return score[best] > 0 ? best : 0u;
   }
+
+  /// Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+  [[nodiscard]] bool AnyWaterBodyMirrors(
+    const moho::CWaterBodies& bodies
+  )
+  {
+    for (std::size_t number = 1; number <= bodies.BodyCount(); ++number) {
+      const auto body = static_cast<std::uint8_t>(number);
+      if (!bodies.IsRiver(body) && bodies.Body(body).elevation != moho::kWaterBodyNoWater) {
+        return true;
+      }
+    }
+    return false;
+  }
 } // namespace
 
 /**
@@ -3352,6 +3367,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   SWaterBodyReflection& targets = sWaterBodyReflections[head];
+  const bool mirrors = AnyWaterBodyMirrors(*map->mWaterBodies);
   const int width = device->GetHeadWidth(mHead);
   const int height = device->GetHeadHeight(mHead);
   moho::ID3DDeviceResources* const resources = device->GetResources();
@@ -3359,7 +3375,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
     resources->CreateRenderTarget(targets.empty, 4, 4, kViewportHeadTargetFormat);
     resources->CreateDepthStencil(targets.emptyDepth, 4, 4, kViewportHeadDepthStencilFormat);
   }
-  if (!targets.body || targets.width != width || targets.height != height) {
+  if (mirrors && (!targets.body || targets.width != width || targets.height != height)) {
     targets.body.reset();
     resources->CreateRenderTarget(targets.body, width, height, kViewportHeadTargetFormat);
     targets.width = width;
@@ -3372,7 +3388,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
   }
   device->SetRenderTarget1(targets.empty.get(), targets.emptyDepth.get(), true, 0, 1.0f, 0);
 
-  const std::uint8_t body = meshes ? MostVisibleWaterBody(*mCam, *map) : 0u;
+  const std::uint8_t body = meshes && mirrors ? MostVisibleWaterBody(*mCam, *map) : 0u;
   if (body == 0u || !targets.body) {
     moho::WaterBodySurfaces::SetBodyReflection(false, 0.0f, targets.body, targets.empty);
     return;

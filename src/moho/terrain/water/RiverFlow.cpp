@@ -5,10 +5,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
-#include <cstdio>
-
+#include <cstring>
 #include <memory>
+#include <optional>
+#include <vector>
+
 #include "gpg/core/utils/Logging.h"
 #include "gpg/gal/EffectVariable.hpp"
 #include "moho/console/CConCommand.h"
@@ -22,16 +25,15 @@
 
 namespace moho::water
 {
-  int ren_River = 1;
+  static int ren_River = 1;
   static int ren_RiverFlow = 100;
   static int ren_RiverFoam = 100;
   static int ren_RiverDebug = 0;
 
   static TConVar<int> gTConVar_ren_River(
     "ren_River",
-    "Rivers (docs/projects/RIVERS.md): 1 (the default) the surface of a river is sloped, its water flows (the normals "
-    "scroll along the current, faster where the river falls steeply) and steep reaches are white; 0 the rivers are "
-    "drawn flat and still. Takes effect at the next map load for the shader patch. Render only.",
+    "Rivers (docs/projects/RIVERS.md): 1 (the default) the water of a river flows (the normals scroll along the "
+    "current, faster where the river falls steeply) and steep reaches are white; 0 it is still. Live; render only.",
     &ren_River
   );
   static TConVar<int> gTConVar_ren_RiverFlow(
@@ -121,13 +123,13 @@ namespace moho::water
       }
       const float cx = static_cast<float>(x) + 1.0f;
       const float cz = static_cast<float>(z) + 1.0f;
-      float level = 0.0f;
-      if (!river->LevelAt(cx, cz, level)) {
+      const std::optional<float> found = river->LevelAt(cx, cz);
+      if (!found) {
         return {};
       }
+      const float level = *found;
       const auto levelOr = [&](const float px, const float pz) {
-        float l = level;
-        return river->LevelAt(px, pz, l) ? l : level;
+        return river->LevelAt(px, pz).value_or(level);
       };
       float fx = 0.0f;
       float fz = 0.0f;
@@ -158,7 +160,7 @@ namespace moho::water
 
   bool RiverPatchWanted()
   {
-    return ren_River != 0;
+    return true; // ren_River 0 only stops the flow: the surface of a river slopes whatever it says
   }
 
   std::shared_ptr<CD3DDynamicTextureSheet> RiverFlowTexture(
@@ -176,9 +178,11 @@ namespace moho::water
       return {};
     }
     const CWaterBodies& bodies = *map->mWaterBodies;
-    if (s.texture != nullptr && s.map == map && s.generation == bodies.Generation()) {
-      return s.texture;
+    if (s.map == map && s.generation == bodies.Generation()) {
+      return s.texture; // null: it could not be made for this map
     }
+    s.map = map;
+    s.generation = bodies.Generation();
     s.texture.reset();
     const CHeightField* const field = map->GetHeightField();
     const std::int32_t texelsX = (field->width - 1) >> 1;
@@ -195,12 +199,12 @@ namespace moho::water
     std::size_t whiteTexels = 0;
     double speedSum = 0.0;
     float speedMax = 0.0f;
-    auto* const row0 = static_cast<std::uint8_t*>(bits);
+    std::vector<std::uint32_t> texels(static_cast<std::size_t>(texelsX) * static_cast<std::size_t>(texelsZ));
     for (std::int32_t hz = 0; hz < texelsZ; ++hz) {
-      auto* const row = reinterpret_cast<std::uint32_t*>(row0 + static_cast<std::size_t>(hz) * pitch);
       for (std::int32_t hx = 0; hx < texelsX; ++hx) {
         const SRiverFlowTexel texel = BlockTexel(*map, bodies, hx * 2, hz * 2);
-        row[hx] = PackRiverFlowTexel(texel);
+        texels[static_cast<std::size_t>(hz) * static_cast<std::size_t>(texelsX) + static_cast<std::size_t>(hx)] =
+          PackRiverFlowTexel(texel);
         if (texel.river) {
           ++riverTexels;
           whiteTexels += texel.turbulence > 0.5f ? 1u : 0u;
@@ -208,6 +212,14 @@ namespace moho::water
           speedMax = std::max(speedMax, texel.speed);
         }
       }
+    }
+    BleedRiverFlowTexels(texels, texelsX, texelsZ);
+    for (std::int32_t hz = 0; hz < texelsZ; ++hz) {
+      std::memcpy(
+        static_cast<std::byte*>(bits) + static_cast<std::size_t>(hz) * pitch,
+        texels.data() + static_cast<std::size_t>(hz) * static_cast<std::size_t>(texelsX),
+        static_cast<std::size_t>(texelsX) * sizeof(std::uint32_t)
+      );
     }
     sheet->Unlock();
     // with ren_RiverDebug on: the flow along each river's centreline, a dozen places (what the shader reads there)
@@ -241,8 +253,6 @@ namespace moho::water
       }
     }
     s.texture = sheet;
-    s.map = map;
-    s.generation = bodies.Generation();
     gpg::Logf(
       "Rivers: flow texture %dx%d, %zu river blocks, speed %.2f units/s on average and %.2f at most, %zu blocks white",
       texelsX,
@@ -264,6 +274,9 @@ namespace moho::water
     if (ren_River != 0) {
       texture = RiverFlowTexture(terrainRes);
     }
+    if (texture == nullptr && !s.bound && s.params[0] == 0.0f && s.params[3] == 0.0f) {
+      return; // no rivers here, and the effect holds nothing of a map that had some
+    }
     s.params[0] = 0.0f;
     s.params[1] = 0.01f * static_cast<float>(std::max(ren_RiverFlow, 0));
     s.params[2] = 0.01f * static_cast<float>(std::max(ren_RiverFoam, 0));
@@ -283,7 +296,7 @@ namespace moho::water
   )
   {
     State& s = GetState();
-    const float value = river && s.params[3] > 0.5f ? 1.0f : 0.0f;
+    const float value = river ? 1.0f : 0.0f;
     if (s.params[0] != value) {
       s.params[0] = value;
       PushParams(s);

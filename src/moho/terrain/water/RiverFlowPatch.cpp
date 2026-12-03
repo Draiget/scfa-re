@@ -57,12 +57,12 @@ sampler2D waterFlowSampler = sampler_state
 float4 FafRiverFlow(float2 uv)
 {
     float4 r = float4(0.0, 0.0, 0.0, 0.0);
-    if (waterRiverParams.w > 0.5)
+    [branch] if (waterRiverParams.w > 0.5)
     {
         float4 t = tex2Dlod(waterFlowSampler, float4(uv, 0.0, 0.0));
         float2 d = t.xy * 2.0 - 1.0;
         float len = length(d);
-        d = len > 0.001 ? d / len : float2(0.0, 0.0);
+        d = len > 0.02 ? d / len : float2(0.0, 0.0);
         float speed = t.b * 6.0 * waterRiverParams.y;
         r = float4(d * (speed * 0.1), saturate(t.a * (255.0 / 16.0)), saturate((t.a * 255.0 - 16.0) / 239.0));
     }
@@ -202,7 +202,7 @@ float4 FafRiverLayer%N%(float4 base, float2 xz, float4 g, float4 fl, float3 ph)
       text.find(kLayer3) + kLayer3.size(),
       "\n    float4 fafFlow = FafRiverFlow(inV.mTexUV);"
       "\n    float2 fafRiverXZ = ViewPosition.xz - inV.mViewVec.xz;"
-      "\n    if (waterRiverParams.w > 0.5)"
+      "\n    [branch] if (waterRiverParams.w > 0.5)"
       "\n    {"
       "\n        float3 fafPhase = FafRiverPhase();"
       "\n        W0 = FafRiverLayer0(W0, fafRiverXZ, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), fafFlow, fafPhase);"
@@ -237,6 +237,71 @@ float4 FafRiverLayer%N%(float4 base, float2 xz, float4 g, float4 fl, float3 ph)
     );
     // 5. the variables, before the first vertex shader
     text.insert(text.find(kLowVertex), kDeclarations);
+    source = std::move(text);
+    result.patched = true;
+    return result;
+  }
+
+  RiverPatchResult PatchWaterDetailRivers(
+    string& source
+  )
+  {
+    RiverPatchResult result;
+    if (source.contains("FafRiverFlow(")) {
+      result.error = "already patched";
+      return result;
+    }
+    string text = source;
+    const auto replace = [&](const string_view anchor, const string_view replacement) {
+      if (CountOf(text, anchor) != 1) {
+        result.error = "not found exactly once: " + string(anchor);
+        return false;
+      }
+      text.replace(text.find(anchor), anchor.size(), replacement);
+      return true;
+    };
+    for (int layer = 0; layer < 4; ++layer) {
+      const string number = std::to_string(layer);
+      const string read = "float4 W" + number + " = tex2D(NormalSampler" + number + ", inV.mLayer" + number + ");";
+      if (!replace("const " + read, read)) {
+        return result;
+      }
+    }
+    // As in HighFidelityPS: the layers run with the river, steep reaches are white. The wind's swell stays off rivers.
+    // The debug view (ren_RiverDebug) is in FAF's shader, which draws while it is on.
+    constexpr string_view kLastLayer = "float4 W3 = tex2D(NormalSampler3, inV.mLayer3);";
+    constexpr string_view kCalm = "const float calm = saturate(waterDepth / WaterHdSwellShallow)";
+    if (
+      !replace(
+        kLastLayer,
+        string(kLastLayer) +
+          "\n    const float4 fafFlow = FafRiverFlow(inV.mTexUV);"
+          "\n    [branch] if (waterRiverParams.w > 0.5)"
+          "\n    {"
+          "\n        const float3 fafPhase = FafRiverPhase();"
+          "\n        W0 = FafRiverLayer0(W0, worldPos.xz, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), fafFlow, "
+          "fafPhase);"
+          "\n        W1 = FafRiverLayer1(W1, worldPos.xz, float4(ddx(inV.mLayer1), ddy(inV.mLayer1)), fafFlow, "
+          "fafPhase);"
+          "\n        W2 = FafRiverLayer2(W2, worldPos.xz, float4(ddx(inV.mLayer2), ddy(inV.mLayer2)), fafFlow, "
+          "fafPhase);"
+          "\n        W3 = FafRiverLayer3(W3, worldPos.xz, float4(ddx(inV.mLayer3), ddy(inV.mLayer3)), fafFlow, "
+          "fafPhase);"
+          "\n    }"
+      ) ||
+      !replace(kCalm, string(kCalm) + " * (1.0 - fafFlow.z)") ||
+      !replace(
+        kCrestMix,
+        string(kCrestMix) +
+          "\n    const float fafRiverWhite = FafRiverWhite(fafFlow, worldPos.xz);"
+          "\n    water = lerp(water, float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection))), "
+          "fafRiverWhite "
+          "* 0.92);"
+      ) ||
+      !replace("if (WaterHdEnabled > 0.5", "if (WaterHdEnabled > 0.5 && waterRiverDebug.x < 0.5")
+    ) {
+      return result;
+    }
     source = std::move(text);
     result.patched = true;
     return result;

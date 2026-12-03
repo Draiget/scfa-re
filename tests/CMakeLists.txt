@@ -482,8 +482,12 @@ add_executable(faf_river_flow_tests EXCLUDE_FROM_ALL water/RiverFlowTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(faf_river_flow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(faf_river_flow_tests PRIVATE cxx_std_20)
-
+target_compile_definitions(faf_river_flow_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/fafengine/effects/water_hd.fx")
+target_link_libraries(faf_river_flow_tests PRIVATE gtest_main)
+set_target_properties(faf_river_flow_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME river_flow COMMAND faf_river_flow_tests)
+set_tests_properties(river_flow PROPERTIES LABELS "Render")
+
 # Banks of the water bodies (src/moho/terrain/water/WaterBanks.h, WaterBankGrowth.cpp, WaterBankPatch.cpp; docs/WATER_SIMULATION.md, "Banks"): the growth of a river's water over the
 # pits beside it and the water2.fx patch of the cut-out mask. Pure C++. FAF_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
 #
@@ -494,8 +498,11 @@ add_executable(faf_water_bank_tests EXCLUDE_FROM_ALL water/WaterBankTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(faf_water_bank_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(faf_water_bank_tests PRIVATE cxx_std_20)
-
+target_compile_definitions(faf_water_bank_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/fafengine/effects/water_hd.fx")
+target_link_libraries(faf_water_bank_tests PRIVATE gtest_main)
+set_target_properties(faf_water_bank_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_banks COMMAND faf_water_bank_tests)
+set_tests_properties(water_banks PROPERTIES LABELS "Render")
 
 # Dynamic light pool (src/moho/render/lights): pure C++, compiled on its own, no engine objects.
 #
@@ -802,7 +809,9 @@ endif()
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
 # cmake/FafPosixClient.cmake.
 if(FAFRE_PLATFORM_WINDOWS)
-  add_executable(faf_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp)
+  # With the launcher's paths as text (issue #522); Linux and macOS: faf_win32_shim_tests.
+  add_executable(faf_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp)
   target_compile_options(faf_online_tests PRIVATE /EHsc)
   target_compile_definitions(faf_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)

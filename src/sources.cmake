@@ -1156,6 +1156,7 @@ set(FAF_ENGINE_SOURCES
   moho/movie/sfd/SfdHeaderInfo.cpp
   moho/app/CScApp.cpp
   moho/app/LauncherLibrary.cpp
+  moho/app/LauncherPaths.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/ServerLobbyUi.cpp

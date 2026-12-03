@@ -354,7 +354,7 @@ All render only, live unless noted.
 | `ren_WaterSwell` / `ren_WaterShoreWave` / `ren_WaterSolid` / `ren_WaterSeed` | 40 / 100 / 25 / 0 | Wind sea height, shore waves, least colour of the water over the bed, the seed of the sea |
 | `ren_WaterSimCapillary` / `ren_WaterSimDamping` | 100 / 100 | Dispersion and damping, percent of the tuned value |
 | `ren_WaterBanks` / `ren_WaterBankReach` | 2 / 8 | The edge of a river or a lake where it meets the ground: 0 the block outline of the shipped cut-out, 1 the cut-out mask of a body is the depth test alone (live), 2 also the mesh of a river or a lake reaches the ground below its level beside the water (read when a map's bodies are first drawn); the reach in units past a river's half width, cells from a lake's water (see "Banks") |
-| `ren_River` / `ren_RiverFlow` / `ren_RiverFoam` | 1 / 100 / 100 | Rivers: sloped surface, flow and white water on/off (the shader patch applies at the next map load), speed and whiteness in percent. `ren_RiverDebug` (0) shows the flow texture and the scrolled layer |
+| `ren_River` / `ren_RiverFlow` / `ren_RiverFoam` | 1 / 100 / 100 | Rivers: flow and white water on/off, speed and whiteness in percent. `ren_RiverDebug` (0) shows the flow texture and the scrolled layer |
 | `ren_WaterQuality` | -1 | 0 to 3; -1 the default of the API (Low, 1, on Direct3D 11, 12 and Vulkan) |
 | `ren_ShoreTessCoeff` / `ren_ShoreTessCell` | 0.1 / 0.002 | Terrain refinement near the water level (see below) |
 | `ren_ShorelineCutoff` | 0 | Distance beyond which shore cut-out cells are skipped; the shipped 1000 dropped far coasts in blocks, 0 never fades |
