@@ -13,9 +13,9 @@ The terrain is a plateau at 50 over the middle of the map, with:
   the movement checks of naval, hover, submarine, amphibious and air units run on it;
 - river B (z 112): a shallow river (the bed 0.04 under the surface everywhere), flat at 41, a fall of exactly 0.75
   at x = 70 down to 40.25 and flat on. The bed steps down by the same 0.75, which the slope limit (0.75) lets a
-  land unit walk, so the fall is the only thing that stops a tank there;
+  unit on the bed walk, so the fall is the only thing that stops an amphibious tank there (a land tank drowns);
 - river B2 (z 140): the same bed and surface heights as B, but no fall: the surface runs down from 41 to 40.25 over
-  10 units, and a tank walks across.
+  10 units, and an amphibious tank walks across.
 
 The bed follows each river's own level (the engine's derivation, repeated here in double precision), so every
 vertex in the channel is wet and the banks rise to the plateau over 6 to 8 units.

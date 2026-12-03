@@ -1,5 +1,8 @@
 // Engine addition, not in the binary: a map's water bodies (.plans/water-levels/PLAN.md).
+#include <algorithm>
+#include <expected>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gpg/core/utils/Logging.h"
@@ -57,28 +60,27 @@ namespace moho
      * FlowScale = }` into `out`; false with `why` set when it is not that. The values are checked by
      * `ValidateRiver` when the river is built.
      */
-    [[nodiscard]] bool ReadRiver(
-      const LuaPlus::LuaObject& river,
-      SRiverDesc& out,
-      std::string& why
+    [[nodiscard]] std::expected<SRiverDesc, std::string> ReadRiver(
+      const LuaPlus::LuaObject& river
     )
     {
       if (!river.IsTable()) {
-        why = "River is not a table";
-        return false;
+        return std::unexpected("River is not a table");
       }
       const LuaPlus::LuaObject points = river["Points"];
       if (!points.IsTable()) {
-        why = "River.Points is not a list of points";
-        return false;
+        return std::unexpected("River.Points is not a list of points");
       }
+      SRiverDesc out;
+      const auto pointName = [](const std::int32_t index) {
+        return "River.Points[" + std::to_string(index) + "]";
+      };
       const std::int32_t count = points.GetCount();
       for (std::int32_t index = 1; index <= count; ++index) {
         const LuaPlus::LuaObject entry = points[index];
         float xz[2] = {0.0f, 0.0f};
         if (!NumberList(entry, xz, 2)) {
-          why = "River.Points[" + std::to_string(index) + "] is not { x, z, Level = , HalfWidth = }";
-          return false;
+          return std::unexpected(pointName(index) + " is not { x, z, Level = , HalfWidth = }");
         }
         SRiverPoint point;
         point.x = xz[0];
@@ -86,27 +88,26 @@ namespace moho
         bool present = false;
         point.level = NumberField(entry, "Level", 0.0f, &present);
         if (!present) {
-          why = "River.Points[" + std::to_string(index) + "] has no Level";
-          return false;
+          return std::unexpected(pointName(index) + " has no Level");
         }
         point.halfWidth = NumberField(entry, "HalfWidth", 0.0f, &present);
         if (!present) {
-          why = "River.Points[" + std::to_string(index) + "] has no HalfWidth";
-          return false;
+          return std::unexpected(pointName(index) + " has no HalfWidth");
         }
         const LuaPlus::LuaObject fall = entry["Fall"];
         point.fall = fall.IsBoolean() && fall.GetBoolean();
         point.below = NumberField(entry, "Below", point.level, &present);
         if (point.fall && !present) {
-          why = "River.Points[" + std::to_string(index) + "] is a Fall without Below";
-          return false;
+          return std::unexpected(pointName(index) + " is a Fall without Below");
         }
         out.points.push_back(point);
       }
-      out.steps = static_cast<std::int32_t>(NumberField(river, "Steps", static_cast<float>(kRiverDefaultSteps)));
+      // Out of range (or no number at all) becomes 0, which ValidateRiver refuses.
+      const float steps = NumberField(river, "Steps", static_cast<float>(kRiverDefaultSteps));
+      out.steps = steps >= 1.0f && steps <= static_cast<float>(kRiverMaxSteps) ? static_cast<std::int32_t>(steps) : 0;
       out.margin = NumberField(river, "Margin", kRiverDefaultMargin);
       out.flowScale = NumberField(river, "FlowScale", 1.0f);
-      return true;
+      return out;
     }
   } // namespace
 
@@ -152,21 +153,22 @@ namespace moho
       // body is a flat lake at its Elevation (below), if it has one.
       const LuaPlus::LuaObject riverObject = entry["River"];
       if (!riverObject.IsNil() && FAF_IsSimFixActive(EFafSimFix::WaterRivers)) {
-        std::string why;
-        if (!ReadRiver(riverObject, desc.river, why)) {
-          log.push_back("water body " + std::to_string(index) + " skipped: " + why);
+        std::expected<SRiverDesc, std::string> river = ReadRiver(riverObject);
+        if (!river) {
+          log.push_back("water body " + std::to_string(index) + " skipped: " + river.error());
           continue;
         }
+        desc.river = std::move(*river);
         desc.isRiver = true;
         desc.hasSeed = false;
         float highest = -1.0e30f;
         for (const SRiverPoint& point : desc.river.points) {
-          highest = point.level > highest ? point.level : highest;
+          highest = std::max(highest, point.level);
         }
         desc.elevation = highest;
         desc.deep = NumberField(entry, "Deep", highest - deepBelow);
         desc.abyss = NumberField(entry, "Abyss", highest - abyssBelow);
-        if (desc.deep >= highest || desc.abyss >= highest) {
+        if (!(desc.deep < highest) || !(desc.abyss < highest)) {
           log.push_back(
             "water body " + std::to_string(index) +
             ": Deep and Abyss must be below the river's highest level; using 2.5 and 15 below it"
