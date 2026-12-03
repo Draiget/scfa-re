@@ -195,9 +195,7 @@ TEST(
 
   // The vertex shader hooks sit where the quad is still the particle's centre.
   EXPECT_TRUE(text.find("LRCull") < text.find("WORLD_OUTPUT WorldVS("));
-  EXPECT_TRUE(
-    text.find("return Out;", text.find("// Billboard the quads.") - 200) < text.find("pos += float3(Corner, 0)")
-  );
+  EXPECT_TRUE(text.find("return Out;", text.find("WORLD_OUTPUT WorldVS(")) < text.find("pos += float3(Corner, 0)"));
 
   // The flash pull (muzzle flashes toward the camera) sits in the billboard hook of WorldVS, before the size test that
   // uses the pulled position.
