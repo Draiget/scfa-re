@@ -25,7 +25,7 @@ namespace moho::water
   static int ren_WaterSSRDebug = 0;
   static int ren_WaterSSRStrength = 100;
   static int ren_WaterSSRDistance = 800;
-  static int ren_WaterSSRTilt = 40;
+  static int ren_WaterSSRTilt = 20;
   static int ren_WaterAbsorb = 1;
   static int ren_WaterAbsorbDepth = 10;
   static int ren_WaterCaustics = 50;
@@ -52,7 +52,7 @@ namespace moho::water
   );
   static TConVar<int> gTConVar_ren_WaterSSRTilt(
     "ren_WaterSSRTilt",
-    "How much of the wave normal's tilt the ray of the screen-space reflections keeps, in percent (default 40; 100 is "
+    "How much of the wave normal's tilt the ray of the screen-space reflections keeps, in percent (default 20; 100 is "
     "the sharpened per-pixel normal the "
     "sky reflection uses, which makes the reflection of anything dark and detailed, a forest on a far hill, speckle; 0 "
     "a flat mirror).",
