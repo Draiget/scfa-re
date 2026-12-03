@@ -8,7 +8,7 @@ them change in a running game. With every switch at 0 the shipped look is what i
 
 | Part | Switch | Default |
 |---|---|---|
-| Screen-space reflections of the scene | `ren_WaterSSR`, `ren_WaterSSRStrength`, `ren_WaterSSRDistance`, `ren_WaterSSRTilt` | 1, 100, 800, 40 |
+| Screen-space reflections of the scene | `ren_WaterSSR`, `ren_WaterSSRStrength`, `ren_WaterSSRDistance`, `ren_WaterSSRTilt` | 1, 100, 800, 20 |
 | Thickness from the real scene depth | `ren_WaterAbsorb`, `ren_WaterAbsorbDepth` | 1, 10 |
 | Caustics on the bed seen through shallow water | `ren_WaterCaustics` | 50 |
 | Sheen: the physical Fresnel term and a tinted sky | `ren_WaterSheen` | 55 |
@@ -29,7 +29,7 @@ The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at 
   interpolation, a per-pixel jitter and five binary-search steps at the hit. A hit takes the pixel of the scene colour the refraction already holds (terrain,
   buildings, trees, units, effects; never the water). It replaces the sky and the mirrored units by the hit's confidence (a fade at the screen edge and at the end
   of the ray) before the Fresnel mix, and the sun glint is cut where a hit is reflected. A hit counts only if the ray went behind the scene by less than about two
-  steps, so foreground objects do not smear. The reflection fades in from 30 degrees of view over the surface down to 17, and the march runs only there: from higher up the reflected ray goes up past nearly everything and the Fresnel term leaves 8 to 11 % of what it meets. Over the usual game camera the march changed 0.01 to 0.03 % of the pixels (a channel by more than 8 levels) and cost up to 0.8 ms (TITAN RTX, Direct3D 12, 1920x1080). The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
+  steps, so foreground objects do not smear. The reflection fades in from 30 degrees of view over the surface down to 17, and the march runs only there: from higher up the reflected ray goes up past nearly everything and the Fresnel term leaves 8 to 11 % of what it meets. Over the usual game camera the march changed 0.01 to 0.03 % of the pixels (a channel by more than 8 levels) and cost up to 0.8 ms (TITAN RTX, Direct3D 12, 1920x1080). With the fade, a camera at 18 degrees pays 0.7 ms for 6.6 % of the pixels, one at 26 degrees 0.5 ms for 1.8 %, one at 40 degrees 0.14 ms for 0.01 %. The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
   hang with a page fault in the water draw, reproduced in every real game on Direct3D 12 and an RX 7900 XTX). The ray uses the wave normal with its tilt scaled by
   `ren_WaterSSRTilt`: with the full per-pixel tilt a forest or a dark hill reflects as pixel-scale speckle (the sky cube map is smooth, a scene is not).
 - **Thickness.** The map's baked half resolution depth map is replaced by the distance the view ray travels through the water before it meets the scene depth:
@@ -100,7 +100,7 @@ pixel shader are untouched, and that a patched text is not patched again. `pytho
 - The hits of the march are the reflection of the hill and the coast in the open sea, a red ring round each hull and the walls of a crater in a pool; at the screen edge the
   reflection fades (no stripe at the edge of the view, a thin band of hits on the map-boundary wall at the far edge of the sea).
 - **Speckle, found and fixed here.** With the full per-pixel wave tilt the ray hit a dark forest or a hill at the next pixel or missed it: pixel-scale black dashes over the shallows.
-  `ren_WaterSSRTilt` (40 percent) gives coherent patches; at 100 the dashes return, at 0 the reflection is a flat mirror
+  `ren_WaterSSRTilt` (20 percent) gives coherent patches; at 40 a low camera (18 degrees) showed thin dark lines on the wave crests, on both waters, at 100 the dashes return, at 0 the reflection is a flat mirror
   (a composite of tilt 100, 40, 15 and the shipped look).
 - **Unit shadows on the water.** In these scenes the sun is high, so the surface itself is shaded only at the rim of a hull (the shadow of a ship falls on the bed, which
   the terrain shades); the debug views 10 to 13 show the shadow map at the water point, a thin ring of positive gap round the hull and everything else lit or behind the
