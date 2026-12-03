@@ -56,6 +56,12 @@ namespace moho
     void BeginInterface();
     void EndInterface();
 
+    /**
+     * Cuts the interface's pixels (the mask's) to 1 again, from the frame as it is now. Called before the fog of war:
+     * what the water added to a range ring may lie above 1, which the 8-bit head would have cut before the fog.
+     */
+    void CutInterface();
+
     /** Whether the float frame is bound now (between `BeginView` and `EndView`): light above white is kept. */
     [[nodiscard]] bool InView() const noexcept
     {
@@ -80,6 +86,7 @@ namespace moho
     std::shared_ptr<gpg::gal::GpuProgram> mProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mClampProgram;
+    std::shared_ptr<gpg::gal::GpuProgram> mRecutProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
     std::shared_ptr<gpg::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
     int mWidth = 0;

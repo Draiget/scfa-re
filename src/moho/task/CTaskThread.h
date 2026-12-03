@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "gpg/core/reflection/Reflection.h"
+#include "platform/PlatformDefines.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/WeakPtr.h"
@@ -31,6 +32,12 @@ namespace moho
     bool mStaged;       // 0x18
     // 0x19..0x1B: layout alignment bytes (no direct task-path field accesses recovered).
     std::uint8_t mAlignmentPad19[3];
+#if FAFRE_ARCH_64BIT
+    // Engine addition (task_WalkAhead): the thread and its task that came a few places behind this one in the last
+    // walk. Only the prefetch instruction gets them, so it does not matter whether they still exist.
+    const void* mAheadThread = nullptr;
+    const void* mAheadTask = nullptr;
+#endif
 
     /**
      * Address: 0x004090E0 (FUN_004090E0, ??1CTaskThread@Moho@@QAE@@Z)

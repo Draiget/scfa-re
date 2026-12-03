@@ -331,6 +331,16 @@ namespace moho
   [[nodiscard]] ResourceManager* RES_GetResourceManager();
 
   /**
+   * Engine addition (res_KeepSeconds): called by the client each frame. Loaded files stay in memory until nothing has
+   * used them for that long, so the next missile of a kind doesn't unpack the pictures the last one just gave up.
+   * Nothing is kept before the first call, so a program without frames (headless, server) keeps nothing.
+   */
+  void RES_TrimKept();
+
+  /** Engine addition: gives up every kept resource (the end of a match, and before the device goes). */
+  void RES_DropKept();
+
+  /**
    * Address: 0x004ABEE0 (FUN_004ABEE0,
    * ?RES_GetResource@Moho@@YA?AV?$shared_ptr@X@boost@@VStrArg@gpg@@PAVCResourceWatcher@1@PBVRType@5@@Z)
    *

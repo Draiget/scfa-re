@@ -11,6 +11,7 @@
 
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
+#include "moho/resource/ResourceManager.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/misc/StartupHelpers.h"
@@ -1210,6 +1211,7 @@ namespace moho
     if (CWldSessionLoaderImpl* const loader = GetWldSessionLoader(); loader != nullptr) {
       loader->Update();
     }
+    RES_TrimKept();
 
     for (;;) {
       bool continueDispatch = false;
@@ -1363,6 +1365,7 @@ namespace moho
     gActiveWldSession = nullptr;
     gWldFrameAction = EWldFrameAction::Inactive;
     sSimDriver.reset();
+    RES_DropKept(); // engine addition (res_KeepSeconds)
   }
 
   /**
