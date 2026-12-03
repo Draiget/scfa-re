@@ -391,6 +391,7 @@ namespace moho
     const gpg::RRef nullOwner{};
     archive->ReadPointerShared(&mPose, &nullOwner);
     archive->ReadPointerShared(&mPriorPose, &nullOwner);
+    RememberPoseLane();
     DeserializeManipulatorList(this, archive);
   }
 
@@ -464,6 +465,14 @@ namespace moho
   {
     mPose = pose;
     mPriorPose = priorPose;
+    RememberPoseLane();
+  }
+
+  void CAniActor::RememberPoseLane() noexcept
+  {
+#if FAFRE_ARCH_64BIT
+    mPoseInBinaryLane = mPose.get() != nullptr && mPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
+#endif
   }
 
   /**
@@ -505,6 +514,7 @@ namespace moho
       mPose.reset(new CAniPose(*mPriorPose));
     }
 
+    RememberPoseLane();
     if (!started) {
       mPose->UpdateBones();                     // 0x0063AAEE
       mPose->SetWorldTransform(worldTransform); // 0x0063AAFA
@@ -580,8 +590,12 @@ namespace moho
     const CAniActor& actor
   ) noexcept
   {
+#if FAFRE_ARCH_64BIT
+    return gKeepClientPoseHandles || actor.mPoseInBinaryLane;
+#else
     return gKeepClientPoseHandles ||
       (actor.mPose.get() != nullptr && actor.mPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones);
+#endif
   }
 
   bool CAniActor::AllEnabledManipulators(
