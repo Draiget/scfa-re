@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <thread>
+#include <vector>
 
 #include <Windows.h>
 
@@ -25,12 +26,55 @@ namespace moho
   int res_PrefetcherActivityDelay = 3; // 0x00F58DA4, seconds
   int res_AfterPrefetchDelay = 250;    // 0x00F58DA8, milliseconds
   bool res_SpewLoadSpam = false;       // 0x010A6394
+  // Engine addition. A 32-bit process has too little address space to keep files nobody uses.
+  int res_KeepSeconds = sizeof(void*) == 8 ? 120 : 0;
 } // namespace moho
 
 namespace
 {
   moho::ResourceManager* sResourceManager = nullptr;       // 0x010A6398
   std::once_flag sResourceManagerOnce;                     // 0x010A639C
+
+  moho::TConVar<int> gTConVar_res_KeepSeconds(
+    "res_KeepSeconds",
+    "Seconds a loaded texture, mesh or animation stays in memory after its last use, so the next use doesn't read it "
+    "again "
+    "(0: not at all).",
+    &moho::res_KeepSeconds
+  );
+
+  /** Engine addition (res_KeepSeconds): every resource loaded since the first RES_TrimKept, until it goes unused. */
+  struct KeptResource
+  {
+    std::shared_ptr<void> resource;
+    std::chrono::steady_clock::time_point used;
+  };
+
+  /** Never freed: the list is emptied by RES_DropKept, before what the resources need goes. */
+  struct KeptResources
+  {
+    std::mutex lock;
+    std::vector<KeptResource> entries;
+    std::chrono::steady_clock::time_point trimmed{};
+    bool active = false;
+  };
+
+  KeptResources& Kept()
+  {
+    static KeptResources* const kept = new KeptResources();
+    return *kept;
+  }
+
+  void KeepResource(
+    const std::shared_ptr<void>& resource
+  )
+  {
+    KeptResources& kept = Kept();
+    const std::lock_guard<std::mutex> guard(kept.lock);
+    if (kept.active && moho::res_KeepSeconds > 0) {
+      kept.entries.push_back(KeptResource{resource, std::chrono::steady_clock::now()});
+    }
+  }
 
   /**
    * Address: 0x00BC5AC0 (FUN_00BC5AC0, dynamic initializer for `gTConVar_res_SpewLoadSpam`)
@@ -668,6 +712,8 @@ namespace moho
     record.mResource = resource;
     if (!resource) {
       record.mLoadFailed = true;
+    } else {
+      KeepResource(resource);
     }
     record.mLoading = false;
     --mLoadsInProgress;
@@ -692,6 +738,40 @@ namespace moho
       std::call_once(sResourceManagerOnce, &RES_EnsureResourceManager);
     }
     return sResourceManager;
+  }
+
+  void RES_TrimKept()
+  {
+    // Released outside the lock: a resource's destructor may come back here through another load.
+    std::vector<std::shared_ptr<void>> released;
+    KeptResources& kept = Kept();
+    const std::lock_guard<std::mutex> guard(kept.lock);
+    kept.active = true;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - kept.trimmed < std::chrono::seconds(1)) {
+      return;
+    }
+    kept.trimmed = now;
+    std::erase_if(kept.entries, [&](KeptResource& entry) {
+      if (entry.resource.use_count() > 1) {
+        entry.used = now;
+        return false;
+      }
+      if (now - entry.used <= std::chrono::seconds(res_KeepSeconds)) {
+        return false;
+      }
+      released.push_back(std::move(entry.resource));
+      return true;
+    });
+  }
+
+  void RES_DropKept()
+  {
+    std::vector<KeptResource> released;
+    KeptResources& kept = Kept();
+    const std::lock_guard<std::mutex> guard(kept.lock);
+    released.swap(kept.entries);
+    kept.active = false;
   }
 
   /**
