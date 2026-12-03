@@ -165,7 +165,9 @@ namespace moho
     // QueueUnitVariableUpdate inserts a copy of a default record; constructing it in place leaves
     // the same bytes and allocates the same nothing. Growth, when the reserve falls short,
     // reallocates and copies the records exactly as the insert would.
-    SUnitVariableUpdateEntry& entry = syncData->mUnitUpdates.emplace_back();
+    SUnitVariableUpdateEntry& entry = sim_SyncBuildOnce
+      ? syncData->mUnitUpdates.emplace_back(entityId, SSTIUnitVariableData::SUnfilled{})
+      : syncData->mUnitUpdates.emplace_back();
     entry.mEntityId = entityId;
     const bool heapDeferred = sim_ParallelSyncHeap;
     if (!heapDeferred) {
@@ -223,7 +225,11 @@ namespace moho
 
     // QueueEntityVariableUpdate pushes a default record, then writes the id and assigns the payload;
     // the assignment is what Finish does.
-    syncData->mEntityUpdates.push_back(SEntityVariableUpdateEntry{});
+    if (sim_SyncBuildOnce) {
+      syncData->mEntityUpdates.emplace_back(entityId, SSTIEntityVariableData::SUnfilled{});
+    } else {
+      syncData->mEntityUpdates.push_back(SEntityVariableUpdateEntry{});
+    }
     SEntityVariableUpdateEntry& entry = syncData->mEntityUpdates.back();
     entry.mEntityId = entityId;
     sEntityUpdateFills[sEntityUpdateFillCount++] = SEntityUpdateFill{
@@ -266,6 +272,13 @@ namespace moho
     last.mReconOverrides = reconInfo;
     return true;
   }
+
+  bool sim_SyncBuildOnce = true;
+  TConVar<bool> gTConVar_sim_SyncBuildOnce(
+    "sim_SyncBuildOnce",
+    "Unit and entity records of a sync packet are written once, not as defaults first (same packet).",
+    &sim_SyncBuildOnce
+  );
 
   bool sim_SyncInPlace = true;
   TConVar<bool> gTConVar_sim_SyncInPlace(
