@@ -3250,17 +3250,23 @@ namespace moho
       }
       const float cellsX = static_cast<float>(mWaterBodies->CellWidth());
       const float cellsZ = static_cast<float>(mWaterBodies->CellHeight());
-      const auto under = [&](const float t) {
+      enum class EPlace
+      {
+        NotTheRiver,
+        Above,
+        Under,
+      };
+      const auto placeAt = [&](const float t) {
         const Wm3::Vec3f point = PointOnLine(line, t);
         if (!(point.x >= 0.0f && point.x < cellsX && point.z >= 0.0f && point.z < cellsZ)) {
-          return false;
+          return EPlace::NotTheRiver;
         }
         if (
           mWaterBodies->BodyOfCell(static_cast<std::int32_t>(point.x), static_cast<std::int32_t>(point.z)) != number
         ) {
-          return false;
+          return EPlace::NotTheRiver;
         }
-        return point.y <= mWaterBodies->LevelAt(point.x, point.z, kWaterBodyNoWater);
+        return point.y <= mWaterBodies->LevelAt(point.x, point.z, kWaterBodyNoWater) ? EPlace::Under : EPlace::Above;
       };
 
       constexpr float kHorizontalStep = 0.5f;
@@ -3274,15 +3280,21 @@ namespace moho
       float hitT = 0.0f;
       bool hit = false;
       float previous = ta;
-      for (std::int32_t index = 0; index <= steps; ++index) {
+      // A line that starts under water (one without a near end can) meets the surface where it comes up.
+      EPlace crossed = placeAt(ta) == EPlace::Under ? EPlace::Above : EPlace::Under;
+      for (std::int32_t index = 1; index <= steps; ++index) {
         const float t = index == steps ? tb : ta + (length * (static_cast<float>(index) / static_cast<float>(steps)));
-        if (under(t)) {
+        const EPlace place = placeAt(t);
+        if (place == EPlace::NotTheRiver) {
+          crossed = EPlace::Under;
+        }
+        if (place == crossed) {
           hit = true;
           float outside = previous;
           float inside = t;
-          for (std::int32_t pass = 0; index != 0 && pass < 20; ++pass) {
+          for (std::int32_t pass = 0; pass < 20; ++pass) {
             const float middle = outside + ((inside - outside) * 0.5f);
-            if (under(middle)) {
+            if (placeAt(middle) == crossed) {
               inside = middle;
             } else {
               outside = middle;
@@ -4119,6 +4131,19 @@ namespace moho
         ~(std::to_underlying(LAYER_Seabed) | std::to_underlying(LAYER_Sub) | std::to_underlying(LAYER_Water));
     }
     if (layerCaps == 0) {
+      return false;
+    }
+    // Engine addition (rivers): nothing is built on a fall.
+    if (
+      map.mWaterBodies &&
+      FootprintTouchesFall(
+        *map.mWaterBodies,
+        originCell.x,
+        originCell.z,
+        originCell.x + blueprint.mFootprint.mSizeX,
+        originCell.z + blueprint.mFootprint.mSizeZ
+      )
+    ) {
       return false;
     }
     dest.layers = layerCaps;

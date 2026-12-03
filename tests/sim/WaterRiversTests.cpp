@@ -728,6 +728,49 @@ TEST(
   EXPECT_FALSE(both->HasFalls());
 }
 
+// A river that falls into a lake listed before it, which owns the water at the foot: the lip still stops everything.
+TEST(
+  WaterRiverBodies,
+  AFallIntoALakeKeepsItsWall
+)
+{
+  const Terrain terrain = Valley();
+  SWaterBodyDesc river;
+  river.isRiver = true;
+  river.river = StraightRiver();
+  river.deep = 25.0f;
+  river.abyss = 10.0f;
+  const auto alone =
+    CWaterBodies::Build(terrain.samples.data(), terrain.width, terrain.height, kScale, {river}, nullptr);
+  ASSERT_NE(alone, nullptr);
+  std::int32_t lip = -1;
+  for (std::int32_t x = 90; x < 110 && lip < 0; ++x) {
+    lip = alone->IsFallCell(x, 100) ? x : -1;
+  }
+  ASSERT_GE(lip, 0);
+
+  SWaterBodyDesc lake;
+  lake.elevation = 30.0f;
+  lake.deep = 25.0f;
+  lake.abyss = 10.0f;
+  lake.fillTo = 30.0f;
+  lake.seedX = static_cast<float>(lip + 8);
+  lake.seedZ = 100.0f;
+  lake.hasBounds = true;
+  lake.x0 = lip + 1;
+  lake.x1 = lip + 20;
+  lake.z0 = 88;
+  lake.z1 = 112;
+  const auto both =
+    CWaterBodies::Build(terrain.samples.data(), terrain.width, terrain.height, kScale, {lake, river}, nullptr);
+  ASSERT_NE(both, nullptr);
+  ASSERT_EQ(both->BodyOfVertex(lip + 1, 100), 1u);
+  ASSERT_EQ(both->BodyOfVertex(lip, 100), 2u);
+  for (std::int32_t z = 95; z < 105; ++z) {
+    EXPECT_TRUE(both->IsFallCell(lip, z)) << z;
+  }
+}
+
 // Water steep enough to stop everything, where the map marks no fall, is named in the log.
 TEST(
   WaterRiverBodies,

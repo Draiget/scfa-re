@@ -102,7 +102,7 @@ namespace
     CHECK(Count(text, "FafWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos)") == 1);
     // the march is behind a branch (it is skipped where a steep view shows nothing of it), and so is the caustic web
     CHECK(Count(text, "[branch] if (waterSsrParams.x > 0.5 && dir.y > 0.02 && grazing > 0.0)") == 1);
-    CHECK(Count(text, "[branch] if (fafCausticAmount > 0.004 && fafFoot < 1.0)") == 1);
+    CHECK(Count(text, "[branch] if (fafCausticAmount > 0.0 && fafFoot < 1.0)") == 1);
     CHECK(Count(text, "FafWaterPath(refractionPos, fafSurfaceZ, fafEye)") == 1);
     CHECK(Count(text, "FafCaustic(fafBed.xz, fafVerticalDepth, fafFoot)") == 1);
     CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * fafShadow;") == 1);
