@@ -1145,6 +1145,7 @@ set(FAF_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/ReplayFolders.cpp
   moho/app/ServerLobbyUi.cpp
   moho/app/UserWorkerPool.cpp
   moho/app/CWaitHandleSet.cpp

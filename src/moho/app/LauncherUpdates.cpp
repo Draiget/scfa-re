@@ -43,6 +43,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/ReplayFolders.h"
 #include "moho/app/ReleaseSigning.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -923,9 +924,7 @@ namespace
   )
   {
     std::vector<std::filesystem::path> candidates;
-    const std::filesystem::path init = moho::ONLINE_InitFile();
-    if (!init.empty()) {
-      const std::filesystem::path root = init.parent_path().parent_path(); // <FAF data>/bin/init_faf.lua
+    for (const std::filesystem::path& root : moho::FafDataFolders(moho::ONLINE_InitFile())) {
       candidates.push_back(root / file.group / file.name);
       candidates.push_back(root / "replaydata" / file.group / file.name);
     }
