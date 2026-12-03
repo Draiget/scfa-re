@@ -21,7 +21,7 @@ float4 LRRatio = float4(2, 2, 2, 0);       // xy: viewport pixels per low-resolu
 float4 LRQuad = float4(1, 1, 1, 1);        // the output target of the full-screen passes: width, height, 1/width, 1/height
 float4 LRRect = float4(0, 0, 1, 1);        // the part of that target the passes cover, in pixels: left, top, right, bottom (the whole target: 0, 0, width, height)
 float4 FlashParams = float4(0, 2.5, 6, 0); // flash depth pull: x the pull as a fraction of the quad half size (0: off), y the largest half size and z the longest lifetime (game ticks, as inTime.y) of a particle that gets it
-float4 SoftParams = float4(0, 0, 0, 0);    // soft particles: x the soft-edge distance in world units along the view axis (0: off, the scene depth is not bound)
+float4 SoftParams = float4(0, 0, 0, 0);    // soft particles: x the longest soft-edge distance in world units along the view axis (0: off, the scene depth is not bound), y the distance as a fraction of the quad half size
 
 texture LRAccumTexture;
 texture LRDepthTexture;
@@ -84,26 +84,25 @@ float LRViewZ(float depth)
 
     // Inserted after WorldPS (the techniques that use them come before the end of the file): the pixel shaders of the
     // soft particles. The particle's depth is its own fragment's, the scene's is the copy taken before the particle
-    // pass (LRSceneDepthTexture); both go through LRViewZ, so the gap is a distance along the view axis in world units
-    // whatever the projection. The fade is a smoothstep of gap / SoftParams.x: 0 where the quad meets the geometry, 1
-    // once it is a soft-edge distance in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled;
-    // PREMODALPHA has the alpha in the colour already, so the whole colour is scaled.
+    // pass (LRSceneDepthTexture), so the gap is a distance along the view axis in world units whatever the projection.
+    // The fade is a smoothstep of the gap over the soft-edge distance: 0 where the quad meets the geometry, 1 once it
+    // is that far in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled; PREMODALPHA has the
+    // alpha in the colour already, so the whole colour is scaled.
     constexpr std::string_view kSoftShaders = R"HLSL(
 
 // ---- FAF: soft particles (ParticleLowRes.cpp) ---------------------------------------------------------------------------------
-// The distance along the view axis of a depth value (the engine's projection is right handed: Projection[2][3] is -1, the eye z is negative).
-float SoftViewDistance(float depth)
-{
-	return -Projection[3][2] / (depth * Projection[2][3] - Projection[2][2]);
-}
-
-float SoftFade(float2 sceneUV, float fragmentDepth)
+// The gap between the scene and the fragment is LRViewZ(scene depth) - LRViewZ(fragment depth), over one denominator. The soft edge is a part of
+// the quad's own size (`halfSize`, from the vertex shader) up to the level's distance: an edge as deep for every size would fade a hit on the
+// ground or a thin beam away.
+float SoftFade(float2 sceneUV, float fragmentDepth, float halfSize)
 {
 	float fade = 1.0;
-	if (SoftParams.x > 0.0)
+	[branch] if (SoftParams.x > 0.0)
 	{
-		float gap = SoftViewDistance(tex2Dlod(LRSceneDepthSampler, float4(sceneUV, 0, 0)).x) - SoftViewDistance(fragmentDepth);
-		float f = saturate(gap / SoftParams.x);
+		float sceneDepth = tex2Dlod(LRSceneDepthSampler, float4(sceneUV, 0, 0)).x;
+		float2 view = float2(sceneDepth, fragmentDepth) * Projection[2][3] - Projection[2][2];
+		float edge = max(min(SoftParams.x, abs(halfSize) * SoftParams.y), 0.001);
+		float f = saturate(Projection[3][2] * Projection[2][3] * (sceneDepth - fragmentDepth) / (view.x * view.y * edge));
 		fade = f * f * (3.0 - 2.0 * f);
 	}
 	return fade;
@@ -113,7 +112,7 @@ PS_OUTPUT WorldPSSoft(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z);
+	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
 	o.color = color;
 	return o;
 }
@@ -122,7 +121,7 @@ PS_OUTPUT WorldPSSoftPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z);
+	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
 	return o;
 }
 
@@ -154,7 +153,7 @@ PS_OUTPUT WorldPSSoftLR(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
 	o.color = color;
 	return o;
 }
@@ -163,7 +162,7 @@ PS_OUTPUT WorldPSSoftLRPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z);
+	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
 	return o;
 }
 
@@ -171,7 +170,7 @@ PS_OUTPUT WorldPSSoftLRPremultiplied(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
 	o.color = float4(color.rgb * color.a, color.a);
 	return o;
 }
@@ -546,6 +545,7 @@ technique LRComposite
         "\t\t\tfloat flashPull = (Size.x + (Size.y * t)) * FlashParams.x;\n"
         "\t\t\tpos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);\n"
         "\t\t}\n\n\t\t"
+        "Out.mFafSize = Size.x + (Size.y * t);\n\t\t"
         "if( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w) )\n"
         "\t\t\treturn Out;\n\n\t\t"
       );
@@ -555,9 +555,12 @@ technique LRComposite
       patched.insert(
         at + kViewSpace.size(),
         // `pos` is in view space here, where the eye's z is negative (right handed), as LRViewZ says.
-        "\n\t\tif( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), -pos.z) )\n\t\t\treturn Out;\n"
+        "\n\t\tOut.mFafSize = Size.x + (Size.y * t);\n"
+        "\t\tif( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), -pos.z) )\n\t\t\treturn Out;\n"
       );
     }
+    // The particle's half size, from the vertex shaders to the soft particles' pixel shaders.
+    patched.insert(patched.find('{', patched.find(kStruct)) + 1U, "\n   float mFafSize : TEXCOORD7;");
     patched.insert(patched.find(kStruct), kDeclarations);
     {
       // The soft-particle shaders go right after WorldPS, which the techniques that use them come after.
