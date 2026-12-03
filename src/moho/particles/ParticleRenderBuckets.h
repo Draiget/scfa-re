@@ -254,19 +254,6 @@ namespace moho
     float top = 1.0e30f;
     float right = -1.0e30f;
     float bottom = -1.0e30f;
-
-    /** Folds `other` in (counts and pixels add, the rectangles unite). */
-    void Add(
-      const LargeQuadStats& other
-    ) noexcept
-    {
-      count += other.count;
-      pixels += other.pixels;
-      left = left < other.left ? left : other.left;
-      top = top < other.top ? top : other.top;
-      right = right > other.right ? right : other.right;
-      bottom = bottom > other.bottom ? bottom : other.bottom;
-    }
   };
 
   /** Engine addition: the second half of `RenderParticleBucket` - selects the technique and draws the prepared bucket.

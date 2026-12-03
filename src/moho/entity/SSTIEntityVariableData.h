@@ -89,6 +89,11 @@ namespace moho
      */
     SSTIEntityVariableData();
 
+    /// Engine addition: asks for a payload whose plain fields are left for an assignment to write.
+    struct SUnfilled
+    {};
+    explicit SSTIEntityVariableData(SUnfilled);
+
     /**
      * Address: 0x00560310 (FUN_00560310, ??1SSTIEntityVariableData@Moho@@QAE@XZ)
      *

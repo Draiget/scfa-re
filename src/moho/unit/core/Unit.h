@@ -463,6 +463,11 @@ namespace moho
    */
   struct SSTIUnitVariableData
   {
+    /// Engine addition: asks for a payload whose plain fields are left for the caller to write.
+    struct SUnfilled
+    {};
+    explicit SSTIUnitVariableData(SUnfilled);
+
     /**
      * Address: 0x005BD7A0 (FUN_005BD7A0, ??0SSTIUnitVariableData@Moho@@QAE@@Z)
      *
@@ -627,6 +632,26 @@ namespace moho
    */
   struct SUnitVariableUpdateEntry
   {
+    SUnitVariableUpdateEntry() = default;
+
+    /// Engine addition (`sim_SyncBuildOnce`): the record of `entityId` with a copy of `data`.
+    SUnitVariableUpdateEntry(
+      const EntId entityId,
+      const SSTIUnitVariableData& data
+    )
+      : mEntityId(entityId)
+      , mVariableData(data)
+    {}
+
+    /// Engine addition (`sim_SyncBuildOnce`): the record of `entityId` whose payload is written later.
+    SUnitVariableUpdateEntry(
+      const EntId entityId,
+      const SSTIUnitVariableData::SUnfilled unfilled
+    )
+      : mEntityId(entityId)
+      , mVariableData(unfilled)
+    {}
+
     EntId mEntityId = 0;                  // +0x000
     std::uint32_t mReserved04 = 0;        // +0x004
     SSTIUnitVariableData mVariableData{}; // +0x008

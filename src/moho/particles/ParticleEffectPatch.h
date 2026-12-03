@@ -28,9 +28,8 @@
 //     depth edges).
 //
 // Soft particles (feature `soft_particles`) are in the same patch:
-//   - SoftParams: x is the longest soft edge in world units (0 = off, then every pixel shader below is the plain one),
-//   y
-//     the part of the particle's half size that is the soft edge up to it.
+//   - SoftParams: x is the longest soft edge in world units (0 = off, then every pixel shader below is the plain one);
+//     y is the part of the particle's half size that is the soft edge, up to x.
 //   - the ADD, ALPHABLEND and PREMODALPHA techniques (and their `_LR` twins) use WorldPSSoft / WorldPSSoftPremod
 //     (WorldPSSoftLR* for the twins). They scale the particle's alpha (the whole colour for PREMODALPHA, whose alpha is
 //     in the colour) by a smoothstep of (scene view depth - fragment view depth) over the soft edge. The scene depth is

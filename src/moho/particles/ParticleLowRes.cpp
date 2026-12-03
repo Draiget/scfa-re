@@ -246,10 +246,11 @@ namespace moho
         sceneCopy; // a sampled copy of the scene depth, made once per RenderEffects call
       std::uint32_t sceneCopyWidth = 0U;
       std::uint32_t sceneCopyHeight = 0U;
+      std::uint32_t sceneCopyFormat = 0U;
       bool copyFailed = false;
       bool sceneCopyFresh = false; // sceneCopy holds the scene depth of this RenderEffects call
-      const gpg::gal::Effect* checkedEffect = nullptr; // the effect whose techniques were looked up last
-      bool checkedOk = false;                          // and whether it has the passes of the patch
+      std::weak_ptr<gpg::gal::Effect> checkedEffect; // the effect whose techniques were looked up last
+      bool checkedOk = false;                        // and whether it has the passes of the patch
       std::uint32_t lowWidth = 0U;
       std::uint32_t lowHeight = 0U;
       std::uint32_t accumFormat = 0U;
@@ -444,8 +445,8 @@ namespace moho
     )
     {
       const std::shared_ptr<gpg::gal::Effect> base = effect.GetBaseEffect();
-      if (base.get() != state.checkedEffect) {
-        state.checkedEffect = base.get();
+      if (base == nullptr || base != state.checkedEffect.lock()) {
+        state.checkedEffect = base;
         try {
           state.checkedOk = base != nullptr && base->GetTechnique("LRComposite") != nullptr &&
             base->GetTechnique("LRDownsample2") != nullptr && base->GetTechnique("LRDownsample4") != nullptr;
@@ -594,17 +595,22 @@ namespace moho
       State& state
     )
     {
-      if (state.copyFailed) {
-        return false;
-      }
       if (state.sceneCopyFresh) {
         return true; // the soft particles took it already in this call; the particle pass writes no depth
       }
+      // A scene depth of another size or format gets a copy of its own, and a new try after one that failed.
       gpg::gal::DepthStencilTargetContext* const source = state.saved.depthStencil->GetContext();
-      if (
-        state.sceneCopy == nullptr || state.sceneCopyWidth != source->width_ || state.sceneCopyHeight != source->height_
-      ) {
+      const bool other = state.sceneCopyWidth != source->width_ || state.sceneCopyHeight != source->height_ ||
+        state.sceneCopyFormat != source->format_;
+      if (!other && state.copyFailed) {
+        return false;
+      }
+      if (other || state.sceneCopy == nullptr) {
         state.sceneCopy.reset();
+        state.copyFailed = false;
+        state.sceneCopyWidth = source->width_;
+        state.sceneCopyHeight = source->height_;
+        state.sceneCopyFormat = source->format_;
         try {
           state.sceneCopy = gpg::gal::DepthStencilTarget::Create(
             gpg::gal::DepthStencilTargetContext(source->width_, source->height_, source->format_, true)
@@ -614,8 +620,6 @@ namespace moho
           state.copyFailed = true;
           return false;
         }
-        state.sceneCopyWidth = source->width_;
-        state.sceneCopyHeight = source->height_;
       }
       if (state.sceneCopy == nullptr || !state.device->CopyDepthStencil(*state.sceneCopy, *state.saved.depthStencil)) {
         gpg::Warnf("ParticleLowRes: the backend cannot copy the scene depth; the path stays off");
@@ -811,7 +815,7 @@ namespace moho
         ReleaseTargets(state); // all of it belonged to the old device
         state.sceneCopy.reset();
         state.copyFailed = false;
-        state.checkedEffect = nullptr;
+        state.checkedEffect.reset();
         state.lowQuad.mVertexSheet = nullptr;
         state.sceneQuad.mVertexSheet = nullptr;
         state.lowQuadWidth = state.lowQuadHeight = state.sceneQuadWidth = state.sceneQuadHeight = 0.0f;
@@ -827,7 +831,7 @@ namespace moho
       // outlived the frame kept the swap chain's buffer referenced, ResizeBuffers failed with DXGI_ERROR_INVALID_CALL
       // and a window resize froze the renderer.
       device->GetContext(&state.saved);
-      if (state.saved.surface == nullptr || state.saved.depthStencil == nullptr || state.copyFailed) {
+      if (state.saved.surface == nullptr || state.saved.depthStencil == nullptr) {
         state.saved = gpg::gal::OutputContext();
         return false;
       }
@@ -1133,6 +1137,7 @@ namespace moho
       }
       state.softActive = false;
       state.lowActive = false;
+      SetVector(GetVariables().flash, 0.0f, kFlashHalfSize, kFlashLifetimeTicks, 0.0f); // nor the flash pull
       SetMode(state, 0);
       // The saved output holds the swap chain's back buffer: kept past the frame, ResizeBuffers fails with
       // DXGI_ERROR_INVALID_CALL when the window is resized and the game stops drawing.
