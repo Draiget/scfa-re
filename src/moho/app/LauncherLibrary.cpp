@@ -29,6 +29,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/ReplayFolders.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -419,37 +420,17 @@ namespace
 
   /**
    * table FafLibrary_LocalReplays(): the replays on this computer, each {path, file, source, size, time}: the game's
-   * own replay folder and its profiles' (source "game"), FAF's client's replay folder beside its bin folder ("faf"),
-   * and what the launcher downloaded ("downloads").
+   * own replay folder and its profiles' (source "game"), FAF's client's (FafDataFolders, "faf"), and what the
+   * launcher downloaded ("downloads").
    */
   int LocalReplaysBody(
     lua_State* const L
   )
   {
     std::vector<LocalReplay> found;
-    ListFolder(std::filesystem::path(moho::USER_GetReplayDir().c_str()), "game", 1, found);
-    // FAF's client keeps its replays in its data folder: beside the bin folder the init file is in, which is
-    // %ProgramData%\FAForever on Windows (the client's default); each folder once.
-    std::vector<std::filesystem::path> fafFolders;
-    if (const std::filesystem::path init = moho::ONLINE_InitFile(); !init.empty()) {
-      std::error_code error;
-      fafFolders.push_back(std::filesystem::absolute(init, error).parent_path().parent_path() / "replays");
-    }
-    if (const char* const programData = std::getenv("ProgramData"); programData != nullptr && programData[0] != '\0') {
-      fafFolders.push_back(std::filesystem::path(programData) / "FAForever" / "replays");
-    }
-    std::vector<std::filesystem::path> listed;
-    for (const std::filesystem::path& folder : fafFolders) {
-      std::error_code error;
-      const std::filesystem::path canonical = std::filesystem::weakly_canonical(folder, error);
-      bool seen = false;
-      for (const std::filesystem::path& before : listed) {
-        seen = seen || before == canonical;
-      }
-      if (!seen) {
-        listed.push_back(canonical);
-        ListFolder(folder, "faf", 0, found);
-      }
+    ListFolder(moho::NativeFolder(moho::USER_GetReplayDir().c_str()), "game", 1, found);
+    for (const std::filesystem::path& folder : moho::FafDataFolders(moho::ONLINE_InitFile())) {
+      ListFolder(folder / "replays", "faf", 0, found);
     }
     ListFolder(DownloadsFolder(), "downloads", 0, found);
     lua_newtable(L);
@@ -750,11 +731,7 @@ namespace
         return std::filesystem::path(text.substr(open + 1, close - open - 1));
       }
     }
-    std::string replays = moho::USER_GetReplayDir().c_str();
-    while (!replays.empty() && (replays.back() == '/' || replays.back() == '\\')) {
-      replays.pop_back();
-    }
-    return std::filesystem::path(replays).parent_path();
+    return moho::NativeFolder(moho::USER_GetReplayDir().c_str()).parent_path();
   }
 
   std::filesystem::path ModsFolder()
