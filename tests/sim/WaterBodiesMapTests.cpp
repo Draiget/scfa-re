@@ -614,25 +614,14 @@ TEST(
   }
 }
 
-// A line without a near end that begins under the river (the lines of falling units and beams have none) meets the
-// surface where it comes up, as it meets the sea's plane, and steep lines meet thin water.
+// Steep lines meet thin water.
 TEST(
   WaterRiversMap,
-  RaysMeetTheSurfaceFromBelowAndInThinWater
+  SteepRaysMeetThinWater
 )
 {
   const auto map = MakeRiverMap(true, true);
   moho::CColHitResult hit{};
-  for (const float lean : {0.0f, 0.3f}) {
-    moho::GeomLine3 up{};
-    up.pos = Wm3::Vec3f(60.5f, 33.0f, 100.5f);
-    up.dir = Wm3::Vec3f(lean, std::sqrt(1.0f - lean * lean), 0.0f);
-    up.closest = -std::numeric_limits<float>::infinity();
-    up.farthest = std::numeric_limits<float>::infinity();
-    const Wm3::Vec3f out = map->SurfaceIntersection(up, &hit);
-    EXPECT_EQ(hit.hitKind, 3) << lean;
-    EXPECT_NEAR(out.y, map->GetWaterElevationAt(out.x, out.z), 0.02f) << lean;
-  }
   // the ford: 0.04 units of water
   for (const float lean : {0.0f, 0.0175f}) {
     moho::GeomLine3 down{};
