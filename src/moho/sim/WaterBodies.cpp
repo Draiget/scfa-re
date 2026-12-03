@@ -379,27 +379,26 @@ namespace moho
       return nullptr;
     }
 
-    // The falls of every river as one bit per map cell, for the movement checks. A fall counts only where the river
-    // owns the vertices that make the step: a lake over it (a lower number took the vertices) has a flat surface there.
-    const auto stepBetweenOwnVertices =
-      [&](const CWaterRiver& river, const std::uint8_t number, const std::int32_t x, const std::int32_t z) {
+    // The falls of every river as one bit per map cell, for the movement checks. A fall counts where the surfaces that
+    // are there make the step, one of them this river's: a lake over it (a lower number took the vertices) is flat and
+    // has none, a lake at its foot keeps it.
+    const auto stepBetweenSurfaces = [&](const std::uint8_t number, const std::int32_t x, const std::int32_t z) {
       float low = std::numeric_limits<float>::max();
       float high = std::numeric_limits<float>::lowest();
+      bool own = false;
       for (std::int32_t corner = 0; corner < 4; ++corner) {
         const std::int32_t vx = x + (corner & 1);
         const std::int32_t vz = z + (corner >> 1);
-        if (
-          result->mVertexBody
-            [static_cast<std::size_t>(vz) * static_cast<std::size_t>(width) + static_cast<std::size_t>(vx)] != number
-        ) {
+        const std::uint8_t owner = result->BodyOfVertex(vx, vz);
+        if (owner == 0u) {
           continue;
         }
-        if (const std::optional<float> level = river.VertexLevel(vx, vz)) {
-          low = std::min(low, *level);
-          high = std::max(high, *level);
-        }
+        own = own || owner == number;
+        const float level = result->LevelOfVertex(vx, vz, kWaterBodyNoWater);
+        low = std::min(low, level);
+        high = std::max(high, level);
       }
-      return high - low >= kRiverFallDrop;
+      return own && high - low >= kRiverFallDrop;
     };
     for (std::size_t riverIndex = 0; riverIndex < result->mRivers.size(); ++riverIndex) {
       const CWaterRiver* const river = result->mRivers[riverIndex].get();
@@ -412,7 +411,7 @@ namespace moho
       std::int32_t unmarkedZ = 0;
       for (std::int32_t z = river->Z0(); z < river->Z1(); ++z) {
         for (std::int32_t x = river->X0(); x < river->X1(); ++x) {
-          if (!river->IsFallCell(x, z) || !stepBetweenOwnVertices(*river, number, x, z)) {
+          if (!river->IsFallCell(x, z) || !stepBetweenSurfaces(number, x, z)) {
             continue;
           }
           if (result->mFallCells.empty()) {
