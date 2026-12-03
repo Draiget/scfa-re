@@ -12,6 +12,9 @@
 
 namespace moho
 {
+  /** This engine's releases on GitHub, newest first. Fixed, so nothing outside the game can point it elsewhere. */
+  inline constexpr const char* kReleasesUrl = "https://api.github.com/repos/Draiget/scfa-re/releases?per_page=20";
+
   /** "2026.11.016" and "2026.11.016-nightly": a build of a release itself, which installs others over it. */
   [[nodiscard]] bool IsReleaseVersion(std::string_view version);
 
@@ -21,11 +24,8 @@ namespace moho
   /** Whether the staged release `tag` is of no use to the `running` build: both are releases, and it isn't newer. */
   [[nodiscard]] bool IsStaleStage(std::string_view tag, std::string_view running);
 
-  /**
-   * Where release files may come from: GitHub's release downloads, and the host of `testBase` (FAF_RELEASES_URL) unless
-   * it is empty.
-   */
-  [[nodiscard]] bool AllowedReleaseUrl(std::string_view url, std::string_view testBase);
+  /** Where release files may come from: this engine's release downloads on GitHub, and nowhere else. */
+  [[nodiscard]] bool AllowedReleaseUrl(std::string_view url);
 
   /** release.json's entry with `field` == `value`: its file name and SHA-256 (lowercase). */
   [[nodiscard]] std::expected<std::pair<std::string, std::string>, std::string>
