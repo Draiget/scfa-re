@@ -628,8 +628,7 @@ TEST(
     line.closest = -std::numeric_limits<float>::infinity();
     line.farthest = std::numeric_limits<float>::infinity();
     moho::CColHitResult hit{};
-    static_cast<void>(map->SurfaceIntersection(line, &hit));
-    EXPECT_NE(hit.hitKind, 3);
+    EXPECT_FALSE(Wm3::Vec3f::IsntNaN(map->SurfaceIntersection(line, &hit)));
   }
 }
 
