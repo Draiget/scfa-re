@@ -5,10 +5,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <optional>
-#include <string>
-
 #include <memory>
+#include <optional>
+
 #include "gpg/core/utils/Logging.h"
 #include "gpg/gal/DepthStencilTarget.hpp"
 #include "gpg/gal/DepthStencilTargetContext.hpp"
@@ -196,6 +195,7 @@ namespace moho
       ShaderVar depth;
       ShaderVar sceneDepth;
       ShaderVar soft;
+      ShaderVar flash;
     };
 
     Variables& GetVariables()
@@ -213,6 +213,7 @@ namespace moho
         RegisterShaderVar("LRDepthTexture", &variables.depth, "particle");
         RegisterShaderVar("LRSceneDepthTexture", &variables.sceneDepth, "particle");
         RegisterShaderVar("SoftParams", &variables.soft, "particle");
+        RegisterShaderVar("FlashParams", &variables.flash, "particle");
         return true;
       }();
       static_cast<void>(registered);
@@ -245,8 +246,11 @@ namespace moho
       std::uint32_t sceneCopyHeight = 0U;
       bool copyFailed = false;
       bool sceneCopyFresh = false; // sceneCopy holds the scene depth of this RenderEffects call
+      const gpg::gal::Effect* checkedEffect = nullptr; // the effect whose techniques were looked up last
+      bool checkedOk = false;                          // and whether it has the passes of the patch
       std::uint32_t lowWidth = 0U;
       std::uint32_t lowHeight = 0U;
+      std::uint32_t accumFormat = 0U;
       std::uint32_t scale = 0U;
       CRenFrame lowQuad;   // a full-screen quad of the low-resolution size
       CRenFrame sceneQuad; // and of the scene target's
@@ -315,6 +319,22 @@ namespace moho
       }();
       return envSize > 0.0f ? envSize : ren_ParticleLowResSize;
     }
+
+    // Muzzle flashes (small, short-lived billboards) are pulled toward the camera by this fraction of their half size,
+    // so the barrel they sit in does not cut them in half and the soft-particle fade does not take them where they
+    // touch the unit. FAF_FLASH_PULL overrides it (0: off).
+    [[nodiscard]] float FlashPull()
+    {
+      static const float pull = [] {
+        double value = 0.0;
+        return EnvironmentValue("FAF_FLASH_PULL", value) ? std::max(static_cast<float>(value), 0.0f) : 0.9f;
+      }();
+      return pull;
+    }
+
+    // The largest half size (world units) and the longest lifetime (game ticks) of a particle that is pulled.
+    constexpr float kFlashHalfSize = 2.5f;
+    constexpr float kFlashLifetimeTicks = 6.0f;
 
     // Millions of pixels the viewport needs before the low-resolution path runs at all.
     [[nodiscard]] float MinViewportMpix()
@@ -409,16 +429,24 @@ namespace moho
       }
     }
 
-    [[nodiscard]] bool HasTechnique(
-      CD3DEffect& effect,
-      const char* const name
+    // Whether the effect has the full-screen passes of the patch. Looked up once per effect object: a lookup by name
+    // walks the effect's techniques, and every particle pass of every view asks.
+    [[nodiscard]] bool HasPatchTechniques(
+      State& state,
+      CD3DEffect& effect
     )
     {
-      try {
-        return effect.GetBaseEffect()->GetTechnique(name) != nullptr;
-      } catch (const gpg::gal::Error&) {
-        return false;
+      const std::shared_ptr<gpg::gal::Effect> base = effect.GetBaseEffect();
+      if (base.get() != state.checkedEffect) {
+        state.checkedEffect = base.get();
+        try {
+          state.checkedOk = base != nullptr && base->GetTechnique("LRComposite") != nullptr &&
+            base->GetTechnique("LRDownsample2") != nullptr && base->GetTechnique("LRDownsample4") != nullptr;
+        } catch (const gpg::gal::Error&) {
+          state.checkedOk = false;
+        }
       }
+      return state.checkedOk;
     }
 
     void SelectAndDraw(
@@ -463,6 +491,10 @@ namespace moho
       state.depthReady = false;
     }
 
+    // Render target formats of the backends' table (DxgiFormats.cpp): B8G8R8A8 and R16G16B16A16_FLOAT.
+    constexpr std::uint32_t kByteTargetFormat = 2U;
+    constexpr std::uint32_t kFloatTargetFormat = 9U;
+
     // The low-resolution targets for this viewport; false when they cannot be made.
     bool EnsureTargets(
       State& state,
@@ -472,17 +504,19 @@ namespace moho
     {
       const std::uint32_t width = std::max<std::uint32_t>((viewport.Width + scale - 1U) / scale, 1U);
       const std::uint32_t height = std::max<std::uint32_t>((viewport.Height + scale - 1U) / scale, 1U);
+      // A float scene (ren_Hdr) keeps fire brighter than white: the accumulation has to hold it too.
+      const std::uint32_t accumFormat =
+        state.saved.surface->GetContext()->format_ == kFloatTargetFormat ? kFloatTargetFormat : kByteTargetFormat;
       if (
         state.accum != nullptr && state.depth != nullptr && state.lowWidth == width && state.lowHeight == height &&
-        state.scale == scale
+        state.scale == scale && state.accumFormat == accumFormat
       ) {
         return true;
       }
       ReleaseTargets(state);
       try {
-        // 2: B8G8R8A8 (render target format of the dxgi table); depth format 3: D24S8, sampled (the composite reads
-        // it).
-        state.accum = gpg::gal::RenderTarget::Create(gpg::gal::RenderTargetContext(width, height, 2U));
+        // Depth format 3: D24S8, sampled (the composite reads it).
+        state.accum = gpg::gal::RenderTarget::Create(gpg::gal::RenderTargetContext(width, height, accumFormat));
         state.depth =
           gpg::gal::DepthStencilTarget::Create(gpg::gal::DepthStencilTargetContext(width, height, 3U, true));
       } catch (const gpg::gal::Error& error) {
@@ -492,6 +526,7 @@ namespace moho
       }
       state.lowWidth = width;
       state.lowHeight = height;
+      state.accumFormat = accumFormat;
       state.scale = scale;
       if (Debugging()) {
         gpg::Logf("ParticleLowRes: low-resolution targets %ux%u (scale %u)", width, height, scale);
@@ -766,18 +801,18 @@ namespace moho
       gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
       if (device != state.device) {
         state.device = device;
-        ReleaseTargets(state);
-        state.lowQuad.mVertexSheet = nullptr; // belonged to the old device
+        ReleaseTargets(state); // all of it belonged to the old device
+        state.sceneCopy.reset();
+        state.copyFailed = false;
+        state.checkedEffect = nullptr;
+        state.lowQuad.mVertexSheet = nullptr;
         state.sceneQuad.mVertexSheet = nullptr;
         state.lowQuadWidth = state.lowQuadHeight = state.sceneQuadWidth = state.sceneQuadHeight = 0.0f;
       }
 
       CD3DDevice* const d3d = D3D_GetDevice();
       CD3DEffect* const effect = d3d != nullptr ? d3d->GetCurEffect() : nullptr;
-      if (
-        effect == nullptr || !HasTechnique(*effect, "LRComposite") || !HasTechnique(*effect, "LRDownsample2") ||
-        !HasTechnique(*effect, "LRDownsample4")
-      ) {
+      if (effect == nullptr || !HasPatchTechniques(state, *effect)) {
         return false;
       }
 
@@ -844,16 +879,14 @@ namespace moho
       state.callLargePixels = 0.0f;
       state.callRectPixels = 0.0f;
       state.callBuckets = 0U;
+      SetVector(GetVariables().flash, FlashPull(), kFlashHalfSize, kFlashLifetimeTicks, 0.0f);
       SetMode(state, 0);
       return true;
     }
 
-    bool LowResActive()
-    {
-      return GetState().lowActive;
-    }
-
-    void EnsureSoftDepth()
+    // Soft particles: copies the scene depth once per call (shared with the low-resolution path) and binds it to the
+    // particle effect. A copy that fails turns them off.
+    static void EnsureSoftDepth()
     {
       State& state = GetState();
       if (!state.softActive || state.softBound) {
@@ -876,12 +909,11 @@ namespace moho
       BindSceneDepth(state, true);
     }
 
-    const LargeQuadGate& Gate()
-    {
-      return GetState().gate;
-    }
-
-    bool WorthIt(
+    // Whether one bucket whose large quads are estimated as `stats` is worth the cost of its passes: it must hold
+    // `ren_ParticleLowResMinMpix` million pixels of large quads (the fill saved has to exceed the fixed cost of the
+    // passes) and cover its rectangle `ren_ParticleLowResMinOverdraw` times over (the composite costs by the area of
+    // the rectangle, the fill saved by the overdraw: a wide thin cover at a high resolution loses).
+    static bool WorthIt(
       const LargeQuadStats& stats
     )
     {
@@ -895,14 +927,7 @@ namespace moho
       }();
       const float minimum = envMinimum >= 0.0f ? envMinimum : ren_ParticleLowResMinMpix;
       const float overdraw = envOverdraw >= 0.0f ? envOverdraw : ren_ParticleLowResMinOverdraw;
-      const float minViewport = MinViewportMpix();
       if (stats.count == 0U || stats.pixels < minimum * 1.0e6f) {
-        return false;
-      }
-      if (
-        static_cast<float>(GetState().savedViewport.Width) * static_cast<float>(GetState().savedViewport.Height) <
-        minViewport * 1.0e6f
-      ) {
         return false;
       }
       if (overdraw <= 0.0f) {
@@ -918,7 +943,9 @@ namespace moho
       return stats.pixels >= overdraw * width * height;
     }
 
-    bool BeginAccumulate(
+    // Opens the accumulation of one bucket whose large quads are estimated as `stats`: switches to the accumulation
+    // target. False (nothing changed): the scene depth could not be copied, draw the bucket as ever.
+    static bool BeginAccumulate(
       const LargeQuadStats& stats
     )
     {
@@ -972,7 +999,9 @@ namespace moho
       return true;
     }
 
-    void Composite()
+    // Composites the accumulation onto the scene, over the rectangle of the large quads that BeginAccumulate was
+    // given, and restores the scene target and every quad (mode 0).
+    static void Composite()
     {
       State& state = GetState();
       state.accumScope.reset();
@@ -1010,19 +1039,18 @@ namespace moho
       SetMode(state, 0);
     }
 
-    void NoteRun(
-      const float sortScalar,
-      const std::size_t buckets,
+    // FAF_PARTICLE_LOWRES_DEBUG: describes one bucket with large quads now and then.
+    static void NoteBucket(
+      const SParticleRenderBucket& bucket,
       const LargeQuadStats& stats
     )
     {
       State& state = GetState();
       state.callLargePixels += stats.pixels;
-      if (Debugging() && (state.frames / 2U) % 120U == 0U) {
+      if (Debugging() && stats.count != 0U && (state.frames / 2U) % 120U == 0U) {
         gpg::Logf(
-          "ParticleLowRes: run sort %g: %u buckets, %u large quads, about %.1f Mpix, rectangle (%.0f %.0f)-(%.0f %.0f)",
-          sortScalar,
-          static_cast<unsigned>(buckets),
+          "ParticleLowRes: bucket %s: %u large quads, about %.1f Mpix, rectangle (%.0f %.0f)-(%.0f %.0f)",
+          bucket.tag.c_str(),
           stats.count,
           stats.pixels * 1.0e-6f,
           stats.left,
@@ -1043,10 +1071,40 @@ namespace moho
       }
     }
 
-    void EndRun()
+    bool RenderBucket(
+      SParticleRenderBucket& bucket,
+      const float frameValue,
+      const float frameAlpha
+    )
     {
+      if (!ParticleLowResEligible(bucket)) {
+        return false;
+      }
+      if (!PrepareParticleBucket(bucket, frameValue)) {
+        return true; // nothing to draw: no depth copy for it either
+      }
+      EnsureSoftDepth();
       State& state = GetState();
+      if (!state.lowActive) {
+        DrawParticleBucket(bucket, ParticleDrawPass::Normal);
+        return true;
+      }
+      // Only a bucket with enough large quads to pay for the passes takes the two-resolution path. Its large quads are
+      // composited before its small ones are drawn and before the next bucket, so the order between buckets (blend
+      // classes, textures) stays that of the full-resolution pass. (One composite for several buckets drew every small
+      // quad over every large one, which moved the picture.)
+      LargeQuadStats stats;
+      ParticleBucketLargeStats(bucket, state.gate, frameValue + frameAlpha, stats);
+      NoteBucket(bucket, stats);
+      if (!WorthIt(stats) || !BeginAccumulate(stats)) {
+        DrawParticleBucket(bucket, ParticleDrawPass::Normal);
+        return true;
+      }
+      DrawParticleBucket(bucket, ParticleDrawPass::LowResolution);
+      Composite();
+      DrawParticleBucket(bucket, ParticleDrawPass::SmallOnly);
       SetMode(state, 0);
+      return true;
     }
 
     void End()

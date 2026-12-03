@@ -1,7 +1,6 @@
 #include "moho/particles/ParticleEffectPatch.h"
 
 #include <cstddef>
-#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -21,7 +20,7 @@ float4 LRScene = float4(1, 1, 1, 1);       // the scene target: width, height, 1
 float4 LRRatio = float4(2, 2, 2, 0);       // xy: viewport pixels per low-resolution pixel, z: the integer scale
 float4 LRQuad = float4(1, 1, 1, 1);        // the output target of the full-screen passes: width, height, 1/width, 1/height
 float4 LRRect = float4(0, 0, 1, 1);        // the part of that target the passes cover, in pixels: left, top, right, bottom (the whole target: 0, 0, width, height)
-float4 FlashParams = float4(@FLASHPULL@, 2.5, 0.6, 0);   // flash depth pull: x the pull as a fraction of the quad half size (0: off), y the largest half size and z the longest lifetime (s) of a particle that gets it
+float4 FlashParams = float4(0, 2.5, 6, 0); // flash depth pull: x the pull as a fraction of the quad half size (0: off), y the largest half size and z the longest lifetime (game ticks, as inTime.y) of a particle that gets it
 float4 SoftParams = float4(0, 0, 0, 0);    // soft particles: x the soft-edge distance in world units along the view axis (0: off, the scene depth is not bound)
 
 texture LRAccumTexture;
@@ -354,14 +353,6 @@ technique LRComposite
       return true;
     }
 
-    [[nodiscard]] bool EndsWith(
-      const std::string_view text,
-      const std::string_view suffix
-    ) noexcept
-    {
-      return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
-    }
-
     enum class Blend
     {
       Add,
@@ -405,21 +396,18 @@ technique LRComposite
           continue;
         }
         at = technique.close;
-        const bool add = EndsWith(technique.name, "_ADD");
-        const bool alpha = EndsWith(technique.name, "_ALPHABLEND");
-        const bool premod = EndsWith(technique.name, "_PREMODALPHA");
-        if (!(add || alpha || premod) || technique.name.rfind("TRamp", 0U) != 0U) {
+        const bool add = technique.name.ends_with("_ADD");
+        const bool alpha = technique.name.ends_with("_ALPHABLEND");
+        const bool premod = technique.name.ends_with("_PREMODALPHA");
+        if (!(add || alpha || premod) || !technique.name.starts_with("TRamp")) {
           continue;
         }
         const std::string body = source.substr(technique.open, technique.close - technique.open + 1U);
-        if (
-          body.find("WorldPS()") == std::string::npos ||
-          (body.find("WorldVS(") == std::string::npos && body.find("WorldVSAlign(") == std::string::npos)
-        ) {
+        if (!body.contains("WorldPS()") || (!body.contains("WorldVS(") && !body.contains("WorldVSAlign("))) {
           continue;
         }
         technique.blend = add ? Blend::Add : (alpha ? Blend::Alpha : Blend::Premod);
-        technique.flat = technique.name.find("Flat") != std::string::npos;
+        technique.flat = technique.name.contains("Flat");
         found.push_back(std::move(technique));
       }
       return found;
@@ -491,12 +479,9 @@ technique LRComposite
       }
       return softened;
     }
-  } // namespace
 
-  namespace
-  {
     bool sPatched = false;
-  }
+  } // namespace
 
   bool ParticleAdditionsDisabled() noexcept
   {
@@ -530,23 +515,20 @@ technique LRComposite
     constexpr std::string_view kStruct = "struct WORLD_OUTPUT";
     constexpr std::string_view kBillboard = "// Billboard the quads.";
     constexpr std::string_view kViewSpace = "pos = mul( float4(pos, 1), ViewMatrix );";
-    const std::size_t structAt = source.find(kStruct);
     if (
-      structAt == std::string::npos || source.find("WORLD_OUTPUT WorldVS(") == std::string::npos ||
-      source.find("WORLD_OUTPUT WorldVSAlign(") == std::string::npos ||
-      source.find("PS_OUTPUT WorldPS(") == std::string::npos
+      !source.contains(kStruct) || !source.contains("WORLD_OUTPUT WorldVS(") ||
+      !source.contains("WORLD_OUTPUT WorldVSAlign(") || !source.contains("PS_OUTPUT WorldPS(")
     ) {
       result.error = "WORLD_OUTPUT, WorldVS, WorldVSAlign or WorldPS not found";
       return result;
     }
     if (
-      CountOf(source, kBillboard) != 1U || CountOf(source, kViewSpace) != 1U ||
-      source.find("float4x4 Projection;") == std::string::npos
+      CountOf(source, kBillboard) != 1U || CountOf(source, kViewSpace) != 1U || !source.contains("float4x4 Projection;")
     ) {
       result.error = "the vertex shader anchors are not as expected";
       return result;
     }
-    if (source.find("LRParams") != std::string::npos) {
+    if (source.contains("LRParams")) {
       result.error = "already patched";
       return result;
     }
@@ -557,8 +539,13 @@ technique LRComposite
       const std::size_t at = patched.find(kBillboard);
       patched.insert(
         at,
+        // At most half of the way to the camera: a flash right at the camera neither passes it nor divides by 0.
         "if( !inFlat && FlashParams.x > 0 && lifetime < FlashParams.z && (Size.x + (Size.y * t)) < FlashParams.y )\n"
-        "\t\t\tpos += normalize(InverseViewMatrix[3].xyz - pos) * ((Size.x + (Size.y * t)) * FlashParams.x);\n\n\t\t"
+        "\t\t{\n"
+        "\t\t\tfloat3 toCamera = InverseViewMatrix[3].xyz - pos;\n"
+        "\t\t\tfloat flashPull = (Size.x + (Size.y * t)) * FlashParams.x;\n"
+        "\t\t\tpos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);\n"
+        "\t\t}\n\n\t\t"
         "if( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w) )\n"
         "\t\t\treturn Out;\n\n\t\t"
       );
@@ -567,25 +554,11 @@ technique LRComposite
       const std::size_t at = patched.find(kViewSpace);
       patched.insert(
         at + kViewSpace.size(),
-        "\n\t\tif( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), pos.z) )\n\t\t\treturn Out;\n"
+        // `pos` is in view space here, where the eye's z is negative (right handed), as LRViewZ says.
+        "\n\t\tif( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), -pos.z) )\n\t\t\treturn Out;\n"
       );
     }
-    {
-      // Muzzle flashes (small, short-lived billboards) are pulled toward the camera by a fraction of their size, so the
-      // barrel they sit in does not cut them in half and the soft-particle fade does not take them where they touch the
-      // unit. FAF_FLASH_PULL overrides the fraction (0: off).
-      std::string declarations(kDeclarations);
-      double pull = 0.9;
-      if (const char* const env = std::getenv("FAF_FLASH_PULL")) {
-        pull = std::strtod(env, nullptr);
-      }
-      char number[32];
-      std::snprintf(number, sizeof(number), "%.3f", pull < 0.0 ? 0.0 : pull);
-      declarations.replace(declarations.find("@FLASHPULL@"), 11U, number);
-      const std::size_t at = patched.find(kStruct);
-      patched.insert(at, declarations);
-    }
-
+    patched.insert(patched.find(kStruct), kDeclarations);
     {
       // The soft-particle shaders go right after WorldPS, which the techniques that use them come after.
       const std::size_t pixelShader = patched.find("PS_OUTPUT WorldPS(");
