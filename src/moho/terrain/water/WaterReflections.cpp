@@ -35,8 +35,8 @@ namespace moho::water
 
   static TConVar<int> gTConVar_ren_WaterSSR(
     "ren_WaterSSR",
-    "Screen-space reflections in the water (terrain, buildings and units show in it): 0 off, 1 (the default) on. A "
-    "fixed march of 32 steps "
+    "Screen-space reflections in the water (terrain, buildings and units show in it): 0 off, 1 (the default) on, where "
+    "the view is flat over the water (below 30 degrees). A fixed march of 32 steps "
     "through a copy of the scene depth; Direct3D 11, 12 and Vulkan. Live. docs/WATER_REFLECTIONS.md.",
     &ren_WaterSSR
   );
@@ -78,7 +78,9 @@ namespace moho::water
     "ren_WaterCaustics",
     "Caustics on the sea bed seen through shallow water, in percent (0 off, default 50): the light the wave "
     "simulation's surface focuses, "
-    "fading with the water's thickness. Needs ren_WaterAbsorb. Live; Direct3D 11, 12 and Vulkan.",
+    "fading with the water's thickness. Needs ren_WaterAbsorb; on the detailed water (ren_WaterDetail), the strength "
+    "of "
+    "its own caustics. Live; Direct3D 11, 12 and Vulkan.",
     &ren_WaterCaustics
   );
   static TConVar<int> gTConVar_ren_WaterSheen(
@@ -160,17 +162,17 @@ namespace moho::water
       return *state;
     }
 
-    // The shader constants of the sheen and the debug view: they need no scene depth. `depthBound`: the scene depth
-    // copy is bound (params2.w), so a traced reflection can be checked against it.
+    // The shader constants of the sheen, the caustics' strength and the debug view. `depthBound`: the scene depth copy
+    // is bound (params2.w), so a traced reflection can be checked against it and the thickness can be on.
     void BindSheen(
       State& s,
       const bool depthBound = false
     )
     {
       const float absorb[4] = {
-        0.0f,
+        depthBound ? static_cast<float>(std::clamp(ren_WaterAbsorb, 0, 2)) : 0.0f,
         static_cast<float>(std::max(ren_WaterAbsorbDepth, 1)),
-        0.0f,
+        0.005f * static_cast<float>(std::max(ren_WaterCaustics, 0)),
         0.01f * static_cast<float>(std::clamp(ren_WaterSheen, 0, 100))
       };
       if (s.vars.absorb.Exists()) {
@@ -298,15 +300,6 @@ namespace moho::water
     };
     s.vars.params.mEffectVariable->SetVector(params);
     BindSheen(s, true);
-    if (s.vars.absorb.Exists()) {
-      const float absorb[4] = {
-        ren_WaterAbsorb <= 0 ? 0.0f : (ren_WaterAbsorb >= 2 ? 2.0f : 1.0f),
-        static_cast<float>(std::max(ren_WaterAbsorbDepth, 1)),
-        0.005f * static_cast<float>(std::max(ren_WaterCaustics, 0)),
-        0.01f * static_cast<float>(std::clamp(ren_WaterSheen, 0, 100))
-      };
-      s.vars.absorb.mEffectVariable->SetVector(absorb);
-    }
     // The sun shadow map of the units (the terrain pass binds the same one, an atlas of cascade tiles when
     // ren_ShadowCascades is on; the water reads it by the whole-view coordinate and the effect layer picks the tile).
     // Off where the shadow pass did not run this frame and while the frame's shadows are traced: the map then holds

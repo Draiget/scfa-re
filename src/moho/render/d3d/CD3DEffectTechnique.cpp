@@ -2010,13 +2010,27 @@ technique EditorMeshFill
             merged.replace(at, kFafPass.size(), kRoutedPass);
             gpg::MemBuffer<char> routed = gpg::AllocMemBuffer(merged.size());
             std::memcpy(routed.data(), merged.data(), merged.size());
-            waterMerged = AppendSource(routed, waterDetailText.data(), waterDetailText.size());
-            createEffect(false, false, false, false, true);
-            auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
-            if (program == nullptr || !program->TechniqueCompiles("Water_HighFidelity")) {
-              throw std::runtime_error(
-                "Water_HighFidelity with water_hd.fx did not compile (see the shader messages above)"
-              );
+            const auto buildDetail = [&] {
+              waterMerged = AppendSource(routed, waterDetailText.data(), waterDetailText.size());
+              createEffect(false, false, false, false, true);
+              auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
+              if (program == nullptr || !program->TechniqueCompiles("Water_HighFidelity")) {
+                throw std::runtime_error(
+                  "Water_HighFidelity with water_hd.fx did not compile (see the shader messages above)"
+                );
+              }
+            };
+            try {
+              buildDetail();
+            } catch (const std::exception& exception) {
+              const std::string plain(waterDetail.GetPtr(0U, 0U), waterDetail.Size());
+              if (waterDetailText == plain) {
+                throw;
+              }
+              gpg::Warnf("%s: %s; building it with water_hd.fx as it is", effectFilePath, exception.what());
+              mEffect.reset();
+              waterDetailText = plain;
+              buildDetail();
             }
             gpg::Logf("water: detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
           } catch (const std::exception& exception) {
