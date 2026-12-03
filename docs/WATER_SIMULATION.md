@@ -290,9 +290,9 @@ What it does now:
   sim stops a lake at its outline or bounds with lower ground beyond it (the test map `faf_re_waterrivers_junction`: a round pool whose outline cuts a bank four cells wide) the water now runs on to the ground.
   On `faf_re_waterrivers` the growth is 1299 vertices and does not change between a reach of 8 and 24: the pits there end at the ground; on the junction map 954 vertices; on `faf_re_waterlevels` 26.
 * **One source of truth.** `WaterOfBlock` is what every render consumer reads (the meshes, the owner and level textures of the terrain tint, the baked water map, the shoreline, the domain table of the
-  simulation, the light field), and the grown vertices are folded into it: a block that no body owns takes the lowest river among the grown vertices of its nine (a block a body owns keeps it, so a river
+  simulation, the light field), and the grown vertices are folded into it: a block that no body owns takes the lowest river among the grown vertices of its nine, except a block of the sea, which stays the sea's (a block a body owns keeps it, so a river
   beside a lake takes nothing of the lake), and `RiverBlockVertices` takes a grown vertex's level for a river's corner. The mesh, the tint under the water and the shoreline therefore agree on the extra
-  blocks. The cache is made when a map's bodies are first read (`CWaterBodies::Generation` is its key; the console variable is read then), under a lock; a body beside no pit grows nothing.
+  blocks. The cache is made when a map's bodies are first read (`CWaterBodies::Generation` is its key; the console variable is read then) and read without a lock afterwards; a body beside no pit grows nothing.
   The sim does not see any of it: a unit on the ground beside a river that is shown as water there is on dry ground by the sim's rules. This is the cost of showing the true intersection and the
   reason for the reach and for the switch.
 * **Flow.** The flow texture is made from the sim's blocks; the grown blocks have no flow (weight 0, the shipped normals) and fade in over their texel like the edge of any river.
