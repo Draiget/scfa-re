@@ -1145,6 +1145,7 @@ set(FAF_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherUpdates.cpp
+  moho/app/UpdateRules.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/ServerLobbyUi.cpp
   moho/app/UserWorkerPool.cpp

@@ -30,7 +30,6 @@
 #include <functional>
 #include <iterator>
 #include <mutex>
-#include <regex>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -45,6 +44,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ReleaseSigning.h"
+#include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "online/FafReplay.h"
@@ -460,15 +460,6 @@ namespace
     return ExeFolder() / ".scfa-re-update";
   }
 
-  /** "2026.11.016" and "2026.11.016-nightly": a build of a release itself, which installs others over it. */
-  bool IsReleaseBuild(
-    const std::string& version
-  )
-  {
-    static const std::regex kRelease(R"(^\d{4}\.\d{2}\.\d{3}(-nightly)?$)");
-    return std::regex_match(version, kRelease);
-  }
-
   /** Whether this build may install a release by itself, and why not. */
   std::expected<void, std::string> CanInstall()
   {
@@ -476,7 +467,7 @@ namespace
       return std::unexpected(std::string("releases have no package for this system"));
     }
     const char* const any = std::getenv("FAF_UPDATE_ANY_BUILD"); // tests: a build of any commit installs too
-    if (!IsReleaseBuild(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
+    if (!moho::IsReleaseVersion(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
       return std::unexpected(
         "this is a development build (" + std::string(gpg::diag::BuildVersion()) + "), not a release"
       );
@@ -498,22 +489,11 @@ namespace
     return {};
   }
 
-  /** Where release files may come from: GitHub's release downloads (FAF_RELEASES_URL's host too, for tests). */
-  bool AllowedReleaseUrl(
-    const std::string& url
-  )
+  /** FAF_RELEASES_URL, a test's stand-in for GitHub's release list; empty when it isn't set. */
+  std::string TestReleasesUrl()
   {
-    if (url.rfind("https://github.com/Draiget/scfa-re/releases/download/", 0) == 0) {
-      return true;
-    }
-    const char* const test = std::getenv("FAF_RELEASES_URL");
-    if (test == nullptr || test[0] == '\0') {
-      return false;
-    }
-    const std::string base(test);
-    const std::size_t host = base.find("://");
-    const std::size_t path = host == std::string::npos ? std::string::npos : base.find('/', host + 3);
-    return path != std::string::npos && url.rfind(base.substr(0, path + 1), 0) == 0;
+    const char* const text = std::getenv("FAF_RELEASES_URL");
+    return text != nullptr ? text : "";
   }
 
   struct ReleaseAsset
@@ -531,24 +511,6 @@ namespace
       return a.name == name;
     });
     return found != assets.end() ? &*found : nullptr;
-  }
-
-  /** release.json's entry with `field` == `value`: its file name and SHA-256. */
-  std::expected<std::pair<std::string, std::string>, std::string> ManifestFile(
-    const JsonNode& manifest,
-    const std::string& field,
-    const std::string& value
-  )
-  {
-    const JsonNode* const files = manifest.Get("files");
-    if (files != nullptr && files->kind == JsonNode::Kind::Object) {
-      for (const auto& [name, entry] : files->members) {
-        if (entry.String(field) == value && entry.String("sha256").size() == 64) {
-          return std::make_pair(name, Lower(entry.String("sha256")));
-        }
-      }
-    }
-    return std::unexpected("the release has no " + field + " for " + value);
   }
 
   /** The download and checks of one release into its staging folder (FafUpdate_Start's thread). */
@@ -598,8 +560,8 @@ namespace
       }
       task.latest = static_cast<int>(versions->Number("latest"));
     }
-    const auto package = ManifestFile(*manifest, "package", PackageSystem());
-    const auto setup = ManifestFile(*manifest, "setup", SetupSystem());
+    const auto package = moho::ManifestFile(*manifest, "package", PackageSystem());
+    const auto setup = moho::ManifestFile(*manifest, "setup", SetupSystem());
     if (!package || !setup) {
       return std::unexpected(!package ? package.error() : setup.error());
     }
@@ -610,7 +572,7 @@ namespace
         continue; // staged by an earlier run
       }
       const ReleaseAsset* const asset = FindAsset(assets, name);
-      if (asset == nullptr || !AllowedReleaseUrl(asset->url)) {
+      if (asset == nullptr || !moho::AllowedReleaseUrl(asset->url, TestReleasesUrl())) {
         return std::unexpected(tag + " lists " + name + ", but its page has no download for it");
       }
       task.Set("working", "downloading " + name);
@@ -651,16 +613,18 @@ namespace
     return 1;
   }
 
+  bool gSetupStarted = false; ///< setup waits for the game to end, to install the staged release
+
   /**
    * started = FafUpdate_Start(release): downloads and checks `release` (GitHub's release: tag_name and assets, each
-   * with name and browser_download_url) into the staging folder. False while one runs, or when this build can't
-   * install (FafUpdate_System().why).
+   * with name and browser_download_url) into the staging folder. False while one runs, when setup
+   * waits to install another already, or when this build can't install (FafUpdate_System().why).
    */
   int StartBody(
     lua_State* const L
   )
   {
-    if (!lua_istable(L, 1) || !CanInstall()) {
+    if (!lua_istable(L, 1) || gSetupStarted || !CanInstall()) {
       lua_pushboolean(L, 0);
       return 1;
     }
@@ -682,7 +646,7 @@ namespace
       }
     }
     lua_pop(L, 1);
-    if (!IsReleaseBuild(tag)) {
+    if (!moho::IsReleaseVersion(tag)) {
       lua_pushboolean(L, 0);
       return 1;
     }
@@ -702,8 +666,6 @@ namespace
     PushTask(L, gUpdate);
     return 1;
   }
-
-  bool gSetupStarted = false;
 
   /**
    * ok, why = FafUpdate_Install(restart): starts the staged release's setup, which waits for this game to end, then
@@ -811,8 +773,7 @@ namespace
     const std::string running = gpg::diag::BuildVersion();
     for (const auto& entry : std::filesystem::directory_iterator(StageRoot(), error)) {
       const std::string tag = moho::PathToUtf8(entry.path().filename());
-      // Tags of one kind compare as text: 2026.11.016 < 2026.11.017, and a nightly sorts after its release.
-      if (entry.is_directory(error) && IsReleaseBuild(tag) && IsReleaseBuild(running) && tag <= running) {
+      if (entry.is_directory(error) && moho::IsStaleStage(tag, running)) {
         std::filesystem::remove_all(entry.path(), error);
         LogLine("updates: removed the staged " + tag + ", this build is " + running);
       }
