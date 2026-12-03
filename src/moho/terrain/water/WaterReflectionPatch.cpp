@@ -303,7 +303,7 @@ float4 FafWaterMarch(float3 position, float3 dir, float2 pixel)
 }
 
 // rgb: the scene colour the reflected ray meets; a: how sure the hit is (0: nothing, use the sky and the mirrored units).
-// `view` points from the surface to the camera. Seen from above, the reflected ray goes up past nearly everything and the Fresnel term leaves 8 %
+// `view` points from the surface to the camera. Seen from above, the reflected ray goes up past nearly everything and the Fresnel term leaves 8 to 11 %
 // of what it meets, so the reflection fades in from 30 degrees over the surface down to 17 and the march (32 depth reads a pixel) runs only there.
 // Measured on the usual game camera it changed 0.03 % of the pixels and cost up to 0.8 ms (TITAN RTX, 1920x1080).
 float4 FafWaterSSR(float3 position, float3 view, float3 dir, float2 pixel)
@@ -394,8 +394,8 @@ float4 FafWaterReflection(float3 position, float3 view, float3 normal, float2 sc
       "\n    float fafVerticalDepth = fafPath * abs(viewVector.y);"
       "\n    float fafCausticAmount = waterAbsorbParams.x > 0.5 && fafPath > 0.0 ? waterAbsorbParams.z * "
       "waterTexture.r * "
-      "exp(-fafVerticalDepth / (waterAbsorbParams.y * 0.5)) : 0.0;"
-      "\n    [branch] if (fafCausticAmount > 0.004 && fafFoot < 1.0)"
+      "exp(-fafVerticalDepth / (waterAbsorbParams.y * 0.5)) - 0.004 : 0.0;"
+      "\n    [branch] if (fafCausticAmount > 0.0 && fafFoot < 1.0)"
       "\n    {"
       "\n        float3 fafBed = ViewPosition - inV.mViewVec - viewVector * fafPath;"
       "\n        fafDebugCaustic = FafCaustic(fafBed.xz, fafVerticalDepth, fafFoot);"
@@ -493,8 +493,9 @@ float4 FafWaterReflection(float3 position, float3 view, float3 normal, float2 sc
       result.error = "already patched";
       return result;
     }
-    // The detailed water keeps its own depth tint and caustics: it takes the reflections of the scene and the shade of
-    // units, buildings and trees. The debug views (ren_WaterSSRDebug) are in FAF's shader, which draws while one is on.
+    // The detailed water keeps its own depth tint and its own caustics, whose strength follows ren_WaterCaustics (the
+    // default 50 is the strength the file has): it takes the reflections of the scene and the shade of units, buildings
+    // and trees. The debug views (ren_WaterSSRDebug) are in FAF's shader, which draws while one is on.
     if (
       !replace("float4 WaterHdPS(", "float4 WaterHdPS(") ||
       !replace(
@@ -509,6 +510,10 @@ float4 FafWaterReflection(float3 position, float3 view, float3 normal, float2 sc
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);",
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y) * "
         "(1.0 - ssrHit.a) * fafShadow;"
+      ) ||
+      !replace(
+        "const float strength = WaterHdCausticGain * shallow",
+        "const float strength = WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow"
       ) ||
       !replace("if (WaterHdEnabled > 0.5) {", "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {")
     ) {

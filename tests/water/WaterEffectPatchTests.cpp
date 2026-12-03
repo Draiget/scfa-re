@@ -226,6 +226,7 @@ namespace
   const char* const kDetailReflectionExcerpt =
     "float4 WaterHdPS(VS_OUTPUT inV) : COLOR\n"
     "{\n"
+    "    const float strength = WaterHdCausticGain * shallow * waterTexture.r;\n"
     "    float4 skyReflection = texCUBE(SkySampler, R);\n"
     "    float3 reflections = lerp(skyReflection.rgb, unitReflections.rgb, saturate(unitReflections.a));\n"
     "    const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);\n"
@@ -251,6 +252,7 @@ namespace
     CHECK(Braces(text) == Braces(base));
     CHECK(Count(text, "FafWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
     CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
+    CHECK(Count(text, "WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow") == 1);
     CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * fafShadow;") == 1);
     CHECK(Count(text, "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {") == 1);
     std::string again = text;
@@ -270,15 +272,12 @@ namespace
       CHECK(!result.error.empty());
       CHECK(text == original);
     }
-    if (const char* const directory = std::getenv("FAF_STOCK_FX_DIR"); directory != nullptr && *directory != '\0') {
-      std::string detail;
-      if (ReadFile(std::string(directory) + "/water_hd.fx", detail)) {
-        CheckDetailReflections(detail, "water_hd.fx");
-        // after the other patches of the detailed water too
-        CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
-        CheckDetailReflections(detail, "water_hd.fx with Water Quality");
-      }
-    }
+    // the file the game ships, also after the other patch of it that is pure text
+    std::string detail;
+    ASSERT_TRUE(ReadFile(FAF_WATER_HD_FX, detail));
+    CheckDetailReflections(detail, "water_hd.fx");
+    CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
+    CheckDetailReflections(detail, "water_hd.fx with Water Quality");
   }
 
   void TestDetailQuality()
@@ -295,13 +294,10 @@ namespace
       CHECK(!result.error.empty());
       CHECK(text == original);
     }
-    // the shipped water_hd.fx, when FAF_STOCK_FX_DIR names a folder with a copy of it
-    if (const char* const directory = std::getenv("FAF_STOCK_FX_DIR"); directory != nullptr && *directory != '\0') {
-      std::string detail;
-      if (ReadFile(std::string(directory) + "/water_hd.fx", detail)) {
-        CheckDetailQuality(detail, "water_hd.fx");
-      }
-    }
+    // the file the game ships
+    std::string detail;
+    ASSERT_TRUE(ReadFile(FAF_WATER_HD_FX, detail));
+    CheckDetailQuality(detail, "water_hd.fx");
   }
 } // namespace
 

@@ -1052,8 +1052,8 @@ do
                 key = 'water_reflections',
                 type = 'toggle',
                 default = 1,
-                tip = 'The water reflects the terrain, buildings and units around it (screen-space reflections), not only the sky '
-                    .. 'and the mirrored units. Changes apply at once. Off is the shipped look.',
+                tip = 'Seen from a low camera, the water reflects the terrain, buildings and units around it (screen-space reflections), '
+                    .. 'not only the sky and the mirrored units. Changes apply at once.',
                 set = function(key, value, startup)
                     ConExecute('ren_WaterSSR ' .. (values[value] or values[1]))
                 end,
