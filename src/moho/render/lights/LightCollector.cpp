@@ -348,7 +348,8 @@ namespace moho::lights
   void LightCollector::Update(
     const float nowTick,
     const std::size_t maxLights,
-    std::vector<Light>& out
+    std::vector<Light>& out,
+    const VisibleFn visible
   )
   {
     out.clear();
@@ -462,10 +463,13 @@ namespace moho::lights
       }
       light.cone = e.cone;
       light.radius = radius;
+      light.kind = e.kind;
+      if (visible != nullptr && !visible(light)) {
+        continue;
+      }
       light.rgb[0] = rgbNow[0] * intensity;
       light.rgb[1] = rgbNow[1] * intensity;
       light.rgb[2] = rgbNow[2] * intensity;
-      light.kind = e.kind;
       light.power = model::Power(intensity, radius);
       ranked.push_back({light.power, e.birth, entry.serial, static_cast<std::uint32_t>(lights.size())});
       lights.push_back(light);

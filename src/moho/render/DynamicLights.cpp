@@ -357,48 +357,40 @@ namespace moho
     return mSupported;
   }
 
-  namespace
+  bool LightPlaceVisible(
+    const UserArmy* const focusArmy,
+    const float position[3]
+  )
   {
-    /**
-     * Whether the player sees the place of a light (#514): a light out of sight must not glow in the fog or on the
-     * ground, as it would show a fight the fog of war hides. The rule of CWldTerrainRes's synced terrain: the focus
-     * army's vision or water vision, or an ally's; everything is seen without a focus army or with the fog of war off.
-     */
-    [[nodiscard]] bool LightPlaceVisible(
-      const UserArmy* const focusArmy,
-      const float position[3]
-    )
-    {
-      if (focusArmy == nullptr || !console::RenderFogOfWarEnabled()) {
-        return true;
-      }
-      const CIntelGrid* const visionGrid = focusArmy->mVisionReconGrid.get();
-      if (visionGrid == nullptr) {
-        return true;
-      }
-      const Wm3::Vector3f place(position[0], position[1], position[2]);
-      const auto sees = [&place](const CIntelGrid* const grid) {
-        return grid != nullptr && grid->IsVisible(place);
-      };
-      if (sees(visionGrid) || sees(focusArmy->mWaterReconGrid.get())) {
-        return true;
-      }
-      const CWldSession* const session = focusArmy->mSession;
-      if (session == nullptr) {
-        return false;
-      }
-      for (std::size_t index = 0; index < session->userArmies.size(); ++index) {
-        UserArmy* const ally = session->userArmies[index];
-        if (
-          ally != nullptr && ally->IsAlly(focusArmy->mArmyIndex) &&
-          (sees(ally->mVisionReconGrid.get()) || sees(ally->mWaterReconGrid.get()))
-        ) {
-          return true;
-        }
-      }
+    if (focusArmy == nullptr || !console::RenderFogOfWarEnabled()) {
+      return true;
+    }
+    const CIntelGrid* const visionGrid = focusArmy->mVisionReconGrid.get();
+    if (visionGrid == nullptr) {
+      return true;
+    }
+    const Wm3::Vector3f place(position[0], position[1], position[2]);
+    const auto sees = [&place](const CIntelGrid* const grid) {
+      return grid != nullptr && grid->IsVisible(place);
+    };
+    if (sees(visionGrid) || sees(focusArmy->mWaterReconGrid.get())) {
+      return true;
+    }
+    const CWldSession* const session = focusArmy->mSession;
+    if (session == nullptr) {
       return false;
     }
-  } // namespace
+    for (std::size_t index = 0; index < session->userArmies.size(); ++index) {
+      UserArmy* const ally = session->userArmies[index];
+      if (
+        ally != nullptr && ally->IsAlly(focusArmy->mArmyIndex) &&
+        (sees(ally->mVisionReconGrid.get()) || sees(ally->mWaterReconGrid.get()))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   void DynamicLights::Collect(
     const GeomCamera3& camera,
