@@ -489,13 +489,6 @@ namespace
     return {};
   }
 
-  /** FAF_RELEASES_URL, a test's stand-in for GitHub's release list; empty when it isn't set. */
-  std::string TestReleasesUrl()
-  {
-    const char* const text = std::getenv("FAF_RELEASES_URL");
-    return text != nullptr ? text : "";
-  }
-
   struct ReleaseAsset
   {
     std::string name;
@@ -524,6 +517,9 @@ namespace
     const ReleaseAsset* const signatureAsset = FindAsset(assets, "release.json.sig");
     if (manifestAsset == nullptr || signatureAsset == nullptr) {
       return std::unexpected(tag + " has no signed release.json; install it with scfa-re-setup");
+    }
+    if (!moho::AllowedReleaseUrl(manifestAsset->url) || !moho::AllowedReleaseUrl(signatureAsset->url)) {
+      return std::unexpected(tag + "'s release.json isn't one of this project's release downloads");
     }
     task.Set("working", "checking " + tag + "'s signature");
     const auto manifestText = GetSmall(manifestAsset->url);
@@ -572,7 +568,7 @@ namespace
         continue; // staged by an earlier run
       }
       const ReleaseAsset* const asset = FindAsset(assets, name);
-      if (asset == nullptr || !moho::AllowedReleaseUrl(asset->url, TestReleasesUrl())) {
+      if (asset == nullptr || !moho::AllowedReleaseUrl(asset->url)) {
         return std::unexpected(tag + " lists " + name + ", but its page has no download for it");
       }
       task.Set("working", "downloading " + name);

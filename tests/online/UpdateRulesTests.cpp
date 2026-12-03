@@ -90,19 +90,17 @@ TEST(
 )
 {
   const std::string good = "https://github.com/Draiget/scfa-re/releases/download/2026.11.016/release.json";
-  EXPECT_TRUE(moho::AllowedReleaseUrl(good, ""));
+  EXPECT_TRUE(moho::AllowedReleaseUrl(good));
   for (const char* const url :
        {"",
         "http://github.com/Draiget/scfa-re/releases/download/2026.11.016/release.json",
         "https://github.com/Other/scfa-re/releases/download/2026.11.016/release.json",
         "https://github.com.example.com/Draiget/scfa-re/releases/download/x",
+        "https://github.com/Draiget/scfa-re/releases/download/../../../Other/x/releases/download/a.zip",
+        "http://127.0.0.1:8080/a.zip",
         "https://example.com/?https://github.com/Draiget/scfa-re/releases/download/x"}) {
-    EXPECT_FALSE(moho::AllowedReleaseUrl(url, "")) << url;
+    EXPECT_FALSE(moho::AllowedReleaseUrl(url)) << url;
   }
-  EXPECT_TRUE(moho::AllowedReleaseUrl("http://127.0.0.1:8080/a.zip", "http://127.0.0.1:8080/releases"));
-  EXPECT_FALSE(moho::AllowedReleaseUrl("http://127.0.0.1:80801/a.zip", "http://127.0.0.1:8080/releases"));
-  EXPECT_FALSE(moho::AllowedReleaseUrl("http://127.0.0.1:8080/a.zip", "http://127.0.0.1:8080"));
-  EXPECT_FALSE(moho::AllowedReleaseUrl("a.zip", "not a url"));
 }
 
 TEST(

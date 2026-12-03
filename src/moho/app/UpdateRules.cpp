@@ -65,19 +65,11 @@ namespace moho
   }
 
   bool AllowedReleaseUrl(
-    const std::string_view url,
-    const std::string_view testBase
+    const std::string_view url
   )
   {
-    if (url.starts_with("https://github.com/Draiget/scfa-re/releases/download/")) {
-      return true;
-    }
-    const std::size_t host = testBase.find("://");
-    if (host == std::string_view::npos) {
-      return false;
-    }
-    const std::size_t path = testBase.find('/', host + 3);
-    return path != std::string_view::npos && url.starts_with(testBase.substr(0, path + 1));
+    // No "..": it could lead out of the folder the address starts with.
+    return url.starts_with("https://github.com/Draiget/scfa-re/releases/download/") && !url.contains("..");
   }
 
   std::expected<std::pair<std::string, std::string>, std::string> ManifestFile(
