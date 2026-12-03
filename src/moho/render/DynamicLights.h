@@ -117,4 +117,13 @@ namespace moho
     std::vector<Light> mLights;
     int mLastTick = -1;
   };
+
+  class UserArmy;
+
+  /**
+   * Whether the player sees the place of a light (#514): a light out of sight must not glow in the fog or on the
+   * ground, as it would show a fight the fog of war hides. The rule of CWldTerrainRes's synced terrain: the focus
+   * army's vision or water vision, or an ally's; everything is seen without a focus army or with the fog of war off.
+   */
+  [[nodiscard]] bool LightPlaceVisible(const UserArmy* focusArmy, const float position[3]);
 } // namespace moho

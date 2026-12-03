@@ -382,7 +382,7 @@ namespace moho
      * What it does:
      * Returns the debug dirty-rectangle list lane.
      */
-    [[nodiscard]] const fa::list<gpg::Rect2i>& GetDebugDirtyRects() const override;
+    [[nodiscard]] const TerrainDirtyRectList& GetDebugDirtyRects() const override;
 
     /**
      * Address: 0x008A5FB0 (FUN_008A5FB0, ?GetNormalMapCount@CWldTerrainRes@Moho@@EAEHXZ)

@@ -757,7 +757,9 @@ endif()
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
 # cmake/FafPosixClient.cmake.
 if(FAFRE_PLATFORM_WINDOWS)
-  add_executable(faf_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp)
+  # With the launcher's paths as text (issue #522); Linux and macOS: faf_win32_shim_tests.
+  add_executable(faf_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp)
   target_compile_options(faf_online_tests PRIVATE /EHsc)
   target_compile_definitions(faf_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)

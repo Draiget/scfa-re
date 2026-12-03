@@ -72,7 +72,7 @@ namespace moho
    * - Parent/attach ownership is inherited from `Entity::mAttachInfo`
    *   (`SEntAttachInfo` + `WeakPtr<Entity>` intrusive owner chain).
    */
-  class Prop : public Entity, public InstanceCounter<Prop>
+  class Prop final : public Entity, public InstanceCounter<Prop>
   {
   public:
     static gpg::RType* sType;
