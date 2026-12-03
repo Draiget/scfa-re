@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -411,7 +412,27 @@ namespace moho
     }
 
   public:
+    /// Engine addition: stores an army's recon flags and keeps the mask of armies that know something of the blip.
+    void SetReconFlags(std::int32_t armyIndex, std::uint32_t flags) noexcept;
+
+    /// Engine addition: one bit for each army below 32 whose recon flags are set; all ones where the blip has no mask.
+    [[nodiscard]] std::uint32_t KnownByArmies() noexcept
+    {
+#if FAFRE_ARCH_64BIT
+      return std::atomic_ref(mKnownByArmies).load(std::memory_order_relaxed);
+#else
+      return 0xFFFFFFFFu;
+#endif
+    }
+
+    /// Engine addition: the mask from the records, after a load.
+    void RebuildKnownByArmies() noexcept;
+
     WeakPtr<Unit> mCreator; // +0x270
+#if FAFRE_ARCH_64BIT
+    // One army's bit changes on the sim thread while workers refresh the records of the others.
+    std::uint32_t mKnownByArmies = 0u;
+#endif
     // Engine change (64-bit): the per-army records' vector and the fake flag next to the source, as every army's
     // refresh reads the three (platform/FieldOrder.h). The destructor empties the members in between itself.
     FAF_PACKED_PLACE(fa::vector<SPerArmyReconInfo> mReconDat);

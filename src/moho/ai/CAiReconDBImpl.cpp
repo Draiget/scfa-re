@@ -356,7 +356,7 @@ namespace
       owner->CheckIntelEvents(blip, oldFlags, 0);
     }
     recon->mNeedsFlush = 0u;
-    recon->mReconFlags = 0u;
+    blip->SetReconFlags(armyIndex, 0u);
   }
 
   /**
@@ -818,7 +818,9 @@ void CAiReconDBImpl::ReconTick(
         } else {
           SPerArmyReconInfo* const recon = GetPerArmyReconSlot(blip, mArmy->mConstDat.mArmyIndex);
           if (recon) {
-            recon->mReconFlags |= static_cast<std::uint32_t>(RECON_MaybeDead);
+            blip->SetReconFlags(
+              mArmy->mConstDat.mArmyIndex, recon->mReconFlags | static_cast<std::uint32_t>(RECON_MaybeDead)
+            );
           }
           // 0x005C0FD9..0x005C101E: a plain `push_back` onto the orphan list --
           // no membership scan.
@@ -1445,7 +1447,11 @@ void CAiReconDBImpl::RefreshByBlip(
     const CAniActor* const sourceActor = sourceUnit->AniActor;
     const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
     const std::uint8_t maybeDead = sourceUnit->IsDead() ? 1u : 0u;
+    const std::uint32_t knownBy = blip->KnownByArmies();
     for (const SRefreshTarget& target : targets) {
+      if (target.mArmyIndex < 32 && (knownBy >> target.mArmyIndex & 1u) == 0u) {
+        continue;
+      }
       SPerArmyReconInfo* const perArmy = blip->GetPerArmyReconInfo(target.mArmyIndex);
       if (perArmy == nullptr) {
         continue;
@@ -1603,7 +1609,7 @@ void CAiReconDBImpl::UpdateBlip(
     }
   }
 
-  perArmy->mReconFlags = newFlags;
+  blip->SetReconFlags(armyIndex, newFlags);
   RefreshBlip(blip, sourceUnit);
 
   const std::uint32_t refreshedFlags = perArmy->mReconFlags;
@@ -1708,7 +1714,7 @@ void CAiReconDBImpl::DeleteBlip(
   const int oldFlags = static_cast<int>(perArmy->mReconFlags);
   CheckIntelEvents(blip, oldFlags, 0);
   perArmy->mNeedsFlush = 0u;
-  perArmy->mReconFlags = 0u;
+  blip->SetReconFlags(armyIndex, 0u);
   blip->DestroyIfUnused();
 }
 
