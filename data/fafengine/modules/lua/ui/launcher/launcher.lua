@@ -1444,8 +1444,7 @@ local function RefreshOnline(launcher)
     if view.unavailable then
         return
     end
-    local status = FafOnline_Status()
-    launcher.lastStatus = status
+    local status = launcher.lastStatus -- Launcher:Refresh took it just now
 
     local signedIn = status.signIn == 'signedin'
     local waiting = status.signIn == 'waiting' or status.signIn == 'working'
@@ -2389,6 +2388,11 @@ function Launcher:SetHomeEscape()
 end
 
 function Launcher:Refresh()
+    -- FAF's sign-in and connection, taken on every page: the front end is built again after a game, on the page it was
+    -- on, and the top bar, the status bar and every page read them from here.
+    if Online() then
+        self.lastStatus = FafOnline_Status()
+    end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
     local ok, err = true, nil
