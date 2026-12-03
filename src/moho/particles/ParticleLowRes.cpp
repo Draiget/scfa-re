@@ -108,8 +108,10 @@ namespace moho
       &ren_SoftParticleScale
     );
 
-    // The soft-edge distance (world units along the view axis) of each ren_SoftParticles level; level 0 is off.
+    // The soft edge of each ren_SoftParticles level (0 is off): a part of the particle's half size, up to a distance in
+    // world units along the view axis.
     constexpr float kSoftDistance[3] = {0.0f, 1.0f, 3.0f};
+    constexpr float kSoftSizePart[3] = {0.0f, 0.25f, 0.5f};
 
     // Options > Video: Off / Low / High are ren_SoftParticles 0, 1, 2. Live; the patched particle effect carries the
     // shaders whatever the level, the level decides whether the scene depth is copied and bound for the particle pass
@@ -351,20 +353,25 @@ namespace moho
     std::uint64_t sEstimateWantedUntil = 0U;
     bool sEstimateReleased = true;
 
-    // The soft-edge distance in world units (0: off).
-    [[nodiscard]] float SoftDistance()
+    // The soft particles level, 0 to 2.
+    [[nodiscard]] int SoftLevel()
     {
       static const int envLevel = [] {
         double value = 0.0;
         return EnvironmentValue("FAF_SOFT_PARTICLES", value) ? static_cast<int>(value) : -1;
       }();
+      return std::clamp(envLevel >= 0 ? envLevel : ren_SoftParticles, 0, 2);
+    }
+
+    // The longest soft edge in world units (0: off).
+    [[nodiscard]] float SoftDistance()
+    {
       static const float envScale = [] {
         double value = 0.0;
         return EnvironmentValue("FAF_SOFT_PARTICLE_SCALE", value) ? static_cast<float>(value) : -1.0f;
       }();
-      const int level = std::clamp(envLevel >= 0 ? envLevel : ren_SoftParticles, 0, 2);
       const float scale = envScale >= 0.0f ? envScale : ren_SoftParticleScale;
-      return kSoftDistance[level] * std::max(scale, 0.0f);
+      return kSoftDistance[SoftLevel()] * std::max(scale, 0.0f);
     }
 
     // The effect patch (PatchWanted / ApplyLive): the viewport the low-resolution path could use. Until a particle pass
@@ -905,7 +912,10 @@ namespace moho
         1.0f / static_cast<float>(state.sceneWidth),
         1.0f / static_cast<float>(state.sceneHeight)
       );
-      SetVector(GetVariables().soft, state.softDistance, 0.0f, 0.0f, 0.0f);
+      const int level = SoftLevel();
+      // The part of the size scales with the distance (ren_SoftParticleScale).
+      const float part = kSoftSizePart[level] * state.softDistance / kSoftDistance[level];
+      SetVector(GetVariables().soft, state.softDistance, part, 0.0f, 0.0f);
       BindSceneDepth(state, true);
     }
 
