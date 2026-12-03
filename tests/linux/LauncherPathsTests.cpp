@@ -12,14 +12,14 @@
 #include <string>
 #include <vector>
 
-#include "moho/app/ReplayFolders.h"
+#include "moho/app/LauncherPaths.h"
 
 namespace
 {
   namespace fs = std::filesystem;
 
   /** A fresh home folder, HOME pointing at it, restored afterwards. */
-  class ReplayFolders : public ::testing::Test
+  class LauncherPaths : public ::testing::Test
   {
   protected:
     void SetUp() override
@@ -65,7 +65,7 @@ namespace
 } // namespace
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   TheGamesOwnFolderIsFoundByItsBackslashPath
 )
 {
@@ -80,7 +80,7 @@ TEST_F(
 }
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   TheVaultBesideTheReplayFolderIsTheGamesOwn
 )
 {
@@ -90,7 +90,7 @@ TEST_F(
 }
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   FafLaunchsInitFolderLeadsToFafsDataFolder
 )
 {
@@ -102,13 +102,13 @@ TEST_F(
   const fs::path init = mHome / ".local/share/faf-re/init";
   Touch(init / "bin/init_faf.lua");
   fs::create_directory_symlink(data / "gamedata", init / "gamedata");
-  const std::vector<fs::path> folders = moho::FafDataFolders(init / "bin/init_faf.lua");
+  const std::vector<fs::path> folders = moho::FafDataFolders({init / "bin/init_faf.lua"});
   EXPECT_EQ(Count(folders, data), 1u);
   EXPECT_EQ(Count(folders, mHome / ".faforever"), 1u);
 }
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   AGamedataOnAnotherDiskStillLeadsToFafsDataFolder
 )
 {
@@ -120,11 +120,11 @@ TEST_F(
   const fs::path init = mHome / ".local/share/faf-re/init";
   Touch(init / "bin/init_faf.lua");
   fs::create_directory_symlink(data / "gamedata", init / "gamedata");
-  EXPECT_EQ(Count(moho::FafDataFolders(init / "bin/init_faf.lua"), data), 1u);
+  EXPECT_EQ(Count(moho::FafDataFolders({init / "bin/init_faf.lua"}), data), 1u);
 }
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   TheClientsDefaultFolderIsListedOnce
 )
 {
@@ -133,13 +133,30 @@ TEST_F(
   Touch(data / "bin/init_faf.lua");
   Touch(data / "gamedata/lua.nx2");
   Touch(data / "replays/1.fafreplay");
-  EXPECT_EQ(moho::FafDataFolders(data / "bin/init_faf.lua"), std::vector<fs::path>{data});
+  EXPECT_EQ(moho::FafDataFolders({data / "bin/init_faf.lua"}), std::vector<fs::path>{data});
 }
 
 TEST_F(
-  ReplayFolders,
+  LauncherPaths,
   WithoutAnInitFileTheDefaultFolderIsLeft
 )
 {
   EXPECT_EQ(moho::FafDataFolders({}), std::vector<fs::path>{mHome / ".faforever"});
+}
+
+TEST_F(
+  LauncherPaths,
+  OnAReplaysOwnGameFilesFafsDataFolderIsStillFound
+)
+{
+  // A replay of another game version runs on files of its own; the init file the game goes back to leads to FAF's data.
+  const fs::path data = mHome / "games/fafdata";
+  Touch(data / "bin/init_faf.lua");
+  Touch(data / "replays/1.fafreplay");
+  const fs::path own = mHome / ".local/share/faf-re/online/gamefiles/faf-3835";
+  Touch(own / "bin/init_faf.lua");
+  Touch(own / "gamedata/lua.nx2");
+  const std::vector<fs::path> folders = moho::FafDataFolders({own / "bin/init_faf.lua", data / "bin/init_faf.lua"});
+  EXPECT_EQ(Count(folders, data), 1u);
+  EXPECT_EQ(Count(moho::FafDataFolders({own / "bin/init_faf.lua", {}}), data), 0u);
 }
