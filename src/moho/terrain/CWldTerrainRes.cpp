@@ -4238,7 +4238,8 @@ namespace moho
     // copied both masks into sheets of half the map's size, which resampled every mask a mapper made at a higher
     // resolution down to that preset (and the copy of a mask of another size is a resample on every API). A mask below
     // half the map's size is still raised to it, as before; above it the sheet takes the mask's own size, but at most
-    // StratumMaskExtent allows for the map's size (ren_StratumMaskMax).
+    // StratumMaskExtent allows for the map's size (ren_StratumMaskMax). Both masks get one size, the larger of the two:
+    // mStratumMaskWidth/Height describe both, and the readers and writers of the masks (the editor's too) rely on it.
     const std::int32_t mapCellsX = field->width - 1;
     const std::int32_t mapCellsY = field->height - 1;
     std::int32_t saved0Width = 0;
@@ -4277,17 +4278,14 @@ namespace moho
       substitute(mStrata.mStratumMask1, saved1Width, saved1Height, 1);
     }
 
-    const std::int32_t mask0Width = StratumMaskExtent(saved0Width, maskTileX, mapCellsX, ren_StratumMaskMax);
-    const std::int32_t mask0Height = StratumMaskExtent(saved0Height, maskTileY, mapCellsY, ren_StratumMaskMax);
-    const std::int32_t mask1Width = StratumMaskExtent(saved1Width, maskTileX, mapCellsX, ren_StratumMaskMax);
-    const std::int32_t mask1Height = StratumMaskExtent(saved1Height, maskTileY, mapCellsY, ren_StratumMaskMax);
+    const std::int32_t maskWidth =
+      StratumMaskExtent(std::max(saved0Width, saved1Width), maskTileX, mapCellsX, ren_StratumMaskMax);
+    const std::int32_t maskHeight =
+      StratumMaskExtent(std::max(saved0Height, saved1Height), maskTileY, mapCellsY, ren_StratumMaskMax);
     gpg::Logf(
-      "Terrain: stratum masks %dx%d and %dx%d (saved in the map as %dx%d and %dx%d; half the map is %dx%d, the most "
-      "%dx%d)",
-      mask0Width,
-      mask0Height,
-      mask1Width,
-      mask1Height,
+      "Terrain: stratum masks %dx%d (saved in the map as %dx%d and %dx%d; half the map is %dx%d, the most %dx%d)",
+      maskWidth,
+      maskHeight,
       saved0Width,
       saved0Height,
       saved1Width,
@@ -4298,13 +4296,13 @@ namespace moho
       StratumMaskExtent(kStratumMaskCeiling, maskTileY, mapCellsY, ren_StratumMaskMax)
     );
 
-    mStrata.mStratumMaskWidth = static_cast<std::uint32_t>(mask0Width);
-    mStrata.mStratumMaskHeight = static_cast<std::uint32_t>(mask0Height);
+    mStrata.mStratumMaskWidth = static_cast<std::uint32_t>(maskWidth);
+    mStrata.mStratumMaskHeight = static_cast<std::uint32_t>(maskHeight);
 
     // Stratum mask 0: create a dynamic sheet of the mask's size, blit the current mask
     // surface into it, then adopt it as the live mask.
     std::shared_ptr<CD3DDynamicTextureSheet> newSheet;
-    resources->NewDynamicTextureSheet(newSheet, mask0Width, mask0Height, 2);
+    resources->NewDynamicTextureSheet(newSheet, maskWidth, maskHeight, 2);
     if (newSheet.get() == nullptr) {
       throw gpg::gal::Error{};
     }
@@ -4313,7 +4311,7 @@ namespace moho
 
     // Stratum mask 1: same pattern, reusing the temporary sheet slot.
     std::shared_ptr<CD3DDynamicTextureSheet> spareSheet;
-    resources->NewDynamicTextureSheet(spareSheet, mask1Width, mask1Height, 2);
+    resources->NewDynamicTextureSheet(spareSheet, maskWidth, maskHeight, 2);
     newSheet = spareSheet;
     spareSheet.reset();
     if (newSheet.get() == nullptr) {
