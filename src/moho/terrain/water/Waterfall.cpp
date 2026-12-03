@@ -417,9 +417,9 @@ namespace moho::water::falls
       const float foamWeight = ren_WaterfallFoam > 0 && ren_WaterSim != 0
         ? SimSourceWeight() * static_cast<float>(std::min(ren_WaterfallFoam, 400)) * 0.01f
         : 0.0f;
-      // A frame's particles are shared out, or the nearest fall would take them all.
+      // A frame's particles are shared out, or the nearest fall would take them all; what one leaves goes to the next.
       int budget = quality.maxPerFrame;
-      const int share = std::max(1, budget / std::max(1, static_cast<int>(served.size())));
+      int waiting = static_cast<int>(served.size());
 
       if (dt > 0.0f) {
         s.textures.Ensure();
@@ -437,7 +437,7 @@ namespace moho::water::falls
       std::vector<FoamSource>& foam = s.foam;
       for (const Candidate& c : served) {
         const Emitter& e = s.emitters[c.index];
-        int mine = std::min(budget, share);
+        int mine = std::min(budget, std::max(1, budget / std::max(1, waiting--)));
         if (dt > 0.0f && mine > 0) {
           const Rates rates = RatesOf(e);
           const float scale = quality.rateScale * DistanceRate(c.distance, quality.range);
@@ -513,11 +513,14 @@ namespace moho::water::falls
 
   void OnBeat(
     const GeomCamera3& camera,
-    const bool advanced
+    const bool advanced,
+    const std::int32_t tick
   )
   {
-    if (!advanced || REPLAY_FastForwardTarget() >= 0) {
-      return; // the particle renderer kept the beams of the last beat; a replay on its way to a place draws few of them
+    // The particle renderer keeps the beams of the last beat through a pause. A replay on its way to a place draws few
+    // of its beats, but the one it lands on stays (the replay may be paused there).
+    if (!advanced || tick < REPLAY_FastForwardTarget()) {
+      return;
     }
     State& s = GetState();
     s.stats.beams = 0u;

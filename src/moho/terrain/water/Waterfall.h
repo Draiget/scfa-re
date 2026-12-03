@@ -43,6 +43,6 @@ namespace moho::water::falls
   void OnFrame(const GeomCamera3& camera);
 
   // Once per beat of the game (the particle renderer clears its beams then): the curtains of the falls in view. A beat
-  // in which the game did not advance (a pause) keeps the beams of the last one.
-  void OnBeat(const GeomCamera3& camera, bool advanced);
+  // in which the game did not advance (a pause) keeps the beams of the last one. `tick`: the game tick of the beat.
+  void OnBeat(const GeomCamera3& camera, bool advanced, std::int32_t tick);
 } // namespace moho::water::falls
