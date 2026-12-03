@@ -1,3 +1,5 @@
+#include "moho/sim/WldSessionInfo.h"
+#include "moho/render/DynamicLights.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/RenderFeatures.h"
 #include <algorithm>
@@ -227,7 +229,14 @@ namespace moho::lights
     }
     {
       const gpg::gal::RenderProfileScope profile("LightsCollect"); // the pool of the frame, strongest first
-      gCollector.Update(static_cast<float>(tick) + frameAlpha, kMaxFrameLights, gFrameLights);
+      // A light in the fog of war would show a fight it hides (LightPlaceVisible). A beam or trail counts as seen when
+      // either end is.
+      static const UserArmy* sFocusArmy = nullptr;
+      const CWldSession* const session = WLD_GetActiveSession();
+      sFocusArmy = session != nullptr ? session->GetFocusArmy() : nullptr;
+      gCollector.Update(static_cast<float>(tick) + frameAlpha, kMaxFrameLights, gFrameLights, [](const Light& light) {
+        return LightPlaceVisible(sFocusArmy, light.pos) || LightPlaceVisible(sFocusArmy, light.end);
+      });
     }
     if (ren_DynLightsGain != 100) {
       const float gain = 0.01f * static_cast<float>(std::min(std::max(ren_DynLightsGain, 0), 1000));
