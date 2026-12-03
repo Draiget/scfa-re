@@ -1,5 +1,7 @@
 #pragma once
 
+#include <span>
+#include <vector>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -158,6 +160,41 @@ namespace moho::water
     return (a << 24u) | (r << 16u) | (g << 8u) | b;
   }
 
+  /// The flow texture is read with smoothing: a texel without a river beside one that has gets its direction and speed
+  /// (alpha stays 0), or the current would turn toward nothing across the river's edge. `texels` is `width` x `height`.
+  inline void BleedRiverFlowTexels(
+    const std::span<std::uint32_t> texels,
+    const std::int32_t width,
+    const std::int32_t height
+  )
+  {
+    constexpr std::uint32_t kNoDirection = 0x00808000u;
+    const std::vector<std::uint32_t> from(texels.begin(), texels.end());
+    for (std::int32_t z = 0; z < height; ++z) {
+      for (std::int32_t x = 0; x < width; ++x) {
+        const std::size_t at =
+          static_cast<std::size_t>(z) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+        if ((from[at] >> 24u) != 0u) {
+          continue;
+        }
+        texels[at] = kNoDirection;
+        for (std::int32_t i = 0; i < 9; ++i) {
+          const std::int32_t nx = x + i % 3 - 1;
+          const std::int32_t nz = z + i / 3 - 1;
+          if (nx < 0 || nz < 0 || nx >= width || nz >= height) {
+            continue;
+          }
+          const std::uint32_t neighbour =
+            from[static_cast<std::size_t>(nz) * static_cast<std::size_t>(width) + static_cast<std::size_t>(nx)];
+          if ((neighbour >> 24u) != 0u) {
+            texels[at] = neighbour & 0x00FFFFFFu;
+            break;
+          }
+        }
+      }
+    }
+  }
+
   /// The inverse of `PackRiverFlowTexel`, to the byte's precision.
   [[nodiscard]] inline SRiverFlowTexel UnpackRiverFlowTexel(
     const std::uint32_t bits
@@ -257,4 +294,8 @@ namespace moho::water
     std::string error;
   };
   RiverPatchResult PatchWaterRivers(std::string& source);
+
+  /// The same for the detailed water (data/fafengine/effects/water_hd.fx, the default on Direct3D 12 and Vulkan), which
+  /// is appended to a water2.fx that PatchWaterRivers changed: it draws with the same functions.
+  RiverPatchResult PatchWaterDetailRivers(std::string& source);
 } // namespace moho::water

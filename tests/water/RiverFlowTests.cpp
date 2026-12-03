@@ -5,6 +5,8 @@
 // leave it untouched; with FAF_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely,
 // once, and also the text the wave simulation patch makes of it). Pure C++, no engine objects.
 
+#include <vector>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -13,23 +15,15 @@
 #include <iterator>
 #include <string>
 
+#include <gtest/gtest.h>
+
 #include "moho/terrain/water/RiverFlow.h"
 
 namespace
 {
-  int gFailures = 0;
-  int gChecks = 0;
+#define CHECK(cond) EXPECT_TRUE(cond)
 
-#define CHECK(cond)                                                                                                    \
-  do {                                                                                                                 \
-    ++gChecks;                                                                                                         \
-    if (!(cond)) {                                                                                                     \
-      ++gFailures;                                                                                                     \
-      std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);                                                      \
-    }                                                                                                                  \
-  } while (0)
-
-#define NEAR(a, b, tolerance) CHECK(std::fabs(static_cast<double>(a) - static_cast<double>(b)) <= (tolerance))
+#define NEAR(a, b, tolerance) EXPECT_NEAR(static_cast<double>(a), static_cast<double>(b), tolerance)
 
   using namespace moho::water;
 
@@ -402,8 +396,7 @@ namespace
   {
     std::string stock;
     if (!ReadFile(directory + "/water2.fx", stock)) {
-      std::printf("water2.fx not found in %s\n", directory.c_str());
-      ++gFailures;
+      ADD_FAILURE() << "water2.fx not found in " << directory;
       return;
     }
     TestPatch(stock, "stock", false);
@@ -411,20 +404,114 @@ namespace
   }
 } // namespace
 
-int main()
+TEST(
+  RiverFlow,
+  Speed
+)
 {
   TestSpeed();
+}
+
+TEST(
+  RiverFlow,
+  Turbulence
+)
+{
   TestTurbulence();
+}
+
+TEST(
+  RiverFlow,
+  BlockFlow
+)
+{
   TestBlockFlow();
+}
+
+TEST(
+  RiverFlow,
+  Packing
+)
+{
   TestPacking();
+}
+
+TEST(
+  RiverFlow,
+  Phase
+)
+{
   TestPhase();
+}
+
+TEST(
+  RiverFlow,
+  Corners
+)
+{
   TestCorners();
+}
+
+TEST(
+  RiverFlow,
+  RefusesUnknownText
+)
+{
   TestRefusesUnknownText();
-  if (const char* const directory = std::getenv("FAF_STOCK_FX_DIR"); directory != nullptr && *directory != '\0') {
-    TestStockEffect(directory);
-  } else {
-    std::printf("FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped\n");
+}
+
+TEST(
+  RiverFlow,
+  StockEffect
+)
+{
+  const char* const directory = std::getenv("FAF_STOCK_FX_DIR");
+  if (directory == nullptr || *directory == '\0') {
+    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }
-  std::printf("%d checks, %d failures\n", gChecks, gFailures);
-  return gFailures == 0 ? 0 : 1;
+  TestStockEffect(directory);
+}
+
+// The detailed water of the repository takes the patch, once, and keeps its braces; so does the text the other patches
+// of it leave (the anchors are theirs too).
+TEST(
+  RiverFlow,
+  DetailedWaterFlows
+)
+{
+  std::ifstream in(FAFRE_WATER_HD_FX, std::ios::binary);
+  ASSERT_TRUE(in) << FAFRE_WATER_HD_FX;
+  const std::string original((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  std::string text = original;
+  const RiverPatchResult result = PatchWaterDetailRivers(text);
+  ASSERT_TRUE(result.patched) << result.error;
+  EXPECT_TRUE(text.contains("FafRiverFlow(inV.mTexUV)"));
+  EXPECT_TRUE(text.contains("W3 = FafRiverLayer3(W3, worldPos.xz,"));
+  EXPECT_TRUE(text.contains("* (1.0 - fafFlow.z)"));
+  EXPECT_TRUE(text.contains("FafRiverWhite(fafFlow, worldPos.xz)"));
+  EXPECT_EQ(std::ranges::count(text, '{') - std::ranges::count(text, '}'), 0);
+  std::string again = text;
+  EXPECT_FALSE(PatchWaterDetailRivers(again).patched);
+  EXPECT_EQ(again, text);
+  std::string other = "float4 WaterHdPS() : COLOR { return 0; }\n";
+  EXPECT_FALSE(PatchWaterDetailRivers(other).patched);
+}
+
+// Smoothing between a river's texel and its neighbour keeps the river's direction.
+TEST(
+  RiverFlow,
+  TexelsBesideARiverTakeItsDirection
+)
+{
+  SRiverFlowTexel river;
+  river.river = true;
+  river.dx = 1.0f;
+  river.dz = 0.0f;
+  river.speed = 2.0f;
+  std::vector<std::uint32_t> texels(5u * 3u, 0u);
+  texels[1u * 5u + 1u] = PackRiverFlowTexel(river);
+  BleedRiverFlowTexels(texels, 5, 3);
+  EXPECT_EQ(texels[1u * 5u + 1u], PackRiverFlowTexel(river));
+  EXPECT_EQ(texels[1u * 5u + 2u], PackRiverFlowTexel(river) & 0x00FFFFFFu); // beside it: its direction, no river
+  EXPECT_EQ(texels[1u * 5u + 4u], 0x00808000u);                             // further: no direction
 }

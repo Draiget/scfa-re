@@ -265,9 +265,9 @@ namespace moho
 
     std::int32_t primitiveType = 4;
     // Engine addition (water bodies): each water at its own level.
+    water::BindRiverFlow(terrainRes);
     if (const auto* const levels = WaterBodySurfaces::For(terrainRes); levels != nullptr) {
       bool drawn = true;
-      water::BindRiverFlow(terrainRes);
       for (const WaterBodySurfaces::Level& level : *levels) {
         GetWater2WaterElevationShaderVar().SetFloat(level.elevation);
         water::BindRiverMesh(level.river); // a river's mesh keeps the heights of its vertices

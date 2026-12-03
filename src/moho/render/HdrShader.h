@@ -108,5 +108,14 @@ float4 HdrClampPS(float4 position : SV_Position) : SV_Target
 {
     return float4(Scene.Load(int3(int2(position.xy), 0)).gba, 1.0);
 }
+
+// As HdrClampPS for a later moment of the frame: the factor that cuts each pixel of the interface's mask (t5, red) to 1,
+// from a copy of the frame as it is now (t4). 1 elsewhere.
+float4 HdrRecutPS(float4 position : SV_Position) : SV_Target
+{
+    const int3 at = int3(int2(position.xy), 0);
+    const float3 cut = floor(255.0 / max(Scene.Load(at).rgb, 1.0)) / 255.0;
+    return float4(Second.Load(at).r > 0.0 ? cut : float3(1.0, 1.0, 1.0), 1.0);
+}
 )hlsl";
 } // namespace moho

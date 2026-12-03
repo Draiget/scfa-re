@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdio>
 #include <vector>
 
 #include "gpg/core/utils/Logging.h"
@@ -19,6 +18,7 @@
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/resource/CParticleTexture.h"
+#include "moho/sim/ReplayTimeline.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/WaterBodies.h"
@@ -142,12 +142,15 @@ namespace moho::water::falls
       Stats stats;
       std::uint32_t logFrames{0};
       bool seeded{false};
+      std::vector<FoamSource> foam;
+      std::vector<Strip> strips;
     };
 
+    /// Never destroyed: its textures belong to a device that is gone by then.
     State& GetState()
     {
-      static State state;
-      return state;
+      static State* const state = new State();
+      return *state;
     }
 
     // The map the renderer draws: the session's map in a game.
@@ -405,10 +408,6 @@ namespace moho::water::falls
         return;
       }
       ApplyArc(s);
-      // The world view only: the other views call the render too.
-      if (!(camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f)) {
-        return;
-      }
       const Quality quality = QualityOf(ren_Waterfalls);
       const std::vector<Candidate> served = Pick(s, camera, quality, true, true, 0.0f, 1 << 20);
       s.stats.served = static_cast<std::uint32_t>(served.size());
@@ -418,7 +417,9 @@ namespace moho::water::falls
       const float foamWeight = ren_WaterfallFoam > 0 && ren_WaterSim != 0
         ? SimSourceWeight() * static_cast<float>(std::min(ren_WaterfallFoam, 400)) * 0.01f
         : 0.0f;
+      // A frame's particles are shared out, or the nearest fall would take them all.
       int budget = quality.maxPerFrame;
+      const int share = std::max(1, budget / std::max(1, static_cast<int>(served.size())));
 
       if (dt > 0.0f) {
         s.textures.Ensure();
@@ -433,10 +434,11 @@ namespace moho::water::falls
         spray = Template(s.textures.spray, s.textures.splashRamp);
       }
 
-      std::vector<FoamSource> foam;
+      std::vector<FoamSource>& foam = s.foam;
       for (const Candidate& c : served) {
         const Emitter& e = s.emitters[c.index];
-        if (dt > 0.0f && budget > 0) {
+        int mine = std::min(budget, share);
+        if (dt > 0.0f && mine > 0) {
           const Rates rates = RatesOf(e);
           const float scale = quality.rateScale * DistanceRate(c.distance, quality.range);
           float* const carry = &s.carry[c.index * 3u];
@@ -457,11 +459,12 @@ namespace moho::water::falls
               continue;
             }
             int due = TakeEmission(layers[l].rate * scale, dt, carry[l]);
-            while (due-- > 0 && budget > 0) {
+            while (due-- > 0 && mine > 0) {
               if (!Emit(s, layers[l].layer, e, *layers[l].base, alpha, layers[l].sort, now, quality.maxParticles)) {
                 break; // the cap on what is alive
               }
               --budget;
+              --mine;
               ++s.stats.particles;
             }
           }
@@ -513,8 +516,8 @@ namespace moho::water::falls
     const bool advanced
   )
   {
-    if (!advanced) {
-      return; // the particle renderer kept the beams of the last beat
+    if (!advanced || REPLAY_FastForwardTarget() >= 0) {
+      return; // the particle renderer kept the beams of the last beat; a replay on its way to a place draws few of them
     }
     State& s = GetState();
     s.stats.beams = 0u;
@@ -545,7 +548,7 @@ namespace moho::water::falls
     shape.segments = quality.curtainSegments;
     constexpr float kEnd0[3] = {0.72f, 0.86f, 0.96f};
     constexpr float kEnd1[3] = {0.85f, 0.94f, 1.0f};
-    std::vector<Strip> strips;
+    std::vector<Strip>& strips = s.strips;
     for (const Candidate& c : chosen) {
       strips.clear();
       CurtainStrips(s.emitters[c.index], quality.stripSpacing, shape, strips);

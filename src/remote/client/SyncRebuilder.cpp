@@ -444,6 +444,7 @@ namespace faf::remote::client
         first[index].mSkipNextInterp = value.skipInterp ? 1u : 0u;
         ++mStats.poseBonesApplied;
       }
+      next->ForgetKnownState();
       held.pose = std::move(next);
       held.poseMoving = true;
       ++mStats.poseBeats;

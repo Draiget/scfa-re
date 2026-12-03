@@ -204,7 +204,12 @@ TEST(
   EXPECT_EQ(Count(text, "float4 FlashParams"), 1U);
   EXPECT_EQ(Count(text, "FlashParams.x > 0"), 1U);
   EXPECT_TRUE(text.find("FlashParams.x > 0") < text.find("LRCull(Size.x + (Size.y * t), mul("));
-  EXPECT_EQ(text.find("@FLASHPULL@"), std::string::npos);
+  // Lifetimes are in game ticks, and the pull never reaches the camera or divides by its distance of 0.
+  EXPECT_TRUE(text.contains("float4 FlashParams = float4(0, 2.5, 6, 0);"));
+  EXPECT_TRUE(text.contains("pos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);"));
+  // The size test takes a positive depth: the w of WorldVS's projection, and WorldVSAlign's view z with its sign turned
+  // (in view space the camera looks along -z).
+  EXPECT_TRUE(text.contains("LRCull(Size.x + (Size.y * t), -pos.z)"));
 
   // A patched source is not patched twice.
   std::string again = text;

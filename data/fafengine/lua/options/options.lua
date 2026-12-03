@@ -1081,9 +1081,9 @@ do
                 custom = {
                     states = {
                         { text = '<LOC _Off>', key = 0 },
-                        { text = 'Low', key = 1 },
-                        { text = 'Medium', key = 2 },
-                        { text = 'High', key = 3 },
+                        { text = '<LOC _Low>', key = 1 },
+                        { text = '<LOC _Medium>', key = 2 },
+                        { text = '<LOC _High>', key = 3 },
                     },
                 },
             }, 'water_reflections')

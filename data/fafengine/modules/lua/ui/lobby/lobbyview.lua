@@ -1318,7 +1318,8 @@ function LobbyView:Build()
     actions.Bottom:Set(rightCol.Bottom)
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
-    self.launch = Theme.Button(actions, 'Launch game', function()
+    self.actions = actions
+    self.launch =Theme.Button(actions, 'Launch game', function()
         api.Launch()
     end, 'primary', { height = 44, width = 200 })
     LayoutHelpers.AtRightIn(self.launch, actions, 0)
@@ -1342,8 +1343,8 @@ function LobbyView:Build()
         if button then
             button.OnClick(button)
         end
-    end, 'ghost', { height = 44, width = 130, icon = 'eye' })
-    self.observe.Right:Set(function() return view.ready.Left() - Scale(10) end)
+    end, 'secondary', { height = 44, width = 130, icon = 'eye' })
+    self:PlaceObserve(true)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
     -- Who the game waits for, over the buttons.
     self.waiting = Theme.Cell(rightCol, 12, C.muted)
@@ -1418,6 +1419,28 @@ function LobbyView:Build()
             view:Refresh()
         end
     end
+end
+
+--- Observe beside Ready, or in Ready's place while that is hidden (a skirmish, or this player observes). The buttons
+--- narrow together where the column is too short for them, so none covers the chat.
+function LobbyView:PlaceObserve(besideReady)
+    if self.observeBesideReady == besideReady then
+        return
+    end
+    self.observeBesideReady = besideReady
+    local neighbour = besideReady and self.ready or self.launch
+    self.observe.Right:Set(function() return neighbour.Left() - Scale(10) end)
+    local actions = self.actions
+    local wanted = besideReady and 470 or 330 -- the shown buttons' widths below together
+    local gaps = besideReady and 20 or 10
+    local function Narrowed(width)
+        return function()
+            return math.floor(math.min(Scale(width), (actions.Width() - Scale(gaps)) * width / wanted))
+        end
+    end
+    self.launch.Width:Set(Narrowed(200))
+    self.ready.Width:Set(Narrowed(140))
+    self.observe.Width:Set(Narrowed(130))
 end
 
 --- One row a start position of the map: made again when a new map has another number of them.
@@ -1732,13 +1755,16 @@ function LobbyView:Refresh()
         self.launch:SetEnabled(Enabled(launchButton) and not shortOfPlayers)
         local mySlot = api.LocalSlot()
         local mine = mySlot and info.PlayerOptions[mySlot]
-        Theme.SetVisible(self.ready, mine ~= nil and not api.IsSinglePlayer())
+        -- A skirmish has no ready button, and neither does an observer.
+        local withReady = mine ~= nil and not api.IsSinglePlayer()
+        Theme.SetVisible(self.ready, withReady)
         if mine then
             self.ready:SetLabel(mine.Ready and 'Not ready' or 'Ready')
         end
-        Theme.SetVisible(self.observe, not api.IsSinglePlayer())
+        -- Skirmish too: watching AIs play is allowed there (FAF's lobby always allows observers in a skirmish).
+        self:PlaceObserve(withReady)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
-        self.observe:SetLabel(mine and 'Observe' or 'Observing')
+        self.observe:SetLabel(mine and 'Observe' or 'Take a slot')
     end)
     if not ok and not self.failed then
         self.failed = true
@@ -1871,6 +1897,18 @@ function TestSteps(step)
             step('lobby: slot 1 cpu ' .. tostring(api.Cpu(Info().PlayerOptions[1].PlayerName)) .. ', country ' ..
                 tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. tostring(view.layout) .. ', links ' .. tostring(view.links and view.links.mode) ..
                 ', mods ' .. table.getn(api.GameMods()))
+        end,
+        function()
+            view.observe.onClick(view.observe)
+        end,
+        function()
+            view:Refresh()
+            step('lobby: Observe pressed, hidden ' .. tostring(view.observe:IsHidden()) .. ', my slot ' ..
+                tostring(api.LocalSlot()) .. ', watching: ' .. tostring(view.observerText:GetText()))
+            view.observe.onClick(view.observe)
+        end,
+        function()
+            step('lobby: Take a slot pressed, my slot ' .. tostring(api.LocalSlot()))
         end,
         function()
             -- The game options page: every option, then one picked through it (the second fog-of-war value).

@@ -388,7 +388,7 @@ float4 tex2D(faf_shadow_sampler s, float2 uv, float4 full)
     // Engine addition (ren_RayWaterReflections): water2.fx reflects the sky cubemap and a mirrored copy of the units.
     // `faf_ray_water` traces the reflected ray into the ray-traced scene (ground and meshes); where it meets
     // something that is on the screen, it returns where (in the refraction copy's coordinates, the frame drawn
-    // before the water), how much to take of it (less towards the screens edges) and how far along the view axis
+    // before the water), how much to take of it (less towards the screen's edges) and how far along the view axis
     // the hit lies; otherwise zero, and the sky stays. The call site mixes the copy's colour there into the sky
     // reflection, after checking against the scene depth that the copy shows the hit there and not something nearer
     // the camera (the copy holds what the camera sees: an occluder at that pixel would be mirrored in its place).
@@ -1765,7 +1765,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
           functionBody = PassShadowCoordinates(functionBody, shadowLookupSamplers);
         }
         if (rayWater) {
-          functionBody = PassWaterRays(functionBody, body.find("FafWaterSceneZ(") != std::string::npos);
+          functionBody = PassWaterRays(functionBody, body.contains("FafWaterSceneZ("));
         }
         body += ReplaceSamplerTypes(original.substr(0U, open)) + "{" + copies + ReplaceSamplerTypes(functionBody) + "}";
         continue;

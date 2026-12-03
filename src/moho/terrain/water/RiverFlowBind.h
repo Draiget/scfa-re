@@ -12,8 +12,6 @@ namespace moho
 // (the arithmetic and the source patch are RiverFlow.h's; docs/projects/RIVERS.md). Render only.
 namespace moho::water
 {
-  /// 1 (the default): rivers flow (scrolled normals, white water) and the shader patch is made at the next map load.
-  extern int ren_River;
   /// Whether the water effect should get the river patch.
   [[nodiscard]] bool RiverPatchWanted();
 
@@ -23,8 +21,9 @@ namespace moho::water
    */
   [[nodiscard]] std::shared_ptr<CD3DDynamicTextureSheet> RiverFlowTexture(IWldTerrainRes* terrainRes);
 
-  /// Once per frame before the water is drawn: binds the flow texture and the parameters of the patched effect
-  /// (everything off when the map has no rivers, the cvar is 0, or the effect carries no patch).
+  /// Once per frame before the water is drawn, on every map (the effect outlives a map): binds the flow texture and the
+  /// parameters of the patched effect (everything off when the map has no rivers, the cvar is 0, or the effect carries
+  /// no patch).
   void BindRiverFlow(IWldTerrainRes* terrainRes);
 
   /// Around the draw of one water: `river` says that its mesh carries its own heights (a river's). Call

@@ -173,7 +173,7 @@ namespace moho
       std::uint8_t number
     ) const noexcept
     {
-      return number != 0u && number <= mRivers.size() ? mRivers[number - 1u].get() : nullptr;
+      return mHasRivers && number != 0u && number <= mRivers.size() ? mRivers[number - 1u].get() : nullptr;
     }
     [[nodiscard]] bool IsRiver(
       std::uint8_t number

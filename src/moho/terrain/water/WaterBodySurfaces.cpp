@@ -1,6 +1,10 @@
 // Engine addition, not in the binary: see WaterBodySurfaces.h.
 #include "moho/terrain/water/WaterBodySurfaces.h"
 
+#include <utility>
+#include <optional>
+#include <memory>
+#include <atomic>
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -78,37 +82,48 @@ namespace moho
       return *state;
     }
 
-    /// The banks of a map's rivers (WaterBanks.h): the vertices the renderer adds to a river's water, per vertex of
-    /// the height field. Made once for a map's bodies (the console variable is read then), shared by every reader
-    /// of `WaterOfBlock`.
+    /// The banks of a map's rivers and lakes (WaterBanks.h): the vertices the renderer adds to their water. Made once
+    /// for a map's bodies (the console variable is read then) and never changed after that.
     struct SBanks
     {
+      struct SGrown
+      {
+        std::uint32_t vertex{0};
+        std::uint8_t body{0};
+        float level{0.0f};
+      };
+
       const STIMap* map{nullptr};
       std::uint32_t generation{0};
       std::int32_t width{0};
-      std::int32_t height{0};
-      std::size_t grown{0};
-      /// Empty when no vertex was grown.
-      std::vector<std::uint8_t> body;
-      std::vector<float> level;
+      std::int32_t blocksX{0};
+      std::int32_t blocksZ{0};
+      /// The grown vertices, by vertex. Empty when no vertex was grown.
+      std::vector<SGrown> grown;
+      /// Per 2 x 2 block, the body a block that no body owns joins.
+      std::vector<std::uint8_t> blockBody;
+
+      [[nodiscard]] const SGrown* Find(
+        const std::int32_t x,
+        const std::int32_t z
+      ) const noexcept
+      {
+        if (x < 0 || z < 0 || x >= width) {
+          return nullptr;
+        }
+        const auto vertex =
+          static_cast<std::uint32_t>(z) * static_cast<std::uint32_t>(width) + static_cast<std::uint32_t>(x);
+        const auto found = std::ranges::lower_bound(grown, vertex, {}, &SGrown::vertex);
+        return found != grown.end() && found->vertex == vertex ? std::to_address(found) : nullptr;
+      }
     };
-
-    std::mutex& BanksLock()
-    {
-      static std::mutex* const lock = new std::mutex();
-      return *lock;
-    }
-
-    SBanks& BanksState()
-    {
-      static SBanks* const banks = new SBanks();
-      return *banks;
-    }
 
     /// What `water::GrowBanks` asks of a map's bodies: the level of the water of a body at a vertex beside it.
     struct SBankField
     {
       const CWaterBodies* bodies{nullptr};
+      const float* terrain{nullptr};
+      std::int32_t width{0};
       /// World units past a river's half width, cells from a lake's water.
       float reach{0.0f};
     };
@@ -126,13 +141,20 @@ namespace moho
     )
     {
       const SBankField& field = *static_cast<const SBankField*>(context);
+      const float ground =
+        field
+          .terrain[static_cast<std::size_t>(z) * static_cast<std::size_t>(field.width) + static_cast<std::size_t>(x)];
+      if (!(ground < field.bodies->Body(body).elevation)) {
+        return false; // above the body's highest level: no need to look for the place's own
+      }
       const CWaterRiver* const river = field.bodies->River(body);
       if (river == nullptr) {
         // a lake: its level, as many cells from its water as the reach
         level = field.bodies->Body(body).elevation;
         return static_cast<float>(ring) < field.reach;
       }
-      if (river->VertexLevel(x, z, level)) {
+      if (const std::optional<float> own = river->VertexLevel(x, z)) {
+        level = *own;
         return true;
       }
       const float px = static_cast<float>(x);
@@ -163,28 +185,20 @@ namespace moho
       return true;
     }
 
-    /// The grown vertices of `map`'s bodies, null when there are none (no bodies, the switch off). Call with
-    /// `BanksLock()` held; the result is valid until the next call for another map or generation.
-    const SBanks* GrownBanks(
-      const STIMap& map
+    std::unique_ptr<const SBanks> MakeBanks(
+      const STIMap& map,
+      const std::uint32_t generation
     )
     {
-      SBanks& banks = BanksState();
-      const std::uint32_t generation = WaterBodiesGeneration(map);
-      if (banks.map == &map && banks.generation == generation) {
-        return banks.body.empty() ? nullptr : &banks;
-      }
-      banks.map = &map;
-      banks.generation = generation;
-      banks.grown = 0;
-      banks.body.clear();
-      banks.level.clear();
+      auto banks = std::make_unique<SBanks>();
+      banks->map = &map;
+      banks->generation = generation;
       const CHeightField* const field = map.mHeightField.get();
       if (
         generation == 0u || !map.HasWaterBodies() || field == nullptr || field->data == nullptr ||
         !water::BankGrowthWanted()
       ) {
-        return nullptr;
+        return banks;
       }
       const CWaterBodies& bodies = *map.mWaterBodies;
       const std::int32_t width = field->width;
@@ -202,15 +216,14 @@ namespace moho
           const std::size_t i =
             static_cast<std::size_t>(z) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
           terrain[i] = static_cast<float>(field->data[i]) * (1.0f / 128.0f);
-          const std::uint8_t owner = bodies.BodyOfVertex(x, z);
-          body[i] = owner;
+          body[i] = bodies.BodyOfVertex(x, z);
         }
       }
       const float seaLevel = map.mWaterEnabled != 0u ? map.mWaterElevation : kWaterBodyNoWater;
       std::vector<std::uint8_t> grownBody(count);
       std::vector<float> grownLevel(count);
       // four-neighbour rings are at most 1.5 times the straight distance, and the field's own limit is the reach
-      const SBankField bankField{&bodies, static_cast<float>(water::BankReach())};
+      const SBankField bankField{&bodies, terrain.data(), width, static_cast<float>(water::BankReach())};
       const std::size_t grown = water::GrowBanks(
         width,
         height,
@@ -226,67 +239,87 @@ namespace moho
       );
       gpg::Logf("Water banks: %zu vertices beside the bodies join their water (reach %d)", grown, water::BankReach());
       if (grown == 0u) {
-        return nullptr;
+        return banks;
       }
-      banks.width = width;
-      banks.height = height;
-      banks.grown = grown;
-      banks.body = std::move(grownBody);
-      banks.level = std::move(grownLevel);
-      return &banks;
+      banks->width = width;
+      banks->blocksX = (width - 1) / 2;
+      banks->blocksZ = (height - 1) / 2;
+      banks->grown.reserve(grown);
+      for (std::size_t i = 0; i < count; ++i) {
+        if (grownBody[i] != 0u) {
+          banks->grown.push_back({static_cast<std::uint32_t>(i), grownBody[i], grownLevel[i]});
+        }
+      }
+      // The body of a block that no body owns: the lowest among the grown vertices of its nine, but the sea keeps a
+      // block that holds water of its own.
+      banks->blockBody.assign(
+        static_cast<std::size_t>(banks->blocksX) * static_cast<std::size_t>(banks->blocksZ), std::uint8_t{0}
+      );
+      for (std::int32_t hz = 0; hz < banks->blocksZ; ++hz) {
+        for (std::int32_t hx = 0; hx < banks->blocksX; ++hx) {
+          std::uint8_t owner = 0u;
+          bool sea = false;
+          for (std::int32_t i = 0; i < 9; ++i) {
+            const std::size_t at = static_cast<std::size_t>(hz * 2 + i / 3) * static_cast<std::size_t>(width) +
+              static_cast<std::size_t>(hx * 2 + i % 3);
+            const std::uint8_t mine = grownBody[at];
+            if (mine != 0u && (owner == 0u || mine < owner)) {
+              owner = mine;
+            }
+            sea = sea || (mine == 0u && body[at] == 0u && terrain[at] < seaLevel);
+          }
+          banks->blockBody
+            [static_cast<std::size_t>(hz) * static_cast<std::size_t>(banks->blocksX) + static_cast<std::size_t>(hx)] =
+            sea ? std::uint8_t{0} : owner;
+        }
+      }
+      return banks;
     }
 
-    /// The body of the block whose first corner is vertex `(x, z)`, with the banks of the rivers: the sim's, and for a
-    /// block that no body owns the lowest body among the grown vertices of its nine.
+    /// The grown vertices of `map`'s bodies, null when there are none (the switch off, nothing to grow). The first
+    /// reader of a map makes them; after that a read is one atomic load, as every block of the map asks, also from
+    /// worker threads. The banks of the map before stay until the next change, for a reader that still has them.
+    const SBanks* GrownBanks(
+      const STIMap& map
+    )
+    {
+      static std::atomic<const SBanks*> sCurrent{nullptr};
+      const std::uint32_t generation = WaterBodiesGeneration(map);
+      const SBanks* banks = sCurrent.load(std::memory_order_acquire);
+      if (banks == nullptr || banks->map != &map || banks->generation != generation) {
+        static std::mutex* const sLock = new std::mutex();
+        static std::unique_ptr<const SBanks>* const sKept = new std::unique_ptr<const SBanks>[2];
+        const std::scoped_lock lock(*sLock);
+        banks = sCurrent.load(std::memory_order_relaxed);
+        if (banks == nullptr || banks->map != &map || banks->generation != generation) {
+          sKept[1] = std::move(sKept[0]);
+          sKept[0] = MakeBanks(map, generation);
+          banks = sKept[0].get();
+          sCurrent.store(banks, std::memory_order_release);
+        }
+      }
+      return banks->grown.empty() ? nullptr : banks;
+    }
+
+    /// The body of the block whose first corner is vertex `(x, z)`, with the banks of the rivers and lakes: the sim's,
+    /// and for a block that no body owns the one that grew over it.
     std::uint8_t BlockBody(
       const STIMap& map,
       const std::int32_t x,
       const std::int32_t z
     )
     {
-      std::uint8_t owner = map.mWaterBodies->BodyOfBlock(x, z);
-      if (owner != 0u) {
+      if (const std::uint8_t owner = map.mWaterBodies->BodyOfBlock(x, z); owner != 0u) {
         return owner;
       }
-      const std::scoped_lock lock(BanksLock());
-      if (const SBanks* const banks = GrownBanks(map); banks != nullptr) {
-        for (std::int32_t dz = 0; dz < 3; ++dz) {
-          for (std::int32_t dx = 0; dx < 3; ++dx) {
-            const std::int32_t vx = std::clamp(x + dx, 0, banks->width - 1);
-            const std::int32_t vz = std::clamp(z + dz, 0, banks->height - 1);
-            const std::uint8_t grown =
-              banks->body
-                [static_cast<std::size_t>(vz) * static_cast<std::size_t>(banks->width) + static_cast<std::size_t>(vx)];
-            if (grown != 0u && (owner == 0u || grown < owner)) {
-              owner = grown;
-            }
-          }
-        }
-      }
-      return owner;
-    }
-
-    /// The level of a grown vertex of river `body`; false when the vertex is not one of its grown vertices.
-    bool GrownLevel(
-      const STIMap& map,
-      const std::uint8_t body,
-      const std::int32_t x,
-      const std::int32_t z,
-      float& level
-    )
-    {
-      const std::scoped_lock lock(BanksLock());
       const SBanks* const banks = GrownBanks(map);
-      if (banks == nullptr || x < 0 || z < 0 || x >= banks->width || z >= banks->height) {
-        return false;
+      if (banks == nullptr) {
+        return 0u;
       }
-      const std::size_t i =
-        static_cast<std::size_t>(z) * static_cast<std::size_t>(banks->width) + static_cast<std::size_t>(x);
-      if (banks->body[i] != body) {
-        return false;
-      }
-      level = banks->level[i];
-      return true;
+      const std::int32_t hx = std::clamp(x / 2, 0, banks->blocksX - 1);
+      const std::int32_t hz = std::clamp(z / 2, 0, banks->blocksZ - 1);
+      return banks->blockBody
+        [static_cast<std::size_t>(hz) * static_cast<std::size_t>(banks->blocksX) + static_cast<std::size_t>(hx)];
     }
 
     void ReleaseLevels(
@@ -490,17 +523,22 @@ namespace moho
     if (river == nullptr) {
       return false;
     }
+    const SBanks* const banks = GrownBanks(map);
     bool valid[9];
     for (int i = 0; i < 9; ++i) {
-      level[i] = 0.0f;
-      valid[i] =
-        river->VertexLevel(x + i % 3, z + i / 3, level[i]) || GrownLevel(map, body, x + i % 3, z + i / 3, level[i]);
+      std::optional<float> found = river->VertexLevel(x + i % 3, z + i / 3);
+      if (!found && banks != nullptr) {
+        if (
+          const SBanks::SGrown* const grown = banks->Find(x + i % 3, z + i / 3); grown != nullptr && grown->body == body
+        ) {
+          found = grown->level;
+        }
+      }
+      valid[i] = found.has_value();
+      level[i] = found.value_or(0.0f);
     }
-    float fallback = bodies.Body(body).elevation;
-    float centre = 0.0f;
-    if (river->LevelAt(static_cast<float>(x) + 1.0f, static_cast<float>(z) + 1.0f, centre)) {
-      fallback = centre;
-    }
+    const float fallback =
+      river->LevelAt(static_cast<float>(x) + 1.0f, static_cast<float>(z) + 1.0f).value_or(bodies.Body(body).elevation);
     water::FillRiverBlockCorners(level, valid, fallback);
     return true;
   }

@@ -4,6 +4,7 @@
 
 #include "moho/lua/CScrLuaBinderFwd.h"
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 #include <list>
@@ -534,6 +535,12 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive);
 
+    // Engine change (64-bit): states and flags first (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(std::uint64_t mUnitStates);
+    FAF_PACKED_PLACE(std::uint32_t mScriptbits);
+    FAF_PACKED_PLACE(bool mDidRefresh);
+    FAF_PACKED_PLACE(bool mOverchargePaused);
+    FAF_PACKED_PLACE(std::uint8_t mPad222_227[0x06]);
     EntId mCreator;                            // +0x000
     std::int32_t mCreationTick;                // +0x004
     bool mAutoMode;                            // +0x008
@@ -583,11 +590,11 @@ namespace moho
     gpg::fastvector_n<CmdId, 8> mBuildQueue;          // +0x0C8
     gpg::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo; // +0x0F8
     UnitAttributes mAttributes;                       // +0x1A0
-    std::uint32_t mScriptbits;                        // +0x210
-    std::uint64_t mUnitStates;                        // +0x218
-    bool mDidRefresh;                                 // +0x220
-    bool mOverchargePaused;                           // +0x221
-    std::uint8_t mPad222_227[0x06];                   // +0x222
+    FAF_RETAIL_PLACE(std::uint32_t mScriptbits);      // +0x210
+    FAF_RETAIL_PLACE(std::uint64_t mUnitStates);      // +0x218
+    FAF_RETAIL_PLACE(bool mDidRefresh);               // +0x220
+    FAF_RETAIL_PLACE(bool mOverchargePaused);         // +0x221
+    FAF_RETAIL_PLACE(std::uint8_t mPad222_227[0x06]); // +0x222
   };
   FAF_LAYOUT_ASSERT(sizeof(SSTIUnitVariableData) == 0x228, "SSTIUnitVariableData size must be 0x228");
   FAF_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mCustomName) == 0x044, "SSTIUnitVariableData::mCustomName offset");
@@ -653,7 +660,15 @@ namespace moho
    * VFTABLE: 0x00E2A574
    * COL:  0x00E83CA4
    */
-  class Unit : public IUnit, public Entity, public InstanceCounter<Unit>
+  // Six methods are virtual in the binary without overriding anything; they keep their vtable slots.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#if __has_warning("-Wunnecessary-virtual-specifier")
+#pragma clang diagnostic ignored "-Wunnecessary-virtual-specifier"
+#endif
+#endif
+  // `final` is an engine addition: nothing derives from it, and calls through a `Unit*` need no vtable.
+  class Unit final : public IUnit, public Entity, public InstanceCounter<Unit>
   {
   public:
     /**
@@ -853,14 +868,20 @@ namespace moho
      * Slot: 10
      * Demangled: public: virtual bool __thiscall moho::Unit::IsDead(void)const
      */
-    bool IsDead() const override;
+    bool IsDead() const override
+    {
+      return mVarDat.mIsDead != 0;
+    }
 
     /**
      * Address: 0x006A4A00 (FUN_006A4A00)
      * Slot: 11
      * Demangled: public: virtual bool __thiscall moho::Unit::DestroyQueued(void)const
      */
-    bool DestroyQueued() const override;
+    bool DestroyQueued() const override
+    {
+      return DestroyQueuedFlag != 0;
+    }
 
     /**
      * Address: 0x006A4A10 (FUN_006A4A10)
@@ -874,7 +895,10 @@ namespace moho
      * Slot: 13
      * Demangled: public: virtual bool __thiscall moho::Unit::IsBeingBuilt(void)const
      */
-    bool IsBeingBuilt() const override;
+    bool IsBeingBuilt() const override
+    {
+      return mVarDat.mIsBeingBuilt != 0;
+    }
 
     /**
      * Address: 0x006A4BD0 (FUN_006A4BD0, Moho::Unit::GetUniformScale)
@@ -1868,6 +1892,31 @@ namespace moho
     int MotionTick() override;
 
   public:
+    // Engine change (64-bit): the members every tick reads, side by side (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(CUnitCommandQueue* CommandQueue);
+    FAF_PACKED_PLACE(CAiSiloBuildImpl* AiSiloBuild);
+    FAF_PACKED_PLACE(CEconStorage* mExtraStorage);
+    FAF_PACKED_PLACE(CEconRequest* mConsumptionData);
+    FAF_PACKED_PLACE(CAniActor* AniActor);
+    FAF_PACKED_PLACE(CUnitMotion* UnitMotion);
+    FAF_PACKED_PLACE(IAiBuilder* AiBuilder);
+    FAF_PACKED_PLACE(IFormationInstance* GuardFormation);
+    FAF_PACKED_PLACE(bool ConsumptionActive);
+    FAF_PACKED_PLACE(bool ProductionActive);
+    FAF_PACKED_PLACE(char pad_053A[2]);
+    FAF_PACKED_PLACE(float ResourceConsumed);
+    FAF_PACKED_PLACE(bool mIsNotPod);
+    FAF_PACKED_PLACE(bool mIsEngineer);
+    FAF_PACKED_PLACE(bool mIsNaval);
+    FAF_PACKED_PLACE(bool mIsAir);
+    FAF_PACKED_PLACE(bool mUsesGridBasedMotion);
+    FAF_PACKED_PLACE(bool mIsMelee);
+    FAF_PACKED_PLACE(bool NeedSyncGameData);
+    FAF_PACKED_PLACE(char pad_068F[1]);
+    FAF_PACKED_PLACE(bool mNeedsKillCleanup);
+    FAF_PACKED_PLACE(char pad_0525[0x03]);
+    FAF_PACKED_PLACE(std::int32_t mCreationTick);
+
     SSTIUnitConstantData mConstDat; // 0x0278
     /**
      * The replicated variable-data block, copied whole into every
@@ -1883,9 +1932,9 @@ namespace moho
      *    and repair lanes publish;
      *  - `mSelectionInheritorId`: the unit an upgrade hands its selection to.
      */
-    SSTIUnitVariableData mUnitVarDat;    // 0x0288
-    CUnitMotion* UnitMotion;             // 0x04B0
-    CUnitCommandQueue* CommandQueue;     // 0x04B4
+    SSTIUnitVariableData mUnitVarDat;                  // 0x0288
+    FAF_RETAIL_PLACE(CUnitMotion* UnitMotion);         // 0x04B0
+    FAF_RETAIL_PLACE(CUnitCommandQueue* CommandQueue); // 0x04B4
     WeakPtr<Unit> CreatorRef;            // 0x04B8
     WeakPtr<Unit> TransportedByRef;      // 0x04C0
     WeakPtr<Unit> AssignedTransportRef;  // 0x04C8
@@ -1897,18 +1946,19 @@ namespace moho
     /// The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept in
     /// entity-id order by the set's `Add` 0x0057DDD0 / `Remove` 0x005E8960.
     EntitySetTemplate<Unit> GuardedByList; // 0x04F8
-    IFormationInstance* GuardFormation;    // 0x0520
-    bool mNeedsKillCleanup;            // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup (0x006A8790)
-    char pad_0525[0x03];               // 0x0525
-    std::int32_t mCreationTick;        // 0x0528: serialized runtime creation tick lane
-    CEconStorage* mExtraStorage;       // 0x052C: owned max-storage contribution lane
-    std::int32_t PriorityBoost;        // 0x0530
-    CEconRequest* mConsumptionData;    // 0x0534
-    bool ConsumptionActive;            // 0x0538
-    bool ProductionActive;             // 0x0539
-    char pad_053A[2];                  // 0x053A
-    float ResourceConsumed;            // 0x053C
-    CAniActor* AniActor;               // 0x0540
+    FAF_RETAIL_PLACE(IFormationInstance* GuardFormation); // 0x0520
+    // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup (0x006A8790)
+    FAF_RETAIL_PLACE(bool mNeedsKillCleanup);
+    FAF_RETAIL_PLACE(char pad_0525[0x03]);            // 0x0525
+    FAF_RETAIL_PLACE(std::int32_t mCreationTick);     // 0x0528: serialized runtime creation tick lane
+    FAF_RETAIL_PLACE(CEconStorage* mExtraStorage);    // 0x052C: owned max-storage contribution lane
+    std::int32_t PriorityBoost;                       // 0x0530
+    FAF_RETAIL_PLACE(CEconRequest* mConsumptionData); // 0x0534
+    FAF_RETAIL_PLACE(bool ConsumptionActive);         // 0x0538
+    FAF_RETAIL_PLACE(bool ProductionActive);          // 0x0539
+    FAF_RETAIL_PLACE(char pad_053A[2]);               // 0x053A
+    FAF_RETAIL_PLACE(float ResourceConsumed);         // 0x053C
+    FAF_RETAIL_PLACE(CAniActor* AniActor);            // 0x0540
     class CAiAttackerImpl* AiAttacker; // 0x0544
     class IAiCommandDispatchImpl* AiCommandDispatch; // 0x0548
     /// Address: 0x0059A420 (FUN_0059A420) -- the compiler's out-of-line
@@ -1918,8 +1968,8 @@ namespace moho
     /// inline), so it anchors on the field rather than on a function.
     IAiNavigator* AiNavigator;     // 0x054C
     IAiSteering* AiSteering;       // 0x0550
-    IAiBuilder* AiBuilder;         // 0x0554
-    CAiSiloBuildImpl* AiSiloBuild; // 0x0558
+    FAF_RETAIL_PLACE(IAiBuilder* AiBuilder);         // 0x0554
+    FAF_RETAIL_PLACE(CAiSiloBuildImpl* AiSiloBuild); // 0x0558
     IAiTransport* AiTransport;     // 0x055C
     bool FootprintDown;            // 0x0560
     char pad_0561[0x03];           // 0x0561
@@ -1964,17 +2014,21 @@ namespace moho
     std::int32_t mUnknown066C;        // 0x066C
     // Unit::GetReconBlipList returns this+0x0670 (FA).
     gpg::core::FastVectorN<ReconBlip*, 2> mReconBlips; // 0x0670
-    bool mIsNotPod;                                    // 0x0688 ("POD"/"STATIONASSISTPOD" category checks in ctor)
-    bool mIsEngineer;                                  // 0x0689 ("ENGINEER" category check in ctor)
-    bool mIsNaval;                                     // 0x068A ("NAVAL" category check in ctor)
-    bool mIsAir;                                       // 0x068B ("AIR" category check in ctor)
-    bool mUsesGridBasedMotion;                         // 0x068C ("GRIDBASEDMOTION" category check in ctor)
-    bool mIsMelee;                                     // 0x068D ("MELEE" category check in ctor)
-    bool NeedSyncGameData;                             // 0x068E
-    char pad_068F[1];                                  // 0x068F
+    FAF_RETAIL_PLACE(bool mIsNotPod);                  // 0x0688 ("POD"/"STATIONASSISTPOD" category checks in ctor)
+    FAF_RETAIL_PLACE(bool mIsEngineer);                // 0x0689 ("ENGINEER" category check in ctor)
+    FAF_RETAIL_PLACE(bool mIsNaval);                   // 0x068A ("NAVAL" category check in ctor)
+    FAF_RETAIL_PLACE(bool mIsAir);                     // 0x068B ("AIR" category check in ctor)
+    FAF_RETAIL_PLACE(bool mUsesGridBasedMotion);       // 0x068C ("GRIDBASEDMOTION" category check in ctor)
+    FAF_RETAIL_PLACE(bool mIsMelee);                   // 0x068D ("MELEE" category check in ctor)
+    FAF_RETAIL_PLACE(bool NeedSyncGameData);           // 0x068E
+    FAF_RETAIL_PLACE(char pad_068F[1]);                // 0x068F
     std::int32_t CaptorCount;                          // 0x0690
     char pad_0694[0x14];                               // 0x0694
   };
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
   FAF_LAYOUT_ASSERT(offsetof(Unit, mUnitVarDat) == 0x0288, "Unit::mUnitVarDat offset must be 0x0288");
   FAF_LAYOUT_ASSERT(offsetof(Unit, GuardedByList) == 0x04F8, "Unit::GuardedByList offset must be 0x04F8");

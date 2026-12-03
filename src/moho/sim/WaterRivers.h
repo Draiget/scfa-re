@@ -2,7 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -22,6 +24,8 @@ namespace moho
   inline constexpr std::size_t kRiverMaxFalls = 16u;
   /// A river's vertex rectangle may hold at most this many vertices, and at most a quarter of the map's.
   inline constexpr std::size_t kRiverMaxVertices = 4u * 1024u * 1024u;
+  /// The vertices of all its segments' own rectangles together: the work of deriving it.
+  inline constexpr std::int64_t kRiverMaxSegmentVertices = 64 * 1024 * 1024;
   /// The level difference between two wet corners of one cell that makes the cell a fall: a step in the
   /// surface that no unit crosses. A sim constant (the replays of a map with falls depend on it).
   inline constexpr float kRiverFallDrop = 0.75f;
@@ -105,26 +109,25 @@ namespace moho
    * centreline and the height field with `+ - * / sqrt` only (no pow, sin, cos or atan2), so every client
    * and every replay gets the same bytes. Immutable after `Build`.
    *
-   * Per vertex of the river's rectangle: the level of the nearest centreline segment (ties: the lower
-   * segment), in 1/128 unit steps; the unit flow direction as two signed bytes; whether the vertex is wet
-   * (within the half width of the centreline and above the terrain); per cell: whether it is a fall (two
-   * wet corners whose levels differ by `kRiverFallDrop` or more).
+   * Per vertex of the river's rectangle: the level of the nearest centreline segment whose channel holds it, or of
+   * the nearest one whose margin does (ties: the lower segment), in 1/128 unit steps; the unit flow direction as two
+   * signed bytes; whether the vertex is wet (within the half width of the centreline and above the terrain); per cell:
+   * whether it is a fall (two wet corners whose levels differ by `kRiverFallDrop` or more).
    */
   class CWaterRiver
   {
   public:
     /**
      * Derives the river over `heights` (`width * height` vertex samples, row by row, each times
-     * `heightScale` in world units). Null with `error` set when the description is invalid, the river is
-     * too large for the limits, or no vertex of it is wet.
+     * `heightScale` in world units). The error says why not: the description is invalid, the river is too
+     * large for the limits, or no vertex of it is wet.
      */
-    [[nodiscard]] static std::shared_ptr<const CWaterRiver> Build(
+    [[nodiscard]] static std::expected<std::shared_ptr<const CWaterRiver>, std::string> Build(
       const SRiverDesc& desc,
       const std::uint16_t* heights,
       std::int32_t width,
       std::int32_t height,
-      float heightScale,
-      std::string* error
+      float heightScale
     );
 
     /// The vertex rectangle of the field, inclusive.
@@ -160,23 +163,23 @@ namespace moho
       return mFlowScale;
     }
 
-    /// The level field's value at vertex `(x, z)`; false outside the support.
-    [[nodiscard]] bool VertexLevel(std::int32_t x, std::int32_t z, float& level) const noexcept;
+    /// The level field's value at vertex `(x, z)`; nothing outside the support.
+    [[nodiscard]] std::optional<float> VertexLevel(std::int32_t x, std::int32_t z) const noexcept;
 
     /// Whether vertex `(x, z)` is water of this river (before another body's claim).
     [[nodiscard]] bool IsWetVertex(std::int32_t x, std::int32_t z) const noexcept;
 
     /**
      * The surface level at world `(x, z)`: bilinear over the four corners of its cell (clamped to the
-     * map), a corner outside the support taking the mean of the others. False when the cell has no corner
+     * map), a corner outside the support taking the mean of the others. Nothing when the cell has no corner
      * in the support.
      */
-    [[nodiscard]] bool LevelAt(float x, float z, float& level) const noexcept;
+    [[nodiscard]] std::optional<float> LevelAt(float x, float z) const noexcept;
 
     /// The unit flow direction at the vertex nearest `(x, z)`; false outside the support.
     [[nodiscard]] bool FlowAt(float x, float z, float& fx, float& fz) const noexcept;
 
-    /// Whether cell `(cx, cz)` is a fall.
+    /// Whether cell `(cx, cz)` is a fall (before another body's claim on its vertices).
     [[nodiscard]] bool IsFallCell(std::int32_t cx, std::int32_t cz) const noexcept;
 
     [[nodiscard]] bool HasFalls() const noexcept

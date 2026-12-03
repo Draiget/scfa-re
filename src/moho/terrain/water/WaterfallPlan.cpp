@@ -401,7 +401,7 @@ namespace moho::water::falls
     }
     case Layer::Mist: {
       const float across = rng.Range(-1.0f, 1.0f) * e.halfWidth;
-      const float down = rng.Range(0.5f, 3.5f);
+      const float down = FootOffset(e) + rng.Range(-0.5f, 2.5f);
       p.x = e.x + nx * across + e.tx * down;
       p.z = e.z + nz * across + e.tz * down;
       p.y = e.bottom + rng.Range(0.3f, 2.0f);

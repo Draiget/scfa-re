@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <limits>
+#include <optional>
 
 namespace moho
 {
@@ -168,14 +170,13 @@ namespace moho
 
       if (desc.isRiver) {
         // A river owns the vertices of its channel; there is no seed and no fill.
-        std::string reason;
-        const std::shared_ptr<const CWaterRiver> river =
-          CWaterRiver::Build(desc.river, heights, width, height, heightScale, &reason);
-        if (!river) {
-          std::snprintf(line, sizeof(line), "water body %zu skipped: river: %s", descIndex + 1u, reason.c_str());
+        const auto built = CWaterRiver::Build(desc.river, heights, width, height, heightScale);
+        if (!built) {
+          std::snprintf(line, sizeof(line), "water body %zu skipped: river: %s", descIndex + 1u, built.error().c_str());
           AddLog(log, line);
           continue;
         }
+        const std::shared_ptr<const CWaterRiver>& river = *built;
         const auto number = static_cast<std::uint8_t>(result->mBodies.size() + 1u);
         std::uint32_t taken = 0;
         for (std::int32_t z = river->Z0(); z <= river->Z1(); ++z) {
@@ -378,25 +379,75 @@ namespace moho
       return nullptr;
     }
 
-    // The falls of every river as one bit per map cell, for the movement checks.
-    for (const std::shared_ptr<const CWaterRiver>& river : result->mRivers) {
-      if (!river || !river->HasFalls()) {
+    // The falls of every river as one bit per map cell, for the movement checks. A fall counts only where the river
+    // owns the vertices that make the step: a lake over it (a lower number took the vertices) has a flat surface there.
+    const auto stepBetweenOwnVertices =
+      [&](const CWaterRiver& river, const std::uint8_t number, const std::int32_t x, const std::int32_t z) {
+      float low = std::numeric_limits<float>::max();
+      float high = std::numeric_limits<float>::lowest();
+      for (std::int32_t corner = 0; corner < 4; ++corner) {
+        const std::int32_t vx = x + (corner & 1);
+        const std::int32_t vz = z + (corner >> 1);
+        if (
+          result->mVertexBody
+            [static_cast<std::size_t>(vz) * static_cast<std::size_t>(width) + static_cast<std::size_t>(vx)] != number
+        ) {
+          continue;
+        }
+        if (const std::optional<float> level = river.VertexLevel(vx, vz)) {
+          low = std::min(low, *level);
+          high = std::max(high, *level);
+        }
+      }
+      return high - low >= kRiverFallDrop;
+    };
+    for (std::size_t riverIndex = 0; riverIndex < result->mRivers.size(); ++riverIndex) {
+      const CWaterRiver* const river = result->mRivers[riverIndex].get();
+      if (river == nullptr || !river->HasFalls()) {
         continue;
       }
-      if (result->mFallCells.empty()) {
-        result->mFallCells.assign(
-          (static_cast<std::size_t>(cellWidth) * static_cast<std::size_t>(cellHeight) + 7u) / 8u, 0u
-        );
-      }
+      const auto number = static_cast<std::uint8_t>(riverIndex + 1u);
+      std::uint32_t unmarked = 0;
+      std::int32_t unmarkedX = 0;
+      std::int32_t unmarkedZ = 0;
       for (std::int32_t z = river->Z0(); z < river->Z1(); ++z) {
         for (std::int32_t x = river->X0(); x < river->X1(); ++x) {
-          if (river->IsFallCell(x, z)) {
-            const std::size_t index =
-              static_cast<std::size_t>(z) * static_cast<std::size_t>(cellWidth) + static_cast<std::size_t>(x);
-            result->mFallCells[index >> 3u] =
-              static_cast<std::uint8_t>(result->mFallCells[index >> 3u] | (1u << (index & 7u)));
+          if (!river->IsFallCell(x, z) || !stepBetweenOwnVertices(*river, number, x, z)) {
+            continue;
+          }
+          if (result->mFallCells.empty()) {
+            result->mFallCells.assign(
+              (static_cast<std::size_t>(cellWidth) * static_cast<std::size_t>(cellHeight) + 7u) / 8u, 0u
+            );
+          }
+          const std::size_t index =
+            static_cast<std::size_t>(z) * static_cast<std::size_t>(cellWidth) + static_cast<std::size_t>(x);
+          result->mFallCells[index >> 3u] =
+            static_cast<std::uint8_t>(result->mFallCells[index >> 3u] | (1u << (index & 7u)));
+          const bool atAFall = std::ranges::any_of(river->Falls(), [&](const SRiverFall& fall) {
+            const float dx = (static_cast<float>(x) + 0.5f) - fall.x;
+            const float dz = (static_cast<float>(z) + 0.5f) - fall.z;
+            const float reach = fall.halfWidth + 2.0f;
+            return (dx * dx) + (dz * dz) <= reach * reach;
+          });
+          if (!atAFall && unmarked++ == 0u) {
+            unmarkedX = x;
+            unmarkedZ = z;
           }
         }
+      }
+      if (unmarked != 0u) {
+        std::snprintf(
+          line,
+          sizeof(line),
+          "water body %zu: %u cells of its river are so steep that nothing crosses them, with no Fall point there (the "
+          "first at %d, %d)",
+          riverIndex + 1u,
+          unmarked,
+          unmarkedX,
+          unmarkedZ
+        );
+        AddLog(log, line);
       }
     }
     static std::atomic<std::uint32_t> sGenerations{0};
@@ -454,9 +505,8 @@ namespace moho
       return seaLevel;
     }
     if (const CWaterRiver* const river = River(body); river != nullptr) {
-      float level = 0.0f;
-      if (river->LevelAt(x, z, level)) {
-        return level;
+      if (const std::optional<float> level = river->LevelAt(x, z)) {
+        return *level;
       }
     }
     return mBodies[body - 1u].elevation;
@@ -473,9 +523,11 @@ namespace moho
       return seaLevel;
     }
     if (const CWaterRiver* const river = River(body); river != nullptr) {
-      float level = 0.0f;
-      if (river->VertexLevel(std::clamp(x, 0, mVertexWidth - 1), std::clamp(z, 0, mVertexHeight - 1), level)) {
-        return level;
+      if (
+        const std::optional<float> level =
+          river->VertexLevel(std::clamp(x, 0, mVertexWidth - 1), std::clamp(z, 0, mVertexHeight - 1))
+      ) {
+        return *level;
       }
     }
     return mBodies[body - 1u].elevation;

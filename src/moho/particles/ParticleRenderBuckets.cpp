@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <limits>
 #include <new>
 #include <stdexcept>
 #include <type_traits>
@@ -351,6 +352,8 @@ namespace moho
       float lifetime;
       float size;
       float sizeDelta;
+      float largestHalf; // the largest half size it has in its life
+      float reach;       // how far from `position` it can get in its life
     };
 
     struct ParticleBufferShadow
@@ -387,6 +390,11 @@ namespace moho
       out.lifetime = particle.mLifetime;
       out.size = particle.mBeginSize;
       out.sizeDelta = (particle.mEndSize - particle.mBeginSize) * (1.0f / particle.mLifetime);
+      out.largestHalf = std::max(std::fabs(particle.mBeginSize), std::fabs(particle.mEndSize));
+      // Without drag; drag only shortens the way.
+      const float speed = std::hypot(particle.mDir.x, particle.mDir.y, particle.mDir.z);
+      const float acceleration = std::hypot(particle.mAccel.x, particle.mAccel.y, particle.mAccel.z);
+      out.reach = (speed + 0.5f * acceleration * particle.mLifetime) * particle.mLifetime;
     }
   } // namespace
 
@@ -1140,6 +1148,10 @@ namespace moho
   )
   {
     const float* const m = gate.viewProjection;
+    // A quad of half size h is large only within h * largeDepth of the camera, along the view axis. Most particles are
+    // far too small for their distance, and that is known without working out where they are (an exp() each with drag).
+    const float largeDepth = gate.area > 0.0f ? 2.0f * std::sqrt(std::fabs(gate.scaleX * gate.scaleY) / gate.area)
+                                              : std::numeric_limits<float>::infinity();
     for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
       if (workItem == nullptr || workItem->mParticleBuffer == nullptr) {
         continue;
@@ -1157,6 +1169,10 @@ namespace moho
         const ShadowParticle& p = shadow.particles[index];
         const float t = time - p.start;
         if (!(t < p.lifetime) || t < 0.0f) {
+          continue;
+        }
+        const float startDepth = p.position[0] * m[3] + p.position[1] * m[7] + p.position[2] * m[11] + m[15];
+        if (startDepth - p.reach > p.largestHalf * largeDepth) {
           continue;
         }
         // The vertex shader's position (particle.fx WorldVS).
@@ -1216,6 +1232,9 @@ namespace moho
     const std::size_t activeWorkItemCount = bucket.activeWorkItems.size();
     bucket.SelectTechnique(pass == ParticleDrawPass::LowResolution);
 
+    if (pass == ParticleDrawPass::SmallOnly) {
+      particlelowres::SelectQuads(true); // one draw for the whole bucket has one size class; the loop sets its own
+    }
     if (ParticleBatchActive() && RenderParticleBucketBatched(bucket)) {
       return;
     }

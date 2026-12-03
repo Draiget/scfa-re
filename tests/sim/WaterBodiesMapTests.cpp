@@ -586,6 +586,53 @@ TEST(
   EXPECT_FLOAT_EQ(map->SurfaceIntersection(under, &hit).y, 30.0f);
 }
 
+// Levels that are no multiple of 1/128 are stored rounded: a ray into the lowest, flat reach still meets the water.
+TEST(
+  WaterRiversMap,
+  RaysHitAFlatReachAtAnyLevel
+)
+{
+  auto map = MakeRiverMap(true, false);
+  SWaterBodyDesc desc = RiverBody(true);
+  desc.river.points[3].level = 28.3f;
+  desc.river.points[4].level = 28.3f;
+  const moho::CHeightField* const field = map->mHeightField.get();
+  map->mWaterBodies = CWaterBodies::Build(field->data, field->width, field->height, kScale, {desc}, nullptr);
+  ASSERT_NE(map->mWaterBodies, nullptr);
+  for (std::int32_t i = 0; i < 100; ++i) {
+    moho::GeomLine3 line{};
+    const float sink = 0.4f + 0.005f * static_cast<float>(i);
+    line.dir = Wm3::Vec3f(std::sqrt(1.0f - sink * sink), -sink, 0.0f);
+    // Aimed at (160.3, the surface, 100.5) from 60 units away.
+    line.pos = Wm3::Vec3f(160.3f - line.dir.x * 60.0f, 28.3f - line.dir.y * 60.0f, 100.5f);
+    line.closest = 0.0f;
+    line.farthest = 400.0f;
+    moho::CColHitResult hit{};
+    const Wm3::Vec3f point = map->SurfaceIntersection(line, &hit);
+    EXPECT_EQ(hit.hitKind, 3) << i;
+    EXPECT_NEAR(point.y, 28.3f, 0.02f) << i;
+  }
+}
+
+// A line that is no line (a camera can make one) comes back: no water is found on it, and nothing hangs.
+TEST(
+  WaterRiversMap,
+  ALineWithoutADirectionDoesNotHang
+)
+{
+  const auto map = MakeRiverMap(true, false);
+  for (const float bad : {0.0f, std::numeric_limits<float>::quiet_NaN()}) {
+    moho::GeomLine3 line{};
+    line.pos = Wm3::Vec3f(60.5f, 80.0f, 100.5f);
+    line.dir = Wm3::Vec3f(bad, bad, bad);
+    line.closest = -std::numeric_limits<float>::infinity();
+    line.farthest = std::numeric_limits<float>::infinity();
+    moho::CColHitResult hit{};
+    static_cast<void>(map->SurfaceIntersection(line, &hit));
+    EXPECT_NE(hit.hitKind, 3);
+  }
+}
+
 TEST(
   WaterRiversMap,
   MapWithoutFallsIsUnchangedAndCloneKeepsTheRiver

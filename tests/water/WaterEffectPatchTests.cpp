@@ -99,10 +99,13 @@ namespace
     }
     CHECK(text.size() > base.size());
     CHECK(Braces(text) == Braces(base));
-    CHECK(Count(text, "FafWaterSSR(ViewPosition - inV.mViewVec, reflect(-viewVector,") == 1);
+    CHECK(Count(text, "FafWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos)") == 1);
+    // the march is behind a branch (it is skipped where a steep view shows nothing of it), and so is the caustic web
+    CHECK(Count(text, "[branch] if (waterSsrParams.x > 0.5 && dir.y > 0.02 && grazing > 0.0)") == 1);
+    CHECK(Count(text, "[branch] if (fafCausticAmount > 0.004 && fafFoot < 1.0)") == 1);
     CHECK(Count(text, "FafWaterPath(refractionPos, fafSurfaceZ, fafEye)") == 1);
     CHECK(Count(text, "FafCaustic(fafBed.xz, fafVerticalDepth, fafFoot)") == 1);
-    CHECK(Count(text, "sunReflection *= fafShadow;") == 1);
+    CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * fafShadow;") == 1);
     // the shadow map is read under the name the effect layer knows as a lighting shadow lookup, so the cascade atlas
     // applies to the water
     CHECK(Count(text, "texture ShadowTexture;") == 1);
@@ -113,7 +116,7 @@ namespace
     // without the simulation patch in the text the caustics see a flat surface
     CHECK(Count(text, "#define FAF_WATER_SIM 1") == 0);
     // the declarations come before the pixel shader that calls them
-    const std::size_t helper = text.find("float4 FafWaterSSR(");
+    const std::size_t helper = text.find("float4 FafWaterReflection(");
     const std::size_t shader = text.find("float4 HighFidelityPS(");
     CHECK(helper != std::string::npos && shader != std::string::npos && helper < shader);
     // everything after the pixel shader is untouched
@@ -219,6 +222,65 @@ namespace
     CHECK(again == text);
   }
 
+  // The detailed water takes the reflections and the shade of units where its anchors are, and keeps the rest.
+  const char* const kDetailReflectionExcerpt =
+    "float4 WaterHdPS(VS_OUTPUT inV) : COLOR\n"
+    "{\n"
+    "    float4 skyReflection = texCUBE(SkySampler, R);\n"
+    "    float3 reflections = lerp(skyReflection.rgb, unitReflections.rgb, saturate(unitReflections.a));\n"
+    "    const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);\n"
+    "    return returnPixels;\n"
+    "}\n"
+    "float4 WaterHdSelectPS(VS_OUTPUT inV) : COLOR\n"
+    "{\n"
+    "    if (WaterHdEnabled > 0.5) {\n"
+    "        return WaterHdPS(inV);\n"
+    "    }\n"
+    "    return HighFidelityPS(inV);\n"
+    "}\n";
+
+  void CheckDetailReflections(
+    const std::string& base,
+    const char* const label
+  )
+  {
+    SCOPED_TRACE(label);
+    std::string text = base;
+    const moho::water::ReflectionPatchResult result = moho::water::PatchWaterDetailReflections(text);
+    ASSERT_TRUE(result.patched) << result.error;
+    CHECK(Braces(text) == Braces(base));
+    CHECK(Count(text, "FafWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
+    CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
+    CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * fafShadow;") == 1);
+    CHECK(Count(text, "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {") == 1);
+    std::string again = text;
+    CHECK(!moho::water::PatchWaterDetailReflections(again).patched);
+    CHECK(again == text);
+  }
+
+  void TestDetailReflections()
+  {
+    CheckDetailReflections(kDetailReflectionExcerpt, "excerpt");
+    for (const std::string original : {
+           std::string(), std::string(kDetailExcerpt), std::string(kDetailReflectionExcerpt) + kDetailReflectionExcerpt
+         }) {
+      std::string text = original;
+      const moho::water::ReflectionPatchResult result = moho::water::PatchWaterDetailReflections(text);
+      CHECK(!result.patched);
+      CHECK(!result.error.empty());
+      CHECK(text == original);
+    }
+    if (const char* const directory = std::getenv("FAF_STOCK_FX_DIR"); directory != nullptr && *directory != '\0') {
+      std::string detail;
+      if (ReadFile(std::string(directory) + "/water_hd.fx", detail)) {
+        CheckDetailReflections(detail, "water_hd.fx");
+        // after the other patches of the detailed water too
+        CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
+        CheckDetailReflections(detail, "water_hd.fx with Water Quality");
+      }
+    }
+  }
+
   void TestDetailQuality()
   {
     CheckDetailQuality(kDetailExcerpt, "excerpt");
@@ -257,6 +319,14 @@ TEST(
 )
 {
   TestReflectionRefusesUnknownText();
+}
+
+TEST(
+  WaterReflectionPatch,
+  PatchesTheDetailedWater
+)
+{
+  TestDetailReflections();
 }
 
 TEST(

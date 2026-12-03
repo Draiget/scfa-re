@@ -385,6 +385,33 @@ namespace moho
     void UpdateBones();
 
     /**
+     * Engine addition (sim_PoseRestStart): `OverwritePose(previous)`, `UpdateBones()` and
+     * `SetWorldTransform(worldTransform)` in one step. `UpdateBones` writes every bone's local transform,
+     * interpolation flag and local-space flag again, so of the copied bones only the visible flag counts;
+     * and a pose whose bones are still the rest pose is not written at all. Returns false, with nothing
+     * done, when the poses differ in skeleton or size (the caller then takes the three steps).
+     */
+    [[nodiscard]] bool StartFromRest(const CAniPose& previous, const VTransform& worldTransform);
+
+    /// Engine addition (sim_PoseRestStart): a bone's state was written past `MarkBoneDirty`.
+    void NoteBoneWritten() noexcept
+    {
+      mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
+    }
+
+    /// Engine addition (sim_PoseRestStart): a bone's visible flag was written from outside.
+    void NoteBoneHidden() noexcept
+    {
+      mKnownState &= static_cast<std::uint8_t>(~kAllBonesVisible);
+    }
+
+    /// Engine addition (sim_PoseRestStart): nothing is known about the bones any more.
+    void ForgetKnownState() noexcept
+    {
+      mKnownState = 0u;
+    }
+
+    /**
      * Address: 0x0054B6D0 (FUN_0054B6D0, ?CopyPose@CAniPose@Moho@@QAEXPBV12@_N@Z)
      * Mangled: ?CopyPose@CAniPose@Moho@@QAEXPBV12@_N@Z
      *
@@ -461,7 +488,14 @@ namespace moho
     CAniPoseBoneArray mBones;                    // +0x28
     std::uint8_t pad_84_87[0x04]{};
     float mMaxOffset; // +0x88
-    std::uint8_t pad_8C_8F[0x04]{};
+    /// Engine addition (sim_PoseRestStart), in the binary's padding: what is known about the bones. Never saved.
+    std::uint8_t mKnownState = 0u;
+    std::uint8_t pad_8D_8F[0x03]{};
+
+    /// Every bone holds the skeleton's rest transform at `mScale`, no interpolation skip and no local space.
+    static constexpr std::uint8_t kBonesAtRest = 1u;
+    /// Every bone's visible flag is set.
+    static constexpr std::uint8_t kAllBonesVisible = 2u;
   };
 
   FAF_LAYOUT_ASSERT(

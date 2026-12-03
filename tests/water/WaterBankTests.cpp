@@ -4,6 +4,7 @@
 // untouched; with FAF_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely, once, leave
 // the other techniques alone and apply to the text the river patch makes of it as well). Pure C++, no engine objects.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -12,22 +13,14 @@
 #include <string>
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "moho/terrain/water/RiverFlow.h"
 #include "moho/terrain/water/WaterBanks.h"
 
 namespace
 {
-  int gFailures = 0;
-  int gChecks = 0;
-
-#define CHECK(cond)                                                                                                    \
-  do {                                                                                                                 \
-    ++gChecks;                                                                                                         \
-    if (!(cond)) {                                                                                                     \
-      ++gFailures;                                                                                                     \
-      std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);                                                      \
-    }                                                                                                                  \
-  } while (0)
+#define CHECK(cond) EXPECT_TRUE(cond)
 
   using namespace moho::water;
 
@@ -396,22 +389,50 @@ namespace
   }
 } // namespace
 
-int main()
+TEST(
+  WaterBanks,
+  Growth
+)
 {
   TestGrowth();
+}
+
+TEST(
+  WaterBanks,
+  RefusesUnknownText
+)
+{
   TestRefusesUnknownText();
+}
+
+TEST(
+  WaterBanks,
+  DetailPatch
+)
+{
   TestDetailPatch();
-  if (const char* const directory = std::getenv("FAF_STOCK_FX_DIR"); directory != nullptr && *directory != '\0') {
-    std::string stock;
-    if (ReadFile(std::string(directory) + "/water2.fx", stock)) {
-      TestPatch(stock, "stock");
-    } else {
-      std::printf("water2.fx not found in %s\n", directory);
-      ++gFailures;
-    }
-  } else {
-    std::printf("FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped\n");
+}
+
+TEST(
+  WaterBanks,
+  StockEffect
+)
+{
+  const char* const directory = std::getenv("FAF_STOCK_FX_DIR");
+  if (directory == nullptr || *directory == '\0') {
+    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }
-  std::printf("%d checks, %d failures\n", gChecks, gFailures);
-  return gFailures == 0 ? 0 : 1;
+  std::string stock;
+  ASSERT_TRUE(ReadFile(std::string(directory) + "/water2.fx", stock));
+  TestPatch(stock, "stock");
+}
+
+TEST(
+  WaterBanks,
+  DetailedWaterOfTheRepository
+)
+{
+  std::string text;
+  ASSERT_TRUE(ReadFile(FAFRE_WATER_HD_FX, text));
+  EXPECT_TRUE(PatchWaterDetailBanks(text).patched);
 }

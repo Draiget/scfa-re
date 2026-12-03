@@ -35,4 +35,8 @@ namespace moho::water
   };
 
   ReflectionPatchResult PatchWaterReflections(std::string& source);
+
+  // The detailed water's shader (data/fafengine/effects/water_hd.fx, ren_WaterDetail), appended to a water2.fx that
+  // PatchWaterReflections changed: its reflections and the shade of units on it come from the same functions.
+  ReflectionPatchResult PatchWaterDetailReflections(std::string& source);
 } // namespace moho::water

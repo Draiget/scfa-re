@@ -575,19 +575,19 @@ namespace
    * surface and nothing is built on it. One load and a branch for a map without falls.
    */
   [[nodiscard]] bool FootprintTouchesFall(
-    const moho::STIMap& map,
+    const moho::CWaterBodies& bodies,
     const std::int32_t x0,
     const std::int32_t z0,
     const std::int32_t x1,
     const std::int32_t z1
   ) noexcept
   {
-    if (!map.mWaterBodies || !map.mWaterBodies->HasFalls()) {
+    if (!bodies.HasFalls()) {
       return false;
     }
     for (std::int32_t z = z0; z < z1; ++z) {
       for (std::int32_t x = x0; x < x1; ++x) {
-        if (map.mWaterBodies->IsFallCell(x, z)) {
+        if (bodies.IsFallCell(x, z)) {
           return true;
         }
       }
@@ -2823,15 +2823,7 @@ namespace moho
       return static_cast<EOccupancyCaps>(0u);
     }
     // Engine addition (rivers): the cell is a fall.
-    if (
-      FootprintTouchesFall(
-        *this,
-        static_cast<std::int32_t>(x),
-        static_cast<std::int32_t>(z),
-        static_cast<std::int32_t>(x) + 1,
-        static_cast<std::int32_t>(z) + 1
-      )
-    ) {
+    if (mWaterBodies && mWaterBodies->IsFallCell(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z))) {
       return static_cast<EOccupancyCaps>(0u);
     }
 
@@ -3233,11 +3225,12 @@ namespace moho
         return;
       }
       float ta = line.closest;
-      float tb = line.farthest;
+      // A hit at or beyond the ground does not count (below), so the march ends at it.
+      float tb = terrainFound ? std::min(line.farthest, terrainResult.distance) : line.farthest;
       const auto clip = [&](const float start, const float direction, const float low, const float high) {
         if (direction == 0.0f) {
           if (!(start >= low && start <= high)) {
-            tb = ta - 1.0f;
+            tb = -std::numeric_limits<float>::infinity();
           }
           return;
         }
@@ -3246,10 +3239,13 @@ namespace moho
         ta = std::max(ta, std::min(t0, t1));
         tb = std::min(tb, std::max(t0, t1));
       };
-      clip(line.pos.y, line.dir.y, body.levelMin, body.levelMax);
+      // A unit beyond the river's levels at both ends: the stored levels are rounded (to 1/128), so a line cut exactly
+      // at the lowest level could stop short of the surface and go on to the bed.
+      constexpr float kLevelSlack = 1.0f;
+      clip(line.pos.y, line.dir.y, body.levelMin - kLevelSlack, body.levelMax + kLevelSlack);
       clip(line.pos.x, line.dir.x, static_cast<float>(body.x0), static_cast<float>(body.x1));
       clip(line.pos.z, line.dir.z, static_cast<float>(body.z0), static_cast<float>(body.z1));
-      if (!(ta <= tb)) {
+      if (!std::isfinite(ta) || !std::isfinite(tb) || ta > tb) {
         return;
       }
       const float cellsX = static_cast<float>(mWaterBodies->CellWidth());
@@ -3268,48 +3264,34 @@ namespace moho
       };
 
       constexpr float kHorizontalStep = 0.5f;
-      constexpr float kMaxSteps = 8192.0f;
+      constexpr std::int32_t kMaxSteps = 8192;
       const float horizontal = std::sqrt((line.dir.x * line.dir.x) + (line.dir.z * line.dir.z));
-      float step = tb - ta;
-      if (horizontal > 0.0f) {
-        step = std::min(step, kHorizontalStep / horizontal);
-      }
-      step = std::max(step, (tb - ta) / kMaxSteps);
-      if (!(step > 0.0f)) {
-        step = tb - ta;
-      }
+      const float length = tb - ta;
+      const float wanted = std::ceil((length * horizontal) / kHorizontalStep);
+      const std::int32_t steps =
+        wanted >= static_cast<float>(kMaxSteps) ? kMaxSteps : std::max(1, static_cast<std::int32_t>(wanted));
 
       float hitT = 0.0f;
       bool hit = false;
-      bool wasUnder = false;
       float previous = ta;
-      for (float index = 0.0f;; index += 1.0f) {
-        const float t = std::min(ta + (index * step), tb);
-        const bool isUnder = under(t);
-        if (isUnder && !wasUnder) {
+      for (std::int32_t index = 0; index <= steps; ++index) {
+        const float t = index == steps ? tb : ta + (length * (static_cast<float>(index) / static_cast<float>(steps)));
+        if (under(t)) {
           hit = true;
-          if (index == 0.0f) {
-            hitT = t;
-          } else {
-            float outside = previous;
-            float inside = t;
-            for (std::int32_t pass = 0; pass < 20; ++pass) {
-              const float middle = outside + ((inside - outside) * 0.5f);
-              if (under(middle)) {
-                inside = middle;
-              } else {
-                outside = middle;
-              }
+          float outside = previous;
+          float inside = t;
+          for (std::int32_t pass = 0; index != 0 && pass < 20; ++pass) {
+            const float middle = outside + ((inside - outside) * 0.5f);
+            if (under(middle)) {
+              inside = middle;
+            } else {
+              outside = middle;
             }
-            hitT = inside;
           }
+          hitT = inside;
           break;
         }
-        wasUnder = isUnder;
         previous = t;
-        if (t >= tb) {
-          break;
-        }
       }
       if (!hit) {
         return;
@@ -3554,13 +3536,12 @@ namespace moho
       }
     }
 
-    // Engine addition (rivers): the footprint covers a fall.
-    if (FootprintTouchesFall(map, x0, z0, x1, z1)) {
-      return static_cast<EOccupancyCaps>(0u);
-    }
-
     std::uint8_t capsMask = OccupancyMask(footprint.mOccupancyCaps);
     if (map.mWaterBodies) {
+      // Engine addition (rivers): the footprint covers a fall.
+      if (FootprintTouchesFall(*map.mWaterBodies, x0, z0, x1, z1)) {
+        return static_cast<EOccupancyCaps>(0u);
+      }
       // Engine addition: each vertex under its own water level.
       const WaterDepthRange depth = WaterDepthUnder(map, x0, z0, x1 - x0, z1 - z0);
       capsMask = ApplyWaterDepthRange(capsMask, footprint, depth);

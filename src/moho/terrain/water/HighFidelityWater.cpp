@@ -536,6 +536,7 @@ namespace moho
     const bool projectedGrid = water::BindWaterGrid(*camera, gridExtents.x, gridExtents.z) && EnsureWaterGrid();
     // Engine addition (water bodies): each water at its own level. Only the sea samples the
     // planar reflection, which is mirrored at the sea; a body samples its own (see ReflectionFor).
+    water::BindRiverFlow(mTerrainRes);
     if (const auto* const levels = WaterBodySurfaces::For(mTerrainRes); levels != nullptr) {
       bool drawn = true;
       // FAF: the projected grid of each water (the waves lift it), clipped to the blocks the water owns, in the part of
@@ -546,7 +547,6 @@ namespace moho
       const bool gridSheet = owner != nullptr && EnsureWaterGrid();
       // FAF (rivers): the flow of the map's rivers; a river is drawn as its own mesh (the sloped surface, the vertices
       // keep their heights), never as a grid, and never mirrors at a plane (docs/projects/RIVERS.md)
-      water::BindRiverFlow(mTerrainRes);
       for (const WaterBodySurfaces::Level& level : *levels) {
         GetWater2WaterElevationShaderVar().SetFloat(level.elevation);
         // FAF (banks): the detailed water takes the edge of a lake or a river from the mask, not the baked depth

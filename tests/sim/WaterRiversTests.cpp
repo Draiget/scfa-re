@@ -8,10 +8,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -122,7 +124,14 @@ namespace
     std::string* error = nullptr
   )
   {
-    return CWaterRiver::Build(desc, terrain.samples.data(), terrain.width, terrain.height, kScale, error);
+    auto river = CWaterRiver::Build(desc, terrain.samples.data(), terrain.width, terrain.height, kScale);
+    if (!river) {
+      if (error != nullptr) {
+        *error = river.error();
+      }
+      return nullptr;
+    }
+    return *river;
   }
 
   float LevelOf(
@@ -131,9 +140,9 @@ namespace
     const std::int32_t z
   )
   {
-    float level = std::numeric_limits<float>::quiet_NaN();
-    EXPECT_TRUE(river.VertexLevel(x, z, level)) << "vertex " << x << ", " << z;
-    return level;
+    const std::optional<float> level = river.VertexLevel(x, z);
+    EXPECT_TRUE(level.has_value()) << "vertex " << x << ", " << z;
+    return level.value_or(std::numeric_limits<float>::quiet_NaN());
   }
 } // namespace
 
@@ -264,11 +273,10 @@ TEST(
   EXPECT_TRUE(river->IsWetVertex(40, 94));
   EXPECT_TRUE(river->IsWetVertex(40, 106));
   EXPECT_FALSE(river->IsWetVertex(40, 93));
-  float level = 0.0f;
-  EXPECT_TRUE(river->VertexLevel(40, 93, level));
-  EXPECT_TRUE(river->VertexLevel(40, 107, level));
-  EXPECT_FALSE(river->VertexLevel(40, 109, level));
-  EXPECT_FALSE(river->VertexLevel(5, 100, level));
+  EXPECT_TRUE(river->VertexLevel(40, 93).has_value());
+  EXPECT_TRUE(river->VertexLevel(40, 107).has_value());
+  EXPECT_FALSE(river->VertexLevel(40, 109).has_value());
+  EXPECT_FALSE(river->VertexLevel(5, 100).has_value());
 
   EXPECT_FLOAT_EQ(river->LevelMax(), 40.0f);
   EXPECT_FLOAT_EQ(river->LevelMin(), 26.0f);
@@ -298,8 +306,7 @@ TEST(
   EXPECT_FALSE(river->IsWetVertex(40, 120));
   // Terrain at 50 is above the 38 or so of the river there: dry, but the level is still defined.
   EXPECT_FALSE(river->IsWetVertex(81, 100));
-  float level = 0.0f;
-  EXPECT_TRUE(river->VertexLevel(81, 100, level));
+  EXPECT_TRUE(river->VertexLevel(81, 100).has_value());
   EXPECT_TRUE(river->IsWetVertex(70, 100));
   EXPECT_TRUE(river->IsWetVertex(90, 100));
 }
@@ -400,18 +407,14 @@ TEST(
   const auto derived = Derive(river, terrain);
   ASSERT_NE(derived, nullptr);
 
-  float level = 0.0f;
-  ASSERT_TRUE(derived->LevelAt(60.5f, 100.5f, level));
   const float west = LevelOf(*derived, 60, 100);
   const float east = LevelOf(*derived, 61, 100);
-  EXPECT_NEAR(level, 0.5f * (west + east), 1.0e-4f);
-  ASSERT_TRUE(derived->LevelAt(60.0f, 100.0f, level));
-  EXPECT_EQ(level, west);
-  ASSERT_TRUE(derived->LevelAt(61.0f, 100.0f, level));
-  EXPECT_EQ(level, east);
+  EXPECT_NEAR(derived->LevelAt(60.5f, 100.5f).value_or(0.0f), 0.5f * (west + east), 1.0e-4f);
+  EXPECT_EQ(derived->LevelAt(60.0f, 100.0f), west);
+  EXPECT_EQ(derived->LevelAt(61.0f, 100.0f), east);
   EXPECT_LT(east, west);
   // A cell with no corner in the support has no level.
-  EXPECT_FALSE(derived->LevelAt(150.0f, 20.0f, level));
+  EXPECT_FALSE(derived->LevelAt(150.0f, 20.0f).has_value());
 }
 
 TEST(
@@ -470,7 +473,7 @@ TEST(
   };
   const auto curved = Derive(bend, terrain);
   ASSERT_NE(curved, nullptr);
-  EXPECT_EQ(curved->Checksum(), 0x613BD852u) << std::hex << curved->Checksum();
+  EXPECT_EQ(curved->Checksum(), 0xE7EFEA78u) << std::hex << curved->Checksum();
 }
 
 TEST(
@@ -623,4 +626,129 @@ TEST(
   EXPECT_EQ(both->BodyOfVertex(40, 100), 2u);
   EXPECT_EQ(both->LevelOfVertex(90, 100, 12.0f), 45.0f);
   EXPECT_NEAR(both->LevelOfVertex(140, 100, 12.0f), 28.0f, kScale);
+}
+
+// A narrow piece of the river beside a wide one takes none of the wide one's channel, whatever the compass direction.
+TEST(
+  WaterRivers,
+  ANarrowPieceLeavesNoDrySpotsInTheWideOne
+)
+{
+  const Terrain terrain(260, 260, 10.0f);
+  const auto dryInChannel = [&](const SRiverDesc& desc) {
+    const auto river = Derive(desc, terrain);
+    EXPECT_NE(river, nullptr);
+    if (!river) {
+      return -1;
+    }
+    std::int32_t dry = 0;
+    for (std::int32_t z = river->Z0(); z <= river->Z1(); ++z) {
+      for (std::int32_t x = river->X0(); x <= river->X1(); ++x) {
+        bool held = false;
+        for (const moho::SRiverSegment& segment : river->Segments()) {
+          const float dx = segment.x1 - segment.x0;
+          const float dz = segment.z1 - segment.z0;
+          const float px = static_cast<float>(x) - segment.x0;
+          const float pz = static_cast<float>(z) - segment.z0;
+          const float t = std::clamp(((px * dx) + (pz * dz)) / ((dx * dx) + (dz * dz)), 0.0f, 1.0f);
+          const float ex = px - (dx * t);
+          const float ez = pz - (dz * t);
+          const float half = segment.half0 + ((segment.half1 - segment.half0) * t);
+          held = held || (ex * ex) + (ez * ez) <= half * half;
+        }
+        dry += held && !river->IsWetVertex(x, z) ? 1 : 0;
+      }
+    }
+    return dry;
+  };
+  SRiverDesc straight;
+  straight.points = {
+    Point(40.0f, 60.0f, 40.0f, 20.0f),
+    Point(100.0f, 60.0f, 39.0f, 20.0f),
+    Point(104.0f, 60.0f, 38.9f, 3.0f),
+    Point(140.0f, 60.0f, 38.0f, 3.0f),
+  };
+  EXPECT_EQ(dryInChannel(straight), 0);
+  SRiverDesc diagonal = straight;
+  for (SRiverPoint& point : diagonal.points) {
+    point.z = point.x;
+  }
+  EXPECT_EQ(dryInChannel(diagonal), 0);
+}
+
+// A river that would take minutes to derive is refused.
+TEST(
+  WaterRivers,
+  AnEndlessZigzagIsRefused
+)
+{
+  const Terrain terrain(2049, 2049, 10.0f);
+  SRiverDesc river;
+  for (std::int32_t i = 0; i < 256; ++i) {
+    river.points.push_back(Point((i & 1) != 0 ? 1000.0f : 10.0f, 10.0f + static_cast<float>(i), 40.0f, 60.0f));
+  }
+  river.steps = 32;
+  std::string error;
+  EXPECT_EQ(Derive(river, terrain, &error), nullptr);
+  EXPECT_FALSE(error.empty());
+}
+
+TEST(
+  WaterRiverBodies,
+  ALakeOverAFallHasNoWall
+)
+{
+  const Terrain terrain = Valley();
+  SWaterBodyDesc lake;
+  lake.elevation = 45.0f;
+  lake.deep = 40.0f;
+  lake.abyss = 30.0f;
+  lake.fillTo = 45.0f;
+  lake.seedX = 100.0f;
+  lake.seedZ = 100.0f;
+  lake.hasBounds = true;
+  lake.x0 = 90;
+  lake.x1 = 110;
+  lake.z0 = 88;
+  lake.z1 = 112;
+  SWaterBodyDesc river;
+  river.isRiver = true;
+  river.river = StraightRiver();
+  river.deep = 25.0f;
+  river.abyss = 10.0f;
+  const auto alone =
+    CWaterBodies::Build(terrain.samples.data(), terrain.width, terrain.height, kScale, {river}, nullptr);
+  ASSERT_NE(alone, nullptr);
+  EXPECT_TRUE(alone->HasFalls());
+  const auto both =
+    CWaterBodies::Build(terrain.samples.data(), terrain.width, terrain.height, kScale, {lake, river}, nullptr);
+  ASSERT_NE(both, nullptr);
+  ASSERT_EQ(both->BodyCount(), 2u);
+  EXPECT_FALSE(both->IsFallCell(100, 100));
+  EXPECT_FALSE(both->HasFalls());
+}
+
+// Water steep enough to stop everything, where the map marks no fall, is named in the log.
+TEST(
+  WaterRiverBodies,
+  SteepWaterWithoutAFallPointIsLogged
+)
+{
+  const Terrain terrain = Valley();
+  SWaterBodyDesc desc;
+  desc.isRiver = true;
+  desc.river.points = {
+    Point(20.0f, 100.0f, 50.0f, 6.0f),
+    Point(60.0f, 100.0f, 50.0f, 6.0f),
+    Point(66.0f, 100.0f, 40.0f, 6.0f),
+    Point(120.0f, 100.0f, 40.0f, 6.0f),
+  };
+  desc.deep = 25.0f;
+  desc.abyss = 10.0f;
+  std::vector<std::string> log;
+  const auto bodies = CWaterBodies::Build(terrain.samples.data(), terrain.width, terrain.height, kScale, {desc}, &log);
+  ASSERT_NE(bodies, nullptr);
+  EXPECT_TRUE(bodies->HasFalls());
+  ASSERT_EQ(log.size(), 1u);
+  EXPECT_NE(log[0].find("no Fall point"), std::string::npos) << log[0];
 }
