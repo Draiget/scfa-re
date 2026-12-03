@@ -308,6 +308,15 @@ void Sim::RefreshBlips()
   const auto blipsEnd = entities.lower_bound(kReconBlipFamilyEndId);
   std::vector<ReconBlip*>& walk = CAiReconDBImpl::RefreshWalk(); // engine addition (sim_ReconRefreshByBlip)
   walk.clear();
+  if (const CEntityFlatList* const flat = mEntityDB->FlatBlips(); flat != nullptr) {
+    flat->Walk([&walk](Entity* const entity) {
+      ReconBlip* const blip = static_cast<ReconBlip*>(entity);
+      blip->Refresh();
+      walk.push_back(blip);
+      return true;
+    });
+    return;
+  }
   for (auto it = entities.lower_bound(kReconBlipFamilyBeginId); it != blipsEnd; ++it) {
     ReconBlip* const blip = static_cast<ReconBlip*>(it->second);
     blip->Refresh();
