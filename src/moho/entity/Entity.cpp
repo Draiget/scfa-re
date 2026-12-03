@@ -1620,7 +1620,7 @@ namespace moho
 
     // 0x00678370: `std::map_EntId_Entity::find(&node, sim->mEntityDB, &id); node->second = this;`
     // -- the id node was inserted (null payload) by `EntityDB::DoReserveId`.
-    sim->mEntityDB->mAllUnits.find(entityId)->second = this;
+    sim->mEntityDB->StoreEntity(static_cast<std::uint32_t>(entityId), this);
 
     // 0x00678477: this is what makes an entity run at all. The binary pushes
     // the CTask subobject (`lea esi, [ebp+34h]`, matching RTTI's mdisp=52) onto
