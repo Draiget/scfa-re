@@ -192,6 +192,31 @@ namespace moho
      * `SSTIEntityVariableDataSlotRuntime` layout in
      * moho/entity/SSTIEntityVariableData.cpp (RULE ONE), removed 2026-09-22.)
      */
+    SEntityVariableUpdateEntry() = default;
+
+    /// Engine addition (`sim_SyncBuildOnce`): what a default record holds after `mVariableData = data`.
+    SEntityVariableUpdateEntry(
+      const EntId entityId,
+      const SSTIEntityVariableData& data
+    )
+      : mEntityId(entityId)
+      , mVariableData(data)
+    {
+      // the copy constructor zeroes these four bytes, the assignment copies them
+      mVariableData.mUsingAltFootprintSecondary = data.mUsingAltFootprintSecondary;
+      mVariableData.pad_00A6_00A7[0] = data.pad_00A6_00A7[0];
+      mVariableData.pad_00A6_00A7[1] = data.pad_00A6_00A7[1];
+    }
+
+    /// Engine addition (`sim_SyncBuildOnce`): the record of `entityId` whose payload is assigned later.
+    SEntityVariableUpdateEntry(
+      const EntId entityId,
+      const SSTIEntityVariableData::SUnfilled unfilled
+    )
+      : mEntityId(entityId)
+      , mVariableData(unfilled)
+    {}
+
     EntId mEntityId = static_cast<EntId>(0xF0000000u); // +0x00, EEntityIdSentinel::Invalid
     std::uint32_t mReserved04 = 0;                     // +0x04
     SSTIEntityVariableData mVariableData{};            // +0x08
