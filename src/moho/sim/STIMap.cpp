@@ -3250,23 +3250,17 @@ namespace moho
       }
       const float cellsX = static_cast<float>(mWaterBodies->CellWidth());
       const float cellsZ = static_cast<float>(mWaterBodies->CellHeight());
-      enum class EPlace
-      {
-        NotTheRiver,
-        Above,
-        Under,
-      };
-      const auto placeAt = [&](const float t) {
+      const auto under = [&](const float t) {
         const Wm3::Vec3f point = PointOnLine(line, t);
         if (!(point.x >= 0.0f && point.x < cellsX && point.z >= 0.0f && point.z < cellsZ)) {
-          return EPlace::NotTheRiver;
+          return false;
         }
         if (
           mWaterBodies->BodyOfCell(static_cast<std::int32_t>(point.x), static_cast<std::int32_t>(point.z)) != number
         ) {
-          return EPlace::NotTheRiver;
+          return false;
         }
-        return point.y <= mWaterBodies->LevelAt(point.x, point.z, kWaterBodyNoWater) ? EPlace::Under : EPlace::Above;
+        return point.y <= mWaterBodies->LevelAt(point.x, point.z, kWaterBodyNoWater);
       };
 
       constexpr float kHorizontalStep = 0.5f;
@@ -3280,21 +3274,15 @@ namespace moho
       float hitT = 0.0f;
       bool hit = false;
       float previous = ta;
-      // A line that starts under water (one without a near end can) meets the surface where it comes up.
-      EPlace crossed = placeAt(ta) == EPlace::Under ? EPlace::Above : EPlace::Under;
-      for (std::int32_t index = 1; index <= steps; ++index) {
+      for (std::int32_t index = 0; index <= steps; ++index) {
         const float t = index == steps ? tb : ta + (length * (static_cast<float>(index) / static_cast<float>(steps)));
-        const EPlace place = placeAt(t);
-        if (place == EPlace::NotTheRiver) {
-          crossed = EPlace::Under;
-        }
-        if (place == crossed) {
+        if (under(t)) {
           hit = true;
           float outside = previous;
           float inside = t;
-          for (std::int32_t pass = 0; pass < 20; ++pass) {
+          for (std::int32_t pass = 0; index != 0 && pass < 20; ++pass) {
             const float middle = outside + ((inside - outside) * 0.5f);
-            if (placeAt(middle) == crossed) {
+            if (under(middle)) {
               inside = middle;
             } else {
               outside = middle;
