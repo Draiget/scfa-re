@@ -309,7 +309,9 @@ if(TARGET faf_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls
     add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
   endif()
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${CMAKE_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
-  add_executable(faf_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp")
+  add_executable(faf_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/UpdateRules.cpp")
+  target_include_directories(faf_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)
   add_test(NAME online COMMAND faf_online_tests)
 else()
@@ -668,6 +670,8 @@ set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
 file(GLOB _faf_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
 add_executable(faf_lua_tests EXCLUDE_FROM_ALL ${_faf_lua_test_sources})
 target_link_libraries(faf_lua_tests PRIVATE faf_sim gtest_main)
+target_compile_definitions(faf_lua_tests PRIVATE
+  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/fafengine/modules/lua/ui/launcher/updates.lua\"")
 target_link_options(faf_lua_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND faf_lua_tests)
 

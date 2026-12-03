@@ -5,7 +5,14 @@
 
 include_guard(GLOBAL)
 
-set(_faf_fa_lua_dir "${PROJECT_SOURCE_DIR}/data/fa-lua")
+# The release workflow packs files it refreshed that night, kept outside data/fa-lua: replacing the
+# tracked files would make the build "-dirty" (cmake/FafBuildInfo.cmake, issue #525).
+set(FAF_FA_LUA_DIR "${PROJECT_SOURCE_DIR}/data/fa-lua" CACHE PATH "The manifest.txt and files/ that faf-re-lua.nx2 is packed from")
+file(TO_CMAKE_PATH "${FAF_FA_LUA_DIR}" _faf_fa_lua_dir) # backslashes: PowerShell's $PWD, in the Windows release job
+set_property(CACHE FAF_FA_LUA_DIR PROPERTY VALUE "${_faf_fa_lua_dir}")
+if(NOT EXISTS "${_faf_fa_lua_dir}/manifest.txt")
+  message(FATAL_ERROR "FAF_FA_LUA_DIR: no manifest.txt in ${_faf_fa_lua_dir}")
+endif()
 # A cache entry, not a plain variable: include_guard keeps a second include() (tests/) from
 # running this file again, and a plain variable would exist only in the first one's directory.
 set(FAF_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/faf-re-lua.nx2" CACHE INTERNAL "faf-re-lua.nx2 as the build packs it")
