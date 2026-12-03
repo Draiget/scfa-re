@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 
 #include "gpg/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
@@ -18,7 +19,7 @@ namespace moho
   {
     // The levels of the Options entry, frames per second; index 0 is off.
     constexpr float kLevelFps[] = {0.0f, 30.0f, 60.0f, 90.0f, 120.0f, 144.0f, 165.0f, 200.0f, 240.0f};
-    constexpr int kLevelCount = static_cast<int>(sizeof(kLevelFps) / sizeof(kLevelFps[0]));
+    constexpr int kLevelCount = static_cast<int>(std::size(kLevelFps));
 
     TConVar<int> gTConVar_ren_FpsLimit(
       "ren_FpsLimit",
@@ -44,15 +45,16 @@ namespace moho
       feature.key = "fps_limit";
       feature.after = "soft_particles";
       feature.title = "Frame Rate Limit";
-      feature.tip = "Caps the frames per second the game draws. A cap saves power, heat and fan noise, and avoids the "
-                    "coil whine some graphics cards "
-                    "make when they run at several hundred frames per second. With vsync on, a limit that divides the "
-                    "screen's refresh rate (a half or "
-                    "a quarter) keeps the frames evenly spaced. Off allows up to 250 frames per second (console "
-                    "variable sc_FrameTimeClamp). Render only, never affects the game. Takes effect at once.";
+      feature.tip =
+        "Caps the frames per second the game draws. A cap saves power, heat and fan noise, and avoids the "
+        "coil whine some graphics cards "
+        "make when they run at several hundred frames per second. With vsync on, a limit that divides the "
+        "screen's refresh rate (a half or "
+        "a quarter) keeps the frames evenly spaced. While a limit is set, the Frametime slider has no effect; Off "
+        "follows the slider. Render only, never affects the game. Takes effect at once.";
       feature.console = "ren_FpsLimit";
       feature.states = {
-        {"Off (250 fps)", "off"},
+        {"Off", "off"},
         {"30 fps", "fps30"},
         {"60 fps", "fps60"},
         {"90 fps", "fps90"},
