@@ -1,7 +1,10 @@
 # Performance audit of the render stack
 
-What the render features of the stack (`visuals-all`, 64499d718, on upstream 432a9df09) cost, against upstream, on one quiet
-machine, on Direct3D 12, Vulkan and Direct3D 11. The harness that made every number is in
+What the render features of pull requests #492 to #499 (development branch `visuals-all`, 64499d718, on upstream 432a9df09) cost,
+against upstream, on one quiet machine, on Direct3D 12, Vulkan and Direct3D 11. The numbers are from November 2026, before the
+review of those pull requests. What changed since and is not in the tables: the soft edge of a particle follows its size, the
+detailed water (the default on Direct3D 12 and Vulkan) takes the screen-space reflections and the flow of rivers, and the
+reflection march is skipped where the camera looks steeply down. The harness that made every number is in
 [tools/perf_audit](../tools/perf_audit/README.md); the method is below, the fixes this audit made are in section 7 and what it
 found and left is in section 8.
 
@@ -19,7 +22,7 @@ during the audit, no other game used the GPU). Numbers are per frame of the rend
   +0.24 to +0.38 ms GPU and +0.4 ms CPU on a river map (everything in view is water), +0.5 ms on Direct3D 11's lake
   (section 3.2). Uploads and draw calls per frame are unchanged except on the river map (+64 draws, +18 KB; the CPU of it is
   fixed in 7.6).
-* **The user's profile** (Ultra lights and the rest) costs 1.6 to 2.0 times the baseline's GPU time on these scenes
+* **A profile with the options turned up** (Ultra lights and the rest) costs 1.6 to 2.0 times the baseline's GPU time on these scenes
   (3.06 against 1.61 ms on the lake, 7.83 against 5.00 ms in the battle, 4.63 against 2.31 ms strategic), 3.8 against 2.8 ms of CPU
   in the battle, +0.44 to +0.47 GB of process memory and +0.34 GB of video memory (Ultra lights 177 MB, shadow filtering Ultra 76 MB,
   AO High 14 MB of it). Before this audit's fixes it was 1.9 to 3.1 times.
@@ -267,9 +270,9 @@ now level (+0.02 ms; the +0.43 ms of section 3.1 is gone, section 7.5); the stra
 +0.06 ms GPU on the lake, +0.44 ms in the battle and +0.18 to +0.25 ms GPU (+0.15 ms CPU) on the river map, the same as sections 3.2
 and 1. Direct3D 11 and Vulkan were not measured again; their tables above are those of the earlier base.
 
-## 4. The user's profile
+## 4. A profile with the options turned up
 
-`Game_perf_user.prefs` is a copy of `Game_tsuser.prefs`, the profile in daily use, with vsync off and no frame limit: Ultra dynamic
+`Game_perf_user.prefs` is a copy of a player's profile in daily use (`Game_tsuser.prefs`), with vsync off and no frame limit: Ultra dynamic
 lights, shadow filtering Ultra, ambient occlusion High, FXAA, sharpening High, soft particles High, water quality High, 16x texture
 filtering and Large Particle Quality Half; temporal AA, render scale, sun shafts, wide glow and ray tracing are off in it (its
 ray-tracing keys are opt-in flags at 0; the log shows no ray pass). Same scenes, Direct3D 12, medians of the repeats, base is

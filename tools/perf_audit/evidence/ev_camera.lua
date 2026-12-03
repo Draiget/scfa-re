@@ -45,6 +45,3 @@ ForkThread(function()
     end
     LOG('EV: done')
 end)
-
-
-

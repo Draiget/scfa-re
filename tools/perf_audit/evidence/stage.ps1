@@ -30,4 +30,3 @@ $si = "$dst\fafengine\lua\simInit.lua"
 if (-not (Test-Path $si)) { Copy-Item "$PSScriptRoot\simhook.lua" $si } elseif (-not (Select-String -Path $si -Pattern 'ev_sim.lua' -Quiet)) { Add-Content $si (Get-Content "$PSScriptRoot\simhook.lua" -Raw) -Encoding ascii }
 New-Item -ItemType Directory "$dst\fafengine\lua\test" -Force | Out-Null
 "staged $Name from $Tree"
-

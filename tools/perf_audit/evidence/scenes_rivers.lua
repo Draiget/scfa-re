@@ -9,5 +9,3 @@ EV_SCENES = {
   { 'overview_off', 'center', {0, 1.1}, 350, { __OFF__ }, 5 },
   { 'mid_off', 'center', {0, 0.9}, 130, {  }, 5 },
 }
-
-

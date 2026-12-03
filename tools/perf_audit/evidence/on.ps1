@@ -1,4 +1,4 @@
-# on.ps1: frames and cost with the default-off features switched on (PR03 lights, PR04 shadow filter + GTAO, PR05 SMAA + render scale + wide bloom). 
+# on.ps1: frames and cost with the default-off features switched on (PR03 lights, PR04 shadow filter + GTAO, PR05 SMAA + render scale + wide bloom).
 $here = $PSScriptRoot
 $on = @{ pr03 = @('ren_DynLights 3'); pr04 = @('ren_ShadowFilter 3','ren_AmbientOcclusion 4'); pr05 = @('ren_Fxaa 2','ren_RenderScale 0.75','ren_BloomWide 1') }
 $cfg = @{

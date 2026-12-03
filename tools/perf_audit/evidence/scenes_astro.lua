@@ -6,4 +6,3 @@ EV_SCENES = {
   { 'nowater_wide_off', 'center', {0, 1}, 500, { __OFF__ }, 5 },
   { 'nowater_mid_off', 'center', {0, 0.9}, 150, {  }, 5 },
 }
-

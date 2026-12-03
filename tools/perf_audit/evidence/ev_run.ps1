@@ -43,6 +43,3 @@ $dumps = Get-ChildItem $Out -Include '*.bmp', '*.png' -Recurse | Sort-Object Las
 $o = [pscustomobject]@{ name = $Name; api = $Api; state = $state; total = [math]::Round($sw.Elapsed.TotalSeconds, 1); markers = $markers; dumps = @($dumps | ForEach-Object { [pscustomobject]@{ f = $_.Name; mt = $_.LastWriteTime.ToString('o') } }); start = (Get-Date).AddSeconds(-$sw.Elapsed.TotalSeconds).ToString('o') }
 $o | ConvertTo-Json -Depth 5 | Set-Content "$Out\run.json" -Encoding ascii
 "$Name $Api -> $state in $([math]::Round($sw.Elapsed.TotalSeconds,1)) s; $($markers.Count) markers; $($dumps.Count) dumps"
-
-
-
