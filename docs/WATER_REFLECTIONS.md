@@ -4,7 +4,7 @@ The water pixel shader (`water2.fx`, `HighFidelityPS`) knows the sky, the mirror
 This patch adds what a player expects to see in a lake or a sea and the shipped shader cannot: terrain, buildings and trees in the reflection, a thickness
 that follows what is really under the surface, caustics on a shallow bed, a Fresnel term that does not light up grey streaks, and the shade of units and buildings.
 **Render only**, Direct3D 11, 12 and Vulkan (the backends that compile the Direct3D 10 effect dialect); every switch is a shader constant set each frame, so all of
-them change in a running game. With every switch at 0 the shipped look is what is drawn.
+them change in a running game. With every switch at 0 the shipped look is what is drawn (the detailed water without its caustics: its own strength is `ren_WaterCaustics` 50).
 
 | Part | Switch | Default |
 |---|---|---|
@@ -18,10 +18,10 @@ them change in a running game. With every switch at 0 the shipped look is what i
 Options > Video has an entry for the reflections and one for the caustics (shown only by an engine that has the command, like Water Quality). Files in
 `src/moho/terrain/water/`: `WaterReflectionPatch.{h,cpp}` (pure text: the HLSL and the patch of `water2.fx`, no engine headers, host tested) and
 `WaterReflections.{h,cpp}` (console variables, the copy of the scene depth, the per-frame binding). The effect chain is the simulation patch, then the Water
-Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr1`); a source a patch does not recognise is left without it, and a patched
+Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr2`); a source a patch does not recognise is left without it, and a patched
 source the backend rejects falls back to the shipped effect.
 
-The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/fafengine/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions (`PatchWaterDetailReflections`); the thickness, caustic and sheen switches act on FAF's water only. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.
+The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/fafengine/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions and the strength of its caustics from `ren_WaterCaustics` (`PatchWaterDetailReflections`); the thickness and sheen switches act on FAF's water only. A detailed water that does not compile with these additions is built without them. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.
 
 ## What each part does
 
@@ -29,7 +29,7 @@ The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at 
   interpolation, a per-pixel jitter and five binary-search steps at the hit. A hit takes the pixel of the scene colour the refraction already holds (terrain,
   buildings, trees, units, effects; never the water). It replaces the sky and the mirrored units by the hit's confidence (a fade at the screen edge and at the end
   of the ray) before the Fresnel mix, and the sun glint is cut where a hit is reflected. A hit counts only if the ray went behind the scene by less than about two
-  steps, so foreground objects do not smear. The reflection fades in from 30 degrees of view over the surface down to 17, and the march runs only there: from higher up the reflected ray goes up past nearly everything and the Fresnel term leaves 8 % of what it meets. Over the usual game camera the march changed 0.01 to 0.03 % of the pixels (a channel by more than 8 levels) and cost up to 0.8 ms (TITAN RTX, Direct3D 12, 1920x1080). The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
+  steps, so foreground objects do not smear. The reflection fades in from 30 degrees of view over the surface down to 17, and the march runs only there: from higher up the reflected ray goes up past nearly everything and the Fresnel term leaves 8 to 11 % of what it meets. Over the usual game camera the march changed 0.01 to 0.03 % of the pixels (a channel by more than 8 levels) and cost up to 0.8 ms (TITAN RTX, Direct3D 12, 1920x1080). The march is a **fixed unrolled loop with a latched hit**: a dynamic loop with a `break` hung the GPU (a device
   hang with a page fault in the water draw, reproduced in every real game on Direct3D 12 and an RX 7900 XTX). The ray uses the wave normal with its tilt scaled by
   `ren_WaterSSRTilt`: with the full per-pixel tilt a forest or a dark hill reflects as pixel-scale speckle (the sky cube map is smooth, a scene is not).
 - **Thickness.** The map's baked half resolution depth map is replaced by the distance the view ray travels through the water before it meets the scene depth:
@@ -106,6 +106,7 @@ pixel shader are untouched, and that a patched text is not patched again. `pytho
   the terrain shades); the debug views 10 to 13 show the shadow map at the water point, a thin ring of positive gap round the hull and everything else lit or behind the
   surface, the same with `ren_ShadowCascades` 3 and 0. A building shading open water at a low sun was **not** seen, so the cascade atlas path of the water lookup is checked
   only as far as: the coordinate gradient (view 13) is the whole-view coordinate, the lookup is uniform "lit" where nothing casts (an unmapped atlas read would not be), and the hull ring is at the hull.
-- **Not checked:** GPU timings (no quiet machine for a measurement; the earlier render-all numbers were about 0.06 ms for the march on D3D12 with a quarter-screen lake), a split-screen
+- **Not checked:** GPU timings (no quiet machine for a measurement; the earlier render-all numbers were about 0.06 ms for the march on D3D12 with a quarter-screen lake), a long game on an AMD card with the
+  march behind its branch, a split-screen
   view, 100v100 or a long game (the GPU hang that the unrolled march fixed took minutes in a game to appear; no game longer than a few minutes was run), the Water Quality
   Medium and High levels together with every switch, the unit shadows with a low sun, and the editor's view of the water.
