@@ -1856,7 +1856,7 @@ namespace moho
    * What it does:
    * Returns the debug dirty-rectangle list lane.
    */
-  const fa::list<gpg::Rect2i>& CWldTerrainRes::GetDebugDirtyRects() const
+  const TerrainDirtyRectList& CWldTerrainRes::GetDebugDirtyRects() const
   {
     return mDebugDirtyRects;
   }
@@ -2662,6 +2662,7 @@ namespace moho
 
     moho::TerrainDirtyRectList& dirtyList = mDebugDirtyRects;
     auto current = dirtyList.begin();
+    auto kept = dirtyList.begin(); // engine change: what stays is moved up, so the rest goes in one step at the end
 
     bool syncedAnyRect = false;
     gpg::Rect2i syncedBounds{};
@@ -2703,12 +2704,15 @@ namespace moho
           syncedAnyRect = true;
         }
 
-        current = dirtyList.erase(current);
+        ++current;
         continue;
       }
 
+      *kept = dirtyRect;
+      ++kept;
       ++current;
     }
+    dirtyList.erase(kept, dirtyList.end());
 
     if (syncedAnyRect) {
       DropPrebuiltNormalMap(this);
