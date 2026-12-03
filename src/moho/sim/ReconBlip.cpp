@@ -1055,6 +1055,42 @@ void ReconBlip::Refresh()
   mVarDat.mIsBeingBuilt = sourceUnit->IsBeingBuilt() ? 1u : 0u;
 }
 
+void ReconBlip::SetReconFlags(
+  const std::int32_t armyIndex,
+  const std::uint32_t flags
+) noexcept
+{
+  SPerArmyReconInfo* const record = GetPerArmyReconInfo(armyIndex);
+  if (record == nullptr) {
+    return;
+  }
+  record->mReconFlags = flags;
+#if FAFRE_ARCH_64BIT
+  if (armyIndex < 32) {
+    const std::uint32_t bit = 1u << armyIndex;
+    std::atomic_ref known(mKnownByArmies);
+    if (flags != 0u) {
+      known.fetch_or(bit, std::memory_order_relaxed);
+    } else {
+      known.fetch_and(~bit, std::memory_order_relaxed);
+    }
+  }
+#endif
+}
+
+void ReconBlip::RebuildKnownByArmies() noexcept
+{
+#if FAFRE_ARCH_64BIT
+  mKnownByArmies = 0u;
+  const std::ptrdiff_t count = mReconDat.end() - mReconDat.begin();
+  for (std::ptrdiff_t army = 0; army < count && army < 32; ++army) {
+    if (mReconDat.begin()[army].mReconFlags != 0u) {
+      mKnownByArmies |= 1u << army;
+    }
+  }
+#endif
+}
+
 /**
  * Address: 0x005BF6F0 (FUN_005BF6F0)
  *
