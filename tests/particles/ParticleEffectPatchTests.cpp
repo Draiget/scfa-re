@@ -214,7 +214,7 @@ TEST(
   // The soft edge follows the particle's size: both vertex shaders hand it on, every soft shader passes it.
   EXPECT_EQ(Count(text, "float mFafSize : TEXCOORD7;"), 1U);
   EXPECT_EQ(Count(text, "Out.mFafSize = Size.x + (Size.y * t);"), 2U);
-  EXPECT_EQ(Count(text, "inData.mPos.z, inData.mFafSize)"), 5U);
+  EXPECT_EQ(Count(text, "inData.mPos.z, inData.mFafSize, "), 5U);
 
   // A patched source is not patched twice.
   std::string again = text;

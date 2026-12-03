@@ -93,11 +93,11 @@ float LRViewZ(float depth)
 // ---- FAF: soft particles (ParticleLowRes.cpp) ---------------------------------------------------------------------------------
 // The gap between the scene and the fragment is LRViewZ(scene depth) - LRViewZ(fragment depth), over one denominator. The soft edge is a part of
 // the quad's own size (`halfSize`, from the vertex shader) up to the level's distance: an edge as deep for every size would fade a hit on the
-// ground or a thin beam away.
-float SoftFade(float2 sceneUV, float fragmentDepth, float halfSize)
+// ground or a thin beam away. `strength` is how much the pixel shows: most of a smoke or fire quad is empty, and reads no depth.
+float SoftFade(float2 sceneUV, float fragmentDepth, float halfSize, float strength)
 {
 	float fade = 1.0;
-	[branch] if (SoftParams.x > 0.0)
+	[branch] if (SoftParams.x > 0.0 && strength > 0.002)
 	{
 		float sceneDepth = tex2Dlod(LRSceneDepthSampler, float4(sceneUV, 0, 0)).x;
 		float2 view = float2(sceneDepth, fragmentDepth) * Projection[2][3] - Projection[2][2];
@@ -112,7 +112,7 @@ PS_OUTPUT WorldPSSoft(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize, color.a);
 	o.color = color;
 	return o;
 }
@@ -121,7 +121,7 @@ PS_OUTPUT WorldPSSoftPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize);
+	o.color = color * SoftFade(inData.mPos.xy * LRScene.zw, inData.mPos.z, inData.mFafSize, max(max(color.r, color.g), max(color.b, color.a)));
 	return o;
 }
 
@@ -153,7 +153,7 @@ PS_OUTPUT WorldPSSoftLR(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, color.a);
 	o.color = color;
 	return o;
 }
@@ -162,7 +162,7 @@ PS_OUTPUT WorldPSSoftLRPremod(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	o.color = color * SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, max(max(color.r, color.g), max(color.b, color.a)));
 	return o;
 }
 
@@ -170,7 +170,7 @@ PS_OUTPUT WorldPSSoftLRPremultiplied(WORLD_OUTPUT inData)
 {
 	PS_OUTPUT o = (PS_OUTPUT)0;
 	float4 color = tex2D(ParticleSampler0,inData.mTex0) * tex2D(ParticleSampler1,inData.mTex1);
-	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize);
+	color.a *= SoftFade(LRSceneUV(inData.mPos), inData.mPos.z, inData.mFafSize, color.a);
 	o.color = float4(color.rgb * color.a, color.a);
 	return o;
 }
