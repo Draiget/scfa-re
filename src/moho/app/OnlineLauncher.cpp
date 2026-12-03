@@ -26,6 +26,7 @@
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/LauncherPaths.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -65,19 +66,19 @@ namespace
   std::filesystem::path DataFolder()
   {
     for (const char* name : {"LOCALAPPDATA", "XDG_DATA_HOME"}) {
-      if (const char* const folder = std::getenv(name); folder != nullptr && folder[0] != '\0') {
-        return std::filesystem::path(folder) / "faf-re" / "online";
+      if (const std::filesystem::path folder = moho::PathFromEnv(name); !folder.empty()) {
+        return folder / "faf-re" / "online";
       }
     }
-    const char* const home = std::getenv("HOME");
-    return std::filesystem::path(home != nullptr ? home : ".") / ".local" / "share" / "faf-re" / "online";
+    const std::filesystem::path home = moho::PathFromEnv("HOME");
+    return (home.empty() ? std::filesystem::path(".") : home) / ".local" / "share" / "faf-re" / "online";
   }
 
   /** FAF's faf-uid program: FAF_UID, else next to the game, else the official client's copy (Windows). */
   std::string UidProgram()
   {
-    if (const char* const set = std::getenv("FAF_UID"); set != nullptr && set[0] != '\0') {
-      return set;
+    if (const std::filesystem::path set = moho::PathFromEnv("FAF_UID"); !set.empty()) {
+      return moho::PathToUtf8(set);
     }
 #if FAFRE_PLATFORM_WINDOWS
     const char* const name = "faf-uid.exe";
@@ -86,13 +87,13 @@ namespace
 #endif
     std::error_code ignored;
     if (const auto here = std::filesystem::current_path(ignored) / name; std::filesystem::exists(here, ignored)) {
-      return here.string();
+      return moho::PathToUtf8(here);
     }
 #if FAFRE_PLATFORM_WINDOWS
-    if (const char* const programs = std::getenv("ProgramFiles"); programs != nullptr) {
-      const auto client = std::filesystem::path(programs) / "FAF Client" / "natives" / name;
+    if (const std::filesystem::path programs = moho::PathFromEnv("ProgramFiles"); !programs.empty()) {
+      const auto client = programs / "FAF Client" / "natives" / name;
       if (std::filesystem::exists(client, ignored)) {
-        return client.string();
+        return moho::PathToUtf8(client);
       }
     }
 #endif
@@ -345,6 +346,28 @@ namespace
     return settings;
   }
 
+  /**
+   * The switch a game started on a replay's own game files carries (FafOnline_PlayReplayOn): the init file it was
+   * started from, which it goes back to once the replay is over.
+   */
+  constexpr const char* kReturnInitArg = "/fafre_return_init";
+
+  /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
+  const std::string& ReturnInit()
+  {
+    // Not CFG_GetArgOption: on Windows it reads the switches in the system's code page, and this is UTF-8 text.
+    static const std::string init = [] {
+      const std::vector<std::string> args = platform::process::CurrentArgs();
+      for (std::size_t i = 0; i + 1 < args.size(); ++i) {
+        if (Lower(args[i]) == kReturnInitArg) {
+          return args[i + 1];
+        }
+      }
+      return std::string();
+    }();
+    return init;
+  }
+
   /** The service: made on the first FafOnline_* call, ended by ONLINE_Shutdown. */
   /**
    * The FAF init file a start without /init ran. The game then runs its default data-path script, SupComDataPath.lua;
@@ -358,9 +381,9 @@ namespace
     if (script.empty()) {
       return {};
     }
-    const std::string name = Lower(script.filename().string());
+    const std::string name = Lower(moho::PathToUtf8(script.filename()));
     if (name.starts_with("init_") && name.ends_with(".lua")) {
-      return script.string();
+      return moho::PathToUtf8(script);
     }
     std::ifstream in(script, std::ios::binary);
     std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -376,7 +399,7 @@ namespace
       const std::filesystem::path named = script.parent_path() / text.substr(at, end + 4 - at);
       std::error_code missing;
       if (std::filesystem::exists(named, missing)) {
-        return named.string();
+        return moho::PathToUtf8(named);
       }
     }
     return {};
@@ -463,6 +486,7 @@ namespace
     };
     std::shared_ptr<PageOpen> pageOpen = std::make_shared<PageOpen>();
     std::string realInit; ///< the init file the game loaded (/init's, resolved): the game files it has mounted
+    std::string returnInit; ///< on a replay's own game files, the init file the game goes back to (kReturnInitArg)
 
     MatchState match = MatchState::Idle;
     std::string matchMessage;
@@ -509,13 +533,14 @@ namespace
                ", API " + auth.Endpoints().apiUrl + ", lobby through " + GameLobbySettings().userServiceUrl +
                ", token file " + CurrentServer().tokenFile)
                 .c_str());
+      returnInit = ReturnInit();
       fa::vector<fa::string> init;
       if (moho::CFG_GetArgOption("/init", 1, &init) && !init.empty()) {
         // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's
         // bin folder beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and
         // the replays folder are looked up from there (#518).
         const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
-        realInit = loaded.empty() ? std::string(init[0].c_str()) : loaded.string();
+        realInit = loaded.empty() ? std::string(init[0].c_str()) : moho::PathToUtf8(loaded);
       } else {
         // Started without /init (the exe run directly): the init file the default data-path script ran.
         realInit = InitFromDataPathScript();
@@ -673,7 +698,7 @@ namespace
     }
     s.launch = ReadGameLaunch(message);
     const std::string wanted = "init_" + s.launch.featuredMod + ".lua";
-    if (!s.realInit.empty() && Lower(std::filesystem::path(s.realInit).filename().string()) != Lower(wanted)) {
+    if (!s.realInit.empty() && Lower(moho::PathToUtf8(moho::PathFromUtf8(s.realInit).filename())) != Lower(wanted)) {
       // Swapping the mounted game files inside a running game is WP8; until then the game starts again on them.
       Fail(
         s,
@@ -927,7 +952,7 @@ namespace
     const Service& s
   )
   {
-    const std::string name = Lower(std::filesystem::path(s.realInit).filename().string());
+    const std::string name = Lower(moho::PathToUtf8(moho::PathFromUtf8(s.realInit).filename()));
     if (!name.starts_with("init_") || !name.ends_with(".lua") || name.size() <= 9) {
       return {};
     }
@@ -1999,7 +2024,7 @@ namespace
     const std::string& featuredMod
   )
   {
-    return std::filesystem::path(s.realInit).parent_path() / ("init_" + Lower(featuredMod) + ".lua");
+    return moho::PathFromUtf8(s.realInit).parent_path() / ("init_" + Lower(featuredMod) + ".lua");
   }
 
   /**
@@ -2102,11 +2127,11 @@ namespace
       std::ofstream out(ResumeFile(), std::ios::binary | std::ios::trunc);
       out << text;
       if (!out) {
-        PushResult(L, std::unexpected("can't write " + ResumeFile().string()));
+        PushResult(L, std::unexpected("can't write " + moho::PathToUtf8(ResumeFile())));
         return 2;
       }
     }
-    const std::string init = FeaturedModInit(s, mod).string();
+    const std::string init = moho::PathToUtf8(FeaturedModInit(s, mod));
     LogLine(("starting the game again on " + mod + "'s files (" + init + ")").c_str());
     if (const auto started = RestartOnInit(init, mod, {kResumeArg}); !started) {
       std::error_code ignored;
@@ -2117,12 +2142,6 @@ namespace
     PushResult(L, {});
     return 2;
   }
-
-  /**
-   * The switch a game started on a replay's own game files carries (FafOnline_PlayReplayOn): the init file it was
-   * started from, which it goes back to once the replay is over.
-   */
-  constexpr const char* kReturnInitArg = "/fafre_return_init";
 
   /**
    * Starts this program again with the same switches on another init file (`init`), with `extra` after them. Dropped
@@ -2152,12 +2171,12 @@ namespace
         ++i; // and its value
       } else if (name == "/log" && i + 1 < current.size()) {
         // game.log -> game.<tag>.log; a log an earlier restart named (game.faf-3835.log) goes back to its first part.
-        std::filesystem::path log = current[++i];
-        std::string stem = log.stem().string();
+        std::filesystem::path log = moho::PathFromUtf8(current[++i]);
+        std::string stem = moho::PathToUtf8(log.stem());
         stem = stem.substr(0, stem.find('.'));
-        log.replace_filename(stem + "." + tag + log.extension().string());
+        log.replace_filename(moho::PathFromUtf8(stem + "." + tag + moho::PathToUtf8(log.extension())));
         args.push_back(current[i - 1]);
-        args.push_back(log.string());
+        args.push_back(moho::PathToUtf8(log));
       } else if (name != kResumeArg) {
         args.push_back(current[i]);
       }
@@ -2166,16 +2185,6 @@ namespace
     args.push_back(init);
     args.insert(args.end(), extra.begin(), extra.end());
     return platform::process::Start(*program, args);
-  }
-
-  /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
-  std::string ReturnInit()
-  {
-    fa::vector<fa::string> value;
-    if (!moho::CFG_GetArgOption(kReturnInitArg, 1, &value) || value.empty()) {
-      return {};
-    }
-    return value[0].c_str();
   }
 
   /**
@@ -2193,13 +2202,13 @@ namespace
     const std::string replay = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
     std::error_code error;
     const std::filesystem::path folder = std::filesystem::weakly_canonical(DataFolder() / "gamefiles", error);
-    const std::filesystem::path wanted = std::filesystem::weakly_canonical(init, error);
+    const std::filesystem::path wanted = std::filesystem::weakly_canonical(moho::PathFromUtf8(init), error);
     const auto [end, at] = std::mismatch(folder.begin(), folder.end(), wanted.begin(), wanted.end());
     if (init.empty() || end != folder.end() || !std::filesystem::is_regular_file(wanted, error)) {
       PushResult(L, std::unexpected("not a game files folder's init file: " + init));
       return 2;
     }
-    if (replay.empty() || !std::filesystem::is_regular_file(replay, error)) {
+    if (replay.empty() || !std::filesystem::is_regular_file(moho::PathFromUtf8(replay), error)) {
       PushResult(L, std::unexpected("no replay at " + replay));
       return 2;
     }
@@ -2209,10 +2218,11 @@ namespace
     }
     // Back to the files the game was first started on, also after a second replay on other files.
     const std::string back = ReturnInit().empty() ? s.realInit : ReturnInit();
-    const std::string tag = wanted.parent_path().parent_path().filename().string(); // gamefiles/<faf-3835>/bin/init
+    const std::string tag =
+      moho::PathToUtf8(wanted.parent_path().parent_path().filename()); // gamefiles/<faf-3835>/bin/init
     // The new start's launcher watches the replay (a resume of kind "watch", as RestartOn's), so it is the launcher
     // that knows the replay was played and takes the game back to `back` afterwards.
-    std::string mod = Lower(wanted.filename().string()); // init_faf.lua -> faf
+    std::string mod = Lower(moho::PathToUtf8(wanted.filename())); // init_faf.lua -> faf
     mod = mod.size() > 9 ? mod.substr(5, mod.size() - 9) : mod;
     const double written = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
     {
@@ -2223,7 +2233,7 @@ namespace
         {"action", JsonObject({{"kind", JsonString("watch")}, {"path", JsonString(replay)}})},
       }));
       if (!out) {
-        PushResult(L, std::unexpected("can't write " + ResumeFile().string()));
+        PushResult(L, std::unexpected("can't write " + moho::PathToUtf8(ResumeFile())));
         return 2;
       }
     }
@@ -2233,7 +2243,7 @@ namespace
       extra.push_back(kReturnInitArg);
       extra.push_back(back);
     }
-    const auto started = RestartOnInit(wanted.string(), tag, extra);
+    const auto started = RestartOnInit(moho::PathToUtf8(wanted), tag, extra);
     if (!started) {
       std::error_code ignored;
       std::filesystem::remove(ResumeFile(), ignored);
@@ -2257,7 +2267,7 @@ namespace
       return 2;
     }
     LogLine(("starting the game again on " + back + " after the replay").c_str());
-    const std::string name = Lower(std::filesystem::path(back).filename().string());
+    const std::string name = Lower(moho::PathToUtf8(moho::PathFromUtf8(back).filename()));
     PushResult(L, RestartOnInit(back, name.starts_with("init_") ? name.substr(5, name.size() - 9) : "back", {}));
     return 2;
   }
@@ -3901,7 +3911,12 @@ std::expected<std::string, std::string> moho::ONLINE_AccessToken()
 
 std::filesystem::path moho::ONLINE_InitFile()
 {
-  return TheService().realInit;
+  return moho::PathFromUtf8(TheService().realInit);
+}
+
+std::vector<std::filesystem::path> moho::ONLINE_InitFiles()
+{
+  return {moho::PathFromUtf8(TheService().realInit), moho::PathFromUtf8(TheService().returnInit)};
 }
 
 void moho::ONLINE_Shutdown()

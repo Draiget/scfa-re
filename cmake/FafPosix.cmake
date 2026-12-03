@@ -502,9 +502,10 @@ add_test(NAME net_tcp_stream COMMAND faf_tcp_stream_tests)
 add_executable(faf_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimHandleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFolderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp"
-  # The launcher's replay folders (issue #522), which read the engine's paths through the shim.
-  "${PROJECT_SOURCE_DIR}/tests/linux/ReplayFoldersTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/app/ReplayFolders.cpp")
+  # The launcher's paths (issue #522), which read the engine's own through the shim.
+  "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp")
 target_link_libraries(faf_win32_shim_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_win32_shim_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME win32_shim_handles COMMAND faf_win32_shim_tests)
