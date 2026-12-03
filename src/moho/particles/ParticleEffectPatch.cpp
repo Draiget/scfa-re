@@ -74,7 +74,7 @@ bool LRCull(float halfSize, float viewDepth)
 
 // The distance along the view axis of a depth value, in world units (positive in front of the camera). The engine's projection is right
 // handed (Projection[2][3] is -1, the eye z is negative); the first version of this function left out that term and returned about -3 to -6
-// at any depth, so the composite's depth weights below compared nonsense. Same formula as SoftViewDistance.
+// at any depth, so the composite's depth weights below compared nonsense.
 float LRViewZ(float depth)
 {
 	return -Projection[3][2] / (depth * Projection[2][3] - Projection[2][2]);
@@ -538,16 +538,20 @@ technique LRComposite
       const std::size_t at = patched.find(kBillboard);
       patched.insert(
         at,
-        // At most half of the way to the camera: a flash right at the camera neither passes it nor divides by 0.
-        "if( !inFlat && FlashParams.x > 0 && lifetime < FlashParams.z && (Size.x + (Size.y * t)) < FlashParams.y )\n"
+        // At most half of the way to the camera: a flash right at the camera neither passes it nor divides by 0. Not a
+        // quad that counts as large: its size is judged where it is (here and by the estimate that bounds the
+        // composite).
+        "bool fafLarge = LRIsLarge(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w);\n\t\t"
+        "Out.mFafSize = Size.x + (Size.y * t);\n\t\t"
+        "if( LRParams.x != 0 && (LRParams.x < 1.5 ? fafLarge : !fafLarge) )\n"
+        "\t\t\treturn Out;\n\n\t\t"
+        "if( !inFlat && !fafLarge && FlashParams.x > 0 && lifetime < FlashParams.z && (Size.x + (Size.y * t)) < "
+        "FlashParams.y )\n"
         "\t\t{\n"
         "\t\t\tfloat3 toCamera = InverseViewMatrix[3].xyz - pos;\n"
         "\t\t\tfloat flashPull = (Size.x + (Size.y * t)) * FlashParams.x;\n"
         "\t\t\tpos += toCamera * min(flashPull / max(length(toCamera), 0.001), 0.5);\n"
         "\t\t}\n\n\t\t"
-        "Out.mFafSize = Size.x + (Size.y * t);\n\t\t"
-        "if( LRParams.x != 0 && LRCull(Size.x + (Size.y * t), mul(float4(pos, 1), WorldToProjection).w) )\n"
-        "\t\t\treturn Out;\n\n\t\t"
       );
     }
     {
