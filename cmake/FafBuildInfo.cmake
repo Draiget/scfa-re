@@ -70,6 +70,11 @@ if(CMAKE_SCRIPT_MODE_FILE)
               set(_version "${_tag}")
             endif()
           endforeach()
+          # A nightly built from a release's commit: the tag this build is for (FAF_EXPECT_VERSION), when it's there.
+          list(FIND _tags "${FAF_EXPECT_VERSION}" _at)
+          if(_version AND NOT _at EQUAL -1)
+            set(_version "${FAF_EXPECT_VERSION}")
+          endif()
         endif()
         if(_version)
           set(_describe "${_version}")
@@ -108,6 +113,18 @@ if(CMAKE_SCRIPT_MODE_FILE)
   endif()
   if(_dirty)
     string(APPEND _shown "-dirty")
+  endif()
+
+  # A release build names the version it must come out as (FAF_EXPECT_VERSION): anything else, such as
+  # "2026.11.016-51b37d2-dirty" for a checkout with local edits, stops the build (issue #525).
+  if(FAF_EXPECT_VERSION AND NOT _shown STREQUAL FAF_EXPECT_VERSION)
+    set(_edits "")
+    if(_git)
+      execute_process(COMMAND "${_git}" -C "${FAF_SOURCE_DIR}" status --short --untracked-files=no --ignore-submodules=all
+        OUTPUT_VARIABLE _edits ERROR_VARIABLE _edits)
+    endif()
+    message(FATAL_ERROR "FAF_EXPECT_VERSION is ${FAF_EXPECT_VERSION}, but this build is ${_shown}. Tracked files with local edits:
+${_edits}")
   endif()
 
   # The tag as the version resource's numbers (src/moho/app/MohoVersion.rc): 2026.11.001 and
@@ -183,6 +200,7 @@ endif()
 set(_faf_build_info_dir "${CMAKE_BINARY_DIR}/generated")
 set(_faf_build_info_header "${_faf_build_info_dir}/faf/BuildInfoGenerated.h")
 set(_faf_build_info_script "${CMAKE_CURRENT_LIST_FILE}")
+set(FAF_EXPECT_VERSION "" CACHE STRING "The version this build must report, such as 2026.11.016; empty: any (release builds)")
 
 function(faf_build_info target arch)
   if(NOT TARGET faf_build_info)
@@ -193,6 +211,7 @@ function(faf_build_info target arch)
         "-DFAF_OUT=${_faf_build_info_header}"
         "-DFAF_ARCH=${arch}"
         "-DFAF_CONFIG=${CMAKE_BUILD_TYPE}"
+        "-DFAF_EXPECT_VERSION=${FAF_EXPECT_VERSION}"
         -P "${_faf_build_info_script}"
       COMMENT "Reading the git commit for BuildInfo"
       VERBATIM)

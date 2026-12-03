@@ -30,6 +30,7 @@
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -1150,17 +1151,13 @@ namespace
 
   /**
    * id = FafLibrary_Releases(): this engine's releases on GitHub, newest first (GitHub's release list: tag_name,
-   * name, body, html_url, prerelease, published_at), as the job's data. FAF_RELEASES_URL replaces the address.
+   * name, body, html_url, prerelease, published_at), as the job's data.
    */
   int ReleasesBody(
     lua_State* const L
   )
   {
-    return PublicJsonJob(
-      L,
-      UrlOr("FAF_RELEASES_URL", "https://api.github.com/repos/Draiget/scfa-re/releases?per_page=20"),
-      "GitHub's release list"
-    );
+    return PublicJsonJob(L, moho::kReleasesUrl, "GitHub's release list");
   }
 
   /**

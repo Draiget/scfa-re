@@ -284,7 +284,7 @@ target_link_libraries(faf_fa_lua_tests PRIVATE faf_engine gtest_main)
 include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
 add_dependencies(faf_fa_lua_tests faf_fa_lua_archive)
 target_compile_definitions(faf_fa_lua_tests PRIVATE
-  "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
+  "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${FAF_FA_LUA_DIR}\"")
 set_target_properties(faf_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
 add_test(NAME fa_lua_overrides COMMAND faf_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
@@ -759,7 +759,8 @@ endif()
 if(FAFRE_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: faf_win32_shim_tests.
   add_executable(faf_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp)
+    online/UpdateRulesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/app/UpdateRules.cpp)
   target_compile_options(faf_online_tests PRIVATE /EHsc)
   target_compile_definitions(faf_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)

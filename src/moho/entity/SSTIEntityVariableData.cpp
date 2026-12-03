@@ -424,6 +424,13 @@ namespace moho
     , mIntelAttributes{0, 0, 0, 0, 0, 0, 0, 0}
   {}
 
+  SSTIEntityVariableData::SSTIEntityVariableData(
+    const SUnfilled
+  )
+    : mDestroyedByKill(0)
+    , pad_0099_009B{0, 0, 0}
+  {}
+
   /**
    * Address: 0x00560150 (FUN_00560150, ??0SSTIEntityVariableData@Moho@@QAE@ABU01@@Z)
    *

@@ -210,11 +210,17 @@ function Updates:Offer(newest)
         return
     end
     if FafUpdate_Start(newest) then
+        if self.failNoted ~= newest.tag_name then
+            self.failNoted = nil
+        end
         self.staging = newest.tag_name
         self.armed = nil
+        self.stageFailure = nil
         LOG('LAUNCHER: updates: downloading ' .. newest.tag_name)
         self:Notify('Downloading ' .. newest.tag_name, 'You run ' .. running .. '. It installs when you close the ' ..
             'game. Click to see what\'s new.', function() self:Open() end)
+    elseif state.state == 'ready' then
+        self.staging = state.key -- setup waits to install this one; the newer one comes after it
     end
 end
 
@@ -228,7 +234,8 @@ function Updates:PollStaging()
         return
     end
     self.stageState = state
-    if state.state == 'ready' and not self.armed then
+    -- nil until setup was started, false when it didn't start: said once, not tried again on every poll.
+    if state.state == 'ready' and self.armed == nil then
         local ok, why = FafUpdate_Install(false)
         self.armed = ok and 'exit' or false
         if ok then
@@ -248,8 +255,8 @@ function Updates:PollStaging()
             self:Notify('Update not installed', tostring(why) .. ' Click for the download page.',
                 function() self:Open() end)
         end
-    elseif state.state == 'failed' and not self.failNoted then
-        self.failNoted = true
+    elseif state.state == 'failed' and self.failNoted ~= self.staging then
+        self.failNoted = self.staging
         self.stageFailure = state.message
         WARN('LAUNCHER: updates: ' .. self.staging .. ' didn\'t download: ' .. tostring(state.message))
         self:Notify('Update not downloaded', tostring(state.message) .. '. Click for the download page.',

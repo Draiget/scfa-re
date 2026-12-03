@@ -190,13 +190,12 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      # The fa-lua job's data/fa-lua in place of the commit's (CMake packs faf-re-lua.nx2 from it).
-      - shell: pwsh
-        run: Remove-Item -Recurse -Force data/fa-lua
+      # The fa-lua job's files, which CMake packs faf-re-lua.nx2 from (FAF_FA_LUA_DIR). Not over the commit's
+      # data/fa-lua: an edited tracked file makes the exe "-dirty", and such an exe never updates itself (#525).
       - uses: actions/download-artifact@v8
         with:
           name: fa-lua
-          path: data/fa-lua
+          path: build/fa-lua-refreshed
       - id: downloads
         uses: actions/cache/restore@v6
         with:
@@ -225,7 +224,8 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           git tag $env:TAG HEAD
-          cmake --preset clang-${{ matrix.arch }}-release
+          cmake --preset clang-${{ matrix.arch }}-release "-DFAF_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DFAF_EXPECT_VERSION=$env:TAG"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset clang-${{ matrix.arch }}-release --target faf_main
       - if: steps.downloads.outputs.cache-hit != 'true' && matrix.arch == 'x64'
         uses: actions/cache/save@v6
@@ -271,12 +271,11 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      # The fa-lua job's data/fa-lua in place of the commit's (CMake packs faf-re-lua.nx2 from it).
-      - run: rm -rf data/fa-lua
+      # The fa-lua job's files, outside data/fa-lua as in the Windows job.
       - uses: actions/download-artifact@v8
         with:
           name: fa-lua
-          path: data/fa-lua
+          path: build/fa-lua-refreshed
       - run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bash tools/linux/toolchain.sh --client
@@ -291,7 +290,7 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           git tag "$TAG" HEAD
-          cmake --preset linux-clang-x64-release-plain -DFAF_LINUX_CLIENT=ON
+          cmake --preset linux-clang-x64-release-plain -DFAF_LINUX_CLIENT=ON "-DFAF_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DFAF_EXPECT_VERSION=$TAG"
           cmake --build --preset linux-clang-x64-release-plain --target faf_client
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
@@ -342,6 +341,11 @@ jobs:
           pattern: zip-*
           path: zips
           merge-multiple: true
+      # The files players get, each reporting this release's version: a "-dirty" or untagged build stops here, before
+      # anything is signed or published (#525).
+      - env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: python tools/release/check_version.py --tag "$TAG" zips/faf-engine-*
       # The one-step installers (tools/cmd/scfa-re-setup): they download this release's package for
       # the player's system, check it against SHA256SUMS.txt and install it.
       - env:
@@ -351,7 +355,7 @@ jobs:
           export CGO_ENABLED=0
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$TAG" -o ../zips/scfa-re-setup.exe ./cmd/scfa-re-setup
           GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$TAG" -o ../zips/scfa-re-setup-linux ./cmd/scfa-re-setup
-          go test ./cmd/scfa-re-setup
+          go test ./cmd/scfa-re-setup ./releasesig
       - if: github.event_name == 'workflow_run' || inputs.parity_run != ''
         uses: actions/download-artifact@v8
         with:
