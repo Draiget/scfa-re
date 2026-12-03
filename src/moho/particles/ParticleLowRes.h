@@ -1,8 +1,5 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-
 // Large particles in a lower-resolution target (docs/RENDERER_BACKENDS.md, "Large particles in a lower-resolution
 // target").
 //
@@ -15,12 +12,11 @@
 //   - the scene depth is copied (the scene's own depth stays a depth output) and downsampled once per RenderEffects
 //     call (the farthest depth of each low-resolution pixel's footprint, into the depth buffer of the low-resolution
 //     target);
-//   - for a run of buckets (same sort scalar; the bucket order of the game is ALPHABLEND, PREMODALPHA, ADD in any mix)
-//     the large quads are drawn into a cleared accumulation target with the `_LR` techniques (depth tested by the
-//     hardware), the target is composited onto the scene with a depth-aware upsample, then the small quads of the same
-//     buckets are drawn at full resolution;
-//   - only buckets that could hold a large quad from this camera take part (an estimate kept per pooled particle
-//     buffer); the others, and runs without such a bucket, draw once at full resolution exactly as before;
+//   - the large quads of a bucket are drawn into a cleared accumulation target with the `_LR` techniques (depth tested
+//     by the hardware), the target is composited onto the scene with a depth-aware upsample, then the small quads of
+//     the same bucket are drawn at full resolution;
+//   - only buckets with enough large quads from this camera take part (an estimate kept per pooled particle buffer);
+//     the others draw once at full resolution exactly as before;
 //   - one instanced draw per bucket is issued twice from the same data; the vertex shader collapses the quads of the
 //     other size class (the size is a function of the instance data and the camera only, so both draws agree on which
 //     quad is which).
@@ -28,14 +24,12 @@
 // same thing: a sampled copy of the scene depth, taken once per RenderEffects call before the particle pass, and the
 // patched particle effect. They work with the low-resolution path off or on (the low-resolution passes read the same
 // copy at full resolution).
-// ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate together in their drawing order (see
-// ParticleEffectPatch.h), which is exact up to the 8 bit clamping of the scene. MODULATE*, REFRACT and TLight buckets
-// are not touched; they end a run.
+// ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate as ParticleEffectPatch.h says, which is exact up to
+// the 8 bit rounding of the accumulation (a half float target while the scene is one, ren_Hdr). MODULATE*, REFRACT and
+// TLight buckets are not touched.
 namespace moho
 {
   struct GeomCamera3;
-  struct LargeQuadGate;
-  struct LargeQuadStats;
   struct SParticleRenderBucket;
 
   /** 0 off, 1 half resolution, 2 quarter resolution (console variable `ren_ParticleLowRes`; FAF_PARTICLE_LOWRES
@@ -92,9 +86,8 @@ namespace moho
 
     /**
      * Starts one RenderEffects call (the output target and viewport are the scene's). False: neither the low-resolution
-     * path nor the soft particles are on or usable right now, and nothing in the other calls may be used. True: call
-     * End when the buckets are drawn; the low-resolution calls (Gate, WorthIt, BeginAccumulate, ...) need LowResActive
-     * too.
+     * path nor the soft particles are on or usable right now, and nothing in the other calls may be used. True: draw
+     * the buckets with RenderBucket, then call End.
      */
     [[nodiscard]] bool Begin(const GeomCamera3& camera);
 
@@ -104,45 +97,16 @@ namespace moho
      */
     [[nodiscard]] bool EstimateWanted() noexcept;
 
-    /** Whether the low-resolution path runs in this call (after a successful Begin). */
-    [[nodiscard]] bool LowResActive();
-
     /**
-     * Soft particles: copies the scene depth once per call (shared with the low-resolution path) and binds it to the
-     * particle effect. Call it before drawing the first bucket that is eligible for it (ParticleLowResEligible); cheap
-     * afterwards. A copy that fails turns them off.
+     * Draws one bucket of a successful Begin: binds the scene depth for the soft particles before the first bucket that
+     * can use it, and takes a bucket with enough large quads through the low-resolution target. False, with nothing
+     * drawn, when the bucket is to be drawn as ever (RenderParticleBucket).
      */
-    void EnsureSoftDepth();
+    [[nodiscard]] bool RenderBucket(SParticleRenderBucket& bucket, float frameValue, float frameAlpha);
 
-    /** The camera as the large-quad estimate sees it (valid after a successful Begin). */
-    [[nodiscard]] const LargeQuadGate& Gate();
-
-    /**
-     * Whether one bucket whose large quads are estimated as `stats` is worth the cost of its passes: it must hold
-     * `ren_ParticleLowResMinMpix` million pixels of large quads (the fill saved has to exceed the fixed cost of the
-     * passes) and cover its rectangle `ren_ParticleLowResMinOverdraw` times over (the composite costs by the area of
-     * the rectangle, the fill saved by the overdraw: a wide thin cover at a high resolution loses).
-     */
-    [[nodiscard]] bool WorthIt(const LargeQuadStats& stats);
-
-    /** Opens the accumulation of one bucket whose large quads are estimated as `stats`: switches to the accumulation
-     * target. False (nothing changed): the scene depth could not be copied, draw the bucket as ever. */
-    [[nodiscard]] bool BeginAccumulate(const LargeQuadStats& stats);
-
-    /** Composites the accumulation onto the scene, over the rectangle of the large quads that BeginAccumulate was
-     * given, and restores the scene target. The next draws take every quad (SelectQuads(false)). */
-    void Composite();
-
-    /** Which quads the next full-resolution draws take: only the small ones (a bucket that was in the accumulation
-     * pass) or all. */
+    /** Which quads the next full-resolution draws take: only the small ones (the rest of a bucket whose large quads are
+     * composited) or all. */
     void SelectQuads(bool onlySmall);
-
-    /** FAF_PARTICLE_LOWRES_DEBUG: describes one run now and then (its sort scalar, class, buckets and the buckets that
-     * may have large quads). */
-    void NoteRun(float sortScalar, std::size_t buckets, const LargeQuadStats& stats);
-
-    /** Closes the bucket: every quad is drawn again (LRParams mode 0). */
-    void EndRun();
 
     /** Ends the RenderEffects call. */
     void End();

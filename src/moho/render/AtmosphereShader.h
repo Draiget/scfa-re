@@ -311,7 +311,9 @@ void FroxelApplyCS(uint3 id : SV_DispatchThreadID)
         tEnd = min(tEnd, (GridSize.z - Eye.y) / dir.y); // the water's surface hides what lies under it
     }
     const float distance = sky ? 1.0e9 : length(toTarget);
-    if (tEnd <= Range.x) {
+    // Nearer than the fog starts there is no fog (the slice below is -1), but the lights still glow: leaving here cut
+    // their glow off along a hard line.
+    if (tEnd <= Range.x && Volume.w < 0.5) {
         AtmosphereTerms[index * 2] = float4(0.0, 0.0, 0.0, 0.0);
         AtmosphereTerms[index * 2 + 1] = float4(distance, 0.0, 0.0, 0.0);
         return;

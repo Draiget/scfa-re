@@ -9,6 +9,7 @@
 #include <expected>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace moho
 {
@@ -41,6 +42,8 @@ namespace moho
   [[nodiscard]] std::expected<std::string, std::string> ONLINE_AccessToken();
   /** The FAF init file the game runs on (its folder is FAF's bin folder); empty when it isn't on FAF's files. */
   [[nodiscard]] std::filesystem::path ONLINE_InitFile();
+  /** That file, and while the game runs on a replay's own game files also the one it goes back to. */
+  [[nodiscard]] std::vector<std::filesystem::path> ONLINE_InitFiles();
 
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();

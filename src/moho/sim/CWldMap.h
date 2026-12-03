@@ -1,5 +1,6 @@
 #pragma once
 
+#include <type_traits>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -336,7 +337,9 @@ namespace moho
    * `{next, prev, value}` nodes is a VC8 `std::list`, i.e. `fa::list`:
    * a 0x0C header and 0x18 nodes for a 0x10-byte `gpg::Rect2i`.
    */
-  using TerrainDirtyRectList = fa::list<gpg::Rect2i>;
+  // Engine change (64-bit): SyncTerrain walks the rectangles the player has not seen yet on every beat; one block of
+  // memory is faster to walk than a chain of nodes.
+  using TerrainDirtyRectList = std::conditional_t<sizeof(void*) == 4, fa::list<gpg::Rect2i>, fa::vector<gpg::Rect2i>>;
   FAF_LAYOUT_ASSERT(sizeof(TerrainDirtyRectList) == 0x0C, "TerrainDirtyRectList size must be 0x0C");
 
   using TerrainEnvironmentLookupPair = std::pair<fa::string, fa::string>;
@@ -477,7 +480,7 @@ namespace moho
     virtual void UpdateNormalMap(const gpg::Rect2i& rect) = 0;
     virtual void NotifyMapChange(const gpg::Rect2i& rect) = 0;
     [[nodiscard]] virtual gpg::BitArray2D* GetDebugDirtyTerrain() = 0;
-    [[nodiscard]] virtual const fa::list<gpg::Rect2i>& GetDebugDirtyRects() const = 0;
+    [[nodiscard]] virtual const TerrainDirtyRectList& GetDebugDirtyRects() const = 0;
     [[nodiscard]] virtual std::int32_t GetNormalMapCount() = 0;
     [[nodiscard]] virtual SNormalMapInfo GetNormalMapInfo(std::int32_t index) const = 0;
     virtual void UpdateStratumMask(

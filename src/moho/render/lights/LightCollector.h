@@ -124,7 +124,9 @@ namespace moho::lights
     // Evaluates the stored lights at `nowTick`, prunes the expired ones, and fills `out` with at most `maxLights`,
     // strongest first (ties broken by birth time then by order of arrival, so the result does not depend on the sort
     // implementation).
-    void Update(float nowTick, std::size_t maxLights, std::vector<Light>& out);
+    // `visible`, when given, leaves out the lights it refuses before they take a slot (a light in the fog of war).
+    using VisibleFn = bool (*)(const Light& light);
+    void Update(float nowTick, std::size_t maxLights, std::vector<Light>& out, VisibleFn visible = nullptr);
 
     void Clear();
 

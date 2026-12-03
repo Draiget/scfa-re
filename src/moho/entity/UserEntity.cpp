@@ -87,6 +87,7 @@ namespace
     dst.mScale = src.mScale;
     dst.mLocalTransform = src.mLocalTransform;
     dst.mMaxOffset = src.mMaxOffset;
+    dst.ForgetKnownState();
 
     const moho::CAniPoseBone* const srcBegin = src.mBones.begin();
     const moho::CAniPoseBone* const srcEnd = src.mBones.end();
