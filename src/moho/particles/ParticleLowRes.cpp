@@ -248,7 +248,7 @@ namespace moho
       std::uint32_t sceneCopyHeight = 0U;
       std::uint32_t sceneCopyFormat = 0U;
       bool copyFailed = false;
-      bool sceneCopyFresh = false; // sceneCopy holds the scene depth of this RenderEffects call
+      bool sceneCopyFresh = false;                   // sceneCopy holds the scene depth of this RenderEffects call
       std::weak_ptr<gpg::gal::Effect> checkedEffect; // the effect whose techniques were looked up last
       bool checkedOk = false;                        // and whether it has the passes of the patch
       std::uint32_t lowWidth = 0U;
