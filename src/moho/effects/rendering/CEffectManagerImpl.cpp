@@ -11,6 +11,7 @@
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
+#include "moho/core/WalkMemo.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CEfxEmitter.h"
@@ -45,6 +46,13 @@ namespace moho
   extern bool dbg_Trail;
 
   bool sim_ParallelEffects = true;
+  bool sim_WalkMemo = true;
+  TConVar<bool> gTConVar_sim_WalkMemo(
+    "sim_WalkMemo",
+    "Walks over effects and decals load what came next in the last step (same order).",
+    &sim_WalkMemo
+  );
+
   TConVar<bool> gTConVar_sim_ParallelEffects(
     "sim_ParallelEffects",
     "Tick beams, emitters and trails on sim workers (when sim_Workers > 0); same particles, same "
@@ -93,6 +101,20 @@ namespace moho
     std::uint64_t sParallelEffectTicks = 0; // logged every 5000
     std::vector<IEffect*> sEffectTickSnapshot;
     std::vector<std::unique_ptr<SEffectTickChunk>> sEffectTickChunks;
+
+    // Engine addition (sim_WalkMemo): the order the effects were walked in last time.
+    CWalkMemo sEffectMemo;
+
+    /// Asks for the lines an emitter's tick reads (a beam's are among them) of the effect 8 places ahead.
+    void LoadEffectsAhead(
+      const IEffect* const effect
+    )
+    {
+      if (sim_WalkMemo) {
+        static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 2048u};
+        CWalkMemo::Load(sEffectMemo.Visit(effect, 8u), kLines);
+      }
+    }
 
     /// The classes whose OnTick is known to write only the effect itself, the particle buffer and
     /// the destroyed list (through DestroyEffect on itself).
@@ -644,10 +666,12 @@ namespace moho
     if (TickParallel()) {
       return;
     }
+    sEffectMemo.Begin();
 
     // The successor is read before each OnTick, as the binary does: an effect
     // that destroys itself relinks into mDestroyedEffects mid-walk.
     for (IEffect* const effect : mActiveEffects.owners_safe()) {
+      LoadEffectsAhead(effect);
       effect->OnTick();
     }
   }
@@ -665,7 +689,9 @@ namespace moho
     // The serial walk visits exactly this list: an OnTick relinks at most itself, and only into
     // mDestroyedEffects, which the walk has already read past.
     sEffectTickSnapshot.clear();
+    sEffectMemo.Begin();
     for (IEffect* const effect : mActiveEffects.owners()) {
+      LoadEffectsAhead(effect);
       if (!TicksOnWorkers(effect)) {
         return false;
       }
