@@ -1925,7 +1925,7 @@ technique EditorMeshFill
             const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
             if (patch.patched) {
               text = std::move(reflected);
-              tags += ".waterssr1";
+              tags += ".waterssr2";
               gpg::Logf("Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str());
             } else {
               gpg::Warnf(
@@ -1989,6 +1989,15 @@ technique EditorMeshFill
                 gpg::Logf("Water: water_hd.fx patched, the detailed water follows Water Quality");
               } else {
                 gpg::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
+              }
+            }
+            // What the water shows of the scene: the detailed water takes the reflections and the shade too.
+            if (waterVariant.contains(".waterssr2")) {
+              const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
               }
             }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());

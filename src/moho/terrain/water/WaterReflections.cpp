@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
-
 #include <memory>
+
 #include "gpg/core/utils/Logging.h"
 #include "gpg/gal/DepthStencilTarget.hpp"
 #include "gpg/gal/DepthStencilTargetContext.hpp"
