@@ -43,6 +43,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `task_WalkAhead` | 1 | `/con` | live | 64-bit: a task stage's walk loads the threads and tasks a few places ahead, noted in the last walk (same order) |
 | `sim_EntityFlatLists` | 1 | `/con` | live | Per-tick walks over all units and recon blips read flat lists instead of the entity-id tree (same order) |
 | `sim_SyncBuildOnce` | 1 | `/con` | live | Unit and entity records of a sync packet are written once, not as defaults first (same packet) |
+| `sim_WalkMemo` | 1 | `/con` | live | Walks over effects and decals note their order and load what came next in the last step (same order) |
 | `sim_SyncInPlace` | 1 | `/con` | live | The serial unit-update queue builds each record in place, not from a default copy |
 | `sim_IntelRasterRows` | 1 | `/con` | live | Intel circles rastered row by row instead of column by column |
 | `sim_EntityPool` | 1 | `/con` | startup only (first entity) | Units, props, recon blips, collision beams, shields and plain entities come from one free list per object size instead of the global allocator; projectiles keep their own allocator. The value is read at the first entity allocation and logged, so every block is freed the way it was allocated |
