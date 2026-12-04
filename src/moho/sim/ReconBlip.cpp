@@ -1055,6 +1055,26 @@ void ReconBlip::Refresh()
   mVarDat.mIsBeingBuilt = sourceUnit->IsBeingBuilt() ? 1u : 0u;
 }
 
+ReconBlip::ERefreshReach ReconBlip::RefreshReach() const
+{
+  const Unit* const sourceUnit = GetSourceUnit();
+  if (sourceUnit == nullptr || sourceUnit->DestroyQueued()) {
+    return ERefreshReach::Nothing;
+  }
+  if (mVarDat.mLayerMask != sourceUnit->mVarDat.mLayerMask) {
+    return ERefreshReach::Script;
+  }
+  if (ListIsSingleton() || mVarDat.mUnderlayTexture.get() != sourceUnit->mVarDat.mUnderlayTexture.get()) {
+    return ERefreshReach::Shared;
+  }
+#if FAF_SERVER_MODE
+  if (faf::remote::HasUnderlayPaths()) {
+    return ERefreshReach::Shared;
+  }
+#endif
+  return ERefreshReach::Own;
+}
+
 void ReconBlip::SetReconFlags(
   const std::int32_t armyIndex,
   const std::uint32_t flags
@@ -1275,6 +1295,22 @@ void ReconBlip::SyncInterface(
   entityData.mMaxHealth = reconInfo.mMaxHealth;
   entityData.mFractionComplete = reconInfo.mFractionComplete;
   entityData.mIsDead = reconInfo.mMaybeDead;
+}
+
+void ReconBlip::PrepareSyncWalk(
+  SSyncWalkResult& result
+)
+{
+  result.mKind = SSyncWalkResult::EKind::Serial;
+  if (mInterfaceCreated != 0u || mQueueRelinkBlocked == 0u) {
+    return;
+  }
+  ReconBlip::UpdateVisibility();
+  if (mOnDestroyDispatched == 0u && mVarDat.mVisibilityHidden != 0u) {
+    return;
+  }
+  mVarDat.mRequestRefreshUI = 0u;
+  result.mKind = SSyncWalkResult::EKind::Nothing;
 }
 
 /**

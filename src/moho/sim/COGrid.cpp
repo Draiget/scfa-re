@@ -676,6 +676,7 @@ namespace moho
 #endif
 
     --mFreeNodeCount;
+    gUnitPlacesVersion += (shape->mBucketFlags >> 8u) & 1u;
   }
 
   void EntityOccupationManager::SaveBucketOrder(
@@ -791,6 +792,7 @@ namespace moho
 #if FAFRE_ARCH_64BIT
     RebuildOccupiedBits(); // every bucket was cleared and relinked above
 #endif
+    ++gUnitPlacesVersion;
   }
 
   /**
@@ -828,6 +830,7 @@ namespace moho
     node->next = mFreeNodeHead;
     ++mFreeNodeCount;
     mFreeNodeHead = node;
+    gUnitPlacesVersion += (shape->mBucketFlags >> 8u) & 1u;
   }
 
   /**
@@ -958,6 +961,8 @@ namespace moho
 
   /// Engine addition (64-bit builds): the occupation gather visits only the cells whose buckets hold an entity
   /// (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always walks every cell.
+  std::uint64_t gUnitPlacesVersion = 0u;
+
   bool sim_GatherOccupiedCells = true;
   TConVar<bool> gTConVar_sim_GatherOccupiedCells(
     "sim_GatherOccupiedCells",

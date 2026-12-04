@@ -26,6 +26,7 @@ namespace gpg
 
 namespace moho
 {
+  struct SSyncWalkResult;
   class CAniPose;
   class CArmyImpl;
   class SimArmy;
@@ -292,6 +293,10 @@ namespace moho
      */
     void SyncInterface(SSyncData* syncData) override;
 
+    /// Engine addition (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus army doesn't see and
+    /// has no interface for; any other is left to the sim thread.
+    void PrepareSyncWalk(SSyncWalkResult& result);
+
     /**
      * Address: 0x005BEE40 (FUN_005BEE40, Moho::ReconBlip::UpdateVisibility)
      *
@@ -396,6 +401,16 @@ namespace moho
     void DestroyIfUnused();
 
     [[nodiscard]] Unit* GetSourceUnit() const noexcept;
+
+    /// Engine addition (`sim_ParallelBlipRefresh`): what `Refresh` would touch. Only reads.
+    enum class ERefreshReach : std::uint8_t
+    {
+      Nothing, // no living source
+      Own,     // this blip only
+      Shared,  // also the sim's dirty list or the underlay paths
+      Script,  // also calls OnLayerChange
+    };
+    [[nodiscard]] ERefreshReach RefreshReach() const;
     [[nodiscard]] bool IsFake() const noexcept;
     /** The army's recon block, const when the blip is: one body for both (engine addition). */
     template <class Self>
