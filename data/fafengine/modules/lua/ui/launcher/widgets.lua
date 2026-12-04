@@ -5,6 +5,7 @@ local UIUtil = import('/lua/ui/uiutil.lua')
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
+local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/fafengine/modules/lua/ui/launcher/theme.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -965,13 +966,160 @@ function ScrollMark(area, list)
     return mark
 end
 
+-- Sorting. What a list is sorted by: the column's title (nil: the order the list came in) and the direction. Kept in
+-- the player's profile under `name` (nil: only while the list lives).
+function SortState(name)
+    local pref = name and ('fafre_launcher_sort_' .. name)
+    local kept = pref and Prefs.GetFromCurrentProfile(pref)
+    local sort = { column = nil, down = false }
+    if type(kept) == 'table' and type(kept.column) == 'string' then
+        sort.column = kept.column
+        sort.down = kept.down and true or false
+    end
+    --- A click on a column's title: up, then down, then the list's own order again.
+    sort.Click = function(self, column)
+        if self.column ~= column then
+            self.column = column
+            self.down = false
+        elseif not self.down then
+            self.down = true
+        else
+            self.column = nil
+            self.down = false
+        end
+        if pref then
+            Prefs.SetToCurrentProfile(pref, { column = self.column or false, down = self.down })
+            if rawget(_G, 'SavePreferences') then
+                SavePreferences()
+            end
+        end
+    end
+    return sort
+end
+
+--- What a text sorts by: its number when it is one ("1,203", "#4", "12.5%", "10 km"), else its letters, '' being none.
+local function SortValue(value)
+    if type(value) ~= 'string' then
+        return value
+    end
+    local _, _, digits = string.find(value, '^#?(%-?%d[%d,]*%.?%d*) ?%%?k?m?$')
+    local number = digits and tonumber((string.gsub(digits, ',', '')))
+    if number then
+        return number
+    end
+    return value ~= '' and string.lower(value) or nil
+end
+
+--- `items` in the order of key(item), in a new table: numbers before texts, and items with no key last either way.
+--- Equal ones keep the order they came in (table.sort alone would mix them on every refresh).
+function Sorted(items, key, down)
+    local entries = {}
+    for index, item in items do
+        entries[index] = { item = item, index = index, value = SortValue(key(item)) }
+    end
+    table.sort(entries, function(a, b)
+        local x, y = a.value, b.value
+        if x == y then
+            return a.index < b.index
+        elseif x == nil or y == nil then
+            return y == nil
+        elseif type(x) ~= type(y) then
+            return (type(x) == 'number') ~= down
+        elseif down then
+            return x > y
+        end
+        return x < y
+    end)
+    local sorted = {}
+    for index, entry in entries do
+        sorted[index] = entry.item
+    end
+    return sorted
+end
+
+--- Makes a column's title `label` (a Theme.Cell inside `header`, from left() to right()) sort by it: a click tells
+--- `sort` (SortState) and then calls onChange; an arrow after the title shows the direction. Returns the title's
+--- Paint, to call when the sort changes.
+function SortTitle(header, label, title, left, right, sort, onChange)
+    local arrows = {}
+    for _, name in { 'chevronUp', 'chevronDown' } do
+        local arrow = Theme.Icon(header, name, 10, C.accent, 2.4)
+        arrow.Left:Set(function()
+            return math.min(left() + label:GetStringAdvance(string.upper(title)) + Scale(4), right() - arrow.Width())
+        end)
+        LayoutHelpers.AtVerticalCenterIn(arrow, header)
+        Theme.SetVisible(arrow, false)
+        arrows[name] = arrow
+    end
+    label.Left:Set(left)
+    label.Right:Set(function()
+        return right() - (sort.column == title and Scale(13) or 0)
+    end)
+    local over = false
+    local shownFor = nil
+    local function Paint()
+        local chosen = sort.column == title
+        Theme.SetColor(label, chosen and C.accent or (over and C.text or C.subtle))
+        -- Nothing for a column with no room (VirtualList drops columns from the right).
+        local room = right() > left()
+        Theme.SetVisible(arrows.chevronUp, chosen and not sort.down and room)
+        Theme.SetVisible(arrows.chevronDown, chosen and sort.down and room)
+        if shownFor ~= chosen then
+            shownFor = chosen
+            label.Right:Set(function()
+                return right() - (chosen and Scale(13) or 0)
+            end)
+        end
+    end
+    local area = Theme.HitArea(header, function(self, event)
+        if event.Type == 'MouseEnter' then
+            over = true
+            Paint()
+        elseif event.Type == 'MouseExit' then
+            over = false
+            Paint()
+        elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
+            Theme.ClickSound()
+            sort:Click(title)
+            onChange()
+            return true
+        end
+        return false
+    end)
+    area.Left:Set(left)
+    area.Right:Set(function() return math.max(left(), right()) end)
+    header.areas = header.areas or {} -- for the test walk
+    header.areas[title] = area
+    return Paint
+end
+
 --- A list that has controls only for the rows on screen. columns: { {title, share, text(item), color}, ... };
 --- onPick(item, double). A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
 --- then gives { login, country, clan, color } (or nil); the launcher's lists show players that way everywhere. A column
 --- with kind = 'badge' draws a Theme.Tag from text(item), which gives { text, color } (or nil for none).
-function VirtualList(parent, columns, onPick)
+---
+--- A click on a column's title sorts by it (SortState): by the column's text, or by key(item) of a column with
+--- sort = key. A column with sort = false doesn't. opts.sort = false: no sorting (a list with sections, or of one
+--- column); opts.sort = name: remembered under that name. list.items stays in the caller's order, list.shown is the
+--- order on screen. opts.onHover(item, row): the row under the mouse (nil: none). A column's least: the units it needs
+--- to be of use (when they don't all fit, columns go from the right).
+local lists = setmetatable({}, { __mode = 'k' })
+
+--- Every list there is (a set; destroyed ones too), for the test walk.
+function Lists()
+    return lists
+end
+
+function VirtualList(parent, columns, onPick, opts)
+    opts = opts or {}
+    local sortable = opts.sort ~= false and table.getn(columns) > 1
     local list = Group(parent, 'launcher list')
     list.items = {}
+    list.shown = list.items
+    lists[list] = true
+    list.sortable = sortable
+    list.columns = columns
+    list.sort = SortState(type(opts.sort) == 'string' and opts.sort or nil)
     list.top = 1
     list.rows = {}
     list.selectedKey = false
@@ -988,6 +1136,7 @@ function VirtualList(parent, columns, onPick)
     body.Top:Set(function() return header.Bottom() + Scale(4) end)
     body.Bottom:Set(list.Bottom)
     list.body = body
+    list.header = header
 
     -- The columns' places for a width: each its share, but never narrower than its title (the first, widest one gives
     -- the room up); when even that doesn't fit, columns go from the right. starts[i], widths[i] in pixels (0: gone).
@@ -1002,7 +1151,7 @@ function VirtualList(parent, columns, onPick)
         local least = {}
         for i = 1, count do
             local advance = titles[i] and titles[i]:GetStringAdvance(string.upper(columns[i][1])) or 0
-            least[i] = advance + Scale(18)
+            least[i] = math.max(advance + Scale(18), Scale(columns[i].least or 0))
         end
         local shown = count
         local function Sum(from, to, values)
@@ -1064,12 +1213,22 @@ function VirtualList(parent, columns, onPick)
         local title = Theme.Cell(header, 10, C.subtle, true)
         titles[index] = title
     end
+    local sortPaints = {}
     for index, column in columns do
         local title = titles[index]
-        title.Left:Set(Edge(index, body, false))
-        title.Right:Set(Edge(index, body, true))
         LayoutHelpers.AtVerticalCenterIn(title, header)
         title:SetText(string.upper(column[1]))
+        if sortable and column.sort ~= false then
+            table.insert(sortPaints, SortTitle(header, title, column[1], Edge(index, body, false),
+                Edge(index, body, true), list.sort, function()
+                    list.top = 1
+                    list:Arrange()
+                    list:Paint()
+                end))
+        else
+            title.Left:Set(Edge(index, body, false))
+            title.Right:Set(Edge(index, body, true))
+        end
     end
     local line = Theme.Rect(list, C.line)
     line.Left:Set(list.Left)
@@ -1112,16 +1271,19 @@ function VirtualList(parent, columns, onPick)
                 list:ScrollLines(nil, event.WheelRotation > 0 and -3 or 3)
                 return true
             end
+            -- A row the mouse leaves after its item went (a game that closed) still stops being the one under it.
+            if event.Type == 'MouseExit' then
+                if list.hoverRow == self then
+                    list.hoverRow = false
+                end
+                list:Paint()
+                return false
+            end
             if not self.item then
                 return false
             end
             if event.Type == 'MouseEnter' then
                 list.hoverRow = self
-                list:Paint()
-            elseif event.Type == 'MouseExit' then
-                if list.hoverRow == self then
-                    list.hoverRow = false
-                end
                 list:Paint()
             elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
                 list.selectedKey = self.item.key
@@ -1147,6 +1309,50 @@ function VirtualList(parent, columns, onPick)
         for i = 1, wanted do
             self.rows[i] = MakeRow(i)
         end
+    end
+
+    --- Puts list.shown in the order the titles say. Done again only for other items (or more of them), as a refresh
+    --- paints the same list twice a second; `again` also does it for the same ones.
+    local arranged, arrangedCount, arrangedBy = nil, 0, nil
+    function list:Arrange(again)
+        local by = sortable and self.sort.column and (self.sort.column .. (self.sort.down and ' down' or ' up')) or nil
+        local count = table.getn(self.items)
+        if not again and arranged == self.items and arrangedCount == count and arrangedBy == by then
+            return
+        end
+        arranged, arrangedCount, arrangedBy = self.items, count, by
+        self.shown = self.items
+        if by then
+            for _, column in columns do
+                if column[1] == self.sort.column and column.sort ~= false then
+                    local key = column.sort
+                    if not key then
+                        local text, kind = column[3], column.kind
+                        key = function(item)
+                            local value = text(item)
+                            if kind == 'player' then
+                                return value and value.login
+                            elseif kind == 'badge' then
+                                return value and (value[1] or value.text)
+                            end
+                            return value
+                        end
+                    end
+                    self.shown = Sorted(self.items, key, self.sort.down)
+                end
+            end
+        end
+    end
+
+    --- Where the item with that key is on screen's order, or nil.
+    function list:IndexOf(key)
+        self:Arrange()
+        for index, item in self.shown do
+            if item.key == key then
+                return index
+            end
+        end
+        return nil
     end
 
     function list:SetItems(items)
@@ -1175,8 +1381,12 @@ function VirtualList(parent, columns, onPick)
 
     function list:Paint()
         self:EnsureRows()
+        self:Arrange()
+        for _, paint in sortPaints do
+            paint()
+        end
         for i, row in self.rows do
-            local item = self.items[self.top + i - 1]
+            local item = self.shown[self.top + i - 1]
             row.item = item
             if item then
                 local selected = item.key == self.selectedKey
@@ -1190,12 +1400,13 @@ function VirtualList(parent, columns, onPick)
                         Theme.SetVisible(row.cells[c], player ~= nil)
                     elseif column.kind == 'badge' then
                         local badge = column[3](item)
-                        if badge then
-                            local cell = row.cells[c]
-                            cell:SetTag(badge[1] or badge.text or '', badge[2] or badge.color or C.muted,
-                                cell.roomRight() - cell.Left())
+                        local cell = row.cells[c]
+                        local room = cell.roomRight() - cell.Left()
+                        if badge and room > 0 then
+                            cell:SetTag(badge[1] or badge.text or '', badge[2] or badge.color or C.muted, room)
                         end
-                        Theme.SetVisible(row.cells[c], badge ~= nil)
+                        -- Not in a column left out for want of room.
+                        Theme.SetVisible(cell, badge ~= nil and room > 0)
                     else
                         Theme.SetText(row.cells[c], column[3](item) or '')
                         Theme.SetColor(row.cells[c], selected and C.accent or (item.color or column[4] or C.text))
@@ -1211,6 +1422,15 @@ function VirtualList(parent, columns, onPick)
                     end
                 end
                 row:SetSolidColor(C.clear)
+            end
+        end
+        -- The item under the mouse changes with the mouse, and also when the list moves under it.
+        if opts.onHover then
+            local item = self.hoverRow and self.hoverRow.item or nil
+            local key = item and item.key or nil
+            if key ~= self.hoverKey then
+                self.hoverKey = key
+                opts.onHover(item, item and self.hoverRow or nil)
             end
         end
         if self.mark then

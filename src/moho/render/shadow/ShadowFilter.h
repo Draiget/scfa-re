@@ -4,7 +4,7 @@
 
 // Engine side of the filtered shadows (docs/SHADOW_FILTERING.md): the quality level, the shadow map size that goes with
 // it, the shader parameters of the patched lookup (ShadowEffectPatch) and the render features registry entry
-// (`shadow_filter`). Render only: nothing here reads or writes sim state.
+// (`shadow_filtering`). Render only: nothing here reads or writes sim state.
 namespace moho::shadowfilter
 {
   // 0 = Off (the shipped lookup), 1..4 = Low, Medium, High, Ultra. Console variable ren_ShadowFilter; set live by the

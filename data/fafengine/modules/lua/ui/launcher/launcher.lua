@@ -20,13 +20,9 @@ local Theme = import('/fafengine/modules/lua/ui/launcher/theme.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
--- The featured mods a host can pick, as the Rust client offers them (FAForeverRustClient, HostGameModal.tsx).
-FeaturedMods = {
-    { id = 'faf', name = 'FAF', short = 'FAF', text = 'Standard game balance' },
-    { id = 'fafbeta', name = 'FAF Beta', short = 'Beta', text = 'Upcoming balance changes' },
-    { id = 'fafdevelop', name = 'FAF Develop', short = 'Develop', text = 'Bleeding-edge development' },
-    { id = 'nomads', name = 'Nomads', short = 'Nomads', text = 'Adds the 5th Nomads faction' },
-}
+-- What a game is and how it's shown, shared with the Co-op page (gamecards.lua).
+local GameCards = import('/fafengine/modules/lua/ui/launcher/gamecards.lua')
+local FeaturedMods = GameCards.FeaturedMods
 
 local kRailWidth = 214
 local kStatusHeight = 28
@@ -204,106 +200,18 @@ local function ProfileForLogin(login)
     LOG('LAUNCHER: made the profile ' .. login .. ' from ' .. tostring(profile.Name) .. ' (that one is ' .. owner .. '\'s)')
 end
 
-local function ModName(id)
-    for _, mod in FeaturedMods do
-        if mod.id == id then
-            return mod.name
-        end
-    end
-    return id or ''
-end
-
--- Whether the game can play on a featured mod: the one loaded, or one whose game files are on this computer (the game
--- starts again on them). Kept 10 s per mod, as the list asks for every game on each refresh.
-local modFilesCache = {}
-local function ModFiles(id, status)
-    if id == '' or id == status.loadedMod then
-        return true
-    end
-    if not rawget(_G, 'FafOnline_FeaturedModFiles') then
-        return false, 'this build can\'t switch featured mod'
-    end
-    local cached = modFilesCache[id]
-    if not cached or GetSystemTimeSeconds() - cached.at > 10 then
-        local ready, why = FafOnline_FeaturedModFiles(id)
-        cached = { ready = ready, why = why, at = GetSystemTimeSeconds() }
-        modFilesCache[id] = cached
-    end
-    return cached.ready, cached.why
-end
-
-local function ModShort(id)
-    for _, mod in FeaturedMods do
-        if mod.id == id then
-            return mod.short
-        end
-    end
-    return id or ''
-end
-
-local function RatingText(game)
-    if not game.ratingMin and not game.ratingMax then
-        return nil
-    end
-    local low = game.ratingMin and tostring(math.floor(game.ratingMin)) or 'any'
-    local high = game.ratingMax and tostring(math.floor(game.ratingMax)) or 'any'
-    return low .. ' - ' .. high
-end
-
---- Team "1" is FA's "no team" (free for all); "2" is the lobby's Team 1.
-local function TeamName(team)
-    local number = tonumber(team) or 0
-    if number <= 1 then
-        return 'No team'
-    end
-    return 'Team ' .. (number - 1)
-end
-
---- Each team's players with ratings, their sums and the game's average (nil without ratings).
-local function TeamFigures(game)
-    local teams = {}
-    local sum, count = 0, 0
-    for _, team in game.teams or {} do
-        local entry = { team = team.team, players = team.players, total = 0, rated = 0 }
-        for _, player in team.players do
-            if player.rating then
-                entry.total = entry.total + player.rating
-                entry.rated = entry.rated + 1
-                sum = sum + player.rating
-                count = count + 1
-            end
-        end
-        table.insert(teams, entry)
-    end
-    table.sort(teams, function(a, b) return (tonumber(a.team) or 0) < (tonumber(b.team) or 0) end)
-    return teams, count > 0 and math.floor(sum / count + 0.5) or nil
-end
-
---- Why this build can't play a game right now, or nil.
-local function WhyNotJoinable(game, status)
-    if game.source == 'server' then
-        if game.joinable then
-            return nil
-        end
-        return game.why ~= '' and game.why or 'This game can\'t be joined from here.'
-    end
-    if game.state ~= 'open' then
-        return 'The game has started.'
-    end
-    if status.loadedMod == '' then
-        return 'This game was not started on FAF\'s game files (/init init_faf.lua).'
-    end
-    if game.featuredMod ~= '' and game.featuredMod ~= status.loadedMod then
-        local ready, why = ModFiles(game.featuredMod, status)
-        if not ready then
-            return 'It runs ' .. ModName(game.featuredMod) .. ': ' .. tostring(why) .. '.'
-        end
-    end
-    if game.players >= game.maxPlayers and game.maxPlayers > 0 then
-        return 'The game is full.'
-    end
-    return nil
-end
+local ModName = GameCards.ModName
+local ModFiles = GameCards.ModFiles
+local ModShort = GameCards.ModShort
+local RatingText = GameCards.RatingText
+local TeamFigures = GameCards.TeamFigures
+local WhyNotJoinable = GameCards.WhyNotJoinable
+local StatBlock = GameCards.StatBlock
+local TagRow = GameCards.TagRow
+local NetworkKind = GameCards.NetworkKind
+local GameTags = GameCards.GameTags
+local DetailsPanel = GameCards.DetailsPanel
+local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/fafengine/modules/lua/ui/launcher/widgets.lua')
@@ -318,103 +226,6 @@ local VirtualList = Widgets.VirtualList
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The games: tiles in a grid, or rows in a list, with controls only for what is on screen.
-
-local function StatBlock(parent, caption)
-    local block = Group(parent)
-    block:DisableHitTest()
-    block.value = Theme.Text(block, '', 17, C.text, true)
-    LayoutHelpers.AtLeftTopIn(block.value, block, 0, 0)
-    block.caption = Theme.Caption(block, caption)
-    LayoutHelpers.AtLeftTopIn(block.caption, block, 0, 21)
-    LayoutHelpers.SetDimensions(block, 84, 34)
-    return block
-end
-
---- Tags that sit in a row, each after the last, inside the row's Left and Right; :SetTags({ {text, color}, ... }).
---- A tag that doesn't fit first steps its text down (10 to 8 points); if it still doesn't, it and the ones after it
---- are left out, and a "+N" tag at the end says how many.
-local function TagRow(parent, count)
-    local row = Group(parent)
-    row:DisableHitTest()
-    LayoutHelpers.SetHeight(row, 18)
-    row.tags = {}
-    for i = 1, count do
-        local tag = Theme.Tag(row, '', C.muted)
-        LayoutHelpers.AtTopIn(tag, row, 0)
-        if i == 1 then
-            tag.Left:Set(row.Left)
-        else
-            local before = row.tags[i - 1]
-            tag.Left:Set(function() return before.Right() + Scale(6) end)
-        end
-        row.tags[i] = tag
-    end
-    row.more = Theme.Tag(row, '', C.muted)
-    LayoutHelpers.AtTopIn(row.more, row, 0)
-    row.more.Left:Set(row.Left)
-    row.SetTags = function(self, tags)
-        local total = table.getn(tags)
-        local gap = Scale(6)
-        local right = self.Right()
-        local x = self.Left()
-        local shown = 0
-        for i, tag in self.tags do
-            local want = tags[i]
-            local fits = false
-            if want and shown == i - 1 then
-                -- Room for this tag; when more come after it, also for the "+N" tag that would name them.
-                local reserve = i < total and (Scale(36) + gap) or 0
-                tag:SetTag(want[1], want[2], right - x - reserve)
-                fits = x + tag.Width() + reserve <= right or (i == total and x + tag.Width() <= right)
-            end
-            Theme.SetVisible(tag, fits)
-            if fits then
-                shown = i
-                x = x + tag.Width() + gap
-            end
-        end
-        local left = total - shown
-        Theme.SetVisible(self.more, left > 0)
-        if left > 0 then
-            self.more:SetTag('+' .. left, C.muted)
-            local after = self.tags[shown]
-            self.more.Left:Set(after and function() return after.Right() + gap end or self.Left)
-        end
-    end
-    return row
-end
-
---- How a game runs: on our server (client-server) or between the players (P2P, every FAF game).
-local function NetworkKind(game)
-    if game.source == 'server' then
-        return 'SERVER', 'server', C.accent, 'Server game'
-    end
-    return 'P2P', 'p2p', C.subtle, 'P2P game'
-end
-
-local function GameTags(game, status)
-    local tags = {}
-    if game.source ~= 'server' and game.featuredMod ~= '' and game.featuredMod ~= 'faf' then
-        table.insert(tags, { ModShort(game.featuredMod), C.violet })
-    end
-    if game.state ~= 'open' then
-        table.insert(tags, { 'Started', C.subtle })
-    end
-    local range = RatingText(game)
-    if range then
-        table.insert(tags, { range, game.enforceRating and C.warn or C.muted })
-    end
-    if game.simMods and game.simMods > 0 then
-        table.insert(tags, { game.simMods == 1 and '1 sim mod' or (game.simMods .. ' sim mods'), C.warn })
-    end
-    if game.password then
-        table.insert(tags, { 'Password', C.bad })
-    end
-    if game.visibility == 'friends' then
-        table.insert(tags, { 'Friends', C.good })
-    end
-    return tags
-end
 
 --- One game as a tile: its map, title, players, average rating, tags and host.
 local function MakeTile(grid, launcher)
@@ -483,7 +294,7 @@ local function MakeTile(grid, launcher)
         local status = launcher.lastStatus or {}
         local dim = item.color ~= nil
         frame:SetMap(item.map)
-        Theme.SetText(self.mapName, MapTitle(item.map))
+        Theme.SetText(self.mapName, GameCards.MapName(item.map))
         Theme.SetVisible(self.lock, item.password and true or false)
         Theme.SetText(self.title, item.title)
         Theme.SetColor(self.title, selected and C.accent or (dim and C.muted or C.text))
@@ -493,7 +304,7 @@ local function MakeTile(grid, launcher)
         for name, icon in self.kindIcons do
             Theme.SetVisible(icon, name == kindIcon)
         end
-        Theme.SetText(self.players.value, string.format('%d / %d', item.players, item.maxPlayers))
+        Theme.SetText(self.players.value, string.format('%d / %d', GameCards.Seats(item), item.maxPlayers))
         local _, average = TeamFigures(item)
         Theme.SetText(self.rating.value, average and tostring(average) or '-')
         Theme.SetColor(self.rating.value, average and C.gold or C.subtle)
@@ -508,23 +319,40 @@ local function MakeTile(grid, launcher)
     return tile
 end
 
+-- The list view's columns: title, from and to (shares of the width), what the column sorts by.
+local kListColumns = {
+    { 'Type', 0, 0.08, function(item) return (NetworkKind(item)) end },
+    { 'Title', 0.08, 0.40, function(item) return item.title end },
+    { 'Map', 0.40, 0.60, function(item) return GameCards.MapName(item.map) end },
+    { 'Players', 0.60, 0.68, function(item) return GameCards.Seats(item) end },
+    { 'Avg. rating', 0.68, 0.78, function(item)
+        local _, average = TeamFigures(item)
+        return average
+    end },
+    { 'Info', 0.78, 0.88, function(item)
+        return RatingText(item) or (item.source == 'server' and '' or ModShort(item.featuredMod))
+    end },
+    { 'Host', 0.88, 1.0, function(item) return item.host end },
+}
+
 --- One game as a row of the list.
 local function MakeRow(grid, launcher)
     local row = Theme.Panel(grid, C.panel, C.line)
-    local function Column(from, to, size, color, bold)
+    local function Column(index, size, color, bold)
+        local from, to = kListColumns[index][2], kListColumns[index][3]
         local cell = Theme.Cell(row, size, color, bold)
         cell.Left:Set(function() return row.Left() + math.floor(row.Width() * from) + Scale(10) end)
         cell.Right:Set(function() return row.Left() + math.floor(row.Width() * to) - Scale(4) end)
         LayoutHelpers.AtVerticalCenterIn(cell, row)
         return cell
     end
-    row.source = Column(0, 0.08, 10, C.subtle, true)
-    row.title = Column(0.08, 0.40, 13, C.text, true)
-    row.map = Column(0.40, 0.60, 12, C.muted)
-    row.players = Column(0.60, 0.69, 13, C.text, true)
-    row.rating = Column(0.69, 0.78, 13, C.gold)
-    row.info = Column(0.78, 0.88, 11, C.muted)
-    row.host = Column(0.88, 1.0, 12, C.muted)
+    row.source = Column(1, 10, C.subtle, true)
+    row.title = Column(2, 13, C.text, true)
+    row.map = Column(3, 12, C.muted)
+    row.players = Column(4, 13, C.text, true)
+    row.rating = Column(5, 13, C.gold)
+    row.info = Column(6, 11, C.muted)
+    row.host = Column(7, 12, C.muted)
     row.Bind = function(self, item, selected, hover)
         self.item = item
         Theme.SetVisible(self, item ~= nil)
@@ -537,8 +365,8 @@ local function MakeRow(grid, launcher)
         Theme.SetColor(self.source, kindColor)
         Theme.SetText(self.title, (item.password and '[locked] ' or '') .. item.title)
         Theme.SetColor(self.title, selected and C.accent or (item.color and C.muted or C.text))
-        Theme.SetText(self.map, MapTitle(item.map))
-        Theme.SetText(self.players, string.format('%d / %d', item.players, item.maxPlayers))
+        Theme.SetText(self.map, GameCards.MapName(item.map))
+        Theme.SetText(self.players, string.format('%d / %d', GameCards.Seats(item), item.maxPlayers))
         Theme.SetText(self.rating, average and tostring(average) or '-')
         Theme.SetText(self.info, RatingText(item) or (item.source == 'server' and '' or ModShort(item.featuredMod)))
         Theme.SetText(self.host, item.host or '')
@@ -556,6 +384,34 @@ local function GameGrid(parent, launcher)
     grid.mode = Prefs.GetFromCurrentProfile('fafre_launcher_view') or 'grid'
     grid.selectedKey = false
     grid.hoverKey = false
+    -- The list view's titles: a click sorts by one (the tiles keep the launcher's own order).
+    grid.sort = Widgets.SortState('games')
+    local header = Group(grid)
+    header.Left:Set(grid.Left)
+    header.Right:Set(function() return grid.Right() - Scale(10) end)
+    header.Top:Set(grid.Top)
+    LayoutHelpers.SetHeight(header, 22)
+    header.Width:Set(function() return header.Right() - header.Left() end)
+    local sortPaints = {}
+    for _, loopColumn in kListColumns do
+        -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
+        local column = loopColumn
+        local label = Theme.Cell(header, 10, C.subtle, true)
+        LayoutHelpers.AtVerticalCenterIn(label, header)
+        label:SetText(string.upper(column[1]))
+        table.insert(sortPaints, Widgets.SortTitle(header, label, column[1], function()
+            return header.Left() + math.floor(header.Width() * column[2]) + Scale(10)
+        end, function()
+            return header.Left() + math.floor(header.Width() * column[3]) - Scale(4)
+        end, grid.sort, function()
+            grid.top = 1
+            launcher:Refresh()
+        end))
+    end
+    -- Where the rows start, under the titles.
+    local function HeadRoom()
+        return grid.mode == 'list' and Scale(26) or 0
+    end
 
     function grid:Geometry()
         if self.mode == 'list' then
@@ -572,13 +428,14 @@ local function GameGrid(parent, launcher)
         end
         self.cells = {}
         local cols, cellHeight, gap = self:Geometry()
-        local rows = math.max(1, math.floor((self.Height() + gap) / (cellHeight + gap)))
+        local head = HeadRoom()
+        local rows = math.max(1, math.floor((self.Height() - head + gap) / (cellHeight + gap)))
         local cellWidth = math.floor((self.Width() - Scale(10) - (cols - 1) * gap) / cols)
         for r = 1, rows do
             for c = 1, cols do
                 local cell = (self.mode == 'list' and MakeRow or MakeTile)(grid, launcher)
                 local x = (c - 1) * (cellWidth + gap)
-                local y = (r - 1) * (cellHeight + gap)
+                local y = head + (r - 1) * (cellHeight + gap)
                 cell.Left:Set(function() return grid.Left() + x end)
                 cell.Top:Set(function() return grid.Top() + y end)
                 cell.Width:Set(cellWidth)
@@ -598,7 +455,7 @@ local function GameGrid(parent, launcher)
                     if event.Type == 'MouseEnter' then
                         grid.hoverKey = item.key
                         grid:Paint()
-                        if grid.onHover and grid.mode ~= 'list' then
+                        if grid.onHover then
                             grid.onHover(item, cell)
                         end
                     elseif event.Type == 'MouseExit' then
@@ -643,6 +500,13 @@ local function GameGrid(parent, launcher)
 
     function grid:SetItems(items)
         self.items = items
+        if self.mode == 'list' then
+            for _, column in kListColumns do
+                if column[1] == self.sort.column then
+                    self.items = Widgets.Sorted(items, column[4], self.sort.down)
+                end
+            end
+        end
         self:Paint()
     end
 
@@ -656,7 +520,13 @@ local function GameGrid(parent, launcher)
 
     function grid:Paint()
         local cols, cellHeight, gap = self:Geometry()
-        local rows = math.max(1, math.floor((self.Height() + gap) / (cellHeight + gap)))
+        local rows = math.max(1, math.floor((self.Height() - HeadRoom() + gap) / (cellHeight + gap)))
+        Theme.SetVisible(header, self.mode == 'list')
+        if self.mode == 'list' then
+            for _, paint in sortPaints do
+                paint()
+            end
+        end
         if self.shape ~= self.mode .. ':' .. cols .. 'x' .. rows .. ':' .. self.Width() .. 'x' .. self.Height() then
             self:Rebuild()
         end
@@ -674,473 +544,6 @@ local function GameGrid(parent, launcher)
     grid.mark = ScrollMark(grid, grid)
     return grid
 end
-
--- ---------------------------------------------------------------------------------------------------------------
--- The selected game: its map, its teams with their share of the rating, and Join.
-
-local function DetailsPanel(parent, launcher)
-    local panel = Theme.Panel(parent, C.panel, C.line)
-    Theme.Brackets(panel, C.accent)
-    local caption = Theme.Caption(panel, 'Game details', C.accent)
-    LayoutHelpers.AtLeftTopIn(caption, panel, 18, 16)
-    local sourceTag = Theme.Tag(panel, 'FAF', C.subtle)
-    LayoutHelpers.AtRightTopIn(sourceTag, panel, 18, 13)
-
-    local content = Group(panel)
-    LayoutHelpers.AtLeftTopIn(content, panel, 18, 40)
-    content.Right:Set(function() return panel.Right() - Scale(18) end)
-    content.Bottom:Set(function() return panel.Bottom() - Scale(96) end)
-    content:DisableHitTest()
-
-    local title = Theme.Cell(content, 18, C.text, true)
-    title.Left:Set(content.Left)
-    title.Right:Set(content.Right)
-    LayoutHelpers.AtTopIn(title, content, 0)
-    local meta = Theme.Cell(content, 12, C.muted)
-    meta.Left:Set(content.Left)
-    meta.Right:Set(content.Right)
-    LayoutHelpers.AtTopIn(meta, content, 26)
-
-    local frame = Theme.Panel(content, C.field, C.line)
-    frame.Left:Set(content.Left)
-    frame.Right:Set(content.Right)
-    LayoutHelpers.AtTopIn(frame, content, 50)
-    frame.Height:Set(function() return math.min(frame.Width(), Scale(150)) end)
-    frame.Width:Set(function() return frame.Right() - frame.Left() end)
-    MapPicture(frame)
-    local mapLine = Theme.Cell(content, 12, C.muted)
-    mapLine.Left:Set(content.Left)
-    mapLine.Right:Set(content.Right)
-    mapLine.Top:Set(function() return frame.Bottom() + Scale(6) end)
-
-    -- The share of the rating each team brings, as one bar.
-    local balanceCaption = Theme.Caption(content, 'Share of team rating')
-    balanceCaption.Left:Set(content.Left)
-    balanceCaption.Top:Set(function() return mapLine.Bottom() + Scale(14) end)
-    local teamCount = Theme.Text(content, '', 11, C.subtle)
-    teamCount.Right:Set(content.Right)
-    teamCount.Top:Set(balanceCaption.Top)
-    local bar = Group(content)
-    bar:DisableHitTest()
-    bar.Left:Set(content.Left)
-    bar.Right:Set(content.Right)
-    bar.Top:Set(function() return balanceCaption.Bottom() + Scale(6) end)
-    bar.Height:Set(Scale(20))
-    bar.Width:Set(function() return bar.Right() - bar.Left() end)
-    local segments = {}
-    for i = 1, 8 do
-        local segment = Theme.Rect(bar, C.clear)
-        segment:DisableHitTest()
-        segment.Top:Set(bar.Top)
-        segment.Bottom:Set(bar.Bottom)
-        segment.Height:Set(function() return segment.Bottom() - segment.Top() end)
-        segment.label = Theme.Text(bar, '', 11, C.page, true)
-        LayoutHelpers.AtVerticalCenterIn(segment.label, segment)
-        segment.label.Depth:Set(function() return segment.Depth() + 1 end)
-        segments[i] = segment
-    end
-
-    -- The players, team by team, in rows of one height.
-    local roster = Group(content)
-    roster:DisableHitTest()
-    roster.Left:Set(content.Left)
-    roster.Right:Set(content.Right)
-    -- Under the bar when it shows, else straight under the map's line.
-    roster.Top:Set(function()
-        return (panel.barShown and bar.Bottom() or mapLine.Bottom()) + Scale(14)
-    end)
-    roster.Bottom:Set(content.Bottom)
-    local rosterRows = {}
-
-    local empty = Theme.Text(panel, 'Pick a game to see its players.', 13, C.subtle)
-    LayoutHelpers.AtCenterIn(empty, panel)
-
-    local join = Theme.Button(panel, 'Join game', function()
-        launcher:JoinSelected()
-    end, 'primary', { height = 44 })
-    join.Left:Set(function() return panel.Left() + Scale(18) end)
-    join.Right:Set(function() return panel.Right() - Scale(18) end)
-    join.Width:Set(function() return join.Right() - join.Left() end)
-    LayoutHelpers.AtBottomIn(join, panel, 40)
-    local note = Theme.Cell(panel, 12, C.subtle)
-    note.Left:Set(join.Left)
-    note.Right:Set(join.Right)
-    LayoutHelpers.AtBottomIn(note, panel, 16)
-    panel.join = join
-
-    local function RosterRow(i)
-        local row = rosterRows[i]
-        if not row then
-            row = Group(roster)
-            row:DisableHitTest()
-            row.Left:Set(roster.Left)
-            row.Right:Set(roster.Right)
-            row.Top:Set(function() return roster.Top() + (i - 1) * Scale(22) end)
-            row.Height:Set(Scale(22))
-            row.Width:Set(function() return row.Right() - row.Left() end)
-            row.left = Theme.Cell(row, 13, C.text)
-            row.left.Left:Set(row.Left)
-            row.left.Right:Set(function() return row.Right() - Scale(70) end)
-            LayoutHelpers.AtVerticalCenterIn(row.left, row)
-            row.right = Theme.Text(row, '', 12, C.muted)
-            row.right.Right:Set(row.Right)
-            LayoutHelpers.AtVerticalCenterIn(row.right, row)
-            -- A player's line: the kit's player tag (flag, [clan], name) in place of the plain text.
-            row.player = Widgets.PlayerTag(row, 13, function(login) launcher:ShowProfile(login) end)
-            row.player.Left:Set(row.Left)
-            LayoutHelpers.AtVerticalCenterIn(row.player, row)
-            rosterRows[i] = row
-        end
-        return row
-    end
-
-    panel.Show = function(self, game, status)
-        local hasGame = game ~= nil
-        Theme.SetVisible(content, hasGame)
-        Theme.SetVisible(sourceTag, hasGame)
-        Theme.SetVisible(empty, not hasGame)
-        if not hasGame then
-            join:SetEnabled(false)
-            Theme.SetText(note, 'Double-click a game to join it directly.')
-            return
-        end
-        local _, _, kindColor, kindName = NetworkKind(game)
-        sourceTag:SetTag(kindName, kindColor)
-        Theme.SetText(title, game.title)
-        local metaText
-        if game.source == 'server' then
-            metaText = (game.state == 'open' and 'Waiting for players' or 'In game') .. ' on ' .. (game.host or '')
-        else
-            metaText = ModName(game.featuredMod) .. ' - hosted by ' .. (game.host or '')
-            if RatingText(game) then
-                metaText = metaText .. ' - rating ' .. RatingText(game)
-            end
-        end
-        Theme.SetText(meta, metaText)
-        frame:SetMap(game.map)
-        local scenario = LocalScenario(game.map)
-        local mapText = MapTitle(game.map)
-        if scenario and scenario.size then
-            mapText = mapText .. string.format('  -  %d x %d km', math.floor(scenario.size[1] / 51.2 + 0.5),
-                math.floor(scenario.size[2] / 51.2 + 0.5))
-        elseif not scenario then
-            mapText = mapText .. '  -  not on this computer'
-        end
-        Theme.SetText(mapLine, mapText)
-
-        local teams = TeamFigures(game)
-        local rated = {}
-        local total = 0
-        for _, team in teams do
-            if team.total > 0 and (tonumber(team.team) or 0) > 1 then
-                table.insert(rated, team)
-                total = total + team.total
-            end
-        end
-        local showBar = table.getn(rated) >= 2
-        if panel.barShown ~= showBar then
-            panel.barShown = showBar
-            roster.Top:Set(function()
-                return (panel.barShown and bar.Bottom() or mapLine.Bottom()) + Scale(14)
-            end)
-        end
-        Theme.SetVisible(balanceCaption, showBar)
-        Theme.SetVisible(teamCount, showBar)
-        Theme.SetVisible(bar, showBar)
-        if showBar then
-            Theme.SetText(teamCount, table.getn(rated) .. ' teams')
-            local x = 0
-            local width = bar.Width()
-            for i, loopSegment in segments do
-                -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
-                local segment = loopSegment
-                local team = rated[i]
-                Theme.SetVisible(segment, team ~= nil)
-                Theme.SetVisible(segment.label, team ~= nil)
-                if team then
-                    local share = team.total / total
-                    local from, to = x, (i == table.getn(rated)) and width or math.floor(x + width * share)
-                    segment.Left:Set(function() return bar.Left() + from end)
-                    segment.Right:Set(function() return bar.Left() + to - (team ~= rated[table.getn(rated)] and Scale(2) or 0) end)
-                    segment.Width:Set(function() return segment.Right() - segment.Left() end)
-                    local color = Theme.TeamColors[math.mod((tonumber(team.team) or 2) - 2, 8) + 1]
-                    segment:SetSolidColor(color)
-                    Theme.SetText(segment.label, string.format('%d%%', math.floor(share * 100 + 0.5)))
-                    segment.label.Left:Set(function() return segment.Left() + Scale(6) end)
-                    x = to
-                end
-            end
-        end
-
-        -- Rows: a header per team, then its players; open seats at the end.
-        local lines = {}
-        if game.source == 'server' then
-            table.insert(lines, { 'Seats taken', string.format('%d of %d', game.players, game.maxPlayers), C.text })
-            table.insert(lines, { 'Server', game.host or '', C.muted })
-        else
-            for _, team in teams do
-                local number = tonumber(team.team) or 0
-                local color = number > 1 and Theme.TeamColors[math.mod(number - 2, 8) + 1] or C.muted
-                local average = team.rated > 0 and math.floor(team.total / team.rated + 0.5) or nil
-                table.insert(lines, { string.upper(TeamName(team.team)),
-                    average and ('avg ' .. average .. '  total ' .. math.floor(team.total + 0.5)) or '', color, true })
-                for _, player in team.players do
-                    table.insert(lines, { player.login .. (player.clan and player.clan ~= '' and (' [' .. player.clan .. ']') or ''),
-                        player.rating and tostring(math.floor(player.rating + 0.5)) or '', C.text,
-                        player = { login = player.login, clan = player.clan or '', country = player.country } })
-                end
-            end
-            local open = math.max(0, game.maxPlayers - game.players)
-            if open > 0 then
-                table.insert(lines, { open == 1 and '1 open slot' or (open .. ' open slots'), '', C.subtle })
-            end
-        end
-        local fit = math.max(0, math.floor(roster.Height() / Scale(22)))
-        for i = 1, math.max(fit, table.getn(rosterRows)) do
-            local line = lines[i]
-            if i <= fit then
-                local row = RosterRow(i)
-                Theme.SetVisible(row, line ~= nil)
-                if line then
-                    if i == fit and table.getn(lines) > fit then
-                        line = { '+ ' .. (table.getn(lines) - fit + 1) .. ' more', '', C.subtle }
-                    end
-                    Theme.SetText(row.left, line.player and '' or line[1])
-                    Theme.SetColor(row.left, line[3])
-                    if line.player then
-                        row.player:Set(line.player)
-                    end
-                    Theme.SetVisible(row.player, line.player ~= nil)
-                    Theme.SetText(row.right, line[2])
-                    Theme.SetColor(row.right, line[4] and line[3] or C.muted)
-                end
-            elseif rosterRows[i] then
-                Theme.SetVisible(rosterRows[i], false)
-            end
-        end
-
-        local why = WhyNotJoinable(game, status)
-        local busy = status.match == 'preparing' or status.match == 'running'
-        join:SetEnabled(why == nil and not busy)
-        Theme.SetText(note, why or (busy and 'A game is starting.' or 'Or double-click its card.'))
-        Theme.SetColor(note, why and C.warn or C.subtle)
-    end
-    return panel
-end
-
--- ---------------------------------------------------------------------------------------------------------------
--- The game under the mouse, after a short pause: the share of the rating each team brings and the teams side by side,
--- each player with flag and rating (FAF games; our servers' lobbies have no rated roster here).
-
-local kHoverDelay = 0.35
-local kHoverRow = 22
-
---- A country's flag as FAF ships them (/countries/<code>.dds, lower case), or nil.
-local function FlagFile(country)
-    if country and country ~= '' then
-        local path = UIUtil.UIFile('/countries/' .. string.lower(country) .. '.dds')
-        if DiskGetFileInfo(path) then
-            return path
-        end
-    end
-    return nil
-end
-
-local function TeamColor(team)
-    local number = tonumber(team) or 0
-    return number > 1 and Theme.TeamColors[math.mod(number - 2, 8) + 1] or C.muted
-end
-
-local function HoverCard(parent, launcher)
-    local card = Theme.Panel(parent, 'f60a141c', C.lineStrong)
-    card.Depth:Set(function() return parent.Depth() + 200 end)
-    Theme.Brackets(card, C.accent)
-    LayoutHelpers.SetDimensions(card, 10, 10)
-    LayoutHelpers.AtLeftTopIn(card, parent, 0, 0)
-    card:DisableHitTest(true)
-    Theme.SetVisible(card, false)
-    -- A Show on the page shows every child, this card too: hidden again unless it shows a game now.
-    card.Paint = function(self)
-        if not (self.shown and self.content) then
-            Theme.SetVisible(self, false)
-        end
-    end
-    Theme.Paintable(card)
-
-    -- The pause before it shows, counted on a control of its own (a hidden one gets no frames).
-    local ticker = Group(parent)
-    ticker:DisableHitTest()
-    LayoutHelpers.SetDimensions(ticker, 1, 1)
-    LayoutHelpers.AtLeftTopIn(ticker, parent, 0, 0)
-    ticker:SetNeedsFrameUpdate(true)
-    ticker.OnFrame = function(self, delta)
-        if card.want and not card.shown and GetSystemTimeSeconds() - card.since >= kHoverDelay then
-            card.shown = true
-            local ok, err = pcall(card.Build, card, card.want, card.anchor)
-            if not ok then
-                WARN('LAUNCHER: the game card failed: ' .. tostring(err))
-                Theme.SetVisible(card, false)
-            end
-        end
-    end
-
-    --- The game the mouse is over now (nil: none), and its tile.
-    card.Want = function(self, item, cell)
-        if item and self.want and self.want.key == item.key then
-            return
-        end
-        self.want = item
-        self.anchor = cell
-        self.since = GetSystemTimeSeconds()
-        self.shown = false
-        Theme.SetVisible(self, false)
-    end
-
-    card.Build = function(self, game, cell)
-        if self.content then
-            self.content:Destroy()
-            self.content = false
-        end
-        if game.source == 'server' or not game.teams or table.getn(game.teams) == 0 or not cell then
-            return
-        end
-        local content = Group(self)
-        content:DisableHitTest()
-        self.content = content
-        local width = math.min(math.max(cell.Width(), Scale(560)), parent.Width())
-        local pad = Scale(16)
-        local inner = width - 2 * pad
-        content.Left:Set(function() return self.Left() + pad end)
-        content.Top:Set(function() return self.Top() + pad end)
-        content.Width:Set(inner)
-        content.Height:Set(10)
-        local y = 0
-        local function At(control, x, top)
-            control.Left:Set(function() return content.Left() + x end)
-            control.Top:Set(function() return content.Top() + top end)
-        end
-
-        local title = Theme.Cell(content, 16, C.text, true)
-        At(title, 0, 0)
-        title.Right:Set(function() return content.Left() + inner end)
-        title:SetText(game.title or '')
-        y = Scale(30)
-
-        -- The bar: each team's share of the rating, when two or more teams have ratings.
-        local teams = TeamFigures(game)
-        local rated, total = {}, 0
-        for _, team in teams do
-            if (tonumber(team.team) or 0) > 1 and team.total > 0 then
-                table.insert(rated, team)
-                total = total + team.total
-            end
-        end
-        if table.getn(rated) >= 2 then
-            local x = 0
-            for i, team in rated do
-                local share = team.total / total
-                local segmentWidth = (i == table.getn(rated)) and (inner - x) or math.floor(inner * share)
-                local segment = Theme.Rect(content, TeamColor(team.team))
-                At(segment, x, y)
-                segment.Width:Set(math.max(1, segmentWidth - (i < table.getn(rated) and Scale(2) or 0)))
-                segment.Height:Set(Scale(18))
-                local label = Theme.Text(content, string.format('%d%%', math.floor(share * 100 + 0.5)), 11, C.page, true)
-                label.Left:Set(function() return segment.Left() + Scale(6) end)
-                LayoutHelpers.AtVerticalCenterIn(label, segment)
-                label.Depth:Set(function() return segment.Depth() + 1 end)
-                x = x + segmentWidth
-            end
-            y = y + Scale(26)
-        end
-
-        -- The teams side by side, two to a band; with two teams "VS" between them.
-        local gap = Scale(36)
-        local columnWidth = math.floor((inner - gap) / 2)
-        local function TeamColumn(team, x, top)
-            local color = TeamColor(team.team)
-            local head = Theme.Caption(content, TeamName(team.team), color)
-            At(head, x, top)
-            local figures = Theme.Text(content, '', 11, C.subtle)
-            if team.rated > 0 then
-                figures:SetText(string.format('Avg %d  -  Total %d', math.floor(team.total / team.rated + 0.5),
-                    math.floor(team.total + 0.5)))
-            end
-            figures.Right:Set(function() return content.Left() + x + columnWidth end)
-            figures.Top:Set(function() return content.Top() + top end)
-            local line = Theme.Rect(content, C.line)
-            At(line, x, top + Scale(16))
-            line.Width:Set(columnWidth)
-            line.Height:Set(1)
-            local rowTop = top + Scale(22)
-            for _, player in team.players do
-                -- The closures below keep this row's place; rowTop itself moves on (Lua keeps the variable).
-                local thisTop = rowTop
-                local flagFile = FlagFile(player.country)
-                if flagFile then
-                    local flag = Bitmap(content, flagFile)
-                    flag:DisableHitTest()
-                    LayoutHelpers.SetDimensions(flag, 20, 14)
-                    At(flag, x, rowTop + Scale(4))
-                end
-                local name = Theme.Text(content, player.login .. ((player.clan and player.clan ~= '') and
-                    (' [' .. player.clan .. ']') or ''), 13, C.text)
-                At(name, x + Scale(28), rowTop + Scale(2))
-                if player.login == game.host then
-                    local star = Theme.Icon(content, 'star', 13, C.gold, 2)
-                    star.Left:Set(function() return name.Right() + Scale(6) end)
-                    star.Top:Set(function() return name.Top() + Scale(2) end)
-                end
-                local rating = Theme.Text(content, player.rating and tostring(math.floor(player.rating + 0.5)) or '', 13,
-                    C.muted)
-                rating.Right:Set(function() return content.Left() + x + columnWidth end)
-                rating.Top:Set(function() return content.Top() + thisTop + Scale(2) end)
-                rowTop = rowTop + Scale(kHoverRow)
-            end
-            return rowTop
-        end
-        local i = 1
-        while teams[i] do
-            local left, right = teams[i], teams[i + 1]
-            local bottom = TeamColumn(left, 0, y)
-            if right then
-                bottom = math.max(bottom, TeamColumn(right, columnWidth + gap, y))
-                if table.getn(teams) == 2 then
-                    local versus = Theme.Text(content, 'VS', 13, C.subtle, true)
-                    versus.Left:Set(function()
-                        return content.Left() + columnWidth + math.floor((gap - versus.Width()) / 2)
-                    end)
-                    local bandTop = y
-                    versus.Top:Set(function() return content.Top() + bandTop + Scale(40) end)
-                end
-            end
-            y = bottom + Scale(12)
-            i = i + 2
-        end
-
-        local open = math.max(0, (game.maxPlayers or 0) - (game.players or 0))
-        if open > 0 then
-            local note = Theme.Text(content, open == 1 and '1 open slot' or (open .. ' open slots'), 12, C.subtle)
-            At(note, 0, y)
-            y = y + Scale(20)
-        end
-
-        -- Under the tile when it fits, else over it; never past the list's sides.
-        local height = y + 2 * pad
-        self.Width:Set(width)
-        self.Height:Set(height)
-        local left = math.max(parent.Left(), math.min(cell.Left(), parent.Right() - width))
-        local top = cell.Bottom() + Scale(8)
-        if top + height > parent.Bottom() then
-            top = math.max(parent.Top(), cell.Top() - Scale(8) - height)
-        end
-        self.Left:Set(left)
-        self.Top:Set(top)
-        self:DisableHitTest(true)
-        Theme.SetVisible(self, true)
-    end
-    return card
-end
-
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The multiplayer page.
@@ -1579,6 +982,16 @@ local function RefreshOnline(launcher)
     table.sort(items, SortGames)
     view.tabs:Set(view.tab, counts)
     view.grid:SetItems(items)
+    view.hover:Follow(items)
+    -- A co-op game here shows its mission's name, which the Co-op page reads.
+    if launcher.coopView then
+        for _, game in items do
+            if game.featuredMod == 'coop' then
+                launcher.coopView:WantMissions()
+                break
+            end
+        end
+    end
 
     local selected = nil
     for _, item in items do
@@ -1590,7 +1003,7 @@ local function RefreshOnline(launcher)
     local wide = view.wide()
     Theme.SetVisible(view.details, wide)
     if wide then
-        view.details:Show(selected, status)
+        view.details:ShowGame(selected, status)
     end
 
     local empty = ''
@@ -2202,7 +1615,7 @@ local function OpenHostDialog(launcher)
         { 'Folder', 0.26, function(item) return item.folder end, C.subtle },
     }, function(item, double)
         ShowMap(item)
-    end)
+    end, { sort = false }) -- it has a choice of its own for the order
     mapList.Left:Set(mapLeft)
     mapList.Right:Set(right)
     mapList.Top:Set(function() return mapSearch.Bottom() + Scale(8 + 34 + 10) end)
@@ -2245,9 +1658,9 @@ local function OpenHostDialog(launcher)
         FillMaps()
     end)
     FillMaps()
-    for index, item in mapList.items do
+    for _, item in mapList.items do
         if item.key == last then
-            mapList:ScrollSetTop(nil, index - 3)
+            mapList:ScrollSetTop(nil, mapList:IndexOf(item.key) - 3)
             ShowMap(item)
         end
     end
@@ -2326,10 +1739,10 @@ local function OpenHostDialog(launcher)
     LayoutHelpers.AtBottomIn(host, panel, 22)
     cover.createButton = host -- for the test walk
     cover.PickMap = function(folder) -- for the test walk
-        for index, item in mapList.items do
+        for _, item in mapList.items do
             if item.folder == folder then
                 mapList.selectedKey = item.key
-                mapList:ScrollSetTop(nil, index - 3)
+                mapList:ScrollSetTop(nil, mapList:IndexOf(item.key) - 3)
                 ShowMap(item)
                 return true
             end
@@ -2711,10 +2124,13 @@ end
 
 function Launcher:JoinSelected()
     local view = self.online
-    if not view or not view.selected then
-        return
+    if view and view.selected then
+        self:JoinGame(view.selected)
     end
-    local game = view.selected
+end
+
+--- Joins a game of the list, asking for its password first; nothing for one that can't be joined now.
+function Launcher:JoinGame(game)
     if WhyNotJoinable(game, self.lastStatus or FafOnline_Status()) then
         return
     end
@@ -5753,6 +5169,10 @@ function TestWalk()
             end
             -- /launchercooptest: the Co-op page: FAF's missions, the first one's fastest completions.
             if GetCommandLineArg('/launchercooptest', 0) and current.coopView then
+                -- Custom games names a co-op game's mission without a visit to the Co-op page.
+                current:ShowPage('online')
+                Wait(3)
+                Step('games: x1ca_coop_001.v0030 is ' .. GameCards.MapName('x1ca_coop_001.v0030'))
                 current:ShowPage('coop')
                 for i = 1, 15 do
                     local coop = current.coopView
@@ -5768,6 +5188,230 @@ function TestWalk()
                     '), ' .. table.getn(coop.chosen and coop.results[coop.chosen.id] or {}) .. ' completions' ..
                     (coop.failure and (', failure ' .. coop.failure) or ''))
                 Wait(2)
+                -- The open games: in the order the titles say, the card under the mouse, one chosen, its mission again.
+                local function Order()
+                    local titles = {}
+                    for _, item in coop.games.shown do
+                        table.insert(titles, item.title)
+                    end
+                    return table.concat(titles, ' | ')
+                end
+                local function Mouse(control, kind)
+                    return control:HandleEvent({ Type = kind, Modifiers = { Left = true } })
+                end
+                Step('co-op: sorted at start by ' .. tostring(coop.games.sort.column) .. ', down ' ..
+                    tostring(coop.games.sort.down) .. ': ' .. Order())
+                coop.games.sort.column, coop.games.sort.down = nil, false
+                coop.games:Paint()
+                Step('co-op: games ' .. table.getn(coop.games.items) .. ', own order: ' .. Order())
+                -- A title clicked where the mouse would find it, three times: up, down, the list's own order.
+                for _, column in { 'Title', 'Mods' } do
+                    local area = coop.games.header.areas[column]
+                    local x, y = (area.Left() + area.Right()) / 2, (area.Top() + area.Bottom()) / 2
+                    for pass = 1, 3 do
+                        Mouse(area, 'ButtonPress')
+                        Step('co-op: click ' .. pass .. ' on ' .. column .. ' (hit ' .. tostring(area:HitTest(x, y)) ..
+                            '): ' .. tostring(coop.games.sort.column) .. ' ' .. tostring(coop.games.sort.down) .. ': ' ..
+                            Order())
+                    end
+                end
+                for _, column in { 'Mission', 'Title', 'Players', 'Avg. rating', 'Host', 'Lifetime', 'Access', 'Mods' } do
+                    for pass = 1, 2 do
+                        coop.games.sort:Click(column)
+                        coop.games:Paint()
+                        Step('co-op: by ' .. column .. (pass == 1 and ' up: ' or ' down: ') .. Order())
+                    end
+                    coop.games.sort:Click(column)
+                    coop.games:Paint()
+                end
+                Step('co-op: own order again: ' .. Order())
+                coop.games.sort:Click('Title')
+                coop.games:Paint()
+                local row = coop.games.rows[1]
+                for _, each in coop.games.rows do -- the one with the most mods, as its card has the most on it
+                    if each.item and row.item and each.item.simMods > row.item.simMods then
+                        row = each
+                    end
+                end
+                if row.item then
+                    for _, item in coop.games.shown do
+                        local mods = {}
+                        for _, mod in GameCards.SimMods(item) do
+                            table.insert(mods, mod.name .. (mod.missing and ' (missing)' or ''))
+                        end
+                        Step('co-op: ' .. item.title .. ': ' .. GameCards.MapName(item.map) .. ', ' .. GameCards.Seats(item) .. '/' ..
+                            item.maxPlayers .. ', avg ' .. tostring(item.average) .. ', host ' .. item.host .. ', open ' ..
+                            GameCards.OpenFor(item) .. ', mods ' .. table.concat(mods, ', '))
+                    end
+                    Mouse(row, 'MouseEnter')
+                    Wait(1)
+                    Step('co-op: card shown ' .. tostring(not coop.hover:IsHidden()) .. ' for ' .. row.item.title)
+                    Wait(3)
+                    Mouse(row, 'MouseExit')
+                    Step('co-op: card hidden ' .. tostring(coop.hover:IsHidden()))
+                    -- A mod this computer has, known by its uid.
+                    for uid, mod in import('/lua/mods.lua').AllMods() do
+                        local known = GameCards.SimMods({ mods = { { uid = uid, name = mod.name },
+                            { uid = uid .. '-other', name = 'Other' } } })
+                        Step('co-op: mods ' .. known[1].name .. ' missing ' .. tostring(known[1].missing) .. ', ' ..
+                            known[2].name .. ' missing ' .. tostring(known[2].missing))
+                        break
+                    end
+                    -- The stand-in lobby changes a game for each of these two: a player comes in, then it closes.
+                    local function CardTeam()
+                        for _, game in coop.games.items do
+                            if game.title == 'Blockade, all welcome' then
+                                return GameCards.Seats(game)
+                            end
+                        end
+                        return 'gone'
+                    end
+                    for _, each in coop.games.rows do
+                        if each.item and each.item.title == 'Blockade, all welcome' then
+                            Mouse(each, 'ButtonPress')
+                            Mouse(each, 'MouseEnter')
+                        end
+                    end
+                    Wait(1)
+                    Step('co-op: before: players ' .. CardTeam() .. ', card hidden ' .. tostring(coop.hover:IsHidden()))
+                    local content = coop.hover.content
+                    FafOnline_SetFriend('501', true)
+                    Wait(2)
+                    Step('co-op: a player came in: players ' .. CardTeam() .. ', card rebuilt ' ..
+                        tostring(coop.hover.content ~= content) .. ', hidden ' .. tostring(coop.hover:IsHidden()))
+                    FafOnline_SetFriend('502', true)
+                    Wait(2)
+                    Step('co-op: it closed: players ' .. CardTeam() .. ', card for it ' ..
+                        tostring(coop.hover.want and coop.hover.want.title) .. ', game ' ..
+                        tostring(coop.game and coop.game.title) .. ', tab ' .. coop.tab)
+                    Wait(1)
+                    Mouse(coop.games.hoverRow or row, 'MouseExit')
+                    for _, each in coop.games.rows do -- again: the list is one shorter now
+                        if each.item and table.getn(each.item.mods) > 2 then
+                            row = each
+                        end
+                    end
+                    Mouse(row, 'ButtonPress')
+                    Wait(1)
+                    Step('co-op: tab ' .. coop.tab .. ', game ' .. tostring(coop.game and coop.game.title) .. ', mission ' ..
+                        tostring(coop.chosen and coop.chosen.name) .. ', panels ' .. tostring(coop.missionPanel:IsHidden()) ..
+                        ' ' .. tostring(coop.gamePanel:IsHidden()))
+                    coop.gamePanel.roster.top = 99
+                    coop.gamePanel.roster:Paint()
+                    local top, fit, total = coop.gamePanel.roster:Scrolled()
+                    Step('co-op: roster scrolled: ' .. fit .. ' of ' .. total .. ' lines, from ' .. top)
+                    Wait(3)
+                    coop.tab = 'mission'
+                    coop:Paint()
+                    Step('co-op: back to the mission, panels ' .. tostring(coop.missionPanel:IsHidden()) .. ' ' ..
+                        tostring(coop.gamePanel:IsHidden()))
+                    Wait(1)
+                    for _, item in coop.games.shown do
+                        if item.password then
+                            local before = Widgets.OpenModals()
+                            current:JoinGame(item)
+                            Step('co-op: join ' .. item.title .. ': ' .. (Widgets.OpenModals() - before) ..
+                                ' password prompt, match ' .. tostring(FafOnline_Status().match))
+                        end
+                    end
+                    current:ShowPage('online')
+                    Wait(1)
+                    -- The sort the next start opens with.
+                    coop.games.sort.column, coop.games.sort.down = 'Host', false
+                    coop.games.sort:Click('Host')
+                    local grid = current.online.grid
+                    grid:SetMode('list')
+                    grid.sort.column, grid.sort.down = nil, false
+                    for pass = 1, 2 do
+                        grid.sort:Click('Title')
+                        current:Refresh()
+                        local titles = {}
+                        for _, item in grid.items do
+                            table.insert(titles, item.title)
+                        end
+                        Step('games list: by Title ' .. (pass == 1 and 'up: ' or 'down: ') .. table.concat(titles, ' | '))
+                    end
+                    Wait(2)
+                    local function Tile(mode)
+                        grid:SetMode(mode)
+                        current:Refresh()
+                        for _, cell in grid.cells do
+                            if cell.item and cell.item.title == 'nine mods, no noobs' then
+                                current.online.hover:Want(cell.item, cell)
+                                Wait(1.5)
+                                Step('games ' .. mode .. ': card hidden ' .. tostring(current.online.hover:IsHidden()))
+                                Wait(2)
+                                current.online.hover:Want(nil)
+                            end
+                        end
+                    end
+                    Tile('list')
+                    Tile('grid')
+                    grid:SetMode('list')
+                    Step('games list: shown')
+                    grid.sort:Click('Title')
+                    grid:SetMode('grid')
+                    current:Refresh()
+                    Wait(1)
+                    current:ShowPage('replays')
+                    Wait(3)
+                    local replays = current.replaysView
+                    for _, column in { 'Date', 'Map', 'Title' } do
+                        local began = GetSystemTimeSeconds()
+                        replays.localList.sort:Click(column)
+                        replays.localList:Paint()
+                        Step(string.format('replays: %d by %s in %.2f s, first %s', table.getn(replays.localList.shown), column,
+                            GetSystemTimeSeconds() - began, tostring(replays.localList.shown[1] and
+                            replays.localList.shown[1].when)))
+                    end
+                    for i = 1, 40 do
+                        if not replays.readingAll then
+                            break
+                        end
+                        Wait(0.5)
+                    end
+                    Step('replays: all read ' .. tostring(not replays.readingAll) .. ', first ' ..
+                        replays:Title(replays.localList.shown[1]) .. ', last ' ..
+                        replays:Title(replays.localList.shown[table.getn(replays.localList.shown)]))
+                    replays.localList.sort:Click('Title')
+                    replays.localList.sort:Click('Title')
+                    -- Every list of every page built, by every column, up and down.
+                    local lists, sorts, bad = 0, 0, 0
+                    for list in Widgets.Lists() do
+                        local alive, hidden = pcall(list.IsHidden, list)
+                        if alive and list.sortable and list ~= replays.localList then
+                            lists = lists + 1
+                            local kept, keptDown = list.sort.column, list.sort.down
+                            for _, column in list.columns do
+                                for pass = 1, 2 do
+                                    list.sort.column, list.sort.down = column[1], pass == 2
+                                    local fine, why = pcall(list.Arrange, list, true)
+                                    sorts = sorts + 1
+                                    if not fine or table.getn(list.shown) ~= table.getn(list.items) then
+                                        bad = bad + 1
+                                        Step('sort: ' .. column[1] .. ' failed: ' .. tostring(why))
+                                    end
+                                end
+                            end
+                            list.sort.column, list.sort.down = kept, keptDown
+                            list:Arrange(true)
+                        end
+                    end
+                    Step('sort: ' .. lists .. ' lists, ' .. sorts .. ' sorts, ' .. bad .. ' failed')
+                end
+            end
+            -- /launchercoopjoin: a double-click on a co-op game's row. On other game files the game starts again on
+            -- co-op's and joins there.
+            if GetCommandLineArg('/launchercoopjoin', 0) and current.coopView and not resumedThisStart then
+                current:ShowPage('coop')
+                Wait(4)
+                for _, row in current.coopView.games.rows do
+                    if row.item and row.item.title == 'a map FAF has no mission for' then
+                        Step('co-op: double-click on ' .. row.item.title)
+                        row:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })
+                        return
+                    end
+                end
             end
             -- /launchermatchtest: the Matchmaking page: the queues FAF's lobby lists, a search started and stopped.
             if GetCommandLineArg('/launchermatchtest', 0) and current.matchView then
