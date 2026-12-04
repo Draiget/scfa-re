@@ -1,3 +1,4 @@
+#include "moho/unit/core/TargetGathers.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "moho/render/lights/SimLights.h"
@@ -1386,6 +1387,7 @@ void Sim::AdvanceBeat(
 
     {
       FAF_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
+      GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
       for (CArmyImpl* army : mArmiesList) {
         if (army) {
           army->OnTick();

@@ -69,6 +69,10 @@ namespace moho
    * as the stride, `mLastIndex` (+0x08) as the bucket mask and
    * `mGridWidthShift` (+0x0C) as the row shift.
    */
+  /// Engine addition (`sim_ParallelTargetGather`): counts what could change which units a gather finds: a unit entering
+  /// or leaving a grid cell, and an entity's position advancing. Sim thread only.
+  extern std::uint64_t gUnitPlacesVersion;
+
   struct EntityOccupationManager
   {
     std::int32_t mWidth;                             // +0x00
