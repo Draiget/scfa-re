@@ -455,6 +455,25 @@ function HitArea(under, handler)
     return area
 end
 
+--- Scrolls a list with the wheel wherever the mouse is over it: onWheel(up) once a notch, up toward the list's top.
+--- The wheel over a row's control goes to that control and then up through its parents, so the list's container
+--- `area` takes it there itself (#521); a clear area under the rows takes it in the gaps, where nothing else is hit,
+--- and passes it on to `area`. A control that uses the wheel itself returns true for it and keeps it.
+function WheelArea(area, onWheel)
+    area.HandleEvent = function(self, event)
+        if event.Type == 'WheelRotation' then
+            onWheel(event.WheelRotation > 0)
+            return true
+        end
+        return false
+    end
+    local gaps = HitArea(area, function(self, event)
+        return false
+    end)
+    gaps.Depth:Set(function() return area.Depth() - 1 end) -- under the rows' own controls
+    return gaps
+end
+
 function ClickSound()
     PlaySound(Sound({ Cue = 'UI_Menu_MouseDown_Sml', Bank = 'Interface' }))
 end
@@ -632,10 +651,22 @@ function Paragraph(parent, size, color)
             self.lines[1] = probe
         end
         local wrapped = {}
+        self.text = text
         if text and text ~= '' then
             wrapped = import('/lua/maui/text.lua').WrapText(text, math.max(Scale(40), self.Width()), function(piece)
                 return probe:GetStringAdvance(piece)
             end)
+        end
+        -- maxLines (optional): the lines there is room for; the last one ends in "..." when the text goes on.
+        if self.maxLines and table.getn(wrapped) > self.maxLines then
+            local last = wrapped[self.maxLines]
+            while last ~= '' and probe:GetStringAdvance(last .. '...') > self.Width() do
+                last = string.sub(last, 1, -2)
+            end
+            wrapped[self.maxLines] = last .. '...'
+            while table.getn(wrapped) > self.maxLines do
+                table.remove(wrapped)
+            end
         end
         for i, line in wrapped do
             local label = self.lines[i]

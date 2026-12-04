@@ -40,6 +40,7 @@
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
 #include "headless/ReplayRunner.h"
+#include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
 #if FAF_SERVER_MODE
 #include "remote/SyncRouting.h"
@@ -731,6 +732,8 @@ int HEADLESS_Main(
     result.loadSeconds,
     result.playSeconds
   );
+  // What the path queues did (moho/path/FlowField.h): headless exits without tearing the sim down.
+  moho::FLOW_LogStats("replay end");
   // The players' clients recorded their checksums at the game's period; any other period
   // digests different spans of hashed data, so those comparisons say nothing.
   const bool recordedChecksumsComparable =

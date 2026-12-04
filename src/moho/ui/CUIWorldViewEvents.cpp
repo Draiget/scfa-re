@@ -5,6 +5,12 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include <utility>
+#include <chrono>
+#include <unordered_map>
+#include <vector>
+#include "moho/render/d3d/RD3DTextureResource.h"
+#include "moho/resource/ResourceManager.h"
+#include "moho/serialization/PrefetchHandleBase.h"
 
 #if FAFRE_PLATFORM_POSIX
 #include "platform/Window.h"
@@ -13,9 +19,17 @@
 namespace moho
 {
   bool ren_BuildGhostsPerBeat = true;
+  bool ren_BuildGhostPrefetch = true;
 
   namespace
   {
+    TConVar<bool> gTConVar_ren_BuildGhostPrefetch(
+      "ren_BuildGhostPrefetch",
+      "A planned building's ghost appears once a worker has read its textures (1, the default), instead of reading and "
+      "unpacking them in the frame that first draws it (0).",
+      &ren_BuildGhostPrefetch
+    );
+
     TConVar<bool> gTConVar_ren_BuildGhostsPerBeat(
       "ren_BuildGhostsPerBeat",
       "The ghosts at queued build orders are rebuilt once per sim beat (1, the default), or for each view of each "
@@ -540,6 +554,53 @@ namespace
  * Rebuilds the queued mobile-build ghost meshes into a fresh lane and swaps it
  * over `mPreviewPositions`; see the header for the full description.
  */
+namespace
+{
+  /**
+   * Engine addition (ren_BuildGhostPrefetch): the textures of ghosts that wait for the worker, by mesh blueprint. The
+   * handles are dropped when the ghost is made, so they keep nothing loaded.
+   */
+  struct PendingGhostTextures
+  {
+    moho::PrefetchHandleBase handles[3];
+    std::chrono::steady_clock::time_point since{};
+  };
+
+  std::unordered_map<const void*, PendingGhostTextures> sPendingGhostTextures;
+
+  /** True when the ghost of this blueprint can be made without reading files, or has waited long enough. */
+  [[nodiscard]] bool GhostTexturesReady(
+    const void* const key,
+    const fa::string& albedo,
+    const fa::string& normals,
+    const fa::string& specular
+  )
+  {
+    moho::ResourceManager* const manager = moho::RES_GetResourceManager();
+    const auto now = std::chrono::steady_clock::now();
+    const auto [entry, added] = sPendingGhostTextures.try_emplace(key);
+    PendingGhostTextures& pending = entry->second;
+    if (added) {
+      pending.since = now;
+      const fa::string* const names[3] = {&albedo, &normals, &specular};
+      for (int index = 0; index < 3; ++index) {
+        if (!names[index]->empty()) {
+          pending.handles[index] =
+            manager->PrefetchResourceSoon(names[index]->c_str(), moho::RD3DTextureResource::sType);
+        }
+      }
+    }
+    bool ready = now - pending.since > std::chrono::seconds(2);
+    if (!ready) {
+      ready = true;
+      for (const moho::PrefetchHandleBase& handle : pending.handles) {
+        ready = ready && manager->IsPrefetched(handle);
+      }
+    }
+    return ready;
+  }
+} // namespace
+
 void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
 {
   moho::CWldSession* const session = moho::WLD_GetActiveSession();
@@ -558,6 +619,8 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
   // Built from scratch every pass. Whatever stays behind in the map this one
   // displaces belongs to orders that are gone, and dies with it below.
   fa::map<moho::CmdId, std::shared_ptr<moho::MeshInstance>> refreshed;
+  bool texturesPending = false;
+  std::vector<const void*> texturesUsed;
 
   for (const auto& [commandId, helper] : session->mCommandManager->mCommands) {
     static_cast<void>(commandId);
@@ -600,6 +663,13 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
       // reads as the unit it previews, but through the `UnitPlace` shader; the
       // lookup and secondary lanes stay empty.
       const moho::RMeshBlueprintLOD& topLod = *meshBlueprint->mLods.begin();
+      if (moho::ren_BuildGhostPrefetch) {
+        if (!GhostTexturesReady(meshBlueprint, topLod.mAlbedoName, topLod.mNormalsName, topLod.mSpecularName)) {
+          texturesPending = true;
+          continue;
+        }
+        texturesUsed.push_back(meshBlueprint);
+      }
       const fa::string shaderName("UnitPlace");
       const fa::string emptyTextureName;
       std::shared_ptr<moho::MeshMaterial> ghostMaterial = moho::MeshMaterial::Create(
@@ -633,6 +703,12 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
   }
 
   mPreviewPositions.swap(refreshed);
+  for (const void* const key : texturesUsed) {
+    sPendingGhostTextures.erase(key);
+  }
+  if (texturesPending) {
+    mQueuedGhostStamp = static_cast<std::uint16_t>(stamp + 1U); // the next frame looks again
+  }
 }
 
 /**

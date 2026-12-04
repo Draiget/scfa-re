@@ -7,8 +7,10 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/render/DynamicLights.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/sim/PlannedFactoryProxy.h"
+#include "moho/terrain/water/Waterfall.h"
 
 namespace moho
 {
@@ -1324,6 +1326,17 @@ namespace moho
       &wld_ParallelSync
     );
 
+    /// Engine addition: what prepares the parallel part of `wld_ParallelSync` runs on the workers too. Live.
+    bool wld_ParallelSyncPrep = true;
+
+    TConVar<bool> gTConVar_wld_ParallelSyncPrep(
+      "wld_ParallelSyncPrep",
+      "With wld_ParallelSync: which updates may run on the workers is decided there as well, the mesh bounds the main "
+      "thread needs next are worked out there, and a repeated entity id is found in a table instead of by sorting. The "
+      "same result either way.",
+      &wld_ParallelSyncPrep
+    );
+
     // Below this many updates a beat applies serially; chunk size for the parallel part.
     constexpr std::size_t kParallelSyncMinUpdates = 256u;
     constexpr std::size_t kParallelSyncGrain = 64u;
@@ -1333,6 +1346,33 @@ namespace moho
     )
     {
       return wld_ParallelSync && count >= kParallelSyncMinUpdates && CUserWorkerPool::ConfiguredWorkerCount() != 0u;
+    }
+
+    /// Engine addition (`wld_ParallelSyncPrep`): whether `targets` holds a null or the same entity twice.
+    [[nodiscard]] bool HasNullOrRepeat(
+      const std::vector<UserEntity*>& targets
+    )
+    {
+      // Open addressing, at most half full; main thread only.
+      static std::vector<const UserEntity*> sTable;
+      const std::size_t size = std::bit_ceil(std::max<std::size_t>(targets.size() * 2u, 16u));
+      sTable.assign(size, nullptr);
+      const int shift = 64 - std::countr_zero(size);
+      for (const UserEntity* const target : targets) {
+        if (target == nullptr) {
+          return true;
+        }
+        const std::uint64_t key = std::hash<const void*>{}(target);
+        std::size_t slot = static_cast<std::size_t>((key * 0x9E3779B97F4A7C15ULL) >> shift);
+        while (sTable[slot] != nullptr) {
+          if (sTable[slot] == target) {
+            return true;
+          }
+          slot = (slot + 1u) & (size - 1u);
+        }
+        sTable[slot] = target;
+      }
+      return false;
     }
 
     /**
@@ -1354,6 +1394,9 @@ namespace moho
         }
       });
 
+      if (wld_ParallelSyncPrep) {
+        return !HasNullOrRepeat(targets);
+      }
       std::vector<UserEntity*> sorted(targets);
       std::sort(sorted.begin(), sorted.end());
       return (sorted.empty() || sorted.front() != nullptr) &&
@@ -1393,12 +1436,18 @@ namespace moho
         const std::size_t segmentSize = end - begin;
         if (segmentSize >= kParallelSyncMinUpdates) {
           local.assign(segmentSize, 0u);
-          for (std::size_t i = 0; i < segmentSize; ++i) {
+          // `isLocal` reads the record, its own entity and the session, which the local parts never write: on the
+          // workers each is asked right before its own local part (wld_ParallelSyncPrep).
+          const bool askOnWorkers = wld_ParallelSyncPrep;
+          for (std::size_t i = 0; !askOnWorkers && i < segmentSize; ++i) {
             local[i] = isLocal(begin + i) ? 1u : 0u;
           }
           CUserWorkerPool::Get().ParallelFor(
             segmentSize, kParallelSyncGrain, [&](const std::size_t from, const std::size_t to) {
             for (std::size_t i = from; i < to; ++i) {
+              if (askOnWorkers) {
+                local[i] = isLocal(begin + i) ? 1u : 0u;
+              }
               if (local[i] != 0u) {
                 applyLocal(begin + i);
               }
@@ -1483,6 +1532,9 @@ namespace moho
       }, [&](const std::size_t i) {
         sSteps[i] = sTargets[i]->BeginEntityDataUpdate(updates[i].mVariableData);
         sTargets[i]->ApplyEntityDataUpdate(updates[i].mVariableData, sSteps[i]);
+        if (wld_ParallelSyncPrep) {
+          sTargets[i]->PrepareEntityDataFinish(sSteps[i]);
+        }
       }, [&](const std::size_t i) {
         sTargets[i]->FinishEntityDataUpdate(updates[i].mVariableData, sSteps[i]);
       }, [&](const std::size_t i) {
@@ -1748,7 +1800,11 @@ namespace moho
       DynamicLights::Get().AddParticles(
         *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick
       );
-      sWorldParticles.AddParticles(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()));
+      sWorldParticles.AddParticlesOverFrames(std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer));
+      // Dynamic Lights (docs/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same beat. While
+      // it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive), so the two
+      // never run together.
+      lights::FeedParticleBuffer(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick);
     }
 
     auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
@@ -1770,6 +1826,9 @@ namespace moho
 
     if (worldCamera != nullptr) {
       terrainRes->UpdateWaveSystem(worldCamera->CameraGetView(), worldCamera->CameraGetTargetZoom(), mGameTick);
+      // Engine addition (docs/projects/RIVERS.md): the curtains of the waterfalls in view, added after the renderer
+      // cleared its beams for this beat; a beat in which the game did not advance (a pause) keeps the last ones.
+      water::falls::OnBeat(worldCamera->CameraGetView(), beat.mAdvanced, static_cast<std::int32_t>(beat.mCurTick));
     }
 
     // Engine addition: all of the beat's map changes in one call, the same as `NotifyMapChange` for
@@ -2070,6 +2129,7 @@ namespace moho
   )
   {
     static_cast<RRuleGameRules*>(mRules)->UpdateLuaState(mState);
+    sWorldParticles.AddWaitingParticles(false); // engine addition (ren_ParticlesPerFrame)
 
     ISTIDriver* const simDriver = sSimDriver.get();
 

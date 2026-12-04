@@ -3,6 +3,7 @@
 #include <cstddef>
 #include "legacy/containers/Map.h"
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include "gpg/core/containers/FastVector.h"
@@ -195,20 +196,44 @@ namespace moho
      */
     struct SRefreshFixups
     {
-      static constexpr std::size_t kCapacity = 4096u;
+      static constexpr std::size_t kCapacity = 8192u;
+      static constexpr std::size_t kChunk = 128u; // blips of one RefreshByBlip call
 
       /// One blip's displaced handles; empty where the handle did not change.
       struct SReleasedHandles
       {
+        std::uint32_t mSourceEntityId; // RefreshByBlip: the blip's place in map order
+        bool mBinaryLane;              // RefreshByBlip: a pose whose block goes back to the binary's lane
         std::shared_ptr<RScmResource> mMesh;
         std::shared_ptr<CAniPose> mPriorPose;
         std::shared_ptr<CAniPose> mPose;
       };
 
       SReleasedHandles mReleased[kCapacity];
+      std::uint32_t mChunkCounts[kCapacity / kChunk]; // RefreshByBlip: entries of each call, from its kChunk * call on
       std::size_t mCount;
       bool mOverflow; // more blips than kCapacity: ApplyRefreshFixups reruns ReconRefresh()
+      bool mByBlip;   // RefreshByBlip filled it
     };
+
+    /// Engine addition, not in the binary (`sim_ReconRefreshByBlip`): one army RefreshByBlip refreshes.
+    struct SRefreshTarget
+    {
+      std::int32_t mArmyIndex;
+      SRefreshFixups* mFixups;
+    };
+
+    /**
+     * Engine addition, not in the binary (`sim_ReconRefreshByBlip`): RefreshDeferringHandles of every army in
+     * `targets`, one blip at a time, so a blip, its source unit and its records are loaded once instead of once
+     * per army. It does the same, as a record acts only when its army sees something of the blip, and it sees
+     * nothing of a blip outside its map whose source lives. Works on the blips of `RefreshWalk()` from
+     * `kChunk * chunk` on, at most `kChunk`; chunks may run on different workers.
+     */
+    static void RefreshByBlip(std::size_t chunk, std::span<const SRefreshTarget> targets);
+
+    /// The blips of this step, in entity-id order; `Sim::RefreshBlips` fills it (sim thread).
+    [[nodiscard]] static std::vector<ReconBlip*>& RefreshWalk();
 
     /**
      * Engine addition, not in the binary: the part of ReconRefresh() a CSimWorkerPool worker may
@@ -675,6 +700,8 @@ namespace moho
    * - `RECON_StopQueryCache` (sim thread) stops serving; the caller still waits for its fills.
    */
   extern bool sim_ReconQueryCache;
+  /// Engine addition: a tick refreshes the armies' recon records blip by blip (CAiReconDBImpl::RefreshByBlip).
+  extern bool sim_ReconRefreshByBlip;
   [[nodiscard]] std::size_t RECON_StartQueryCache(const CAiReconDBImpl* db);
   void RECON_FillQueryCache(std::size_t firstChunk, std::size_t lastChunk);
   void RECON_StopQueryCache() noexcept;

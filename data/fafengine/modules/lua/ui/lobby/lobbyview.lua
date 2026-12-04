@@ -924,9 +924,9 @@ function LobbyView:OpenMapPicker()
     end)
     list.selectedKey = currentFile
     Fill()
-    for index, item in list.items do
+    for _, item in list.items do
         if item.key == currentFile then
-            list:ScrollSetTop(nil, index - 3)
+            list:ScrollSetTop(nil, list:IndexOf(item.key) - 3)
             Show(item)
         end
     end
@@ -1010,14 +1010,57 @@ function LobbyView:AddChat(name, text, color)
     self:PaintChat()
 end
 
+local kChatTop = 30 -- the first chat line, under the panel's caption
+local kChatLine = 18
+local kChatMaxRows = 200 -- as many as the chat keeps
+
+--- The top of chat line `i`.
+function LobbyView:ChatRowTop(i)
+    return self.chatPanel.Top() + Scale(kChatTop + (i - 1) * kChatLine)
+end
+
+--- How many chat lines fit above the input field now (fewer when a bigger map adds player rows, more in a taller
+--- window).
+function LobbyView:ChatFit()
+    local fit = 0
+    while fit < kChatMaxRows and self:ChatRowTop(fit + 1) + Scale(kChatLine) <= self.chatField.Top() do
+        fit = fit + 1
+    end
+    return fit
+end
+
+--- Chat line `i`'s two cells, made the first time the panel has room for it: the panel's height isn't known yet
+--- when the view is built, so rows made then from it could be a single one (#520).
+function LobbyView:ChatRow(i)
+    local row = self.chatRows[i]
+    if row then
+        return row
+    end
+    local chat = self.chatPanel
+    local nameCell = Theme.Text(chat, '', 12, C.accent, true)
+    LayoutHelpers.AtLeftIn(nameCell, chat, 14)
+    nameCell.Top:Set(function() return self:ChatRowTop(i) end)
+    local textCell = Theme.Cell(chat, 12, C.text)
+    textCell.Left:Set(function() return nameCell.Right() + Scale(8) end)
+    textCell.Right:Set(function() return chat.Right() - Scale(14) end)
+    textCell.Top:Set(nameCell.Top)
+    if chat:IsHidden() then
+        -- A new control draws although its page is hidden (classic view): it shows with the page (Theme.SetVisible).
+        nameCell:Hide()
+        textCell:Hide()
+    end
+    row = { name = nameCell, text = textCell }
+    self.chatRows[i] = row
+    return row
+end
+
 function LobbyView:PaintChat()
     local count = table.getn(self.chat)
-    -- The lines above the input field (fewer when a bigger map adds player rows).
-    local fit = 0
-    for _, row in self.chatRows do
-        if row.name.Top() + Scale(18) <= self.chatField.Top() then
-            fit = fit + 1
-        end
+    -- The lines above the input field.
+    local fit = self:ChatFit()
+    self.chatFit = fit
+    for i = 1, fit do
+        self:ChatRow(i)
     end
     for i, loopRow in self.chatRows do
         -- Lua 5.0 keeps one loop variable for every pass: the closure below needs its own copy.
@@ -1229,19 +1272,10 @@ function LobbyView:Build()
         return true
     end
     self.chatField = field
+    self.chatPanel = chat
     self.chat = {}
-    self.chatRows = {}
-    local chatTop = 30
-    local chatHeight = LayoutHelpers.InvScaleNumber(chat.Height()) - chatTop - 50
-    for i = 1, math.max(1, math.floor(chatHeight / 18)) do
-        local nameCell = Theme.Text(chat, '', 12, C.accent, true)
-        LayoutHelpers.AtLeftTopIn(nameCell, chat, 14, chatTop + (i - 1) * 18)
-        local textCell = Theme.Cell(chat, 12, C.text)
-        textCell.Left:Set(function() return nameCell.Right() + Scale(8) end)
-        textCell.Right:Set(function() return chat.Right() - Scale(14) end)
-        textCell.Top:Set(nameCell.Top)
-        self.chatRows[i] = { name = nameCell, text = textCell }
-    end
+    self.chatRows = {} -- made as the panel has room for them (ChatRow)
+    self.chatFit = 0
 
     -- Right: map, mods and restrictions, options, observers, then ready and launch.
     self.mapSize = math.max(120, math.min(180, math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width()) * 0.34)))
@@ -1284,7 +1318,8 @@ function LobbyView:Build()
     actions.Bottom:Set(rightCol.Bottom)
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
-    self.launch = Theme.Button(actions, 'Launch game', function()
+    self.actions = actions
+    self.launch =Theme.Button(actions, 'Launch game', function()
         api.Launch()
     end, 'primary', { height = 44, width = 200 })
     LayoutHelpers.AtRightIn(self.launch, actions, 0)
@@ -1308,8 +1343,8 @@ function LobbyView:Build()
         if button then
             button.OnClick(button)
         end
-    end, 'ghost', { height = 44, width = 130, icon = 'eye' })
-    self.observe.Right:Set(function() return view.ready.Left() - Scale(10) end)
+    end, 'secondary', { height = 44, width = 130, icon = 'eye' })
+    self:PlaceObserve(true)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
     -- Who the game waits for, over the buttons.
     self.waiting = Theme.Cell(rightCol, 12, C.muted)
@@ -1356,7 +1391,7 @@ function LobbyView:Build()
         { 'Value', 0.44, function(item) return item.value end },
     }, function(item, double, row)
         view:OpenOption(item, row or view.options)
-    end)
+    end, { sort = false }) -- the options in their groups
     self.options.Left:Set(rightCol.Left)
     self.options.Right:Set(rightCol.Right)
     self.options.Top:Set(function() return optionsCaption.Bottom() + Scale(8) end)
@@ -1384,6 +1419,28 @@ function LobbyView:Build()
             view:Refresh()
         end
     end
+end
+
+--- Observe beside Ready, or in Ready's place while that is hidden (a skirmish, or this player observes). The buttons
+--- narrow together where the column is too short for them, so none covers the chat.
+function LobbyView:PlaceObserve(besideReady)
+    if self.observeBesideReady == besideReady then
+        return
+    end
+    self.observeBesideReady = besideReady
+    local neighbour = besideReady and self.ready or self.launch
+    self.observe.Right:Set(function() return neighbour.Left() - Scale(10) end)
+    local actions = self.actions
+    local wanted = besideReady and 470 or 330 -- the shown buttons' widths below together
+    local gaps = besideReady and 20 or 10
+    local function Narrowed(width)
+        return function()
+            return math.floor(math.min(Scale(width), (actions.Width() - Scale(gaps)) * width / wanted))
+        end
+    end
+    self.launch.Width:Set(Narrowed(200))
+    self.ready.Width:Set(Narrowed(140))
+    self.observe.Width:Set(Narrowed(130))
 end
 
 --- One row a start position of the map: made again when a new map has another number of them.
@@ -1503,6 +1560,10 @@ function LobbyView:Refresh()
         return
     end
     local ok, err = pcall(function()
+        -- The chat's room changes with the window and the map's player rows: as many lines as fit now.
+        if self:ChatFit() ~= self.chatFit then
+            self:PaintChat()
+        end
         local api = self.api
         local info = api.GameInfo()
         if not info or not info.PlayerOptions or not info.PlayerOptions.pairs then
@@ -1694,13 +1755,16 @@ function LobbyView:Refresh()
         self.launch:SetEnabled(Enabled(launchButton) and not shortOfPlayers)
         local mySlot = api.LocalSlot()
         local mine = mySlot and info.PlayerOptions[mySlot]
-        Theme.SetVisible(self.ready, mine ~= nil and not api.IsSinglePlayer())
+        -- A skirmish has no ready button, and neither does an observer.
+        local withReady = mine ~= nil and not api.IsSinglePlayer()
+        Theme.SetVisible(self.ready, withReady)
         if mine then
             self.ready:SetLabel(mine.Ready and 'Not ready' or 'Ready')
         end
-        Theme.SetVisible(self.observe, not api.IsSinglePlayer())
+        -- Skirmish too: watching AIs play is allowed there (FAF's lobby always allows observers in a skirmish).
+        self:PlaceObserve(withReady)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
-        self.observe:SetLabel(mine and 'Observe' or 'Observing')
+        self.observe:SetLabel(mine and 'Observe' or 'Take a slot')
     end)
     if not ok and not self.failed then
         self.failed = true
@@ -1833,6 +1897,18 @@ function TestSteps(step)
             step('lobby: slot 1 cpu ' .. tostring(api.Cpu(Info().PlayerOptions[1].PlayerName)) .. ', country ' ..
                 tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. tostring(view.layout) .. ', links ' .. tostring(view.links and view.links.mode) ..
                 ', mods ' .. table.getn(api.GameMods()))
+        end,
+        function()
+            view.observe.onClick(view.observe)
+        end,
+        function()
+            view:Refresh()
+            step('lobby: Observe pressed, hidden ' .. tostring(view.observe:IsHidden()) .. ', my slot ' ..
+                tostring(api.LocalSlot()) .. ', watching: ' .. tostring(view.observerText:GetText()))
+            view.observe.onClick(view.observe)
+        end,
+        function()
+            step('lobby: Take a slot pressed, my slot ' .. tostring(api.LocalSlot()))
         end,
         function()
             -- The game options page: every option, then one picked through it (the second fog-of-war value).

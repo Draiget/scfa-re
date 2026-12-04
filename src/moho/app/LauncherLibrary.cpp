@@ -28,7 +28,9 @@
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -114,18 +116,19 @@ namespace
   {
     std::error_code error;
     std::filesystem::create_directories(path.parent_path(), error);
-    const std::filesystem::path part = path.string() + ".part";
+    std::filesystem::path part = path;
+    part += ".part";
     {
       std::ofstream out(part, std::ios::binary | std::ios::trunc);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("can't write " + part.string());
+        return std::unexpected("can't write " + moho::PathToUtf8(part));
       }
     }
     std::filesystem::rename(part, path, error);
     if (error) {
       std::filesystem::remove(part, error);
-      return std::unexpected("can't write " + path.string());
+      return std::unexpected("can't write " + moho::PathToUtf8(path));
     }
     return {};
   }
@@ -410,7 +413,7 @@ namespace
         }
         continue;
       }
-      const std::string extension = Lower(path.extension().string());
+      const std::string extension = Lower(moho::PathToUtf8(path.extension()));
       if (extension == ".fafreplay" || extension == ".scfareplay") {
         out.push_back({path, source});
       }
@@ -419,37 +422,17 @@ namespace
 
   /**
    * table FafLibrary_LocalReplays(): the replays on this computer, each {path, file, source, size, time}: the game's
-   * own replay folder and its profiles' (source "game"), FAF's client's replay folder beside its bin folder ("faf"),
-   * and what the launcher downloaded ("downloads").
+   * own replay folder and its profiles' (source "game"), FAF's client's (FafDataFolders, "faf"), and what the
+   * launcher downloaded ("downloads").
    */
   int LocalReplaysBody(
     lua_State* const L
   )
   {
     std::vector<LocalReplay> found;
-    ListFolder(std::filesystem::path(moho::USER_GetReplayDir().c_str()), "game", 1, found);
-    // FAF's client keeps its replays in its data folder: beside the bin folder the init file is in, which is
-    // %ProgramData%\FAForever on Windows (the client's default); each folder once.
-    std::vector<std::filesystem::path> fafFolders;
-    if (const std::filesystem::path init = moho::ONLINE_InitFile(); !init.empty()) {
-      std::error_code error;
-      fafFolders.push_back(std::filesystem::absolute(init, error).parent_path().parent_path() / "replays");
-    }
-    if (const char* const programData = std::getenv("ProgramData"); programData != nullptr && programData[0] != '\0') {
-      fafFolders.push_back(std::filesystem::path(programData) / "FAForever" / "replays");
-    }
-    std::vector<std::filesystem::path> listed;
-    for (const std::filesystem::path& folder : fafFolders) {
-      std::error_code error;
-      const std::filesystem::path canonical = std::filesystem::weakly_canonical(folder, error);
-      bool seen = false;
-      for (const std::filesystem::path& before : listed) {
-        seen = seen || before == canonical;
-      }
-      if (!seen) {
-        listed.push_back(canonical);
-        ListFolder(folder, "faf", 0, found);
-      }
+    ListFolder(moho::NativeFolder(moho::USER_GetReplayDir().c_str()), "game", 1, found);
+    for (const std::filesystem::path& folder : moho::FafDataFolders(moho::ONLINE_InitFiles())) {
+      ListFolder(folder / "replays", "faf", 0, found);
     }
     ListFolder(DownloadsFolder(), "downloads", 0, found);
     lua_newtable(L);
@@ -457,8 +440,8 @@ namespace
     for (const LocalReplay& replay : found) {
       std::error_code error;
       lua_newtable(L);
-      SetField(L, "path", replay.path.string());
-      SetField(L, "file", replay.path.filename().string());
+      SetField(L, "path", moho::PathToUtf8(replay.path));
+      SetField(L, "file", moho::PathToUtf8(replay.path.filename()));
       SetField(L, "source", replay.source);
       SetField(L, "size", static_cast<double>(std::filesystem::file_size(replay.path, error)));
       SetField(L, "time", FileSeconds(replay.path));
@@ -489,8 +472,8 @@ namespace
     lua_State* const L
   )
   {
-    const std::filesystem::path path = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
-    if (Lower(path.extension().string()) == ".fafreplay") {
+    const std::filesystem::path path = moho::PathFromUtf8(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    if (Lower(moho::PathToUtf8(path.extension())) == ".fafreplay") {
       auto header = ReadFafReplayHeader(ReadFile(path, 16 * 1024));
       if (!header) {
         header = ReadFafReplayHeader(ReadFile(path, 1024 * 1024)); // a head with many mods or players
@@ -549,7 +532,7 @@ namespace
     }
     lua_newtable(L);
     SetField(L, "kind", "game");
-    SetField(L, "title", path.stem().string());
+    SetField(L, "title", moho::PathToUtf8(path.stem()));
     SetField(L, "map", MapFolderOf(summary->map));
     SetField(L, "version", summary->version);
     SetField(L, "launchedAt", FileSeconds(path));
@@ -575,17 +558,17 @@ namespace
     lua_State* const L
   )
   {
-    const std::filesystem::path path = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
-    if (Lower(path.extension().string()) != ".fafreplay") {
+    const std::filesystem::path path = moho::PathFromUtf8(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    if (Lower(moho::PathToUtf8(path.extension())) != ".fafreplay") {
       lua_pushboolean(L, 1);
-      lua_pushstring(L, path.string().c_str());
+      lua_pushstring(L, moho::PathToUtf8(path).c_str());
       return 2;
     }
     std::error_code error;
     const auto size = std::filesystem::file_size(path, error);
     if (error || size > 512u * 1024u * 1024u) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't read " + path.filename().string()).c_str());
+      lua_pushstring(L, ("can't read " + moho::PathToUtf8(path.filename())).c_str());
       return 2;
     }
     const auto file = DecodeFafReplay(ReadFile(path, static_cast<std::size_t>(size)));
@@ -594,15 +577,16 @@ namespace
       lua_pushstring(L, file.error().c_str());
       return 2;
     }
-    const std::filesystem::path play = DownloadsFolder() / "play" / (path.stem().string() + ".SCFAReplay");
+    const std::filesystem::path play =
+      DownloadsFolder() / "play" / moho::PathFromUtf8(moho::PathToUtf8(path.stem()) + ".SCFAReplay");
     if (const auto written = WriteWhole(play, file->stream); !written) {
       lua_pushboolean(L, 0);
       lua_pushstring(L, written.error().c_str());
       return 2;
     }
-    LogLine("ready to play " + path.filename().string() + " as " + play.string());
+    LogLine("ready to play " + moho::PathToUtf8(path.filename()) + " as " + moho::PathToUtf8(play));
     lua_pushboolean(L, 1);
-    lua_pushstring(L, play.string().c_str());
+    lua_pushstring(L, moho::PathToUtf8(play).c_str());
     return 2;
   }
 
@@ -614,7 +598,7 @@ namespace
     lua_State* const L
   )
   {
-    const std::filesystem::path path = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    const std::filesystem::path path = moho::PathFromUtf8(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
     std::error_code error;
     const auto size = std::filesystem::file_size(path, error);
     if (error || size > 512u * 1024u * 1024u) {
@@ -623,7 +607,7 @@ namespace
       return 2;
     }
     std::string stream = ReadFile(path, static_cast<std::size_t>(size));
-    if (Lower(path.extension().string()) == ".fafreplay") {
+    if (Lower(moho::PathToUtf8(path.extension())) == ".fafreplay") {
       auto file = DecodeFafReplay(stream);
       if (!file) {
         lua_pushnil(L);
@@ -718,9 +702,9 @@ namespace
         job.Fail(written.error());
         return;
       }
-      LogLine("downloaded " + target.string() + " (" + std::to_string(body.size()) + " bytes)");
+      LogLine("downloaded " + moho::PathToUtf8(target) + " (" + std::to_string(body.size()) + " bytes)");
       std::lock_guard<std::mutex> guard(job.lock);
-      job.path = target.string();
+      job.path = moho::PathToUtf8(target);
     })));
     return 1;
   }
@@ -735,7 +719,7 @@ namespace
    */
   std::filesystem::path VaultFolder()
   {
-    if (const char* const test = std::getenv("FAF_ONLINE_VAULT"); test != nullptr && test[0] != '\0') {
+    if (const std::filesystem::path test = moho::PathFromEnv("FAF_ONLINE_VAULT"); !test.empty()) {
       return test; // a test hook, unset for players
     }
     if (const std::filesystem::path init = moho::ONLINE_InitFile(); !init.empty()) {
@@ -747,14 +731,10 @@ namespace
       const std::size_t open = key == std::string::npos ? std::string::npos : text.find('"', key);
       const std::size_t close = open == std::string::npos ? std::string::npos : text.find('"', open + 1);
       if (close != std::string::npos && close > open + 1) {
-        return std::filesystem::path(text.substr(open + 1, close - open - 1));
+        return moho::PathFromUtf8(text.substr(open + 1, close - open - 1));
       }
     }
-    std::string replays = moho::USER_GetReplayDir().c_str();
-    while (!replays.empty() && (replays.back() == '/' || replays.back() == '\\')) {
-      replays.pop_back();
-    }
-    return std::filesystem::path(replays).parent_path();
+    return moho::NativeFolder(moho::USER_GetReplayDir().c_str()).parent_path();
   }
 
   std::filesystem::path ModsFolder()
@@ -1171,17 +1151,13 @@ namespace
 
   /**
    * id = FafLibrary_Releases(): this engine's releases on GitHub, newest first (GitHub's release list: tag_name,
-   * name, body, html_url, prerelease, published_at), as the job's data. FAF_RELEASES_URL replaces the address.
+   * name, body, html_url, prerelease, published_at), as the job's data.
    */
   int ReleasesBody(
     lua_State* const L
   )
   {
-    return PublicJsonJob(
-      L,
-      UrlOr("FAF_RELEASES_URL", "https://api.github.com/repos/Draiget/scfa-re/releases?per_page=20"),
-      "GitHub's release list"
-    );
+    return PublicJsonJob(L, moho::kReleasesUrl, "GitHub's release list");
   }
 
   /**
@@ -1285,7 +1261,7 @@ namespace
     }
     std::error_code error;
     std::filesystem::create_directories(modsFolder, error);
-    const std::filesystem::path part = modsFolder / (root + ".part");
+    const std::filesystem::path part = modsFolder / moho::PathFromUtf8(root + ".part");
     std::filesystem::remove_all(part, error);
     for (const ZipEntry& entry : *entries) {
       std::string name = entry.name;
@@ -1295,21 +1271,21 @@ namespace
       if (name.ends_with("/")) {
         continue; // a folder
       }
-      const std::filesystem::path file = part / std::filesystem::path(name.substr(root.size() + 1));
+      const std::filesystem::path file = part / moho::PathFromUtf8(name.substr(root.size() + 1));
       std::filesystem::create_directories(file.parent_path(), error);
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
         std::filesystem::remove_all(part, error);
-        return std::unexpected("can't write " + file.string());
+        return std::unexpected("can't write " + moho::PathToUtf8(file));
       }
     }
-    const std::filesystem::path target = modsFolder / root;
+    const std::filesystem::path target = modsFolder / moho::PathFromUtf8(root);
     std::filesystem::remove_all(target, error); // an older version
     std::filesystem::rename(part, target, error);
     if (error) {
       std::filesystem::remove_all(part, error);
-      return std::unexpected("can't write " + target.string());
+      return std::unexpected("can't write " + moho::PathToUtf8(target));
     }
     return root;
   }
@@ -1346,9 +1322,9 @@ namespace
         job.Fail(installed.error());
         return;
       }
-      LogLine("installed the mod " + *installed + " into " + mods.string());
+      LogLine("installed the mod " + *installed + " into " + moho::PathToUtf8(mods));
       std::lock_guard<std::mutex> guard(job.lock);
-      job.path = (mods / *installed).string();
+      job.path = moho::PathToUtf8(mods / moho::PathFromUtf8(*installed));
       job.message = *installed;
     })));
     return 1;
@@ -1386,11 +1362,11 @@ namespace
       lua_pushstring(L, "not a mod's folder");
       return 2;
     }
-    const std::filesystem::path path = ModsFolder() / folder;
+    const std::filesystem::path path = ModsFolder() / moho::PathFromUtf8(folder);
     std::error_code error;
     if (!std::filesystem::is_directory(path, error)) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("no mod folder " + path.string()).c_str());
+      lua_pushstring(L, ("no mod folder " + moho::PathToUtf8(path)).c_str());
       return 2;
     }
     (void)moho::DISK_UnmountNow(("/mods/" + folder).c_str());
@@ -1398,10 +1374,10 @@ namespace
     std::filesystem::remove_all(path, error);
     if (error) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't delete " + path.string() + ": " + error.message()).c_str());
+      lua_pushstring(L, ("can't delete " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
       return 2;
     }
-    LogLine("removed the mod " + path.string());
+    LogLine("removed the mod " + moho::PathToUtf8(path));
     lua_pushboolean(L, 1);
     lua_pushnil(L);
     return 2;
@@ -1455,7 +1431,7 @@ namespace
     }
     std::error_code error;
     std::filesystem::create_directories(mapsFolder, error);
-    const std::filesystem::path part = mapsFolder / (root + ".part");
+    const std::filesystem::path part = mapsFolder / moho::PathFromUtf8(root + ".part");
     std::filesystem::remove_all(part, error);
     for (const ZipEntry& entry : *entries) {
       std::string name = entry.name;
@@ -1465,21 +1441,21 @@ namespace
       if (name.ends_with("/")) {
         continue;
       }
-      const std::filesystem::path file = part / std::filesystem::path(name.substr(root.size() + 1));
+      const std::filesystem::path file = part / moho::PathFromUtf8(name.substr(root.size() + 1));
       std::filesystem::create_directories(file.parent_path(), error);
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
         std::filesystem::remove_all(part, error);
-        return std::unexpected("can't write " + file.string());
+        return std::unexpected("can't write " + moho::PathToUtf8(file));
       }
     }
-    const std::filesystem::path target = mapsFolder / root;
+    const std::filesystem::path target = mapsFolder / moho::PathFromUtf8(root);
     std::filesystem::remove_all(target, error);
     std::filesystem::rename(part, target, error);
     if (error) {
       std::filesystem::remove_all(part, error);
-      return std::unexpected("can't write " + target.string());
+      return std::unexpected("can't write " + moho::PathToUtf8(target));
     }
     return root;
   }
@@ -1515,9 +1491,9 @@ namespace
         job.Fail(installed.error());
         return;
       }
-      LogLine("installed the map " + *installed + " into " + maps.string());
+      LogLine("installed the map " + *installed + " into " + moho::PathToUtf8(maps));
       std::lock_guard<std::mutex> guard(job.lock);
-      job.path = (maps / *installed).string();
+      job.path = moho::PathToUtf8(maps / moho::PathFromUtf8(*installed));
       job.message = *installed;
     })));
     return 1;
@@ -1534,11 +1510,11 @@ namespace
       lua_pushstring(L, "not a map's folder");
       return 2;
     }
-    const std::filesystem::path path = MapsFolder() / folder;
+    const std::filesystem::path path = MapsFolder() / moho::PathFromUtf8(folder);
     std::error_code error;
     if (!std::filesystem::is_directory(path, error)) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("no map folder " + path.string()).c_str());
+      lua_pushstring(L, ("no map folder " + moho::PathToUtf8(path)).c_str());
       return 2;
     }
     (void)moho::DISK_UnmountNow(("/maps/" + folder).c_str());
@@ -1546,10 +1522,10 @@ namespace
     std::filesystem::remove_all(path, error);
     if (error) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't delete " + path.string() + ": " + error.message()).c_str());
+      lua_pushstring(L, ("can't delete " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
       return 2;
     }
-    LogLine("removed the map " + path.string());
+    LogLine("removed the map " + moho::PathToUtf8(path));
     lua_pushboolean(L, 1);
     lua_pushnil(L);
     return 2;
@@ -1591,12 +1567,12 @@ namespace
       std::ifstream in(it->path(), std::ios::binary);
       std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
       if (!in && !in.eof()) {
-        return std::unexpected("can't read " + it->path().string());
+        return std::unexpected("can't read " + moho::PathToUtf8(it->path()));
       }
       entries.push_back({name, std::move(data)});
     }
     if (error) {
-      return std::unexpected("can't read " + folder.string() + ": " + error.message());
+      return std::unexpected("can't read " + moho::PathToUtf8(folder) + ": " + error.message());
     }
     return entries;
   }
@@ -1669,7 +1645,7 @@ namespace
       lua_pop(L, 1);
     }
     std::error_code error;
-    const std::filesystem::path path = (kind == "map" ? MapsFolder() : ModsFolder()) / folder;
+    const std::filesystem::path path = (kind == "map" ? MapsFolder() : ModsFolder()) / moho::PathFromUtf8(folder);
     if ((kind != "map" && kind != "mod") || !SafeFolderName(folder) || !std::filesystem::is_directory(path, error)) {
       lua_pushnil(L);
       lua_pushstring(L, ("no " + kind + " folder " + folder + " in the vault").c_str());
@@ -1742,7 +1718,7 @@ namespace
     lua_State* const L
   )
   {
-    lua_pushstring(L, ModsFolder().string().c_str());
+    lua_pushstring(L, moho::PathToUtf8(ModsFolder()).c_str());
     return 1;
   }
 
@@ -1802,7 +1778,7 @@ namespace
     if (first || !gThumbnailsMounted) {
       LogLine(
         (gThumbnailsMounted ? "pictures are kept in " : "the pictures' folder could not be mounted: ") +
-        ThumbnailFolder().string()
+        moho::PathToUtf8(ThumbnailFolder())
       );
     }
     return gThumbnailsMounted;
@@ -2167,7 +2143,7 @@ namespace
       job->mounted = true;
       const std::string folder = job->message;
       (void)moho::DISK_UnmountNow(("/maps/" + folder).c_str()); // an older version's
-      if (!moho::DISK_MountDirectoryNow(std::filesystem::path(job->path), ("/maps/" + folder).c_str())) {
+      if (!moho::DISK_MountDirectoryNow(moho::PathFromUtf8(job->path), ("/maps/" + folder).c_str())) {
         job->Fail("installed, but the game couldn't read it yet: it is there after a restart");
       }
       ForgetFileInfo(L);
@@ -2176,7 +2152,7 @@ namespace
       job->mounted = true;
       const std::string folder = job->message;
       (void)moho::DISK_UnmountNow(("/mods/" + folder).c_str()); // an older version's
-      if (!moho::DISK_MountDirectoryNow(std::filesystem::path(job->path), ("/mods/" + folder).c_str())) {
+      if (!moho::DISK_MountDirectoryNow(moho::PathFromUtf8(job->path), ("/mods/" + folder).c_str())) {
         job->Fail("installed, but the game couldn't read it yet: it is there after a restart");
       }
       ForgetFileInfo(L);

@@ -259,6 +259,16 @@ namespace moho
     virtual void AddParticles(const SParticleBuffer& batch);
 
     /**
+     * Engine addition (ren_ParticlesPerFrame): AddParticles for a beat's batch, with the particles over that number
+     * left for the next frames. The batch stays alive until they are added. Trails and beams are added at once.
+     */
+    void AddParticlesOverFrames(std::shared_ptr<const SParticleBuffer> batch);
+
+    /** Engine addition: adds the next share of what AddParticlesOverFrames left; `all` adds the rest. Once per frame.
+     */
+    void AddWaitingParticles(bool all);
+
+    /**
      * Address: 0x00495080 (FUN_00495080)
      * Slot: 5
      *

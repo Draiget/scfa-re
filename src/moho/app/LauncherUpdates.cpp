@@ -30,7 +30,6 @@
 #include <functional>
 #include <iterator>
 #include <mutex>
-#include <regex>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -42,8 +41,10 @@
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ReleaseSigning.h"
+#include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "online/FafReplay.h"
@@ -154,17 +155,18 @@ namespace
   {
     std::error_code error;
     std::filesystem::create_directories(path.parent_path(), error);
-    const std::filesystem::path part = path.string() + ".part";
+    std::filesystem::path part = path;
+    part += ".part";
     {
       std::ofstream out(part, std::ios::binary | std::ios::trunc);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("can't write " + part.string());
+        return std::unexpected("can't write " + moho::PathToUtf8(part));
       }
     }
     std::filesystem::rename(part, path, error);
     if (error) {
-      return std::unexpected("can't put " + path.string() + " in place: " + error.message());
+      return std::unexpected("can't put " + moho::PathToUtf8(path) + " in place: " + error.message());
     }
     return {};
   }
@@ -332,14 +334,17 @@ namespace
       return std::unexpected("no answer from " + url + ": " + status.error());
     }
     if (*status != 200) {
-      return std::unexpected(target.filename().string() + ": the server answered HTTP " + std::to_string(*status));
+      return std::unexpected(
+        moho::PathToUtf8(target.filename()) + ": the server answered HTTP " + std::to_string(*status)
+      );
     }
     std::error_code error;
     std::filesystem::create_directories(target.parent_path(), error);
-    const std::filesystem::path part = target.string() + ".part";
+    std::filesystem::path part = target;
+    part += ".part";
     std::ofstream out(part, std::ios::binary | std::ios::trunc);
     if (!out) {
-      return std::unexpected("can't write " + part.string());
+      return std::unexpected("can't write " + moho::PathToUtf8(part));
     }
     gpg::SHA256 sha;
     gpg::MD5Context md;
@@ -349,7 +354,7 @@ namespace
       if (!piece) {
         out.close();
         std::filesystem::remove(part, error);
-        return std::unexpected(target.filename().string() + " broke off: " + piece.error());
+        return std::unexpected(moho::PathToUtf8(target.filename()) + " broke off: " + piece.error());
       }
       if (piece->empty()) {
         break;
@@ -370,11 +375,11 @@ namespace
     const std::string gotMd5 = md.Digest().ToString().c_str();
     if ((!sha256.empty() && Lower(sha256) != gotSha) || (!md5.empty() && Lower(md5) != gotMd5)) {
       std::filesystem::remove(part, error);
-      return std::unexpected(target.filename().string() + " didn't match its checksum");
+      return std::unexpected(moho::PathToUtf8(target.filename()) + " didn't match its checksum");
     }
     std::filesystem::rename(part, target, error);
     if (error) {
-      return std::unexpected("can't put " + target.string() + " in place: " + error.message());
+      return std::unexpected("can't put " + moho::PathToUtf8(target) + " in place: " + error.message());
     }
     return {};
   }
@@ -447,21 +452,12 @@ namespace
   std::filesystem::path ExeFolder()
   {
     const auto program = platform::process::CurrentProgram();
-    return program ? std::filesystem::path(*program).parent_path() : std::filesystem::path();
+    return program ? moho::PathFromUtf8(*program).parent_path() : std::filesystem::path();
   }
 
   std::filesystem::path StageRoot()
   {
     return ExeFolder() / ".scfa-re-update";
-  }
-
-  /** "2026.11.016" and "2026.11.016-nightly": a build of a release itself, which installs others over it. */
-  bool IsReleaseBuild(
-    const std::string& version
-  )
-  {
-    static const std::regex kRelease(R"(^\d{4}\.\d{2}\.\d{3}(-nightly)?$)");
-    return std::regex_match(version, kRelease);
   }
 
   /** Whether this build may install a release by itself, and why not. */
@@ -471,7 +467,7 @@ namespace
       return std::unexpected(std::string("releases have no package for this system"));
     }
     const char* const any = std::getenv("FAF_UPDATE_ANY_BUILD"); // tests: a build of any commit installs too
-    if (!IsReleaseBuild(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
+    if (!moho::IsReleaseVersion(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
       return std::unexpected(
         "this is a development build (" + std::string(gpg::diag::BuildVersion()) + "), not a release"
       );
@@ -486,29 +482,11 @@ namespace
     {
       std::ofstream out(probe, std::ios::binary | std::ios::trunc);
       if (!out) {
-        return std::unexpected("the game's folder " + folder.string() + " can't be written");
+        return std::unexpected("the game's folder " + moho::PathToUtf8(folder) + " can't be written");
       }
     }
     std::filesystem::remove(probe, error);
     return {};
-  }
-
-  /** Where release files may come from: GitHub's release downloads (FAF_RELEASES_URL's host too, for tests). */
-  bool AllowedReleaseUrl(
-    const std::string& url
-  )
-  {
-    if (url.rfind("https://github.com/Draiget/scfa-re/releases/download/", 0) == 0) {
-      return true;
-    }
-    const char* const test = std::getenv("FAF_RELEASES_URL");
-    if (test == nullptr || test[0] == '\0') {
-      return false;
-    }
-    const std::string base(test);
-    const std::size_t host = base.find("://");
-    const std::size_t path = host == std::string::npos ? std::string::npos : base.find('/', host + 3);
-    return path != std::string::npos && url.rfind(base.substr(0, path + 1), 0) == 0;
   }
 
   struct ReleaseAsset
@@ -528,24 +506,6 @@ namespace
     return found != assets.end() ? &*found : nullptr;
   }
 
-  /** release.json's entry with `field` == `value`: its file name and SHA-256. */
-  std::expected<std::pair<std::string, std::string>, std::string> ManifestFile(
-    const JsonNode& manifest,
-    const std::string& field,
-    const std::string& value
-  )
-  {
-    const JsonNode* const files = manifest.Get("files");
-    if (files != nullptr && files->kind == JsonNode::Kind::Object) {
-      for (const auto& [name, entry] : files->members) {
-        if (entry.String(field) == value && entry.String("sha256").size() == 64) {
-          return std::make_pair(name, Lower(entry.String("sha256")));
-        }
-      }
-    }
-    return std::unexpected("the release has no " + field + " for " + value);
-  }
-
   /** The download and checks of one release into its staging folder (FafUpdate_Start's thread). */
   std::expected<std::string, std::string> StageRelease(
     Task& task,
@@ -557,6 +517,9 @@ namespace
     const ReleaseAsset* const signatureAsset = FindAsset(assets, "release.json.sig");
     if (manifestAsset == nullptr || signatureAsset == nullptr) {
       return std::unexpected(tag + " has no signed release.json; install it with scfa-re-setup");
+    }
+    if (!moho::AllowedReleaseUrl(manifestAsset->url) || !moho::AllowedReleaseUrl(signatureAsset->url)) {
+      return std::unexpected(tag + "'s release.json isn't one of this project's release downloads");
     }
     task.Set("working", "checking " + tag + "'s signature");
     const auto manifestText = GetSmall(manifestAsset->url);
@@ -593,8 +556,8 @@ namespace
       }
       task.latest = static_cast<int>(versions->Number("latest"));
     }
-    const auto package = ManifestFile(*manifest, "package", PackageSystem());
-    const auto setup = ManifestFile(*manifest, "setup", SetupSystem());
+    const auto package = moho::ManifestFile(*manifest, "package", PackageSystem());
+    const auto setup = moho::ManifestFile(*manifest, "setup", SetupSystem());
     if (!package || !setup) {
       return std::unexpected(!package ? package.error() : setup.error());
     }
@@ -605,7 +568,7 @@ namespace
         continue; // staged by an earlier run
       }
       const ReleaseAsset* const asset = FindAsset(assets, name);
-      if (asset == nullptr || !AllowedReleaseUrl(asset->url)) {
+      if (asset == nullptr || !moho::AllowedReleaseUrl(asset->url)) {
         return std::unexpected(tag + " lists " + name + ", but its page has no download for it");
       }
       task.Set("working", "downloading " + name);
@@ -628,8 +591,8 @@ namespace
     if (const auto written = WriteWhole(stage / "ready.json", ready); !written) {
       return std::unexpected(written.error());
     }
-    LogLine("updates: " + tag + " is staged in " + stage.string());
-    return stage.string();
+    LogLine("updates: " + tag + " is staged in " + moho::PathToUtf8(stage));
+    return moho::PathToUtf8(stage);
   }
 
   /** info = FafUpdate_System(): this build's package, its folder, and whether it can install a release by itself. */
@@ -639,23 +602,25 @@ namespace
   {
     lua_newtable(L);
     SetField(L, "package", std::string(PackageSystem()));
-    SetField(L, "folder", ExeFolder().string());
+    SetField(L, "folder", moho::PathToUtf8(ExeFolder()));
     const auto can = CanInstall();
     SetBool(L, "canInstall", can.has_value());
     SetField(L, "why", can ? std::string() : can.error());
     return 1;
   }
 
+  bool gSetupStarted = false; ///< setup waits for the game to end, to install the staged release
+
   /**
    * started = FafUpdate_Start(release): downloads and checks `release` (GitHub's release: tag_name and assets, each
-   * with name and browser_download_url) into the staging folder. False while one runs, or when this build can't
-   * install (FafUpdate_System().why).
+   * with name and browser_download_url) into the staging folder. False while one runs, when setup
+   * waits to install another already, or when this build can't install (FafUpdate_System().why).
    */
   int StartBody(
     lua_State* const L
   )
   {
-    if (!lua_istable(L, 1) || !CanInstall()) {
+    if (!lua_istable(L, 1) || gSetupStarted || !CanInstall()) {
       lua_pushboolean(L, 0);
       return 1;
     }
@@ -677,7 +642,7 @@ namespace
       }
     }
     lua_pop(L, 1);
-    if (!IsReleaseBuild(tag)) {
+    if (!moho::IsReleaseVersion(tag)) {
       lua_pushboolean(L, 0);
       return 1;
     }
@@ -697,8 +662,6 @@ namespace
     PushTask(L, gUpdate);
     return 1;
   }
-
-  bool gSetupStarted = false;
 
   /**
    * ok, why = FafUpdate_Install(restart): starts the staged release's setup, which waits for this game to end, then
@@ -722,7 +685,7 @@ namespace
       PushResult(L, std::unexpected(std::string("no update is ready")));
       return 2;
     }
-    const std::filesystem::path stage = stageText;
+    const std::filesystem::path stage = moho::PathFromUtf8(stageText);
     const auto ready = ParseJson(ReadWhole(stage / "ready.json"));
     const auto program = platform::process::CurrentProgram();
     if (!ready || !program) {
@@ -756,17 +719,17 @@ namespace
     }
     std::vector<std::string> args = {
       "--package",
-      (stage / ready->String("package")).string(),
+      moho::PathToUtf8(stage / ready->String("package")),
       "--dir",
-      ExeFolder().string(),
+      moho::PathToUtf8(ExeFolder()),
       "--manifest",
-      (stage / "release.json").string(),
+      moho::PathToUtf8(stage / "release.json"),
       "--wait-pid",
       std::to_string(platform::process::CurrentProcessId()),
       "--relaunch-file",
-      (stage / "relaunch.json").string(),
+      moho::PathToUtf8(stage / "relaunch.json"),
       "--result",
-      (StageRoot() / "result.json").string(),
+      moho::PathToUtf8(StageRoot() / "result.json"),
       "--adopt",
       "--no-shortcut",
       "--yes",
@@ -784,8 +747,10 @@ namespace
       error
     );
 #endif
-    LogLine("updates: starting " + setup.string() + " to install " + ready->String("tag") + " when the game ends");
-    const auto started = platform::process::Start(setup.string(), args);
+    LogLine(
+      "updates: starting " + moho::PathToUtf8(setup) + " to install " + ready->String("tag") + " when the game ends"
+    );
+    const auto started = platform::process::Start(moho::PathToUtf8(setup), args);
     gSetupStarted = started.has_value();
     PushResult(L, started);
     return 2;
@@ -803,9 +768,8 @@ namespace
     const std::filesystem::path file = StageRoot() / "result.json";
     const std::string running = gpg::diag::BuildVersion();
     for (const auto& entry : std::filesystem::directory_iterator(StageRoot(), error)) {
-      const std::string tag = entry.path().filename().string();
-      // Tags of one kind compare as text: 2026.11.016 < 2026.11.017, and a nightly sorts after its release.
-      if (entry.is_directory(error) && IsReleaseBuild(tag) && IsReleaseBuild(running) && tag <= running) {
+      const std::string tag = moho::PathToUtf8(entry.path().filename());
+      if (entry.is_directory(error) && moho::IsStaleStage(tag, running)) {
         std::filesystem::remove_all(entry.path(), error);
         LogLine("updates: removed the staged " + tag + ", this build is " + running);
       }
@@ -923,9 +887,7 @@ namespace
   )
   {
     std::vector<std::filesystem::path> candidates;
-    const std::filesystem::path init = moho::ONLINE_InitFile();
-    if (!init.empty()) {
-      const std::filesystem::path root = init.parent_path().parent_path(); // <FAF data>/bin/init_faf.lua
+    for (const std::filesystem::path& root : moho::FafDataFolders(moho::ONLINE_InitFiles())) {
       candidates.push_back(root / file.group / file.name);
       candidates.push_back(root / "replaydata" / file.group / file.name);
     }
@@ -1043,10 +1005,10 @@ namespace
       return std::unexpected(written.error());
     }
     LogLine(
-      "game files: " + key + " ready in " + folder.string() + " (" + std::to_string(files.size()) + " files, " +
-      std::to_string(reused) + " taken from this computer, " + std::to_string(fetched) + " downloaded)"
+      "game files: " + key + " ready in " + moho::PathToUtf8(folder) + " (" + std::to_string(files.size()) +
+      " files, " + std::to_string(reused) + " taken from this computer, " + std::to_string(fetched) + " downloaded)"
     );
-    return init.string();
+    return moho::PathToUtf8(init);
   }
 
   /**
@@ -1110,19 +1072,19 @@ namespace
     lua_State* const L
   )
   {
-    const std::filesystem::path path = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    const std::filesystem::path path = moho::PathFromUtf8(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
     std::error_code error;
     const auto size = std::filesystem::file_size(path, error);
     if (error || size > 512u * 1024u * 1024u) {
       lua_pushnil(L);
-      lua_pushstring(L, ("can't read " + path.filename().string()).c_str());
+      lua_pushstring(L, ("can't read " + moho::PathToUtf8(path.filename())).c_str());
       return 2;
     }
     const std::string raw = ReadWhole(path);
     std::string mod = "faf";
     int modVersion = 0;
     std::string stream = raw;
-    if (Lower(path.extension().string()) == ".fafreplay") {
+    if (Lower(moho::PathToUtf8(path.extension())) == ".fafreplay") {
       const auto header = ReadFafReplayHeader(raw);
       auto file = DecodeFafReplay(raw);
       if (!header || !file) {
@@ -1150,7 +1112,7 @@ namespace
       return 2;
     }
     // The featured mod this game runs: its init file's name (init_faf.lua -> faf).
-    std::string loadedMod = Lower(moho::ONLINE_InitFile().filename().string());
+    std::string loadedMod = Lower(moho::PathToUtf8(moho::ONLINE_InitFile().filename()));
     loadedMod = loadedMod.starts_with("init_") && loadedMod.size() > 9 ? loadedMod.substr(5, loadedMod.size() - 9) : "";
     lua_newtable(L);
     SetField(L, "mod", mod);

@@ -32,6 +32,12 @@ if(FAF_PGO_GENERATE)
   add_link_options(-fprofile-generate)
   add_compile_definitions(FAF_COVERAGE_PROFILE=1)
 elseif(FAF_PGO_PROFILE)
+  # The compiler reads the profile, but nothing tells the build that: a new profile under the same name left every
+  # object as it was. Its hash in a definition makes a changed profile rebuild everything; CMake configures again when
+  # the file changes.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FAF_PGO_PROFILE}")
+  file(MD5 "${FAF_PGO_PROFILE}" _faf_pgo_profile_md5)
+  add_compile_definitions(FAF_PGO_PROFILE_ID=${_faf_pgo_profile_md5})
   find_program(FAF_LLVM_AR NAMES llvm-ar HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
   find_program(FAF_LLVM_RANLIB NAMES llvm-ranlib HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
   if(NOT FAF_LLVM_AR OR NOT FAF_LLVM_RANLIB)
@@ -342,7 +348,9 @@ if(TARGET faf_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls
     add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
   endif()
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${CMAKE_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
-  add_executable(faf_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp")
+  add_executable(faf_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/UpdateRules.cpp")
+  target_include_directories(faf_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(faf_online_tests PRIVATE faf_online faf_mbedtls gtest_main zlib123 faf_zstd)
   add_test(NAME online COMMAND faf_online_tests)
 else()
@@ -541,7 +549,11 @@ add_test(NAME net_tcp_stream COMMAND faf_tcp_stream_tests)
 # its shell deletes (Windows' behaviour).
 add_executable(faf_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimHandleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFolderTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp"
+  # The launcher's paths (issue #522), which read the engine's own through the shim.
+  "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp")
 target_link_libraries(faf_win32_shim_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_win32_shim_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME win32_shim_handles COMMAND faf_win32_shim_tests)
@@ -725,6 +737,8 @@ set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
 file(GLOB _faf_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
 add_executable(faf_lua_tests EXCLUDE_FROM_ALL ${_faf_lua_test_sources})
 target_link_libraries(faf_lua_tests PRIVATE faf_sim gtest_main)
+target_compile_definitions(faf_lua_tests PRIVATE
+  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/fafengine/modules/lua/ui/launcher/updates.lua\"")
 target_link_options(faf_lua_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND faf_lua_tests)
 
@@ -735,6 +749,12 @@ add_executable(faf_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/s
 target_link_libraries(faf_startup_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_startup_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND faf_startup_tests)
+
+# Formation instances given units that are not Unit (the UI's own), as Windows runs them.
+add_executable(faf_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")
+target_link_libraries(faf_formation_iunit_tests PRIVATE faf_sim gtest_main)
+target_link_options(faf_formation_iunit_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+add_test(NAME formation_iunit COMMAND faf_formation_iunit_tests)
 
 # --- faf_tests --------------------------------------------------------------------------
 # Every GoogleTest executable of the Linux build (cmake/FafTests.cmake).

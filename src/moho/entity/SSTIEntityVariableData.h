@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <memory>
+#include "platform/FieldOrder.h"
 #include "gpg/core/containers/FastVector.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/entity/EntityAttributes.h"
@@ -88,6 +89,11 @@ namespace moho
      */
     SSTIEntityVariableData();
 
+    /// Engine addition: asks for a payload whose plain fields are left for an assignment to write.
+    struct SUnfilled
+    {};
+    explicit SSTIEntityVariableData(SUnfilled);
+
     /**
      * Address: 0x00560310 (FUN_00560310, ??1SSTIEntityVariableData@Moho@@QAE@XZ)
      *
@@ -162,21 +168,33 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    std::shared_ptr<RScmResource> mScmResource;   // 0x00
-    const RMeshBlueprint* mMeshBlueprint;         // 0x08
-    Wm3::Vec3f mScale;                            // 0x0C
+    // Engine change (64-bit): the members read most, first (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(const RMeshBlueprint* mMeshBlueprint);
+    FAF_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource); // 0x00
+    FAF_RETAIL_PLACE(const RMeshBlueprint* mMeshBlueprint);       // 0x08
+    FAF_RETAIL_PLACE(Wm3::Vec3f mScale);                          // 0x0C
     float mHealth;                                // 0x18
     float mMaxHealth;                             // 0x1C
     std::uint8_t mIsBeingBuilt;                   // 0x20
     std::uint8_t mIsDead;                         // 0x21
     std::uint8_t mRequestRefreshUI;               // 0x22
     /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
-    std::uint8_t mDestroyedByKill;                              // 0x23
-    VTransform mCurTransform;                                   // 0x24
-    VTransform mLastTransform;                                  // 0x40
-    float mCurImpactValue;                                      // 0x5C
-    float mFractionComplete;                                    // 0x60
-    std::uint32_t mAttachmentParentRef;                         // 0x64
+    std::uint8_t mDestroyedByKill; // 0x23
+    FAF_PACKED_PLACE(float mFractionComplete);
+    FAF_PACKED_PLACE(ELayer mLayerMask);
+    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
+    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
+    FAF_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
+    VTransform mCurTransform;                  // 0x24
+    VTransform mLastTransform;                 // 0x40
+    float mCurImpactValue;                     // 0x5C
+    FAF_RETAIL_PLACE(float mFractionComplete); // 0x60
+    FAF_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
+    FAF_PACKED_PLACE(std::uint8_t mVisibilityHidden);
+    FAF_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
+    std::uint32_t mAttachmentParentRef; // 0x64
+    FAF_PACKED_PLACE(Wm3::Vec3f mScale);
+    FAF_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
     gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector; // 0x68, one inline attachment id
     /**
      * Texture-scroll UV at the start and at the end of the beat.
@@ -190,13 +208,13 @@ namespace moho
     CSndParams* mRumbleSound;       // 0x94
     // FUN_00558760 names this lane as "mNotVisibility"; semantics are still
     // being refined but this is a visibility-suppression byte.
-    std::uint8_t mVisibilityHidden; // 0x98
-    std::uint8_t pad_0099_009B[0x03];
-    EUserEntityVisibilityMode mVisibilityMode; // 0x9C
-    ELayer mLayerMask;                         // 0xA0
-    std::uint8_t mUsingAltFootprint;           // 0xA4
-    std::uint8_t mUsingAltFootprintSecondary;  // 0xA5
-    std::uint8_t pad_00A6_00A7[0x02];
+    FAF_RETAIL_PLACE(std::uint8_t mVisibilityHidden); // 0x98
+    FAF_RETAIL_PLACE(std::uint8_t pad_0099_009B[0x03]);
+    FAF_RETAIL_PLACE(EUserEntityVisibilityMode mVisibilityMode); // 0x9C
+    FAF_RETAIL_PLACE(ELayer mLayerMask);                         // 0xA0
+    FAF_RETAIL_PLACE(std::uint8_t mUsingAltFootprint);           // 0xA4
+    FAF_RETAIL_PLACE(std::uint8_t mUsingAltFootprintSecondary);  // 0xA5
+    FAF_RETAIL_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
     std::shared_ptr<CD3DBatchTexture> mUnderlayTexture;   // 0xA8
     EntityAttributes mIntelAttributes;                    // 0xB0
   };

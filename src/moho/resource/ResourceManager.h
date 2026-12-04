@@ -241,6 +241,15 @@ namespace moho
     [[nodiscard]] PrefetchHandleBase PrefetchResource(gpg::StrArg path, const gpg::RType* type);
 
     /**
+     * Engine addition: the same for something about to be drawn. A worker of its own preloads it at once, where the
+     * prefetch thread waits for seconds without other loads.
+     */
+    [[nodiscard]] PrefetchHandleBase PrefetchResourceSoon(gpg::StrArg path, const gpg::RType* type);
+
+    /** Engine addition: true once loading the handle's resource needs no file work (a null handle included). */
+    [[nodiscard]] bool IsPrefetched(const PrefetchHandleBase& handle);
+
+    /**
      * Address: 0x004AA220 (FUN_004AA220, Moho::ResourceManager::GetResource)
      *
      * What it does:
@@ -265,6 +274,13 @@ namespace moho
      */
     void PrefetchThread();
 
+    /** Engine addition: the worker of `PrefetchResourceSoon`. */
+    void PrefetchSoonThread();
+
+    /** Engine addition: preloads one queued prefetch. The lock is held on entry and exit and dropped for the file work.
+     */
+    void PreloadLocked(const std::shared_ptr<PrefetchData>& prefetch, fa::recursive_mutex::scoped_lock& lock);
+
     /**
      * Address: 0x004AA690 (FUN_004AA690)
      *
@@ -284,7 +300,7 @@ namespace moho
     // The binary's `boost::xtime` (UTC seconds and nanoseconds, 16 bytes); a steady clock here, so a change of the
     // system time doesn't stall or rush the prefetcher.
     std::chrono::steady_clock::time_point mLastLoadTime;         // +0x60
-    std::uint8_t pad_0068_006F[8]{};                             // the rest of the binary's xtime
+    [[maybe_unused]] std::uint8_t pad_0068_006F[8]{};            // the rest of the binary's xtime
     ResourceRecordSet mRecords;                                  // +0x70
     fa::deque<std::weak_ptr<PrefetchData>> mPrefetchQueue;       // +0x7C
     fa::condition mPrefetchQueued;                               // +0x90
@@ -313,6 +329,16 @@ namespace moho
    * factory constructor inlines this.
    */
   [[nodiscard]] ResourceManager* RES_GetResourceManager();
+
+  /**
+   * Engine addition (res_KeepSeconds): called by the client each frame. Loaded files stay in memory until nothing has
+   * used them for that long, so the next missile of a kind doesn't unpack the pictures the last one just gave up.
+   * Nothing is kept before the first call, so a program without frames (headless, server) keeps nothing.
+   */
+  void RES_TrimKept();
+
+  /** Engine addition: gives up every kept resource (the end of a match, and before the device goes). */
+  void RES_DropKept();
 
   /**
    * Address: 0x004ABEE0 (FUN_004ABEE0,

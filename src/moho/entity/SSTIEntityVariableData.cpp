@@ -389,6 +389,10 @@ namespace moho
   /**
    * Address: 0x00558760 (FUN_00558760, ??0SSTIEntityVariableData@Moho@@QAE@XZ)
    */
+  // The lists below keep the binary's member order; 64-bit builds declare some members earlier
+  // (platform/FieldOrder.h). Every initialiser is a constant or a copy, so the order changes nothing.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreorder-ctor"
   SSTIEntityVariableData::SSTIEntityVariableData()
     : mScmResource()
     , mMeshBlueprint(nullptr)
@@ -418,6 +422,13 @@ namespace moho
     , pad_00A6_00A7{0, 0}
     , mUnderlayTexture()
     , mIntelAttributes{0, 0, 0, 0, 0, 0, 0, 0}
+  {}
+
+  SSTIEntityVariableData::SSTIEntityVariableData(
+    const SUnfilled
+  )
+    : mDestroyedByKill(0)
+    , pad_0099_009B{0, 0, 0}
   {}
 
   /**
@@ -457,6 +468,7 @@ namespace moho
     , mUnderlayTexture(rhs.mUnderlayTexture)
     , mIntelAttributes(rhs.mIntelAttributes)
   {}
+#pragma clang diagnostic pop
 
   /**
    * Address: 0x00560310 (FUN_00560310, ??1SSTIEntityVariableData@Moho@@QAE@XZ)

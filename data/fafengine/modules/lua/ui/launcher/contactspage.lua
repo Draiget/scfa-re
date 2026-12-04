@@ -72,7 +72,7 @@ function Build(launcher, page)
             view:Profile()
         end
         view:Paint()
-    end)
+    end, { sort = 'contacts' })
     LayoutHelpers.FillParent(view.list, area)
     Theme.SizeFromEdges(view.list)
     view.note = Theme.Paragraph(area, 14, C.subtle)

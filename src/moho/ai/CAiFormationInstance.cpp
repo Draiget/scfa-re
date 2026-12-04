@@ -35,6 +35,8 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/Sim.h"
+#include "moho/ai/NavRangeStop.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/STIMap.h"
 #include "moho/unit/Broadcaster.h"
@@ -1248,11 +1250,12 @@ namespace
     return std::sqrt(dz * dz + dx * dx);
   }
 
-  [[nodiscard]] moho::Unit* UnitOf(
+  [[nodiscard]] moho::Unit* AsUnit(
     const moho::WeakPtr<moho::IUnit>& link
   ) noexcept
   {
-    return static_cast<moho::Unit*>(link.GetObjectPtr());
+    moho::IUnit* const unit = link.GetObjectPtr();
+    return unit != nullptr ? unit->IsUnit() : nullptr;
   }
 
   /**
@@ -1432,7 +1435,7 @@ namespace
    */
   struct SFormationRunScriptUnitDesc
   {
-    moho::Unit* unit;           // +0x00
+    moho::IUnit* unit;          // +0x00
     Wm3::Vec3f relative;        // +0x04
     Wm3::Vec3f relativeRotated; // +0x10
     float weight;               // +0x1C (constant 1.0f in the shipped binary)
@@ -1573,7 +1576,7 @@ namespace moho
       Unit* best = nullptr;
       std::int32_t bestPriority = 0;
       for (auto& [entityId, info] : mUnitOffsets) {
-        Unit* const unit = UnitOf(info.mUnit);
+        Unit* const unit = AsUnit(info.mUnit);
         if (unit != nullptr && info.mLeaderPriority > bestPriority) {
           bestPriority = info.mLeaderPriority;
           best = unit;
@@ -1582,7 +1585,7 @@ namespace moho
       mLeader.Set(best);
     }
 
-    return UnitOf(mLeader);
+    return AsUnit(mLeader);
   }
 
   /**
@@ -2267,7 +2270,7 @@ namespace moho
    * Base implementation: no leader distance, always zero.
    */
   float CFormationInstance::GetDistFromLeader(
-    Unit* const,
+    IUnit* const,
     SOffsetInfo* const
   )
   {
@@ -2282,7 +2285,7 @@ namespace moho
    * Base implementation: every unit has priority 1.
    */
   std::int32_t CFormationInstance::GetPriority(
-    Unit* const,
+    IUnit* const,
     SOffsetInfo* const
   )
   {
@@ -2298,7 +2301,7 @@ namespace moho
    * overrides it with the group-relative speed computation.
    */
   float CFormationInstance::CalcFormationSpeed(
-    Unit* const,
+    IUnit* const,
     float* const,
     SOffsetInfo* const
   )
@@ -2314,7 +2317,7 @@ namespace moho
    * Base implementation: no leader, always null.
    */
   Unit* CFormationInstance::GetLeader(
-    Unit* const,
+    IUnit* const,
     SOffsetInfo* const
   )
   {
@@ -2332,7 +2335,7 @@ namespace moho
   SCoordsVec2* CFormationInstance::FindSlotFor(
     SCoordsVec2* const dest,
     const SCoordsVec2* const pos,
-    Unit* const
+    IUnit* const
   )
   {
     *dest = *pos;
@@ -2779,7 +2782,7 @@ namespace moho
    * layer 1, everything else layer 0. The value indexes `mOffsetInfo`.
    */
   std::int32_t CFormationInstance::GetLayer(
-    Unit* const unit
+    IUnit* const unit
   ) const
   {
     const bool isAirLayer = unit->GetBlueprint()->Physics.MotionType == RULEUMT_Air;
@@ -2795,7 +2798,7 @@ namespace moho
    * null when none does.
    */
   SOffsetInfo* CFormationInstance::GetOffsetInfo(
-    Unit* const unit
+    IUnit* const unit
   )
   {
     for (SOffsetInfo& info : mOffsetInfo[GetLayer(unit)]) {
@@ -2859,7 +2862,7 @@ namespace moho
     layerUnitsOut.ResetStorageToInline();
 
     for (auto it = candidateUnits.begin(); it != candidateUnits.end();) {
-      Unit* const unit = UnitOf(*it);
+      IUnit* const unit = it->GetObjectPtr();
       if (unit != nullptr && GetLayer(unit) == layerIndex) {
         layerUnitsOut.push_back(WeakPtr<IUnit>(unit));
         it = candidateUnits.erase(it);
@@ -2936,7 +2939,7 @@ namespace moho
     unitTable.AssignNewTable(mState, 0, 0);
     std::int32_t unitLuaIndex = 0;
     for (WeakPtr<IUnit>& link : units) {
-      Unit* const unit = UnitOf(link);
+      IUnit* const unit = link.GetObjectPtr();
       LuaPlus::LuaObject luaUnit = unit->GetLuaObject();
       unitTable.Insert(unitLuaIndex, luaUnit);
       ++unitLuaIndex;
@@ -2954,7 +2957,7 @@ namespace moho
     float meanZ = 0.0f;
     if (!units.empty()) {
       for (const WeakPtr<IUnit>& link : units) {
-        const Wm3::Vec3f& pos = UnitOf(link)->GetPosition();
+        const Wm3::Vec3f& pos = link.GetObjectPtr()->GetPosition();
         meanX += pos.x;
         meanZ += pos.z;
       }
@@ -2977,7 +2980,7 @@ namespace moho
     // is not greater (0x00567795 / 0x005677B0), so +inf and NaN propagate.
     float groupSpeed = gpg::pInf;
     for (WeakPtr<IUnit>& link : units) {
-      Unit* const unit = UnitOf(link);
+      IUnit* const unit = link.GetObjectPtr();
       const Wm3::Vec3f& pos = unit->GetPosition();
 
       SFormationRunScriptUnitDesc desc{};
@@ -3092,7 +3095,7 @@ namespace moho
         continue;
       }
 
-      Unit* const bestUnit = bestIt->unit;
+      IUnit* const bestUnit = bestIt->unit;
       const EntId entityId = bestUnit->GetEntityId();
       if (group.mUnitOffsets.contains(entityId)) {
         gpg::Warnf(
@@ -3156,7 +3159,7 @@ namespace moho
     float forwardZSum = 0.0f;
 
     for (WeakPtr<IUnit>& link : mUnits) {
-      Unit* const unit = UnitOf(link);
+      IUnit* const unit = link.GetObjectPtr();
       if (unit == nullptr || !unit->IsMobile() || unit->IsDead() || unit->IsBeingBuilt() || unit->DestroyQueued()) {
         continue;
       }
@@ -3232,7 +3235,7 @@ namespace moho
    */
   SCoordsVec2* CFormationInstance::GetFormationPosition(
     SCoordsVec2* const dest,
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* info
   )
   {
@@ -3288,7 +3291,7 @@ namespace moho
    */
   SOCellPos* CFormationInstance::GetAdjustedFormationPosition(
     SOCellPos* const dest,
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* info
   )
   {
@@ -3322,7 +3325,7 @@ namespace moho
    */
   SCoordsVec2* CFormationInstance::GetOffsetPosition(
     SCoordsVec2* const dest,
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* info
   )
   {
@@ -3372,7 +3375,7 @@ namespace moho
    */
   Wm3::Vec3f* CFormationInstance::GetTargetPosition(
     Wm3::Vec3f* const out,
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* info
   )
   {
@@ -3400,7 +3403,7 @@ namespace moho
    * 0x0056A26A pushed and destroyed) and flags the plan for a rebuild.
    */
   void CFormationInstance::AddUnit(
-    Unit* const unit
+    IUnit* const unit
   )
   {
     if (unit == nullptr || unit->IsDead()) {
@@ -3431,7 +3434,7 @@ namespace moho
    * `mUnits` (`sub_5725A0` shift plus the tail unlink).
    */
   void CFormationInstance::RemoveUnit(
-    Unit* const unit
+    IUnit* const unit
   )
   {
     if (unit == nullptr) {
@@ -3445,14 +3448,14 @@ namespace moho
       }
 
       (void)info.mUnitOffsets.erase(it);
-      if (UnitOf(info.mLeader) == unit) {
+      if (info.mLeader.GetObjectPtr() == unit) {
         info.mLeader.UnlinkFromOwnerChain();
       }
       break;
     }
 
     for (auto it = mUnits.begin(); it != mUnits.end(); ++it) {
-      if (UnitOf(*it) == unit) {
+      if (it->GetObjectPtr() == unit) {
         (void)mUnits.erase(it);
         return;
       }
@@ -3467,7 +3470,7 @@ namespace moho
    * `checkAll` -- when `mUnits` links it.
    */
   bool CFormationInstance::Contains(
-    Unit* const unit,
+    IUnit* const unit,
     const bool checkAll
   ) const
   {
@@ -3486,7 +3489,7 @@ namespace moho
     }
 
     for (const WeakPtr<IUnit>& link : mUnits) {
-      if (UnitOf(link) == unit) {
+      if (link.GetObjectPtr() == unit) {
         return true;
       }
     }
@@ -3503,12 +3506,12 @@ namespace moho
    * `checkForUnit` was met among the survivors.
    */
   bool CFormationInstance::RemoveDeadUnits(
-    Unit* const checkForUnit
+    IUnit* const checkForUnit
   )
   {
     bool found = false;
     for (auto it = mUnits.begin(); it != mUnits.end();) {
-      Unit* const unit = UnitOf(*it);
+      IUnit* const unit = it->GetObjectPtr();
       if (unit == nullptr || unit->IsDead() || unit->DestroyQueued()) {
         it = mUnits.erase(it);
         continue;
@@ -3530,7 +3533,7 @@ namespace moho
    */
   Wm3::Vec3f* CFormationInstance::GetForwardVector(
     Wm3::Vec3f* const out,
-    Unit* const unit
+    IUnit* const unit
   ) const
   {
     if (Contains(unit, false)) {
@@ -3550,7 +3553,7 @@ namespace moho
    * in formation.
    */
   bool CFormationInstance::IsInFormation(
-    Unit* const unit
+    IUnit* const unit
   ) const
   {
     if (unit != nullptr && !unit->IsDead() && Contains(unit, false)) {
@@ -3665,7 +3668,7 @@ namespace moho
    * `info` is null or has no slot for the unit.
    */
   float CAiFormationInstance::GetDistFromLeader(
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* const info
   )
   {
@@ -3686,7 +3689,7 @@ namespace moho
    * at 1.
    */
   std::int32_t CAiFormationInstance::GetPriority(
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* info
   )
   {
@@ -3727,7 +3730,7 @@ namespace moho
    * ground, x1.5 in the air, clamped to [-5, 20], then `0.1 * delta + 1`).
    */
   float CAiFormationInstance::CalcFormationSpeed(
-    Unit* const unit,
+    IUnit* const unit,
     float* const speedScaleOut,
     SOffsetInfo* const info
   )
@@ -3743,12 +3746,13 @@ namespace moho
       }
     }
 
-    if (unit->IsUnit()->AiNavigator->IsIgnoringFormation() || info == nullptr) {
+    Unit* const runtimeUnit = unit->IsUnit();
+    if (runtimeUnit == nullptr || runtimeUnit->AiNavigator->IsIgnoringFormation() || info == nullptr) {
       return 0.0f;
     }
 
     *speedScaleOut = 0.85f;
-    const bool followsLeader = unit->IsUnit()->AiNavigator->FollowingLeader() || leader == unit;
+    const bool followsLeader = runtimeUnit->AiNavigator->FollowingLeader() || leader == runtimeUnit;
     if (info->mAvgDistToTarget > 0.0f && followsLeader) {
       if (const SUnitOffsetInfo* const unitInfo = info->mUnitOffsets.try_get(unit->GetEntityId())) {
         const float distFactor = (unit->GetBlueprint()->Air.CanFly != 0u) ? 1.5f : 4.0f;
@@ -3776,7 +3780,7 @@ namespace moho
    * leader instead (`ResolveGroupLeader`).
    */
   Unit* CAiFormationInstance::GetLeader(
-    Unit* const unit,
+    IUnit* const unit,
     SOffsetInfo* const info
   )
   {
@@ -3895,7 +3899,7 @@ namespace moho
         float maxLeaderDistance = 0.001f;
         SCoordsVec2 cellSum{0.0f, 0.0f};
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-          Unit* const unit = UnitOf(unitInfo.mUnit);
+          Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
           }
@@ -3921,7 +3925,7 @@ namespace moho
 
         // Per-unit targets and distances (0x0059B1DE-0x0059B5A3).
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-          Unit* const unit = UnitOf(unitInfo.mUnit);
+          Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
           }
@@ -4023,7 +4027,7 @@ namespace moho
 
         bool inFormation = true;
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-          Unit* const unit = UnitOf(unitInfo.mUnit);
+          Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
           }
@@ -4073,6 +4077,48 @@ namespace moho
           }
         }
 
+        // Engine addition, flow-field pathing (NavRangeStop.h): a formation whose units mostly reached their
+        // slots for a few seconds counts as arrived, so a crowd stops instead of circling slots it cannot all take.
+        if (!inFormation && FAF_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
+          int checked = 0;
+          int nearCount = 0;
+          bool refueling = false;
+          for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
+            Unit* const unit = AsUnit(unitInfo.mUnit);
+            if (unit == nullptr) {
+              continue;
+            }
+            if (unit->IsUnitState(UNITSTATE_Refueling)) {
+              refueling = true;
+              break;
+            }
+            if (!alwaysTopSpeed && (!CommandIsForm() || !unit->IsUnit()->mIsAir)) {
+              if (unit->IsUnit()->AiNavigator->IsIgnoringFormation()) {
+                continue;
+              }
+            } else if (groupLeader != unit) {
+              continue;
+            }
+            SCoordsVec2 formationPos{};
+            GetFormationPosition(&formationPos, unit, &group);
+            const Wm3::Vec3f& unitPos = unit->GetPosition();
+            const float dx = unitPos.x - formationPos.x;
+            const float dz = unitPos.z - formationPos.z;
+            const float reach = arrivalThreshold * 2.0f;
+            ++checked;
+            if ((dx * dx) + (dz * dz) <= reach * reach) {
+              ++nearCount;
+            }
+          }
+          const std::uint32_t tick = groupLeader->SimulationRef != nullptr ? groupLeader->SimulationRef->mCurTick : 0u;
+          if (
+            !refueling &&
+            NAV_FormationSettled(static_cast<std::uint32_t>(groupLeader->GetEntityId()), tick, nearCount, checked)
+          ) {
+            inFormation = true;
+          }
+        }
+
         if (inFormation) {
           group.mInFormation = true;
           BroadcastEvent(FORMATIONSTATUS_FormationAtGoal);
@@ -4097,7 +4143,7 @@ namespace moho
   SCoordsVec2* CAiFormationInstance::FindSlotFor(
     SCoordsVec2* const dest,
     const SCoordsVec2* const pos,
-    Unit* const unit
+    IUnit* const unit
   )
   {
     Unit* const runtimeUnit = unit->IsUnit();

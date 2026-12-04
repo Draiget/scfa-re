@@ -326,11 +326,12 @@ function Build(launcher, page)
     end
     view.items = items
     view.list = Widgets.VirtualList(listArea, {
-        { 'Version', 0.62, function(item) return item.patch.name or tostring(item.patch.version) end },
+        { 'Version', 0.62, function(item) return item.patch.name or tostring(item.patch.version) end,
+            sort = function(item) return tonumber(item.patch.version) or item.patch.name end },
         { 'Date', 0.38, function(item) return item.patch.date or '' end, C.subtle },
     }, function(item)
         view:Show(item)
-    end)
+    end, { sort = 'changelog' })
     LayoutHelpers.FillParent(view.list, listArea)
     local panel = Theme.Panel(page, C.panel, C.line)
     Theme.Brackets(panel, C.accent)

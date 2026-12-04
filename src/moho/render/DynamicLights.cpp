@@ -17,14 +17,20 @@
 #include "gpg/gal/GpuDriven.h"
 #include "gpg/gal/backends/common/ImageCodec.h"
 #include "moho/console/CConCommand.h"
+#include "moho/console/CVarAccess.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLightsShader.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/resource/CParticleTexture.h"
+#include "moho/sim/CIntelGrid.h"
+#include "moho/sim/CWldSession.h"
+#include "moho/sim/UserArmy.h"
+#include "moho/sim/WldSessionInfo.h"
 
 namespace moho
 {
@@ -182,8 +188,11 @@ namespace moho
     const int tick
   )
   {
-    // The fog volume (ren_AtmosphereVolume) glows round the same lights.
-    if (ren_DynamicLights <= 0 && ren_AtmosphereVolume <= 0) {
+    // The dynamic lights of the irradiance field (docs/DYNAMIC_LIGHTS.md) light the world from the same effects: while
+    // they are on, this screen-space version draws nothing, so the ground is never lit twice. The fog volume
+    // (ren_AtmosphereVolume) still glows round the lights collected here.
+    const bool drawsLights = ren_DynamicLights > 0 && !lights::Enabled();
+    if (!drawsLights && ren_AtmosphereVolume <= 0) {
       mLights.clear();
       return;
     }
@@ -304,7 +313,7 @@ namespace moho
 
   bool DynamicLights::IsActive()
   {
-    if (ren_DynamicLights <= 0) {
+    if (ren_DynamicLights <= 0 || lights::Enabled()) {
       return false;
     }
     gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
@@ -348,6 +357,41 @@ namespace moho
     return mSupported;
   }
 
+  bool LightPlaceVisible(
+    const UserArmy* const focusArmy,
+    const float position[3]
+  )
+  {
+    if (focusArmy == nullptr || !console::RenderFogOfWarEnabled()) {
+      return true;
+    }
+    const CIntelGrid* const visionGrid = focusArmy->mVisionReconGrid.get();
+    if (visionGrid == nullptr) {
+      return true;
+    }
+    const Wm3::Vector3f place(position[0], position[1], position[2]);
+    const auto sees = [&place](const CIntelGrid* const grid) {
+      return grid != nullptr && grid->IsVisible(place);
+    };
+    if (sees(visionGrid) || sees(focusArmy->mWaterReconGrid.get())) {
+      return true;
+    }
+    const CWldSession* const session = focusArmy->mSession;
+    if (session == nullptr) {
+      return false;
+    }
+    for (std::size_t index = 0; index < session->userArmies.size(); ++index) {
+      UserArmy* const ally = session->userArmies[index];
+      if (
+        ally != nullptr && ally->IsAlly(focusArmy->mArmyIndex) &&
+        (sees(ally->mVisionReconGrid.get()) || sees(ally->mWaterReconGrid.get()))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void DynamicLights::Collect(
     const GeomCamera3& camera,
     const std::size_t limit,
@@ -357,6 +401,8 @@ namespace moho
     out.clear();
     const float now = static_cast<float>(REN_GetGameTick()) + REN_GetSimDeltaSeconds();
     const float eye[3] = {camera.inverseView.r[3].x, camera.inverseView.r[3].y, camera.inverseView.r[3].z};
+    const CWldSession* const session = WLD_GetActiveSession();
+    const UserArmy* const focusArmy = session != nullptr ? session->GetFocusArmy() : nullptr;
     out.reserve(mLights.size());
     for (const Light& light : mLights) {
       const float age = now - light.birth;
@@ -374,6 +420,9 @@ namespace moho
         entry.color[axis] = light.color[axis] * strength;
       }
       entry.radius = light.radius * std::max(ren_DynamicLightRadius, 0.0f);
+      if (!LightPlaceVisible(focusArmy, entry.position)) {
+        continue;
+      }
       const float dx = entry.position[0] - eye[0];
       const float dy = entry.position[1] - eye[1];
       const float dz = entry.position[2] - eye[2];

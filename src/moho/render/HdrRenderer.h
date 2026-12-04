@@ -23,7 +23,7 @@ namespace moho
   /**
    * Engine addition (`ren_Hdr`, issue #511): the first world view draws into a floating-point frame
    * (R16G16B16A16_FLOAT) instead of the 8-bit head, so light above white survives until one tone-map pass
-   * writes the head. Direct3D 12 and Vulkan; off by default.
+   * writes the head. Direct3D 11, 12 and Vulkan (the backends whose gal programs have vertex pulling); off by default.
    *
    * Every world pass binds the head through the device's writer lock (`CD3DDevice::SetRenderTarget2`,
    * `GetWriterLock1`) and the water and effects read the view's frame copy (`WRenViewport::mPrimaryTargetLocks`).
@@ -56,6 +56,12 @@ namespace moho
     void BeginInterface();
     void EndInterface();
 
+    /**
+     * Cuts the interface's pixels (the mask's) to 1 again, from the frame as it is now. Called before the fog of war:
+     * what the water added to a range ring may lie above 1, which the 8-bit head would have cut before the fog.
+     */
+    void CutInterface();
+
     /** Whether the float frame is bound now (between `BeginView` and `EndView`): light above white is kept. */
     [[nodiscard]] bool InView() const noexcept
     {
@@ -80,6 +86,7 @@ namespace moho
     std::shared_ptr<gpg::gal::GpuProgram> mProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mClampProgram;
+    std::shared_ptr<gpg::gal::GpuProgram> mRecutProgram;
     std::shared_ptr<gpg::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
     std::shared_ptr<gpg::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
     int mWidth = 0;

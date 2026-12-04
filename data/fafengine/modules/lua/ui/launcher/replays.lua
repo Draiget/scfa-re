@@ -190,11 +190,13 @@ function Build(launcher, page)
         end
     end
     view.localList = Widgets.VirtualList(listArea, {
-        { 'Title', 0.24, function(item) return view:Title(item) end },
-        { 'Map', 0.19, function(item) return view:MapText(item) end, C.muted },
-        { 'Teams', 0.36, function(item) return view:TeamsText(item) end, C.muted },
+        { 'Title', 0.24, function(item) return view:Title(item) end,
+            sort = function(item) return view:Known(item) and view:Title(item) or item.file end },
+        { 'Map', 0.19, function(item) return view:MapText(item) end, C.muted,
+            sort = function(item) return view:Known(item) and view:MapText(item) or '' end },
+        { 'Teams', 0.36, function(item) return view:TeamsText(item) end, C.muted, sort = false },
         { 'Date', 0.21, function(item) return item.when end, C.subtle },
-    }, Pick)
+    }, Pick, { sort = 'replays' })
     LayoutHelpers.FillParent(view.localList, listArea)
     view.vaultList = Widgets.VirtualList(listArea, {
         { 'Title', 0.17, function(item) return item.title end },
@@ -211,7 +213,7 @@ function Build(launcher, page)
         { 'Length', 0.09, function(item) return Length(item.seconds) end, C.muted },
         -- The day only: the details show the time.
         { 'Date', 0.15, function(item) return string.sub(item.when or '', 1, 10) end, C.subtle },
-    }, Pick)
+    }, Pick, { sort = false }) -- read page by page: a page sorted by itself would read as the whole vault
     LayoutHelpers.FillParent(view.vaultList, listArea)
     view.empty = Theme.Text(listArea, '', 14, C.subtle)
     LayoutHelpers.AtCenterIn(view.empty, listArea)
@@ -378,6 +380,33 @@ function Build(launcher, page)
             self.infos[item.path] = info or false
         end
         return self.infos[item.path]
+    end
+
+    --- Whether a replay's own facts are read. Sorting by them needs every replay's: the rest are read a few a frame
+    --- (a thousand take over a second), and the list is put in order again at the end.
+    function view:Known(item)
+        if self.infos[item.path] == nil and not self.readingAll then
+            self.readingAll = true
+            local items = self.localItems or {}
+            ForkThread(function()
+                for index, replay in items do
+                    if self.infos[replay.path] == nil then
+                        self:Info(replay)
+                        if math.mod(index, 8) == 0 then
+                            WaitFrames(1)
+                        end
+                    end
+                    if IsDestroyed(self.localList) then
+                        return
+                    end
+                end
+                self.readingAll = false
+                self.localList:Arrange(true)
+                self.localList:Paint()
+                LOG('LAUNCHER: read ' .. table.getn(items) .. ' replays to sort them')
+            end)
+        end
+        return self.infos[item.path] ~= nil
     end
 
     function view:Title(item)

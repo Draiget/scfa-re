@@ -3,6 +3,10 @@
 #include "lua/LuaArena.h"
 
 #include <Windows.h>
+#if FAFRE_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
+#include <cstdlib>
+#include <sys/mman.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -447,6 +451,7 @@ namespace
     constexpr std::size_t kMaxPooledBytes = 4096u;
     constexpr std::size_t kSpanBytes = 64u * 1024u;
     constexpr std::size_t kCommitChunkBytes = 1024u * 1024u;
+    constexpr std::size_t kHugePageBytes = 2u * 1024u * 1024u;
     constexpr std::size_t kReserveBytes = 64uz << 30;
     constexpr std::size_t kSpanCount = kReserveBytes / kSpanBytes;
     constexpr std::uint32_t kClassCount = 48u;
@@ -559,6 +564,21 @@ namespace
       return *cursor == L'0';
     }
 
+    /// Linux: the range is committed in 2 MB steps advised for huge pages, unless FAF_SMALLPOOL_HUGEPAGES=0. A
+    /// 1 MB step got small pages: the kernel gives a huge one only where all 2 MB of it may be used.
+    [[nodiscard]] bool HugePagesWanted() noexcept
+    {
+#if FAFRE_PLATFORM_LINUX // transparent huge pages are a Linux feature
+      static const bool wanted = [] {
+        const char* const value = std::getenv("FAF_SMALLPOOL_HUGEPAGES");
+        return value == nullptr || value[0] != '0';
+      }();
+      return wanted;
+#else
+      return false;
+#endif
+    }
+
     BOOL CALLBACK Reserve(
       PINIT_ONCE,
       PVOID,
@@ -569,8 +589,12 @@ namespace
         return TRUE;
       }
       // Top-down keeps the range above 4 GB, like everything else in FAF_HIGHMEM mode.
-      void* const base = ::VirtualAlloc(nullptr, kReserveBytes, MEM_RESERVE | MEM_TOP_DOWN, PAGE_NOACCESS);
-      gBase = reinterpret_cast<std::uintptr_t>(base);
+      const std::size_t alignment = HugePagesWanted() ? kHugePageBytes : 1u;
+      void* const base =
+        ::VirtualAlloc(nullptr, kReserveBytes + alignment - 1u, MEM_RESERVE | MEM_TOP_DOWN, PAGE_NOACCESS);
+      if (base != nullptr) {
+        gBase = (reinterpret_cast<std::uintptr_t>(base) + alignment - 1u) / alignment * alignment;
+      }
       return TRUE;
     }
 
@@ -617,12 +641,16 @@ namespace
       ::AcquireSRWLockExclusive(&gSpanLock);
       if (gNextSpanOffset + kSpanBytes <= kReserveBytes) {
         if (gNextSpanOffset + kSpanBytes > gCommittedBytes) {
+          const std::size_t stepBytes = HugePagesWanted() ? kHugePageBytes : kCommitChunkBytes;
           const std::size_t commitBytes =
-            (kReserveBytes - gCommittedBytes < kCommitChunkBytes) ? kReserveBytes - gCommittedBytes : kCommitChunkBytes;
-          if (
-            ::VirtualAlloc(reinterpret_cast<void*>(gBase + gCommittedBytes), commitBytes, MEM_COMMIT, PAGE_READWRITE) !=
-            nullptr
-          ) {
+            (kReserveBytes - gCommittedBytes < stepBytes) ? kReserveBytes - gCommittedBytes : stepBytes;
+          void* const commitStart = reinterpret_cast<void*>(gBase + gCommittedBytes);
+          if (::VirtualAlloc(commitStart, commitBytes, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
+#if FAFRE_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
+            if (HugePagesWanted()) {
+              (void)::madvise(commitStart, commitBytes, MADV_HUGEPAGE);
+            }
+#endif
             gCommittedBytes += commitBytes;
           }
         }

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "gpg/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
@@ -212,9 +213,90 @@ namespace moho
   FAF_LAYOUT_ASSERT(offsetof(CUnitIterAllArmies, mEnd) == 0x04, "CUnitIterAllArmies::mEnd offset must be 0x04");
   FAF_LAYOUT_ASSERT(offsetof(CUnitIterAllArmies, mCur) == 0x08, "CUnitIterAllArmies::mCur offset must be 0x08");
 
+  extern bool sim_EntityFlatLists;
+
+  /**
+   * Engine addition (`sim_EntityFlatLists`): the entries of one id family of `EntityDB::mAllUnits` in id order, so a
+   * walk reads consecutive memory instead of a tree node per entity. EntityDB keeps it equal to the tree.
+   */
+  class CEntityFlatList
+  {
+  public:
+    void Insert(std::uint32_t id, Entity* entity);
+    void Assign(std::uint32_t id, Entity* entity);
+    void Erase(std::uint32_t id);
+
+    /**
+     * Calls `visit(entity)` for each entry in id order until it returns false. Entries the visits add behind the
+     * current one are visited too, as a walk of the tree does.
+     */
+    template <class TVisit>
+    void Walk(
+      TVisit&& visit
+    ) const
+    {
+      std::size_t i = 0u;
+      while (i < mEntries.size()) {
+        const std::uint32_t id = mEntries[i].mId;
+        const std::uint32_t version = mVersion;
+        if (!visit(mEntries[i].mEntity)) {
+          return;
+        }
+        i = version == mVersion ? i + 1u : PlaceAfter(id);
+      }
+    }
+
+    /// Appends the entries behind id `id`, in id order.
+    void CollectAfter(
+      const std::uint32_t id,
+      std::vector<std::pair<std::uint32_t, Entity*>>& out
+    ) const
+    {
+      for (std::size_t i = PlaceAfter(id); i < mEntries.size(); ++i) {
+        out.emplace_back(mEntries[i].mId, mEntries[i].mEntity);
+      }
+    }
+
+  private:
+    struct SEntry
+    {
+      std::uint32_t mId;
+      Entity* mEntity;
+    };
+
+    [[nodiscard]] std::size_t PlaceOf(std::uint32_t id) const;
+    [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
+
+    std::vector<SEntry> mEntries;
+    std::uint32_t mVersion = 0u; // counts inserts and erases
+  };
+
   class EntityDB
   {
   public:
+    /// The flat list of the units, or null where the binary's layout has no room for it or the switch is off.
+    [[nodiscard]] const CEntityFlatList* FlatUnits() const noexcept
+    {
+#if FAF_RETAIL_LAYOUT
+      return nullptr;
+#else
+      return sim_EntityFlatLists ? &mFlatUnits : nullptr;
+#endif
+    }
+
+    /// The flat list of the recon blips, likewise.
+    [[nodiscard]] const CEntityFlatList* FlatBlips() const noexcept
+    {
+#if FAF_RETAIL_LAYOUT
+      return nullptr;
+#else
+      return sim_EntityFlatLists ? &mFlatBlips : nullptr;
+#endif
+    }
+
+    /// Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
+    void StoreEntity(std::uint32_t id, Entity* entity);
+
     // Reflection RTTI cache slot -- confirmed against the real
     // `EntityDBSerializer::Init()` body (0x00686010), which reads/writes
     // `Moho::EntityDB::sType` directly (not a local/file-static cache).
@@ -441,6 +523,14 @@ namespace moho
     // live entity is in `mAllUnits`, not here.
     fa::list<Entity*> mEntList;              // +0x20
     CEntityDbBoundedPropQueue mBoundedProps; // +0x2C
+#if !FAF_RETAIL_LAYOUT
+    CEntityFlatList mFlatUnits;
+    CEntityFlatList mFlatBlips;
+#endif
+
+  private:
+    /// The flat list `id` belongs in, null for the other families.
+    [[nodiscard]] CEntityFlatList* FlatListOf(std::uint32_t id) noexcept;
   };
 
   FAF_LAYOUT_ASSERT(offsetof(EntityDB, mAllUnits) == 0x00, "EntityDB::mAllUnits offset must be 0x00");
