@@ -133,7 +133,7 @@ function Build(launcher, page)
         { 'Version', 0.12, function(item) return tostring(item.version or '') end, C.muted },
         { 'Author', 0.22, function(item) return item.author or '' end, C.subtle },
         { 'On', 0.14, function(item) return view:IsOn(item.uid) and 'On' or '' end, C.good },
-    }, Pick)
+    }, Pick, { sort = 'mods' })
     LayoutHelpers.FillParent(view.localList, listArea)
     view.vaultList = Widgets.VirtualList(listArea, {
         { 'Name', 0.38, function(item) return item.name end },
@@ -143,7 +143,7 @@ function Build(launcher, page)
             return item.reviews > 0 and string.format('%.1f (%d)', item.reviewScore, item.reviews) or ''
         end, C.muted },
         { 'Status', 0.20, function(item) return view:VaultStatus(item) end, C.good },
-    }, Pick)
+    }, Pick, { sort = false }) -- read page by page: a page sorted by itself would read as the whole vault
     LayoutHelpers.FillParent(view.vaultList, listArea)
     view.empty = Theme.Text(listArea, '', 14, C.subtle)
     LayoutHelpers.AtCenterIn(view.empty, listArea)

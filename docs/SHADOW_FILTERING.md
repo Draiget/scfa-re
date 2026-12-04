@@ -61,7 +61,7 @@ Parameters of the patched text (all set by `ShadowFilter.cpp` every frame): `flo
 | Direct3D 9 | not offered | the shipped ps_2_a techniques have too few constant registers |
 | Direct3D 10 | not offered | the renderer does not start |
 
-Default: **Off** on every API; Medium is the level to try first.
+Default: **Low** on Direct3D 11, 12 and Vulkan since 2026-12-04. With Off, the ground reads only the shipped mask "is the nearest thing to the sun a mesh", with no depth: a mesh's shadow goes through a hill onto the ground behind it (a wall on a crater's rim shadows the crater floor). From Low on, the ground compares depths and the hill shades it. The option is stored as `shadow_filtering`; a profile's Low to Ultra under the old `shadow_filter` is kept, its `off` (the old default, which the options screen saved for every player) counts as unset. Medium is the level to try first for softer shadows.
 
 ## Verified (2026-11-12, RX 7900 XTX, windowed 1600x900, the staged static scene (structures of four factions and idle units, `AB_SCENE static` of the test harness) on `adaptive_acid_lakes`, game paused, profile with every render feature Off)
 

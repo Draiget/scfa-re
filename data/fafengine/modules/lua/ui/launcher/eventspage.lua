@@ -495,7 +495,8 @@ function Build(launcher, page)
 
     -- Coming up: a list of the next weeks' occurrences.
     view.list = Widgets.VirtualList(area, {
-        { 'When', 0.23, function(item) return ShortDay(item.day) .. (item.clock and ('  ' .. item.clock) or '') end, C.muted },
+        { 'When', 0.23, function(item) return ShortDay(item.day) .. (item.clock and ('  ' .. item.clock) or '') end, C.muted,
+            sort = function(item) return 'day ' .. item.day .. ' ' .. (item.clock or '') end },
         { 'Event', 0.39, function(item) return item.entry.title end },
         { 'Kind', 0.18, function(item)
             local category = kCategories[item.entry.category]
@@ -506,7 +507,7 @@ function Build(launcher, page)
         view.chosen = item
         view.day = item.day
         view:Paint()
-    end)
+    end, { sort = 'events' })
     view.list.Left:Set(area.Left)
     view.list.Right:Set(area.Right)
     view.list.Top:Set(area.Top)

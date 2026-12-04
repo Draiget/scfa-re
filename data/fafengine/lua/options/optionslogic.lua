@@ -95,11 +95,26 @@ do
                                 end
                             end
                             local console = feature.console
+                            -- A feature stored under a new key (formerKey): a profile that holds nothing under it
+                            -- gets the state it held under the former key as the default, unless that state is
+                            -- formerKeyDropped (the old default, which the screen saved for every player). Read raw
+                            -- (the engine's GetOptions): GetOption falls back on the defaults, which come from here.
+                            local default = KeyOf(feature.default)
+                            local rawOptions = rawget(_G, 'GetOptions')
+                            if feature.formerKey and feature.formerKey ~= '' and rawOptions then
+                                if rawOptions(feature.key) == nil then
+                                    local former = rawOptions(feature.formerKey)
+                                    if former ~= nil and tostring(former) ~= feature.formerKeyDropped
+                                        and valueOfKey[KeyOf(tostring(former))] ~= nil then
+                                        default = KeyOf(tostring(former))
+                                    end
+                                end
+                            end
                             local item = {
                                 title = feature.title,
                                 key = feature.key,
                                 type = 'toggle',
-                                default = KeyOf(feature.default),
+                                default = default,
                                 restart = feature.restart,
                                 tip = feature.tip,
                                 renderFeature = true,
