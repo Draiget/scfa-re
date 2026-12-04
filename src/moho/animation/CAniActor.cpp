@@ -598,6 +598,32 @@ namespace moho
 #endif
   }
 
+  void CAniActor::LoadForUpdate(
+    const int stage
+  ) const noexcept
+  {
+    const char* const self = reinterpret_cast<const char*>(this);
+    const auto* const head = static_cast<const TDatListItem<IAniManipulator, void>*>(&mManipulatorsByPrecedence);
+    if (stage == 0) {
+      __builtin_prefetch(self);
+      __builtin_prefetch(self + 64);
+      return;
+    }
+    const auto* node = head->mNext;
+    if (stage == 1) {
+      __builtin_prefetch(mPose.get());
+      if (node != head) {
+        __builtin_prefetch(node);
+        __builtin_prefetch(ListNodeToManipulator(const_cast<TDatListItem<IAniManipulator, void>*>(node)));
+      }
+      return;
+    }
+    if (node != head && node->mNext != head) { // one hop: the first manipulator arrived in stage 1
+      __builtin_prefetch(node->mNext);
+      __builtin_prefetch(ListNodeToManipulator(const_cast<TDatListItem<IAniManipulator, void>*>(node->mNext)));
+    }
+  }
+
   bool CAniActor::AllEnabledManipulators(
     bool (*const test)(const IAniManipulator& manipulator)
   ) const

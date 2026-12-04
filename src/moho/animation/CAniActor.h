@@ -163,6 +163,13 @@ namespace moho
     [[nodiscard]] bool AllEnabledManipulators(bool (*test)(const IAniManipulator& manipulator)) const;
 
     /**
+     * Engine addition (`sim_PoseLoadEarly`): asks for the memory the manipulator update reads, a step at a time, so
+     * it arrives while the unit moves. Stage 0: the actor; 1: its pose and first manipulator; 2: the next ones. Only
+     * prefetches: nothing is read that the actor does not own.
+     */
+    void LoadForUpdate(int stage) const noexcept;
+
+    /**
      * Address: 0x0063AD40 (FUN_0063AD40, Moho::CAniActor::ResolveBoneIndex)
      *
      * What it does:
