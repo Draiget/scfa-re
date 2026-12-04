@@ -909,7 +909,8 @@ function Profile:BuildNames(body)
     LayoutHelpers.AtLeftTopIn(page.heading, page, 0, 0)
     page.list = Widgets.VirtualList(page, {
         { 'Name', 0.5, function(item) return item.name end },
-        { 'Used until', 0.5, function(item) return DateText(item.changed) end, C.muted },
+        { 'Used until', 0.5, function(item) return DateText(item.changed) end, C.muted,
+            sort = function(item) return item.changed end },
     }, function(item, double) end)
     page.list.Left:Set(page.Left)
     page.list.Right:Set(page.Right)
@@ -951,7 +952,8 @@ function Profile:BuildClan(body)
         { 'Status', 0.14, function(item)
             return (Widgets.PlayerFacts(item.login).id ~= nil) and 'online' or 'offline'
         end, C.muted },
-        { 'Joined', 0.16, function(item) return DateText(item.joined) end, C.muted },
+        { 'Joined', 0.16, function(item) return DateText(item.joined) end, C.muted,
+            sort = function(item) return item.joined end },
         { 'Global rating', 0.2, function(item) return item.rating and tostring(item.rating) or '-' end, C.gold },
     }, function(item, double)
         if item and item.login then
