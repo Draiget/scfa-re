@@ -16,11 +16,11 @@
 
 namespace
 {
+  // Sits in front of the stub's IUnit part, as UserUnit's own members do, so the IUnit part is not at
+  // offset 0 and the stub is not a Unit. The words are no valid pointer, so reading one as Unit's fails.
   struct PrimaryPadBase
   {
     virtual ~PrimaryPadBase() = default;
-    // Poison words that mirror UserUnit's non-zero offset before IUnit and
-    // reproduce the invalid pointer read when IUnit* is wrongly cast to Unit*.
     std::array<std::uintptr_t, 32> poison{};
 
     PrimaryPadBase()
@@ -160,6 +160,7 @@ namespace
     bool mMobile{true};
     bool mDead{false};
   };
+
   int DummyImport(
     lua_State* const L
   )
