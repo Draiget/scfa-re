@@ -405,6 +405,7 @@ set(FAF_ENGINE_SOURCES
   moho/unit/core/EIntelTypeInfo.cpp
   moho/entity/ELayerTypeInfo.cpp
   moho/containers/SCoordsVec2TypeInfo.cpp
+  moho/core/PartSlab.cpp
   moho/core/Thread.cpp
   moho/core/ThreadPlacement.cpp
   moho/math/GridPos.cpp

@@ -117,6 +117,138 @@ namespace moho
   };
 
   FAF_LAYOUT_ASSERT(sizeof(SPerArmyReconInfo) == 0x34, "SPerArmyReconInfo size must be 0x34");
+
+#if FAFRE_ARCH_64BIT
+  /**
+   * Engine addition (64-bit): a blip's per-army records, held inside the blip for up to `kInline` armies (more go to
+   * the heap), so a refresh reaches them without loading a vector's pointer and a block elsewhere. The interface is
+   * the part of `fa::vector` the blip uses. Elements are built and destroyed in index order, as the vector does, so
+   * the handles they hold are released in the same order. Saves still read and write a `fa::vector`.
+   */
+  class CReconRecords
+  {
+  public:
+    static constexpr std::size_t kInline = 16u;
+
+    CReconRecords() noexcept = default;
+    CReconRecords(const CReconRecords&) = delete;
+    CReconRecords& operator=(const CReconRecords&) = delete;
+    ~CReconRecords()
+    {
+      clear();
+    }
+
+    [[nodiscard]] SPerArmyReconInfo* begin() noexcept
+    {
+      return mFirst;
+    }
+    [[nodiscard]] const SPerArmyReconInfo* begin() const noexcept
+    {
+      return mFirst;
+    }
+    [[nodiscard]] SPerArmyReconInfo* end() noexcept
+    {
+      return mLast;
+    }
+    [[nodiscard]] const SPerArmyReconInfo* end() const noexcept
+    {
+      return mLast;
+    }
+    [[nodiscard]] std::size_t size() const noexcept
+    {
+      return static_cast<std::size_t>(mLast - mFirst);
+    }
+    [[nodiscard]] SPerArmyReconInfo& operator[](
+      const std::size_t index
+    ) noexcept
+    {
+      return mFirst[index];
+    }
+    [[nodiscard]] const SPerArmyReconInfo& operator[](
+      const std::size_t index
+    ) const noexcept
+    {
+      return mFirst[index];
+    }
+
+    /// `count` copies of `value`; the blip calls it once, while empty.
+    void resize(
+      const std::size_t count,
+      const SPerArmyReconInfo& value
+    )
+    {
+      clear();
+      if (count > kInline) {
+        mHeap.resize(count, value);
+        mFirst = mHeap.begin();
+        mLast = mHeap.end();
+        return;
+      }
+      SPerArmyReconInfo* const slots = Slots();
+      for (std::size_t i = 0u; i < count; ++i) {
+        ::new (static_cast<void*>(slots + i)) SPerArmyReconInfo(value);
+      }
+      mFirst = slots;
+      mLast = slots + count;
+    }
+
+    /// The records of a loaded save.
+    void AssignFrom(
+      const fa::vector<SPerArmyReconInfo>& records
+    )
+    {
+      clear();
+      const std::size_t count = static_cast<std::size_t>(records.end() - records.begin());
+      if (count > kInline) {
+        mHeap = records;
+        mFirst = mHeap.begin();
+        mLast = mHeap.end();
+        return;
+      }
+      SPerArmyReconInfo* const slots = Slots();
+      for (std::size_t i = 0u; i < count; ++i) {
+        ::new (static_cast<void*>(slots + i)) SPerArmyReconInfo(records.begin()[i]);
+      }
+      mFirst = slots;
+      mLast = slots + count;
+    }
+
+    /// The records as a vector, for saving.
+    [[nodiscard]] fa::vector<SPerArmyReconInfo> ToVector() const
+    {
+      fa::vector<SPerArmyReconInfo> records;
+      records.reserve(size());
+      for (const SPerArmyReconInfo& record : *this) {
+        records.push_back(record);
+      }
+      return records;
+    }
+
+    void clear() noexcept
+    {
+      if (mFirst != nullptr && mFirst == Slots()) {
+        for (SPerArmyReconInfo* record = mFirst; record != mLast; ++record) {
+          record->~SPerArmyReconInfo();
+        }
+      } else {
+        mHeap.clear();
+      }
+      mFirst = nullptr;
+      mLast = nullptr;
+    }
+
+  private:
+    [[nodiscard]] SPerArmyReconInfo* Slots() noexcept
+    {
+      return reinterpret_cast<SPerArmyReconInfo*>(mSlots);
+    }
+
+    SPerArmyReconInfo* mFirst = nullptr;
+    SPerArmyReconInfo* mLast = nullptr;
+    alignas(SPerArmyReconInfo) unsigned char mSlots[kInline * sizeof(SPerArmyReconInfo)];
+    fa::vector<SPerArmyReconInfo> mHeap;
+  };
+#endif
   FAF_LAYOUT_ASSERT(
     offsetof(SPerArmyReconInfo, mNeedsFlush) == 0x00,
     "SPerArmyReconInfo::mNeedsFlush offset must be 0x00"
@@ -450,7 +582,7 @@ namespace moho
 #endif
     // Engine change (64-bit): the per-army records' vector and the fake flag next to the source, as every army's
     // refresh reads the three (platform/FieldOrder.h). The destructor empties the members in between itself.
-    FAF_PACKED_PLACE(fa::vector<SPerArmyReconInfo> mReconDat);
+    FAF_PACKED_PLACE(CReconRecords mReconDat);
     FAF_RETAIL_PLACE(std::uint8_t mDeleteWhenStale); // +0x278
     FAF_RETAIL_PLACE(std::uint8_t mPad279[0x03]);    // +0x279
     FAF_RETAIL_PLACE(Wm3::Vec3f mJamOffset);         // +0x27C

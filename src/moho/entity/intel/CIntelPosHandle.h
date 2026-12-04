@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -33,7 +34,8 @@ namespace moho
   class CIntelPosHandle : public EntityPositionWatchEntry
   {
   public:
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    FAF_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+      [[nodiscard]] static gpg::RType* StaticGetClass();
 
     static gpg::RType* sType;
 
