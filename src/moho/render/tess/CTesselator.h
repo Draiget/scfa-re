@@ -194,6 +194,20 @@ namespace moho
      * touched `mCollisionRectLut` index delta plus the touched `mRectCache`
      * vertex-index range.
      */
+    /**
+     * Engine addition (ren_TerrainDecalRefresh): remembers the end of the terrain's own mesh after Rebuild and its
+     * skirt, before the decals are added to the same buffers (EmitCollisionQuad, CollectClippedCollisionIndicesInRect),
+     * for the height field revision `revision`; the decals' changes to the lookup are recorded from here on.
+     */
+    void MarkTerrainEnd(std::uint64_t revision);
+
+    /**
+     * Engine addition: cuts the buffers back to that mark and undoes the decals' lookup changes, so the decals can be
+     * added again over the same terrain mesh. False (nothing done) when there is no mark, or it was made for another
+     * revision of the heights; the caller then rebuilds.
+     */
+    [[nodiscard]] bool ReturnToTerrainEnd(std::uint64_t revision);
+
     bool CollectClippedCollisionIndicesInRect(
       std::int32_t queryXMin,
       std::int32_t queryZMin,

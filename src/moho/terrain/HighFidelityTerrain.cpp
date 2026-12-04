@@ -242,6 +242,15 @@ namespace moho
   extern bool ren_glowingDecals;
   extern bool ren_ShowNormals;
   extern bool ren_GenerateMesh;
+
+  /// Engine addition: a frame whose only change is the decals keeps the terrain mesh. Live.
+  bool ren_TerrainDecalRefresh = true;
+  TConVar<bool> gTConVar_ren_TerrainDecalRefresh(
+    "ren_TerrainDecalRefresh",
+    "When the decals change but the view and the terrain's heights don't, the terrain mesh is kept and only the decals "
+    "are added to it again (1); 0 makes the whole mesh again, as the original. The same mesh either way.",
+    &ren_TerrainDecalRefresh
+  );
   extern bool ren_ForceUpdateMinimapTerrain;
   extern bool ren_NormalDecals;
   extern bool ren_Splats;
@@ -714,7 +723,16 @@ namespace moho
 
       const bool rebuildMesh = ren_GenerateMesh && (dirty || decalsDirty);
       if (rebuildMesh) {
-        mTesselator->Rebuild(mCamera, terrainRes);
+        // Engine addition (ren_TerrainDecalRefresh): when only the decals changed (the view and the heights are the
+        // ones the mesh was made for), the terrain mesh is kept and only the decals are added to it again.
+        const std::uint64_t heightsRevision = HeightFieldRevision(terrainRes->GetHeightField());
+        const bool keepMesh = ren_TerrainDecalRefresh && !dirty && mTesselator->ReturnToTerrainEnd(heightsRevision);
+        if (!keepMesh) {
+          mTesselator->Rebuild(mCamera, terrainRes);
+          if (ren_TerrainDecalRefresh) {
+            mTesselator->MarkTerrainEnd(heightsRevision);
+          }
+        }
 
         if (shaderVarTerrainHeightScale.Exists()) {
           shaderVarTerrainHeightScale.SetFloat(mTesselator->GetHeightScale());

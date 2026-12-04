@@ -806,6 +806,13 @@ set_target_properties(faf_stratum_mask_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME stratum_mask_size COMMAND faf_stratum_mask_tests)
 set_tests_properties(stratum_mask_size PROPERTIES LABELS "Render")
 
+# CFormationInstance / CAiFormationInstance dispatch through IUnit* for non-Unit implementations (UserUnit)
+add_executable(faf_formation_iunit_tests EXCLUDE_FROM_ALL ai/FormationInstanceIUnitTests.cpp)
+target_link_libraries(faf_formation_iunit_tests PRIVATE faf_engine gtest_main)
+set_target_properties(faf_formation_iunit_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME formation_iunit COMMAND faf_formation_iunit_tests)
+set_tests_properties(formation_iunit PROPERTIES LABELS "Sim")
+
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by faf_tests and ctest
 # reports it as Not Run.
