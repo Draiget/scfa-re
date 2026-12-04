@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -84,7 +85,8 @@ namespace moho
   class CUnitMotion
   {
   public:
-    static gpg::RType* sType;
+    FAF_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+      static gpg::RType* sType;
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**

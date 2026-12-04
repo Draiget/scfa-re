@@ -1,4 +1,5 @@
 #pragma once
+#include "moho/core/PartSlab.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -27,13 +28,14 @@ namespace moho
   class CUnitCommandQueue : public Broadcaster<EUnitCommandQueueStatus>
   {
   public:
-    /**
-     * Address: 0x006A4CD0 (FUN_006A4CD0, ??0CUnitCommandQueue@Moho@@QAE@PAVUnit@1@@Z)
-     *
-     * What it does:
-     * Initializes queue owner pointer, command lanes, and queue-head state.
-     */
-    explicit CUnitCommandQueue(Unit* unit);
+    FAF_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+      /**
+       * Address: 0x006A4CD0 (FUN_006A4CD0, ??0CUnitCommandQueue@Moho@@QAE@PAVUnit@1@@Z)
+       *
+       * What it does:
+       * Initializes queue owner pointer, command lanes, and queue-head state.
+       */
+      explicit CUnitCommandQueue(Unit* unit);
 
     /**
      * Address: 0x006A4D40 (FUN_006A4D40)

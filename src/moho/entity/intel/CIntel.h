@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -52,7 +53,8 @@ namespace moho
   class CIntel
   {
   public:
-    static constexpr std::size_t kHandleCount = 9u;
+    FAF_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+      static constexpr std::size_t kHandleCount = 9u;
 
     /**
      * `CIntel::WriteArchive` (0x0076EB25) walks the toggle block as a flat run

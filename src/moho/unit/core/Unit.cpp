@@ -1,3 +1,4 @@
+#include "moho/core/PartSlab.h"
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/collision/AxisAlignedProbe.h"

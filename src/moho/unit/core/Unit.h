@@ -696,6 +696,32 @@ namespace moho
   // `final` is an engine addition: nothing derives from it, and calls through a `Unit*` need no vtable.
   class Unit final : public IUnit, public Entity, public InstanceCounter<Unit>
   {
+#if FAFRE_ARCH_64BIT
+  public:
+    /// Engine addition (`sim_UnitParts`): the block behind every unit that its parts are placed in.
+    static constexpr std::size_t kPartBytes = 2048u;
+    [[nodiscard]] static constexpr std::size_t PartOffset() noexcept;
+    static void* operator new(
+      const std::size_t size
+    )
+    {
+      return Entity::operator new(size + kPartBytes);
+    }
+    static void* operator new(
+      const std::size_t size,
+      const std::nothrow_t tag
+    ) noexcept
+    {
+      return Entity::operator new(size + kPartBytes, tag);
+    }
+    static void operator delete(
+      void* const block,
+      const std::size_t size
+    ) noexcept
+    {
+      Entity::operator delete(block, size + kPartBytes);
+    }
+#endif
   public:
     /**
      * A unit carries two `WeakObject`s (RTTI: +0x04 through `IUnit`, +0x0C
@@ -4892,4 +4918,10 @@ namespace moho
 
   FAF_LAYOUT_ASSERT(sizeof(CScrLuaMetatableFactory<Unit>) == 0x08, "CScrLuaMetatableFactory<Unit> size must be 0x08");
 
+#if FAFRE_ARCH_64BIT
+  constexpr std::size_t Unit::PartOffset() noexcept
+  {
+    return (sizeof(Unit) + 15u) & ~std::size_t{15u};
+  }
+#endif
 } // namespace moho
