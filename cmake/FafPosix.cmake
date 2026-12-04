@@ -683,6 +683,12 @@ target_link_libraries(faf_startup_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_startup_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND faf_startup_tests)
 
+# Formation instances given units that are not Unit (the UI's own), as Windows runs them.
+add_executable(faf_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")
+target_link_libraries(faf_formation_iunit_tests PRIVATE faf_sim gtest_main)
+target_link_options(faf_formation_iunit_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+add_test(NAME formation_iunit COMMAND faf_formation_iunit_tests)
+
 # --- faf_tests --------------------------------------------------------------------------
 # Every GoogleTest executable of the Linux build (cmake/FafTests.cmake).
 include(FafTests)
