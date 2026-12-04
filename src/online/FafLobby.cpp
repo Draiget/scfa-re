@@ -2,7 +2,10 @@
 
 #include "online/FafLobby.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <string_view>
 
 #include "platform/Process.h"
 
@@ -44,6 +47,76 @@ namespace faf::online
       return value->number;
     }
 
+    /** The number `count` digits at `at` write; nothing when one of them isn't a digit. */
+    std::optional<int> ReadDigits(
+      const std::string_view text,
+      const std::size_t at,
+      const std::size_t count
+    )
+    {
+      if (text.size() < at + count) {
+        return std::nullopt;
+      }
+      int value = 0;
+      for (const char c : text.substr(at, count)) {
+        if (c < '0' || c > '9') {
+          return std::nullopt;
+        }
+        value = value * 10 + (c - '0');
+      }
+      return value;
+    }
+
+    /**
+     * Seconds since 1970 UTC from the time FAF's server writes ("2026-12-04T03:05:44.123456+00:00": Python's isoformat;
+     * a fraction, "Z" and a zone are optional, and no zone means UTC).
+     */
+    std::optional<std::int64_t> ReadIsoTime(
+      const std::string_view text
+    )
+    {
+      constexpr std::size_t kLength = std::string_view("2026-12-04T03:05:44").size();
+      if (
+        text.size() < kLength || text[4] != '-' || text[7] != '-' || text[10] != 'T' || text[13] != ':' ||
+        text[16] != ':'
+      ) {
+        return std::nullopt;
+      }
+      const auto year = ReadDigits(text, 0, 4);
+      const auto month = ReadDigits(text, 5, 2);
+      const auto day = ReadDigits(text, 8, 2);
+      const auto hour = ReadDigits(text, 11, 2);
+      const auto minute = ReadDigits(text, 14, 2);
+      const auto second = ReadDigits(text, 17, 2);
+      if (!year || !month || !day || !hour || !minute || !second || *hour > 23 || *minute > 59 || *second > 60) {
+        return std::nullopt;
+      }
+      const std::chrono::year_month_day date{
+        std::chrono::year(*year),
+        std::chrono::month(static_cast<unsigned>(*month)),
+        std::chrono::day(static_cast<unsigned>(*day))
+      };
+      if (!date.ok()) {
+        return std::nullopt;
+      }
+      const std::int64_t seconds = std::chrono::sys_days(date).time_since_epoch().count() * std::int64_t{86400} +
+        std::int64_t{*hour} * 3600 + std::int64_t{*minute} * 60 + *second;
+      std::string_view zone = text.substr(kLength);
+      if (zone.starts_with('.')) {
+        zone.remove_prefix(std::min(zone.find_first_not_of("0123456789", 1), zone.size()));
+      }
+      if (zone.empty() || zone == "Z") {
+        return seconds;
+      }
+      const auto zoneHours = ReadDigits(zone, 1, 2);
+      const auto zoneMinutes = ReadDigits(zone, 4, 2);
+      if ((zone[0] != '+' && zone[0] != '-') || !zoneHours || !zoneMinutes) {
+        return std::nullopt;
+      }
+      const std::int64_t offset = std::int64_t{*zoneHours} * 3600 + std::int64_t{*zoneMinutes} * 60;
+      return zone[0] == '+' ? seconds - offset : seconds + offset;
+    }
+
     FafGame ReadGame(
       const JsonNode& node
     )
@@ -66,6 +139,7 @@ namespace faf::online
       game.enforceRatingRange = node.Bool("enforce_rating_range");
       game.ratingMin = OptionalNumber(node, "rating_min");
       game.ratingMax = OptionalNumber(node, "rating_max");
+      game.hostedAt = ReadIsoTime(node.String("hosted_at"));
       if (const JsonNode* const mods = node.Get("sim_mods"); mods != nullptr && mods->kind == JsonNode::Kind::Object) {
         for (const auto& [uid, name] : mods->members) {
           game.simMods.emplace_back(uid, name.text);

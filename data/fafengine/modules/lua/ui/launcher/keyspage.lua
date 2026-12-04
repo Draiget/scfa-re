@@ -155,7 +155,7 @@ function Build(launcher, parent, options)
         if double then
             view:AskKey(item)
         end
-    end)
+    end, { sort = false }) -- the actions in their categories
     view.list.Left:Set(function() return panel.Left() + Scale(16) end)
     view.list.Right:Set(function() return panel.Right() - Scale(12) end)
     view.list.Top:Set(function() return panel.Top() + Scale(10) end)

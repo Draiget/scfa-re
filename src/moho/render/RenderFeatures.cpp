@@ -115,6 +115,11 @@ namespace moho::render
         const int top = LimitLevel(feature, api, static_cast<int>(feature.states.size()) - 1);
         const int defaultLevel = DefaultLevel(feature, api);
         entry.SetString("default", feature.states[static_cast<std::size_t>(defaultLevel)].key.c_str());
+        // A feature stored under a new key: the options screen (optionslogic.lua) gives a profile that holds nothing
+        // under it the state of the former key as its default. Not read here: an option missing from the profile is
+        // read through its default, which asks this function again.
+        entry.SetString("formerKey", feature.formerKey.c_str());
+        entry.SetString("formerKeyDropped", feature.formerKeyDropped.c_str());
         LuaPlus::LuaObject states;
         states.AssignNewTable(state, 0, 0);
         for (int level = 0; level <= top; ++level) {
@@ -257,7 +262,13 @@ namespace moho::render
     // A profile stores numeric keys as numbers, which the string read below would refuse: the options screen applies
     // such a feature (its set function), the level here is the default.
     if (fromOption && !feature->numericKeys) {
-      const fa::string chosen = moho::OPTIONS_GetString(feature->key.c_str());
+      fa::string chosen = moho::OPTIONS_GetString(feature->key.c_str());
+      if (chosen.empty() && !feature->formerKey.empty()) {
+        chosen = moho::OPTIONS_GetString(feature->formerKey.c_str());
+        if (chosen == feature->formerKeyDropped.c_str()) {
+          chosen = fa::string();
+        }
+      }
       if (!chosen.empty()) {
         for (std::size_t i = 0; i < feature->states.size(); ++i) {
           if (feature->states[i].key == chosen.c_str()) {

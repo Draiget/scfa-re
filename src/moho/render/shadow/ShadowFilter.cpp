@@ -102,12 +102,19 @@ namespace moho::shadowfilter
     const bool gRegisteredFeature = [] {
       using render::Api;
       render::Feature feature;
-      feature.key = "shadow_filter";
+      // Stored as "shadow_filtering" since Low became the default (hills shade the ground behind them; with Off a
+      // unit's shadow shows through a hill onto the ground behind it): a profile's Low to Ultra under the old key is
+      // kept, its "off" was the old default the options screen saved for everyone and counts as unset.
+      feature.key = "shadow_filtering";
+      feature.formerKey = "shadow_filter";
+      feature.formerKeyDropped = "off";
       feature.after = "dynlights_quality"; // Options > Video lists the render features in this order
       feature.title = "Shadow Filtering";
       feature.tip = "Soft, filtered shadows: a larger shadow map, a rotated-disk filter instead of the 5-tap lookup, "
                     "and from High on shadows that soften "
-                    "with the distance to the object that casts them. Off keeps the shipped shadows. Render only, "
+                    "with the distance to the object that casts them. From Low on, hills shade the ground behind "
+                    "them and a unit's shadow stops at the hill. Off keeps the shipped shadows, which go through "
+                    "hills. Render only, "
                     "never affects the game; applies at once. "
                     "Ray-traced shadows, when on, replace it.";
       feature.console = "ren_ShadowFilter";
@@ -118,7 +125,7 @@ namespace moho::shadowfilter
         {"High (soft shadows)", "high"},
         {"Ultra (4096 map)", "ultra"}
       };
-      feature.defaultLevel = 0;
+      feature.defaultLevel = 1;
       feature.needsRestart = false;
       feature.apis[static_cast<int>(Api::D3D9)].reason =
         "the shipped ps_2_a techniques have too few constant registers for the lookup";
@@ -164,7 +171,8 @@ namespace moho::shadowfilter
     }
     // Read live: the option (or ren_ShadowFilter) can be switched on in a running game, and lights::ApplyLiveLevel then
     // rebuilds the effects.
-    const bool wanted = ren_ShadowFilter > 0 || render::FeatureLevel("shadow_filter", render::ApiFromDevice(api)) > 0;
+    const bool wanted =
+      ren_ShadowFilter > 0 || render::FeatureLevel("shadow_filtering", render::ApiFromDevice(api)) > 0;
     if (!lights::OnWarmupThread()) {
       gEffectsBuiltFiltered.store(wanted, std::memory_order_relaxed);
     }

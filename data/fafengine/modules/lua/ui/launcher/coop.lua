@@ -1,12 +1,14 @@
 -- The launcher's Co-op page (Play > Co-op): FAF's co-op missions (/data/coopMission, grouped by /data/coopScenario's
 -- campaigns), the chosen one's picture, story and fastest completions (/data/coopResult), Host this mission (a FAF
--- game on the coop featured mod with the mission's map), and the co-op games open now to join.
+-- game on the coop featured mod with the mission's map), and the co-op games open now to join: who is in each and
+-- which sim mods it runs, in a table, on the card under the mouse and in the details of the one chosen.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Theme = import('/fafengine/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/fafengine/modules/lua/ui/launcher/widgets.lua')
+local GameCards = import('/fafengine/modules/lua/ui/launcher/gamecards.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -49,8 +51,8 @@ local function Attr(resource, name)
     return resource and resource.attributes and resource.attributes[name]
 end
 
---- "12:34" or "1:02:03" from seconds (or FAF's "PT12M34S" / "12:34:56").
-local function Duration(value)
+--- Seconds from a number (or FAF's "PT12M34S" / "12:34:56").
+local function Seconds(value)
     local seconds = tonumber(value)
     if not seconds and type(value) == 'string' then
         local _, _, h, m, s = string.find(value, '^(%d+):(%d+):(%d+)')
@@ -63,7 +65,11 @@ local function Duration(value)
             seconds = (tonumber(hh) or 0) * 3600 + (tonumber(mm) or 0) * 60 + math.floor(tonumber(ss) or 0)
         end
     end
-    seconds = math.floor(seconds or 0)
+    return math.floor(seconds or 0)
+end
+
+--- "12:34" or "1:02:03" from seconds.
+local function Duration(seconds)
     if seconds >= 3600 then
         return string.format('%d:%02d:%02d', math.floor(seconds / 3600), math.mod(math.floor(seconds / 60), 60),
             math.mod(seconds, 60))
@@ -80,120 +86,197 @@ local function Plain(text)
 end
 
 function Build(launcher, page)
-    local view = { missions = nil, results = {}, jobs = {}, thumbJobs = {} }
+    local view = { missions = nil, results = {}, jobs = {}, thumbJobs = {}, tab = 'mission' }
     launcher.coopView = view
-
-    local title = Theme.Title(page, 'Co-op', 24)
-    LayoutHelpers.AtLeftTopIn(title, page, 0, 0)
-    local subtitle = Theme.Text(page, 'The campaigns\' missions played together, with FAF\'s fastest completions.', 13,
-        C.subtle)
-    subtitle.Left:Set(function() return title.Right() + Scale(24) end)
-    subtitle.Bottom:Set(function() return title.Bottom() - Scale(3) end)
 
     local body = Group(page)
     body.Left:Set(page.Left)
     body.Right:Set(page.Right)
-    body.Top:Set(function() return title.Bottom() + Scale(22) end)
+    body.Top:Set(page.Top) -- no page title of its own: the strip of tabs above says Co-op
     body.Bottom:Set(page.Bottom)
     Theme.SizeFromEdges(body)
 
-    -- The missions on the left.
+    -- On the right the chosen mission, or the chosen game; on the left the missions over the games open now.
+    local side = Group(body)
+    side.Right:Set(body.Right)
+    side.Top:Set(body.Top)
+    side.Bottom:Set(body.Bottom)
+    side.Width:Set(function()
+        local room = LayoutHelpers.InvScaleNumber(body.Width())
+        return Scale(room >= 1300 and 380 or (room >= 900 and 320 or 270))
+    end)
+    side.Left:Set(function() return side.Right() - side.Width() end)
+    side.Height:Set(function() return side.Bottom() - side.Top() end)
     local listArea = Group(body)
     listArea.Left:Set(body.Left)
     listArea.Top:Set(body.Top)
     listArea.Bottom:Set(body.Bottom)
-    listArea.Right:Set(function() return body.Left() + math.floor(body.Width() * 0.42) end)
+    listArea.Right:Set(function() return side.Left() - Scale(24) end)
     Theme.SizeFromEdges(listArea)
+
+    -- The missions.
     view.list = Widgets.VirtualList(listArea, {
         { 'Mission', 0.46, function(item) return item.name end },
         { 'Campaign', 0.36, function(item) return item.campaign end, C.muted },
         { 'Faction', 0.18, function(item) return item.faction end, C.subtle },
     }, function(item, double)
+        view.tab = 'mission'
         view:Choose(item)
         if double then
             view:Host()
         end
-    end)
-    -- Missions over the co-op games open now, in the left column.
+    end, { sort = 'coop_missions' })
     view.list.Left:Set(listArea.Left)
     view.list.Right:Set(listArea.Right)
     view.list.Top:Set(listArea.Top)
-    view.list.Bottom:Set(function() return listArea.Top() + math.floor(listArea.Height() * 0.6) end)
+    view.list.Bottom:Set(function() return listArea.Top() + math.floor(listArea.Height() * 0.46) end)
     Theme.SizeFromEdges(view.list)
     view.listNote = Theme.Paragraph(listArea, 13, C.subtle)
     view.listNote.Left:Set(listArea.Left)
     view.listNote.Right:Set(listArea.Right)
     view.listNote.Top:Set(function() return listArea.Top() + Scale(40) end)
     view.loader = Theme.Loader(listArea)
-    LayoutHelpers.AtCenterIn(view.loader, listArea)
+    LayoutHelpers.AtHorizontalCenterIn(view.loader, listArea)
+    view.loader.Top:Set(function() return view.list.Top() + math.floor(view.list.Height() / 2) end)
 
-    -- The chosen mission on the right.
-    local detail = Theme.Panel(body, C.panel, C.line)
+    -- The games open now.
+    local gamesCaption = Theme.Caption(listArea, 'Co-op games open now', C.accent)
+    gamesCaption.Left:Set(listArea.Left)
+    gamesCaption.Top:Set(function() return view.list.Bottom() + Scale(18) end)
+    view.gamesCount = Theme.Text(listArea, '', 11, C.subtle)
+    view.gamesCount.Left:Set(function() return gamesCaption.Right() + Scale(10) end)
+    LayoutHelpers.AtVerticalCenterIn(view.gamesCount, gamesCaption)
+    view.games = Widgets.VirtualList(listArea, {
+        { 'Mission', 0.20, function(item) return GameCards.MapName(item.map) end, least = 100 },
+        { 'Title', 0.18, function(item) return item.title end, C.muted, least = 110 },
+        { 'Players', 0.08, function(item) return string.format('%d / %d', item.seats, item.maxPlayers) end, C.text,
+            sort = function(item) return item.seats end },
+        { 'Avg. rating', 0.10, function(item) return item.average and tostring(item.average) or '-' end, C.gold,
+            sort = function(item) return item.average end },
+        { 'Host', 0.11, function(item) return item.host end, C.muted, least = 70 },
+        { 'Lifetime', 0.07, function(item) return GameCards.OpenFor(item) end, C.subtle,
+            sort = function(item) return item.openSeconds end },
+        { 'Access', 0.08, function(item)
+            if item.password then
+                return { 'Password', C.bad }
+            elseif item.visibility == 'friends' then
+                return { 'Friends', C.good }
+            end
+            return nil
+        end, kind = 'badge' },
+        { 'Mods', 0.18, function(item)
+            local count = table.getn(item.mods or {})
+            return count > 1 and (count .. ': ' .. item.modsText) or item.modsText
+        end, C.warn, sort = function(item) return item.modsText end, least = 80 },
+    }, function(item, double)
+        view.gameKey = item.key
+        view.tab = 'game'
+        launcher.lastError = false
+        local mission = GameCards.MissionOf(item.map)
+        if mission then
+            view:Choose(mission)
+        else
+            view:Paint()
+        end
+        if double then
+            launcher:JoinGame(item)
+        end
+    end, {
+        sort = 'coop_games',
+        onHover = function(item, row)
+            view.hover:Want(item, row)
+        end,
+    })
+    view.games.Left:Set(listArea.Left)
+    view.games.Right:Set(listArea.Right)
+    view.games.Top:Set(function() return gamesCaption.Bottom() + Scale(8) end)
+    view.games.Bottom:Set(function() return listArea.Bottom() - Scale(26) end)
+    Theme.SizeFromEdges(view.games)
+    view.gamesNote = Theme.Text(listArea, '', 13, C.subtle)
+    view.gamesNote.Left:Set(function() return listArea.Left() + Scale(10) end)
+    view.gamesNote.Top:Set(function() return view.games.Top() + Scale(36) end)
+    view.status = Theme.Cell(listArea, 12, C.muted)
+    view.status.Left:Set(listArea.Left)
+    view.status.Right:Set(listArea.Right)
+    view.status.Bottom:Set(function() return listArea.Bottom() - Scale(2) end)
+    view.hover = GameCards.HoverCard(body, launcher)
+
+    -- The chosen mission and the chosen game, a tab each.
+    view.tabs = Widgets.Tabs(side, { { 'mission', 'Mission' }, { 'game', 'Game' } }, function(key)
+        view.tab = key
+        view:Paint()
+    end)
+    view.tabs.Left:Set(side.Left)
+    view.tabs.Right:Set(side.Right)
+    view.tabs.Top:Set(function() return side.Top() - Scale(12) end)
+    view.gamePanel = GameCards.DetailsPanel(side, launcher, {
+        hint = 'Pick an open game to see its players.',
+        joinHint = 'Or double-click it in the list.',
+        onJoin = function()
+            if view.game then
+                launcher:JoinGame(view.game)
+            end
+        end,
+    })
+    local detail = Theme.Panel(side, C.panel, C.line)
     Theme.Brackets(detail, C.accent)
-    detail.Left:Set(function() return listArea.Right() + Scale(24) end)
-    detail.Right:Set(body.Right)
-    detail.Top:Set(body.Top)
-    detail.Bottom:Set(body.Bottom)
-    Theme.SizeFromEdges(detail)
+    view.missionPanel = detail
+    for _, loopPanel in { view.gamePanel, detail } do
+        local panel = loopPanel
+        panel.Left:Set(side.Left)
+        panel.Right:Set(side.Right)
+        panel.Top:Set(function() return view.tabs.Bottom() + Scale(4) end)
+        panel.Bottom:Set(side.Bottom)
+        Theme.SizeFromEdges(panel)
+    end
+    Theme.SetVisible(view.gamePanel, false)
+
+    local function Inside(control, gap)
+        control.Left:Set(function() return detail.Left() + Scale(gap or 20) end)
+        control.Right:Set(function() return detail.Right() - Scale(gap or 20) end)
+    end
+    -- The picture is square (FAF's mission thumbnails are): smaller on a short screen.
     view.picture = Theme.Panel(detail, 'ff08121a', C.line)
-    LayoutHelpers.SetDimensions(view.picture, 170, 170)
-    LayoutHelpers.AtLeftTopIn(view.picture, detail, 24, 24)
+    view.picture.Width:Set(function() return math.min(Scale(170), math.floor(detail.Height() * 0.22)) end)
+    view.picture.Height:Set(view.picture.Width)
+    view.picture.Left:Set(function()
+        return detail.Left() + math.floor((detail.Width() - view.picture.Width()) / 2)
+    end)
+    LayoutHelpers.AtTopIn(view.picture, detail, 20)
     view.pictureMap = Bitmap(view.picture)
     view.pictureMap:DisableHitTest()
     LayoutHelpers.FillParentFixedBorder(view.pictureMap, view.picture, 1)
     view.pictureMap.Depth:Set(function() return view.picture.Depth() + 2 end)
     view.placeholder = Theme.Icon(view.picture, 'maps', 40, C.subtle, 1.5)
     LayoutHelpers.AtCenterIn(view.placeholder, view.picture)
-    view.name = Theme.Title(detail, '', 18, C.text)
-    view.name.Left:Set(function() return view.picture.Right() + Scale(20) end)
-    view.name.Top:Set(function() return detail.Top() + Scale(28) end)
-    view.facts = Theme.Text(detail, '', 13, C.muted)
-    view.facts.Left:Set(view.name.Left)
-    view.facts.Top:Set(function() return view.name.Bottom() + Scale(8) end)
+    view.name = Theme.Cell(detail, 18, C.text, true)
+    Inside(view.name)
+    view.name.Top:Set(function() return view.picture.Bottom() + Scale(14) end)
+    view.facts = Theme.Cell(detail, 12, C.muted)
+    Inside(view.facts)
+    view.facts.Top:Set(function() return view.name.Bottom() + Scale(4) end)
     view.story = Theme.Paragraph(detail, 13, C.muted)
-    view.story.Left:Set(view.name.Left)
-    view.story.Right:Set(function() return detail.Right() - Scale(24) end)
-    view.story.Top:Set(function() return view.facts.Bottom() + Scale(12) end)
+    Inside(view.story)
+    view.story.Top:Set(function() return view.facts.Bottom() + Scale(10) end)
     view.hostButton = Theme.Button(detail, 'Host this mission', function() view:Host() end, 'primary',
-        { icon = 'plus', width = 240 })
-    LayoutHelpers.AtRightIn(view.hostButton, detail, 24)
-    LayoutHelpers.AtBottomIn(view.hostButton, detail, 22)
-    view.status = Theme.Cell(detail, 13, C.muted)
-    view.status.Left:Set(function() return detail.Left() + Scale(24) end)
-    view.status.Right:Set(function() return view.hostButton.Left() - Scale(16) end)
-    LayoutHelpers.AtVerticalCenterIn(view.status, view.hostButton)
+        { icon = 'plus', height = 40 })
+    Inside(view.hostButton)
+    view.hostButton.Width:Set(function() return view.hostButton.Right() - view.hostButton.Left() end)
+    LayoutHelpers.AtBottomIn(view.hostButton, detail, 18)
 
-    -- The fastest completions, and the co-op games open now.
-    local timesCaption = Theme.Caption(detail, 'Fastest completions', C.accent)
-    timesCaption.Left:Set(function() return detail.Left() + Scale(24) end)
-    timesCaption.Top:Set(function() return math.max(view.picture.Bottom(), view.story.Bottom()) + Scale(22) end)
+    -- The fastest completions under the story, in what room it leaves.
+    view.timesCaption = Theme.Caption(detail, 'Fastest completions', C.accent)
+    view.timesCaption.Left:Set(view.story.Left)
+    view.timesCaption.Top:Set(function() return view.story.Bottom() + Scale(16) end)
     view.times = Widgets.VirtualList(detail, {
-        { 'Time', 0.2, function(item) return item.time end, C.gold },
-        { 'Players', 0.56, function(item) return item.players end },
-        { 'Secondary', 0.24, function(item) return item.secondary end, C.muted },
+        { 'Time', 0.22, function(item) return item.time end, C.gold, sort = function(item) return item.seconds end },
+        { 'Players', 0.50, function(item) return item.players end },
+        { 'Secondary', 0.28, function(item) return item.secondary end, C.muted },
     }, function(item) end)
-    view.times.Left:Set(timesCaption.Left)
-    view.times.Right:Set(function() return detail.Right() - Scale(24) end)
-    view.times.Top:Set(function() return timesCaption.Bottom() + Scale(8) end)
-    view.times.Bottom:Set(function() return view.hostButton.Top() - Scale(16) end)
+    Inside(view.times)
+    view.times.Top:Set(function() return view.timesCaption.Bottom() + Scale(6) end)
+    view.times.Bottom:Set(function() return view.hostButton.Top() - Scale(12) end)
     Theme.SizeFromEdges(view.times)
-    local gamesCaption = Theme.Caption(listArea, 'Co-op games open now  (double-click to join)', C.accent)
-    gamesCaption.Left:Set(listArea.Left)
-    gamesCaption.Top:Set(function() return view.list.Bottom() + Scale(18) end)
-    view.games = Widgets.VirtualList(listArea, {
-        { 'Game', 0.4, function(item) return item.title end },
-        { 'Mission', 0.4, function(item) return item.mapname end, C.muted },
-        { 'Players', 0.2, function(item) return item.numPlayers .. ' / ' .. item.maxPlayers end, C.subtle },
-    }, function(item, double)
-        if double and item.game then
-            launcher:Join(item.game)
-        end
-    end)
-    view.games.Left:Set(listArea.Left)
-    view.games.Right:Set(listArea.Right)
-    view.games.Top:Set(function() return gamesCaption.Bottom() + Scale(8) end)
-    view.games.Bottom:Set(listArea.Bottom)
-    Theme.SizeFromEdges(view.games)
 
     ----------------------------------------------------------------------------------------------------------------
 
@@ -238,6 +321,7 @@ function Build(launcher, page)
                 return a.order < b.order
             end)
             view.missions = missions
+            GameCards.SetMissions(missions)
             if not view.chosen and missions[1] then
                 view:Choose(missions[1])
             end
@@ -262,7 +346,8 @@ function Build(launcher, page)
                             table.insert(names, Attr(player, 'login'))
                         end
                     end
-                    table.insert(rows, { key = result.id, time = Duration(Attr(result, 'duration')),
+                    local seconds = Seconds(Attr(result, 'duration'))
+                    table.insert(rows, { key = result.id, time = Duration(seconds), seconds = seconds,
                         players = table.getn(names) > 0 and table.concat(names, ', ') or
                             (tostring(Attr(result, 'playerCount') or '?') .. ' players'),
                         secondary = Attr(result, 'secondaryObjectives') and 'all' or '' })
@@ -320,13 +405,25 @@ function Build(launcher, page)
             self.list:SetItems(self.missions)
         end
         self.list:Paint()
+        self.tabs:Set(self.tab, {})
+        Theme.SetVisible(self.missionPanel, self.tab == 'mission')
+        Theme.SetVisible(self.gamePanel, self.tab == 'game')
         Theme.SetText(self.name, mission and mission.name or '')
         Theme.SetText(self.facts, mission and ((mission.campaign ~= '' and mission.campaign or 'Co-op') ..
             (mission.faction ~= '' and ('  -  ' .. mission.faction) or '') .. (mission.version and ('  -  v' ..
             mission.version) or '')) or '')
-        if self.storyFor ~= mission then
+        -- The story takes the lines that leave the completions a few rows; on a short screen the completions go, then
+        -- the story.
+        local room = self.hostButton.Top() - self.story.Top()
+        local showTimes = room >= Scale(130 + 2 * 17)
+        local lines = math.max(0, math.floor((room - Scale(showTimes and 130 or 12)) / Scale(17)))
+        Theme.SetVisible(self.timesCaption, showTimes)
+        Theme.SetVisible(self.times, showTimes)
+        if self.storyFor ~= mission or self.storyLines ~= lines then
             self.storyFor = mission
-            self.story:SetText(mission and mission.story or '', C.muted)
+            self.storyLines = lines
+            self.story.maxLines = lines
+            self.story:SetText(mission and lines > 0 and mission.story or '', C.muted)
         end
         -- The mission's picture from FAF's content server: downloaded once, readable after the download is mounted.
         local picture = nil
@@ -358,28 +455,75 @@ function Build(launcher, page)
         Theme.SetVisible(self.placeholder, picture == nil)
         local results = mission and self.results[mission.id]
         self.times:SetItems(results or {})
-        -- Co-op games FAF's lobby lists now.
-        local games = {}
+        -- The co-op games FAF's lobby lists as open now: the ones to join first, then the newest.
+        local status = launcher.lastStatus or {}
+        local games, players = {}, 0
+        self.game = nil
         for _, game in (rawget(_G, 'FafOnline_Games') and FafOnline_Games() or {}) do
-            if game.featuredMod == 'coop' then
-                table.insert(games, { key = game.uid, title = game.title, mapname = game.map or '',
-                    numPlayers = type(game.players) == 'number' and game.players or 0, maxPlayers = game.maxPlayers or 0,
-                    game = game })
+            if game.featuredMod == 'coop' and game.state == 'open' then
+                game.source = 'faf'
+                game.key = 'faf:' .. game.uid
+                game.color = GameCards.WhyNotJoinable(game, status) and C.muted or nil
+                local _, average = GameCards.TeamFigures(game)
+                game.average = average
+                game.modsText = GameCards.SimModsText(game)
+                game.seats = GameCards.Seats(game)
+                players = players + game.seats
+                if game.key == self.gameKey then
+                    self.game = game
+                end
+                table.insert(games, game)
             end
         end
+        table.sort(games, function(a, b)
+            if (a.color == nil) ~= (b.color == nil) then
+                return a.color == nil
+            elseif a.openSeconds ~= b.openSeconds then
+                return a.openSeconds ~= nil and (b.openSeconds == nil or a.openSeconds < b.openSeconds)
+            end
+            return a.uid < b.uid
+        end)
+        self.games.selectedKey = self.game and self.gameKey or false
         self.games:SetItems(games)
-        local status = launcher.lastStatus or {}
+        self.hover:Follow(games)
+        local count = table.getn(games)
+        Theme.SetText(self.gamesCount, count == 0 and '' or string.format('%d %s, %d %s  -  double-click to join', count,
+            count == 1 and 'game' or 'games', players, players == 1 and 'player' or 'players'))
+        Theme.SetText(self.gamesNote, count > 0 and '' or (status.lobby == 'signedin' and
+            'No open co-op game right now. Host a mission.' or 'Connect to FAF on Custom games to see the open games.'))
+        if self.tab == 'game' then
+            self.gamePanel:ShowGame(self.game, status, self.gameKey and 'That game has started or closed.' or nil)
+        end
         self.hostButton:SetEnabled(mission ~= nil and status.lobby == 'signedin')
-        Theme.SetText(self.status, self.statusText or (status.lobby ~= 'signedin' and
-            'Connect to FAF on Custom games to host or join.' or (results and (table.getn(results) ..
-            ' completions on record') or 'Asking FAF for the fastest completions...')))
-        Theme.SetColor(self.status, self.statusColor or C.muted)
+        -- What is going on: a game starting, why a join or a host didn't go.
+        local line, color = self.statusText or '', self.statusColor or C.muted
+        if status.match == 'preparing' or status.match == 'running' then
+            line, color = status.matchMessage ~= '' and status.matchMessage or 'Starting the game', C.accent
+        elseif status.match == 'failed' and (status.matchMessage or '') ~= '' then
+            line, color = status.matchMessage, C.bad
+        elseif launcher.lastError then
+            line, color = launcher.lastError, C.bad
+        elseif status.lobby ~= 'signedin' and count > 0 then
+            line, color = 'The connection to FAF broke off: this list is from before.', C.bad
+        end
+        Theme.SetText(self.status, line)
+        Theme.SetColor(self.status, color)
+        Theme.SetText(self.timesCaption, string.upper('Fastest completions') ..
+            (results and ('  -  ' .. table.getn(results)) or ''))
     end
 
-    function view:Refresh()
+    --- Reads the missions, once, whichever page asks first.
+    function view:WantMissions()
         if not self.missions and not self.loading and not self.failure then
             self:Load()
         end
+        if not self.missions then
+            self:Poll()
+        end
+    end
+
+    function view:Refresh()
+        self:WantMissions()
         self:Poll()
         self:Paint()
     end
