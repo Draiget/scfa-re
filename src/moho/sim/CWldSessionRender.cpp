@@ -1143,11 +1143,11 @@ namespace moho
       return;
     }
 
-    // 0x00859AB1 / 0x00859AF8 dispatch instance slots 16 and 6, which only
-    // `CAiFormationInstance` declares - `mCurInstance` is typed as the bare
-    // `IFormationInstance` interface. Same reinterpret_cast the rest of the
-    // tree already uses to reach the concrete instance (Unit.cpp).
-    CAiFormationInstance* const instance = static_cast<CAiFormationInstance*>(formation->mCurInstance);
+    // 0x00859AB1 / 0x00859AF8 call `Contains` (slot 16) and `GetFormationPosition`
+    // (slot 6) through the vtable. The UI's instance is a plain `CFormationInstance`
+    // (`CFormation::Finalize`), never a `CAiFormationInstance`, so it is called
+    // through the interface without a cast.
+    IFormationInstance* const instance = formation->mCurInstance;
     WeakSet<UserUnit>& participants = formation->mParticipants;
 
     for (UserUnit* const unit : participants) {
@@ -3377,10 +3377,10 @@ namespace moho
         if (formation->mReady && formation->mCurInstance != nullptr && formation->mTimeLeft <= 0.0f) {
           (void)primBatcher->Setup("TStrategicFormationIcon");
 
-          // Same reinterpret_cast as `RenderMeshPreviews`: `Contains` (slot 16,
-          // 0x0085C4D9) and `GetFormationPosition` (slot 6, 0x0085C5C8) are
-          // declared on the concrete instance only.
-          CAiFormationInstance* const instance = static_cast<CAiFormationInstance*>(formation->mCurInstance);
+          // As in `RenderMeshPreviews`: `Contains` (slot 16, 0x0085C4D9) and
+          // `GetFormationPosition` (slot 6, 0x0085C5C8) are vtable calls on the
+          // UI's plain `CFormationInstance`.
+          IFormationInstance* const instance = formation->mCurInstance;
           for (UserUnit* const unit : formation->mParticipants) {
             IUnit* const bridge = GetIUnitBridge(unit);
             // 0x0085C4E9..0x0085C51B is `GetAttachmentParent()` inlined.
