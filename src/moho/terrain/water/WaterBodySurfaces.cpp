@@ -621,8 +621,8 @@ namespace moho
     const std::int32_t texelsX = (field->width - 1) >> 1;
     const std::int32_t texelsZ = (field->height - 1) >> 1;
     ID3DDeviceResources::DynamicTextureSheetHandle sheet{};
-    // gal format 6: one 8-bit channel (L8 / R8_UNORM)
-    (void)D3D_GetDevice()->GetResources()->CreateDynamicTextureSheet2(sheet, texelsX, texelsZ, 6);
+    // gal format 6: one 8-bit channel (L8 / R8_UNORM); a managed sheet keeps its contents through a device reset
+    (void)D3D_GetDevice()->GetResources()->NewDynamicTextureSheet(sheet, texelsX, texelsZ, 6);
     std::uint32_t pitch = 0U;
     void* bits = nullptr;
     if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {
@@ -665,7 +665,7 @@ namespace moho
     const std::int32_t texelsZ = (field->height - 1) >> 1;
     ID3DDeviceResources::DynamicTextureSheetHandle sheet{};
     // gal format 2: B8G8R8A8, the byte order of the water map (a texel is the word of WaterLevelTexel.h)
-    (void)D3D_GetDevice()->GetResources()->CreateDynamicTextureSheet2(sheet, texelsX, texelsZ, 2);
+    (void)D3D_GetDevice()->GetResources()->NewDynamicTextureSheet(sheet, texelsX, texelsZ, 2);
     std::uint32_t pitch = 0U;
     void* bits = nullptr;
     if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {

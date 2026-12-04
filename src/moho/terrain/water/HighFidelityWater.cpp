@@ -239,7 +239,7 @@ namespace moho
     {
       ID3DDeviceResources::DynamicTextureSheetHandle noiseTexture{};
       ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
-      (void)resources->CreateDynamicTextureSheet2(
+      (void)resources->NewDynamicTextureSheet(
         noiseTexture, kWaterHdNoiseTextureSize, kWaterHdNoiseTextureSize, kWaterHdNoiseTextureFormat
       );
 

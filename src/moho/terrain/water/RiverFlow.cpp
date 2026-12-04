@@ -188,7 +188,8 @@ namespace moho::water
     const std::int32_t texelsX = (field->width - 1) >> 1;
     const std::int32_t texelsZ = (field->height - 1) >> 1;
     ID3DDeviceResources::DynamicTextureSheetHandle sheet{};
-    (void)D3D_GetDevice()->GetResources()->CreateDynamicTextureSheet2(sheet, texelsX, texelsZ, kFlowTextureFormat);
+    // A managed sheet: a tracked one comes back empty after a device reset (VSync, the resolution).
+    (void)D3D_GetDevice()->GetResources()->NewDynamicTextureSheet(sheet, texelsX, texelsZ, kFlowTextureFormat);
     std::uint32_t pitch = 0U;
     void* bits = nullptr;
     if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {
