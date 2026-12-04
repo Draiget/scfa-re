@@ -39,6 +39,10 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
+#include "moho/terrain/water/RiverFlow.h"
+#include "moho/terrain/water/RiverFlowBind.h"
+#include "moho/terrain/water/WaterBanks.h"
+#include "moho/terrain/water/WaterBanksBind.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
@@ -1863,7 +1867,13 @@ technique EditorMeshFill
         const bool wantsLit =
           CFG_GetArgOption("/dynlights", 0U, nullptr) || lights::LightsWanted(deviceContext->mDeviceType);
         const bool wantsReflect = water::ReflectionPatchWanted(deviceContext->mDeviceType);
-        if (wantsSim || wantsFilter || wantsLit || wantsReflect) {
+        // Rivers (docs/projects/RIVERS.md): the vertex shaders keep a river mesh's heights, the pixel shader scrolls
+        // the normals along the flow of a river. A no-op while no river is on the map (a branch on a constant).
+        const bool wantsRivers = water::RiverPatchWanted();
+        // Banks (docs/WATER_SIMULATION.md): the cut-out mask of a lake or a river is the depth test alone. A no-op at
+        // run time while no body's mask is drawn (a branch on a constant).
+        const bool wantsBanks = water::BankPatchWanted();
+        if (wantsSim || wantsFilter || wantsLit || wantsReflect || wantsRivers || wantsBanks) {
           const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
           std::string tags;
@@ -1906,6 +1916,28 @@ technique EditorMeshFill
               }
             }
             water::SetOceanPatched(wantsOcean, oceanPatched);
+          }
+          if (wantsRivers) {
+            std::string rivered = text;
+            const water::RiverPatchResult patch = water::PatchWaterRivers(rivered);
+            if (patch.patched) {
+              text = std::move(rivered);
+              tags += ".waterriv2";
+              gpg::Logf("Water: %s patched, the rivers slope and flow", effectBaseName.c_str());
+            } else {
+              gpg::Warnf("Water: %s not patched for rivers: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (wantsBanks) {
+            std::string banked = text;
+            const water::BankPatchResult patch = water::PatchWaterBanks(banked);
+            if (patch.patched) {
+              text = std::move(banked);
+              tags += ".waterbank1";
+              gpg::Logf("Water: %s patched, the banks of lakes and rivers are cut per pixel", effectBaseName.c_str());
+            } else {
+              gpg::Warnf("Water: %s not patched for the banks: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
           }
           if (wantsFilter) {
             std::string filtered = text;
@@ -1991,6 +2023,16 @@ technique EditorMeshFill
                 gpg::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
               }
             }
+            // The detailed water draws the edge of a lake or a river from the cut-out mask where the banks are cut per
+            // pixel, not from the baked depth of the water map (a staircase of 2 x 2 unit blocks).
+            if (waterVariant.contains(".waterbank1")) {
+              const water::BankPatchResult patch = water::PatchWaterDetailBanks(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water follows the banks");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched for the banks: %s", patch.error.c_str());
+              }
+            }
             // What the water shows of the scene: the detailed water takes the reflections and the shade too.
             if (waterVariant.contains(".waterssr2")) {
               const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
@@ -1998,6 +2040,15 @@ technique EditorMeshFill
                 gpg::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
               } else {
                 gpg::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
+              }
+            }
+            // Rivers: the detailed water flows along them too.
+            if (waterVariant.contains(".waterriv2")) {
+              const water::RiverPatchResult patch = water::PatchWaterDetailRivers(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water flows along the rivers");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched for rivers: %s", patch.error.c_str());
               }
             }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());

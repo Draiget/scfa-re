@@ -1507,10 +1507,10 @@ namespace moho
     // `?SetPendingTransform@Entity@Moho@@QAEXABVVTransform@2@M@Z`) stores a
     // whole `VTransform` here, and the serializer moves it through `VTransform`'s
     // RType. The constructors' identity stores are its default constructor.
-    VTransform mPendingTransform; // 0x0150
+    VTransform mPendingTransform;                        // 0x0150
     FAF_RETAIL_PLACE(PositionHistory* mPositionHistory); // 0x016C
-    float mPendingVelocityScale;      // 0x0170
-    std::uint32_t mLastTickProcessed; // 0x0174
+    float mPendingVelocityScale;                         // 0x0170
+    std::uint32_t mLastTickProcessed;                    // 0x0174
     FAF_PACKED_PLACE(std::uint32_t mTickCreated);
     FAF_PACKED_PLACE(PositionHistory* mPositionHistory);
     CColPrimitiveBase* CollisionExtents; // 0x0178
@@ -1528,16 +1528,16 @@ namespace moho
     FAF_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);    // 0x01B9
     FAF_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched); // 0x01BA
     FAF_RETAIL_PLACE(char pad_01BB[1]);                  // 0x01BB
-    RResId mResId; // 0x01BC (serialized resource id; RResId, 0x1C)
-    FAF_RETAIL_PLACE(CIntel* mIntelManager);          // 0x01D8
-    FAF_RETAIL_PLACE(std::int32_t mVizToFocusPlayer); // 0x01DC
-    FAF_RETAIL_PLACE(std::int32_t mVizToAllies);      // 0x01E0
-    FAF_RETAIL_PLACE(std::int32_t mVizToEnemies);     // 0x01E4
-    FAF_RETAIL_PLACE(std::int32_t mVizToNeutrals);    // 0x01E8
-    FAF_RETAIL_PLACE(std::uint8_t mInterfaceCreated); // 0x01EC
-    FAF_RETAIL_PLACE(char pad_01ED[3]);               // 0x01ED
-    FAF_RETAIL_PLACE(CTextureScroller* mScroller);    // 0x01F0 (owned texture-scroller; serialized OWNED)
-    FAF_RETAIL_PLACE(SPhysBody* mPhysBody);           // 0x01F4 (owned physics body; serialized OWNED)
+    RResId mResId;                                       // 0x01BC (serialized resource id; RResId, 0x1C)
+    FAF_RETAIL_PLACE(CIntel* mIntelManager);             // 0x01D8
+    FAF_RETAIL_PLACE(std::int32_t mVizToFocusPlayer);    // 0x01DC
+    FAF_RETAIL_PLACE(std::int32_t mVizToAllies);         // 0x01E0
+    FAF_RETAIL_PLACE(std::int32_t mVizToEnemies);        // 0x01E4
+    FAF_RETAIL_PLACE(std::int32_t mVizToNeutrals);       // 0x01E8
+    FAF_RETAIL_PLACE(std::uint8_t mInterfaceCreated);    // 0x01EC
+    FAF_RETAIL_PLACE(char pad_01ED[3]);                  // 0x01ED
+    FAF_RETAIL_PLACE(CTextureScroller* mScroller);       // 0x01F0 (owned texture-scroller; serialized OWNED)
+    FAF_RETAIL_PLACE(SPhysBody* mPhysBody);              // 0x01F4 (owned physics body; serialized OWNED)
     std::uint8_t RealtimeStatsEnabled;   // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
     char pad_01F9_01FB[0x03];            // 0x01F9
     fa::string mUniqueName;              // 0x01FC (FUN_00689F20)

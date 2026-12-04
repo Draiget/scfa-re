@@ -1962,7 +1962,7 @@ namespace moho
      *    and repair lanes publish;
      *  - `mSelectionInheritorId`: the unit an upgrade hands its selection to.
      */
-    SSTIUnitVariableData mUnitVarDat; // 0x0288
+    SSTIUnitVariableData mUnitVarDat;                  // 0x0288
     FAF_RETAIL_PLACE(CUnitMotion* UnitMotion);         // 0x04B0
     FAF_RETAIL_PLACE(CUnitCommandQueue* CommandQueue); // 0x04B4
     WeakPtr<Unit> CreatorRef;            // 0x04B8
@@ -1979,10 +1979,10 @@ namespace moho
     FAF_RETAIL_PLACE(IFormationInstance* GuardFormation); // 0x0520
     // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup (0x006A8790)
     FAF_RETAIL_PLACE(bool mNeedsKillCleanup);
-    FAF_RETAIL_PLACE(char pad_0525[0x03]);         // 0x0525
-    FAF_RETAIL_PLACE(std::int32_t mCreationTick);  // 0x0528: serialized runtime creation tick lane
-    FAF_RETAIL_PLACE(CEconStorage* mExtraStorage); // 0x052C: owned max-storage contribution lane
-    std::int32_t PriorityBoost; // 0x0530
+    FAF_RETAIL_PLACE(char pad_0525[0x03]);            // 0x0525
+    FAF_RETAIL_PLACE(std::int32_t mCreationTick);     // 0x0528: serialized runtime creation tick lane
+    FAF_RETAIL_PLACE(CEconStorage* mExtraStorage);    // 0x052C: owned max-storage contribution lane
+    std::int32_t PriorityBoost;                       // 0x0530
     FAF_RETAIL_PLACE(CEconRequest* mConsumptionData); // 0x0534
     FAF_RETAIL_PLACE(bool ConsumptionActive);         // 0x0538
     FAF_RETAIL_PLACE(bool ProductionActive);          // 0x0539

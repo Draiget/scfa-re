@@ -185,9 +185,9 @@ namespace moho
     FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
     FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
     FAF_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    VTransform mCurTransform;  // 0x24
-    VTransform mLastTransform; // 0x40
-    float mCurImpactValue;     // 0x5C
+    VTransform mCurTransform;                  // 0x24
+    VTransform mLastTransform;                 // 0x40
+    float mCurImpactValue;                     // 0x5C
     FAF_RETAIL_PLACE(float mFractionComplete); // 0x60
     FAF_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
     FAF_PACKED_PLACE(std::uint8_t mVisibilityHidden);

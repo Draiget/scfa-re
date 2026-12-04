@@ -48,6 +48,15 @@ Done once as the map loads, with `+ - * /` and `sqrt` in a fixed order, so every
 
 The tessellator and the cartographic colours use the river's range of levels. A river is never the mirror plane of the planar reflection: it reflects the sky.
 
+## Drawing
+
+All of it is render only. Files in `src/moho/terrain/water/`.
+
+- **Surface** (`WaterBodySurfaces`): a river is drawn as its own mesh, 2 x 2 unit blocks whose vertices carry the level of their place. `water2.fx` keeps those heights (`PatchWaterRivers`). Direct3D 9 does not take the patch and shows a river as one flat plane at its highest level.
+- **Flow** (`RiverFlow`): one texel per block with the direction and speed (from the slope and the depth) and how white the water is. The water's normal maps scroll along it in two phases, and steep or shallow fast reaches are white. FAF's water and the detailed water (`PatchWaterDetailRivers`) draw it with the same functions. `ren_River`, `ren_RiverFlow` and `ren_RiverFoam` change it in the running game.
+- **Banks** (`WaterBanks`, `ren_WaterBanks`): the edge of a lake or a river is where its level meets the ground, per pixel, instead of the outline of the 2 x 2 blocks, and its mesh grows over the pits beside it (up to 8 cells, never over the sea or another body). Only the picture: the simulation's water is not larger. The sea is unchanged.
+- **Waterfalls** (`Waterfall`, `WaterfallPlan`, `ren_Waterfalls`): a curtain of streaks along the arc the water falls, splash, mist and spray particles and foam sources, within a budget per frame that the falls in view share.
+
 ## Tests
 
-`WaterRiversTests.cpp` (`faf_water_rivers_tests`) and `WaterBodiesMapTests.cpp` (`faf_water_bodies_map_tests`). In the game: `tools/scenarios/1p-waterrivers-main.yaml` (on), `1p-waterrivers-off.yaml` (off), `2p-waterrivers-sync.yaml` and `2p-waterrivers-x86-vs-x64.yaml` (two clients), on the map `tools/scenarios/water-rivers/make_map.py` writes.
+`WaterRiversTests.cpp` (`faf_water_rivers_tests`), `WaterBodiesMapTests.cpp` (`faf_water_bodies_map_tests`), `RiverFlowTests.cpp`, `WaterBankTests.cpp` and `WaterfallTests.cpp`. In the game: `tools/scenarios/1p-waterrivers-main.yaml` (on), `1p-waterrivers-off.yaml` (off), `2p-waterrivers-sync.yaml` and `2p-waterrivers-x86-vs-x64.yaml` (two clients), on the map `tools/scenarios/water-rivers/make_map.py` writes.

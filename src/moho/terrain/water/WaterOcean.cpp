@@ -471,8 +471,8 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
         return false;
       }
       ID3DDeviceResources::DynamicTextureSheetHandle sheet{};
-      // gal format 2: B8G8R8A8
-      (void)resources->CreateDynamicTextureSheet2(sheet, static_cast<int>(o.fieldW), static_cast<int>(o.fieldH), 2);
+      // gal format 2: B8G8R8A8; a managed sheet keeps its contents through a device reset
+      (void)resources->NewDynamicTextureSheet(sheet, static_cast<int>(o.fieldW), static_cast<int>(o.fieldH), 2);
       std::uint32_t pitch = 0U;
       void* bits = nullptr;
       if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {
