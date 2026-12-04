@@ -129,7 +129,10 @@ namespace moho::water
         const float originAlong = halfLength * (1.0f - 2.0f * widestAt);
         const float originX = cx + hx * originAlong;
         const float originZ = cz + hz * originAlong;
-        const float moved = points_.empty() ? 1.0e9f : std::hypot(originX - lastX_, originZ - lastZ_);
+        // sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
+        const float movedX = originX - lastX_;
+        const float movedZ = originZ - lastZ_;
+        const float moved = points_.empty() ? 1.0e9f : std::sqrt(movedX * movedX + movedZ * movedZ);
         if (moved >= 1.6f) {
           seed_ = seed_ * 1664525u + 1013904223u;
           Point point{};

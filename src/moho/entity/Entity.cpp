@@ -3466,6 +3466,7 @@ namespace moho
    */
   void Entity::AdvanceCoords()
   {
+    ++gUnitPlacesVersion; // engine addition, sim_ParallelTargetGather
 
     mVarDat.mLastTransform = mVarDat.mCurTransform;
     mVarDat.mCurTransform = mPendingTransform;
