@@ -8,6 +8,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <expected>
@@ -1965,6 +1966,23 @@ namespace
       SetField(L, "players", static_cast<double>(game.numPlayers));
       SetField(L, "maxPlayers", static_cast<double>(game.maxPlayers));
       SetField(L, "simMods", static_cast<double>(game.simMods.size()));
+      // mods = { {uid, name}, ... }: the sim mods themselves.
+      lua_pushstring(L, "mods");
+      lua_newtable(L);
+      int modIndex = 1;
+      for (const auto& [uid, name] : game.simMods) {
+        lua_newtable(L);
+        SetField(L, "uid", uid);
+        SetField(L, "name", name);
+        lua_rawseti(L, -2, modIndex++);
+      }
+      lua_rawset(L, -3);
+      // How long ago the host opened it; nil when FAF didn't say. Not below 0: this computer's clock can be behind.
+      if (game.hostedAt) {
+        const std::int64_t now =
+          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        SetField(L, "openSeconds", static_cast<double>(std::max<std::int64_t>(0, now - *game.hostedAt)));
+      }
       SetBool(L, "password", game.passwordProtected);
       SetBool(L, "enforceRating", game.enforceRatingRange);
       // teams = { {team = "2", players = { {login, rating, country, clan}, ... }}, ... }; rating is what FAF shows

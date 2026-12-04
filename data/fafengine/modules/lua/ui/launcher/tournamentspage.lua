@@ -108,7 +108,7 @@ function Build(launcher, page)
         { 'Tournament', 0.36, function(item) return item.name end },
         { 'State', 0.16, function(item) return { item.stateName or '?', kStateColors[item.state] or C.accent } end,
             kind = 'badge' },
-        { 'Starts', 0.16, function(item) return Day(item.start) end, C.muted },
+        { 'Starts', 0.16, function(item) return Day(item.start) end, C.muted, sort = function(item) return item.start end },
         { 'Type', 0.22, function(item) return item.kind end, C.muted },
         { 'Players', 0.1, function(item) return tostring(item.players) end, C.muted },
     }, function(item, double)
@@ -117,7 +117,7 @@ function Build(launcher, page)
             OpenURL(item.bracket)
         end
         view:Paint()
-    end)
+    end, { sort = 'tournaments' })
     LayoutHelpers.FillParent(view.list, area)
     Theme.SizeFromEdges(view.list)
     view.note = Theme.Paragraph(area, 14, C.subtle)

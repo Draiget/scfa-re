@@ -1233,7 +1233,12 @@ TEST(
         R"("sim_mods":{}},)"
         R"({"uid":102,"title":"Two","featured_mod":"coop","state":"playing","num_players":2,"max_players":4,)"
         R"("mapname":"x","host":"B","rating_type":"global","visibility":"public","password_protected":true,)"
-        R"("rating_min":800,"rating_max":null,"sim_mods":{"abc":"Mod A"}}]})"
+        R"("rating_min":800,"rating_max":null,"sim_mods":{"abc":"Mod A","def":"Mod B"},)"
+        R"("hosted_at":"2026-12-04T03:05:44.123456+00:00"},)"
+        R"({"uid":104,"title":"Three","featured_mod":"coop","state":"open","hosted_at":"2026-12-04T05:05:44+02:00"},)"
+        R"({"uid":105,"title":"Four","featured_mod":"coop","state":"open","hosted_at":null},)"
+        R"({"uid":106,"title":"Five","featured_mod":"coop","state":"open","hosted_at":"yesterday"},)"
+        R"({"uid":107,"title":"Six","featured_mod":"coop","state":"open","hosted_at":"2026-13-04T03:05:44Z"}]})"
         "\n",
         // Two messages in one frame: a game closes, and the lobby asks for a pong.
         R"({"command":"game_info","uid":101,"state":"closed"})"
@@ -1270,17 +1275,26 @@ TEST(
   EXPECT_EQ(lobby.Login(), "Tester");
   EXPECT_EQ(lobby.PlayerId(), "346886");
   ASSERT_TRUE(WaitUntil([&] {
-    return ponged.load() && lobby.Games().size() == 1u;
+    return ponged.load() && lobby.Games().size() == 5u;
   }));
   const auto games = lobby.Games();
+  ASSERT_EQ(games.size(), 5u);
   EXPECT_EQ(games[0].uid, "102");
   EXPECT_EQ(games[0].featuredMod, "coop");
   EXPECT_EQ(games[0].state, "playing");
   EXPECT_TRUE(games[0].passwordProtected);
   EXPECT_EQ(games[0].ratingMin, 800.0);
   EXPECT_FALSE(games[0].ratingMax);
-  ASSERT_EQ(games[0].simMods.size(), 1u);
+  ASSERT_EQ(games[0].simMods.size(), 2u);
+  EXPECT_EQ(games[0].simMods[0].first, "abc");
   EXPECT_EQ(games[0].simMods[0].second, "Mod A");
+  EXPECT_EQ(games[0].simMods[1].second, "Mod B");
+  // When the host opened it: 2026-12-04 03:05:44 UTC, also written in another zone; none, or not a time, is none.
+  EXPECT_EQ(games[0].hostedAt, 1796353544);
+  EXPECT_EQ(games[1].hostedAt, 1796353544);
+  EXPECT_FALSE(games[2].hostedAt);
+  EXPECT_FALSE(games[3].hostedAt);
+  EXPECT_FALSE(games[4].hostedAt);
 
   faf::online::FafHostRequest request;
   request.title = "Mine";
