@@ -16,6 +16,7 @@
 
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/SharedPtrUtils.h"
+#include "moho/particles/ParticleLowRes.h"
 #include "legacy/containers/AutoPtr.h"
 #include "gpg/gal/EffectVariable.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -1033,19 +1034,30 @@ namespace moho
     const float waterSurface = efx_ParticleWaterSurface;
 
     std::optional<gpg::gal::RenderProfileScope> profileStep(std::in_place, "EffParticles"); // FAF instrumentation
+    // Engine addition (ParticleLowRes.h): soft particles, and the large quads of a bucket in a lower-resolution target.
+    const bool particlePass = suppressTLight == 0 && camera != nullptr && moho::particlelowres::Begin(*camera);
+    const auto renderBucket = [&](SParticleRenderBucket& bucket) {
+      const float frameValue = static_cast<float>(tick);
+      if (!particlePass || !moho::particlelowres::RenderBucket(bucket, frameValue, frameAlpha)) {
+        (void)moho::RenderParticleBucket(bucket, frameValue, suppressTLight != 0);
+      }
+    };
     for (const auto& [bucketKey, bucket] : mParticleBuckets) {
       if (renderAboveSurface) {
         if (bucketKey.sortScalar >= waterSurface && bucket != nullptr) {
-          (void)moho::RenderParticleBucket(*bucket, static_cast<float>(tick), suppressTLight != 0);
+          renderBucket(*bucket);
         }
       } else {
         if (bucketKey.sortScalar > waterSurface) {
           break;
         }
         if (bucket != nullptr) {
-          (void)moho::RenderParticleBucket(*bucket, static_cast<float>(tick), suppressTLight != 0);
+          renderBucket(*bucket);
         }
       }
+    }
+    if (particlePass) {
+      moho::particlelowres::End();
     }
 
     profileStep.reset();
