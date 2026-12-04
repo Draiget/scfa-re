@@ -26,6 +26,7 @@ namespace gpg
 
 namespace moho
 {
+  struct SSyncWalkResult;
   class CAniPose;
   class CArmyImpl;
   class SimArmy;
@@ -291,6 +292,10 @@ namespace moho
      * from that same recon snapshot.
      */
     void SyncInterface(SSyncData* syncData) override;
+
+    /// Engine addition (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus army doesn't see and
+    /// has no interface for; any other is left to the sim thread.
+    void PrepareSyncWalk(SSyncWalkResult& result);
 
     /**
      * Address: 0x005BEE40 (FUN_005BEE40, Moho::ReconBlip::UpdateVisibility)

@@ -1277,6 +1277,22 @@ void ReconBlip::SyncInterface(
   entityData.mIsDead = reconInfo.mMaybeDead;
 }
 
+void ReconBlip::PrepareSyncWalk(
+  SSyncWalkResult& result
+)
+{
+  result.mKind = SSyncWalkResult::EKind::Serial;
+  if (mInterfaceCreated != 0u || mQueueRelinkBlocked == 0u) {
+    return;
+  }
+  ReconBlip::UpdateVisibility();
+  if (mOnDestroyDispatched == 0u && mVarDat.mVisibilityHidden != 0u) {
+    return;
+  }
+  mVarDat.mRequestRefreshUI = 0u;
+  result.mKind = SSyncWalkResult::EKind::Nothing;
+}
+
 /**
  * Address: 0x005BEE40 (FUN_005BEE40, Moho::ReconBlip::UpdateVisibility)
  *
