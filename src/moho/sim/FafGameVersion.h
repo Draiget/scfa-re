@@ -41,7 +41,11 @@ namespace moho
     /// Engine feature, experimental: flow-field pathing (moho/path/FlowField.h). On for a session whose launch says
     /// so (`FAF_LaunchHasFlowField`), which every player's must; `sim_FixFlowFieldPathing` forces it for tests.
     FlowFieldPathing = 7,
-    Count = 8,
+    /// Engine feature: a water body with a `River` (a sloped surface along a centreline, falls that block
+    /// movement, docs/projects/RIVERS.md). Needs `WaterBodies`. In no release yet: on only by `sim_FixRivers`.
+    /// Off, a river body with an `Elevation` is a flat lake and one without is skipped.
+    WaterRivers = 8,
+    Count = 9,
   };
 
   /// `SFafSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
