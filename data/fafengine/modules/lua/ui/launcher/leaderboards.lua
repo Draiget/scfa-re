@@ -154,7 +154,7 @@ function Build(launcher, page)
             launcher:ShowProfile(item.login)
         end
         view:Paint()
-    end)
+    end, { sort = false }) -- a ranking, read page by page: a page sorted by itself would read as the whole
     LayoutHelpers.FillParent(view.list, area)
     Theme.SizeFromEdges(view.list)
     view.note = Theme.Paragraph(area, 14, C.subtle)
@@ -402,10 +402,9 @@ function Build(launcher, page)
             self.list:SetItems(rows)
         end
         if self.scrollTo and self.rows then
-            for index, item in rows do
-                if item.key == self.scrollTo then
-                    self.list:ScrollSetTop(nil, index - 3) -- a few rows above it stay in sight
-                end
+            local index = self.list:IndexOf(self.scrollTo)
+            if index then
+                self.list:ScrollSetTop(nil, index - 3) -- a few rows above it stay in sight
             end
             self.scrollTo = nil
         end

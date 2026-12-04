@@ -152,6 +152,8 @@ namespace moho
     [[nodiscard]] SEntityDataUpdate BeginEntityDataUpdate(const SSTIEntityVariableData& variableData);
     void ApplyEntityDataUpdate(const SSTIEntityVariableData& variableData, SEntityDataUpdate& update);
     void FinishEntityDataUpdate(const SSTIEntityVariableData& variableData, const SEntityDataUpdate& update);
+    /// Works out, after Apply, the mesh bounds Finish reads (`wld_ParallelSyncPrep`); writes only the mesh instance.
+    void PrepareEntityDataFinish(const SEntityDataUpdate& update) const;
 
     /**
      * Engine addition: true when Begin and Apply for this snapshot touch nothing outside this

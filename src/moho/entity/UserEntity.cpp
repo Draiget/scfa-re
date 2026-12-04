@@ -534,6 +534,15 @@ namespace moho
     mVisionHandle->Update(currentPosition, previousPosition, static_cast<float>(visionRange), alliedVisibility);
   }
 
+  void UserEntity::PrepareEntityDataFinish(
+    const SEntityDataUpdate& update
+  ) const
+  {
+    if (mMeshInstance != nullptr && (update.mMeshBoundsDirty || update.mStanceOrSpatialUpdateNeeded)) {
+      static_cast<void>(mMeshInstance->GetSweptAlignedBox()); // kept in the instance until its next stance
+    }
+  }
+
   bool UserEntity::EntityDataUpdateRunsLua(
     const SSTIEntityVariableData& variableData
   ) const

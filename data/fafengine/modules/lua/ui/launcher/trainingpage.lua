@@ -75,7 +75,7 @@ function Build(launcher, page)
         if double then
             view:Start()
         end
-    end)
+    end, { sort = 'training' })
     LayoutHelpers.FillParent(view.list, listArea)
     Theme.SizeFromEdges(view.list)
     view.note = Theme.Paragraph(listArea, 13, C.subtle)

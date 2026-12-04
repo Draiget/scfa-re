@@ -651,10 +651,22 @@ function Paragraph(parent, size, color)
             self.lines[1] = probe
         end
         local wrapped = {}
+        self.text = text
         if text and text ~= '' then
             wrapped = import('/lua/maui/text.lua').WrapText(text, math.max(Scale(40), self.Width()), function(piece)
                 return probe:GetStringAdvance(piece)
             end)
+        end
+        -- maxLines (optional): the lines there is room for; the last one ends in "..." when the text goes on.
+        if self.maxLines and table.getn(wrapped) > self.maxLines then
+            local last = wrapped[self.maxLines]
+            while last ~= '' and probe:GetStringAdvance(last .. '...') > self.Width() do
+                last = string.sub(last, 1, -2)
+            end
+            wrapped[self.maxLines] = last .. '...'
+            while table.getn(wrapped) > self.maxLines do
+                table.remove(wrapped)
+            end
         end
         for i, line in wrapped do
             local label = self.lines[i]
