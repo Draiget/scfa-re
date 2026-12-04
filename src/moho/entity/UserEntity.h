@@ -163,6 +163,14 @@ namespace moho
      */
     [[nodiscard]] bool EntityDataUpdateIsLocal(const SSTIEntityVariableData& variableData) const;
 
+    /// Engine addition (wld_SyncPrefetch): asks for the cache lines the sync apply's main-thread loops read first.
+    void PrefetchSync() const noexcept
+    {
+      __builtin_prefetch(this, 0, 1);
+      __builtin_prefetch(&mVariableData.mHealth, 0, 1);
+      __builtin_prefetch(&mArmy, 0, 1);
+    }
+
     /// Engine addition: true when Begin would run the focus-army damage notification (UI Lua).
     [[nodiscard]] bool EntityDataUpdateRunsLua(const SSTIEntityVariableData& variableData) const;
 

@@ -1326,6 +1326,17 @@ namespace moho
       &wld_ParallelSync
     );
 
+    /// Engine addition: the sync apply's main-thread walks load the next records' entities ahead. Live.
+    bool wld_SyncPrefetch = true;
+
+    TConVar<bool> gTConVar_wld_SyncPrefetch(
+      "wld_SyncPrefetch",
+      "With wld_ParallelSync: the main-thread walks of a beat's unit and entity updates ask for the entity eight "
+      "records "
+      "ahead before handling this one (1); 0 walks without, as before. The same updates either way.",
+      &wld_SyncPrefetch
+    );
+
     /// Engine addition: units' beat ticks load the next units' fields ahead. Live.
     bool wld_TickPrefetch = true;
 
@@ -1425,21 +1436,28 @@ namespace moho
      * parts (spatial relinks, selection, sound and vision handles) never read another record's
      * entity, so running them after the segment's local parts gives the serial result.
      */
-    template <class IsBarrier, class IsLocal, class ApplyLocal, class Finish, class ApplyWhole>
+    template <class IsBarrier, class IsLocal, class ApplyLocal, class Finish, class ApplyWhole, class Ahead>
     void ApplyPacketInSegments(
       const std::size_t count,
       const IsBarrier& isBarrier,
       const IsLocal& isLocal,
       const ApplyLocal& applyLocal,
       const Finish& finish,
-      const ApplyWhole& applyWhole
+      const ApplyWhole& applyWhole,
+      const Ahead& ahead
     )
     {
+      // Engine addition (wld_SyncPrefetch): the two main-thread walks below ask for record i + 8's entity first.
+      constexpr std::size_t kAhead = 8u;
+      const bool prefetch = wld_SyncPrefetch;
       std::vector<std::uint8_t> local;
       std::size_t begin = 0;
       while (begin < count) {
         std::size_t end = begin;
         while (end < count && !isBarrier(end)) {
+          if (prefetch && end + kAhead < count) {
+            ahead(end + kAhead);
+          }
           ++end;
         }
 
@@ -1465,6 +1483,9 @@ namespace moho
           }
           );
           for (std::size_t i = 0; i < segmentSize; ++i) {
+            if (prefetch && begin + i + kAhead < count) {
+              ahead(begin + i + kAhead);
+            }
             if (local[i] != 0u) {
               finish(begin + i);
             } else {
@@ -1515,6 +1536,9 @@ namespace moho
         unitAt(i)->FinishUnitDataLinks();
       }, [&](const std::size_t i) {
         unitAt(i)->UpdateUnitData(updates[i].mVariableData, updates[i].mReconFlags);
+      }, [&](const std::size_t i) {
+        sTargets[i]->PrefetchSync();
+        __builtin_prefetch(&updates[i], 0, 1);
       });
       return true;
     }
@@ -1549,6 +1573,9 @@ namespace moho
         sTargets[i]->FinishEntityDataUpdate(updates[i].mVariableData, sSteps[i]);
       }, [&](const std::size_t i) {
         sTargets[i]->UpdateEntityData(updates[i].mVariableData);
+      }, [&](const std::size_t i) {
+        sTargets[i]->PrefetchSync();
+        __builtin_prefetch(&updates[i], 0, 1);
       });
       return true;
     }
