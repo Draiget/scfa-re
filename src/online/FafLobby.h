@@ -6,6 +6,7 @@
 // SessionHandler, FAForever/server lobbyconnection.py). Checked live on 2026-11-26 (tmp/claude/ingame-client/wp0).
 
 #include <atomic>
+#include <cstdint>
 #include <expected>
 #include <functional>
 #include <map>
@@ -57,6 +58,8 @@ namespace faf::online
     std::optional<double> ratingMin;
     std::optional<double> ratingMax;
     std::vector<std::pair<std::string, std::string>> simMods; ///< uid, name
+    /// When the host opened it (`hosted_at`), in seconds since 1970 UTC.
+    std::optional<std::int64_t> hostedAt;
     /// Each team's number and its players' logins, as game_info's "teams" has them (team 1 is "no team" in FFA).
     std::vector<std::pair<std::string, std::vector<std::string>>> teams;
   };

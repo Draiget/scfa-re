@@ -924,9 +924,9 @@ function LobbyView:OpenMapPicker()
     end)
     list.selectedKey = currentFile
     Fill()
-    for index, item in list.items do
+    for _, item in list.items do
         if item.key == currentFile then
-            list:ScrollSetTop(nil, index - 3)
+            list:ScrollSetTop(nil, list:IndexOf(item.key) - 3)
             Show(item)
         end
     end
@@ -1391,7 +1391,7 @@ function LobbyView:Build()
         { 'Value', 0.44, function(item) return item.value end },
     }, function(item, double, row)
         view:OpenOption(item, row or view.options)
-    end)
+    end, { sort = false }) -- the options in their groups
     self.options.Left:Set(rightCol.Left)
     self.options.Right:Set(rightCol.Right)
     self.options.Top:Set(function() return optionsCaption.Bottom() + Scale(8) end)
