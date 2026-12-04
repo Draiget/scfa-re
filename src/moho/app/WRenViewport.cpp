@@ -3305,7 +3305,8 @@ namespace
         }
         const std::uint8_t number =
           bodies.BodyOfCell(static_cast<std::int32_t>(hit.x), static_cast<std::int32_t>(hit.z));
-        if (number != 0u && bodies.Body(number).elevation != moho::kWaterBodyNoWater) {
+        // A river's sloped surface is no mirror plane: it reflects the sky, not units.
+        if (number != 0u && !bodies.IsRiver(number) && bodies.Body(number).elevation != moho::kWaterBodyNoWater) {
           // 4 for each hit, plus 1 more the nearer the ray is to the centre (at most 2 away).
           score[number] += 4 + (2 - std::max(std::abs(row - 2), std::abs(column - 2)));
         }
@@ -3318,6 +3319,20 @@ namespace
       }
     }
     return score[best] > 0 ? best : 0u;
+  }
+
+  /// Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+  [[nodiscard]] bool AnyWaterBodyMirrors(
+    const moho::CWaterBodies& bodies
+  )
+  {
+    for (std::size_t number = 1; number <= bodies.BodyCount(); ++number) {
+      const auto body = static_cast<std::uint8_t>(number);
+      if (!bodies.IsRiver(body) && bodies.Body(body).elevation != moho::kWaterBodyNoWater) {
+        return true;
+      }
+    }
+    return false;
   }
 } // namespace
 
@@ -3343,6 +3358,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   SWaterBodyReflection& targets = sWaterBodyReflections[head];
+  const bool mirrors = AnyWaterBodyMirrors(*map->mWaterBodies);
   const int width = device->GetHeadWidth(mHead);
   const int height = device->GetHeadHeight(mHead);
   moho::ID3DDeviceResources* const resources = device->GetResources();
@@ -3350,7 +3366,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
     resources->CreateRenderTarget(targets.empty, 4, 4, kViewportHeadTargetFormat);
     resources->CreateDepthStencil(targets.emptyDepth, 4, 4, kViewportHeadDepthStencilFormat);
   }
-  if (!targets.body || targets.width != width || targets.height != height) {
+  if (mirrors && (!targets.body || targets.width != width || targets.height != height)) {
     targets.body.reset();
     resources->CreateRenderTarget(targets.body, width, height, kViewportHeadTargetFormat);
     targets.width = width;
@@ -3363,7 +3379,7 @@ void moho::WRenViewport::RenderWaterBodyReflection(
   }
   device->SetRenderTarget1(targets.empty.get(), targets.emptyDepth.get(), true, 0, 1.0f, 0);
 
-  const std::uint8_t body = meshes ? MostVisibleWaterBody(*mCam, *map) : 0u;
+  const std::uint8_t body = meshes && mirrors ? MostVisibleWaterBody(*mCam, *map) : 0u;
   if (body == 0u || !targets.body) {
     moho::WaterBodySurfaces::SetBodyReflection(false, 0.0f, targets.body, targets.empty);
     return;
