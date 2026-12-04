@@ -44,6 +44,8 @@
 #include "moho/terrain/water/WaterEffectPatch.h"
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
+#include "moho/terrain/water/WaterReflectionPatch.h"
+#include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
 namespace moho
@@ -1844,10 +1846,12 @@ technique EditorMeshFill
       }
       // FAF addition: water2.fx is patched as it is read, on the Direct3D 10 dialect backends
       // (docs/WATER_SIMULATION.md): the wave simulation (ripples that bend the normal, the projected grid, foam;
-      // WaterSimulation.cpp) and the filtered reflection / refraction lookups (Water Quality, WaterEffectPatch.cpp).
-      // The two chain, each continues from the text of the one before; a source a patch does not recognise is left
-      // without it. A patched source the backend compiler rejects falls back to the shipped effect. The cache name
-      // carries a tag per patch applied, so every combination compiles to its own cached effect.
+      // WaterSimulation.cpp), the filtered reflection / refraction lookups (Water Quality, WaterEffectPatch.cpp) and
+      // what the water shows of the scene around it (screen-space reflections, real-depth thickness, caustics, sheen
+      // and the sun shadow; WaterReflectionPatch.cpp, docs/WATER_REFLECTIONS.md), after the light patch of Dynamic
+      // Lights (docs/DYNAMIC_LIGHTS.md). They chain, each continues from the text of the one before; a source a patch
+      // does not recognise is left without it. A patched source the backend compiler rejects falls back to the shipped
+      // effect. The cache name carries a tag per patch applied, so every combination compiles to its own cached effect.
       if (
         !mEffect && deviceContext != nullptr && effectByteCount > 0U && std::strcmp(mName.c_str(), "water2") == 0 &&
         gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)
@@ -1855,10 +1859,11 @@ technique EditorMeshFill
         const bool wantsSim = water::SimWanted();
         const bool wantsFilter = water::EffectPatchWanted(deviceContext->mDeviceType);
         // Dynamic Lights: the water is lit by the light field (glints, scatter). First of the chain: the light patch
-        // anchors on lines the other two leave alone, and their anchors are untouched by it.
+        // anchors on lines the other three leave alone, and their anchors are untouched by it.
         const bool wantsLit =
           CFG_GetArgOption("/dynlights", 0U, nullptr) || lights::LightsWanted(deviceContext->mDeviceType);
-        if (wantsSim || wantsFilter || wantsLit) {
+        const bool wantsReflect = water::ReflectionPatchWanted(deviceContext->mDeviceType);
+        if (wantsSim || wantsFilter || wantsLit || wantsReflect) {
           const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
           std::string tags;
@@ -1913,6 +1918,19 @@ technique EditorMeshFill
               );
             } else {
               gpg::Warnf("Water: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (wantsReflect) {
+            std::string reflected = text;
+            const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
+            if (patch.patched) {
+              text = std::move(reflected);
+              tags += ".waterssr2";
+              gpg::Logf("Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str());
+            } else {
+              gpg::Warnf(
+                "Water: %s not patched with the scene reflections: %s", effectBaseName.c_str(), patch.error.c_str()
+              );
             }
           }
           if (!tags.empty()) {
@@ -1973,6 +1991,15 @@ technique EditorMeshFill
                 gpg::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
               }
             }
+            // What the water shows of the scene: the detailed water takes the reflections and the shade too.
+            if (waterVariant.contains(".waterssr2")) {
+              const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
+              if (patch.patched) {
+                gpg::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
+              } else {
+                gpg::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
+              }
+            }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());
             constexpr std::string_view kFafPass = "compile ps_2_a HighFidelityPS(";
             constexpr std::string_view kRoutedPass = "compile ps_2_a WaterHdSelectPS(";
@@ -1983,13 +2010,27 @@ technique EditorMeshFill
             merged.replace(at, kFafPass.size(), kRoutedPass);
             gpg::MemBuffer<char> routed = gpg::AllocMemBuffer(merged.size());
             std::memcpy(routed.data(), merged.data(), merged.size());
-            waterMerged = AppendSource(routed, waterDetailText.data(), waterDetailText.size());
-            createEffect(false, false, false, false, true);
-            auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
-            if (program == nullptr || !program->TechniqueCompiles("Water_HighFidelity")) {
-              throw std::runtime_error(
-                "Water_HighFidelity with water_hd.fx did not compile (see the shader messages above)"
-              );
+            const auto buildDetail = [&] {
+              waterMerged = AppendSource(routed, waterDetailText.data(), waterDetailText.size());
+              createEffect(false, false, false, false, true);
+              auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
+              if (program == nullptr || !program->TechniqueCompiles("Water_HighFidelity")) {
+                throw std::runtime_error(
+                  "Water_HighFidelity with water_hd.fx did not compile (see the shader messages above)"
+                );
+              }
+            };
+            try {
+              buildDetail();
+            } catch (const std::exception& exception) {
+              const std::string plain(waterDetail.GetPtr(0U, 0U), waterDetail.Size());
+              if (waterDetailText == plain) {
+                throw;
+              }
+              gpg::Warnf("%s: %s; building it with water_hd.fx as it is", effectFilePath, exception.what());
+              mEffect.reset();
+              waterDetailText = plain;
+              buildDetail();
             }
             gpg::Logf("water: detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
           } catch (const std::exception& exception) {
