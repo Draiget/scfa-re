@@ -67,7 +67,7 @@ if(NOT FAFRE_PLATFORM_POSIX)
   message(FATAL_ERROR "cmake/FafPosix.cmake needs a Linux, macOS or Android toolchain (cmake/toolchains/linux-clang-x64.cmake, macos-clang-arm64.cmake, android-*.cmake).")
 endif()
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
-  message(FATAL_ERROR "The POSIX build expects clang with the GNU driver: use a linux-clang-* or macos-clang-* preset.")
+  message(FATAL_ERROR "The POSIX build expects clang with the GNU driver: use a linux-clang-*, macos-clang-* or android-* preset.")
 endif()
 # The combinations the build is made for. FAF_TARGET_ARCH comes from cmake/FafPlatform.cmake;
 # Android is Linux there, as in platform/PlatformDefines.h.

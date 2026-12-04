@@ -10,13 +10,13 @@
 
 #if FAFRE_PLATFORM_POSIX
 
-#if !FAFRE_PLATFORM_ANDROID
+#if !FAFRE_PLATFORM_ANDROID // bionic declares backtrace(3) from API level 33 only
 #include <execinfo.h>
 #endif
 
 namespace platform::posix
 {
-#if FAFRE_PLATFORM_ANDROID
+#if FAFRE_PLATFORM_ANDROID // the unwinder's walk, in Backtrace.cpp
   /**
    * Up to `maxFrames` return addresses of the calling thread, the innermost first, as
    * backtrace(3): frame 0 is an address in the function that called Backtrace.
