@@ -644,7 +644,7 @@ namespace moho
      * Slot: 4
      * Demangled: Moho::CFormationInstance::GetLayer
      */
-    std::int32_t GetLayer(Unit* unit) const override;
+    std::int32_t GetLayer(IUnit* unit) const override;
 
     /**
      * Address: 0x005669A0 (FUN_005669A0)
@@ -655,21 +655,21 @@ namespace moho
      * whose unit map holds its entity id. Warns and returns null when the
      * unit is in no group.
      */
-    SOffsetInfo* GetOffsetInfo(Unit* unit) override;
+    SOffsetInfo* GetOffsetInfo(IUnit* unit) override;
 
     /**
      * Address: 0x00569CB0 (FUN_00569CB0)
      * Slot: 6
      * Demangled: Moho::CFormationInstance::GetFormationPosition
      */
-    SCoordsVec2* GetFormationPosition(SCoordsVec2* dest, Unit* unit, SOffsetInfo* info) override;
+    SCoordsVec2* GetFormationPosition(SCoordsVec2* dest, IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00569EA0 (FUN_00569EA0)
      * Slot: 7
      * Demangled: Moho::CFormationInstance::GetAdjustedFormationPosition
      */
-    SOCellPos* GetAdjustedFormationPosition(SOCellPos* dest, Unit* unit, SOffsetInfo* info) override;
+    SOCellPos* GetAdjustedFormationPosition(SOCellPos* dest, IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00569F70 (FUN_00569F70)
@@ -679,7 +679,7 @@ namespace moho
      * The unit's raw slot position (`mCoords + mOffset`, no free-slot
      * search), cached in `mOffsetPosCache`.
      */
-    SCoordsVec2* GetOffsetPosition(SCoordsVec2* dest, Unit* unit, SOffsetInfo* info) override;
+    SCoordsVec2* GetOffsetPosition(SCoordsVec2* dest, IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0056A150 (FUN_0056A150)
@@ -689,7 +689,7 @@ namespace moho
      * The unit's smoothed `SUnitOffsetInfo::mTargetPos`, or its own position
      * before the first update has produced one.
      */
-    Wm3::Vec3f* GetTargetPosition(Wm3::Vec3f* out, Unit* unit, SOffsetInfo* info) override;
+    Wm3::Vec3f* GetTargetPosition(Wm3::Vec3f* out, IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00566070 (FUN_00566070)
@@ -698,7 +698,7 @@ namespace moho
      * What it does:
      * Base implementation: no leader distance, always zero.
      */
-    float GetDistFromLeader(Unit* unit, SOffsetInfo* info) override;
+    float GetDistFromLeader(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00566080 (FUN_00566080)
@@ -707,13 +707,13 @@ namespace moho
      * What it does:
      * Base implementation: every unit has priority 1.
      */
-    std::int32_t GetPriority(Unit* unit, SOffsetInfo* info) override;
+    std::int32_t GetPriority(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00569CA0 (FUN_00569CA0, Moho::CFormationInstance::CalcFormationSpeed)
      * Slot: 12
      */
-    float CalcFormationSpeed(Unit* unit, float* speedScaleOut, SOffsetInfo* info) override;
+    float CalcFormationSpeed(IUnit* unit, float* speedScaleOut, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0056A6E0 (FUN_0056A6E0)
@@ -722,21 +722,21 @@ namespace moho
      * What it does:
      * Base implementation: no leader, always null.
      */
-    Unit* GetLeader(Unit* unit, SOffsetInfo* info) override;
+    Unit* GetLeader(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0056A220 (FUN_0056A220)
      * Slot: 14
      * Demangled: Moho::CFormationInstance::AddUnit
      */
-    void AddUnit(Unit* unit) override;
+    void AddUnit(IUnit* unit) override;
 
     /**
      * Address: 0x0056A300 (FUN_0056A300)
      * Slot: 15
      * Demangled: Moho::CFormationInstance::RemoveUnit
      */
-    void RemoveUnit(Unit* unit) override;
+    void RemoveUnit(IUnit* unit) override;
 
     /**
      * Address: 0x0056A440 (FUN_0056A440, Moho::CFormationInstance::Contains)
@@ -746,7 +746,7 @@ namespace moho
      * Membership test: placed in a group of the unit's layer, or (with
      * `checkAll`) merely listed in `mUnits`.
      */
-    bool Contains(Unit* unit, bool checkAll) const override;
+    bool Contains(IUnit* unit, bool checkAll) const override;
 
     /**
      * Address: 0x00568AC0 (FUN_00568AC0, Moho::CFormationInstance::CleanupFormation)
@@ -785,7 +785,7 @@ namespace moho
      * What it does:
      * The formation forward vector for a placed unit, zero otherwise.
      */
-    Wm3::Vec3f* GetForwardVector(Wm3::Vec3f* out, Unit* unit) const override;
+    Wm3::Vec3f* GetForwardVector(Wm3::Vec3f* out, IUnit* unit) const override;
 
     /**
      * Address: 0x00569BF0 (FUN_00569BF0)
@@ -802,7 +802,7 @@ namespace moho
      * The unit's group `mInFormation` flag, or every group's when no valid
      * unit is given.
      */
-    bool IsInFormation(Unit* unit) const override;
+    bool IsInFormation(IUnit* unit) const override;
 
     /**
      * Address: 0x0056A4F0 (FUN_0056A4F0)
@@ -843,7 +843,7 @@ namespace moho
      * consults the assigned-slot table; `CAiFormationInstance` overrides it
      * with the real slot search.
      */
-    virtual SCoordsVec2* FindSlotFor(SCoordsVec2* dest, const SCoordsVec2* pos, Unit* unit);
+    virtual SCoordsVec2* FindSlotFor(SCoordsVec2* dest, const SCoordsVec2* pos, IUnit* unit);
 
     /**
      * Address: 0x005691E0 (FUN_005691E0, Moho::CFormationInstance::RemoveDeadUnits)
@@ -852,7 +852,7 @@ namespace moho
      * Erases every null, dead or destroy-queued unit from `mUnits` and
      * reports whether `checkForUnit` is still in the set.
      */
-    bool RemoveDeadUnits(Unit* checkForUnit);
+    bool RemoveDeadUnits(IUnit* checkForUnit);
 
     /**
      * Address: 0x00566A30 (FUN_00566A30, Moho::CFormationInstance::ComputeRunScriptOffset)
@@ -1061,7 +1061,7 @@ namespace moho
      * The unit's `SUnitOffsetInfo::mDistFromLeader`, zero when it has no
      * slot in `info`.
      */
-    float GetDistFromLeader(Unit* unit, SOffsetInfo* info) override;
+    float GetDistFromLeader(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0059A7D0 (FUN_0059A7D0)
@@ -1071,14 +1071,14 @@ namespace moho
      * The unit's priority order: `10 * (int)SUnitOffsetInfo::mWeight`,
      * floored at 1; always 1 for guarding units and units without a slot.
      */
-    std::int32_t GetPriority(Unit* unit, SOffsetInfo* info) override;
+    std::int32_t GetPriority(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0059A620 (FUN_0059A620)
      * Slot: 12
      * Demangled: Moho::CAiFormationInstance::CalcFormationSpeed
      */
-    float CalcFormationSpeed(Unit* unit, float* speedScaleOut, SOffsetInfo* info) override;
+    float CalcFormationSpeed(IUnit* unit, float* speedScaleOut, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0059A870 (FUN_0059A870)
@@ -1089,7 +1089,7 @@ namespace moho
      * its group's leader (air groups follow the first overlapping ground
      * group's leader instead).
      */
-    Unit* GetLeader(Unit* unit, SOffsetInfo* info) override;
+    Unit* GetLeader(IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x0059AE80 (FUN_0059AE80, Moho::CAiFormationInstance::Update)
@@ -1114,7 +1114,7 @@ namespace moho
      * and falls back to the current unit position when no free slot can be
      * found.
      */
-    SCoordsVec2* FindSlotFor(SCoordsVec2* dest, const SCoordsVec2* pos, Unit* unit) override;
+    SCoordsVec2* FindSlotFor(SCoordsVec2* dest, const SCoordsVec2* pos, IUnit* unit) override;
 
     /**
      * Address: 0x0059A570 (FUN_0059A570, Moho::CAiFormationInstance::PosIsFree)

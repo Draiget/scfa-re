@@ -10,6 +10,9 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 
+#include <utility>
+#include <vector>
+
 namespace moho
 {
   extern bool ren_ClipDecals;
@@ -1332,6 +1335,85 @@ namespace moho
    * Appends one quantized height rect to the cache vector (bounded to 65000
    * entries) and updates the lookup map index for its `(x,z)` key.
    */
+  namespace
+  {
+    /**
+     * Engine addition (ren_TerrainDecalRefresh): the end of a tesselator's terrain mesh and the lookup entries the
+     * decals overwrote since. Kept beside the class, whose layout is the binary's. Render thread only.
+     */
+    struct TerrainEndMark
+    {
+      const CTesselator* owner = nullptr;
+      std::uint64_t revision = 0;
+      std::size_t rects = 0;
+      std::size_t indices = 0;
+      std::vector<std::pair<std::uint32_t, std::uint16_t>> undo;
+    };
+
+    std::vector<TerrainEndMark>& TerrainEndMarks()
+    {
+      static std::vector<TerrainEndMark> sMarks;
+      return sMarks;
+    }
+
+    TerrainEndMark* FindTerrainEndMark(
+      const CTesselator* const owner
+    )
+    {
+      for (TerrainEndMark& mark : TerrainEndMarks()) {
+        if (mark.owner == owner) {
+          return &mark;
+        }
+      }
+      return nullptr;
+    }
+
+    void DropTerrainEndMark(
+      const CTesselator* const owner
+    )
+    {
+      std::vector<TerrainEndMark>& marks = TerrainEndMarks();
+      std::erase_if(marks, [owner](const TerrainEndMark& mark) {
+        return mark.owner == owner;
+      });
+    }
+  } // namespace
+
+  void CTesselator::MarkTerrainEnd(
+    const std::uint64_t revision
+  )
+  {
+    TerrainEndMark* mark = FindTerrainEndMark(this);
+    if (mark == nullptr) {
+      mark = &TerrainEndMarks().emplace_back();
+      mark->owner = this;
+    }
+    mark->revision = revision;
+    mark->rects = mRectCache.Size();
+    mark->indices = mCollisionRectLut.Size();
+    mark->undo.clear();
+  }
+
+  bool CTesselator::ReturnToTerrainEnd(
+    const std::uint64_t revision
+  )
+  {
+    TerrainEndMark* const mark = FindTerrainEndMark(this);
+    if (
+      mark == nullptr || mark->revision != revision || mark->rects > mRectCache.Size() ||
+      mark->indices > mCollisionRectLut.Size()
+    ) {
+      return false;
+    }
+    for (auto it = mark->undo.rbegin(); it != mark->undo.rend(); ++it) {
+      mLookup[it->first] = it->second;
+    }
+    mark->undo.clear();
+    mRectCache.resize(mark->rects, CTesselator::Rect16{});
+    mCollisionRectLut.resize(mark->indices, std::uint16_t{0});
+    return true;
+  }
+
   std::uint16_t CTesselator::AddRect(
     const Rect16& rect
   )
@@ -1343,7 +1425,13 @@ namespace moho
 
     mRectCache.PushBack(rect);
     const std::uint16_t result = static_cast<std::uint16_t>(count);
-    mLookup[LookupIndex(rect.xPos, rect.zPos)] = result;
+    const std::size_t slot = LookupIndex(rect.xPos, rect.zPos);
+    if (!TerrainEndMarks().empty()) {
+      if (TerrainEndMark* const mark = FindTerrainEndMark(this); mark != nullptr) {
+        mark->undo.emplace_back(static_cast<std::uint32_t>(slot), mLookup[slot]);
+      }
+    }
+    mLookup[slot] = result;
     return result;
   }
 
@@ -1672,6 +1760,7 @@ namespace moho
   )
   {
     std::fill(std::begin(mLookup), std::end(mLookup), std::uint16_t{0});
+    DropTerrainEndMark(this); // engine addition (ren_TerrainDecalRefresh): the mesh is made again
 
     CHeightField* const field = terrainResource->GetHeightField();
     mWaterElevation = terrainResource->IsWaterEnabled() ? terrainResource->GetWaterElevation() : -10000.0f;
