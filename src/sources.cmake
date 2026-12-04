@@ -528,6 +528,7 @@ set(FAF_ENGINE_SOURCES
   moho/unit/core/RDebugWeapons.cpp
   moho/unit/core/RDebugWeaponsTypeInfo.cpp
   moho/unit/core/SUnitConstructionParams.cpp
+  moho/unit/core/TargetGathers.cpp
   moho/unit/core/Unit.cpp
   moho/unit/core/UnitMotionTick.cpp
   moho/unit/core/UnitSave.cpp

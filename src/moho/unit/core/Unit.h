@@ -33,6 +33,7 @@
 
 namespace moho
 {
+  struct SSyncWalkResult;
   enum EUnitState : std::int32_t;
   struct CEconRequest;
   struct SEconValue;
@@ -1224,6 +1225,10 @@ namespace moho
      * and finally chains into `Entity::SyncInterface`.
      */
     void SyncInterface(SSyncData* syncData) override;
+
+    /// Engine addition (`sim_ParallelSyncWalk`, on a sim worker): what `Sync` does after `RefreshSyncBlock` up to
+    /// queueing the records, for a unit whose `Sync` touches nothing but itself; any other is left to the sim thread.
+    void PrepareSyncWalk(SSyncWalkResult& result);
 
     /**
      * Address: 0x006A4AF0 (FUN_006A4AF0)
