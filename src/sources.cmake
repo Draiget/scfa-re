@@ -1167,6 +1167,7 @@ set(FAF_ENGINE_SOURCES
   moho/sim/IdPool.cpp
   gpg/core/utils/Global.cpp
   gpg/core/utils/Logging.cpp
+  gpg/core/utils/BackgroundLogFile.cpp
   gpg/core/utils/LocalCache.cpp
   gpg/gal/ContextInterfaces.cpp
   gpg/gal/Device.cpp

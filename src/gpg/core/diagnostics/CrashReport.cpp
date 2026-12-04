@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "gpg/core/utils/BackgroundLogFile.h"
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/diagnostics/CrashHooks.h"
 #include "gpg/core/diagnostics/CrashReport.h"
@@ -954,6 +955,7 @@ namespace gpg::diag
     const CrashReportContext& context
   )
   {
+    gpg::FlushBackgroundLog(); // engine addition (log_Background): the log's last lines into its file
     const bool wroteReport = WriteCrashReport(context);
     if (!wroteReport) {
       return; // nested fault while a report is already being written
