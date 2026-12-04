@@ -50,16 +50,16 @@ namespace moho
     {
       switch (reason) {
       case FlushReason::Texture:
-        FAF_PROFILE_COUNT("ui.prim.flush.texture", 1);
+        FAF_PROFILE_COUNT("prim.flush.texture", 1);
         break;
       case FlushReason::QueueFull:
-        FAF_PROFILE_COUNT("ui.prim.flush.queuefull", 1);
+        FAF_PROFILE_COUNT("prim.flush.queuefull", 1);
         break;
       case FlushReason::Mode:
-        FAF_PROFILE_COUNT("ui.prim.flush.mode", 1);
+        FAF_PROFILE_COUNT("prim.flush.mode", 1);
         break;
       case FlushReason::AtlasFull:
-        FAF_PROFILE_COUNT("ui.prim.flush.atlasfull", 1);
+        FAF_PROFILE_COUNT("prim.flush.atlasfull", 1);
         break;
       }
     }
@@ -812,11 +812,13 @@ namespace moho
     }
 
     // FAF_GPU_PROFILE: this flush's time and what it uploads; flushes by reason are counted where they are requested.
-    gpg::gal::CpuProfileScope profileFlush("UiPrimFlush");
-    FAF_PROFILE_COUNT("ui.prim.quads", runtime->mPrimitives.size() / 6u);
+    // The prim batcher draws the world's overlays as well as the interface, so these aren't UI-only. Vertices, not
+    // quads: a line batch has 2 indices per primitive, a quad batch 6.
+    gpg::gal::CpuProfileScope profileFlush("PrimFlush");
+    FAF_PROFILE_COUNT("prim.vertices", runtime->mVertices.size());
     FAF_PROFILE_COUNT(
-      "ui.prim.uploadbytes",
-      runtime->mVertices.size() * sizeof(Vertex) + runtime->mPrimitives.size() * sizeof(std::int16_t)
+      "prim.uploadbytes",
+      runtime->mVertices.size() * sizeof(Vertex) + runtime->mPrimitives.size() * sizeof(runtime->mPrimitives[0])
     );
 
     if (runtime->mResetComposite != 0u) {
