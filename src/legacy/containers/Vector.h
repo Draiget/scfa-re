@@ -5140,6 +5140,16 @@ namespace fa
       }
     }
 
+    /**
+     * Engine addition: makes room behind the last element, within the capacity, and returns the new element's index.
+     * The caller constructs it (`std::construct_at(&v[index], ...)`) before anything reads, grows or destroys the
+     * vector.
+     */
+    std::size_t append_unconstructed() noexcept
+    {
+      return static_cast<std::size_t>(last_++ - first_);
+    }
+
     /** Push by rvalue */
     void push_back(
       T&& value
