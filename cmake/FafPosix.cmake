@@ -25,6 +25,12 @@ if(FAF_PGO_GENERATE)
   add_link_options(-fprofile-generate)
   add_compile_definitions(FAF_COVERAGE_PROFILE=1)
 elseif(FAF_PGO_PROFILE)
+  # The compiler reads the profile, but nothing tells the build that: a new profile under the same name left every
+  # object as it was. Its hash in a definition makes a changed profile rebuild everything; CMake configures again when
+  # the file changes.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FAF_PGO_PROFILE}")
+  file(MD5 "${FAF_PGO_PROFILE}" _faf_pgo_profile_md5)
+  add_compile_definitions(FAF_PGO_PROFILE_ID=${_faf_pgo_profile_md5})
   find_program(FAF_LLVM_AR NAMES llvm-ar HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
   find_program(FAF_LLVM_RANLIB NAMES llvm-ranlib HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
   if(NOT FAF_LLVM_AR OR NOT FAF_LLVM_RANLIB)
