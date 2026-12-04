@@ -61,6 +61,11 @@ namespace moho::render
     bool numericKeys = false;         // the state keys are numbers in the profile (0, 1, 2), not strings
     std::vector<FeatureState> states; // index = level
     int defaultLevel = 0;
+    // The profile option the feature was stored under before (empty: none). Read when `key` holds nothing, except for
+    // the state key `formerKeyDropped`, which then counts as unset: the options screen saved the old default for every
+    // player, so that one can't tell a choice from the old default.
+    std::string formerKey;
+    std::string formerKeyDropped;
     bool needsRestart = false;
     // The feature does something only on a device that traces rays (inline ray queries): the others do not list it
     // (it shows in `unsupported` with that reason), whatever the API.
