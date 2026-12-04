@@ -1750,7 +1750,7 @@ namespace moho
       DynamicLights::Get().AddParticles(
         *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick
       );
-      sWorldParticles.AddParticles(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()));
+      sWorldParticles.AddParticlesOverFrames(std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer));
       // Dynamic Lights (docs/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same beat. While
       // it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive), so the two
       // never run together.
@@ -2079,6 +2079,7 @@ namespace moho
   )
   {
     static_cast<RRuleGameRules*>(mRules)->UpdateLuaState(mState);
+    sWorldParticles.AddWaitingParticles(false); // engine addition (ren_ParticlesPerFrame)
 
     ISTIDriver* const simDriver = sSimDriver.get();
 

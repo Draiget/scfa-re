@@ -29,15 +29,14 @@
 // every body with a volume pushes the water by it. Render only: nothing here reads or changes game state.
 namespace moho::water
 {
-  static int ren_WaterBodyHold = 1;
+  static int ren_WaterBodyHold = 2;
 
   static TConVar<int> gTConVar_ren_WaterBodyHold(
     "ren_WaterBodyHold",
-    "Wave simulation, bodies in the water: 1 (the default) a body (a building, a tree, a wreck) that has not moved "
-    "since the "
-    "last frame is only kept, not worked out again (its columns, bins and their change are the same as last frame's, "
-    "which is nothing); 0 works every body out every frame, as before. The simulation is the same either way. Render "
-    "only.",
+    "Wave simulation, bodies in the water: 1 a body (a building, a tree, a wreck) that has not moved since the last "
+    "frame is only kept, not worked out again (its columns, bins and their change are the same as last frame's, which "
+    "is nothing); 2 (the default) also works a body that comes into view or changes its level of detail out only when "
+    "it moves; 0 works every body out every frame. Render only.",
     &ren_WaterBodyHold
   );
 
@@ -134,29 +133,50 @@ namespace moho::water
       return (sCache[file] = entry).profile;
     }
 
-    // The volume of the columns of a mesh LOD (HullFoot.h), once per model file.
-    const water::HullFoot& FootOf(
+    struct FootEntry
+    {
+      std::uint32_t vertexCount = 0;
+      water::HullFoot foot;
+    };
+
+    std::unordered_map<const SScmFile*, FootEntry>& Feet()
+    {
+      static std::unordered_map<const SScmFile*, FootEntry> sCache;
+      return sCache;
+    }
+
+    // The model file of a mesh LOD that can have a foot, else null.
+    const SScmFile* FootFile(
       const MeshLOD& lod
     )
     {
-      struct Entry
-      {
-        std::uint32_t vertexCount = 0;
-        water::HullFoot foot;
-      };
-      static std::unordered_map<const SScmFile*, Entry> sCache;
-      static const water::HullFoot sNone;
       const SScmFile* const file = lod.res ? lod.res->mFile.get() : nullptr;
       if (file == nullptr || file->mVertexCount < 4U || file->mVertexCount > 60000U || file->mIndexCount < 6U) {
-        return sNone;
+        return nullptr;
       }
-      const auto found = sCache.find(file);
-      if (found != sCache.end() && found->second.vertexCount == file->mVertexCount) {
-        return found->second.foot;
+      return file;
+    }
+
+    // The foot of a model file if it was worked out already, else null.
+    const water::HullFoot* KnownFoot(
+      const SScmFile* const file
+    )
+    {
+      const auto found = Feet().find(file);
+      return found != Feet().end() && found->second.vertexCount == file->mVertexCount ? &found->second.foot : nullptr;
+    }
+
+    // The volume of the columns of a model file (HullFoot.h), worked out once.
+    const water::HullFoot& FootOf(
+      const SScmFile* const file
+    )
+    {
+      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr) {
+        return *known;
       }
       const SScmVertex* const vertices = scm_file::GetVertices(*file);
       const std::uint16_t* const indices = scm_file::GetIndices(*file);
-      Entry entry;
+      FootEntry entry;
       entry.vertexCount = file->mVertexCount;
       entry.foot = water::ComputeHullFoot(file->mVertexCount, [&](const std::size_t i, float& x, float& y, float& z) {
         x = vertices[i].mLocalPositionX;
@@ -195,7 +215,37 @@ namespace moho::water
           entry.foot.cellZ
         );
       }
-      return (sCache[file] = entry).foot;
+      return (Feet()[file] = entry).foot;
+    }
+
+    // The bins of the body in this pose, in the order BodyBins makes them.
+    void BinsOf(
+      const water::HullFoot& foot,
+      const water::BodyPose& pose,
+      std::vector<water::BodyBin>& bins
+    )
+    {
+      const Wm3::Quatf orientation{pose.values[3], pose.values[4], pose.values[5], pose.values[6]};
+      Wm3::Vector3f rows[3]{};
+      QuatToMatrix(&orientation, rows);
+      bins.clear();
+      water::BodyBins(
+        foot,
+        pose.values[0],
+        pose.values[1],
+        pose.values[2],
+        pose.values[7],
+        pose.values[8],
+        pose.values[9],
+        pose.values[10],
+        [&rows](const float x, const float y, const float z, float& wx, float& wy, float& wz) {
+        // MultQuadVec's sums, with the matrix made once for the body
+        wx = z * rows[0].z + (y * rows[0].y + x * rows[0].x);
+        wy = z * rows[1].z + (y * rows[1].y + x * rows[1].x);
+        wz = z * rows[2].z + (y * rows[2].y + x * rows[2].x);
+      },
+        bins
+      );
     }
 
     water::BodyTracker& Bodies()
@@ -217,8 +267,11 @@ namespace moho::water
       if (water::SimBodyScale() <= 0.0f) {
         return false;
       }
-      const water::HullFoot& foot = FootOf(lod);
-      if (!foot.valid) {
+      const SScmFile* const file = FootFile(lod);
+      if (file == nullptr) {
+        return false;
+      }
+      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr && !known->valid) {
         return false;
       }
       if (instance.isHidden != 0) {
@@ -259,31 +312,25 @@ namespace moho::water
       pose.values[8] = sy;
       pose.values[9] = sz;
       pose.values[10] = waterElevation;
-      pose.shape = &foot;
+      pose.shape = file;
       if (ren_WaterBodyHold != 0 && Bodies().Hold(&instance, pose)) {
         return true;
       }
-      std::vector<water::BodyBin> bins;
-      bins.reserve(static_cast<std::size_t>(foot.nx) * static_cast<std::size_t>(foot.nz) * 4U);
-      water::BodyBins(
-        foot,
-        position.x,
-        position.y,
-        position.z,
-        sx,
-        sy,
-        sz,
-        waterElevation,
-        [&](const float x, const float y, const float z, float& wx, float& wy, float& wz) {
-        const Wm3::Vector3f model{x, y, z};
-        Wm3::Vector3f world{};
-        MultQuadVec(&world, &model, &orientation);
-        wx = world.x;
-        wy = world.y;
-        wz = world.z;
-      },
-        bins
-      );
+      if (ren_WaterBodyHold >= 2 && Bodies().SeeFirst(&instance, pose)) {
+        return true;
+      }
+      const water::HullFoot& foot = FootOf(file);
+      if (!foot.valid) {
+        return false;
+      }
+      static std::vector<water::BodyBin> bins; // render thread only
+      if (const water::BodyPose* const earlier = Bodies().EarlierPose(&instance); earlier != nullptr) {
+        // it moved for the first time since it came into view: what it took up before, then the change from it
+        const water::BodyPose was = *earlier;
+        BinsOf(foot, was, bins);
+        Bodies().Update(&instance, bins, [](float, float, float) {}, true);
+      }
+      BinsOf(foot, pose, bins);
       if (water::SimDiagnostics()) {
         static int sCounter = 0;
         if ((++sCounter % 40) == 0) {

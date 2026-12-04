@@ -1,3 +1,4 @@
+#include "moho/unit/core/TargetGathers.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "moho/render/lights/SimLights.h"
@@ -179,14 +180,14 @@ namespace
    * and writes only the unit's own block, which only the unit's own SyncInterface reads, and the
    * walk's own refresh then finds nothing left to do. So the packet is the serial one.
    */
-  void RefreshUnitSyncBlocksParallel(
+  bool RefreshUnitSyncBlocksParallel(
     std::vector<Unit*>& units
   )
   {
     constexpr std::size_t kMinParallelUnits = 128u;
     constexpr std::size_t kGrain = 32u;
     if (units.size() < kMinParallelUnits) {
-      return; // the walk refreshes them as it goes
+      return false; // the walk refreshes them as it goes
     }
     // The pose handles each refresh replaces, dropped below on this thread in unit order.
     struct SReleasedPoses
@@ -207,6 +208,37 @@ namespace
       sReleased[index].mPose.reset();
       sReleased[index].mPriorPose.reset();
     }
+    return true;
+  }
+
+  /// One entity of the sync walk, in walk order (sim_ParallelSyncWalk).
+  struct SSyncWalkItem
+  {
+    Entity* mEntity = nullptr;
+    Unit* mUnit = nullptr;
+    ReconBlip* mBlip = nullptr;
+    SSyncWalkResult mResult;
+  };
+  std::vector<SSyncWalkItem> sSyncWalk;
+
+  /**
+   * Engine addition (`sim_ParallelSyncWalk`): fills `sSyncWalk` with the entities the sync walk will reach, the units'
+   * and hidden blips' own part of it done on the workers. An entity's Sync reads no other entity's visibility, request
+   * flag or published ids, so doing these parts first changes no record.
+   */
+  void PrepareSyncWalkParallel()
+  {
+    constexpr std::size_t kGrain = 64u;
+    CSimWorkerPool::Get().ParallelFor(sSyncWalk.size(), kGrain, [](const std::size_t begin, const std::size_t end) {
+      for (std::size_t index = begin; index < end; ++index) {
+        SSyncWalkItem& item = sSyncWalk[index];
+        if (item.mUnit != nullptr) {
+          item.mUnit->PrepareSyncWalk(item.mResult);
+        } else if (item.mBlip != nullptr) {
+          item.mBlip->PrepareSyncWalk(item.mResult);
+        }
+      }
+    });
   }
 
   void CleanupDecals(
@@ -459,9 +491,18 @@ void Sim::Sync(
   // sim_ParallelSync: the walk leaves the allocation-free half of each unit-update copy to
   // workers, which finish it before anything else touches the packet.
   CUnitUpdateFills unitUpdateFills(outSyncData);
+  bool walkPrepared = false;
   if (sim_ParallelUnitSyncRefresh && CSimWorkerPool::ParallelEnabled()) {
     static std::vector<Unit*> sSyncUnits;
     sSyncUnits.clear();
+    sSyncWalk.clear();
+    bool prepareWalk = sim_ParallelSyncWalk && sim_ParallelSync && !focusArmyChanged;
+#if FAF_SERVER_MODE
+    {
+      const std::lock_guard<std::mutex> walkLock(sSyncObserverLock);
+      prepareWalk = prepareWalk && sSyncObserver == nullptr;
+    }
+#endif
     if (focusArmyChanged) {
       for (const auto& idAndEntity : mEntityDB->mAllUnits) {
         if (Entity* const entity = idAndEntity.second; entity != nullptr) {
@@ -473,13 +514,20 @@ void Sim::Sync(
     } else {
       for (Entity* const entity : mCoordEntities.owners()) {
         if (entity != nullptr) {
-          if (Unit* const unit = entity->IsUnit(); unit != nullptr) {
+          Unit* const unit = entity->IsUnit();
+          if (unit != nullptr) {
             sSyncUnits.push_back(unit);
+          }
+          if (prepareWalk) {
+            sSyncWalk.push_back(SSyncWalkItem{entity, unit, unit == nullptr ? entity->IsReconBlip() : nullptr, {}});
           }
         }
       }
     }
-    RefreshUnitSyncBlocksParallel(sSyncUnits);
+    if (RefreshUnitSyncBlocksParallel(sSyncUnits) && prepareWalk) {
+      PrepareSyncWalkParallel();
+      walkPrepared = true;
+    }
   }
 #if FAF_SERVER_MODE
   std::unique_lock<std::mutex> observerLock(sSyncObserverLock);
@@ -506,6 +554,27 @@ void Sim::Sync(
         }
 #endif
       }
+    }
+  } else if (walkPrepared) {
+    // An entity publishes at most one record of each kind.
+    outSyncData->mUnitUpdates.reserve(outSyncData->mUnitUpdates.size() + sSyncWalk.size());
+    outSyncData->mEntityUpdates.reserve(outSyncData->mEntityUpdates.size() + sSyncWalk.size());
+    for (const SSyncWalkItem& item : sSyncWalk) {
+      switch (item.mResult.mKind) {
+      case SSyncWalkResult::EKind::Nothing:
+        break;
+      case SSyncWalkResult::EKind::Records:
+        if (QueueSyncWalkRecords(outSyncData, item.mResult)) {
+          break;
+        }
+        item.mUnit->mVarDat.mRequestRefreshUI = item.mResult.mRequestRefreshUI; // no room: as without the workers
+        item.mEntity->Sync(outSyncData);
+        break;
+      case SSyncWalkResult::EKind::Serial:
+        item.mEntity->Sync(outSyncData);
+        break;
+      }
+      ++syncedEntityCount;
     }
   } else {
     auto dirtyEntities = mCoordEntities.owners();
@@ -1318,6 +1387,7 @@ void Sim::AdvanceBeat(
 
     {
       FAF_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
+      GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
       for (CArmyImpl* army : mArmiesList) {
         if (army) {
           army->OnTick();
