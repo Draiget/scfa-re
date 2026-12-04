@@ -246,6 +246,17 @@ namespace moho
       }
     }
 
+    /// Appends the entries behind id `id`, in id order.
+    void CollectAfter(
+      const std::uint32_t id,
+      std::vector<std::pair<std::uint32_t, Entity*>>& out
+    ) const
+    {
+      for (std::size_t i = PlaceAfter(id); i < mEntries.size(); ++i) {
+        out.emplace_back(mEntries[i].mId, mEntries[i].mEntity);
+      }
+    }
+
   private:
     struct SEntry
     {
