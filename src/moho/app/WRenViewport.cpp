@@ -14,6 +14,7 @@
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
 #include "moho/render/WideBloomRenderer.h"
+#include "moho/particles/ParticleLowRes.h"
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
@@ -1603,6 +1604,9 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // effects have lost them, so they are made again.
   // The same for the terrain effect of a map with water bodies (the water level patch, TerrainWaterLevels.h), and for
   // the water effect when the ocean is switched (its terrain makes the water surface again, WaterOcean.h).
+  // The particle effect is patched only while the soft particles or the large-particle quality are on: built again when
+  // that changes (its variables find the new effect by name, nothing else holds on to it).
+  (void)moho::particlelowres::ApplyLive();
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
   const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive();
