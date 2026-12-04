@@ -2,7 +2,7 @@
 
 /**
  * Engine addition: the platform the engine is compiled for, as macros that are always defined, to
- * 0 or 1. Use them in place of the compilers' own (_WIN32, __linux__, __APPLE__):
+ * 0 or 1. Use them in place of the compilers' own (_WIN32, __linux__, __ANDROID__, __APPLE__):
  *
  *   #if FAFRE_PLATFORM_WINDOWS        Windows (x86 and x64)
  *   #if FAFRE_PLATFORM_LINUX          Linux
