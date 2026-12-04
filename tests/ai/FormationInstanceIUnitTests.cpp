@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 
@@ -247,4 +248,56 @@ TEST(
 
   formation->RemoveUnit(airIUnit);
   EXPECT_EQ(formation->UnitCount(), 0);
+}
+
+// Dragging to turn a formation preview calls SetOrientation every frame (CFormation::UpdateOrientation),
+// and the next GetFormationPosition from the preview drawing rebuilds the plan from the UI's units.
+TEST(
+  FormationInstanceIUnitTests,
+  RebuildsAfterTurnAndScaleWhenNotUnit
+)
+{
+  LuaPlus::LuaState state{LuaPlus::LuaState::LIB_BASE};
+  lua_register(state.GetCState(), "import", &DummyImport);
+
+  moho::RUnitBlueprint groundBp(nullptr, moho::RResId{});
+  groundBp.Physics.MotionType = moho::RULEUMT_Land;
+  groundBp.mFootprint.mSizeX = 1;
+  groundBp.mFootprint.mSizeZ = 1;
+
+  NonZeroOffsetIUnitStub first(
+    static_cast<moho::EntId>(0x2001u), &groundBp, &state, Wm3::Vec3f{10.0f, 0.0f, 20.0f}, true
+  );
+  NonZeroOffsetIUnitStub second(
+    static_cast<moho::EntId>(0x2002u), &groundBp, &state, Wm3::Vec3f{12.0f, 0.0f, 20.0f}, true
+  );
+
+  gpg::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> units{};
+  units.push_back(moho::WeakPtr<moho::IUnit>(&first));
+  units.push_back(moho::WeakPtr<moho::IUnit>(&second));
+  std::unique_ptr<moho::IFormationInstance> formation(
+    moho::CFormationInstance::Create(
+      nullptr, &state, units, "TestFormation", moho::SCoordsVec2{30.0f, 40.0f}, Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f)
+    )
+  );
+  ASSERT_NE(formation, nullptr);
+  EXPECT_EQ(formation->UnitCount(), 2);
+
+  moho::SCoordsVec2 pos{};
+  for (int frame = 0; frame < 4; ++frame) {
+    const float angle = 0.3f * static_cast<float>(frame + 1);
+    formation->SetOrientation(Wm3::Quatf(std::cos(angle), 0.0f, std::sin(angle), 0.0f));
+    formation->SetScale(1.0f + 0.25f * static_cast<float>(frame));
+    EXPECT_TRUE(formation->Contains(&first, true));
+    formation->GetFormationPosition(&pos, &first, nullptr);
+    formation->GetFormationPosition(&pos, &second, nullptr);
+  }
+  EXPECT_EQ(formation->UnitCount(), 2);
+
+  // A unit that dies during the drag is dropped by the next rebuild.
+  second.mDead = true;
+  formation->SetOrientation(Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f));
+  formation->GetFormationPosition(&pos, &first, nullptr);
+  EXPECT_EQ(formation->UnitCount(), 1);
+  EXPECT_FALSE(formation->Contains(&second, true));
 }
