@@ -97,6 +97,16 @@ namespace moho
      */
     void Tick(std::int32_t seqNo) override;
 
+    /// Engine addition (wld_TickPrefetch): asks for the cache lines Tick reads first, a few units ahead of it.
+    void PrefetchTick() const noexcept
+    {
+      __builtin_prefetch(this, 0, 1);
+      __builtin_prefetch(&mUnitVarDat.mIsBusy, 0, 1);
+      __builtin_prefetch(&mManager, 0, 1);
+      __builtin_prefetch(&mVariableData.mAttachmentParentRef, 0, 1);
+      __builtin_prefetch(&mVisionHandle, 0, 1);
+    }
+
     /**
      * Address: 0x008BF120 (FUN_008BF120)
      * Slot: 2
