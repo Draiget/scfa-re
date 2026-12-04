@@ -129,6 +129,35 @@ namespace moho::water
       return true;
     }
 
+    // True when `id` was not seen last frame, or with another shape (it came into view, or changed its level of
+    // detail): nothing to emit, so only its pose is remembered and its bins are worked out when it moves (EarlierPose).
+    // A zoom brings hundreds of bodies into one frame, and most of them never move.
+    bool SeeFirst(
+      const void* const id,
+      const BodyPose& pose
+    )
+    {
+      Entry& entry = bodies_[id];
+      if (entry.frame != 0U && entry.known && entry.pose.shape == pose.shape) {
+        return false;
+      }
+      entry.bins.clear();
+      entry.worked = false;
+      entry.frame = frame_;
+      entry.pose = pose;
+      entry.known = true;
+      return true;
+    }
+
+    // The pose SeeFirst remembered while the bins of it were not worked out yet, else null.
+    const BodyPose* EarlierPose(
+      const void* const id
+    ) const
+    {
+      const auto found = bodies_.find(id);
+      return found != bodies_.end() && found->second.known && !found->second.worked ? &found->second.pose : nullptr;
+    }
+
     // The pose the bins of the last Update of `id` were worked out from.
     void Remember(
       const void* const id,
@@ -144,12 +173,13 @@ namespace moho::water
 
     // `now` is the volume of the body in the bins it touches now (any order, bins may repeat). `emit(x, z, delta)` is
     // called for every bin whose volume changed since the last frame this body was seen: the world position of the
-    // middle of the bin and the change of volume.
+    // middle of the bin and the change of volume. `first` forgets the bins of before (nothing is emitted).
     template <class Emit>
     void Update(
       const void* const id,
       std::vector<BodyBin>& now,
-      Emit&& emit
+      Emit&& emit,
+      const bool first = false
     )
     {
       std::sort(now.begin(), now.end(), [](const BodyBin& a, const BodyBin& b) {
@@ -165,7 +195,7 @@ namespace moho::water
         }
       }
       Entry& entry = bodies_[id];
-      if (entry.frame != 0U) {
+      if (entry.frame != 0U && !first) {
         std::size_t i = 0;
         std::size_t j = 0;
         const std::vector<BodyBin>& was = entry.bins;
@@ -200,6 +230,7 @@ namespace moho::water
       }
       entry.bins.swap(merged);
       entry.frame = frame_;
+      entry.worked = true;
       entry.known = false; // Remember says from which pose
     }
 
@@ -227,6 +258,7 @@ namespace moho::water
       std::uint64_t frame = 0;
       BodyPose pose;
       bool known = false;
+      bool worked = false; // `bins` are those of `pose`
     };
     std::unordered_map<const void*, Entry> bodies_;
     std::uint64_t frame_ = 1;
