@@ -76,7 +76,7 @@ Recovered functions keep one function per binary address: don't turn one into a 
 
 ### Platform guards
 
-Platform code tests the macros in [src/platform/PlatformDefines.h](src/platform/PlatformDefines.h), never the compilers' own (`_WIN32`, `__linux__`, `__APPLE__`): `#if FAFRE_PLATFORM_WINDOWS` and `#if FAFRE_PLATFORM_POSIX`. Code that every POSIX system shares (the SDL window layer, `src/platform/posix/`, sockets, threads) tests `FAFRE_PLATFORM_POSIX`, so the macOS port gets it too. `FAFRE_PLATFORM_LINUX` and `FAFRE_PLATFORM_MACOS` are only for something one system has, named in a comment on the same line: `#if FAFRE_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`. The `platform-macros` check fails a pull request that adds a line breaking this; run it before pushing with `python .github/scripts/platform_macros.py --diff origin/master HEAD`.
+Platform code tests the macros in [src/platform/PlatformDefines.h](src/platform/PlatformDefines.h), never the compilers' own (`_WIN32`, `__linux__`, `__ANDROID__`, `__APPLE__`): `#if FAFRE_PLATFORM_WINDOWS` and `#if FAFRE_PLATFORM_POSIX`. Code that every POSIX system shares (the SDL window layer, `src/platform/posix/`, sockets, threads) tests `FAFRE_PLATFORM_POSIX`, so the macOS port gets it too. `FAFRE_PLATFORM_LINUX`, `FAFRE_PLATFORM_MACOS` and `FAFRE_PLATFORM_ANDROID` (Android, which is Linux to the other macros: what its C library, bionic, has or lacks) are only for something one system has, named in a comment on the same line: `#if FAFRE_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`. The `platform-macros` check fails a pull request that adds a line breaking this; run it before pushing with `python .github/scripts/platform_macros.py --diff origin/master HEAD`.
 
 ## Writing tests
 
