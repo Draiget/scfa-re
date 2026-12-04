@@ -1326,6 +1326,16 @@ namespace moho
       &wld_ParallelSync
     );
 
+    /// Engine addition: units' beat ticks load the next units' fields ahead. Live.
+    bool wld_TickPrefetch = true;
+
+    TConVar<bool> gTConVar_wld_TickPrefetch(
+      "wld_TickPrefetch",
+      "The beat's unit ticks ask for the fields of the unit eight places ahead before ticking this one (1); 0 ticks "
+      "them without, as the original. The same ticks either way.",
+      &wld_TickPrefetch
+    );
+
     /// Engine addition: what prepares the parallel part of `wld_ParallelSync` runs on the workers too. Live.
     bool wld_ParallelSyncPrep = true;
 
@@ -2088,7 +2098,15 @@ namespace moho
     }
     (void)sEngineStat_UserSync_SessionTick_NumTickers->SetInt(&tickerCount);
 
+    // Engine addition (wld_TickPrefetch): the units are scattered in memory and Tick reads a few fields of each, so
+    // the cache lines of the unit eight places ahead are asked for first. The spatial database's unit lane holds only
+    // UserUnits.
+    constexpr std::int32_t kTickPrefetchAhead = 8;
+    const bool prefetch = wld_TickPrefetch;
     for (std::int32_t i = 0; i < tickerCount; ++i) {
+      if (prefetch && i + kTickPrefetchAhead < tickerCount) {
+        static_cast<const UserUnit*>(tickers[static_cast<std::size_t>(i + kTickPrefetchAhead)])->PrefetchTick();
+      }
       UserEntity* const ticker = tickers[static_cast<std::size_t>(i)];
       ticker->Tick(beat.mCurBeat);
     }
