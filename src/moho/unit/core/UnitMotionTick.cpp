@@ -67,9 +67,23 @@ namespace
  * The task dispatcher reaches Entity::TaskTick (0x00679C40), whose final
  * virtual call dispatches here through the Entity subobject's slot 20.
  */
+bool sim_PoseLoadEarly = true;
+moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
+  "sim_PoseLoadEarly",
+  "A unit asks for its animation data early in its tick, so it arrives while the unit moves (same results).",
+  &sim_PoseLoadEarly
+);
+
 int Unit::MotionTick()
 {
   SimulationRef->Logf("0x%08x's motion tick.\n", id_);
+
+  // Engine addition (sim_PoseLoadEarly): the manipulator update below reads the actor, its pose and its manipulators;
+  // asked for now, a part at a time, they arrive while the unit moves.
+  const bool loadPoseEarly = sim_PoseLoadEarly && AniActor != nullptr;
+  if (loadPoseEarly) {
+    AniActor->LoadForUpdate(0);
+  }
 
   {
     FAF_PROFILE_ZONE_NAMED("Unit::PreMotion");
@@ -85,12 +99,20 @@ int Unit::MotionTick()
     --mUnitVarDat.mStunTicks;
   }
 
+  if (loadPoseEarly) {
+    AniActor->LoadForUpdate(1);
+  }
+
   int motionResult = static_cast<int>(TASKSTATUS_Wait);
   {
     FAF_PROFILE_ZONE_NAMED("Unit::Motion");
     if (UnitMotion != nullptr) {
       motionResult = static_cast<int>(UnitMotion->MotionTick());
     }
+  }
+
+  if (loadPoseEarly) {
+    AniActor->LoadForUpdate(2);
   }
 
   {
