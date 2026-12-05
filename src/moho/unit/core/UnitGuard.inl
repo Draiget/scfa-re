@@ -382,11 +382,11 @@ Unit::Unit(
   // Engine addition (sim_UnitParts): the intel manager, motion and command queue go to the block behind this unit.
   // Only those three allocations open it: the scripts this constructor runs make objects other entities own.
 #if FAFRE_ARCH_64BIT
-  char* partNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
+  mPartNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
   char* const partEnd = reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
 #define FAF_UNIT_PART(statement)                                                                                       \
   {                                                                                                                    \
-    const CPartSlab::CScope partScope(partNext, partEnd);                                                              \
+    const CPartSlab::CScope partScope(mPartNext, partEnd);                                                             \
     statement;                                                                                                         \
   }
 #else
@@ -590,15 +590,15 @@ Unit::Unit(
     }
 
     if (AiAttacker == nullptr) {
-      AiAttacker = AI_CreateAttacker(this);
+      FAF_UNIT_PART(AiAttacker = AI_CreateAttacker(this))
       mConstDat.mBuildStateTag = 1;
     }
-    AiAttacker->CreateWeapon(const_cast<RUnitBlueprintWeapon*>(&weaponBlueprint));
+    FAF_UNIT_PART((void)AiAttacker->CreateWeapon(const_cast<RUnitBlueprintWeapon*>(&weaponBlueprint)))
   }
 
   // --- builder -----------------------------------------------------------
   if (!blueprint.Economy.BuildableCategories.empty() || IsInCategory("REBUILDER")) {
-    AiBuilder = AI_CreateBuilder(this);
+    FAF_UNIT_PART(AiBuilder = AI_CreateBuilder(this))
 
     if (IsInCategory("FACTORY")) {
       AiBuilder->BuilderSetIsFactory(true);
@@ -612,11 +612,11 @@ Unit::Unit(
 
   // --- silo builder and transport ----------------------------------------
   if (IsInCategory("SILO")) {
-    AiSiloBuild = static_cast<CAiSiloBuildImpl*>(AI_CreateSiloBuilder(this));
+    FAF_UNIT_PART(AiSiloBuild = static_cast<CAiSiloBuildImpl*>(AI_CreateSiloBuilder(this)))
   }
 
   if ((VarDat().mAttributes.commandCapsMask & RULEUCC_Transport) != 0 || IsInCategory("PODSTAGINGPLATFORM")) {
-    AiTransport = AI_CreateTransport(this);
+    FAF_UNIT_PART(AiTransport = AI_CreateTransport(this))
   }
 
   // --- command plumbing --------------------------------------------------
@@ -738,6 +738,9 @@ void Unit::MemberConstruct(
  */
 Unit::~Unit()
 {
+#if FAFRE_ARCH_64BIT
+  CPartSlab::ForgetCursor(&mPartNext); // engine addition: a scope left open on this unit's block ends with it
+#endif
   if (ArmyRef != nullptr) {
     (void)ArmyRef->ConsumeUnitFromCategorySet(this);
   }

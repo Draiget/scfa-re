@@ -1,4 +1,5 @@
 #include "moho/animation/AniPoseBones.h"
+#include "moho/core/PartSlab.h"
 #include "moho/animation/CRotateManipulator.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -581,8 +582,10 @@ int moho::cfunc_CreateRotatorL(
     LuaPlus::LuaState::Error(state, kInvalidAxisError, axisArg.GetString());
   }
 
-  moho::CRotateManipulator* const manipulator =
-    new moho::CRotateManipulator(axis, unit->SimulationRef, unit->AniActor, watchedBoneIndex);
+  moho::CRotateManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+    const moho::SUnitPartScope partScope(unit);
+    return new moho::CRotateManipulator(axis, unit->SimulationRef, unit->AniActor, watchedBoneIndex);
+  }();
 
   if (argumentCount >= 4 && lua_type(rawState, 4) != LUA_TNIL) {
     LuaPlus::LuaStackObject goalArg(state, 4);
@@ -1045,7 +1048,7 @@ void moho::CRotateManipulatorTypeInfo::Init()
 gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
 {
   auto* const storage =
-    static_cast<moho::CRotateManipulator*>(::operator new(sizeof(moho::CRotateManipulator), std::nothrow));
+    static_cast<moho::CRotateManipulator*>(FAF_PART_SLAB_RAW_NEW(moho::CRotateManipulator, std::nothrow));
   moho::CRotateManipulator* object = nullptr;
   if (storage) {
     object = new (storage) moho::CRotateManipulator();

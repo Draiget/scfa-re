@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include "platform/FieldOrder.h"
 #include "gpg/core/containers/FastVector.h"
 #include <cstddef>
@@ -61,6 +62,9 @@ namespace moho
   class IAniManipulator : public CScriptEvent
   {
   public:
+    // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
+    // behind the unit (moho/core/PartSlab.h).
+    FAF_PART_SLAB_ALLOCATED
     /**
      * Address: 0x0063B5D0 (FUN_0063B5D0, ??0IAniManipulator@Moho@@QAE@XZ)
      *

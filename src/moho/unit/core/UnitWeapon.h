@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -134,6 +135,9 @@ namespace moho
   class UnitWeapon : public CScriptEvent
   {
   public:
+    // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
+    // behind the unit (moho/core/PartSlab.h).
+    FAF_PART_SLAB_ALLOCATED
     static gpg::RType* sType;
     static gpg::RType* sPointerType;
 

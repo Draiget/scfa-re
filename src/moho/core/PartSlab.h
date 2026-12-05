@@ -23,19 +23,23 @@ namespace moho
   public:
     [[nodiscard]] static void* Allocate(std::size_t size);
     static void Free(void* block) noexcept;
+    /// Closes any scope left open on this thread (a script error that jumped past a scope's end); each sim tick starts
+    /// with it.
+    static void ResetThread() noexcept;
+    /// Closes the open scope if it moves `cursor` (its owner is going away).
+    static void ForgetCursor(char** cursor) noexcept;
 
     class CScope
     {
     public:
-      /// Opens `[next, end)` (null: none) on this thread; the scope's end writes the cursor back to `next`.
+      /// Opens `[next, end)` (null: none) on this thread; every allocation moves `next` itself.
       CScope(char*& next, char* end) noexcept;
       ~CScope();
       CScope(const CScope&) = delete;
       CScope& operator=(const CScope&) = delete;
 
     private:
-      char*& mNext;
-      char* mOuterNext;
+      char** mOuterCursor;
       char* mOuterEnd;
     };
   };
@@ -70,7 +74,10 @@ namespace moho
   }                                                                                                                    \
   static void operator delete(void*, void*) noexcept {}
 #define FAF_PART_SLAB_FREE(block) ::moho::CPartSlab::Free(block)
+/* raw storage for a marked class, freed by its own operator delete: `Type::operator new(sizeof(Type), ...)` */
+#define FAF_PART_SLAB_RAW_NEW(Type, ...) Type::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define FAF_PART_SLAB_ALLOCATED
 #define FAF_PART_SLAB_FREE(block) ::operator delete(block)
+#define FAF_PART_SLAB_RAW_NEW(Type, ...) ::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
 #endif

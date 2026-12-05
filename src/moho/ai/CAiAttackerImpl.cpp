@@ -1,5 +1,6 @@
 // Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/ai/CAiAttackerImpl.h"
+#include "moho/core/PartSlab.h"
 #include "legacy/math/X87Math.h"
 
 #include <utility>
@@ -574,7 +575,7 @@ UnitWeapon* CAiAttackerImpl::CreateWeapon(
   auto* const view = this;
   const int weaponIndex = static_cast<int>(view->mWeapons.size());
 
-  UnitWeapon* weapon = static_cast<UnitWeapon*>(::operator new(sizeof(UnitWeapon), std::nothrow));
+  UnitWeapon* weapon = static_cast<UnitWeapon*>(FAF_PART_SLAB_RAW_NEW(UnitWeapon, std::nothrow));
   if (weapon != nullptr) {
     weapon = new (weapon) UnitWeapon(this, weaponBlueprint, weaponIndex);
   }

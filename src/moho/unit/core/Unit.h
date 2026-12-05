@@ -2,6 +2,7 @@
 // This header is a skeleton for reverse-engineering; adjust as needed.
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 
 #include "platform/FieldOrder.h"
@@ -704,8 +705,15 @@ namespace moho
 #if FAFRE_ARCH_64BIT
   public:
     /// Engine addition (`sim_UnitParts`): the block behind every unit that its parts are placed in.
-    static constexpr std::size_t kPartBytes = 3072u;
+    static constexpr std::size_t kPartBytes = 4096u;
     [[nodiscard]] static constexpr std::size_t PartOffset() noexcept;
+    /// Engine addition (`sim_UnitParts`): where the next part goes in that block (null: none). Parts made after the
+    /// constructor for this unit (weapons, AI parts, bone manipulators) open it with `SUnitPartScope`.
+    char* mPartNext = nullptr;
+    [[nodiscard]] char* PartEnd() noexcept
+    {
+      return reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
+    }
     static void* operator new(
       const std::size_t size
     )
@@ -4938,5 +4946,30 @@ namespace moho
   {
     return (sizeof(Unit) + 15u) & ~std::size_t{15u};
   }
+
+  /// Engine addition (`sim_UnitParts`, 64-bit): while alive, the classes marked FAF_PART_SLAB_ALLOCATED that are made
+  /// take their memory from the block behind `unit` (no unit, or a full block: the heap).
+  struct SUnitPartScope
+  {
+    explicit SUnitPartScope(
+      Unit* const unit
+    ) noexcept
+      : mScope(unit != nullptr ? unit->mPartNext : mNone, unit != nullptr ? unit->PartEnd() : nullptr)
+    {}
+    SUnitPartScope(const SUnitPartScope&) = delete;
+    SUnitPartScope& operator=(const SUnitPartScope&) = delete;
+
+  private:
+    char* mNone = nullptr;
+    CPartSlab::CScope mScope;
+  };
+#else
+  struct SUnitPartScope
+  {
+    explicit SUnitPartScope(
+      Unit*
+    ) noexcept
+    {}
+  };
 #endif
 } // namespace moho

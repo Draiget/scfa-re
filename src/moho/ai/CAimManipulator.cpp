@@ -1,5 +1,6 @@
 // Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/animation/AniPoseBones.h"
+#include "moho/core/PartSlab.h"
 #include "moho/ai/CAimManipulator.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "legacy/math/X87Math.h"
@@ -746,7 +747,7 @@ void moho::CAimManipulator::operator_delete(
 {
   this->~CAimManipulator();
   if ((deleteFlags & 1) != 0) {
-    ::operator delete(this);
+    FAF_PART_SLAB_FREE(this);
   }
 }
 

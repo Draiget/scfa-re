@@ -336,8 +336,10 @@ namespace moho
     Unit* const unit = SCR_FromLua_Unit(unitObject);
     const bool bindGoalUnit = argumentCount > 1 ? LuaPlus::LuaStackObject(state, 2).GetBoolean() : false;
 
-    CAnimationManipulator* const manipulator =
-      new CAnimationManipulator(unit->SimulationRef, unit->AniActor, bindGoalUnit ? unit : nullptr);
+    CAnimationManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+      const SUnitPartScope partScope(unit);
+      return new CAnimationManipulator(unit->SimulationRef, unit->AniActor, bindGoalUnit ? unit : nullptr);
+    }();
     manipulator->mLuaObj.PushStack(state);
     return 1;
   }

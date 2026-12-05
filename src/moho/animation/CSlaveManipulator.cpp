@@ -1,4 +1,5 @@
 #include "moho/animation/AniPoseBones.h"
+#include "moho/core/PartSlab.h"
 #include "moho/animation/CSlaveManipulator.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -467,7 +468,7 @@ int moho::cfunc_CSlaveManipulatorSetMaxRateL(
  */
 gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
 {
-  auto* const storage = static_cast<CSlaveManipulator*>(::operator new(sizeof(CSlaveManipulator), std::nothrow));
+  auto* const storage = static_cast<CSlaveManipulator*>(FAF_PART_SLAB_RAW_NEW(CSlaveManipulator, std::nothrow));
   CSlaveManipulator* object = nullptr;
   if (storage) {
     object = new (storage) CSlaveManipulator();
