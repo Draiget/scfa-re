@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -32,28 +33,49 @@ namespace moho
    */
   struct UnitAttributes
   {
-    const RUnitBlueprint* blueprint;       // +0x00
+    FAF_PACKED_PLACE(const RUnitBlueprint* blueprint);       // +0x00
+    FAF_PACKED_PLACE(EntityCategorySet restrictionCategory); // +0x08
+    FAF_PACKED_PLACE(float spawnElevationOffset);            // +0x30 (also written by Unit:SetElevation)
+    FAF_PACKED_PLACE(float moveSpeedMult);                   // +0x34 (also written by Unit:SetSpeedMult)
+    FAF_PACKED_PLACE(float accelerationMult);                // +0x38
+    FAF_PACKED_PLACE(float turnMult);                        // +0x3C
+    FAF_PACKED_PLACE(float breakOffTriggerMult);             // +0x40
+    FAF_PACKED_PLACE(float breakOffDistanceMult);            // +0x44
+    FAF_PACKED_PLACE(float consumptionPerSecondEnergy);      // +0x48
+    FAF_PACKED_PLACE(float consumptionPerSecondMass);        // +0x4C
+    FAF_PACKED_PLACE(float productionPerSecondEnergy);       // +0x50
+    FAF_PACKED_PLACE(float productionPerSecondMass);         // +0x54
+    FAF_PACKED_PLACE(float buildRate);                       // +0x58
+    FAF_PACKED_PLACE(float regenRate);                       // +0x5C
+    FAF_PACKED_PLACE(std::uint32_t commandCapsMask);         // +0x60 (RULEUCC_* bits, e.g. Pause=0x20000)
+    FAF_PACKED_PLACE(std::uint32_t toggleCapsMask);          // +0x64 (RULEUTC_* bits, e.g. GenericToggle=0x40)
+    FAF_PACKED_PLACE(bool mReclaimable);                     // +0x68
+    FAF_PACKED_PLACE(bool mCapturable);                      // +0x69
+    FAF_PACKED_PLACE(std::uint8_t unknown_006A);             // +0x6A
+    FAF_PACKED_PLACE(std::uint8_t unknown_006B);             // +0x6B
+    FAF_PACKED_PLACE(std::uint32_t unknown_006C);            // +0x6C
+    FAF_RETAIL_PLACE(const RUnitBlueprint* blueprint);       // +0x00
     std::uint32_t unknown_0004;            // +0x04
-    EntityCategorySet restrictionCategory; // +0x08
-    float spawnElevationOffset;            // +0x30 (also written by Unit:SetElevation)
-    float moveSpeedMult;                   // +0x34 (also written by Unit:SetSpeedMult)
-    float accelerationMult;                // +0x38
-    float turnMult;                        // +0x3C
-    float breakOffTriggerMult;             // +0x40
-    float breakOffDistanceMult;            // +0x44
-    float consumptionPerSecondEnergy;      // +0x48
-    float consumptionPerSecondMass;        // +0x4C
-    float productionPerSecondEnergy;       // +0x50
-    float productionPerSecondMass;         // +0x54
-    float buildRate;                       // +0x58
-    float regenRate;                       // +0x5C
-    std::uint32_t commandCapsMask;         // +0x60 (RULEUCC_* bits, e.g. Pause=0x20000)
-    std::uint32_t toggleCapsMask;          // +0x64 (RULEUTC_* bits, e.g. GenericToggle=0x40)
-    bool mReclaimable;                     // +0x68
-    bool mCapturable;                      // +0x69
-    std::uint8_t unknown_006A;             // +0x6A
-    std::uint8_t unknown_006B;             // +0x6B
-    std::uint32_t unknown_006C;            // +0x6C
+    FAF_RETAIL_PLACE(EntityCategorySet restrictionCategory); // +0x08
+    FAF_RETAIL_PLACE(float spawnElevationOffset);            // +0x30 (also written by Unit:SetElevation)
+    FAF_RETAIL_PLACE(float moveSpeedMult);                   // +0x34 (also written by Unit:SetSpeedMult)
+    FAF_RETAIL_PLACE(float accelerationMult);                // +0x38
+    FAF_RETAIL_PLACE(float turnMult);                        // +0x3C
+    FAF_RETAIL_PLACE(float breakOffTriggerMult);             // +0x40
+    FAF_RETAIL_PLACE(float breakOffDistanceMult);            // +0x44
+    FAF_RETAIL_PLACE(float consumptionPerSecondEnergy);      // +0x48
+    FAF_RETAIL_PLACE(float consumptionPerSecondMass);        // +0x4C
+    FAF_RETAIL_PLACE(float productionPerSecondEnergy);       // +0x50
+    FAF_RETAIL_PLACE(float productionPerSecondMass);         // +0x54
+    FAF_RETAIL_PLACE(float buildRate);                       // +0x58
+    FAF_RETAIL_PLACE(float regenRate);                       // +0x5C
+    FAF_RETAIL_PLACE(std::uint32_t commandCapsMask);         // +0x60 (RULEUCC_* bits, e.g. Pause=0x20000)
+    FAF_RETAIL_PLACE(std::uint32_t toggleCapsMask);          // +0x64 (RULEUTC_* bits, e.g. GenericToggle=0x40)
+    FAF_RETAIL_PLACE(bool mReclaimable);                     // +0x68
+    FAF_RETAIL_PLACE(bool mCapturable);                      // +0x69
+    FAF_RETAIL_PLACE(std::uint8_t unknown_006A);             // +0x6A
+    FAF_RETAIL_PLACE(std::uint8_t unknown_006B);             // +0x6B
+    FAF_RETAIL_PLACE(std::uint32_t unknown_006C);            // +0x6C
 
     static gpg::RType* sType;
     UnitAttributes() = default;

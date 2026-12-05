@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "platform/FieldOrder.h"
 #include "gpg/core/containers/FastVector.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "gpg/core/utils/NonCopyable.h"
@@ -651,8 +652,10 @@ namespace moho
     void RunScriptObj(LuaPlus::LuaObject& out, const char* name);
 
   public:
-    LuaPlus::LuaObject cObject; // +0x0C (size 0x14)
-    LuaPlus::LuaObject mLuaObj; // +0x20 (size 0x14)
+    FAF_PACKED_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
+    FAF_PACKED_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
+    FAF_RETAIL_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
+    FAF_RETAIL_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
   };
 
   /**

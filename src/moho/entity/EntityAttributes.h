@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -80,14 +81,19 @@ namespace moho
    */
   struct SSTIIntelAttributes
   {
-    std::uint32_t vision;
-    std::uint32_t waterVision;
+    FAF_PACKED_PLACE(std::uint32_t vision);
+    FAF_PACKED_PLACE(std::uint32_t waterVision);
+    FAF_PACKED_PLACE(std::uint32_t omni);
+    FAF_PACKED_PLACE(std::uint32_t radarStealth);
+    FAF_PACKED_PLACE(std::uint32_t cloak);
+    FAF_RETAIL_PLACE(std::uint32_t vision);
+    FAF_RETAIL_PLACE(std::uint32_t waterVision);
     std::uint32_t radar;
     std::uint32_t sonar;
-    std::uint32_t omni;
-    std::uint32_t radarStealth;
+    FAF_RETAIL_PLACE(std::uint32_t omni);
+    FAF_RETAIL_PLACE(std::uint32_t radarStealth);
     std::uint32_t sonarStealth;
-    std::uint32_t cloak;
+    FAF_RETAIL_PLACE(std::uint32_t cloak);
   };
 
   FAF_LAYOUT_ASSERT(sizeof(SSTIIntelAttributes) == 0x20, "SSTIIntelAttributes size must be 0x20");

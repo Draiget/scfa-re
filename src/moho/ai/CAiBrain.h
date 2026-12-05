@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -269,18 +270,24 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    CArmyImpl* mArmy;                              // +0x34
+    FAF_PACKED_PLACE(CArmyImpl* mArmy);                              // +0x34
+    FAF_PACKED_PLACE(SBuildStructurePositionMap mBuildStructureMap); // +0x98
+    FAF_PACKED_PLACE(Sim* mSim);                                     // +0xA4
+    FAF_PACKED_PLACE(CTaskStage* mAiThreadStage);                    // +0xA8
+    FAF_PACKED_PLACE(CTaskStage* mAttackerThreadStage);              // +0xAC
+    FAF_PACKED_PLACE(CTaskStage* mReservedThreadStage);              // +0xB0
+    FAF_RETAIL_PLACE(CArmyImpl* mArmy);                              // +0x34
     CArmyImpl* mCurrentEnemy;                      // +0x38
     CAiPersonality* mPersonality;                  // +0x3C
     fa::string mCurrentPlan;                       // +0x40
     fa::vector<SPointVector> mAttackVectors;       // +0x5C
     std::uint32_t mAttackVectorMeta6C;             // +0x6C (unknown; written/used outside recovered scope)
     EntityCategorySet mBuildCategoryRange;         // +0x70
-    SBuildStructurePositionMap mBuildStructureMap; // +0x98
-    Sim* mSim;                                     // +0xA4
-    CTaskStage* mAiThreadStage;                    // +0xA8
-    CTaskStage* mAttackerThreadStage;              // +0xAC
-    CTaskStage* mReservedThreadStage;              // +0xB0
+    FAF_RETAIL_PLACE(SBuildStructurePositionMap mBuildStructureMap); // +0x98
+    FAF_RETAIL_PLACE(Sim* mSim);                                     // +0xA4
+    FAF_RETAIL_PLACE(CTaskStage* mAiThreadStage);                    // +0xA8
+    FAF_RETAIL_PLACE(CTaskStage* mAttackerThreadStage);              // +0xAC
+    FAF_RETAIL_PLACE(CTaskStage* mReservedThreadStage);              // +0xB0
     std::uint32_t mTailWord;                       // +0xB4
   };
 

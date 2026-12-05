@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -100,12 +101,18 @@ namespace moho
     static const CDecalHandle* FromListNode(const CDecalHandleListNode* node) noexcept;
 
   public:
-    CDecalHandleListNode mListNode;     // +0x34
-    SDecalInfo mInfo;                   // +0x3C
-    std::uint32_t mArmyVisibilityFlags; // +0xCC
-    std::uint8_t mVisibleInFocus;       // +0xD0
-    std::uint8_t mPadD1[0x03];
-    std::uint32_t mCreatedAtTick; // +0xD4
+    FAF_PACKED_PLACE(CDecalHandleListNode mListNode);     // +0x34
+    FAF_PACKED_PLACE(SDecalInfo mInfo);                   // +0x3C
+    FAF_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
+    FAF_PACKED_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
+    FAF_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
+    FAF_PACKED_PLACE(std::uint32_t mCreatedAtTick);       // +0xD4
+    FAF_RETAIL_PLACE(CDecalHandleListNode mListNode);     // +0x34
+    FAF_RETAIL_PLACE(SDecalInfo mInfo);                   // +0x3C
+    FAF_RETAIL_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
+    FAF_RETAIL_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
+    FAF_RETAIL_PLACE(std::uint8_t mPadD1[0x03]);
+    FAF_RETAIL_PLACE(std::uint32_t mCreatedAtTick); // +0xD4
   };
 
   template <>

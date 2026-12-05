@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -153,9 +154,11 @@ namespace moho
     void Tick(std::int32_t tick);
 
   public:
+    FAF_PACKED_PLACE(std::int32_t mTrailLength); // +0x194
+    FAF_PACKED_PLACE(float mTotalTicks);         // +0x198
     RTrailBlueprint* mTrailBlueprint;       // +0x190
-    std::int32_t mTrailLength;              // +0x194
-    float mTotalTicks;                      // +0x198
+    FAF_RETAIL_PLACE(std::int32_t mTrailLength); // +0x194
+    FAF_RETAIL_PLACE(float mTotalTicks);         // +0x198
     float mLife;                            // +0x19C
     float mLength;                          // +0x1A0
     Wm3::Vector3f mSerializedTrailPosition; // +0x1A4

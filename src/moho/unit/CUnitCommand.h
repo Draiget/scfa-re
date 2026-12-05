@@ -1,4 +1,5 @@
 #pragma once
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -331,20 +332,27 @@ namespace moho
     // +0x3C..+0x3F is the compiler's: `InstanceCounter<CUnitCommand>` sits at
     // +0x3D (RTTI), padded away from the `Broadcaster` ring that ends with an
     // empty `boost::noncopyable`, so the first member lands at +0x40.
+    FAF_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
+    FAF_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
+    FAF_PACKED_PLACE(CmdId mInstanceSerial);
+    FAF_PACKED_PLACE(bool mHasPublishedCommandEvent);
+    FAF_PACKED_PLACE(bool mNeedsUpdate);
+    FAF_PACKED_PLACE(bool mUnknownFlag142);
+    FAF_PACKED_PLACE(bool mUnknownFlag143);
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    SSTICommandVariableData mVarDat; // +0x80 (+0xEC is its tail padding)
+    FAF_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's `Entity`),
     /// kept in entity-id order by the set's `Add` 0x0057DDD0 / `Remove` 0x005E8960.
     EntitySetTemplate<Unit> mUnitSet;
-    CAiFormationInstance* mFormationInstance;
+    FAF_RETAIL_PLACE(CAiFormationInstance* mFormationInstance);
     CAiTarget mTarget;
     // Monotonic per-command serial assigned from Sim counter (not mConstDat.cmd).
-    CmdId mInstanceSerial;
-    bool mHasPublishedCommandEvent;
-    bool mNeedsUpdate;
-    bool mUnknownFlag142;
-    bool mUnknownFlag143;
+    FAF_RETAIL_PLACE(CmdId mInstanceSerial);
+    FAF_RETAIL_PLACE(bool mHasPublishedCommandEvent);
+    FAF_RETAIL_PLACE(bool mNeedsUpdate);
+    FAF_RETAIL_PLACE(bool mUnknownFlag142);
+    FAF_RETAIL_PLACE(bool mUnknownFlag143);
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;
     bool mUnknownFlag154;
     /**

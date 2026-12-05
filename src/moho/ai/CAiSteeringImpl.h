@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -188,22 +189,38 @@ namespace moho
     MOHO_EBO_PADDING_FIELD(1);
 #endif
 
-    Unit* mOwnerUnit;                       // +0x20
-    Wm3::Vector3f mWaypoints[4];            // +0x24
-    std::int32_t mWaypointCount;            // +0x54
-    std::int32_t mCurrentWaypointIndex;     // +0x58
-    ELayer mMovementLayer;                  // +0x5C
-    CUnitMotion* mUnitMotion;               // +0x60
-    SCollisionInfo mCollisionInfo;          // +0x64
-    CAiPathSpline* mPath;                   // +0x80
-    Wm3::Vector3f mCollisionAvoidTarget;    // +0x84
-    Wm3::Vector3f mDestination;             // +0x90
-    std::uint8_t mNeedsWaypointRefresh;     // +0x9C
-    std::uint8_t mTopSpeedFromCalc1;        // +0x9D
-    std::uint8_t mTopSpeedFromCalc2;        // +0x9E
-    std::uint8_t mForceTopSpeed;            // +0x9F
-    std::uint8_t mPausedForStateTransition; // +0xA0
-    std::uint8_t mPadA1[3];                 // +0xA1
+    FAF_PACKED_PLACE(Unit* mOwnerUnit);                       // +0x20
+    FAF_PACKED_PLACE(Wm3::Vector3f mWaypoints[4]);            // +0x24
+    FAF_PACKED_PLACE(std::int32_t mWaypointCount);            // +0x54
+    FAF_PACKED_PLACE(std::int32_t mCurrentWaypointIndex);     // +0x58
+    FAF_PACKED_PLACE(ELayer mMovementLayer);                  // +0x5C
+    FAF_PACKED_PLACE(CUnitMotion* mUnitMotion);               // +0x60
+    FAF_PACKED_PLACE(SCollisionInfo mCollisionInfo);          // +0x64
+    FAF_PACKED_PLACE(CAiPathSpline* mPath);                   // +0x80
+    FAF_PACKED_PLACE(Wm3::Vector3f mCollisionAvoidTarget);    // +0x84
+    FAF_PACKED_PLACE(Wm3::Vector3f mDestination);             // +0x90
+    FAF_PACKED_PLACE(std::uint8_t mNeedsWaypointRefresh);     // +0x9C
+    FAF_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc1);        // +0x9D
+    FAF_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc2);        // +0x9E
+    FAF_PACKED_PLACE(std::uint8_t mForceTopSpeed);            // +0x9F
+    FAF_PACKED_PLACE(std::uint8_t mPausedForStateTransition); // +0xA0
+    FAF_PACKED_PLACE(std::uint8_t mPadA1[3]);                 // +0xA1
+    FAF_RETAIL_PLACE(Unit* mOwnerUnit);                       // +0x20
+    FAF_RETAIL_PLACE(Wm3::Vector3f mWaypoints[4]);            // +0x24
+    FAF_RETAIL_PLACE(std::int32_t mWaypointCount);            // +0x54
+    FAF_RETAIL_PLACE(std::int32_t mCurrentWaypointIndex);     // +0x58
+    FAF_RETAIL_PLACE(ELayer mMovementLayer);                  // +0x5C
+    FAF_RETAIL_PLACE(CUnitMotion* mUnitMotion);               // +0x60
+    FAF_RETAIL_PLACE(SCollisionInfo mCollisionInfo);          // +0x64
+    FAF_RETAIL_PLACE(CAiPathSpline* mPath);                   // +0x80
+    FAF_RETAIL_PLACE(Wm3::Vector3f mCollisionAvoidTarget);    // +0x84
+    FAF_RETAIL_PLACE(Wm3::Vector3f mDestination);             // +0x90
+    FAF_RETAIL_PLACE(std::uint8_t mNeedsWaypointRefresh);     // +0x9C
+    FAF_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc1);        // +0x9D
+    FAF_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc2);        // +0x9E
+    FAF_RETAIL_PLACE(std::uint8_t mForceTopSpeed);            // +0x9F
+    FAF_RETAIL_PLACE(std::uint8_t mPausedForStateTransition); // +0xA0
+    FAF_RETAIL_PLACE(std::uint8_t mPadA1[3]);                 // +0xA1
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CAiSteeringImpl) == 0xA4, "CAiSteeringImpl size must be 0xA4");

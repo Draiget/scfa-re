@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -64,8 +65,9 @@ namespace moho
     int Execute() override;
 
   public:
+    FAF_PACKED_PLACE(CAiAttackerImpl* cImpl); // +0x1C
     std::uint32_t mReserved18; // +0x18
-    CAiAttackerImpl* cImpl;    // +0x1C
+    FAF_RETAIL_PLACE(CAiAttackerImpl* cImpl); // +0x1C
   };
 
   FAF_LAYOUT_ASSERT(offsetof(LAiAttackerImpl, cImpl) == 0x1C, "LAiAttackerImpl::cImpl offset must be 0x1C");

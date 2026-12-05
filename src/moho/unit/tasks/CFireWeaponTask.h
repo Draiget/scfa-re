@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -67,10 +68,13 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
   public:
+    FAF_PACKED_PLACE(Unit* mUnit);             // 0x1C
+    FAF_PACKED_PLACE(UnitWeapon* mWeapon);     // 0x20
+    FAF_PACKED_PLACE(std::int32_t mFireClock); // 0x24
     std::uint32_t mReserved18;
-    Unit* mUnit;             // 0x1C
-    UnitWeapon* mWeapon;     // 0x20
-    std::int32_t mFireClock; // 0x24
+    FAF_RETAIL_PLACE(Unit* mUnit);             // 0x1C
+    FAF_RETAIL_PLACE(UnitWeapon* mWeapon);     // 0x20
+    FAF_RETAIL_PLACE(std::int32_t mFireClock); // 0x24
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CFireWeaponTask) == 0x28, "CFireWeaponTask size must be 0x28");

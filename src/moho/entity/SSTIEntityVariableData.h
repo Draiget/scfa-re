@@ -169,6 +169,14 @@ namespace moho
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
     // Engine change (64-bit): the members read most, first (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(ELayer mLayerMask);
+    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
+    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
+    FAF_PACKED_PLACE(VTransform mCurTransform);  // 0x24
+    FAF_PACKED_PLACE(VTransform mLastTransform); // 0x40
+    FAF_PACKED_PLACE(std::uint8_t mVisibilityHidden);
+    FAF_PACKED_PLACE(std::uint32_t mAttachmentParentRef);                 // 0x64
+    FAF_PACKED_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture); // 0xA8
     FAF_PACKED_PLACE(const RMeshBlueprint* mMeshBlueprint);
     FAF_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource); // 0x00
     FAF_RETAIL_PLACE(const RMeshBlueprint* mMeshBlueprint);       // 0x08
@@ -181,18 +189,14 @@ namespace moho
     /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
     std::uint8_t mDestroyedByKill; // 0x23
     FAF_PACKED_PLACE(float mFractionComplete);
-    FAF_PACKED_PLACE(ELayer mLayerMask);
-    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
-    FAF_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
     FAF_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    VTransform mCurTransform;                  // 0x24
-    VTransform mLastTransform;                 // 0x40
+    FAF_RETAIL_PLACE(VTransform mCurTransform);  // 0x24
+    FAF_RETAIL_PLACE(VTransform mLastTransform); // 0x40
     float mCurImpactValue;                     // 0x5C
     FAF_RETAIL_PLACE(float mFractionComplete); // 0x60
     FAF_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
-    FAF_PACKED_PLACE(std::uint8_t mVisibilityHidden);
     FAF_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
-    std::uint32_t mAttachmentParentRef; // 0x64
+    FAF_RETAIL_PLACE(std::uint32_t mAttachmentParentRef); // 0x64
     FAF_PACKED_PLACE(Wm3::Vec3f mScale);
     FAF_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
     gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector; // 0x68, one inline attachment id
@@ -215,7 +219,7 @@ namespace moho
     FAF_RETAIL_PLACE(std::uint8_t mUsingAltFootprint);           // 0xA4
     FAF_RETAIL_PLACE(std::uint8_t mUsingAltFootprintSecondary);  // 0xA5
     FAF_RETAIL_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    std::shared_ptr<CD3DBatchTexture> mUnderlayTexture;   // 0xA8
+    FAF_RETAIL_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture); // 0xA8
     EntityAttributes mIntelAttributes;                    // 0xB0
   };
 

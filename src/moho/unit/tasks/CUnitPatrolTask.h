@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -264,6 +265,13 @@ namespace moho
     // preceding base that ends with one).
 
     // 0x50: dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
+    FAF_PACKED_PLACE(SNavGoal mGoal);
+    FAF_PACKED_PLACE(bool mMoving);
+    FAF_PACKED_PLACE(bool mNavStalled);
+    FAF_PACKED_PLACE(bool mInFormation);
+    FAF_PACKED_PLACE(std::uint8_t mPad83);
+    FAF_PACKED_PLACE(Wm3::Box3f mSearchBox);
+    FAF_PACKED_PLACE(std::int32_t mTickCounter);
     IAiCommandDispatchImpl* mDispatch;
 
     // 0x54: the patrol command this task is bound to - the queue-head command at
@@ -275,21 +283,21 @@ namespace moho
     IFormationInstance* mFormationInstance;
 
     // 0x5C: navigator goal rectangle payload (copied from ctor goal argument).
-    SNavGoal mGoal;
+    FAF_RETAIL_PLACE(SNavGoal mGoal);
 
     // 0x80: task has an active navigator move in flight.
-    bool mMoving;
+    FAF_RETAIL_PLACE(bool mMoving);
     // 0x81: navigator reported a stall on the current move.
-    bool mNavStalled;
+    FAF_RETAIL_PLACE(bool mNavStalled);
     // 0x82: task is operating in formation-follow mode.
-    bool mInFormation;
-    std::uint8_t mPad83;
+    FAF_RETAIL_PLACE(bool mInFormation);
+    FAF_RETAIL_PLACE(std::uint8_t mPad83);
 
     // 0x84: world-space search box used for the patrol reclaim/attack query.
-    Wm3::Box3f mSearchBox;
+    FAF_RETAIL_PLACE(Wm3::Box3f mSearchBox);
 
     // 0xC0: per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
-    std::int32_t mTickCounter;
+    FAF_RETAIL_PLACE(std::int32_t mTickCounter);
     std::uint8_t mPadC4[4];
 
     // 0xC8: per-army entity-membership node (`v29`): an intrusive

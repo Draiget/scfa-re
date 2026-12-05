@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -315,16 +316,32 @@ namespace moho
     // +0x00 vfptr (SimArmy), +0x04 alignment padding, +0x08..+0x1E8 the
     // replicated IArmy payload (mConstDat / mVarDat, see IArmy.h). This class's
     // own state starts here.
-    Sim* Simulation;                            // 0x01E8
-    CAiBrain* AiBrain;                          // 0x01EC
-    CAiReconDBImpl* AiReconDb;                  // 0x01F0
-    CEconomy* EconomyInfo;                      // 0x01F4
+    FAF_PACKED_PLACE(Sim* Simulation);                                      // 0x01E8
+    FAF_PACKED_PLACE(CAiBrain* AiBrain);                                    // 0x01EC
+    FAF_PACKED_PLACE(CAiReconDBImpl* AiReconDb);                            // 0x01F0
+    FAF_PACKED_PLACE(CEconomy* EconomyInfo);                                // 0x01F4
+    FAF_PACKED_PLACE(CArmyStats* Stats);                                    // 0x0214
+    FAF_PACKED_PLACE(CInfluenceMap* InfluenceMap);                          // 0x0218 (FUN_006FDC80 / mIMmap)
+    FAF_PACKED_PLACE(PathQueue* PathFinder);                                // 0x021C
+    FAF_PACKED_PLACE(ArmyPool PlatoonPool);                                 // 0x0228
+    FAF_PACKED_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets); // 0x0258
+    FAF_PACKED_PLACE(std::uint32_t UnitCategoryBaseIndex);                  // 0x0268
+    FAF_PACKED_PLACE(std::uint32_t UnitCategoryMaxIndex);                   // 0x026C
+    FAF_PACKED_PLACE(float UnitCapacity);                                   // 0x0270
+    FAF_PACKED_PLACE(std::uint8_t IgnoreUnitCapFlag);                       // 0x0274
+    FAF_PACKED_PLACE(std::int32_t PathCapacityLand);                        // 0x0278
+    FAF_PACKED_PLACE(std::int32_t PathCapacitySea);                         // 0x027C
+    FAF_PACKED_PLACE(std::int32_t PathCapacityBoth);                        // 0x0280
+    FAF_RETAIL_PLACE(Sim* Simulation);                                      // 0x01E8
+    FAF_RETAIL_PLACE(CAiBrain* AiBrain);                                    // 0x01EC
+    FAF_RETAIL_PLACE(CAiReconDBImpl* AiReconDb);                            // 0x01F0
+    FAF_RETAIL_PLACE(CEconomy* EconomyInfo);                                // 0x01F4
     fa::string ArmyPlans;                       // 0x01F8
-    CArmyStats* Stats;                          // 0x0214
-    CInfluenceMap* InfluenceMap;                // 0x0218 (FUN_006FDC80 / mIMmap)
-    PathQueue* PathFinder;                      // 0x021C
+    FAF_RETAIL_PLACE(CArmyStats* Stats);        // 0x0214
+    FAF_RETAIL_PLACE(CInfluenceMap* InfluenceMap); // 0x0218 (FUN_006FDC80 / mIMmap)
+    FAF_RETAIL_PLACE(PathQueue* PathFinder);       // 0x021C
     std::shared_ptr<void> UnknownShared220;     // 0x0220
-    ArmyPool PlatoonPool;                       // 0x0228
+    FAF_RETAIL_PLACE(ArmyPool PlatoonPool);     // 0x0228
     /**
      * Real `fa::vector<EntitySetTemplate<Unit>>` (0x258: myProxy_,
      * 0x25C: first_/begin, 0x260: last_/end, 0x264: end_/capacityEnd),
@@ -334,15 +351,15 @@ namespace moho
      * `ResolveCategorySetForUnit`, `~CArmyImpl` (via `TeardownEntitySetRange`),
      * and the `MemberSerialize`/`MemberDeserialize` reflection lanes.
      */
-    fa::vector<EntitySetTemplate<Unit>> UnitCategorySets; // 0x0258
-    std::uint32_t UnitCategoryBaseIndex;                  // 0x0268
-    std::uint32_t UnitCategoryMaxIndex;                   // 0x026C
-    float UnitCapacity;                                   // 0x0270
-    std::uint8_t IgnoreUnitCapFlag;                       // 0x0274
+    FAF_RETAIL_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets); // 0x0258
+    FAF_RETAIL_PLACE(std::uint32_t UnitCategoryBaseIndex);                  // 0x0268
+    FAF_RETAIL_PLACE(std::uint32_t UnitCategoryMaxIndex);                   // 0x026C
+    FAF_RETAIL_PLACE(float UnitCapacity);                                   // 0x0270
+    FAF_RETAIL_PLACE(std::uint8_t IgnoreUnitCapFlag);                       // 0x0274
     char pad_0275[3];                                     // 0x0275
-    std::int32_t PathCapacityLand;                        // 0x0278
-    std::int32_t PathCapacitySea;                         // 0x027C
-    std::int32_t PathCapacityBoth;                        // 0x0280
+    FAF_RETAIL_PLACE(std::int32_t PathCapacityLand);      // 0x0278
+    FAF_RETAIL_PLACE(std::int32_t PathCapacitySea);       // 0x027C
+    FAF_RETAIL_PLACE(std::int32_t PathCapacityBoth);      // 0x0280
     char pad_0284[4];                                     // 0x0284
   };
 

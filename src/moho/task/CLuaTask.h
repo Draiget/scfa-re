@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -113,9 +114,11 @@ namespace moho
 
   public:
     // 0x18: reserved/unknown dword (constructor 0x004C9570 does not initialize it).
+    FAF_PACKED_PLACE(LuaPlus::LuaState* mLuaState); // 0x1C
+    FAF_PACKED_PLACE(std::int32_t mResumeArgCount); // 0x20
     std::uint32_t mReserved18;
-    LuaPlus::LuaState* mLuaState; // 0x1C
-    std::int32_t mResumeArgCount; // 0x20
+    FAF_RETAIL_PLACE(LuaPlus::LuaState* mLuaState); // 0x1C
+    FAF_RETAIL_PLACE(std::int32_t mResumeArgCount); // 0x20
     bool* mExecuteDestroyedFlag;  // 0x24
   };
 

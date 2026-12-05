@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -403,9 +404,11 @@ namespace moho
     // separate "destroy the name index" symbol anywhere in this binary.
 
   public:
+    FAF_PACKED_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
+    FAF_PACKED_PLACE(ArmyTriggerList mTriggers);    // +0x20
     CAiBrain* mOwnerArmy;         // +0x10
-    ArmyNameIndexTree mNameIndex; // +0x14
-    ArmyTriggerList mTriggers;    // +0x20
+    FAF_RETAIL_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
+    FAF_RETAIL_PLACE(ArmyTriggerList mTriggers);    // +0x20
   };
   FAF_LAYOUT_ASSERT(offsetof(CArmyStats, mOwnerArmy) == 0x10, "CArmyStats::mOwnerArmy offset must be 0x10");
   FAF_LAYOUT_ASSERT(offsetof(CArmyStats, mNameIndex) == 0x14, "CArmyStats::mNameIndex offset must be 0x14");

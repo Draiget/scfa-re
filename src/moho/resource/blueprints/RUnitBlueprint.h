@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -65,14 +66,16 @@ namespace moho
      */
     ~RUnitBlueprintGeneral();
 
+    FAF_PACKED_PLACE(std::int32_t QuickSelectPriority); // +0x78
+    FAF_PACKED_PLACE(float CapCost);                    // +0x7C
     ERuleBPUnitCommandCaps CommandCaps; // +0x00
     ERuleBPUnitToggleCaps ToggleCaps;   // +0x04
     RResId UpgradesTo;                  // +0x08
     RResId UpgradesFrom;                // +0x24
     RResId UpgradesFromBase;            // +0x40
     RResId SeedUnit;                    // +0x5C
-    std::int32_t QuickSelectPriority;   // +0x78
-    float CapCost;                      // +0x7C
+    FAF_RETAIL_PLACE(std::int32_t QuickSelectPriority); // +0x78
+    FAF_RETAIL_PLACE(float CapCost);                    // +0x7C
     std::int32_t SelectionPriority;     // +0x80
   };
 
@@ -241,48 +244,83 @@ namespace moho
      */
     ~RUnitBlueprintPhysics();
 
-    std::uint8_t FlattenSkirt;                                // +0x00
+    FAF_PACKED_PLACE(std::uint8_t FlattenSkirt);                    // +0x00
+    FAF_PACKED_PLACE(float SkirtOffsetX);                           // +0x04
+    FAF_PACKED_PLACE(float SkirtOffsetZ);                           // +0x08
+    FAF_PACKED_PLACE(float SkirtSizeX);                             // +0x0C
+    FAF_PACKED_PLACE(float SkirtSizeZ);                             // +0x10
+    FAF_PACKED_PLACE(float MaxGroundVariation);                     // +0x14
+    FAF_PACKED_PLACE(ERuleBPUnitMovementType MotionType);           // +0x18
+    FAF_PACKED_PLACE(ERuleBPUnitMovementType AltMotionType);        // +0x1C
+    FAF_PACKED_PLACE(std::uint8_t StandUpright);                    // +0x20
+    FAF_PACKED_PLACE(std::uint8_t SinkLower);                       // +0x21
+    FAF_PACKED_PLACE(std::uint8_t RotateBodyWhileMoving);           // +0x22
+    FAF_PACKED_PLACE(float DiveSurfaceSpeed);                       // +0x24
+    FAF_PACKED_PLACE(float MaxSpeed);                               // +0x28
+    FAF_PACKED_PLACE(float MaxSpeedReverse);                        // +0x2C
+    FAF_PACKED_PLACE(float MaxAcceleration);                        // +0x30
+    FAF_PACKED_PLACE(float MaxBrake);                               // +0x34
+    FAF_PACKED_PLACE(float MaxSteerForce);                          // +0x38
+    FAF_PACKED_PLACE(float BankingSlope);                           // +0x3C
+    FAF_PACKED_PLACE(float WobbleFactor);                           // +0x48
+    FAF_PACKED_PLACE(float WobbleSpeed);                            // +0x4C
+    FAF_PACKED_PLACE(float TurnRadius);                             // +0x50
+    FAF_PACKED_PLACE(float TurnRate);                               // +0x54
+    FAF_PACKED_PLACE(float TurnFacingRate);                         // +0x58
+    FAF_PACKED_PLACE(std::uint8_t RotateOnSpot);                    // +0x5C
+    FAF_PACKED_PLACE(float RotateOnSpotThreshold);                  // +0x60
+    FAF_PACKED_PLACE(float Elevation);                              // +0x64
+    FAF_PACKED_PLACE(float AttackElevation);                        // +0x68
+    FAF_PACKED_PLACE(float CatchUpAcc);                             // +0x6C
+    FAF_PACKED_PLACE(float BackUpDistance);                         // +0x70
+    FAF_PACKED_PLACE(float LayerChangeOffsetHeight);                // +0x74
+    FAF_PACKED_PLACE(float LayerTransitionDuration);                // +0x78
+    FAF_PACKED_PLACE(std::int32_t BuildOnLayerCapsMask);            // +0x7C (`ELayer` bitmask)
+    FAF_PACKED_PLACE(ERuleBPUnitBuildRestriction BuildRestriction); // +0x80
+    FAF_PACKED_PLACE(float FuelUseTime);                            // +0x8C
+    FAF_PACKED_PLACE(float FuelRechargeRate);                       // +0x90
+    FAF_RETAIL_PLACE(std::uint8_t FlattenSkirt);                    // +0x00
     std::uint8_t pad_0001_0004[0x03];                         // +0x01
-    float SkirtOffsetX;                                       // +0x04
-    float SkirtOffsetZ;                                       // +0x08
-    float SkirtSizeX;                                         // +0x0C
-    float SkirtSizeZ;                                         // +0x10
-    float MaxGroundVariation;                                 // +0x14
-    ERuleBPUnitMovementType MotionType;                       // +0x18
-    ERuleBPUnitMovementType AltMotionType;                    // +0x1C
-    std::uint8_t StandUpright;                                // +0x20
-    std::uint8_t SinkLower;                                   // +0x21
-    std::uint8_t RotateBodyWhileMoving;                       // +0x22
+    FAF_RETAIL_PLACE(float SkirtOffsetX);                     // +0x04
+    FAF_RETAIL_PLACE(float SkirtOffsetZ);                     // +0x08
+    FAF_RETAIL_PLACE(float SkirtSizeX);                       // +0x0C
+    FAF_RETAIL_PLACE(float SkirtSizeZ);                       // +0x10
+    FAF_RETAIL_PLACE(float MaxGroundVariation);               // +0x14
+    FAF_RETAIL_PLACE(ERuleBPUnitMovementType MotionType);     // +0x18
+    FAF_RETAIL_PLACE(ERuleBPUnitMovementType AltMotionType);  // +0x1C
+    FAF_RETAIL_PLACE(std::uint8_t StandUpright);              // +0x20
+    FAF_RETAIL_PLACE(std::uint8_t SinkLower);                 // +0x21
+    FAF_RETAIL_PLACE(std::uint8_t RotateBodyWhileMoving);     // +0x22
     std::uint8_t pad_0023_0024[0x01];                         // +0x23
-    float DiveSurfaceSpeed;                                   // +0x24
-    float MaxSpeed;                                           // +0x28
-    float MaxSpeedReverse;                                    // +0x2C
-    float MaxAcceleration;                                    // +0x30
-    float MaxBrake;                                           // +0x34
-    float MaxSteerForce;                                      // +0x38
-    float BankingSlope;                                       // +0x3C
+    FAF_RETAIL_PLACE(float DiveSurfaceSpeed);                 // +0x24
+    FAF_RETAIL_PLACE(float MaxSpeed);                         // +0x28
+    FAF_RETAIL_PLACE(float MaxSpeedReverse);                  // +0x2C
+    FAF_RETAIL_PLACE(float MaxAcceleration);                  // +0x30
+    FAF_RETAIL_PLACE(float MaxBrake);                         // +0x34
+    FAF_RETAIL_PLACE(float MaxSteerForce);                    // +0x38
+    FAF_RETAIL_PLACE(float BankingSlope);                     // +0x3C
     float RollStability;                                      // +0x40
     float RollDamping;                                        // +0x44
-    float WobbleFactor;                                       // +0x48
-    float WobbleSpeed;                                        // +0x4C
-    float TurnRadius;                                         // +0x50
-    float TurnRate;                                           // +0x54
-    float TurnFacingRate;                                     // +0x58
-    std::uint8_t RotateOnSpot;                                // +0x5C
+    FAF_RETAIL_PLACE(float WobbleFactor);                     // +0x48
+    FAF_RETAIL_PLACE(float WobbleSpeed);                      // +0x4C
+    FAF_RETAIL_PLACE(float TurnRadius);                       // +0x50
+    FAF_RETAIL_PLACE(float TurnRate);                         // +0x54
+    FAF_RETAIL_PLACE(float TurnFacingRate);                   // +0x58
+    FAF_RETAIL_PLACE(std::uint8_t RotateOnSpot);              // +0x5C
     std::uint8_t pad_005D_0060[0x03];                         // +0x5D
-    float RotateOnSpotThreshold;                              // +0x60
-    float Elevation;                                          // +0x64
-    float AttackElevation;                                    // +0x68
-    float CatchUpAcc;                                         // +0x6C
-    float BackUpDistance;                                     // +0x70
-    float LayerChangeOffsetHeight;                            // +0x74
-    float LayerTransitionDuration;                            // +0x78
-    std::int32_t BuildOnLayerCapsMask;                        // +0x7C (`ELayer` bitmask)
-    ERuleBPUnitBuildRestriction BuildRestriction;             // +0x80
+    FAF_RETAIL_PLACE(float RotateOnSpotThreshold);            // +0x60
+    FAF_RETAIL_PLACE(float Elevation);                        // +0x64
+    FAF_RETAIL_PLACE(float AttackElevation);                  // +0x68
+    FAF_RETAIL_PLACE(float CatchUpAcc);                       // +0x6C
+    FAF_RETAIL_PLACE(float BackUpDistance);                   // +0x70
+    FAF_RETAIL_PLACE(float LayerChangeOffsetHeight);          // +0x74
+    FAF_RETAIL_PLACE(float LayerTransitionDuration);          // +0x78
+    FAF_RETAIL_PLACE(std::int32_t BuildOnLayerCapsMask);      // +0x7C (`ELayer` bitmask)
+    FAF_RETAIL_PLACE(ERuleBPUnitBuildRestriction BuildRestriction); // +0x80
     const SFootprint* ResolvedFootprint;                      // +0x84
     const SFootprint* ResolvedAltFootprint;                   // +0x88
-    float FuelUseTime;                                        // +0x8C
-    float FuelRechargeRate;                                   // +0x90
+    FAF_RETAIL_PLACE(float FuelUseTime);                      // +0x8C
+    FAF_RETAIL_PLACE(float FuelRechargeRate);                 // +0x90
     float GroundCollisionOffset;                              // +0x94
     fa::vector<RUnitBlueprintOccupyRect> OccupyRects;         // +0x98
     fa::vector<RUnitBlueprintRaisedPlatform> RaisedPlatforms; // +0xA8
@@ -356,45 +394,72 @@ namespace moho
      */
     RUnitBlueprintAir();
 
-    std::uint8_t CanFly;                  // +0x00
-    std::uint8_t Winged;                  // +0x01
-    std::uint8_t FlyInWater;              // +0x02
+    FAF_PACKED_PLACE(std::uint8_t CanFly);                // +0x00
+    FAF_PACKED_PLACE(std::uint8_t Winged);                // +0x01
+    FAF_PACKED_PLACE(std::uint8_t FlyInWater);            // +0x02
+    FAF_PACKED_PLACE(float AutoLandTime);                 // +0x04
+    FAF_PACKED_PLACE(float MaxAirspeed);                  // +0x08
+    FAF_PACKED_PLACE(float MinAirspeed);                  // +0x0C
+    FAF_PACKED_PLACE(float TurnSpeed);                    // +0x10
+    FAF_PACKED_PLACE(float CombatTurnSpeed);              // +0x14
+    FAF_PACKED_PLACE(float StartTurnDistance);            // +0x18
+    FAF_PACKED_PLACE(float TightTurnMultiplier);          // +0x1C
+    FAF_PACKED_PLACE(float SustainedTurnThreshold);       // +0x20
+    FAF_PACKED_PLACE(float LiftFactor);                   // +0x24
+    FAF_PACKED_PLACE(float BankFactor);                   // +0x28
+    FAF_PACKED_PLACE(std::uint8_t BankForward);           // +0x2C
+    FAF_PACKED_PLACE(float KMove);                        // +0x40
+    FAF_PACKED_PLACE(float KMoveDamping);                 // +0x44
+    FAF_PACKED_PLACE(float KLift);                        // +0x48
+    FAF_PACKED_PLACE(float KLiftDamping);                 // +0x4C
+    FAF_PACKED_PLACE(float KTurn);                        // +0x50
+    FAF_PACKED_PLACE(float KTurnDamping);                 // +0x54
+    FAF_PACKED_PLACE(float KRoll);                        // +0x58
+    FAF_PACKED_PLACE(float KRollDamping);                 // +0x5C
+    FAF_PACKED_PLACE(float CirclingTurnMult);             // +0x60
+    FAF_PACKED_PLACE(float CirclingRadiusChangeMinRatio); // +0x64
+    FAF_PACKED_PLACE(std::uint8_t CirclingDirChange);     // +0x78
+    FAF_PACKED_PLACE(std::uint8_t HoverOverAttack);       // +0x79
+    FAF_PACKED_PLACE(float RandomBreakOffDistanceMult);   // +0x7C
+    FAF_RETAIL_PLACE(std::uint8_t CanFly);                // +0x00
+    FAF_RETAIL_PLACE(std::uint8_t Winged);                // +0x01
+    FAF_RETAIL_PLACE(std::uint8_t FlyInWater);            // +0x02
     std::uint8_t pad_0003_0004[0x01];     // +0x03
-    float AutoLandTime;                   // +0x04
-    float MaxAirspeed;                    // +0x08
-    float MinAirspeed;                    // +0x0C
-    float TurnSpeed;                      // +0x10
-    float CombatTurnSpeed;                // +0x14
-    float StartTurnDistance;              // +0x18
-    float TightTurnMultiplier;            // +0x1C
-    float SustainedTurnThreshold;         // +0x20
-    float LiftFactor;                     // +0x24
-    float BankFactor;                     // +0x28
-    std::uint8_t BankForward;             // +0x2C
+    FAF_RETAIL_PLACE(float AutoLandTime); // +0x04
+    FAF_RETAIL_PLACE(float MaxAirspeed);  // +0x08
+    FAF_RETAIL_PLACE(float MinAirspeed);  // +0x0C
+    FAF_RETAIL_PLACE(float TurnSpeed);    // +0x10
+    FAF_RETAIL_PLACE(float CombatTurnSpeed);        // +0x14
+    FAF_RETAIL_PLACE(float StartTurnDistance);      // +0x18
+    FAF_RETAIL_PLACE(float TightTurnMultiplier);    // +0x1C
+    FAF_RETAIL_PLACE(float SustainedTurnThreshold); // +0x20
+    FAF_RETAIL_PLACE(float LiftFactor);             // +0x24
+    FAF_RETAIL_PLACE(float BankFactor);             // +0x28
+    FAF_RETAIL_PLACE(std::uint8_t BankForward);     // +0x2C
     std::uint8_t pad_002D_0030[0x03];     // +0x2D
     float EngageDistance;                 // +0x30
     float BreakOffTrigger;                // +0x34
     float BreakOffDistance;               // +0x38
     std::uint8_t BreakOffIfNearNewTarget; // +0x3C
     std::uint8_t pad_003D_0040[0x03];     // +0x3D
-    float KMove;                          // +0x40
-    float KMoveDamping;                   // +0x44
-    float KLift;                          // +0x48
-    float KLiftDamping;                   // +0x4C
-    float KTurn;                          // +0x50
-    float KTurnDamping;                   // +0x54
-    float KRoll;                          // +0x58
-    float KRollDamping;                   // +0x5C
-    float CirclingTurnMult;               // +0x60
-    float CirclingRadiusChangeMinRatio;   // +0x64
+    FAF_RETAIL_PLACE(float KMove);        // +0x40
+    FAF_RETAIL_PLACE(float KMoveDamping); // +0x44
+    FAF_RETAIL_PLACE(float KLift);        // +0x48
+    FAF_RETAIL_PLACE(float KLiftDamping); // +0x4C
+    FAF_RETAIL_PLACE(float KTurn);        // +0x50
+    FAF_RETAIL_PLACE(float KTurnDamping); // +0x54
+    FAF_RETAIL_PLACE(float KRoll);        // +0x58
+    FAF_RETAIL_PLACE(float KRollDamping); // +0x5C
+    FAF_RETAIL_PLACE(float CirclingTurnMult);             // +0x60
+    FAF_RETAIL_PLACE(float CirclingRadiusChangeMinRatio); // +0x64
     float CirclingRadiusChangeMaxRatio;   // +0x68
     float CirclingRadiusVsAirMult;        // +0x6C
     float CirclingElevationChangeRatio;   // +0x70
     float CirclingFlightChangeFrequency;  // +0x74
-    std::uint8_t CirclingDirChange;       // +0x78
-    std::uint8_t HoverOverAttack;         // +0x79
+    FAF_RETAIL_PLACE(std::uint8_t CirclingDirChange); // +0x78
+    FAF_RETAIL_PLACE(std::uint8_t HoverOverAttack);   // +0x79
     std::uint8_t pad_007A_007C[0x02];     // +0x7A
-    float RandomBreakOffDistanceMult;     // +0x7C
+    FAF_RETAIL_PLACE(float RandomBreakOffDistanceMult); // +0x7C
     float RandomMinChangeCombatStateTime; // +0x80
     float RandomMaxChangeCombatStateTime; // +0x84
     float TransportHoverHeight;           // +0x88
@@ -461,12 +526,16 @@ namespace moho
    */
   struct RUnitBlueprintDefense
   {
+    FAF_PACKED_PLACE(float RegenRate);          // +0x08
+    FAF_PACKED_PLACE(float AirThreatLevel);     // +0x0C
+    FAF_PACKED_PLACE(float SurfaceThreatLevel); // +0x10
+    FAF_PACKED_PLACE(float SubThreatLevel);     // +0x14
     float MaxHealth;                    // +0x00
     float Health;                       // +0x04
-    float RegenRate;                    // +0x08
-    float AirThreatLevel;               // +0x0C
-    float SurfaceThreatLevel;           // +0x10
-    float SubThreatLevel;               // +0x14
+    FAF_RETAIL_PLACE(float RegenRate);  // +0x08
+    FAF_RETAIL_PLACE(float AirThreatLevel);     // +0x0C
+    FAF_RETAIL_PLACE(float SurfaceThreatLevel); // +0x10
+    FAF_RETAIL_PLACE(float SubThreatLevel);     // +0x14
     float EconomyThreatLevel;           // +0x18
     fa::string ArmorType;               // +0x1C
     RUnitBlueprintDefenseShield Shield; // +0x38
@@ -506,16 +575,19 @@ namespace moho
      */
     ~RUnitBlueprintAI();
 
+    FAF_PACKED_PLACE(std::uint8_t NeedUnpack);      // +0x2C
+    FAF_PACKED_PLACE(std::uint8_t InitialAutoMode); // +0x2D
+    FAF_PACKED_PLACE(fa::string BeaconName);        // +0x30
     float GuardScanRadius;                // +0x00
     float GuardReturnRadius;              // +0x04
     float StagingPlatformScanRadius;      // +0x08
     std::uint8_t ShowAssistRangeOnSelect; // +0x0C
     std::uint8_t pad_000D_0010[0x03];     // +0x0D
     fa::string GuardFormationName;        // +0x10
-    std::uint8_t NeedUnpack;              // +0x2C
-    std::uint8_t InitialAutoMode;         // +0x2D
+    FAF_RETAIL_PLACE(std::uint8_t NeedUnpack);      // +0x2C
+    FAF_RETAIL_PLACE(std::uint8_t InitialAutoMode); // +0x2D
     std::uint8_t pad_002E_0030[0x02];     // +0x2E
-    fa::string BeaconName;                // +0x30
+    FAF_RETAIL_PLACE(fa::string BeaconName); // +0x30
     fa::vector<fa::string> TargetBones;   // +0x4C
     float RefuelingMultiplier;            // +0x5C
     float RefuelingRepairAmount;          // +0x60
@@ -730,13 +802,20 @@ namespace moho
      */
     ~RUnitBlueprintEconomy();
 
+    FAF_PACKED_PLACE(float BuildRate);              // +0x08
+    FAF_PACKED_PLACE(float BuildTime);              // +0x0C
+    FAF_PACKED_PLACE(float StorageEnergy);          // +0x10
+    FAF_PACKED_PLACE(float StorageMass);            // +0x14
+    FAF_PACKED_PLACE(std::uint8_t NaturalProducer); // +0x18
+    FAF_PACKED_PLACE(float SacrificeEnergyMult);    // +0x78
+    FAF_PACKED_PLACE(float MaxBuildDistance);       // +0x7C
     float BuildCostEnergy;                      // +0x00
     float BuildCostMass;                        // +0x04
-    float BuildRate;                            // +0x08
-    float BuildTime;                            // +0x0C
-    float StorageEnergy;                        // +0x10
-    float StorageMass;                          // +0x14
-    std::uint8_t NaturalProducer;               // +0x18
+    FAF_RETAIL_PLACE(float BuildRate);          // +0x08
+    FAF_RETAIL_PLACE(float BuildTime);          // +0x0C
+    FAF_RETAIL_PLACE(float StorageEnergy);      // +0x10
+    FAF_RETAIL_PLACE(float StorageMass);        // +0x14
+    FAF_RETAIL_PLACE(std::uint8_t NaturalProducer); // +0x18
     std::uint8_t pad_0019_001C[0x03];           // +0x19
     fa::vector<fa::string> BuildableCategories; // +0x1C
     fa::vector<fa::string> RebuildBonusIds;     // +0x2C
@@ -747,8 +826,8 @@ namespace moho
     std::uint8_t NeedToFaceTargetToBuild;       // +0x70
     std::uint8_t pad_0071_0074[0x03];           // +0x71
     float SacrificeMassMult;                    // +0x74
-    float SacrificeEnergyMult;                  // +0x78
-    float MaxBuildDistance;                     // +0x7C
+    FAF_RETAIL_PLACE(float SacrificeEnergyMult); // +0x78
+    FAF_RETAIL_PLACE(float MaxBuildDistance);    // +0x7C
   };
 
   /**
@@ -808,14 +887,19 @@ namespace moho
      */
     static gpg::RType* sType;
 
-    RUnitBlueprintGeneral General;     // +0x17C
+    FAF_PACKED_PLACE(RUnitBlueprintGeneral General); // +0x17C
+    FAF_PACKED_PLACE(RUnitBlueprintPhysics Physics); // +0x278
+    FAF_PACKED_PLACE(RUnitBlueprintAir Air);         // +0x368
+    FAF_PACKED_PLACE(RUnitBlueprintDefense Defense); // +0x420
+    FAF_PACKED_PLACE(RUnitBlueprintAI AI);           // +0x460
+    FAF_RETAIL_PLACE(RUnitBlueprintGeneral General); // +0x17C
     RUnitBlueprintDisplay Display;     // +0x200
-    RUnitBlueprintPhysics Physics;     // +0x278
+    FAF_RETAIL_PLACE(RUnitBlueprintPhysics Physics); // +0x278
     RUnitBlueprintIntel Intel;         // +0x330
-    RUnitBlueprintAir Air;             // +0x368
+    FAF_RETAIL_PLACE(RUnitBlueprintAir Air); // +0x368
     RUnitBlueprintTransport Transport; // +0x3F8
-    RUnitBlueprintDefense Defense;     // +0x420
-    RUnitBlueprintAI AI;               // +0x460
+    FAF_RETAIL_PLACE(RUnitBlueprintDefense Defense); // +0x420
+    FAF_RETAIL_PLACE(RUnitBlueprintAI AI);           // +0x460
     RUnitBlueprintWeapons Weapons;     // +0x4D4
     RUnitBlueprintEconomy Economy;     // +0x4E8
 

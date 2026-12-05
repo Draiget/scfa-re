@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -103,12 +104,15 @@ namespace moho
     static CTaskThread* CreateTaskThread(CTask* dispatch, CTaskStage* stage, bool own);
 
   public:
+    FAF_PACKED_PLACE(CTaskThread* mOwnerThread{nullptr}); // 0x0C
+    FAF_PACKED_PLACE(bool mAutoDelete{false});            // 0x14
+    FAF_PACKED_PLACE(std::uint8_t mAlignmentPad15[3]{});
     bool* mDestroyFlag{nullptr};        // 0x08
-    CTaskThread* mOwnerThread{nullptr}; // 0x0C
+    FAF_RETAIL_PLACE(CTaskThread* mOwnerThread{nullptr}); // 0x0C
     CTask* mSubtask{nullptr};           // 0x10 (task stack link)
-    bool mAutoDelete{false};            // 0x14
+    FAF_RETAIL_PLACE(bool mAutoDelete{false}); // 0x14
     // 0x15..0x17: layout alignment bytes (no direct task-path field accesses recovered).
-    std::uint8_t mAlignmentPad15[3]{};
+    FAF_RETAIL_PLACE(std::uint8_t mAlignmentPad15[3]{});
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CTask) == 0x18, "size of CTask must be 0x18");

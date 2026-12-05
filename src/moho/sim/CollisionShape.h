@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -149,10 +150,13 @@ namespace moho
     }
 
   public:
+    FAF_PACKED_PLACE(std::uint8_t mMarked);       // +0x0C
+    FAF_PACKED_PLACE(std::uint8_t mPad0D[3]);     // +0x0D
+    FAF_PACKED_PLACE(std::uint32_t mBucketFlags); // +0x10
     EntityOccupationManager* mSpatialGrid; // +0x08
-    std::uint8_t mMarked;                  // +0x0C
-    std::uint8_t mPad0D[3];                // +0x0D
-    std::uint32_t mBucketFlags;            // +0x10
+    FAF_RETAIL_PLACE(std::uint8_t mMarked);       // +0x0C
+    FAF_RETAIL_PLACE(std::uint8_t mPad0D[3]);     // +0x0D
+    FAF_RETAIL_PLACE(std::uint32_t mBucketFlags); // +0x10
 
   private:
     void RelinkTo(const CollisionDBRect& rect);

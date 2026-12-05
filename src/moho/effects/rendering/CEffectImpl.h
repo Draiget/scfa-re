@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -145,14 +146,21 @@ namespace moho
     static gpg::RType* StaticGetClass();
 
   public:
+    FAF_PACKED_PLACE(gpg::fastvector_n<float, 26> mParams);                      // +0x48
+    FAF_PACKED_PLACE(gpg::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
+    FAF_PACKED_PLACE(gpg::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
+    FAF_PACKED_PLACE(SEntAttachInfo mEntityInfo);                                // +0x120
+    FAF_PACKED_PLACE(std::uint8_t mNewAttachment);                               // +0x14C
+    FAF_PACKED_PLACE(std::uint8_t mPad14D[0x03]);                                // +0x14D
+    FAF_PACKED_PLACE(VMatrix4 mMatrix);                                          // +0x150
     std::uint32_t mUnknown44;                                  // +0x44
-    gpg::fastvector_n<float, 26> mParams;                      // +0x48
-    gpg::fastvector_n<CParticleTexture*, 2> mParticleTextures; // +0xC0
-    gpg::fastvector_n<fa::string, 2> mStrings;                 // +0xD8
-    SEntAttachInfo mEntityInfo;                                // +0x120
-    std::uint8_t mNewAttachment;                               // +0x14C
-    std::uint8_t mPad14D[0x03];                                // +0x14D
-    VMatrix4 mMatrix;                                          // +0x150
+    FAF_RETAIL_PLACE(gpg::fastvector_n<float, 26> mParams);    // +0x48
+    FAF_RETAIL_PLACE(gpg::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
+    FAF_RETAIL_PLACE(gpg::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
+    FAF_RETAIL_PLACE(SEntAttachInfo mEntityInfo);                                // +0x120
+    FAF_RETAIL_PLACE(std::uint8_t mNewAttachment);                               // +0x14C
+    FAF_RETAIL_PLACE(std::uint8_t mPad14D[0x03]);                                // +0x14D
+    FAF_RETAIL_PLACE(VMatrix4 mMatrix);                                          // +0x150
   };
 
   FAF_LAYOUT_ASSERT(offsetof(CEffectImpl, mUnknown44) == 0x44, "CEffectImpl::mUnknown44 offset must be 0x44");

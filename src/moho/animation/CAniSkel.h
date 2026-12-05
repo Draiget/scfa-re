@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -167,9 +168,11 @@ namespace moho
     void CollectChildBoneIndices(std::int32_t parentBoneIndex, fa::vector<std::int32_t>& outIndices) const;
 
   public:
+    FAF_PACKED_PLACE(fa::vector<SAniSkelBone> mBones);                    // +0x0C
+    FAF_PACKED_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex); // +0x1C
     std::shared_ptr<const SScmFile> mFile;              // +0x04
-    fa::vector<SAniSkelBone> mBones;                    // +0x0C
-    fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex; // +0x1C
+    FAF_RETAIL_PLACE(fa::vector<SAniSkelBone> mBones);  // +0x0C
+    FAF_RETAIL_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex); // +0x1C
 
   protected:
     CAniSkel() = default;

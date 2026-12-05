@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "gpg/core/reflection/Reflection.h"
@@ -58,11 +59,14 @@ namespace moho
      */
     explicit CProjectileAttributes(RProjectileBlueprint* blueprint) noexcept;
 
-    RProjectileBlueprint* mBlueprint; // +0x00
+    FAF_PACKED_PLACE(RProjectileBlueprint* mBlueprint); // +0x00
+    FAF_PACKED_PLACE(float mDetonateAboveHeight);       // +0x0C
+    FAF_PACKED_PLACE(float mDetonateBelowHeight);       // +0x10
+    FAF_RETAIL_PLACE(RProjectileBlueprint* mBlueprint); // +0x00
     float mMaxZigZag;                 // +0x04
     float mZigZagFrequency;           // +0x08
-    float mDetonateAboveHeight;       // +0x0C
-    float mDetonateBelowHeight;       // +0x10
+    FAF_RETAIL_PLACE(float mDetonateAboveHeight); // +0x0C
+    FAF_RETAIL_PLACE(float mDetonateBelowHeight); // +0x10
 
     static gpg::RType* sType;
   };

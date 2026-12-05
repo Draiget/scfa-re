@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -104,10 +105,12 @@ namespace moho
     static gpg::RType* sType;
 
     // 0x18: reserved/unknown dword (all observed constructors clear it to zero).
+    FAF_PACKED_PLACE(Unit* mUnit);           // 0x1C
+    FAF_PACKED_PLACE(ETaskState mTaskState); // 0x24
     std::uint32_t mReserved18;
-    Unit* mUnit;                // 0x1C
+    FAF_RETAIL_PLACE(Unit* mUnit); // 0x1C
     Sim* mSim;                  // 0x20
-    ETaskState mTaskState;      // 0x24
+    FAF_RETAIL_PLACE(ETaskState mTaskState); // 0x24
     EAiResult* mDispatchResult; // 0x28
     EAiResult mLinkResult;      // 0x2C
   };

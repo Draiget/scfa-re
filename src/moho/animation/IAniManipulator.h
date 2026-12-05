@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include "gpg/core/containers/FastVector.h"
 #include <cstddef>
 #include <cstdint>
@@ -190,15 +191,20 @@ namespace moho
      * Address: 0x0062FDE0 (FUN_0062FDE0 -- returns `mActorOrderLink`'s `+0x44`
      *   link word; formerly `GetActorOrderNextLink`.)
      */
-    TDatListItem<IAniManipulator, void> mActorOrderLink; // +0x44
+    FAF_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
+    FAF_PACKED_PLACE(bool mEnabled);                                       // +0x4C
+    FAF_PACKED_PLACE(std::uint8_t mEnabledPad[3]{});                       // +0x4D
+    FAF_PACKED_PLACE(CAniActor* mOwnerActor);                              // +0x50
+    FAF_PACKED_PLACE(gpg::fastvector_n<SAniManipBinding, 2> mWatchBones);  // +0x60
+    FAF_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
     /**
      * Address: 0x0063A710 (FUN_0063A710 -- writes it; formerly `SetRuntimeEnabledFlag`.)
      * Address: 0x0063A720 (FUN_0063A720 -- reads it; formerly `GetRuntimeEnabledFlag`.)
      */
-    bool mEnabled;                 // +0x4C
-    std::uint8_t mEnabledPad[3]{}; // +0x4D
+    FAF_RETAIL_PLACE(bool mEnabled);                 // +0x4C
+    FAF_RETAIL_PLACE(std::uint8_t mEnabledPad[3]{}); // +0x4D
     /// Address: 0x0062FD00 (FUN_0062FD00; formerly `GetRuntimeOwnerActor`.)
-    CAniActor* mOwnerActor; // +0x50
+    FAF_RETAIL_PLACE(CAniActor* mOwnerActor); // +0x50
     /// Address: 0x0062FD10 (FUN_0062FD10; formerly `GetRuntimeOwnerSim`.)
     Sim* mOwnerSim; // +0x54
     /// Address: 0x0063A700 (FUN_0063A700; formerly `GetRuntimePrecedence`.)
@@ -209,7 +215,7 @@ namespace moho
      *   binding whose `mBoneIndex` matches, returning bool; formerly
      *   `HasWatchedBoneIndex` over an a deleted overlay.)
      */
-    gpg::fastvector_n<SAniManipBinding, 2> mWatchBones; // +0x60
+    FAF_RETAIL_PLACE(gpg::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
   };
 
   class CFootPlantManipulator : public IAniManipulator
@@ -294,14 +300,20 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    WeakPtr<Unit> mGoalUnit;       // +0x80
+    FAF_PACKED_PLACE(WeakPtr<Unit> mGoalUnit);       // +0x80
+    FAF_PACKED_PLACE(std::int32_t mHipBoneIndex);    // +0x90
+    FAF_PACKED_PLACE(bool mStraightLegs);            // +0x94
+    FAF_PACKED_PLACE(std::uint8_t mPad95_97[0x3]{}); // +0x95
+    FAF_PACKED_PLACE(float mMaxFootFall);            // +0x98
+    FAF_PACKED_PLACE(float mHalfLegSpan);            // +0x9C
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mGoalUnit);       // +0x80
     std::int32_t mFootBoneIndex;   // +0x88
     std::int32_t mKneeBoneIndex;   // +0x8C
-    std::int32_t mHipBoneIndex;    // +0x90
-    bool mStraightLegs;            // +0x94
-    std::uint8_t mPad95_97[0x3]{}; // +0x95
-    float mMaxFootFall;            // +0x98
-    float mHalfLegSpan;            // +0x9C
+    FAF_RETAIL_PLACE(std::int32_t mHipBoneIndex);    // +0x90
+    FAF_RETAIL_PLACE(bool mStraightLegs);            // +0x94
+    FAF_RETAIL_PLACE(std::uint8_t mPad95_97[0x3]{}); // +0x95
+    FAF_RETAIL_PLACE(float mMaxFootFall);            // +0x98
+    FAF_RETAIL_PLACE(float mHalfLegSpan);            // +0x9C
   };
   FAF_LAYOUT_ASSERT(
     offsetof(CFootPlantManipulator, mGoalUnit) == 0x80,

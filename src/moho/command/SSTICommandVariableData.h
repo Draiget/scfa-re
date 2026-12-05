@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -51,9 +52,11 @@ namespace moho
   {
     static gpg::RType* sType;
 
+    FAF_PACKED_PLACE(EUnitCommandType mCmdType); // +0x18
+    FAF_PACKED_PLACE(SSTITarget mTarget1);       // +0x1C
     gpg::fastvector_n<EntId, 2> mEntIds;    // +0x00
-    EUnitCommandType mCmdType;              // +0x18
-    SSTITarget mTarget1;                    // +0x1C
+    FAF_RETAIL_PLACE(EUnitCommandType mCmdType); // +0x18
+    FAF_RETAIL_PLACE(SSTITarget mTarget1);       // +0x1C
     SSTITarget mTarget2;                    // +0x30
     std::int32_t v14;                       // +0x44 (ctor leaves this lane unwritten)
     gpg::fastvector_n<SOCellPos, 2> mCells; // +0x48

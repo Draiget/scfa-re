@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -251,12 +252,17 @@ namespace moho
   public:
     static gpg::RType* sType;
 
+    FAF_PACKED_PLACE(std::uint8_t mIsFactory);          // +0x08
+    FAF_PACKED_PLACE(std::uint8_t mIsOnTarget);         // +0x09
+    FAF_PACKED_PLACE(std::uint8_t mFactoryQueueDirty);  // +0x0A
+    FAF_PACKED_PLACE(std::uint8_t mPad0B);              // +0x0B
+    FAF_PACKED_PLACE(Wm3::Vector3f mAimTarget);         // +0x0C
     Unit* mOwnerUnit;                                   // +0x04
-    std::uint8_t mIsFactory;                            // +0x08
-    std::uint8_t mIsOnTarget;                           // +0x09
-    std::uint8_t mFactoryQueueDirty;                    // +0x0A
-    std::uint8_t mPad0B;                                // +0x0B
-    Wm3::Vector3f mAimTarget;                           // +0x0C
+    FAF_RETAIL_PLACE(std::uint8_t mIsFactory);          // +0x08
+    FAF_RETAIL_PLACE(std::uint8_t mIsOnTarget);         // +0x09
+    FAF_RETAIL_PLACE(std::uint8_t mFactoryQueueDirty);  // +0x0A
+    FAF_RETAIL_PLACE(std::uint8_t mPad0B);              // +0x0B
+    FAF_RETAIL_PLACE(Wm3::Vector3f mAimTarget);         // +0x0C
     SBuilderRebuildMap mRebuildStructures;              // +0x18
     fa::vector<WeakPtr<CUnitCommand>> mFactoryCommands; // +0x24
   };

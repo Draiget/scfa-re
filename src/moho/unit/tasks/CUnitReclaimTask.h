@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -99,16 +100,22 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
+    FAF_PACKED_PLACE(WeakPtr<Entity> mTargetEntity); // +0x44
+    FAF_PACKED_PLACE(bool mTargetHasNoMotor);        // +0x4C
+    FAF_PACKED_PLACE(std::uint8_t mPad4D[0x03]);     // +0x4D
+    FAF_PACKED_PLACE(Wm3::Vector3f mTargetPosition); // +0x50
+    FAF_PACKED_PLACE(float mReclaimRate);            // +0x64
+    FAF_PACKED_PLACE(SEconValue mReclaimPerSecond);  // +0x68
     CUnitCommand* mCommand;         // +0x40
-    WeakPtr<Entity> mTargetEntity;  // +0x44
-    bool mTargetHasNoMotor;         // +0x4C
-    std::uint8_t mPad4D[0x03];      // +0x4D
-    Wm3::Vector3f mTargetPosition;  // +0x50
+    FAF_RETAIL_PLACE(WeakPtr<Entity> mTargetEntity); // +0x44
+    FAF_RETAIL_PLACE(bool mTargetHasNoMotor);        // +0x4C
+    FAF_RETAIL_PLACE(std::uint8_t mPad4D[0x03]);     // +0x4D
+    FAF_RETAIL_PLACE(Wm3::Vector3f mTargetPosition); // +0x50
     bool mHasStarted;               // +0x5C
     std::uint8_t mPad5D[0x03];      // +0x5D
     CEconRequest* mConsumptionData; // +0x60
-    float mReclaimRate;             // +0x64
-    SEconValue mReclaimPerSecond;   // +0x68
+    FAF_RETAIL_PLACE(float mReclaimRate);           // +0x64
+    FAF_RETAIL_PLACE(SEconValue mReclaimPerSecond); // +0x68
 
   private:
     /**

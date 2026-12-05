@@ -256,13 +256,17 @@ namespace moho
     // `moho/unit/core/SInfoCacheReflection.cpp`.
     static gpg::RType* sType;
 
-    CFormationInstance* mFormationLayer;  // +0x00
-    WeakPtr<Unit> mFormationLeadRef;      // +0x04
+    FAF_PACKED_PLACE(CFormationInstance* mFormationLayer); // +0x00
+    FAF_PACKED_PLACE(WeakPtr<Unit> mFormationLeadRef);     // +0x04
+    FAF_PACKED_PLACE(float mFormationTopSpeed);            // +0x14
+    FAF_PACKED_PLACE(float mFormationDistanceMetric);      // +0x18
+    FAF_RETAIL_PLACE(CFormationInstance* mFormationLayer); // +0x00
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mFormationLeadRef);     // +0x04
     std::int32_t mFormationPriorityOrder; // +0x0C
     bool mHasFormationSpeedData;          // +0x10
     std::uint8_t mPad11[0x03];            // +0x11
-    float mFormationTopSpeed;             // +0x14
-    float mFormationDistanceMetric;       // +0x18
+    FAF_RETAIL_PLACE(float mFormationTopSpeed);       // +0x14
+    FAF_RETAIL_PLACE(float mFormationDistanceMetric); // +0x18
     Wm3::Vector3f mFormationHeadingHint;  // +0x1C
   };
   FAF_LAYOUT_ASSERT(offsetof(SInfoCache, mFormationLayer) == 0x00, "SInfoCache::mFormationLayer offset must be 0x00");
@@ -542,6 +546,7 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive);
 
     // Engine change (64-bit): states and flags first (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(fa::string mCustomName); // +0x044
     FAF_PACKED_PLACE(std::uint64_t mUnitStates);
     FAF_PACKED_PLACE(std::uint32_t mScriptbits);
     FAF_PACKED_PLACE(bool mDidRefresh);
@@ -575,7 +580,7 @@ namespace moho
     /// resolves the id, adds that entity to the current selection and hands it
     /// this unit's selection-set names. Points the opposite way from `mCreator`.
     EntId mSelectionInheritorId;                  // +0x040
-    fa::string mCustomName;                       // +0x044
+    FAF_RETAIL_PLACE(fa::string mCustomName);     // +0x044
     SSTIUnitEconomyPair mProduced;                // +0x060
     SSTIUnitEconomyPair mResourcesSpent;          // +0x068
     SSTIUnitEconomyPair mMaintainenceCost;        // +0x070
@@ -1959,7 +1964,6 @@ namespace moho
     FAF_PACKED_PLACE(IFormationInstance* GuardFormation);
     FAF_PACKED_PLACE(bool ConsumptionActive);
     FAF_PACKED_PLACE(bool ProductionActive);
-    FAF_PACKED_PLACE(char pad_053A[2]);
     FAF_PACKED_PLACE(float ResourceConsumed);
     FAF_PACKED_PLACE(bool mIsNotPod);
     FAF_PACKED_PLACE(bool mIsEngineer);
@@ -1968,10 +1972,21 @@ namespace moho
     FAF_PACKED_PLACE(bool mUsesGridBasedMotion);
     FAF_PACKED_PLACE(bool mIsMelee);
     FAF_PACKED_PLACE(bool NeedSyncGameData);
-    FAF_PACKED_PLACE(char pad_068F[1]);
     FAF_PACKED_PLACE(bool mNeedsKillCleanup);
-    FAF_PACKED_PLACE(char pad_0525[0x03]);
     FAF_PACKED_PLACE(std::int32_t mCreationTick);
+    FAF_PACKED_PLACE(SSTIUnitVariableData mUnitVarDat);                          // 0x0288
+    FAF_PACKED_PLACE(WeakPtr<Entity> FocusEntityRef);                            // 0x04D0
+    FAF_PACKED_PLACE(WeakPtr<Unit> GuardedUnitRef);                              // 0x04E0
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> GuardedByList);                     // 0x04F8
+    FAF_PACKED_PLACE(class CAiAttackerImpl* AiAttacker);                         // 0x0544
+    FAF_PACKED_PLACE(IAiNavigator* AiNavigator);                                 // 0x054C
+    FAF_PACKED_PLACE(IAiSteering* AiSteering);                                   // 0x0550
+    FAF_PACKED_PLACE(gpg::DList<CEconomyEvent> mEconomyEventListHead);           // 0x0574
+    FAF_PACKED_PLACE(SInfoCache mInfoCache);                                     // 0x0580
+    FAF_PACKED_PLACE(gpg::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
+    FAF_PACKED_PLACE(char pad_053A[2]);
+    FAF_PACKED_PLACE(char pad_068F[1]);
+    FAF_PACKED_PLACE(char pad_0525[0x03]);
 
     SSTIUnitConstantData mConstDat; // 0x0278
     /**
@@ -1988,20 +2003,20 @@ namespace moho
      *    and repair lanes publish;
      *  - `mSelectionInheritorId`: the unit an upgrade hands its selection to.
      */
-    SSTIUnitVariableData mUnitVarDat;                  // 0x0288
+    FAF_RETAIL_PLACE(SSTIUnitVariableData mUnitVarDat); // 0x0288
     FAF_RETAIL_PLACE(CUnitMotion* UnitMotion);         // 0x04B0
     FAF_RETAIL_PLACE(CUnitCommandQueue* CommandQueue); // 0x04B4
     WeakPtr<Unit> CreatorRef;            // 0x04B8
     WeakPtr<Unit> TransportedByRef;      // 0x04C0
     WeakPtr<Unit> AssignedTransportRef;  // 0x04C8
-    WeakPtr<Entity> FocusEntityRef;      // 0x04D0
+    FAF_RETAIL_PLACE(WeakPtr<Entity> FocusEntityRef); // 0x04D0
     WeakPtr<Entity> TargetBlipEntityRef; // 0x04D8
-    WeakPtr<Unit> GuardedUnitRef;        // 0x04E0
+    FAF_RETAIL_PLACE(WeakPtr<Unit> GuardedUnitRef); // 0x04E0
     Wm3::Vector3f GuardedPos;            // 0x04E8
     char pad_04F4[4];                    // 0x04F4
     /// The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept in
     /// entity-id order by the set's `Add` 0x0057DDD0 / `Remove` 0x005E8960.
-    EntitySetTemplate<Unit> GuardedByList; // 0x04F8
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> GuardedByList); // 0x04F8
     FAF_RETAIL_PLACE(IFormationInstance* GuardFormation); // 0x0520
     // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup (0x006A8790)
     FAF_RETAIL_PLACE(bool mNeedsKillCleanup);
@@ -2015,15 +2030,15 @@ namespace moho
     FAF_RETAIL_PLACE(char pad_053A[2]);               // 0x053A
     FAF_RETAIL_PLACE(float ResourceConsumed);         // 0x053C
     FAF_RETAIL_PLACE(CAniActor* AniActor);            // 0x0540
-    class CAiAttackerImpl* AiAttacker; // 0x0544
+    FAF_RETAIL_PLACE(class CAiAttackerImpl* AiAttacker); // 0x0544
     class IAiCommandDispatchImpl* AiCommandDispatch; // 0x0548
     /// Address: 0x0059A420 (FUN_0059A420) -- the compiler's out-of-line
     /// `IAiNavigator* <- AiNavigator` accessor emission for this field. It
     /// has no caller in the shipped binary (every formation-side reader,
     /// `CAiFormationInstance::CalcFormationSpeed`/`Update`, loads the field
     /// inline), so it anchors on the field rather than on a function.
-    IAiNavigator* AiNavigator;     // 0x054C
-    IAiSteering* AiSteering;       // 0x0550
+    FAF_RETAIL_PLACE(IAiNavigator* AiNavigator);     // 0x054C
+    FAF_RETAIL_PLACE(IAiSteering* AiSteering);       // 0x0550
     FAF_RETAIL_PLACE(IAiBuilder* AiBuilder);         // 0x0554
     FAF_RETAIL_PLACE(CAiSiloBuildImpl* AiSiloBuild); // 0x0558
     IAiTransport* AiTransport;     // 0x055C
@@ -2051,11 +2066,11 @@ namespace moho
      *   derivation (confirmed independently via `Moho::CCommandDB::commands`).
      */
     fa::map<fa::string, float> ArmorMultipliers;     // 0x0568
-    gpg::DList<CEconomyEvent> mEconomyEventListHead; // 0x0574
+    FAF_RETAIL_PLACE(gpg::DList<CEconomyEvent> mEconomyEventListHead); // 0x0574
     std::uint8_t CurrentTerrainType;                 // 0x057C
     bool mDebugAIStates;                             // 0x057D
     char pad_057E[2];                                // 0x057E
-    SInfoCache mInfoCache;                           // 0x0580
+    FAF_RETAIL_PLACE(SInfoCache mInfoCache);         // 0x0580
     gpg::Rect2i mReservedOgridRect;                  // 0x05A8, serialized as one Rect2i
     /**
      * Address: 0x006ADE50 (FUN_006ADE50, gpg::fastvector_n2_WeakPtr_Entity::fastvector_n2_WeakPtr_Entity)
@@ -2064,7 +2079,7 @@ namespace moho
      * Initializes the `mBlipsInRange` small-buffer vector to its inline
      * storage window and leaves the lane empty for range updates.
      */
-    gpg::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange; // 0x05B8
+    FAF_RETAIL_PLACE(gpg::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
     // External findings name; xrefs in current export set are still limited.
     std::int32_t mBlipLastUpdateTick; // 0x0668
     std::int32_t mUnknown066C;        // 0x066C

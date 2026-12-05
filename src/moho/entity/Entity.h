@@ -1456,17 +1456,39 @@ namespace moho
     // Entity data begins after the CScriptObject (+0x00, 0x34), CTask (+0x34,
     // 0x18), CollisionShape<Entity> (+0x4C, 0x14) and dirty-list node (+0x60,
     // 0x08) subobjects.
-    EntId id_;                   // 0x0068
-    REntityBlueprint* BluePrint; // 0x006C
-    // Engine change (64-bit): the owners, the destroy flags and the replicated block's health, layer and
-    // mesh, which most per-unit walks read, sit side by side (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(EntId id_);                   // 0x0068
+    FAF_PACKED_PLACE(REntityBlueprint* BluePrint); // 0x006C
     FAF_PACKED_PLACE(CArmyImpl* ArmyRef);
     FAF_PACKED_PLACE(Sim* SimulationRef);
     FAF_PACKED_PLACE(std::uint8_t mQueueRelinkBlocked);
     FAF_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
     FAF_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
-    FAF_PACKED_PLACE(char pad_01BB[1]);
     FAF_PACKED_PLACE(std::uint8_t mInterfaceCreated);
+    FAF_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
+    FAF_PACKED_PLACE(VTransform mPendingTransform);     // 0x0150
+    FAF_PACKED_PLACE(float mPendingVelocityScale);      // 0x0170
+    FAF_PACKED_PLACE(std::uint32_t mLastTickProcessed); // 0x0174
+    FAF_PACKED_PLACE(std::uint32_t mTickCreated);
+    FAF_PACKED_PLACE(PositionHistory* mPositionHistory);
+    FAF_PACKED_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
+    FAF_PACKED_PLACE(CIntel* mIntelManager);
+    FAF_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
+    FAF_PACKED_PLACE(std::int32_t mVizToAllies);
+    FAF_PACKED_PLACE(CTextureScroller* mScroller);
+    FAF_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
+    FAF_PACKED_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
+    FAF_PACKED_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
+    FAF_PACKED_PLACE(
+      std::uint8_t RealtimeStatsEnabled
+    );                                        // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
+    FAF_PACKED_PLACE(fa::string mUniqueName); // 0x01FC (FUN_00689F20)
+    FAF_PACKED_PLACE(EntitySetTemplate<Entity> mShooters);  // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
+    FAF_PACKED_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
+    FAF_RETAIL_PLACE(EntId id_);                            // 0x0068
+    FAF_RETAIL_PLACE(REntityBlueprint* BluePrint);          // 0x006C
+    // Engine change (64-bit): the owners, the destroy flags and the replicated block's health, layer and
+    // mesh, which most per-unit walks read, sit side by side (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(char pad_01BB[1]);
     FAF_PACKED_PLACE(char pad_01ED[3]);
     FAF_RETAIL_PLACE(std::uint32_t mTickCreated); // 0x0070
     FAF_RETAIL_PLACE(std::uint32_t mReserved74);  // 0x0074
@@ -1497,7 +1519,7 @@ namespace moho
      *   - `mFootprintLayer` was not a footprint layer at all but the visibility
      *     mode, whose default is `MapPlayableRect` rather than zero.
      */
-    SSTIEntityVariableData mVarDat; // 0x0078 .. 0x0147
+    FAF_RETAIL_PLACE(SSTIEntityVariableData mVarDat); // 0x0078 .. 0x0147
     FAF_RETAIL_PLACE(Sim* SimulationRef); // 0x0148
     // +0x014C is the owning army pointer in constructor/init and callsite evidence.
     // Attachment parent linkage is represented by mAttachInfo (+0x018C).
@@ -1507,23 +1529,16 @@ namespace moho
     // `?SetPendingTransform@Entity@Moho@@QAEXABVVTransform@2@M@Z`) stores a
     // whole `VTransform` here, and the serializer moves it through `VTransform`'s
     // RType. The constructors' identity stores are its default constructor.
-    VTransform mPendingTransform;                        // 0x0150
+    FAF_RETAIL_PLACE(VTransform mPendingTransform);      // 0x0150
     FAF_RETAIL_PLACE(PositionHistory* mPositionHistory); // 0x016C
-    float mPendingVelocityScale;                         // 0x0170
-    std::uint32_t mLastTickProcessed;                    // 0x0174
-    FAF_PACKED_PLACE(std::uint32_t mTickCreated);
-    FAF_PACKED_PLACE(PositionHistory* mPositionHistory);
-    CColPrimitiveBase* CollisionExtents; // 0x0178
-    FAF_PACKED_PLACE(CIntel* mIntelManager);
-    FAF_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
-    FAF_PACKED_PLACE(std::int32_t mVizToAllies);
+    FAF_RETAIL_PLACE(float mPendingVelocityScale);       // 0x0170
+    FAF_RETAIL_PLACE(std::uint32_t mLastTickProcessed);  // 0x0174
+    FAF_RETAIL_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
     FAF_PACKED_PLACE(std::int32_t mVizToEnemies);
     FAF_PACKED_PLACE(std::int32_t mVizToNeutrals);
-    FAF_PACKED_PLACE(CTextureScroller* mScroller);
     FAF_PACKED_PLACE(SPhysBody* mPhysBody);
-    FAF_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
-    fa::vector<Entity*> mAttachedEntities; // 0x017C
-    SEntAttachInfo mAttachInfo;            // 0x018C
+    FAF_RETAIL_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
+    FAF_RETAIL_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
     FAF_RETAIL_PLACE(std::uint8_t mQueueRelinkBlocked);  // 0x01B8
     FAF_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);    // 0x01B9
     FAF_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched); // 0x01BA
@@ -1538,15 +1553,17 @@ namespace moho
     FAF_RETAIL_PLACE(char pad_01ED[3]);                  // 0x01ED
     FAF_RETAIL_PLACE(CTextureScroller* mScroller);       // 0x01F0 (owned texture-scroller; serialized OWNED)
     FAF_RETAIL_PLACE(SPhysBody* mPhysBody);              // 0x01F4 (owned physics body; serialized OWNED)
-    std::uint8_t RealtimeStatsEnabled;   // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
+    FAF_RETAIL_PLACE(
+      std::uint8_t RealtimeStatsEnabled
+    );                                   // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
     char pad_01F9_01FB[0x03];            // 0x01F9
-    fa::string mUniqueName;              // 0x01FC (FUN_00689F20)
-    EntitySetTemplate<Entity> mShooters; // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
+    FAF_RETAIL_PLACE(fa::string mUniqueName);              // 0x01FC (FUN_00689F20)
+    FAF_RETAIL_PLACE(EntitySetTemplate<Entity> mShooters); // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`
     // (0x00679180, `?UpdateAABox@Entity@Moho@@QAEXXZ`); serialized through the
     // `Wm3::AxisAlignedBox3<float>` RType.
     FAF_RETAIL_PLACE(Wm3::AxisAlignedBox3f mAABox); // 0x0240
-    LuaPlus::LuaObject mLuaPositionCache; // 0x0258 (cached `Entity:GetPosition()` vector table)
+    FAF_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
     FAF_PACKED_PLACE(std::uint32_t mReserved74);
     Motor* mMotor;                        // 0x026C
   };

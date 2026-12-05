@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "moho/misc/WeakPtr.h"
@@ -84,8 +85,9 @@ namespace moho
     [[nodiscard]] static CUnitUpgradeTask* Create(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);
 
   public:
+    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
     const RUnitBlueprint* mToBlueprint; // 0x30
-    CBuildTaskHelper mBuildHelper;      // 0x34
+    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
     WeakPtr<Unit> mUpgradedUnit;        // 0x78
   };
 

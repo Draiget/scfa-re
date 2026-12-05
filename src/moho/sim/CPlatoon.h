@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -571,17 +572,23 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
+    FAF_PACKED_PLACE(SimArmy* mArmy);                           // +0x38
+    FAF_PACKED_PLACE(gpg::fastvector_n<CSquad*, 8> mSquadList); // +0x40
+    FAF_PACKED_PLACE(fa::string mUniqueName);                   // +0xA8
+    FAF_PACKED_PLACE(bool mDisbandOnIdle);                      // +0xE0
+    FAF_PACKED_PLACE(std::uint8_t mPad_0x0E1[3]);               // +0xE1
+    FAF_PACKED_PLACE(std::int32_t mKills);                      // +0xE4 enemy units killed (Unit.cpp death path)
     Sim* mSim;                                // +0x34
-    SimArmy* mArmy;                           // +0x38
+    FAF_RETAIL_PLACE(SimArmy* mArmy);         // +0x38
     std::uint32_t mUnknown_0x03C;             // +0x3C
-    gpg::fastvector_n<CSquad*, 8> mSquadList; // +0x40
+    FAF_RETAIL_PLACE(gpg::fastvector_n<CSquad*, 8> mSquadList); // +0x40
     fa::string mName;                         // +0x70
     fa::string mPlan;                         // +0x8C
-    fa::string mUniqueName;                   // +0xA8
+    FAF_RETAIL_PLACE(fa::string mUniqueName); // +0xA8
     fa::string mFormation;                    // +0xC4
-    bool mDisbandOnIdle;                      // +0xE0
-    std::uint8_t mPad_0x0E1[3];               // +0xE1
-    std::int32_t mKills;                      // +0xE4 enemy units killed (Unit.cpp death path)
+    FAF_RETAIL_PLACE(bool mDisbandOnIdle);    // +0xE0
+    FAF_RETAIL_PLACE(std::uint8_t mPad_0x0E1[3]); // +0xE1
+    FAF_RETAIL_PLACE(std::int32_t mKills);        // +0xE4 enemy units killed (Unit.cpp death path)
     std::int32_t mLosses;                     // +0xE8 own units killed
     float mDamageDealt;                       // +0xEC (CDamage, `Units_TotalDamageDealt`)
     float mDamageReceived;                    // +0xF0 (CDamage, `Units_TotalDamageReceive`)

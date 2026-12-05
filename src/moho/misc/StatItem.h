@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -314,6 +315,9 @@ namespace moho
     void DetachSelfNode();
 
   public:
+    FAF_PACKED_PLACE(fa::string mName);                          // +0x74
+    FAF_PACKED_PLACE(EStatType mType{EStatType::kNone});         // +0x90
+    FAF_PACKED_PLACE(volatile std::int32_t mUseRealtimeSlot{0}); // +0x94
     std::uint32_t mTreeMeta; // +0x20
 
     // Numeric slot used when `useRealtimeValue == false`.
@@ -330,10 +334,10 @@ namespace moho
     std::uint32_t mSampleTag{0};     // +0x64
     StatSampleBuffer mSampleHistory; // +0x68..+0x73
 
-    fa::string mName; // +0x74
+    FAF_RETAIL_PLACE(fa::string mName); // +0x74
 
-    EStatType mType{EStatType::kNone};         // +0x90
-    volatile std::int32_t mUseRealtimeSlot{0}; // +0x94
+    FAF_RETAIL_PLACE(EStatType mType{EStatType::kNone});         // +0x90
+    FAF_RETAIL_PLACE(volatile std::int32_t mUseRealtimeSlot{0}); // +0x94
     mutable fa::mutex mLock;                   // +0x98
   };
   FAF_LAYOUT_ASSERT(offsetof(StatItem, mSampleTag) == 0x64, "StatItem::mSampleTag offset must be 0x64");

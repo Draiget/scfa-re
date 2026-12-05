@@ -2,6 +2,7 @@
 // This header is a skeleton for reverse-engineering; adjust as needed.
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
@@ -431,12 +432,16 @@ namespace moho
     /// serializer/construct helpers resolve lazily).
     static gpg::RType* sType;
 
-    Unit* mUnit = nullptr;                  // +0x40
-    CTaskStage mStage;                      // +0x44
-    fa::vector<UnitWeapon*> mWeapons;       // +0x58
+    FAF_PACKED_PLACE(Unit* mUnit = nullptr);            // +0x40
+    FAF_PACKED_PLACE(CTaskStage mStage);                // +0x44
+    FAF_PACKED_PLACE(fa::vector<UnitWeapon*> mWeapons); // +0x58
+    FAF_PACKED_PLACE(CAiTarget mDesiredTarget);         // +0x80
+    FAF_RETAIL_PLACE(Unit* mUnit = nullptr);            // +0x40
+    FAF_RETAIL_PLACE(CTaskStage mStage);                // +0x44
+    FAF_RETAIL_PLACE(fa::vector<UnitWeapon*> mWeapons); // +0x58
     WeakPtr<CTaskThread> mThread;           // +0x68
     fa::vector<CAcquireTargetTask*> mTasks; // +0x70
-    CAiTarget mDesiredTarget;               // +0x80
+    FAF_RETAIL_PLACE(CAiTarget mDesiredTarget); // +0x80
     EAiAttackerEvent mReportingState{};     // +0xA0
   };
 

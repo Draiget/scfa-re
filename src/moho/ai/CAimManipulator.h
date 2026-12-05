@@ -2,6 +2,7 @@
 // This header is a skeleton for reverse-engineering; adjust as needed.
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -427,36 +428,61 @@ namespace moho
     // the end of the heap block, 0x90 bytes of it, once per manipulator: one
     // is created for every turreted unit in the session.
     // -----------------------------------------------------------------------
-    WeakPtr<Unit> mUnit{};                                     // +0x80
-    WeakPtr<UnitWeapon> mWeapon{};                             // +0x88
-    fa::string mLabel{};                                       // +0x90
-    RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr;         // +0xAC
+    FAF_PACKED_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
+    FAF_PACKED_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
+    FAF_PACKED_PLACE(fa::string mLabel{});                               // +0x90
+    FAF_PACKED_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr); // +0xAC
+    FAF_PACKED_PLACE(bool mEnabled = false);                             // +0xB4
+    FAF_PACKED_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
+    FAF_PACKED_PLACE(float mHeading = 0.0f);        // +0xB8
+    FAF_PACKED_PLACE(float mPitch = 0.0f);          // +0xBC
+    FAF_PACKED_PLACE(std::int32_t mMuzzleBone = 0); // +0xC0
+    FAF_PACKED_PLACE(bool mIsTracking = false);     // +0xC4
+    FAF_PACKED_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
+    FAF_PACKED_PLACE(float mMinHeading = 0.0f);     // +0xC8
+    FAF_PACKED_PLACE(float mMaxHeading = 0.0f);     // +0xCC
+    FAF_PACKED_PLACE(float mHeadingMaxSlew = 0.0f); // +0xD0
+    FAF_PACKED_PLACE(float mMinPitch = 0.0f);       // +0xD4
+    FAF_PACKED_PLACE(float mMaxPitch = 0.0f);       // +0xD8
+    FAF_PACKED_PLACE(float mPitchMaxSlew = 0.0f);   // +0xDC
+    FAF_PACKED_PLACE(bool mOnTarget = false);       // +0xE0
+    FAF_PACKED_PLACE(bool mUnknownBoolE1 = false);  // +0xE1
+    FAF_PACKED_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
+    FAF_PACKED_PLACE(std::int32_t mResetPoseTime = 0);                   // +0xE4
+    FAF_PACKED_PLACE(std::int32_t mResetTime = 0);                       // +0xE8
+    FAF_PACKED_PLACE(Wm3::Quaternionf mHeadingRot{});                    // +0xEC
+    FAF_PACKED_PLACE(Wm3::Quaternionf mPitchRot{});                      // +0xFC
+    FAF_PACKED_PLACE(float mHeadingOffset = 0.0f);                       // +0x10C
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
+    FAF_RETAIL_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
+    FAF_RETAIL_PLACE(fa::string mLabel{});                               // +0x90
+    FAF_RETAIL_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr); // +0xAC
     RProjectileBlueprint* mProjBlueprint = nullptr;            // +0xB0 (the binary keeps &blueprint->Physics)
-    bool mEnabled = false;                                     // +0xB4
-    std::uint8_t mPadB5ToB7[0x3]{};
-    float mHeading = 0.0f;        // +0xB8
-    float mPitch = 0.0f;          // +0xBC
-    std::int32_t mMuzzleBone = 0; // +0xC0
-    bool mIsTracking = false;     // +0xC4
-    std::uint8_t mPadC5ToC7[0x3]{};
-    float mMinHeading = 0.0f;     // +0xC8
-    float mMaxHeading = 0.0f;     // +0xCC
-    float mHeadingMaxSlew = 0.0f; // +0xD0
-    float mMinPitch = 0.0f;       // +0xD4
-    float mMaxPitch = 0.0f;       // +0xD8
-    float mPitchMaxSlew = 0.0f;   // +0xDC
-    bool mOnTarget = false;       // +0xE0
-    bool mUnknownBoolE1 = false;  // +0xE1
-    std::uint8_t mPadE2ToE3[0x2]{};
-    std::int32_t mResetPoseTime = 0; // +0xE4
-    std::int32_t mResetTime = 0;     // +0xE8
+    FAF_RETAIL_PLACE(bool mEnabled = false);                   // +0xB4
+    FAF_RETAIL_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
+    FAF_RETAIL_PLACE(float mHeading = 0.0f);        // +0xB8
+    FAF_RETAIL_PLACE(float mPitch = 0.0f);          // +0xBC
+    FAF_RETAIL_PLACE(std::int32_t mMuzzleBone = 0); // +0xC0
+    FAF_RETAIL_PLACE(bool mIsTracking = false);     // +0xC4
+    FAF_RETAIL_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
+    FAF_RETAIL_PLACE(float mMinHeading = 0.0f);     // +0xC8
+    FAF_RETAIL_PLACE(float mMaxHeading = 0.0f);     // +0xCC
+    FAF_RETAIL_PLACE(float mHeadingMaxSlew = 0.0f); // +0xD0
+    FAF_RETAIL_PLACE(float mMinPitch = 0.0f);       // +0xD4
+    FAF_RETAIL_PLACE(float mMaxPitch = 0.0f);       // +0xD8
+    FAF_RETAIL_PLACE(float mPitchMaxSlew = 0.0f);   // +0xDC
+    FAF_RETAIL_PLACE(bool mOnTarget = false);       // +0xE0
+    FAF_RETAIL_PLACE(bool mUnknownBoolE1 = false);  // +0xE1
+    FAF_RETAIL_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
+    FAF_RETAIL_PLACE(std::int32_t mResetPoseTime = 0); // +0xE4
+    FAF_RETAIL_PLACE(std::int32_t mResetTime = 0);     // +0xE8
     // The two bone rotations, cached so a tick that does not recompute them
     // can re-apply the last one. `mHeadingRot` turns watched bone 0 about Y,
     // `mPitchRot` turns watched bone 1 about X; both are seeded to identity by
     // each constructor.
-    Wm3::Quaternionf mHeadingRot{}; // +0xEC
-    Wm3::Quaternionf mPitchRot{};   // +0xFC
-    float mHeadingOffset = 0.0f;    // +0x10C
+    FAF_RETAIL_PLACE(Wm3::Quaternionf mHeadingRot{}); // +0xEC
+    FAF_RETAIL_PLACE(Wm3::Quaternionf mPitchRot{});   // +0xFC
+    FAF_RETAIL_PLACE(float mHeadingOffset = 0.0f);    // +0x10C
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CAimManipulator) == 0x110, "moho::CAimManipulator size must be 0x110");
