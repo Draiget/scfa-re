@@ -1,6 +1,5 @@
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -33,14 +32,11 @@ namespace moho
 
   struct SEconTotals
   {
-    FAF_PACKED_PLACE(SEconPair mStored);
-    FAF_PACKED_PLACE(SEconPair mReclaimed);
-    FAF_PACKED_PLACE(SEconPair mLastUseActual);
-    FAF_RETAIL_PLACE(SEconPair mStored);
+    SEconPair mStored;
     SEconPair mIncome;
-    FAF_RETAIL_PLACE(SEconPair mReclaimed);
+    SEconPair mReclaimed;
     SEconPair mLastUseRequested;
-    FAF_RETAIL_PLACE(SEconPair mLastUseActual);
+    SEconPair mLastUseActual;
     SEconStoragePair mMaxStorage;
 
     /**
