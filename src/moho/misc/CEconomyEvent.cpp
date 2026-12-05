@@ -646,6 +646,7 @@ void moho::CEconomyEvent::ProcessTick()
       const SEconValue granted = TakeGrantedResourcesAndReset(mRequest);
       mUnit->mUnitVarDat.mResourcesSpent.ENERGY += granted.energy;
       mUnit->mUnitVarDat.mResourcesSpent.MASS += granted.mass;
+      mUnit->NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
 
       --mRemainingTicks;
 

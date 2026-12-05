@@ -16,6 +16,7 @@ namespace gpg
 
 namespace moho
 {
+  class CEffectSteps;
   /**
    * Engine addition (plan WPR.35): whether effects only run out their lifetime. A program that
    * draws nothing turns this on before any effect exists: emitters build no curves and spawn no
@@ -178,6 +179,9 @@ namespace moho
      * leaves them. Returns false, having ticked nothing, when the walk has to stay serial.
      */
     [[nodiscard]] bool TickParallel();
+
+    /// Engine addition (sim_EffectSteps, 64-bit): Tick over the dense step records (EffectSteps.h).
+    void TickSteps(CEffectSteps& steps);
 
     /**
      * Address: 0x0066B570 (FUN_0066B570, Moho::CEffectManagerImpl::PurgeDestroyedEffects)

@@ -1593,6 +1593,17 @@ namespace moho
     uint32_t mReserved98C;
     uint32_t mReserved990;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_UnitFlagLists): the units the two per-tick flag passes need, instead of walking every
+    // unit. Valid only while mUnitFlagListsValid; a tick that finds them invalid runs the full passes and starts
+    // them again (first tick, after a load, after the switch was off).
+    std::vector<Unit*> mBeatAccumulated;        // units with Unit::mInBeatAccumulated set
+    std::vector<std::uint32_t> mKillCleanupIds; // ids of units that set mNeedsKillCleanup (may repeat or be stale)
+    bool mUnitFlagListsValid = false;
+    /// The kill-cleanup pass over mKillCleanupIds, in the full pass's order (unit id order); a unit flagged during the
+    /// pass is reached in it when its id is behind the current one, as the full walk reaches it.
+    void RunKillCleanupList();
+#endif
     CDecalBuffer* mDecalBuffer;
     gpg::DList<RDebugOverlay> mDebugOverlays;
     fa::vector<CSimConVarInstanceBase*> mSimVars;

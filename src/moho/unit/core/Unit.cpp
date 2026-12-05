@@ -1,4 +1,7 @@
+#include <algorithm>
+
 #include "moho/core/PartSlab.h"
+#include "moho/sim/Sim.h"
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/collision/AxisAlignedProbe.h"
@@ -734,6 +737,25 @@ void moho::AssignCreatorWeakRefAndMarkSyncDirty(
 bool Unit::NeedsKillCleanup() const noexcept
 {
   return mNeedsKillCleanup;
+}
+
+void Unit::NoteBeatAccumulated() noexcept
+{
+#if FAFRE_ARCH_64BIT
+  if (!mInBeatAccumulated && SimulationRef != nullptr) {
+    mInBeatAccumulated = true;
+    SimulationRef->mBeatAccumulated.push_back(this);
+  }
+#endif
+}
+
+void Unit::NoteKillCleanup() noexcept
+{
+#if FAFRE_ARCH_64BIT
+  if (SimulationRef != nullptr) {
+    SimulationRef->mKillCleanupIds.push_back(static_cast<std::uint32_t>(id_));
+  }
+#endif
 }
 
 void Unit::ClearBeatResourceAccumulators() noexcept

@@ -228,6 +228,7 @@ namespace moho
 
   private:
     friend struct CEfxEmitterLayoutVerifier;
+    friend class CEffectSteps; // engine addition (sim_EffectSteps): reads and writes mLife
 
     FAF_PACKED_PLACE(gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
     FAF_PACKED_PLACE(float mTotalEmissions);                                    // +0x644

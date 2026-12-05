@@ -295,6 +295,14 @@ namespace moho
 
 namespace moho
 {
+  bool sim_UnitFlagLists = true;
+  TConVar<bool> gTConVar_sim_UnitFlagLists(
+    "sim_UnitFlagLists",
+    "64-bit: the per-tick clear of units' beat accumulators and the kill-cleanup pass visit only the units that need "
+    "them (kept in lists as they are flagged), not every unit; same order, same result.",
+    &sim_UnitFlagLists
+  );
+
   bool sim_ParallelBlipRefresh = true;
   TConVar<bool> gTConVar_sim_ParallelBlipRefresh(
     "sim_ParallelBlipRefresh",

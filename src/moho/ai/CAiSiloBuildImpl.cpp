@@ -514,6 +514,7 @@ void CAiSiloBuildImpl::SiloAssistWithResource(
 
   mUnit->mUnitVarDat.mResourcesSpent.ENERGY += energyCharged;
   mUnit->mUnitVarDat.mResourcesSpent.MASS += massCharged;
+  mUnit->NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
   mUnit->mUnitVarDat.mWorkProgress = mCurSegments / mSegments;
 
   mSegmentSpent.energy -= energyCharged;
@@ -638,6 +639,7 @@ void CAiSiloBuildImpl::SiloTick()
     mUnit->mUnitVarDat.mMaintainenceCost.MASS = mSegmentCost.mass;
     mUnit->mUnitVarDat.mResourcesSpent.ENERGY += granted.energy;
     mUnit->mUnitVarDat.mResourcesSpent.MASS += granted.mass;
+    mUnit->NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
     mCurSegments += advance;
     mUnit->mUnitVarDat.mWorkProgress = mCurSegments / mSegments;
 

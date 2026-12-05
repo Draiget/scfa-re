@@ -2103,6 +2103,19 @@ namespace moho
     FAF_RETAIL_PLACE(char pad_068F[1]);                // 0x068F
     std::int32_t CaptorCount;                          // 0x0690
     char pad_0694[0x14];                               // 0x0694
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added to mProduced or
+    /// mResourcesSpent since the last start of a tick).
+    bool mInBeatAccumulated = false;
+#endif
+
+  public:
+    /// Engine addition (sim_UnitFlagLists): call after adding to mProduced or mResourcesSpent; the next tick then
+    /// clears this unit's accumulators instead of walking every unit to clear them.
+    void NoteBeatAccumulated() noexcept;
+    /// Engine addition (sim_UnitFlagLists): call after setting mNeedsKillCleanup; the next kill-cleanup pass then
+    /// visits this unit's id instead of walking every unit for the flag.
+    void NoteKillCleanup() noexcept;
   };
 
 #if defined(__clang__)

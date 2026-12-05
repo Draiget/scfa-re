@@ -52,6 +52,7 @@ void Unit::Kill(
   (void)RunScript("SetDead");
   Entity::Kill(nullptr, "", 0.0f);
   mNeedsKillCleanup = true;
+  NoteKillCleanup(); // engine addition, sim_UnitFlagLists
 
   if (!IsMobile() && !IsBeingBuilt()) {
     for (Entity* const entry : overlappingStructures.mVec) {
