@@ -1,6 +1,7 @@
 #include "CIntelPosHandle.h"
 #include "moho/console/CConCommand.h"
 
+#include <cstring>
 #include <new>
 #include <typeinfo>
 
@@ -213,7 +214,14 @@ namespace moho
       return curTick;
     }
 
+    // Engine change (64-bit): a disabled handle of an entity that did not move keeps its line clean (bit-equal value).
+#if FAFRE_ARCH_64BIT
+    if (std::memcmp(&mLastPos, &newPos, sizeof(newPos)) != 0) {
+      mLastPos = newPos;
+    }
+#else
     mLastPos = newPos;
+#endif
     return curTick;
   }
 

@@ -11,6 +11,7 @@ namespace moho
   class IEffectManager;
 
   extern bool sim_EffectSteps;
+  extern bool sim_EffectStepsAttached;
 
   /**
    * Engine addition (`sim_EffectSteps`, 64-bit): the active effects of the sim's effect manager as one dense array of
@@ -37,6 +38,8 @@ namespace moho
       kOther = 1,  // always the effect's own OnTick
       kEmitter = 2,
       kBeam = 3,
+      kEmitterAttached = 4, // sim_EffectStepsAttached: an emitter on an entity
+      kBeamFollow = 5,      // sim_EffectStepsAttached: a new beam on an entity that updates beams
     };
 
     struct SStep
