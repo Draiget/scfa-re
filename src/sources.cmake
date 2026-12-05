@@ -1199,6 +1199,7 @@ set(FAF_ENGINE_SOURCES
   moho/movie/sfd/DirectSoundMovieSink.cpp
   moho/movie/sfd/SfdMetadata.cpp
   moho/core/MemoryPool.cpp
+  moho/core/TypePool.cpp
   # The application shell over SDL3 (issues #407, #412): client only (sim_sources.cmake).
   platform/shell/Shell.cpp
   platform/sdl/WindowSdl.cpp

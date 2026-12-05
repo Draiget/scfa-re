@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -19,6 +20,10 @@ namespace moho
   class MOHO_CLANG_EMPTY_BASE_LAYOUT CWaitForTask : public CTask, public InstanceCounter<CWaitForTask>
   {
   public:
+    FAF_TYPE_POOLED(
+      CWaitForTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x004CA470 (FUN_004CA470, sub_4CA470)
      *

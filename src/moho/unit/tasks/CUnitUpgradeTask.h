@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 
@@ -20,6 +21,10 @@ namespace moho
   class CUnitUpgradeTask : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitUpgradeTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x005FEBC0 (FUN_005FEBC0)
      *

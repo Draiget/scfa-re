@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +35,10 @@ namespace moho
     public Listener<ECommandEvent>
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitMoveTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
 
     /**

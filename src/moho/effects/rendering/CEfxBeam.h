@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -18,6 +19,10 @@ namespace moho
   class CEfxBeam : public CEffectImpl
   {
   public:
+    FAF_TYPE_POOLED(
+      CEfxBeam
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
 
     /**

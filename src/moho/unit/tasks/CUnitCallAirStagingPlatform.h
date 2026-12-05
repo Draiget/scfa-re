@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -14,6 +15,10 @@ namespace moho
   class CUnitCallAirStagingPlatform : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitCallAirStagingPlatform
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
 
     CUnitCallAirStagingPlatform() = default;

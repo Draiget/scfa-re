@@ -1,4 +1,6 @@
 #pragma once
+
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -39,6 +41,10 @@ namespace moho
   class CUnitCommand : public CScriptObject, public Broadcaster<ECommandEvent>, public InstanceCounter<CUnitCommand>
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitCommand
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
     static gpg::RType* sPointerType;
     [[nodiscard]] static gpg::RType* StaticGetClass();

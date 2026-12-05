@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +88,10 @@ namespace moho
   class CArmyStatItem : public StatItem
   {
   public:
+    FAF_TYPE_POOLED(
+      CArmyStatItem
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x007147D0 (FUN_007147D0)
      *

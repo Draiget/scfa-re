@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +25,10 @@ namespace moho
   class CUnitFireAtTask : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitFireAtTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x0060C0EA-0x0060C10C, inlined into
      * `CUnitFireAtTaskTypeInfo::NewRef` (0x0060C0B0) and its `CtrRef` sibling:

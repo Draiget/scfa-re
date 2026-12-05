@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -23,6 +24,10 @@ namespace moho
   class CUnitRefuel : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitRefuel
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
 
     /**
