@@ -50,6 +50,8 @@ Every performance change has a switch that brings back the original path, and bo
 | `sim_ParallelTargetGather` | 1 | `/con` | live | The units around a unit about to search for targets are gathered on sim workers (when `sim_Workers` > 0); the result is the serial one |
 | `sim_PoseLoadEarly` | 1 | `/con` | live | A unit asks for its animation data early in its tick, so it arrives while the unit moves (same results) |
 | `sim_PoseVisibilityToken` | 1 | `/con` | live | 64-bit: a pose skips copying the previous pose's bone visible flags when both already hold the same ones (a token that every visible-flag write clears; same results) |
+| `sim_EffectSteps` | 1 | `/con` | live | 64-bit: active effects as one dense array of small records; a step in which an emitter or beam only ages (no camera, not attached, not ending) runs on its record without reading the effect (same particles and destroyed effects, in the same order) |
+| `sim_UnitFlagLists` | 1 | `/con` | live | 64-bit: the per-tick clear of units' beat economy accumulators and the kill-cleanup pass visit only the units listed as they were flagged, not every unit (same order, same result) |
 | `sim_UnitParts` | 1 | `/con` | new units | A new unit places its intel manager, motion, command queue, navigator, steering, command dispatch and first animation actor in a block right behind it (64-bit builds; same results) |
 | `sim_SyncInPlace` | 1 | `/con` | live | The serial unit-update queue builds each record in place, not from a default copy |
 | `sim_IntelRasterRows` | 1 | `/con` | live | Intel circles rastered row by row instead of column by column |

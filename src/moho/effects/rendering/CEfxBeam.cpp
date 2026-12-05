@@ -1,4 +1,5 @@
 #include "moho/effects/rendering/CEfxBeam.h"
+#include "moho/effects/rendering/EffectSteps.h"
 
 #include <cmath>
 #include <cstdint>
@@ -421,6 +422,7 @@ namespace moho
     gpg::WriteArchive* const archive
   ) const
   {
+    EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
     if (!archive) {
       return;
     }

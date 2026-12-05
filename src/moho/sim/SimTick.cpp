@@ -1380,13 +1380,41 @@ void Sim::AdvanceBeat(
       UpdatePaths(mPathTables, pathBudget);
     }
 
-    ForEachAllArmyUnit(this, [](Unit* unit) {
-      if (!unit || unit->IsDead()) {
-        return;
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_UnitFlagLists): only the units that added to their accumulators since the last tick, not
+    // every unit. Each clear writes only its own unit, so their order does not matter; dead units keep theirs, as
+    // below.
+    const bool flagLists = sim_UnitFlagLists && mUnitFlagListsValid;
+    if (flagLists) {
+      for (Unit* const unit : mBeatAccumulated) {
+        unit->mInBeatAccumulated = false;
+        if (!unit->IsDead()) {
+          unit->ClearBeatResourceAccumulators();
+        }
       }
+      mBeatAccumulated.clear();
+    } else {
+      // The full passes this tick, and the lists start again from here: every unit's note is cleared with its list.
+      for (Unit* const unit : mBeatAccumulated) {
+        unit->mInBeatAccumulated = false;
+      }
+      mBeatAccumulated.clear();
+      mKillCleanupIds.clear();
+      ForEachAllArmyUnit(this, [](Unit* unit) {
+        if (unit != nullptr && unit->mNeedsKillCleanup) {
+          unit->NoteKillCleanup(); // flagged before the lists began (a load): the pass below handles it anyway
+        }
+      });
+    }
+    if (!flagLists)
+#endif
+      ForEachAllArmyUnit(this, [](Unit* unit) {
+        if (!unit || unit->IsDead()) {
+          return;
+        }
 
-      unit->ClearBeatResourceAccumulators();
-    });
+        unit->ClearBeatResourceAccumulators();
+      });
 
     {
       FAF_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
@@ -1459,11 +1487,19 @@ void Sim::AdvanceBeat(
 
     {
       FAF_PROFILE_ZONE_NAMED("Sim::KillCleanup");
-      ForEachAllArmyUnit(this, [](Unit* unit) {
-        if (unit->NeedsKillCleanup()) {
-          unit->KillCleanup();
-        }
-      });
+#if FAFRE_ARCH_64BIT
+      if (flagLists) {
+        RunKillCleanupList();
+      } else
+#endif
+        ForEachAllArmyUnit(this, [](Unit* unit) {
+          if (unit->NeedsKillCleanup()) {
+            unit->KillCleanup();
+          }
+        });
+#if FAFRE_ARCH_64BIT
+      mUnitFlagListsValid = sim_UnitFlagLists;
+#endif
     }
 
     {
@@ -1545,3 +1581,47 @@ void Sim::AdvanceBeat(
   // +0x08FC latch: set here in AdvanceBeat, cleared in Sim::Sync.
   mDidProcess = true;
 }
+
+#if FAFRE_ARCH_64BIT
+void Sim::RunKillCleanupList()
+{
+  // The full pass walks units in id order and cleans each flagged one; a cleanup may flag more units. Ids flagged
+  // during the pass are taken in it when they are behind the one being cleaned, else kept for the next pass.
+  static std::vector<std::uint32_t> sIds;
+  sIds.swap(mKillCleanupIds);
+  mKillCleanupIds.clear();
+  std::sort(sIds.begin(), sIds.end());
+  sIds.erase(std::unique(sIds.begin(), sIds.end()), sIds.end());
+  std::vector<std::uint32_t> carry;
+  std::size_t next = 0u;
+  bool started = false;
+  std::uint32_t current = 0u;
+  for (;;) {
+    if (!mKillCleanupIds.empty()) {
+      for (const std::uint32_t id : mKillCleanupIds) {
+        if (started && id <= current) {
+          carry.push_back(id);
+          continue;
+        }
+        const auto at = std::lower_bound(sIds.begin() + static_cast<std::ptrdiff_t>(next), sIds.end(), id);
+        if (at == sIds.end() || *at != id) {
+          sIds.insert(at, id);
+        }
+      }
+      mKillCleanupIds.clear();
+    }
+    if (next >= sIds.size()) {
+      break;
+    }
+    current = sIds[next++];
+    started = true;
+    Entity* const entity = mEntityDB != nullptr ? mEntityDB->FindEntityById(current) : nullptr;
+    Unit* const unit = entity != nullptr ? entity->IsUnit() : nullptr;
+    if (unit != nullptr && unit->NeedsKillCleanup()) {
+      unit->KillCleanup();
+    }
+  }
+  sIds.clear();
+  mKillCleanupIds.swap(carry);
+}
+#endif

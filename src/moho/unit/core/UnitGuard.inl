@@ -139,6 +139,7 @@ void Unit::HandleResourceManagement()
 
     mUnitVarDat.mResourcesSpent.ENERGY += withdrawn.energy;
     mUnitVarDat.mResourcesSpent.MASS += withdrawn.mass;
+    NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
   }
 
   if (mVarDat.mIsBeingBuilt || IsDead() || !ProductionActive) {
@@ -174,6 +175,7 @@ void Unit::HandleResourceManagement()
   economyInfo->mPendingResources.mass += producedThisTick.mass;
   mUnitVarDat.mProduced.ENERGY += producedThisTick.energy;
   mUnitVarDat.mProduced.MASS += producedThisTick.mass;
+  NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
 }
 
 /**
@@ -740,6 +742,11 @@ Unit::~Unit()
 {
 #if FAFRE_ARCH_64BIT
   CPartSlab::ForgetCursor(&mPartNext); // engine addition: a scope left open on this unit's block ends with it
+  // sim_UnitFlagLists: the accumulator list keeps no pointer to a deleted unit (ids in the kill list are looked up).
+  if (mInBeatAccumulated && SimulationRef != nullptr) {
+    std::vector<Unit*>& listed = SimulationRef->mBeatAccumulated;
+    listed.erase(std::remove(listed.begin(), listed.end(), this), listed.end());
+  }
 #endif
   if (ArmyRef != nullptr) {
     (void)ArmyRef->ConsumeUnitFromCategorySet(this);

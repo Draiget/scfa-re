@@ -1,0 +1,288 @@
+#include "moho/effects/rendering/EffectSteps.h"
+
+#include <typeinfo>
+
+#include "moho/console/CConCommand.h"
+#include "moho/effects/rendering/CEffectImpl.h"
+#include "moho/effects/rendering/CEffectManagerImpl.h"
+#include "moho/effects/rendering/CEfxBeam.h"
+#include "moho/effects/rendering/CEfxEmitter.h"
+#include "moho/effects/rendering/IEffect.h"
+#include "moho/entity/Entity.h"
+#include "moho/render/EBeamParam.h"
+#include "moho/render/EEmitterParam.h"
+
+namespace moho
+{
+  bool sim_EffectSteps = true;
+  TConVar<bool> gTConVar_sim_EffectSteps(
+    "sim_EffectSteps",
+    "64-bit: active effects as one dense array of small records; a step in which an emitter or beam only ages runs "
+    "on its record, without reading the effect. Same particles, same destroyed effects, in the same order.",
+    &sim_EffectSteps
+  );
+
+  namespace
+  {
+    struct SOwner
+    {
+      const IEffectManager* mManager = nullptr;
+      CEffectSteps* mSteps = nullptr;
+    };
+    // The sim's manager, normally one; a short array, looked up by manager.
+    std::vector<SOwner> sOwners;
+  } // namespace
+
+  CEffectSteps* CEffectSteps::Of(
+    const IEffectManager* const manager
+  ) noexcept
+  {
+    for (const SOwner& owner : sOwners) {
+      if (owner.mManager == manager) {
+        return owner.mSteps;
+      }
+    }
+    return nullptr;
+  }
+
+  CEffectSteps& CEffectSteps::Make(
+    const IEffectManager* const manager
+  )
+  {
+    if (CEffectSteps* const steps = Of(manager); steps != nullptr) {
+      return *steps;
+    }
+    sOwners.push_back({manager, new CEffectSteps()});
+    return *sOwners.back().mSteps;
+  }
+
+  void CEffectSteps::Drop(
+    const IEffectManager* const manager
+  ) noexcept
+  {
+    for (std::size_t i = 0; i < sOwners.size(); ++i) {
+      if (sOwners[i].mManager == manager) {
+        sOwners[i].mSteps->Clear();
+        delete sOwners[i].mSteps;
+        sOwners.erase(sOwners.begin() + static_cast<std::ptrdiff_t>(i));
+        return;
+      }
+    }
+  }
+
+  void CEffectSteps::Append(
+    IEffect* const effect
+  )
+  {
+    if (effect == nullptr || mIndex.count(effect) != 0u) {
+      return;
+    }
+    mIndex.emplace(effect, static_cast<std::uint32_t>(mSteps.size()));
+    SStep step{};
+    step.mEffect = effect;
+    mSteps.push_back(step);
+  }
+
+  std::size_t CEffectSteps::IndexOf(
+    const IEffect* const effect
+  ) const noexcept
+  {
+    const auto found = mIndex.find(effect);
+    return found == mIndex.end() ? static_cast<std::size_t>(-1) : static_cast<std::size_t>(found->second);
+  }
+
+  void CEffectSteps::Remove(
+    IEffect* const effect
+  ) noexcept
+  {
+    const auto found = mIndex.find(effect);
+    if (found == mIndex.end()) {
+      return;
+    }
+    SStep& step = mSteps[found->second];
+    TakeBack(step);
+    step.mEffect = nullptr;
+    step.mKind = kUnread;
+    ++mEmpty;
+    mIndex.erase(found);
+  }
+
+  void CEffectSteps::Touch(
+    const IEffect* const effect
+  ) noexcept
+  {
+    if (mWalking) {
+      return;
+    }
+    const auto found = mIndex.find(effect);
+    if (found == mIndex.end()) {
+      return;
+    }
+    SStep& step = mSteps[found->second];
+    TakeBack(step);
+    step.mKind = kUnread;
+  }
+
+  void CEffectSteps::Clear() noexcept
+  {
+    for (SStep& step : mSteps) {
+      TakeBack(step);
+    }
+    mSteps.clear();
+    mIndex.clear();
+    mEmpty = 0u;
+  }
+
+  void CEffectSteps::TouchAll() noexcept
+  {
+    for (SStep& step : mSteps) {
+      TakeBack(step);
+      step.mKind = kUnread;
+    }
+  }
+
+  void CEffectSteps::Compact()
+  {
+    if (mEmpty == 0u || mEmpty * 4u < mSteps.size()) {
+      return;
+    }
+    std::size_t out = 0u;
+    for (std::size_t in = 0u; in < mSteps.size(); ++in) {
+      if (mSteps[in].mEffect == nullptr) {
+        continue;
+      }
+      if (out != in) {
+        mSteps[out] = mSteps[in];
+        mIndex[mSteps[out].mEffect] = static_cast<std::uint32_t>(out);
+      }
+      ++out;
+    }
+    mSteps.resize(out);
+    mEmpty = 0u;
+  }
+
+  void CEffectSteps::TakeBack(
+    SStep& step
+  ) noexcept
+  {
+    if (step.mOwned == 0u || step.mEffect == nullptr) {
+      step.mOwned = 0u;
+      return;
+    }
+    step.mOwned = 0u;
+    if (step.mKind == kEmitter) {
+      static_cast<CEfxEmitter*>(step.mEffect)->mLife = step.mLife;
+    } else if (step.mKind == kBeam) {
+      static_cast<CEfxBeam*>(step.mEffect)->mParams.start_[BEAM_LIFETIME] = step.mLifetime;
+    }
+  }
+
+  void CEffectSteps::Read(
+    SStep& step,
+    const std::uint32_t curTick
+  ) noexcept
+  {
+    step.mOwned = 0u;
+    IEffect* const effect = step.mEffect;
+    if (effect == nullptr) {
+      return;
+    }
+    const std::type_info& type = typeid(*effect);
+    if (type == typeid(CEfxEmitter)) {
+      const auto* const emitter = static_cast<const CEfxEmitter*>(effect);
+      const float* const params = emitter->mParams.start_;
+      // Only what OnTick does without a camera for an unattached emitter that neither ends nor emits: see StepOnRecord.
+      if (
+        emitter->mNewAttachment != 0u || emitter->mEntityInfo.mAttachTargetWeak.GetObjectPtr() != nullptr ||
+        params[EFFECT_CREATEIFVISIBLE] > 0.0f
+      ) {
+        step.mKind = kOther;
+        return;
+      }
+      // The full OnTick refreshed mPos if this was a third step (not in the lifetime-only tick, which returns first).
+      const bool settled = (step.mKind == kEmitter && (step.mFlags & kPosSettled) != 0u) ||
+        ((curTick % 3u) == 0u && !EFFECT_LifetimeOnly());
+      step.mKind = kEmitter;
+      step.mLifetime = params[EFFECT_LIFETIME];
+      step.mTickCount = params[EFFECT_TICKCOUNT];
+      step.mLife = emitter->mLife;
+      step.mFlags = static_cast<std::uint8_t>(
+        (params[EFFECT_EMITIFVISIBLE] > 0.0f ? kEmitIfVisible : 0u) | (settled ? kPosSettled : 0u)
+      );
+      return;
+    }
+    if (type == typeid(CEfxBeam)) {
+      const auto* const beam = static_cast<const CEfxBeam*>(effect);
+      if (beam->mIsNew) {
+        step.mKind = kOther;
+        return;
+      }
+      step.mKind = kBeam;
+      step.mLifetime = beam->mParams.start_[BEAM_LIFETIME];
+      step.mFlags = beam->mNewAttachment != 0u ? kBeamAttached : 0u;
+      return;
+    }
+    step.mKind = kOther;
+  }
+
+  bool CEffectSteps::StepOnRecord(
+    SStep& step,
+    const bool noCameras,
+    const bool lifetimeOnly,
+    const std::uint32_t curTick
+  ) noexcept
+  {
+    switch (step.mKind) {
+    case kEmitter: {
+      // CEfxEmitter::ProcessLifetime's first test: the emitter ends this step.
+      if (
+        step.mLifetime >= 0.0f && (static_cast<float>(static_cast<int>(step.mLife)) + step.mTickCount) >= step.mLifetime
+      ) {
+        return false;
+      }
+      if (!lifetimeOnly) {
+        // Emits when EMITIFVISIBLE is off or a camera exists; refreshes mPos every third step until it has its value
+        // (unattached: the fixed matrix and position parameters, so every later refresh gives the same value).
+        if ((step.mFlags & kEmitIfVisible) == 0u || !noCameras) {
+          return false;
+        }
+        if ((curTick % 3u) == 0u && (step.mFlags & kPosSettled) == 0u) {
+          return false;
+        }
+      }
+      // IsVisible with no camera (or the lifetime-only tick): one more step of life.
+      ++step.mLife;
+      step.mOwned = 1u;
+      return true;
+    }
+    case kBeam: {
+      if (lifetimeOnly || !noCameras) {
+        return false;
+      }
+      if ((step.mFlags & kBeamAttached) == 0u && step.mLifetime > 0.0f) {
+        const float lifetime = step.mLifetime - 1.0f;
+        if (lifetime <= 0.0f) {
+          return false; // the beam ends: its own OnTick decrements and destroys it
+        }
+        step.mLifetime = lifetime;
+        step.mOwned = 1u;
+      }
+      return true;
+    }
+    default:
+      return false;
+    }
+  }
+
+  void EFFECT_StepTouched(
+    const IEffect* const effect
+  ) noexcept
+  {
+    if (effect == nullptr || effect->mManager == nullptr) {
+      return;
+    }
+    if (CEffectSteps* const steps = CEffectSteps::Of(effect->mManager); steps != nullptr) {
+      steps->Touch(effect);
+    }
+  }
+} // namespace moho

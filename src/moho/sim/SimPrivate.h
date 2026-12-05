@@ -1477,6 +1477,7 @@ namespace moho
   extern bool sim_ParallelCoords;
   extern bool sim_ReconOverlap;
   extern bool sim_ParallelUnitSyncRefresh;
+  extern bool sim_UnitFlagLists;
   extern bool sim_ChecksumBatching;
 #if FAF_SERVER_MODE
   extern CSyncObserver* sSyncObserver;

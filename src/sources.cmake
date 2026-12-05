@@ -788,6 +788,7 @@ set(FAF_ENGINE_SOURCES
   moho/effects/rendering/CEfxEmitterTypeInfo.cpp
   moho/effects/rendering/CEffectManagerImpl.cpp
   moho/effects/rendering/EffectHost.cpp
+  moho/effects/rendering/EffectSteps.cpp
   moho/effects/rendering/CHostedEffectManager.cpp
   moho/effects/rendering/SEfxCurve.cpp
   moho/effects/rendering/CEffectManagerImplTypeInfo.cpp

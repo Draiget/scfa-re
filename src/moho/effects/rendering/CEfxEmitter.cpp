@@ -1,4 +1,5 @@
 #include "moho/effects/rendering/CEfxEmitter.h"
+#include "moho/effects/rendering/EffectSteps.h"
 #include "platform/Interlocked.h"
 #include "legacy/math/X87Math.h"
 
@@ -480,6 +481,7 @@ namespace moho
     const SEfxCurve* const curve
   )
   {
+    EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
     mCurves[static_cast<std::size_t>(paramIndex)] = *curve;
     Invalidate2(paramIndex);
   }
@@ -496,6 +498,7 @@ namespace moho
     const std::int32_t paramIndex
   )
   {
+    EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
     return &mCurves[static_cast<std::size_t>(paramIndex)];
   }
 
@@ -721,6 +724,7 @@ namespace moho
     gpg::WriteArchive* const archive
   ) const
   {
+    EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
     gpg::RRef nullOwner{};
 
     archive->Write(gpg::RTypeOf<moho::CEffectImpl>(), static_cast<const CEffectImpl*>(this), nullOwner);
