@@ -22,6 +22,16 @@ namespace moho
     &sim_EffectSteps
   );
 
+  bool sim_EffectStepsAttached = true;
+  TConVar<bool> gTConVar_sim_EffectStepsAttached(
+    "sim_EffectStepsAttached",
+    "64-bit, with sim_EffectSteps: also an emitter on an entity (outside its every-third-step position refresh) and a "
+    "beam following an entity step on their records when there is no camera; they read only their attachment and "
+    "the entity (alive, not being destroyed). A following beam's endpoints, which only a camera draws, are worked out "
+    "again by its next full step.",
+    &sim_EffectStepsAttached
+  );
+
   namespace
   {
     struct SOwner
@@ -170,7 +180,7 @@ namespace moho
       return;
     }
     step.mOwned = 0u;
-    if (step.mKind == kEmitter) {
+    if (step.mKind == kEmitter || step.mKind == kEmitterAttached) {
       static_cast<CEfxEmitter*>(step.mEffect)->mLife = step.mLife;
     } else if (step.mKind == kBeam) {
       static_cast<CEfxBeam*>(step.mEffect)->mParams.start_[BEAM_LIFETIME] = step.mLifetime;
@@ -191,11 +201,25 @@ namespace moho
     if (type == typeid(CEfxEmitter)) {
       const auto* const emitter = static_cast<const CEfxEmitter*>(effect);
       const float* const params = emitter->mParams.start_;
+      if (params[EFFECT_CREATEIFVISIBLE] > 0.0f) {
+        step.mKind = kOther;
+        return;
+      }
+      if (emitter->mNewAttachment != 0u) {
+        // sim_EffectStepsAttached: ProcessLifetime's attachment test is made on the record step (StepOnRecord).
+        if (!sim_EffectStepsAttached) {
+          step.mKind = kOther;
+          return;
+        }
+        step.mKind = kEmitterAttached;
+        step.mLifetime = params[EFFECT_LIFETIME];
+        step.mTickCount = params[EFFECT_TICKCOUNT];
+        step.mLife = emitter->mLife;
+        step.mFlags = params[EFFECT_EMITIFVISIBLE] > 0.0f ? kEmitIfVisible : 0u;
+        return;
+      }
       // Only what OnTick does without a camera for an unattached emitter that neither ends nor emits: see StepOnRecord.
-      if (
-        emitter->mNewAttachment != 0u || emitter->mEntityInfo.mAttachTargetWeak.GetObjectPtr() != nullptr ||
-        params[EFFECT_CREATEIFVISIBLE] > 0.0f
-      ) {
+      if (emitter->mEntityInfo.mAttachTargetWeak.GetObjectPtr() != nullptr) {
         step.mKind = kOther;
         return;
       }
@@ -214,7 +238,9 @@ namespace moho
     if (type == typeid(CEfxBeam)) {
       const auto* const beam = static_cast<const CEfxBeam*>(effect);
       if (beam->mIsNew) {
-        step.mKind = kOther;
+        // sim_EffectStepsAttached: a new beam on an entity re-reads its endpoints every step (CEfxBeam::Update).
+        step.mKind = sim_EffectStepsAttached && beam->mNewAttachment != 0u ? kBeamFollow : kOther;
+        step.mFlags = 0u;
         return;
       }
       step.mKind = kBeam;
@@ -268,6 +294,40 @@ namespace moho
         step.mOwned = 1u;
       }
       return true;
+    }
+    case kEmitterAttached: {
+      if (
+        step.mLifetime >= 0.0f && (static_cast<float>(static_cast<int>(step.mLife)) + step.mTickCount) >= step.mLifetime
+      ) {
+        return false;
+      }
+      if (!lifetimeOnly) {
+        // The every-third-step position refresh reads the entity's transform and bones: that step runs in full.
+        if ((step.mFlags & kEmitIfVisible) == 0u || !noCameras || (curTick % 3u) == 0u) {
+          return false;
+        }
+      }
+      // ProcessLifetime's attachment test (CEffectFollow): no entity, or one being destroyed, ends the emitter.
+      const Entity* const entity = static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
+      if (entity == nullptr || entity->DestroyQueuedFlag != 0u) {
+        return false;
+      }
+      ++step.mLife;
+      step.mOwned = 1u;
+      return true;
+    }
+    case kBeamFollow: {
+      if (lifetimeOnly || !noCameras) {
+        return false;
+      }
+      // CEfxBeam::Update's tests: an invalid source ends the beam, and a source that does not update beams makes it
+      // no longer new. Otherwise it only writes the endpoints, which nothing reads until a camera draws the beam, and
+      // its next full step writes them again from the entities.
+      Entity* const entity = static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
+      if (entity == nullptr || entity->DestroyQueuedFlag != 0u) {
+        return false;
+      }
+      return entity->IsUnit() != nullptr || entity->IsProjectile() != nullptr || entity->IsCollisionBeam() != nullptr;
     }
     default:
       return false;
