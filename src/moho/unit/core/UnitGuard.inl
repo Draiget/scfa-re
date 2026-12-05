@@ -570,8 +570,10 @@ Unit::Unit(
   const ERuleBPUnitMovementType motionType = blueprint.Physics.MotionType;
   if (motionType >= RULEUMT_Land && motionType <= RULEUMT_AmphibiousFloating) {
     FAF_UNIT_PART(UnitMotion = new CUnitMotion(this))
-    AiNavigator = motionType == RULEUMT_Air ? AI_CreateAirNavigator(this) : AI_CreatePathingNavigator(this);
-    AiSteering = AI_CreateSteering(this, UnitMotion, mVarDat.mLayerMask);
+    FAF_UNIT_PART(
+      AiNavigator = motionType == RULEUMT_Air ? AI_CreateAirNavigator(this) : AI_CreatePathingNavigator(this)
+    )
+    FAF_UNIT_PART(AiSteering = AI_CreateSteering(this, UnitMotion, mVarDat.mLayerMask))
   } else {
     // Immobile units claim their footprint at spawn. Ferry beacons and in-place
     // upgrades are the exceptions: both sit on ground another unit already owns.
@@ -619,8 +621,8 @@ Unit::Unit(
 
   // --- command plumbing --------------------------------------------------
   FAF_UNIT_PART(CommandQueue = new CUnitCommandQueue(this))
+  FAF_UNIT_PART(AiCommandDispatch = static_cast<IAiCommandDispatchImpl*>(AI_CreateCommandDispatch(this)))
 #undef FAF_UNIT_PART
-  AiCommandDispatch = static_cast<IAiCommandDispatchImpl*>(AI_CreateCommandDispatch(this));
 
   // --- publish into the army pool ----------------------------------------
   {

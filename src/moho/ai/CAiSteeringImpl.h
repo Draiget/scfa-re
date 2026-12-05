@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,10 @@ namespace moho
   class MOHO_EMPTY_BASES CAiSteeringImpl : public IAiSteering, public CTask, public InstanceCounter<CAiSteeringImpl>
   {
   public:
+    // Engine addition (sim_UnitParts, 64-bit): a unit's own one sits in the block behind the unit
+    // (moho/core/PartSlab.h).
+    FAF_PART_SLAB_ALLOCATED
+
     /**
      * Address: 0x005D2670 (FUN_005D2670, reflection default-construct path)
      */

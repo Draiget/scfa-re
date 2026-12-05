@@ -704,7 +704,7 @@ namespace moho
 #if FAFRE_ARCH_64BIT
   public:
     /// Engine addition (`sim_UnitParts`): the block behind every unit that its parts are placed in.
-    static constexpr std::size_t kPartBytes = 2048u;
+    static constexpr std::size_t kPartBytes = 3072u;
     [[nodiscard]] static constexpr std::size_t PartOffset() noexcept;
     static void* operator new(
       const std::size_t size
