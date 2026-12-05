@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -40,6 +41,10 @@ namespace moho
     public Listener<EUnitCommandQueueStatus>
   {
   public:
+    // Engine addition (sim_UnitParts, 64-bit): a unit's own one sits in the block behind the unit
+    // (moho/core/PartSlab.h).
+    FAF_PART_SLAB_ALLOCATED
+
     /**
      * Address: 0x005990B0 (FUN_005990B0, ??0IAiCommandDispatchImpl@Moho@@AAE@XZ)
      *
