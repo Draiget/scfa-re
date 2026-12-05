@@ -575,10 +575,35 @@ namespace moho
     /// Engine addition: the mask from the records, after a load.
     void RebuildKnownByArmies() noexcept;
 
+    /// Engine addition (sim_ReconRefreshSkip): army `armyIndex`'s record was written outside the by-blip refresh.
+    void ClearReconSynced(
+      const std::int32_t armyIndex
+    ) noexcept
+    {
+#if FAFRE_ARCH_64BIT
+      if (armyIndex >= 0 && armyIndex < 32) {
+        std::atomic_ref(mReconSynced).fetch_and(~(1u << armyIndex), std::memory_order_relaxed);
+      }
+#else
+      (void)armyIndex;
+#endif
+    }
+
     WeakPtr<Unit> mCreator; // +0x270
 #if FAFRE_ARCH_64BIT
     // One army's bit changes on the sim thread while workers refresh the records of the others.
     std::uint32_t mKnownByArmies = 0u;
+    // Engine addition (sim_ReconRefreshSkip): bit a = army a's record already holds what a by-blip refresh would
+    // write for a source unit equal to the summary below, and holds no poses. Any other writer of the record
+    // (flags, the per-army refresh) clears the bit; workers and the sim thread change it, so it is atomic.
+    std::uint32_t mReconSynced = 0u;
+    // The source unit's values the synced records hold (bit for bit), written only by the by-blip refresh.
+    float mSumHealth = 0.0f;
+    float mSumMaxHealth = 0.0f;
+    float mSumFraction = 0.0f;
+    const RMeshBlueprint* mSumMesh = nullptr;
+    std::uint8_t mSumDead = 0u;
+    std::uint32_t mSumValid = 0u; // the gReconSkipGeneration it was made in; 0: none
 #endif
     // Engine change (64-bit): the per-army records' vector and the fake flag next to the source, as every army's
     // refresh reads the three (platform/FieldOrder.h). The destructor empties the members in between itself.

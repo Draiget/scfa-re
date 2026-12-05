@@ -1116,8 +1116,21 @@ namespace
     const std::size_t end
   )
   {
+#if FAFRE_ARCH_64BIT
+    // sim_ReconRefreshSkip: the records may have changed while the switch was off; summaries made before are void.
+    static bool sSkipWasOn = false;
+    if (sim_ReconRefreshSkip && !sSkipWasOn && ++gReconSkipGeneration == 0u) {
+      gReconSkipGeneration = 1u;
+    }
+    sSkipWasOn = sim_ReconRefreshSkip;
+    // With the skip, the by-blip walk is the cheaper one for any number of armies (and the per-army refresh would
+    // void the armies' synced bits).
+    const std::size_t minArmies = sim_ReconRefreshSkip ? 1u : kReconWalkMinArmies;
+#else
+    const std::size_t minArmies = kReconWalkMinArmies;
+#endif
     if (
-      !sim_ReconRefreshByBlip || end > kMaxParallelReconArmies || end < begin + kReconWalkMinArmies ||
+      !sim_ReconRefreshByBlip || end > kMaxParallelReconArmies || end < begin + minArmies ||
       CAiReconDBImpl::RefreshWalk().size() > CAiReconDBImpl::SRefreshFixups::kCapacity
     ) {
       return {};

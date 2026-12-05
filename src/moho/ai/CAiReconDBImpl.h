@@ -702,6 +702,10 @@ namespace moho
   extern bool sim_ReconQueryCache;
   /// Engine addition: a tick refreshes the armies' recon records blip by blip (CAiReconDBImpl::RefreshByBlip).
   extern bool sim_ReconRefreshByBlip;
+  extern bool sim_ReconRefreshSkip;
+  /// sim_ReconRefreshSkip: a blip's summary counts only if made in this generation (raised when the switch is
+  /// turned on again, as the records may have changed while it was off).
+  extern std::uint32_t gReconSkipGeneration;
   [[nodiscard]] std::size_t RECON_StartQueryCache(const CAiReconDBImpl* db);
   void RECON_FillQueryCache(std::size_t firstChunk, std::size_t lastChunk);
   void RECON_StopQueryCache() noexcept;
