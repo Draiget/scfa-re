@@ -1084,8 +1084,12 @@ void ReconBlip::SetReconFlags(
   if (record == nullptr) {
     return;
   }
+  const bool changed = record->mReconFlags != flags;
   record->mReconFlags = flags;
 #if FAFRE_ARCH_64BIT
+  if (changed) {
+    ClearReconSynced(armyIndex); // sim_ReconRefreshSkip: other fields of the record are written for these flags
+  }
   if (armyIndex < 32) {
     const std::uint32_t bit = 1u << armyIndex;
     std::atomic_ref known(mKnownByArmies);
@@ -1102,6 +1106,8 @@ void ReconBlip::RebuildKnownByArmies() noexcept
 {
 #if FAFRE_ARCH_64BIT
   mKnownByArmies = 0u;
+  mReconSynced = 0u;
+  mSumValid = 0u;
   const std::ptrdiff_t count = mReconDat.end() - mReconDat.begin();
   for (std::ptrdiff_t army = 0; army < count && army < 32; ++army) {
     if (mReconDat.begin()[army].mReconFlags != 0u) {

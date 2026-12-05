@@ -475,6 +475,15 @@ namespace moho
     &sim_ReconRefreshByBlip
   );
 
+  bool sim_ReconRefreshSkip = true;
+  TConVar<bool> gTConVar_sim_ReconRefreshSkip(
+    "sim_ReconRefreshSkip",
+    "64-bit: the by-blip recon refresh skips an army's record when the source unit's health, build fraction, mesh "
+    "and death are those the record already holds and nothing else wrote it (same records).",
+    &sim_ReconRefreshSkip
+  );
+  std::uint32_t gReconSkipGeneration = 1u;
+
   bool sim_ReconBlipHandleAssign = true;
   TConVar<bool> gTConVar_sim_ReconBlipHandleAssign(
     "sim_ReconBlipHandleAssign",
@@ -1191,6 +1200,7 @@ void CAiReconDBImpl::RefreshBlip(
   if (!perArmy) {
     return;
   }
+  blip->ClearReconSynced(armyIndex); // sim_ReconRefreshSkip: written outside the by-blip refresh
 
   if ((perArmy->mReconFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u) {
     // 0x005C1BD5 `mov eax, [ebx+88h]` / `mov [edi+8], eax`: the source unit's
@@ -1357,6 +1367,7 @@ void CAiReconDBImpl::RefreshDeferringHandles(
     if (!perArmy) {
       return;
     }
+    blip->ClearReconSynced(armyIndex); // sim_ReconRefreshSkip: written outside the by-blip refresh
 
     if ((perArmy->mReconFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u) {
       perArmy->mMeshTypeClassId = sourceUnit->mVarDat.mMeshBlueprint;
@@ -1448,10 +1459,44 @@ void CAiReconDBImpl::RefreshByBlip(
     const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
     const std::uint8_t maybeDead = sourceUnit->IsDead() ? 1u : 0u;
     const std::uint32_t knownBy = blip->KnownByArmies();
+#if FAFRE_ARCH_64BIT
+    // sim_ReconRefreshSkip: an army whose record already holds this source's values, holds no poses and would get no
+    // handle work (its source's poses are not kept for clients) is passed without reading the record: every write
+    // below would leave it as it is.
+    const bool skipOn = sim_ReconRefreshSkip;
+    std::uint32_t synced = 0u;
+    bool skipFree = false;
+    std::uint32_t nowSynced = 0u;
+    if (skipOn) {
+      const SSTIEntityVariableData& source = sourceUnit->mVarDat;
+      const bool same = blip->mSumValid == gReconSkipGeneration &&
+        std::bit_cast<std::uint32_t>(blip->mSumHealth) == std::bit_cast<std::uint32_t>(source.mHealth) &&
+        std::bit_cast<std::uint32_t>(blip->mSumMaxHealth) == std::bit_cast<std::uint32_t>(source.mMaxHealth) &&
+        std::bit_cast<std::uint32_t>(blip->mSumFraction) == std::bit_cast<std::uint32_t>(source.mFractionComplete) &&
+        blip->mSumMesh == source.mMeshBlueprint && blip->mSumDead == maybeDead;
+      if (same) {
+        synced = std::atomic_ref(blip->mReconSynced).load(std::memory_order_relaxed);
+      } else {
+        std::atomic_ref(blip->mReconSynced).store(0u, std::memory_order_relaxed);
+        blip->mSumHealth = source.mHealth;
+        blip->mSumMaxHealth = source.mMaxHealth;
+        blip->mSumFraction = source.mFractionComplete;
+        blip->mSumMesh = source.mMeshBlueprint;
+        blip->mSumDead = maybeDead;
+        blip->mSumValid = gReconSkipGeneration;
+      }
+      skipFree = sourceActor != nullptr ? !POSE_HoldClientHandles(*sourceActor) : !POSE_KeepClientHandles();
+    }
+#endif
     for (const SRefreshTarget& target : targets) {
       if (target.mArmyIndex < 32 && (knownBy >> target.mArmyIndex & 1u) == 0u) {
         continue;
       }
+#if FAFRE_ARCH_64BIT
+      if (skipFree && target.mArmyIndex < 32 && (synced >> target.mArmyIndex & 1u) != 0u) {
+        continue;
+      }
+#endif
       SPerArmyReconInfo* const perArmy = blip->GetPerArmyReconInfo(target.mArmyIndex);
       if (perArmy == nullptr) {
         continue;
@@ -1475,7 +1520,17 @@ void CAiReconDBImpl::RefreshByBlip(
       if ((flags & static_cast<std::uint32_t>(RECON_AnySense)) != 0u && perArmy->mMaybeDead != maybeDead) {
         perArmy->mMaybeDead = maybeDead;
       }
+#if FAFRE_ARCH_64BIT
+      if (skipOn && target.mArmyIndex < 32 && perArmy->mPose.get() == nullptr && perArmy->mPriorPose.get() == nullptr) {
+        nowSynced |= 1u << target.mArmyIndex;
+      }
+#endif
     }
+#if FAFRE_ARCH_64BIT
+    if (nowSynced != 0u) {
+      std::atomic_ref(blip->mReconSynced).fetch_or(nowSynced, std::memory_order_relaxed);
+    }
+#endif
   }
 }
 
