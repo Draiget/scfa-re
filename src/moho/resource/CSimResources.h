@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <type_traits>
 
@@ -139,8 +140,9 @@ namespace moho
     ) const;
 
   public:
+    FAF_PACKED_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
     fa::mutex lock_;                       // +0x04
-    fa::vector<ResourceDeposit> deposits_; // +0x0C
+    FAF_RETAIL_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
   };
 
   /// Engine addition (sim_DepositIndex): a deposit list was written outside `AddDeposit` (a load), so

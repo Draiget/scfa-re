@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -255,6 +256,7 @@ namespace moho
     void ResumeFerryRoute();
 
   public:
+    FAF_PACKED_PLACE(WeakPtr<Unit> mBeacon); // 0x58
     IAiCommandDispatchImpl* mDispatch; // 0x30
     std::int32_t mCommandIndex;        // 0x34
     // 0x38: set only by the (parentTask, targetUnit) constructor when the
@@ -271,7 +273,7 @@ namespace moho
     // (asm: dword loads `[this+48h]` at 0x0060EBFB / 0x0060F421-0x0060F456).
     WeakPtr<Unit> mRouteUnit; // 0x48
     WeakPtr<Unit> mFerryUnit; // 0x50
-    WeakPtr<Unit> mBeacon;    // 0x58
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mBeacon); // 0x58
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CUnitFerryTask) == 0x60, "CUnitFerryTask size must be 0x60");

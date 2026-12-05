@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -79,9 +80,11 @@ namespace moho
 
   public:
     // 0x18: reserved/unknown dword (constructors 0x004CA470/0x004CA520 do not initialize it).
+    FAF_PACKED_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef); // 0x1C
+    FAF_PACKED_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
     std::uint32_t mReserved18;
-    WeakPtr<STaskEventLinkage> mEventLinkRef; // 0x1C
-    LuaPlus::LuaObject mEventObject;          // 0x24
+    FAF_RETAIL_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef); // 0x1C
+    FAF_RETAIL_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
   };
 
   class CWaitForTaskTypeInfo : public gpg::RType

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -735,10 +736,19 @@ namespace moho
     void SetupCategories();
 
   public:
+    FAF_PACKED_PLACE(LuaPlus::LuaState* mLuaState);                     // +0x40
+    FAF_PACKED_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps); // +0x44
+    FAF_PACKED_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);       // +0x60
+    FAF_PACKED_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints); // +0x6C
+    FAF_PACKED_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);       // +0x78
+    FAF_PACKED_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);       // +0x84
+    FAF_PACKED_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints);       // +0x9C
+    FAF_PACKED_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal);     // +0xB4
+    FAF_PACKED_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup); // +0xC4
     std::uint32_t mUnknown04; // +0x04
     CDiskWatchListener mDiskWatchListener;                                 // +0x08, watches "*.bp"
     fa::mutex mLock;                                                       // +0x38 (8 bytes on x86, larger on x64)
-    LuaPlus::LuaState* mLuaState;                                          // +0x40
+    FAF_RETAIL_PLACE(LuaPlus::LuaState* mLuaState);                        // +0x40
     /**
      * Vector of per-target-LuaState export bindings. Real field name per
      * IDA's own decompilation of `ExportToLuaState` (`this->mMaps`,
@@ -779,14 +789,14 @@ namespace moho
      *     growth through the real `reserve()`/`insert()` API instead of
      *     hand-rolling it.
      */
-    fa::vector<RRuleGameRulesLuaExportBinding> mMaps; // +0x44
+    FAF_RETAIL_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps); // +0x44
     SRuleFootprintsBlueprint mFootprints;             // +0x54
-    RRuleGameRulesBlueprintMap mUnitBlueprints;       // +0x60
-    RRuleGameRulesBlueprintMap mProjectileBlueprints; // +0x6C
-    RRuleGameRulesBlueprintMap mPropBlueprints;       // +0x78
-    RRuleGameRulesBlueprintMap mMeshBlueprints;       // +0x84
+    FAF_RETAIL_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);       // +0x60
+    FAF_RETAIL_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints); // +0x6C
+    FAF_RETAIL_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);       // +0x78
+    FAF_RETAIL_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);       // +0x84
     RRuleGameRulesBlueprintMap mEmitterBlueprints;    // +0x90
-    RRuleGameRulesBlueprintMap mBeamBlueprints;       // +0x9C
+    FAF_RETAIL_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints); // +0x9C
     RRuleGameRulesBlueprintMap mTrailBlueprints;      // +0xA8
     /**
      * Blueprint registry indexed by ordinal (the order `RegisterUnitBlueprint`
@@ -796,7 +806,7 @@ namespace moho
      * `{proxy, first, last, end}` quad at +0xB4..+0xC0 is one whole legacy
      * vector object, not four independent lanes.
      */
-    fa::vector<RBlueprint*> mBlueprintsByOrdinal; // +0xB4
+    FAF_RETAIL_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal); // +0xB4
     /**
      * Real ground-truth object is `Moho::EntityCategorySet`/`EntityCategory`
      * (the mangled ctor/dtor names differ - see the address block on
@@ -808,7 +818,7 @@ namespace moho
      * passes), so only the type changes here - `void*` to the real pointee -
      * not the identifier.
      */
-    EntityCategoryLookupTable* mEntityCategoryLookup; // +0xC4
+    FAF_RETAIL_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup); // +0xC4
     /// Blueprint files that changed on disk, each reloaded once its deadline
     /// passes (`UpdateLuaState`, 0x0052A520 enqueue / 0x0052A64B drain).
     TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads; // +0xC8

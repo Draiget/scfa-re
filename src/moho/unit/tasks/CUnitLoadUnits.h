@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -102,8 +103,9 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
     fa::vector<SPickUpInfo> mPickupQueue;    // 0x30
-    EntitySetTemplate<Unit> mRequestedUnits; // 0x40
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
     Wm3::Vector3f mPickupCenter;             // 0x68
     std::int32_t mReadyUnitCount;            // 0x74
     std::int32_t mLoadedUnitCount;           // 0x78

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -90,9 +91,11 @@ namespace moho
       gpg::SerSaveConstructArgsResult& result
     );
 
+    FAF_PACKED_PLACE(RPropBlueprintDefense Defense); // +0x019C
+    FAF_PACKED_PLACE(RPropBlueprintEconomy Economy); // +0x01A4
     RPropBlueprintDisplay Display; // +0x017C
-    RPropBlueprintDefense Defense; // +0x019C
-    RPropBlueprintEconomy Economy; // +0x01A4
+    FAF_RETAIL_PLACE(RPropBlueprintDefense Defense); // +0x019C
+    FAF_RETAIL_PLACE(RPropBlueprintEconomy Economy); // +0x01A4
     static gpg::RType* sType;
 
     /**
