@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -47,9 +48,10 @@ namespace moho
    */
   struct RProjectileBlueprintEconomy
   {
+    FAF_PACKED_PLACE(float BuildTime{10.0f}); // +0x08
     float BuildCostEnergy{0.0f}; // +0x00
     float BuildCostMass{0.0f};   // +0x04
-    float BuildTime{10.0f};      // +0x08
+    FAF_RETAIL_PLACE(float BuildTime{10.0f}); // +0x08
   };
 
   /**
@@ -147,10 +149,11 @@ namespace moho
       gpg::SerSaveConstructArgsResult& result
     );
 
+    FAF_PACKED_PLACE(RProjectileBlueprintPhysics Physics); // +0x01DC
     fa::string DevStatus;                // +0x017C
     RProjectileBlueprintDisplay Display; // +0x0198
     RProjectileBlueprintEconomy Economy; // +0x01D0
-    RProjectileBlueprintPhysics Physics; // +0x01DC
+    FAF_RETAIL_PLACE(RProjectileBlueprintPhysics Physics); // +0x01DC
     static gpg::RType* sType;
 
     /**

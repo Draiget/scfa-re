@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -22,11 +23,14 @@ namespace moho
    */
   struct REffectBlueprint : public gpg::RObject
   {
+    FAF_PACKED_PLACE(std::uint8_t HighFidelity{1}); // +0x24
+    FAF_PACKED_PLACE(std::uint8_t MedFidelity{1});  // +0x25
+    FAF_PACKED_PLACE(std::uint8_t LowFidelity{1});  // +0x26
     RRuleGameRules* mOwnerRules;  // +0x04
     RResId BlueprintId;           // +0x08
-    std::uint8_t HighFidelity{1}; // +0x24
-    std::uint8_t MedFidelity{1};  // +0x25
-    std::uint8_t LowFidelity{1};  // +0x26
+    FAF_RETAIL_PLACE(std::uint8_t HighFidelity{1}); // +0x24
+    FAF_RETAIL_PLACE(std::uint8_t MedFidelity{1});  // +0x25
+    FAF_RETAIL_PLACE(std::uint8_t LowFidelity{1});  // +0x26
     std::uint8_t pad_0027{0};     // +0x27
 
     /**

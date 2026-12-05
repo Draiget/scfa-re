@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "gpg/core/reflection/Reflection.h"
@@ -296,16 +297,24 @@ namespace moho
   public:
     // +0x00..+0x4F are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
+    FAF_PACKED_PLACE(CAiFormationInstance* mFormation);     // +0x58
+    FAF_PACKED_PLACE(UnitWeapon* mWeapon);                  // +0x5C
+    FAF_PACKED_PLACE(CAiTarget mTarget);                    // +0x60
+    FAF_PACKED_PLACE(Wm3::Vector3f mTargetPosition);        // +0x80
+    FAF_PACKED_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
+    FAF_PACKED_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
+    FAF_PACKED_PLACE(std::uint8_t mIsGrounded);             // +0x8E
+    FAF_PACKED_PLACE(std::uint8_t mPad008F);                // +0x8F
     CCommandTask* mDispatchTask;          // +0x50
     CUnitCommand* mCommand;               // +0x54
-    CAiFormationInstance* mFormation;     // +0x58
-    UnitWeapon* mWeapon;                  // +0x5C
-    CAiTarget mTarget;                    // +0x60
-    Wm3::Vector3f mTargetPosition;        // +0x80
-    std::uint8_t mHasMobileTarget;        // +0x8C
-    std::uint8_t mIgnoreFormationUpdates; // +0x8D
-    std::uint8_t mIsGrounded;             // +0x8E
-    std::uint8_t mPad008F;                // +0x8F
+    FAF_RETAIL_PLACE(CAiFormationInstance* mFormation);     // +0x58
+    FAF_RETAIL_PLACE(UnitWeapon* mWeapon);                  // +0x5C
+    FAF_RETAIL_PLACE(CAiTarget mTarget);                    // +0x60
+    FAF_RETAIL_PLACE(Wm3::Vector3f mTargetPosition);        // +0x80
+    FAF_RETAIL_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
+    FAF_RETAIL_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
+    FAF_RETAIL_PLACE(std::uint8_t mIsGrounded);             // +0x8E
+    FAF_RETAIL_PLACE(std::uint8_t mPad008F);                // +0x8F
   };
 
   FAF_LAYOUT_ASSERT(

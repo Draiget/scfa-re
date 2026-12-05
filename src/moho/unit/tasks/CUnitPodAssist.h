@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -135,8 +136,9 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
+    FAF_PACKED_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
     CCommandTask* mDispatchTask; // 0x30
-    WeakPtr<Unit> mAssistTarget; // 0x34
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CUnitPodAssist) == 0x3C, "CUnitPodAssist size must be 0x3C");
