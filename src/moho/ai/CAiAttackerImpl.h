@@ -2,6 +2,7 @@
 // This header is a skeleton for reverse-engineering; adjust as needed.
 #pragma once
 
+#include "moho/core/PartSlab.h"
 #include "platform/FieldOrder.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
@@ -63,6 +64,9 @@ namespace moho
   class CAiAttackerImpl : public IAiAttacker, public CScriptObject
   {
   public:
+    // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
+    // behind the unit (moho/core/PartSlab.h).
+    FAF_PART_SLAB_ALLOCATED
     /**
      * Attacker targeting outcome recorded into `mReportingState` (+0xA0) and
      * broadcast to listeners by `SetState` (see FUN_005D7320). These are the

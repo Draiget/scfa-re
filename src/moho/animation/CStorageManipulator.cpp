@@ -1,4 +1,5 @@
 #include "moho/animation/CStorageManipulator.h"
+#include "moho/core/PartSlab.h"
 
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/containers/ReadArchive.h"
@@ -273,7 +274,10 @@ namespace moho
     // `new CStorageManipulator(...)` expression would move the allocation past
     // those reads and silently drop the leak the original has on a bad
     // argument.
-    auto* const storage = static_cast<CStorageManipulator*>(::operator new(sizeof(CStorageManipulator)));
+    auto* const storage = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+      const SUnitPartScope partScope(unit);
+      return static_cast<CStorageManipulator*>(FAF_PART_SLAB_RAW_NEW(CStorageManipulator));
+    }();
 
     const auto readNumberArg = [&](const int stackIndex) -> float {
       LuaPlus::LuaStackObject numberArg(state, stackIndex);

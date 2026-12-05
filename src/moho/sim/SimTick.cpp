@@ -1,6 +1,7 @@
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
+#include "moho/core/PartSlab.h"
 #include "moho/render/lights/SimLights.h"
 
 namespace
@@ -1350,6 +1351,8 @@ void Sim::AdvanceBeat(
 )
 {
   (void)amt; // Binary implementation does not consume this parameter at 0x00749F40.
+
+  CPartSlab::ResetThread(); // engine addition (sim_UnitParts): no part scope a script error left open lives on
 
   // Engine addition: the map editor's edits into its solo play, between beats (null in the game). Read once: the
   // editor may clear it from its own thread at any time.

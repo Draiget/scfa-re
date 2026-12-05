@@ -1,4 +1,5 @@
 #include "moho/animation/AniPoseBones.h"
+#include "moho/core/PartSlab.h"
 #include "moho/animation/CSlideManipulator.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -610,8 +611,10 @@ int moho::cfunc_CreateSliderL(
     LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
   }
 
-  moho::CSlideManipulator* const manipulator =
-    new moho::CSlideManipulator(unit->SimulationRef, unit->AniActor, boneIndex);
+  moho::CSlideManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+    const moho::SUnitPartScope partScope(unit);
+    return new moho::CSlideManipulator(unit->SimulationRef, unit->AniActor, boneIndex);
+  }();
 
   if (argumentCount >= 7) {
     manipulator->SetWorldUnits(LuaPlus::LuaStackObject(state, 7).GetBoolean());
@@ -1050,7 +1053,7 @@ int moho::cfunc_CSlideManipulatorBeenDestroyedL(
  */
 gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
 {
-  auto* const storage = static_cast<CSlideManipulator*>(::operator new(sizeof(CSlideManipulator), std::nothrow));
+  auto* const storage = static_cast<CSlideManipulator*>(FAF_PART_SLAB_RAW_NEW(CSlideManipulator, std::nothrow));
   CSlideManipulator* object = nullptr;
   if (storage) {
     object = new (storage) CSlideManipulator();

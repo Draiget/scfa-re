@@ -390,7 +390,10 @@ namespace moho
     // 0x0064ACCF are twenty bytes apart with only MSVC8's own null test
     // between them, so unlike `CStorageManipulator` there is no argument
     // evaluation to sequence in the gap.
-    CThrustManipulator* const manipulator = new CThrustManipulator(label, unit, boneIndex);
+    CThrustManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+      const SUnitPartScope partScope(unit);
+      return new CThrustManipulator(label, unit, boneIndex);
+    }();
     manipulator->mLuaObj.PushStack(state);
     return 1;
   }
