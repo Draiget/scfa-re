@@ -9357,6 +9357,15 @@ namespace moho
   int cfunc_CUIWorldMeshGetInterpolatedScrollL(LuaPlus::LuaState* state);
 
   /**
+   * Address: 0x0086F090 (FUN_0086F090)
+   *
+   * What it does:
+   * Publishes the cursor's engine stats (`Camera_Cursor_*`, `Camera_FocusDistance`, `Minimap_*`) for the
+   * world view's camera. `CUIWorldView::UpdateSelection` calls it with the cursor it resolved.
+   */
+  void UIWorldViewUpdateCursorEngineStats(CUIWorldView* worldView, const Wm3::Vec3f& cursorWorldPosition);
+
+  /**
    * Address: 0x00872830 (FUN_00872830, cfunc_CUIWorldViewGetScreenPos)
    *
    * What it does:
