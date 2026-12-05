@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 #include "gpg/core/reflection/Reflection.h"
 #include "platform/PlatformDefines.h"
@@ -37,6 +38,26 @@ namespace moho
     // walk. Only the prefetch instruction gets them, so it does not matter whether they still exist.
     const void* mAheadThread = nullptr;
     const void* mAheadTask = nullptr;
+
+    /// Engine addition (sim_TaskThreadPool, 64-bit): threads come from one dense pool of cache-line blocks, so the
+    /// stage walk, which visits every thread each step, reads a few packed pages instead of blocks spread over the
+    /// heap.
+    [[nodiscard]] static void* operator new(std::size_t size);
+    [[nodiscard]] static void* operator new(std::size_t size, const std::nothrow_t&) noexcept;
+    static void operator delete(void* block) noexcept;
+    static void operator delete(void* block, const std::nothrow_t&) noexcept;
+    static void* operator new(
+      std::size_t,
+      void* where
+    ) noexcept
+    {
+      return where;
+    }
+    static void operator delete(
+      void*,
+      void*
+    ) noexcept
+    {}
 #endif
 
     /**
