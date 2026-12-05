@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,10 @@ namespace moho
   class MOHO_CLANG_EMPTY_BASE_LAYOUT LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
   {
   public:
+    FAF_TYPE_POOLED(
+      LAiAttackerImpl
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * What it does:
      * Saves this object's members. Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Serialize` 0x005D61D0.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -22,6 +23,10 @@ namespace moho
   class CUnitCaptureTask : public CCommandTask, public Listener<ECommandEvent>
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitCaptureTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x00603F40 (FUN_00603F40, Moho::CUnitCaptureTask::CUnitCaptureTask)
      *

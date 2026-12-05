@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +30,10 @@ namespace moho
   class CEfxEmitter : public CEffectImpl
   {
   public:
+    FAF_TYPE_POOLED(
+      CEfxEmitter
+    ) // engine addition (sim_TypePools): its own dense pool
+
     static gpg::RType* sType;
 
     /**

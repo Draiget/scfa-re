@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 
 #include "moho/task/CCommandTask.h"
@@ -17,6 +18,10 @@ namespace moho
   class CUnitGetBuiltTask : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitGetBuiltTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * What it does:
      * Loads the `CCommandTask` base. Inlined into

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -52,6 +53,10 @@ namespace moho
   class MOHO_CLANG_EMPTY_BASE_LAYOUT CLuaTask : public CTask, public InstanceCounter<CLuaTask>
   {
   public:
+    FAF_TYPE_POOLED(
+      CLuaTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x004C9570 (FUN_004C9570, ??0CLuaTask@Moho@@QAE@@Z)
      *

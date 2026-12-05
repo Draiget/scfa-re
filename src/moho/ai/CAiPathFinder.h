@@ -1,5 +1,7 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
+
 #include "platform/FieldOrder.h"
 #include <cmath>
 #include <cstddef>
@@ -132,6 +134,11 @@ namespace moho
   class CAiPathFinder : public IPathTraveler, public Broadcaster<const SNavPath&>
   {
   public:
+    // engine addition (sim_TypePools): its own dense pool; always deleted as a CAiPathFinder (no virtual destructor)
+    FAF_TYPE_POOLED(
+      CAiPathFinder
+    )
+
     /**
      * Address: 0x005A9EC0 (FUN_005A9EC0)
      *

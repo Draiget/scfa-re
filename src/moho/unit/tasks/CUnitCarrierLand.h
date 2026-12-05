@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -23,6 +24,10 @@ namespace moho
   class CUnitCarrierLand : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CUnitCarrierLand
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x00607B50 (FUN_00607B50, Moho::CUnitCarrierLandTypeInfo::NewRef)
      * Address: 0x00607C30 (FUN_00607C30, Moho::CUnitCarrierLandTypeInfo::CtrRef)

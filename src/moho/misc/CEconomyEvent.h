@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -63,6 +64,10 @@ namespace moho
    */
   struct CEconRequest
   {
+    FAF_TYPE_POOLED(
+      CEconRequest
+    ) // engine addition (sim_TypePools): its own dense pool
+
     CEconRequest() = default;
 
     /**
@@ -132,6 +137,10 @@ namespace moho
   class CEconomyEvent : public CScriptEvent, public gpg::DListItem<CEconomyEvent>
   {
   public:
+    FAF_TYPE_POOLED(
+      CEconomyEvent
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x00774EF0 (FUN_00774EF0, ??0CEconomyEvent@Moho@@QAE@@Z)
      *

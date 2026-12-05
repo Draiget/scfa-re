@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
@@ -119,6 +120,10 @@ namespace moho
   class StatItem : public TDatTreeItem<StatItem>
   {
   public:
+    FAF_TYPE_POOLED(
+      StatItem
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Engine addition: atomic add on the primary lane, returning the value before it.
      */

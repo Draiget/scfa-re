@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include <cstddef>
 
 #include "gpg/core/containers/FastVector.h"
@@ -71,6 +72,10 @@ namespace moho
    */
   struct SPhysBody
   {
+    FAF_TYPE_POOLED(
+      SPhysBody
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x00698BC0 (FUN_00698BC0)
      *

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "moho/core/TypePool.h"
 #include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +35,10 @@ namespace moho
   class CFactoryBuildTask : public CCommandTask
   {
   public:
+    FAF_TYPE_POOLED(
+      CFactoryBuildTask
+    ) // engine addition (sim_TypePools): its own dense pool
+
     /**
      * Address: 0x005F9EB0 (FUN_005F9EB0, Moho::CFactoryBuildTask::CFactoryBuildTask)
      *
