@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -530,25 +531,35 @@ namespace moho
     void AgeBlacklist();
 
   public:
+    FAF_PACKED_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint); // +0x48
+    FAF_PACKED_PLACE(CWeaponAttributes mAttributes);          // +0x54
+    FAF_PACKED_PLACE(Unit* mUnit);                            // +0xA0
+    FAF_PACKED_PLACE(std::uint8_t mEnabled);                  // +0xAC
+    FAF_PACKED_PLACE(std::uint8_t mPadAD[3]);                 // +0xAD
+    FAF_PACKED_PLACE(fa::string mLabel);                      // +0xB0
+    FAF_PACKED_PLACE(CAiTarget mTarget);                      // +0xCC
+    FAF_PACKED_PLACE(EntityCategorySet mCat1);                // +0xF8
+    FAF_PACKED_PLACE(ELayer mFireTargetLayerCaps);            // +0x148
+    FAF_PACKED_PLACE(float mFiringRandomness);                // +0x14C
     Sim* mSim;                                       // +0x44
-    RUnitBlueprintWeapon* mWeaponBlueprint;          // +0x48
+    FAF_RETAIL_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint); // +0x48
     RProjectileBlueprint* mProjectileBlueprint;      // +0x4C
     IAiAttacker* mAttacker;                          // +0x50
-    CWeaponAttributes mAttributes;                   // +0x54
-    Unit* mUnit;                                     // +0xA0
+    FAF_RETAIL_PLACE(CWeaponAttributes mAttributes); // +0x54
+    FAF_RETAIL_PLACE(Unit* mUnit);                   // +0xA0
     std::int32_t mWeaponIndex;                       // +0xA4
     std::int32_t mBone;                              // +0xA8
-    std::uint8_t mEnabled;                           // +0xAC
-    std::uint8_t mPadAD[3];                          // +0xAD
-    fa::string mLabel;                               // +0xB0
-    CAiTarget mTarget;                               // +0xCC
+    FAF_RETAIL_PLACE(std::uint8_t mEnabled);         // +0xAC
+    FAF_RETAIL_PLACE(std::uint8_t mPadAD[3]);        // +0xAD
+    FAF_RETAIL_PLACE(fa::string mLabel);             // +0xB0
+    FAF_RETAIL_PLACE(CAiTarget mTarget);             // +0xCC
     CFireWeaponTask* mFireWeaponTask;                // +0xEC
     std::uint8_t mCanFire;                           // +0xF0
     std::uint8_t mPadF1ToF7[7];                      // +0xF1
-    EntityCategorySet mCat1;                         // +0xF8
+    FAF_RETAIL_PLACE(EntityCategorySet mCat1);       // +0xF8
     EntityCategorySet mCat2;                         // +0x120
-    ELayer mFireTargetLayerCaps;                     // +0x148
-    float mFiringRandomness;                         // +0x14C
+    FAF_RETAIL_PLACE(ELayer mFireTargetLayerCaps);   // +0x148
+    FAF_RETAIL_PLACE(float mFiringRandomness);       // +0x14C
     fa::vector<EntityCategorySet> mTargetPriorities; // +0x150
     fa::vector<SBlackListInfo> mBlacklist;           // +0x160
     std::int32_t mUnknown170;                        // +0x170

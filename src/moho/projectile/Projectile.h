@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -222,41 +223,65 @@ namespace moho
     // the first member is layout-identical, because `sizeof(Entity)` is 0x270,
     // so the base would land exactly here. `InstanceCounter<Projectile>` is a
     // base (declared after `Entity`); it is empty, so it takes no bytes.
+    FAF_PACKED_PLACE(WeakPtr<Entity> mLauncherWeak);                      // +0x278
+    FAF_PACKED_PLACE(Wm3::Vector3f mVelocity);                            // +0x280
+    FAF_PACKED_PLACE(Wm3::Vector3f mLocalAngularVelocity);                // +0x28C
+    FAF_PACKED_PLACE(Wm3::Vector3f mScaleVelocity);                       // +0x298
+    FAF_PACKED_PLACE(float mImpactInterpolation);                         // +0x2A4
+    FAF_PACKED_PLACE(bool mCollideSurface);                               // +0x2A8
+    FAF_PACKED_PLACE(bool mDoCollision);                                  // +0x2A9
+    FAF_PACKED_PLACE(bool mTrackTarget);                                  // +0x2AA
+    FAF_PACKED_PLACE(bool mVelocityAlign);                                // +0x2AB
+    FAF_PACKED_PLACE(bool mStayUpright);                                  // +0x2AC
+    FAF_PACKED_PLACE(bool mLeadTarget);                                   // +0x2AD
+    FAF_PACKED_PLACE(bool mStayUnderwater);                               // +0x2AE
+    FAF_PACKED_PLACE(bool mDestroyOnWater);                               // +0x2AF
+    FAF_PACKED_PLACE(float mTurnRateDegrees);                             // +0x2B0
+    FAF_PACKED_PLACE(float mMaxSpeed);                                    // +0x2B4
+    FAF_PACKED_PLACE(float mAcceleration);                                // +0x2B8
+    FAF_PACKED_PLACE(Wm3::Vector3f mBallisticAcceleration);               // +0x2BC
+    FAF_PACKED_PLACE(CAiTarget mTargetPosData);                           // +0x2EC
+    FAF_PACKED_PLACE(WeakPtr<Entity> mCollidedEntityWeak);                // +0x328
+    FAF_PACKED_PLACE(std::uint32_t mLifetimeEnd);                         // +0x330
+    FAF_PACKED_PLACE(bool mBelowWater);                                   // +0x334
+    FAF_PACKED_PLACE(bool mDirectAwayFromGround);                         // +0x340
+    FAF_PACKED_PLACE(Wm3::Vector3f mGroundDirection);                     // +0x344
+    FAF_PACKED_PLACE(CProjectileAttributes mAttributes);                  // +0x368
     ManyToOneBroadcaster<EProjectileImpactEvent> mImpactEventBroadcaster; // +0x270
 
     /** The entity that fired this projectile, or the parent projectile's launcher for a child. */
-    WeakPtr<Entity> mLauncherWeak; // +0x278
+    FAF_RETAIL_PLACE(WeakPtr<Entity> mLauncherWeak); // +0x278
 
     /** World-space velocity in units per tick; integrated every `MotionTick`. */
-    Wm3::Vector3f mVelocity;             // +0x280
-    Wm3::Vector3f mLocalAngularVelocity; // +0x28C
-    Wm3::Vector3f mScaleVelocity;        // +0x298
+    FAF_RETAIL_PLACE(Wm3::Vector3f mVelocity);             // +0x280
+    FAF_RETAIL_PLACE(Wm3::Vector3f mLocalAngularVelocity); // +0x28C
+    FAF_RETAIL_PLACE(Wm3::Vector3f mScaleVelocity);        // +0x298
 
     /**
      * Fraction of the current tick's swept segment at which the earliest hit
      * found by `CheckCollision` occurred; 1.0 means "no hit this tick".
      */
-    float mImpactInterpolation; // +0x2A4
+    FAF_RETAIL_PLACE(float mImpactInterpolation); // +0x2A4
 
     // The eight blueprint physics flags, one byte each, in blueprint order.
-    bool mCollideSurface; // +0x2A8
-    bool mDoCollision;    // +0x2A9
-    bool mTrackTarget;    // +0x2AA
-    bool mVelocityAlign;  // +0x2AB
-    bool mStayUpright;    // +0x2AC
-    bool mLeadTarget;     // +0x2AD
-    bool mStayUnderwater; // +0x2AE
-    bool mDestroyOnWater; // +0x2AF
+    FAF_RETAIL_PLACE(bool mCollideSurface); // +0x2A8
+    FAF_RETAIL_PLACE(bool mDoCollision);    // +0x2A9
+    FAF_RETAIL_PLACE(bool mTrackTarget);    // +0x2AA
+    FAF_RETAIL_PLACE(bool mVelocityAlign);  // +0x2AB
+    FAF_RETAIL_PLACE(bool mStayUpright);    // +0x2AC
+    FAF_RETAIL_PLACE(bool mLeadTarget);     // +0x2AD
+    FAF_RETAIL_PLACE(bool mStayUnderwater); // +0x2AE
+    FAF_RETAIL_PLACE(bool mDestroyOnWater); // +0x2AF
 
-    float mTurnRateDegrees;               // +0x2B0
-    float mMaxSpeed;                      // +0x2B4
-    float mAcceleration;                  // +0x2B8
-    Wm3::Vector3f mBallisticAcceleration; // +0x2BC
+    FAF_RETAIL_PLACE(float mTurnRateDegrees);               // +0x2B0
+    FAF_RETAIL_PLACE(float mMaxSpeed);                      // +0x2B4
+    FAF_RETAIL_PLACE(float mAcceleration);                  // +0x2B8
+    FAF_RETAIL_PLACE(Wm3::Vector3f mBallisticAcceleration); // +0x2BC
 
     float mDamage;              // +0x2C8
     float mDamageRadius;        // +0x2CC
     fa::string mDamageTypeName; // +0x2D0
-    CAiTarget mTargetPosData;   // +0x2EC
+    FAF_RETAIL_PLACE(CAiTarget mTargetPosData); // +0x2EC
 
     /**
      * Cached homing aim point, written by `GetTargetPosGun` while a live target
@@ -271,18 +296,18 @@ namespace moho
 
     /** Earliest hit found this tick, and what it hit; both reset by `Impact()`. */
     Wm3::Vector3f mImpactPosition;       // +0x31C
-    WeakPtr<Entity> mCollidedEntityWeak; // +0x328
+    FAF_RETAIL_PLACE(WeakPtr<Entity> mCollidedEntityWeak); // +0x328
 
-    std::uint32_t mLifetimeEnd;       // +0x330
-    bool mBelowWater;                 // +0x334
+    FAF_RETAIL_PLACE(std::uint32_t mLifetimeEnd); // +0x330
+    FAF_RETAIL_PLACE(bool mBelowWater);           // +0x334
     std::uint8_t pad_0335_0337[0x03]; // +0x335
     std::int32_t mBounceLimit;        // +0x338
 
     /** Terrain-bounce state: the tick the projectile met the ground, and the bounce normal. */
     std::int32_t mGroundTick;         // +0x33C
-    bool mDirectAwayFromGround;       // +0x340
+    FAF_RETAIL_PLACE(bool mDirectAwayFromGround); // +0x340
     std::uint8_t pad_0341_0343[0x03]; // +0x341
-    Wm3::Vector3f mGroundDirection;   // +0x344
+    FAF_RETAIL_PLACE(Wm3::Vector3f mGroundDirection); // +0x344
     float mBounceVelocityDamping;     // +0x350
 
     /** Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached. */
@@ -290,7 +315,7 @@ namespace moho
     Wm3::Vector3f mZigZagRandomOffset; // +0x358
 
     EImpactType mImpactType;           // +0x364
-    CProjectileAttributes mAttributes; // +0x368
+    FAF_RETAIL_PLACE(CProjectileAttributes mAttributes); // +0x368
     bool mIsChildProjectile;           // +0x37C
     std::uint8_t pad_037D_037F[0x03];  // +0x37D
   };

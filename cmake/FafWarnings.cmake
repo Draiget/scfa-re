@@ -22,6 +22,13 @@ set(FAF_WARNING_OPTIONS
   -Wno-microsoft-unqualified-friend
   -Wno-deprecated-enum-enum-conversion)
 
+# 64-bit builds declare the members every step reads first (platform/FieldOrder.h), x86 keeps the
+# binary's order. One constructor initializer list serves both orders, so on 64-bit it can't match
+# the declaration order; members are still initialized in declaration order.
+if(FAFRE_ARCH_64BIT)
+  list(APPEND FAF_WARNING_OPTIONS -Wno-reorder-ctor)
+endif()
+
 # Third-party headers read as system headers, so their warnings stay out of the
 # log. By include name, because /external:I would change the include search
 # order. Generated code doesn't change.

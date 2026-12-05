@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -129,14 +130,19 @@ namespace moho
     void InheritQueuedCommandsTo(Entity* builtUnit);
 
   public:
+    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x38  (0x44 bytes, ends at 0x7C)
+    FAF_PACKED_PLACE(std::int32_t mBuildCount);       // 0x84
+    FAF_PACKED_PLACE(bool mHasCommand);               // 0x88
+    FAF_PACKED_PLACE(std::uint8_t mPad89[3]);         // 0x89
+    FAF_PACKED_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
     IAiCommandDispatchImpl* mDispatch; // 0x30
     const RUnitBlueprint* mBlueprint;  // 0x34
-    CBuildTaskHelper mBuildHelper;     // 0x38  (0x44 bytes, ends at 0x7C)
+    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x38  (0x44 bytes, ends at 0x7C)
     WeakPtr<Unit> mRallyPointUnit;     // 0x7C  (0x08 bytes)
-    std::int32_t mBuildCount;          // 0x84
-    bool mHasCommand;                  // 0x88
-    std::uint8_t mPad89[3];            // 0x89
-    WeakPtr<CUnitCommand> mCommand;    // 0x8C  (0x08 bytes)
+    FAF_RETAIL_PLACE(std::int32_t mBuildCount);       // 0x84
+    FAF_RETAIL_PLACE(bool mHasCommand);               // 0x88
+    FAF_RETAIL_PLACE(std::uint8_t mPad89[3]);         // 0x89
+    FAF_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CFactoryBuildTask) == 0x94, "CFactoryBuildTask size must be 0x94");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -157,9 +158,10 @@ namespace moho
     void OnEvent(ECommandEvent event) override;
 
   public:
+    FAF_PACKED_PLACE(WeakPtr<CUnitCommand> mCommandRef); // 0x88
     CCommandTask* mDispatchTask;                  // 0x60
     SNavGoal mMoveGoal;                           // 0x64
-    WeakPtr<CUnitCommand> mCommandRef;            // 0x88
+    FAF_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommandRef); // 0x88
     std::uint8_t mNextCmdIsInstant;               // 0x90
     std::uint8_t mRequiresTransportCategoryCheck; // 0x91
     std::uint8_t mIsOccupying;                    // 0x92

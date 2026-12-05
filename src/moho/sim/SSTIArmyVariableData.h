@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -57,34 +58,60 @@ namespace moho
   {
     static gpg::RType* sType;
 
-    SEconTotals mEconomyTotals;             // 0x000
+    FAF_PACKED_PLACE(SEconTotals mEconomyTotals); // 0x000
+    FAF_PACKED_PLACE(BVIntSet mNeutrals);         // 0x040
+    FAF_PACKED_PLACE(BVIntSet mAllies);           // 0x060
+    FAF_PACKED_PLACE(BVIntSet mEnemies);          // 0x080
+    FAF_PACKED_PLACE(std::uint8_t mIsAlly);       // 0x0A0
+    FAF_PACKED_PLACE(std::uint8_t mPad_00A1_00A8[0x07]{});
+    FAF_PACKED_PLACE(BVIntSet mValidCommandSources);  // 0x0A8
+    FAF_PACKED_PLACE(std::uint32_t mPlayerColorBgra); // 0x0C8
+    FAF_PACKED_PLACE(std::uint32_t mArmyColorBgra);   // 0x0CC
+    FAF_PACKED_PLACE(fa::string mArmyType);           // 0x0D0
+    FAF_PACKED_PLACE(std::int32_t mFaction);          // 0x0EC
+    FAF_PACKED_PLACE(std::uint8_t mUseWholeMap);      // 0x0F0
+    FAF_PACKED_PLACE(std::uint8_t mPad_00F1_00F4[0x03]{});
+    FAF_PACKED_PLACE(SArmyPathPreview mPathPreview); // 0x0F4
+    FAF_PACKED_PLACE(std::uint8_t mShowScore);       // 0x108
+    FAF_PACKED_PLACE(std::uint8_t mRuntimePad_0109_0110[0x07]{});
+    FAF_PACKED_PLACE(EntityCategorySet mCategoryFilterSet); // 0x110
+    FAF_PACKED_PLACE(std::uint8_t mIsOutOfGame);            // 0x138
+    FAF_PACKED_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
+    FAF_PACKED_PLACE(Wm3::Vector2f mArmyStart);    // 0x13C
+    FAF_PACKED_PLACE(std::int32_t mNoRushTimer);   // 0x144
+    FAF_PACKED_PLACE(float mNoRushRadius);         // 0x148
+    FAF_PACKED_PLACE(Wm3::Vector2f mNoRushOffset); // 0x14C
+    FAF_PACKED_PLACE(float mHandicapValue);        // 0x154
+    FAF_PACKED_PLACE(float mHandicapExtra);        // 0x158
+    FAF_PACKED_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
+    FAF_RETAIL_PLACE(SEconTotals mEconomyTotals); // 0x000
     std::uint8_t mIsResourceSharingEnabled; // 0x038
     std::uint8_t mPad_0039_0040[0x07]{};
-    BVIntSet mNeutrals;   // 0x040
-    BVIntSet mAllies;     // 0x060
-    BVIntSet mEnemies;    // 0x080
-    std::uint8_t mIsAlly; // 0x0A0
-    std::uint8_t mPad_00A1_00A8[0x07]{};
-    BVIntSet mValidCommandSources;  // 0x0A8
-    std::uint32_t mPlayerColorBgra; // 0x0C8
-    std::uint32_t mArmyColorBgra;   // 0x0CC
-    fa::string mArmyType;           // 0x0D0
-    std::int32_t mFaction;          // 0x0EC
-    std::uint8_t mUseWholeMap;      // 0x0F0
-    std::uint8_t mPad_00F1_00F4[0x03]{};
-    SArmyPathPreview mPathPreview;           // 0x0F4
-    std::uint8_t mShowScore;                 // 0x108
-    std::uint8_t mRuntimePad_0109_0110[0x07]{};
-    EntityCategorySet mCategoryFilterSet; // 0x110
-    std::uint8_t mIsOutOfGame;            // 0x138
-    std::uint8_t mPad_0139_013C[0x03]{};
-    Wm3::Vector2f mArmyStart;    // 0x13C
-    std::int32_t mNoRushTimer;   // 0x144
-    float mNoRushRadius;         // 0x148
-    Wm3::Vector2f mNoRushOffset; // 0x14C
-    float mHandicapValue;        // 0x154
-    float mHandicapExtra;        // 0x158
-    std::uint8_t mPad_015C_0160[0x04]{};
+    FAF_RETAIL_PLACE(BVIntSet mNeutrals);   // 0x040
+    FAF_RETAIL_PLACE(BVIntSet mAllies);     // 0x060
+    FAF_RETAIL_PLACE(BVIntSet mEnemies);    // 0x080
+    FAF_RETAIL_PLACE(std::uint8_t mIsAlly); // 0x0A0
+    FAF_RETAIL_PLACE(std::uint8_t mPad_00A1_00A8[0x07]{});
+    FAF_RETAIL_PLACE(BVIntSet mValidCommandSources);  // 0x0A8
+    FAF_RETAIL_PLACE(std::uint32_t mPlayerColorBgra); // 0x0C8
+    FAF_RETAIL_PLACE(std::uint32_t mArmyColorBgra);   // 0x0CC
+    FAF_RETAIL_PLACE(fa::string mArmyType);           // 0x0D0
+    FAF_RETAIL_PLACE(std::int32_t mFaction);          // 0x0EC
+    FAF_RETAIL_PLACE(std::uint8_t mUseWholeMap);      // 0x0F0
+    FAF_RETAIL_PLACE(std::uint8_t mPad_00F1_00F4[0x03]{});
+    FAF_RETAIL_PLACE(SArmyPathPreview mPathPreview); // 0x0F4
+    FAF_RETAIL_PLACE(std::uint8_t mShowScore);       // 0x108
+    FAF_RETAIL_PLACE(std::uint8_t mRuntimePad_0109_0110[0x07]{});
+    FAF_RETAIL_PLACE(EntityCategorySet mCategoryFilterSet); // 0x110
+    FAF_RETAIL_PLACE(std::uint8_t mIsOutOfGame);            // 0x138
+    FAF_RETAIL_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
+    FAF_RETAIL_PLACE(Wm3::Vector2f mArmyStart);    // 0x13C
+    FAF_RETAIL_PLACE(std::int32_t mNoRushTimer);   // 0x144
+    FAF_RETAIL_PLACE(float mNoRushRadius);         // 0x148
+    FAF_RETAIL_PLACE(Wm3::Vector2f mNoRushOffset); // 0x14C
+    FAF_RETAIL_PLACE(float mHandicapValue);        // 0x154
+    FAF_RETAIL_PLACE(float mHandicapExtra);        // 0x158
+    FAF_RETAIL_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
 
     /**
      * Address: 0x006FD390 (FUN_006FD390, Moho::SSTIArmyVariableData::SSTIArmyVariableData)

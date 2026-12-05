@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -228,6 +229,9 @@ namespace moho
   private:
     friend struct CEfxEmitterLayoutVerifier;
 
+    FAF_PACKED_PLACE(gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
+    FAF_PACKED_PLACE(float mTotalEmissions);                                    // +0x644
+    FAF_PACKED_PLACE(std::uint32_t mLife);                                      // +0x648
     EmitterType mEmitterType;                    // +0x190
     [[maybe_unused]] std::uint8_t mPad194[0x04]; // +0x194
     /**
@@ -249,10 +253,10 @@ namespace moho
      * `mEnd` spelled `reinterpret_cast<SEfxCurve*>(&mBlueprint)` -- the
      * capacity-end of the window happens to be the address of the next member.
      */
-    gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves; // +0x198
+    FAF_RETAIL_PLACE(gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
     REmitterBlueprint* mBlueprint;                            // +0x640
-    float mTotalEmissions;                                    // +0x644
-    std::uint32_t mLife;                                      // +0x648
+    FAF_RETAIL_PLACE(float mTotalEmissions);                  // +0x644
+    FAF_RETAIL_PLACE(std::uint32_t mLife);                    // +0x648
     SWorldParticle mParticle;                                 // +0x64C
     bool mValid;                                              // +0x6D8
     [[maybe_unused]] std::uint8_t mPad6D9[0x03];              // +0x6D9

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -200,36 +201,60 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    EAiPathNavigatorState mState;             // +0x0C
-    CAiPathFinder* mPathFinder;               // +0x10
-    SNavPath mPath;                           // +0x14
-    SOCellPos mCurrentPos;                    // +0x24
-    SOCellPos mTargetPos;                     // +0x28
+    FAF_PACKED_PLACE(EAiPathNavigatorState mState);             // +0x0C
+    FAF_PACKED_PLACE(CAiPathFinder* mPathFinder);               // +0x10
+    FAF_PACKED_PLACE(SNavPath mPath);                           // +0x14
+    FAF_PACKED_PLACE(SOCellPos mCurrentPos);                    // +0x24
+    FAF_PACKED_PLACE(SOCellPos mTargetPos);                     // +0x28
+    FAF_PACKED_PLACE(Sim* mSim);                                // +0x58
+    FAF_PACKED_PLACE(std::int32_t mPathRetryDelayFrames);       // +0x64
+    FAF_PACKED_PLACE(std::int32_t mNoForwardDistanceFailCount); // +0x68
+    FAF_PACKED_PLACE(float mRepathDistanceThreshold);           // +0x6C
+    FAF_PACKED_PLACE(std::int32_t mLastRepathTick);             // +0x70
+    FAF_PACKED_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
+    FAF_PACKED_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
+    FAF_PACKED_PLACE(Wm3::Vector3f mLeaderTargetPos);           // +0x84
+    FAF_PACKED_PLACE(std::uint8_t mIsInFormation);              // +0x90
+    FAF_PACKED_PLACE(std::uint8_t mLeaderBusy);                 // +0x91 (leader builder busy gate)
+    FAF_PACKED_PLACE(std::uint8_t mHasLeaderTargetPos);         // +0x92
+    FAF_PACKED_PLACE(std::uint8_t mHasForwardProbe);            // +0x93
+    FAF_PACKED_PLACE(std::uint8_t mRepathRequested);            // +0x94
+    FAF_PACKED_PLACE(std::uint8_t mUseExtendedPathProbe);       // +0x95
+    FAF_PACKED_PLACE(std::uint8_t mTargetWithinOneCell);        // +0x96
+    FAF_PACKED_PLACE(std::uint8_t mPad97);                      // +0x97
+    FAF_PACKED_PLACE(std::int32_t mPathRequestMode);            // +0x98
+    FAF_PACKED_PLACE(std::int32_t mPathRequestCountdown);       // +0x9C
+    FAF_PACKED_PLACE(std::int32_t mTickBucket7);                // +0xA0
+    FAF_RETAIL_PLACE(EAiPathNavigatorState mState);             // +0x0C
+    FAF_RETAIL_PLACE(CAiPathFinder* mPathFinder);               // +0x10
+    FAF_RETAIL_PLACE(SNavPath mPath);                           // +0x14
+    FAF_RETAIL_PLACE(SOCellPos mCurrentPos);                    // +0x24
+    FAF_RETAIL_PLACE(SOCellPos mTargetPos);                     // +0x28
     std::uint32_t mLastBlockedCell;           // +0x2C
     SAiNavigatorGoal mGoal;                   // +0x30
     std::uint32_t mLastPathLayerToken;        // +0x54
-    Sim* mSim;                                // +0x58
+    FAF_RETAIL_PLACE(Sim* mSim);              // +0x58
     std::int32_t mLastPathNodeIndex;          // +0x5C
     std::int32_t mPathSearchFailCount;        // +0x60
-    std::int32_t mPathRetryDelayFrames;       // +0x64
-    std::int32_t mNoForwardDistanceFailCount; // +0x68
-    float mRepathDistanceThreshold;           // +0x6C
-    std::int32_t mLastRepathTick;             // +0x70
-    std::int32_t mNoProgressTickCount;        // +0x74
-    std::int32_t mLastFormationSyncTick;      // +0x78
+    FAF_RETAIL_PLACE(std::int32_t mPathRetryDelayFrames);       // +0x64
+    FAF_RETAIL_PLACE(std::int32_t mNoForwardDistanceFailCount); // +0x68
+    FAF_RETAIL_PLACE(float mRepathDistanceThreshold);           // +0x6C
+    FAF_RETAIL_PLACE(std::int32_t mLastRepathTick);             // +0x70
+    FAF_RETAIL_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
+    FAF_RETAIL_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
     WeakPtr<Unit> mLeaderLink;                // +0x7C
-    Wm3::Vector3f mLeaderTargetPos;           // +0x84
-    std::uint8_t mIsInFormation;              // +0x90
-    std::uint8_t mLeaderBusy;                 // +0x91 (leader builder busy gate)
-    std::uint8_t mHasLeaderTargetPos;         // +0x92
-    std::uint8_t mHasForwardProbe;            // +0x93
-    std::uint8_t mRepathRequested;            // +0x94
-    std::uint8_t mUseExtendedPathProbe;       // +0x95
-    std::uint8_t mTargetWithinOneCell;        // +0x96
-    std::uint8_t mPad97;                      // +0x97
-    std::int32_t mPathRequestMode;            // +0x98
-    std::int32_t mPathRequestCountdown;       // +0x9C
-    std::int32_t mTickBucket7;                // +0xA0
+    FAF_RETAIL_PLACE(Wm3::Vector3f mLeaderTargetPos);     // +0x84
+    FAF_RETAIL_PLACE(std::uint8_t mIsInFormation);        // +0x90
+    FAF_RETAIL_PLACE(std::uint8_t mLeaderBusy);           // +0x91 (leader builder busy gate)
+    FAF_RETAIL_PLACE(std::uint8_t mHasLeaderTargetPos);   // +0x92
+    FAF_RETAIL_PLACE(std::uint8_t mHasForwardProbe);      // +0x93
+    FAF_RETAIL_PLACE(std::uint8_t mRepathRequested);      // +0x94
+    FAF_RETAIL_PLACE(std::uint8_t mUseExtendedPathProbe); // +0x95
+    FAF_RETAIL_PLACE(std::uint8_t mTargetWithinOneCell);  // +0x96
+    FAF_RETAIL_PLACE(std::uint8_t mPad97);                // +0x97
+    FAF_RETAIL_PLACE(std::int32_t mPathRequestMode);      // +0x98
+    FAF_RETAIL_PLACE(std::int32_t mPathRequestCountdown); // +0x9C
+    FAF_RETAIL_PLACE(std::int32_t mTickBucket7);          // +0xA0
     std::int32_t mTickBucket13;               // +0xA4
   };
 

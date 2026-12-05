@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -183,16 +184,21 @@ namespace moho
     explicit CollisionBeamEntity(Sim* ownerSim);
 
   public:
+    FAF_PACKED_PLACE(WeakPtr<UnitWeapon> mLauncher);           // +0x28C
+    FAF_PACKED_PLACE(std::uint8_t mEnabled);                   // +0x294
+    FAF_PACKED_PLACE(std::uint8_t mCollisionListenerBound);    // +0x295
+    FAF_PACKED_PLACE(std::uint8_t mPad296_297[0x02]);          // +0x296
+    FAF_PACKED_PLACE(std::int32_t mCollisionCheckTickCounter); // +0x298
     ManyToOneBroadcaster_ECollisionBeamEvent mListener; // +0x270
     float mSerializedBeamState;                         // +0x278
     std::int32_t mCollisionCheckInterval;               // +0x27C
     float mLastBeamLength;                              // +0x280
     WeakPtr<IEffect> mEffect;                           // +0x284
-    WeakPtr<UnitWeapon> mLauncher;                      // +0x28C
-    std::uint8_t mEnabled;                              // +0x294
-    std::uint8_t mCollisionListenerBound;               // +0x295
-    std::uint8_t mPad296_297[0x02];                     // +0x296
-    std::int32_t mCollisionCheckTickCounter;            // +0x298
+    FAF_RETAIL_PLACE(WeakPtr<UnitWeapon> mLauncher);    // +0x28C
+    FAF_RETAIL_PLACE(std::uint8_t mEnabled);            // +0x294
+    FAF_RETAIL_PLACE(std::uint8_t mCollisionListenerBound);    // +0x295
+    FAF_RETAIL_PLACE(std::uint8_t mPad296_297[0x02]);          // +0x296
+    FAF_RETAIL_PLACE(std::int32_t mCollisionCheckTickCounter); // +0x298
     std::uint8_t mPad29C_29F[0x04];                     // +0x29C
   };
 

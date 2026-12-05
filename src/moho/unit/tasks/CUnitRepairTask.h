@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -141,14 +142,21 @@ namespace moho
     [[nodiscard]] bool CanRepair();
 
   public:
-    CBuildTaskHelper mBuildHelper;  // 0x40
+    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
+    FAF_PACKED_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
+    FAF_PACKED_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
+    FAF_PACKED_PLACE(bool mInPosition);               // 0x98
+    FAF_PACKED_PLACE(bool mIsSilo);                   // 0x99
+    FAF_PACKED_PLACE(bool mGuardAssistMode);          // 0x9A
+    FAF_PACKED_PLACE(bool mInheritingWork);           // 0x9B
+    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
     CUnitCommand* mCommand;         // 0x84
-    WeakPtr<Unit> mTargetUnit;      // 0x88
-    WeakPtr<Unit> mBuildTargetUnit; // 0x90
-    bool mInPosition;               // 0x98
-    bool mIsSilo;                   // 0x99
-    bool mGuardAssistMode;          // 0x9A
-    bool mInheritingWork;           // 0x9B
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
+    FAF_RETAIL_PLACE(bool mInPosition);               // 0x98
+    FAF_RETAIL_PLACE(bool mIsSilo);                   // 0x99
+    FAF_RETAIL_PLACE(bool mGuardAssistMode);          // 0x9A
+    FAF_RETAIL_PLACE(bool mInheritingWork);           // 0x9B
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CUnitRepairTask) == 0x9C, "CUnitRepairTask size must be 0x9C");

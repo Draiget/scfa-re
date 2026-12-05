@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -110,18 +111,24 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
-    Unit* mUnit;               // 0x00
+    FAF_PACKED_PLACE(Unit* mUnit);               // 0x00
+    FAF_PACKED_PLACE(WeakPtr<Unit> mFocus);      // 0x08
+    FAF_PACKED_PLACE(fa::string mActionName);    // 0x20
+    FAF_PACKED_PLACE(float mFractionComplete);   // 0x3C
+    FAF_PACKED_PLACE(bool mIsSilo);              // 0x40
+    FAF_PACKED_PLACE(std::uint8_t mPad41_43[3]); // 0x41
+    FAF_RETAIL_PLACE(Unit* mUnit);               // 0x00
     Sim* mSim;                 // 0x04
-    WeakPtr<Unit> mFocus;      // 0x08
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mFocus); // 0x08
     bool mBeingBuilt;          // 0x10
     std::uint8_t mPad11_13[3]; // 0x11
     float mUnknown14;          // 0x14
     float mUnknown18;          // 0x18
     float mDelta;              // 0x1C
-    fa::string mActionName;    // 0x20
-    float mFractionComplete;   // 0x3C
-    bool mIsSilo;              // 0x40
-    std::uint8_t mPad41_43[3]; // 0x41
+    FAF_RETAIL_PLACE(fa::string mActionName);    // 0x20
+    FAF_RETAIL_PLACE(float mFractionComplete);   // 0x3C
+    FAF_RETAIL_PLACE(bool mIsSilo);              // 0x40
+    FAF_RETAIL_PLACE(std::uint8_t mPad41_43[3]); // 0x41
   };
 
   FAF_LAYOUT_ASSERT(sizeof(CBuildTaskHelper) == 0x44, "CBuildTaskHelper size must be 0x44");

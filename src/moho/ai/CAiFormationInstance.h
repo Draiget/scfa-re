@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -564,25 +565,36 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
+    FAF_PACKED_PLACE(EUnitCommandType mCommandType);                    // +0x18
+    FAF_PACKED_PLACE(std::uint32_t mUnknown_0x01C);                     // +0x1C
+    FAF_PACKED_PLACE(gpg::fastvector_n<WeakPtr<IUnit>, 4> mUnits);      // +0x20
+    FAF_PACKED_PLACE(gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
+    FAF_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);   // +0x2B0
+    FAF_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);      // +0x2BC
+    FAF_PACKED_PLACE(Wm3::Vec3f mForwardVector);                        // +0x2C8
+    FAF_PACKED_PLACE(Wm3::Quatf mOrientation);                          // +0x2D4
+    FAF_PACKED_PLACE(std::uint8_t mPlanUpdate);                         // +0x31C
+    FAF_PACKED_PLACE(std::uint8_t mPad_0x31D[3]);                       // +0x31D
+    FAF_PACKED_PLACE(std::int32_t mMaxSize);                            // +0x320
     LuaPlus::LuaState* mState;     // +0x10
     RRuleGameRules* mGamerules;    // +0x14
-    EUnitCommandType mCommandType; // +0x18
+    FAF_RETAIL_PLACE(EUnitCommandType mCommandType); // +0x18
     /// Never written by any constructor or method in the binary.
-    std::uint32_t mUnknown_0x01C; // +0x1C
+    FAF_RETAIL_PLACE(std::uint32_t mUnknown_0x01C); // +0x1C
     /// Every unit in the formation (IDA: `gpg::fastvector_n4_WeakPtr_IUnit`).
-    gpg::fastvector_n<WeakPtr<IUnit>, 4> mUnits; // +0x20
+    FAF_RETAIL_PLACE(gpg::fastvector_n<WeakPtr<IUnit>, 4> mUnits); // +0x20
     /// The formation groups, one vector per layer (`GetLayer`: 0 ground, 1 air).
-    gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]; // +0x50
+    FAF_RETAIL_PLACE(gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
     /// Slots `FindSlotFor` has handed out for the current plan.
     gpg::fastvector_n<SAssignedLocInfo, 16> mSlots; // +0x1A0
     /// `GetFormationPosition` results by entity id, valid until the centre
     /// moves or the plan is rebuilt.
-    fa::map<EntId, SCoordsVec2> mFormationPosCache; // +0x2B0
+    FAF_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache); // +0x2B0
     /// `GetOffsetPosition` results by entity id, same lifetime as
     /// `mFormationPosCache`.
-    fa::map<EntId, SCoordsVec2> mOffsetPosCache; // +0x2BC
-    Wm3::Vec3f mForwardVector;                   // +0x2C8
-    Wm3::Quatf mOrientation;                     // +0x2D4
+    FAF_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache); // +0x2BC
+    FAF_RETAIL_PLACE(Wm3::Vec3f mForwardVector);                   // +0x2C8
+    FAF_RETAIL_PLACE(Wm3::Quatf mOrientation);                     // +0x2D4
     /// Rotation from the units' mean heading to the formation heading
     /// (`UpdateFormation`); `RunScript` pre-rotates each unit's relative
     /// position by it before matching slots.
@@ -593,10 +605,10 @@ namespace moho
     /// Multiplies every script offset (`ComputeRunScriptOffset`); `SetScale`.
     float mScale; // +0x318
     /// Set whenever the plan must be rebuilt before it is next read.
-    std::uint8_t mPlanUpdate;   // +0x31C
-    std::uint8_t mPad_0x31D[3]; // +0x31D
+    FAF_RETAIL_PLACE(std::uint8_t mPlanUpdate);   // +0x31C
+    FAF_RETAIL_PLACE(std::uint8_t mPad_0x31D[3]); // +0x31D
     /// Largest footprint dimension among the formation's mobile units.
-    std::int32_t mMaxSize; // +0x320
+    FAF_RETAIL_PLACE(std::int32_t mMaxSize); // +0x320
     /// Never written by any constructor or method in the binary; no formation
     /// code reads it either.
     std::uint32_t mUnknown_0x324; // +0x324

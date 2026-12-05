@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -117,11 +118,12 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
     SCoordsVec2 mFallbackPos;       // +0x00
     Wm3::Quatf mOri;                // +0x08
     Wm3::Vec3f mPos;                // +0x18
     std::uint32_t mReserved24;      // +0x24
-    EntitySetTemplate<Unit> mUnits; // +0x28
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
     std::uint8_t mHasSpace;         // +0x50
     std::uint8_t mUnknown51[0x07];  // +0x51
   };
@@ -570,7 +572,12 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    Unit* mUnit;                                         // +0x0C
+    FAF_PACKED_PLACE(Unit* mUnit);                          // +0x0C
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet30);   // +0x30
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> mStoredUnits); // +0x58
+    FAF_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet80);   // +0x80
+    FAF_PACKED_PLACE(STransportPickUpInfo mPickupInfo);     // +0xB8
+    FAF_RETAIL_PLACE(Unit* mUnit);                          // +0x0C
     WeakPtr<Unit> mTeleportBeacon;                       // +0x10
     std::uint8_t mStagingPlatform;                       // +0x18
     std::uint8_t mTeleportation;                         // +0x19
@@ -580,11 +587,11 @@ namespace moho
     std::int32_t mLaunchAttachIndex;                     // +0x24
     std::int32_t mGenericOverflow;                       // +0x28
     std::uint8_t mUnknown2C[0x04];                       // +0x2C
-    EntitySetTemplate<Unit> mUnitSet30;                  // +0x30
-    EntitySetTemplate<Unit> mStoredUnits;                // +0x58
-    EntitySetTemplate<Unit> mUnitSet80;                  // +0x80
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet30);   // +0x30
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> mStoredUnits); // +0x58
+    FAF_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet80);   // +0x80
     fa::vector<SAiReservedTransportBone> mReservedBones; // +0xA8
-    STransportPickUpInfo mPickupInfo;                    // +0xB8
+    FAF_RETAIL_PLACE(STransportPickUpInfo mPickupInfo);  // +0xB8
     IFormationInstance* mWaitingFormation;               // +0x110
     Wm3::Vec3f mPickupFacing;                            // +0x114
     fa::vector<SAttachPoint> mGenericAttachPoints;       // +0x120

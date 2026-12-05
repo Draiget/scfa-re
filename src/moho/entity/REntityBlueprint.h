@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -100,22 +101,29 @@ namespace moho
      * neither is read anywhere in this binary. All four sources therefore
      * agree on one layout; none actually conflicts.
      */
+    FAF_PACKED_PLACE(ECollisionShape mCollisionShape); // +0xA8
+    FAF_PACKED_PLACE(float mSizeX);                    // +0xAC
+    FAF_PACKED_PLACE(float mSizeY);                    // +0xB0
+    FAF_PACKED_PLACE(float mSizeZ);                    // +0xB4
+    FAF_PACKED_PLACE(float mAverageDensity);           // +0xB8
+    FAF_PACKED_PLACE(float mInertiaTensorX);           // +0xBC
+    FAF_PACKED_PLACE(SFootprint mFootprint);           // +0xD8
     fa::vector<fa::string> mCategories;       // +0x60
     fa::string mScriptModule;                 // +0x70
     fa::string mScriptClass;                  // +0x8C
-    ECollisionShape mCollisionShape;          // +0xA8
-    float mSizeX;                             // +0xAC
-    float mSizeY;                             // +0xB0
-    float mSizeZ;                             // +0xB4
-    float mAverageDensity;                    // +0xB8
-    float mInertiaTensorX;                    // +0xBC
+    FAF_RETAIL_PLACE(ECollisionShape mCollisionShape); // +0xA8
+    FAF_RETAIL_PLACE(float mSizeX);                    // +0xAC
+    FAF_RETAIL_PLACE(float mSizeY);                    // +0xB0
+    FAF_RETAIL_PLACE(float mSizeZ);                    // +0xB4
+    FAF_RETAIL_PLACE(float mAverageDensity);           // +0xB8
+    FAF_RETAIL_PLACE(float mInertiaTensorX);           // +0xBC
     float mInertiaTensorY;                    // +0xC0
     float mInertiaTensorZ;                    // +0xC4
     float mCollisionOffsetX;                  // +0xC8
     float mCollisionOffsetY;                  // +0xCC
     float mCollisionOffsetZ;                  // +0xD0
     std::int32_t mDesiredShooterCap;          // +0xD4
-    SFootprint mFootprint;                    // +0xD8
+    FAF_RETAIL_PLACE(SFootprint mFootprint);  // +0xD8
     SFootprint mAltFootprint;                 // +0xE8
     std::uint8_t mLifeBarRender;              // +0xF8
     std::uint8_t mLifeBarPadding00F9_00FB[3]; // +0xF9

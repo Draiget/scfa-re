@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -326,19 +327,28 @@ namespace moho
   public:
     // 0x30 (mUnknown0030) and 0x34 (Listener<ECommandEvent>) now come from
     // the base-class chain declared above.
+    FAF_PACKED_PLACE(bool mTrackGuardedUnit);             // +0x74 (v13a)
+    FAF_PACKED_PLACE(bool mRefreshGuardedUnitFromNearby); // +0x75 (v13b)
+    FAF_PACKED_PLACE(bool mDisableBestEnemySearch);       // +0x76 (v13c)
+    FAF_PACKED_PLACE(bool mDisableReactionState);         // +0x77 (v13d)
+    FAF_PACKED_PLACE(bool mPreferTransportRefuel);        // +0x78 (v14a)
+    FAF_PACKED_PLACE(bool mAllowFerryBeaconRedirect);     // +0x79 (v14b)
+    FAF_PACKED_PLACE(bool mUnknown7A);                    // +0x7A (v14c)
+    FAF_PACKED_PLACE(std::uint8_t mPad007B);              // +0x7B
+    FAF_PACKED_PLACE(WeakPtr<Unit> mSecondaryUnit);       // +0x7C
     CCommandTask* mCommandTask;               // +0x40
     WeakPtr<CUnitCommand> mPrimaryCommandRef; // +0x44
     WeakPtr<CUnitCommand> mCommandRef;        // +0x4C
     CAiTarget mTarget;                        // +0x54
-    bool mTrackGuardedUnit;                   // +0x74 (v13a)
-    bool mRefreshGuardedUnitFromNearby;       // +0x75 (v13b)
-    bool mDisableBestEnemySearch;             // +0x76 (v13c)
-    bool mDisableReactionState;               // +0x77 (v13d)
-    bool mPreferTransportRefuel;              // +0x78 (v14a)
-    bool mAllowFerryBeaconRedirect;           // +0x79 (v14b)
-    bool mUnknown7A;                          // +0x7A (v14c)
-    std::uint8_t mPad007B;                    // +0x7B
-    WeakPtr<Unit> mSecondaryUnit;             // +0x7C
+    FAF_RETAIL_PLACE(bool mTrackGuardedUnit); // +0x74 (v13a)
+    FAF_RETAIL_PLACE(bool mRefreshGuardedUnitFromNearby); // +0x75 (v13b)
+    FAF_RETAIL_PLACE(bool mDisableBestEnemySearch);       // +0x76 (v13c)
+    FAF_RETAIL_PLACE(bool mDisableReactionState);         // +0x77 (v13d)
+    FAF_RETAIL_PLACE(bool mPreferTransportRefuel);        // +0x78 (v14a)
+    FAF_RETAIL_PLACE(bool mAllowFerryBeaconRedirect);     // +0x79 (v14b)
+    FAF_RETAIL_PLACE(bool mUnknown7A);                    // +0x7A (v14c)
+    FAF_RETAIL_PLACE(std::uint8_t mPad007B);              // +0x7B
+    FAF_RETAIL_PLACE(WeakPtr<Unit> mSecondaryUnit);       // +0x7C
     Wm3::Vector3f mGuardDirection;            // +0x84 (v17)
     Wm3::Vector3f mGuardMoveAnchorPosition;   // +0x90 (v20)
     SNavGoal mGuardGoal;                      // +0x9C (v23)

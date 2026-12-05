@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -64,6 +65,9 @@ namespace moho
      * `DestroyWorldBeamTextureLanesInPlaceAndReturnSelf` in moho/particles/CWorldParticles.cpp (RULE ONE), removed
      * 2026-09-10.)
      */
+    FAF_PACKED_PLACE(Wm3::Vector3<float> mStart);              // +0x78
+    FAF_PACKED_PLACE(Wm3::Vector3<float> mEnd);                // +0x84
+    FAF_PACKED_PLACE(BlendMode mBlendMode = BlendMode::Mode0); // +0xC8
     VTransform mCurStart;                    // +0x00
     VTransform mLastStart;                   // +0x1C
     bool mFromStart = false;                 // +0x38
@@ -71,8 +75,8 @@ namespace moho
     VTransform mCurEnd;                      // +0x3C
     VTransform mLastEnd;                     // +0x58
     float mLastInterpolation = 0.0f;         // +0x74
-    Wm3::Vector3<float> mStart;              // +0x78
-    Wm3::Vector3<float> mEnd;                // +0x84
+    FAF_RETAIL_PLACE(Wm3::Vector3<float> mStart); // +0x78
+    FAF_RETAIL_PLACE(Wm3::Vector3<float> mEnd);   // +0x84
     float mWidth = 0.0f;                     // +0x90
     Vector4f mStartColor;                    // +0x94
     Vector4f mEndColor;                      // +0xA4
@@ -81,7 +85,7 @@ namespace moho
     float mUShift = 0.0f;                    // +0xBC
     float mVShift = 0.0f;                    // +0xC0
     float mRepeatRate = 0.0f;                // +0xC4
-    BlendMode mBlendMode = BlendMode::Mode0; // +0xC8
+    FAF_RETAIL_PLACE(BlendMode mBlendMode = BlendMode::Mode0); // +0xC8
 
     /**
      * Address: 0x00490000 (FUN_00490000, Moho::SWorldBeam::MemberDeserialize)

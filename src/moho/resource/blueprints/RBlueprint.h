@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -35,11 +36,13 @@ namespace moho
     static gpg::RType* sPointerType;
 
     // +0x00 is gpg::RObject's vptr.
+    FAF_PACKED_PLACE(fa::string mBlueprintId);        // +0x08
+    FAF_PACKED_PLACE(std::int32_t mBlueprintOrdinal); // +0x5C
     RRuleGameRules* mOwner;         // +0x04
-    fa::string mBlueprintId;        // +0x08
+    FAF_RETAIL_PLACE(fa::string mBlueprintId); // +0x08
     fa::string mDescription;        // +0x24
     fa::string mSource;             // +0x40
-    std::int32_t mBlueprintOrdinal; // +0x5C
+    FAF_RETAIL_PLACE(std::int32_t mBlueprintOrdinal); // +0x5C
 
     /**
      * Address: 0x0050DD60 (FUN_0050DD60)

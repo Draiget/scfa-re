@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -86,9 +87,15 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    Wm3::Vec3f mPos;       // +0x00
-    Wm3::Vec3f mSize;      // +0x0C
-    Wm3::Vec3f mRot;       // +0x18
+    FAF_PACKED_PLACE(Wm3::Vec3f mPos);         // +0x00
+    FAF_PACKED_PLACE(Wm3::Vec3f mSize);        // +0x0C
+    FAF_PACKED_PLACE(Wm3::Vec3f mRot);         // +0x18
+    FAF_PACKED_PLACE(std::uint32_t mObj);      // +0x84
+    FAF_PACKED_PLACE(std::uint32_t mArmy);     // +0x88
+    FAF_PACKED_PLACE(std::uint32_t mFidelity); // +0x8C
+    FAF_RETAIL_PLACE(Wm3::Vec3f mPos);         // +0x00
+    FAF_RETAIL_PLACE(Wm3::Vec3f mSize);        // +0x0C
+    FAF_RETAIL_PLACE(Wm3::Vec3f mRot);         // +0x18
     fa::string mTexName1;  // +0x24
     fa::string mTexName2;  // +0x40
     std::uint8_t mIsSplat; // +0x5C
@@ -96,9 +103,9 @@ namespace moho
     float mLODParam;          // +0x60
     std::uint32_t mStartTick; // +0x64
     fa::string mType;         // +0x68
-    std::uint32_t mObj;       // +0x84
-    std::uint32_t mArmy;      // +0x88
-    std::uint32_t mFidelity;  // +0x8C
+    FAF_RETAIL_PLACE(std::uint32_t mObj);      // +0x84
+    FAF_RETAIL_PLACE(std::uint32_t mArmy);     // +0x88
+    FAF_RETAIL_PLACE(std::uint32_t mFidelity); // +0x8C
   };
 
   FAF_LAYOUT_ASSERT(offsetof(SDecalInfo, mPos) == 0x00, "SDecalInfo::mPos offset must be 0x00");

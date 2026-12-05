@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/FieldOrder.h"
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -363,31 +364,53 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    std::uint8_t mGoalBoundaryFits;     // +0x14
-    std::uint8_t mIsQueuedOnPathQueue;  // +0x15
-    std::uint8_t mUseGoalBoundaryProbe; // +0x16
-    std::uint8_t mPad17;                // +0x17
-    Unit* mUnit;                        // +0x18
-    const SFootprint* mFootprint;       // +0x1C
+    FAF_PACKED_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
+    FAF_PACKED_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
+    FAF_PACKED_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
+    FAF_PACKED_PLACE(std::uint8_t mPad17);                // +0x17
+    FAF_PACKED_PLACE(Unit* mUnit);                        // +0x18
+    FAF_PACKED_PLACE(const SFootprint* mFootprint);       // +0x1C
+    FAF_PACKED_PLACE(Sim* mSim);                          // +0x28
+    FAF_PACKED_PLACE(COGrid* mOGrid);                     // +0x30
+    FAF_PACKED_PLACE(HPathCell mAnchorCell);              // +0x34
+    FAF_PACKED_PLACE(HPathCell mResultCell);              // +0x38
+    FAF_PACKED_PLACE(SAiNavigatorGoal mGoal);             // +0x3C
+    FAF_PACKED_PLACE(EAiPathSearchType mSearchType);      // +0x60
+    FAF_PACKED_PLACE(std::uint8_t mHasOccupancyMask);     // +0x64
+    FAF_PACKED_PLACE(std::uint8_t mHasPathResult);        // +0x65
+    FAF_PACKED_PLACE(std::uint8_t mPad66);                // +0x66
+    FAF_PACKED_PLACE(std::uint8_t mPad67);                // +0x67
+    FAF_PACKED_PLACE(SRectList mRecentSearchRects);       // +0x68
+    FAF_PACKED_PLACE(std::uint8_t mUseWholeMap);          // +0x74
+    FAF_PACKED_PLACE(std::uint8_t mInsidePlayableRect);   // +0x75
+    FAF_PACKED_PLACE(std::uint8_t mPad76);                // +0x76
+    FAF_PACKED_PLACE(std::uint8_t mPad77);                // +0x77
+    FAF_PACKED_PLACE(std::uint32_t mMaxFootprintSpan);    // +0x78
+    FAF_RETAIL_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
+    FAF_RETAIL_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
+    FAF_RETAIL_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
+    FAF_RETAIL_PLACE(std::uint8_t mPad17);                // +0x17
+    FAF_RETAIL_PLACE(Unit* mUnit);                        // +0x18
+    FAF_RETAIL_PLACE(const SFootprint* mFootprint);       // +0x1C
     const SFootprint* mAltFootprint;    // +0x20
     std::int32_t mPathLayerSelector;    // +0x24 (RUnitBlueprintPhysics::MotionType)
-    Sim* mSim;                          // +0x28
+    FAF_RETAIL_PLACE(Sim* mSim);        // +0x28
     void* mPathQueueProxy;              // +0x2C (army path queue/pathfinder object)
-    COGrid* mOGrid;                     // +0x30
-    HPathCell mAnchorCell;              // +0x34
-    HPathCell mResultCell;              // +0x38
-    SAiNavigatorGoal mGoal;             // +0x3C
-    EAiPathSearchType mSearchType;      // +0x60
-    std::uint8_t mHasOccupancyMask;     // +0x64
-    std::uint8_t mHasPathResult;        // +0x65
-    std::uint8_t mPad66;                // +0x66
-    std::uint8_t mPad67;                // +0x67
-    SRectList mRecentSearchRects;       // +0x68
-    std::uint8_t mUseWholeMap;          // +0x74
-    std::uint8_t mInsidePlayableRect;   // +0x75
-    std::uint8_t mPad76;                // +0x76
-    std::uint8_t mPad77;                // +0x77
-    std::uint32_t mMaxFootprintSpan;    // +0x78
+    FAF_RETAIL_PLACE(COGrid* mOGrid);   // +0x30
+    FAF_RETAIL_PLACE(HPathCell mAnchorCell);            // +0x34
+    FAF_RETAIL_PLACE(HPathCell mResultCell);            // +0x38
+    FAF_RETAIL_PLACE(SAiNavigatorGoal mGoal);           // +0x3C
+    FAF_RETAIL_PLACE(EAiPathSearchType mSearchType);    // +0x60
+    FAF_RETAIL_PLACE(std::uint8_t mHasOccupancyMask);   // +0x64
+    FAF_RETAIL_PLACE(std::uint8_t mHasPathResult);      // +0x65
+    FAF_RETAIL_PLACE(std::uint8_t mPad66);              // +0x66
+    FAF_RETAIL_PLACE(std::uint8_t mPad67);              // +0x67
+    FAF_RETAIL_PLACE(SRectList mRecentSearchRects);     // +0x68
+    FAF_RETAIL_PLACE(std::uint8_t mUseWholeMap);        // +0x74
+    FAF_RETAIL_PLACE(std::uint8_t mInsidePlayableRect); // +0x75
+    FAF_RETAIL_PLACE(std::uint8_t mPad76);              // +0x76
+    FAF_RETAIL_PLACE(std::uint8_t mPad77);              // +0x77
+    FAF_RETAIL_PLACE(std::uint32_t mMaxFootprintSpan);  // +0x78
   };
 
   FAF_LAYOUT_ASSERT(sizeof(HPathCell) == 0x04, "HPathCell size must be 0x04");
