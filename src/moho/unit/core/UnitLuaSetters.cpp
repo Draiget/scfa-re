@@ -3434,6 +3434,9 @@ int moho::cfunc_UnitShowBoneL(
         (void)poseBone->SetVisibleRecur(true);
       } else {
         poseBone->mVisible = 1u;
+        if (poseBone->mPose != nullptr) {
+          poseBone->mPose->NoteBoneShown(); // engine addition (sim_PoseVisibilityToken)
+        }
       }
     }
   }

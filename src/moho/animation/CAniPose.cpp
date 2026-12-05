@@ -183,6 +183,29 @@ namespace
 
 } // namespace
 
+#if FAFRE_ARCH_64BIT
+namespace moho
+{
+  bool sim_PoseVisibilityToken = true;
+  TConVar<bool> gTConVar_sim_PoseVisibilityToken(
+    "sim_PoseVisibilityToken",
+    "A pose skips copying the previous pose's bone visible flags when both already hold the same ones (64-bit; same "
+    "results).",
+    &sim_PoseVisibilityToken
+  );
+
+  std::uint32_t NewVisibilityToken() noexcept
+  {
+    static std::atomic<std::uint32_t> sNext{0u};
+    std::uint32_t token = sNext.fetch_add(1u, std::memory_order_relaxed) + 1u;
+    while (token == 0u) {
+      token = sNext.fetch_add(1u, std::memory_order_relaxed) + 1u;
+    }
+    return token;
+  }
+} // namespace moho
+#endif
+
 namespace moho
 {
   gpg::RType* CAniPoseBone::sType = nullptr;
@@ -420,6 +443,8 @@ namespace moho
     mVisible = visible ? 1u : 0u;
     if (!visible && mPose != nullptr) {
       mPose->NoteBoneHidden();
+    } else if (mPose != nullptr) {
+      mPose->NoteBoneShown();
     }
     return boneCount;
   }
@@ -616,6 +641,7 @@ namespace moho
     const CAniPose& copy
   )
   {
+    NoteVisibilityWritten(); // engine addition (sim_PoseVisibilityToken): the bones' visible flags are copied below
     mSkeleton = copy.mSkeleton;
     mScale = copy.mScale;
     mLocalTransform = copy.mLocalTransform;
@@ -803,9 +829,25 @@ namespace moho
       PoseTransformDiffers(previous.mLocalTransform, worldTransform) ? worldTransform : previous.mLocalTransform;
 
     if ((mKnownState & previous.mKnownState & kAllBonesVisible) == 0u) {
+#if FAFRE_ARCH_64BIT
+      // Engine addition (sim_PoseVisibilityToken): the same token means the same flags; the copy reads one line
+      // per bone of the previous pose, and the flags hardly ever change between steps.
+      const bool sameFlags =
+        sim_PoseVisibilityToken && mVisibilityToken != 0u && mVisibilityToken == previous.mVisibilityToken;
+      if (!sameFlags) {
+        for (std::size_t index = 0; index < boneCount; ++index) {
+          bones[index].mVisible = previousBones[index].mVisible;
+        }
+        if (previous.mVisibilityToken == 0u) {
+          previous.mVisibilityToken = NewVisibilityToken();
+        }
+        mVisibilityToken = previous.mVisibilityToken;
+      }
+#else
       for (std::size_t index = 0; index < boneCount; ++index) {
         bones[index].mVisible = previousBones[index].mVisible;
       }
+#endif
       mKnownState =
         static_cast<std::uint8_t>((mKnownState & ~kAllBonesVisible) | (previous.mKnownState & kAllBonesVisible));
     }
