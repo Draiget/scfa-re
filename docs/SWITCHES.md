@@ -48,6 +48,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `sim_ParallelBlipRefresh` | 1 | `/con` | live | Recon blips are refreshed from their units on sim workers (when `sim_Workers` > 0); the result is the serial one |
 | `sim_ParallelTargetGather` | 1 | `/con` | live | The units around a unit about to search for targets are gathered on sim workers (when `sim_Workers` > 0); the result is the serial one |
 | `sim_PoseLoadEarly` | 1 | `/con` | live | A unit asks for its animation data early in its tick, so it arrives while the unit moves (same results) |
+| `sim_PoseVisibilityToken` | 1 | `/con` | live | 64-bit: a pose skips copying the previous pose's bone visible flags when both already hold the same ones (a token that every visible-flag write clears; same results) |
 | `sim_UnitParts` | 1 | `/con` | new units | A new unit places its intel manager, motion and command queue in a block right behind it (64-bit builds; same results) |
 | `sim_SyncInPlace` | 1 | `/con` | live | The serial unit-update queue builds each record in place, not from a default copy |
 | `sim_IntelRasterRows` | 1 | `/con` | live | Intel circles rastered row by row instead of column by column |

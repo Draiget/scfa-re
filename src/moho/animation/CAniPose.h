@@ -403,12 +403,29 @@ namespace moho
     void NoteBoneHidden() noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kAllBonesVisible);
+      NoteVisibilityWritten();
+    }
+
+    /// Engine addition (sim_PoseVisibilityToken): a bone was made visible from outside.
+    void NoteBoneShown() noexcept
+    {
+      NoteVisibilityWritten();
     }
 
     /// Engine addition (sim_PoseRestStart): nothing is known about the bones any more.
     void ForgetKnownState() noexcept
     {
       mKnownState = 0u;
+      NoteVisibilityWritten();
+    }
+
+    /// Engine addition (sim_PoseVisibilityToken): a bone's visible flag changed, so this pose no longer shares the
+    /// flags of the poses holding its token.
+    void NoteVisibilityWritten() noexcept
+    {
+#if FAFRE_ARCH_64BIT
+      mVisibilityToken = 0u;
+#endif
     }
 
     /**
@@ -490,6 +507,12 @@ namespace moho
     float mMaxOffset; // +0x88
     /// Engine addition (sim_PoseRestStart), in the binary's padding: what is known about the bones. Never saved.
     std::uint8_t mKnownState = 0u;
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseVisibilityToken): poses with the same nonzero token hold the same bone visible flags.
+    /// Any write of a visible flag clears it; StartFromRest copies the previous pose's flags only when the tokens
+    /// differ, then takes the previous pose's token (giving it one first).
+    mutable std::uint32_t mVisibilityToken = 0u;
+#endif
     std::uint8_t pad_8D_8F[0x03]{};
 
     /// Every bone holds the skeleton's rest transform at `mScale`, no interpolation skip and no local space.
