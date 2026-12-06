@@ -446,6 +446,8 @@ if(FAF_HEADLESS_LIVE)
     add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
   endif()
   target_link_libraries(headless PRIVATE faf_netlink)
+  # --live-gpgnet: the player behind an ICE adapter speaks GPGNet with the codec src/online and faf-netbridge use.
+  target_sources(headless PRIVATE "${PROJECT_SOURCE_DIR}/src/netbridge/GpgNet.cpp")
   target_compile_definitions(headless PRIVATE FAF_HEADLESS_LIVE=1)
 endif()
 
