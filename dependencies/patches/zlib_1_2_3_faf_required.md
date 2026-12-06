@@ -14,5 +14,4 @@ Binary-address notes that earlier versions of this patch carried as comments are
 
 ## How zlib is linked
 
-- **x86**: the engine links the zlib that wxWindows builds (`wx_zlib` in `cmake/deps/wxwindows`), as the shipped exe does. This tree contributes only headers.
-- **x64**: `cmake/deps/zlib` builds `zlib123` from this tree, `/MT`.
+- **x86 and x64**: `cmake/deps/zlib` builds `zlib123` from this tree, `/MT` (issue #406). The shipped x86 exe linked the zlib 1.1.4 that wxWindows built; that library went with wxWindows.
