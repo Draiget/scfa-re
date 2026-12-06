@@ -251,6 +251,14 @@ namespace moho
     step.mKind = kOther;
   }
 
+  bool sim_EffectStepsBeamsLifetimeOnly = true;
+  TConVar<bool> gTConVar_sim_EffectStepsBeamsLifetimeOnly(
+    "sim_EffectStepsBeamsLifetimeOnly",
+    "With sim_EffectSteps, beams step on their records in the lifetime-only effect mode too (headless, the server), as "
+    "they already may with no camera (same effects).",
+    &sim_EffectStepsBeamsLifetimeOnly
+  );
+
   bool CEffectSteps::StepOnRecord(
     SStep& step,
     const bool noCameras,
@@ -282,7 +290,9 @@ namespace moho
       return true;
     }
     case kBeam: {
-      if (lifetimeOnly || !noCameras) {
+      // sim_EffectStepsBeamsLifetimeOnly: the lifetime-only mode (headless, the server) changes nothing in a beam's own
+      // step, so with no camera the record step is the same there.
+      if ((lifetimeOnly && !sim_EffectStepsBeamsLifetimeOnly) || !noCameras) {
         return false;
       }
       if ((step.mFlags & kBeamAttached) == 0u && step.mLifetime > 0.0f) {
@@ -317,7 +327,7 @@ namespace moho
       return true;
     }
     case kBeamFollow: {
-      if (lifetimeOnly || !noCameras) {
+      if ((lifetimeOnly && !sim_EffectStepsBeamsLifetimeOnly) || !noCameras) {
         return false;
       }
       // CEfxBeam::Update's tests: an invalid source ends the beam, and a source that does not update beams makes it
