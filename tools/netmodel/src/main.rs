@@ -54,7 +54,9 @@ fn lockstep_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
         .zip(p.by_lag_paced.iter())
         .zip(m.by_lag.iter())
         .map(|(((l, s, pz), (_, sp, pp)), (_, ms, mp))| {
-            json!({"lag": l, "model": r1(*s), "model_pauses": r1(*pz), "paced": r1(*sp), "paced_pauses": r1(*pp), "measured": r1(*ms), "measured_pauses": r1(*mp)})
+            // "model" is the model played beat by beat (the game's pacing over drawn delays); "formula" the
+            // first-order 600 E[(Dmax - lag)+].
+            json!({"lag": l, "model": r1(*sp), "model_pauses": r1(*pp), "formula": r1(*s), "formula_pauses": r1(*pz), "measured": r1(*ms), "measured_pauses": r1(*mp)})
         })
         .collect();
     json!({
@@ -62,8 +64,8 @@ fn lockstep_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
         "runs": m.runs,
         "model": {
             "hold": r1(p.hold), "p50": r1(p.p50), "p99": r1(p.stream_p99), "p99_alone": r1(p.p99),
-            "stall500": r1(measure::at_lag(&p.by_lag, 500.0)), "stall500_paced": r1(measure::at_lag(&p.by_lag_paced, 500.0)),
-            "lag_needed": opt(p.lag_needed), "lag_needed_paced": opt(p.lag_needed_paced),
+            "stall500": r1(measure::at_lag(&p.by_lag_paced, 500.0)), "stall500_formula": r1(measure::at_lag(&p.by_lag, 500.0)),
+            "lag_needed": opt(p.lag_needed_paced), "lag_needed_formula": opt(p.lag_needed),
             "copies": r1(p.copies), "datagrams_per_s": r1(p.datagrams_per_s), "event_stall500": opt(p.stall_event_ms),
             "q": p.delivery_q.iter().map(|x| r1(*x)).collect::<Vec<_>>()
         },
@@ -92,7 +94,10 @@ fn server_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
             "depth_p": p.depth_p.iter().map(|x| json!((x * 1000.0).round() / 1000.0)).collect::<Vec<_>>(),
             "lateness_q50": r1(p.lateness_q50), "lateness_q95": r1(p.lateness_q95),
             "order_p50": r1(p.order_p50), "order_p99": r1(p.order_p99),
-            "stall_per_min": r1(p.stall_per_min), "stall_real_per_min": r1(p.stall_real_per_min),
+            // Frozen ms a minute after the first 20 s, less the made-up beats' cover, as the lab counts it: the
+            // model's views through the client's display code when --display ran it, else the formula.
+            "stall_per_min": r1(p.sim.map(|x| x.1).unwrap_or(p.stall_per_min)), "stall_formula_per_min": r1(p.stall_per_min),
+            "stall_real_per_min": r1(p.stall_real_per_min),
             "down_kbs": r1(p.down_kbs), "up_kbs": r1(p.up_kbs),
             "event_stall": opt(p.event_stall_ms), "event_order_wait": opt(p.event_order_wait_ms),
             "event_catchup_s": opt(p.event_catchup_s),
@@ -103,7 +108,8 @@ fn server_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
         "measured": {
             "view_p50": r1(m.view_p50), "view_p99": r1(m.view_p99), "mean_target": r1(m.mean_target), "most_target": r1(m.most_target),
             "order_p50": r1(m.order_p50), "order_p99": r1(m.order_p99), "orders_unseen": m.orders_unseen,
-            "stall_per_min": r1(m.stall_per_min), "stall_real_per_min": r1(m.stall_real_per_min),
+            "stall_per_min": r1(m.stall_left_per_min), "stall_display_per_min": r1(m.stall_per_min),
+            "stall_real_per_min": r1(m.stall_real_per_min),
             "stall_left_per_min": r1(m.stall_left_per_min), "down_kbs": r1(m.down_kbs), "up_kbs": r1(m.up_kbs),
             "q": m.order_q.iter().map(|x| r1(*x)).collect::<Vec<_>>()
         }
@@ -162,15 +168,15 @@ fn check(args: &[String]) {
             println!(
                 "{:<14} {:<34} order p50 {:>6}/{:<6} p99 {:>6}/{:<6} view p99 {:>6}/{:<6} depth {}({})/{} stall {}({})/{} left {}/{} real {}/{} KB/s {}/{}",
                 profile, config, p["order_p50"], m["order_p50"], p["order_p99"], m["order_p99"], p["view_p99"], m["view_p99"],
-                p["depth"], p["sim_depth"], m["mean_target"], p["stall_per_min"], p["sim_stall_per_min"], m["stall_per_min"],
-                p["sim_stall_left_per_min"], m["stall_left_per_min"], p["stall_real_per_min"], m["stall_real_per_min"],
+                p["depth"], p["sim_depth"], m["mean_target"], p["stall_formula_per_min"], p["sim_stall_per_min"], m["stall_display_per_min"],
+                p["stall_per_min"], m["stall_per_min"], p["stall_real_per_min"], m["stall_real_per_min"],
                 p["down_kbs"], m["down_kbs"]
             );
         } else {
             println!(
-                "{:<14} {:<34} p50 {:>6}/{:<6} p99 {:>6}/{:<6} stall@500 {:>7}/{:<7}({}) lag {:>6}/{:<6}({}) dgram/s {}/{}",
-                profile, config, p["p50"], m["p50"], p["p99"], m["p99"], p["stall500"], m["stall500"], p["stall500_paced"],
-                p["lag_needed"], m["lag_needed"], p["lag_needed_paced"], p["datagrams_per_s"], m["datagrams_per_s"]
+                "{:<14} {:<34} p50 {:>6}/{:<6} p99 {:>6}/{:<6} stall@500 {:>7}/{:<7}(formula {}) lag {:>6}/{:<6}(formula {}) dgram/s {}/{}",
+                profile, config, p["p50"], m["p50"], p["p99"], m["p99"], p["stall500"], m["stall500"], p["stall500_formula"],
+                p["lag_needed"], m["lag_needed"], p["lag_needed_formula"], p["datagrams_per_s"], m["datagrams_per_s"]
             );
         }
         out.push(cell);
@@ -263,6 +269,9 @@ fn predict(args: &[String]) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if flag(&args, "--loss-rules").as_deref() == Some("simple") {
+        let _ = model::SIMPLE_LOSS_RULES.set(true);
+    }
     if let Some(e) = flag(&args, "--eighths") {
         let _ = model::REORDER_EIGHTHS.set(e.parse().expect("--eighths"));
     }

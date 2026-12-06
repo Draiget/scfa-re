@@ -806,6 +806,10 @@ pub struct ServerPrediction {
 /// each loss it counted too early, up to 16 (NetChannel.cpp kMaxReorderTimeEighths), never lowered.
 pub static REORDER_EIGHTHS: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 
+/// `--loss-rules simple`: the server resends a lost datagram once an ack shows a later one in and 9/8 RTT have
+/// passed since it left, with no count rule, no timeout and nothing raised (the formulas' assumption).
+pub static SIMPLE_LOSS_RULES: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
 /// The display bench, when given (`--display <faf_netbench>`).
 pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
@@ -875,12 +879,20 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut down_chain = chain(&mut rng);
     let mut up_chain = chain(&mut rng);
     let rtt = link.rtt();
-    // RFC 6298 as Rto() has it: srtt + max(4 rttvar, 1 ms) + the most the peer delays an ack, at least 50 ms; rttvar
-    // from the spread of a round trip (two one-way delays).
-    let spread = (ow_dist.quantile(0.84) - ow_dist.quantile(0.16)) / 2.0 * std::f64::consts::SQRT_2;
-    let rto = (rtt + (4.0 * spread).max(1.0) + 25.0).max(50.0);
+    // RFC 6298 as Rto() has it: srtt + max(4 rttvar, 1 ms) + the most the peer delays an ack, at least 50 ms.
+    // rttvar settles at the mean distance of a round trip (two one-way delays) from its mean.
+    let rttvar = {
+        let mut r2 = Rng::new(seed ^ 0x77);
+        let xs: Vec<f64> = (0..20_000).map(|_| sample(&ow, &mut r2) + sample(&ow, &mut r2)).collect();
+        let m = xs.iter().sum::<f64>() / xs.len() as f64;
+        xs.iter().map(|x| (x - m).abs()).sum::<f64>() / xs.len() as f64
+    };
+    let _ = &ow_dist;
+    let rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(50.0);
     let mut eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
     let mut thr = 3usize;
+    // The timeout doubles each time it fires (up to 6 times) and starts over when an ack takes anything off.
+    let mut backoff = 0u32;
     let sigma = s.spread.max(0.0);
     let mu = s.view.max(1.0).ln() - sigma * sigma / 2.0;
     let mut q = BinaryHeap::new();
@@ -945,7 +957,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 dgs.push(Dg { sent: t, pid, arrive });
                 if pid != usize::MAX {
                     unresolved.insert(seq);
-                    q.push(Ev(t + rto, Kind::Timeout(seq)));
+                    q.push(Ev(t + (rto * f64::from(1u32 << backoff)).min(2000.0), Kind::Timeout(seq)));
                 }
             }
             Kind::AckSend => {
@@ -967,6 +979,9 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 let la = largest_acked.unwrap();
                 // What the ack covers: every datagram in by the time it left.
                 let acked: Vec<usize> = unresolved.range(..=la).copied().filter(|&q2| dgs[q2].arrive <= u).collect();
+                if !acked.is_empty() {
+                    backoff = 0;
+                }
                 for a in acked {
                     unresolved.remove(&a);
                 }
@@ -981,9 +996,13 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                 }
                 let behind: Vec<usize> = unresolved.range(..la).copied().collect();
+                let simple = SIMPLE_LOSS_RULES.get().copied().unwrap_or(false);
                 for q2 in behind {
                     let d = la - q2;
-                    if d >= thr {
+                    if simple {
+                        unresolved.remove(&q2);
+                        q.push(Ev(t.max(dgs[q2].sent + 1.125 * rtt), Kind::Down(dgs[q2].pid)));
+                    } else if d >= thr {
                         unresolved.remove(&q2);
                         counted.insert(q2, (false, d));
                         q.push(Ev(t, Kind::Down(dgs[q2].pid)));
@@ -1013,9 +1032,23 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 }
             }
             Kind::Timeout(seq) => {
-                if unresolved.remove(&seq) {
-                    counted.insert(seq, (true, 0));
-                    q.push(Ev(t, Kind::Down(dgs[seq].pid)));
+                if !SIMPLE_LOSS_RULES.get().copied().unwrap_or(false) && unresolved.contains(&seq) {
+                    let due = dgs[seq].sent + (rto * f64::from(1u32 << backoff)).min(2000.0);
+                    if t + 1e-9 < due {
+                        q.push(Ev(due, Kind::Timeout(seq))); // the timeout grew since it was set
+                    } else {
+                        unresolved.remove(&seq);
+                        counted.insert(seq, (true, 0));
+                        q.push(Ev(t, Kind::Down(dgs[seq].pid)));
+                        // Everything else as old goes in the same pass; the pass raises the backoff once.
+                        let old: Vec<usize> = unresolved.iter().copied().filter(|&o| t - dgs[o].sent >= due - dgs[seq].sent - 1e-9).collect();
+                        for o in old {
+                            unresolved.remove(&o);
+                            counted.insert(o, (true, 0));
+                            q.push(Ev(t, Kind::Down(dgs[o].pid)));
+                        }
+                        backoff = (backoff + 1).min(6);
+                    }
                 }
             }
         }
