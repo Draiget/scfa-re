@@ -173,7 +173,10 @@ pub fn server(runs: &[&Value]) -> ServerMeasured {
         let run_minutes = beats * BEAT_MS / 60_000.0;
         minutes += run_minutes;
         stall += num(r, &["display", "stallSeconds"]) * 1000.0;
-        let (a, l, m) = shown_stalls(&arr(r, "shown"), 0.2);
+        // The made-up beats cover 100 ms each (net_ClientExtrapolateBeats, 2 by default; none with the buffer off).
+        let interp_on = r.pointer("/interp/enabled").and_then(Value::as_f64).unwrap_or(1.0) != 0.0;
+        let synth = if interp_on { r.pointer("/interp/synth").and_then(Value::as_f64).unwrap_or(2.0) } else { 0.0 };
+        let (a, l, m) = shown_stalls(&arr(r, "shown"), synth * 0.1);
         real += a;
         left += l;
         shown_minutes += m;
