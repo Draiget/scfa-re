@@ -7,6 +7,7 @@
 #include "legacy/math/X87Math.h"
 #include "platform/X87Precision.h"
 
+#include <chrono>
 #include <algorithm>
 #include <atomic>
 #include <cfloat>
@@ -1665,6 +1666,12 @@ void CSimDriver::ThreadRun()
           for (int beat = mNextIssueBeat; beat <= lastBeatToIssue; ++beat) {
             sIssuedAt[beat % kIssuedAtSlots] = now;
           }
+        }
+        if (net_DebugLevel >= 2) {
+          // Engine addition (issue #529): when beats were issued, on the shared wall clock (see CClientBase BEATIN).
+          const double wallMs =
+            std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
+          gpg::Debugf("BEATOUT beats %d..%d at %.3f", mNextIssueBeat, lastBeatToIssue, wallMs);
         }
         mMarshaller->AdvanceBeat(lastBeatToIssue - mNextIssueBeat + 1);
         mNextIssueBeat = lastBeatToIssue + 1;
