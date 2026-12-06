@@ -99,6 +99,8 @@ def main():
                 args['downrate'] = round(rate, 1)
         else:
             args = dict(link['lockstep'], players=players)
+            if setup == 'channel':
+                args['consent'] = 1  # native ICE runs on libjuice, which checks consent
         cases.append((tag, setup, args, s))
     lines = []
     for i, (tag, setup, args, _) in enumerate(cases):
