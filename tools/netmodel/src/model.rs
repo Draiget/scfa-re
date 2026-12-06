@@ -326,6 +326,11 @@ pub struct Server {
     pub apm: f64,
     /// Datagrams a second from the server to this client when known (the lab's server log); else 10 n + extra.
     pub down_rate: Option<f64>,
+    /// The channel's reliable repeats (ChannelConfig::reliableRepeats; native ICE: net_GameChannelRepeats) and the
+    /// first gap (redundantRepeatUs; net_GameChannelRepeatMs): copy j of a new datagram at g (2^(j+1) - 1) while
+    /// it is unacked. 0 for the server's player links.
+    pub repeats: u32,
+    pub repeat_gap: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -387,6 +392,8 @@ impl Setup {
                     synth: g("synth", 2.0) as i32,
                     apm: f("apm", 120.0),
                     down_rate: r.get("downrate").and_then(Value::as_f64),
+                    repeats: 0,
+                    repeat_gap: 30.0,
                 }))
             }
             _ => None,
@@ -413,6 +420,13 @@ pub fn shipped_copies(link: &Link, s: &Shipped) -> Copies {
     }
     // A beat and an ack each way per beat.
     Copies { at, per_ms: 2.0 / BEAT_MS }
+}
+
+impl Channel {
+    /// Repeats that leave before `t` ms (at g, 3g, 7g, ...).
+    pub fn at_before(&self, t: f64) -> usize {
+        (0..self.repeats).filter(|&j| self.gap * f64::from((2u32 << j) - 1) < t).count()
+    }
 }
 
 /// Native ICE's copies: repeats g, 3g, 7g, ... (the gap doubles), the copy loss detection sends once a later datagram
@@ -574,9 +588,41 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     };
     // A sender's datagrams to its `share` peers go through one loss chain (its home connection in the lab).
     let per_sender = (link.share.round() as usize).clamp(1, links as usize);
-    let wires: Vec<Vec<f64>> = (0..(links as usize).div_ceil(per_sender))
-        .flat_map(|w| simulate_wire(link, &copies, hold, repeats_always, beats, 0x5eed + w as u64, per_sender))
-        .collect();
+    let wires: Vec<Vec<f64>> = match setup {
+        // Native ICE runs on NetChannel: its repeats, loss rules and doubling timeout, as the client-server views.
+        Setup::Channel(c, _) => (0..links as usize)
+            .map(|w| {
+                let routine = 1 + c.at_before(link.rtt() + ack);
+                let per_link = 10.0 * (routine as f64 + 1.0); // a beat, its repeats before the ack, an ack a beat
+                let sv = Server {
+                    view: 60.0,
+                    spread: 0.0,
+                    cc: false,
+                    ack_delay: ack,
+                    min_rto: 50.0,
+                    interp: false,
+                    adaptive: false,
+                    floor: 0,
+                    max: 0,
+                    synth: 0,
+                    apm: 0.0,
+                    // This link's beats and acks, and the sender's other links on the same loss chain.
+                    down_rate: Some(10.0 + 10.0 + (link.share - 1.0).max(0.0) * per_link),
+                    repeats: c.repeats,
+                    repeat_gap: c.gap,
+                };
+                let cal = Calib { eps_server: hold, ..calib.clone() };
+                simulate_views(link, &sv, &cal, beats, 0x5eed + w as u64)
+                    .iter()
+                    .enumerate()
+                    .map(|(k, a)| a - k as f64 * BEAT_MS)
+                    .collect()
+            })
+            .collect(),
+        _ => (0..(links as usize).div_ceil(per_sender))
+            .flat_map(|w| simulate_wire(link, &copies, hold, repeats_always, beats, 0x5eed + w as u64, per_sender))
+            .collect(),
+    };
     out.wire_bands = bands(&wires[0], &[80.0, 200.0, 420.0, 900.0]);
     out.dist_bands = [80.0, 200.0, 420.0, 900.0].windows(2).map(|w| stream.tail(w[0]) - stream.tail(w[1])).chain([stream.tail(900.0)]).collect();
     let delays: Vec<f64> = (0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect();
@@ -833,6 +879,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         AckIn(f64, usize), // the client's ack: when it left, the newest sequence in by then
         Check(usize),      // the time rule for one sequence
         Timeout(usize),
+        Repeat(usize, u32), // reliable repeat j of payload id
     }
     #[derive(PartialEq)]
     struct Ev(f64, Kind);
@@ -910,6 +957,8 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         }
     }
     let mut pid_in = vec![false; pid_view.len()];
+    let mut pid_acked = vec![false; pid_view.len()];
+    let mut pid_sent = vec![false; pid_view.len()];
     let total_s = beats as f64 * BEAT_MS / 1000.0;
     let extra = match s.down_rate {
         Some(r) => (r - views / total_s).max(0.0),
@@ -932,6 +981,17 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     while let Some(Ev(t, kind)) = q.pop() {
         match kind {
             Kind::Down(pid) => {
+                if pid != usize::MAX {
+                    if pid_acked[pid] {
+                        continue; // acked through another copy meanwhile: nothing to send
+                    }
+                    if !pid_sent[pid] {
+                        pid_sent[pid] = true;
+                        if s.repeats > 0 {
+                            q.push(Ev(t + s.repeat_gap, Kind::Repeat(pid, 0)));
+                        }
+                    }
+                }
                 let seq = dgs.len();
                 let lost = down_chain.step(&mut rng);
                 let mut arrive = f64::INFINITY;
@@ -982,6 +1042,11 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 if !acked.is_empty() {
                     backoff = 0;
                 }
+                for &a in &acked {
+                    if dgs[a].pid != usize::MAX {
+                        pid_acked[dgs[a].pid] = true;
+                    }
+                }
                 for a in acked {
                     unresolved.remove(&a);
                 }
@@ -1028,6 +1093,14 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                     } else if checking.insert(seq) {
                         q.push(Ev(dgs[seq].sent + eighths / 8.0 * rtt, Kind::Check(seq)));
+                    }
+                }
+            }
+            Kind::Repeat(pid, j) => {
+                if !pid_acked[pid] {
+                    q.push(Ev(t, Kind::Down(pid)));
+                    if j + 1 < s.repeats {
+                        q.push(Ev(t + s.repeat_gap * f64::from(1u32 << (j + 1)), Kind::Repeat(pid, j + 1)));
                     }
                 }
             }
