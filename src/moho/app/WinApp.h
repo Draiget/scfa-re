@@ -240,8 +240,8 @@ namespace moho
    * ?WIN_GetClipboardText@Moho@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ
    *
    * What it does:
-   * Reads UTF-16 clipboard text from `CF_UNICODETEXT`, converts it to UTF-8,
-   * and returns empty text when clipboard ownership/data is unavailable.
+   * Returns the clipboard's text in UTF-8, empty when it holds none, through the
+   * window system (issue #409; the binary read `CF_UNICODETEXT` itself).
    */
   fa::string WIN_GetClipboardText();
 
@@ -311,8 +311,8 @@ namespace moho
    * Mangled: ?WIN_CopyToClipboard@Moho@@YA_NPB_W@Z
    *
    * What it does:
-   * Copies a wide-string payload to the Windows clipboard as
-   * `CF_UNICODETEXT`.
+   * Puts the text on the clipboard through the window system (issue #409; the
+   * binary wrote `CF_UNICODETEXT` itself).
    */
   bool WIN_CopyToClipboard(const wchar_t* text);
 

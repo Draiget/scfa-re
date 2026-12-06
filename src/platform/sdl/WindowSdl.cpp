@@ -1285,6 +1285,58 @@ namespace platform::window
     return true;
   }
 
+  bool SetClipboardText(
+    const char* const utf8Text
+  )
+  {
+    return gInitialized && utf8Text != nullptr && SDL_SetClipboardText(utf8Text);
+  }
+
+  std::string GetClipboardText()
+  {
+    if (!gInitialized || !SDL_HasClipboardText()) {
+      return {};
+    }
+    char* const text = SDL_GetClipboardText();
+    std::string result = text != nullptr ? text : "";
+    SDL_free(text);
+    return result;
+  }
+
+  bool ShowMessageBox(
+    const Handle window,
+    const char* const utf8Caption,
+    const char* const utf8Text,
+    const bool yesNo
+  )
+  {
+    const char* const caption = utf8Caption != nullptr ? utf8Caption : "";
+    const char* const text = utf8Text != nullptr ? utf8Text : "";
+    if (test::IsActive()) {
+      gpg::Logf("Message box '%s' answered by the test script (%s): %s", caption, yesNo ? "No" : "OK", text);
+      return false;
+    }
+    SDL_MessageBoxButtonData buttons[2]{};
+    int buttonCount = 0;
+    if (yesNo) {
+      buttons[buttonCount++] = {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "No"};
+      buttons[buttonCount++] = {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Yes"};
+    } else {
+      buttons[buttonCount++] = {
+        SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 1, "OK"
+      };
+    }
+    SDL_MessageBoxData data{};
+    data.flags = SDL_MESSAGEBOX_INFORMATION;
+    data.window = gInitialized ? AsWindow(window) : nullptr;
+    data.title = caption;
+    data.message = text;
+    data.numbuttons = buttonCount;
+    data.buttons = buttons;
+    int chosen = 0;
+    return SDL_ShowMessageBox(&data, &chosen) && chosen == 1;
+  }
+
   void sdl::AnswerNextFolderPick(
     const bool chosen,
     const char* const utf8Path
@@ -1408,11 +1460,17 @@ namespace platform::window
     const int height
   )
   {
-    if (window == nullptr) {
+    if (!gInitialized || window == nullptr) {
       return;
     }
-    const SDL_Rect area{x, y, width, height};
-    (void)SDL_SetTextInputArea(AsWindow(window), &area, 0);
+    SDL_Window* const sdlWindow = AsWindow(window);
+    const SDL_Rect area{
+      sdl::PixelsToWindowUnits(sdlWindow, x),
+      sdl::PixelsToWindowUnits(sdlWindow, y),
+      sdl::PixelsToWindowUnits(sdlWindow, width),
+      sdl::PixelsToWindowUnits(sdlWindow, height)
+    };
+    (void)SDL_SetTextInputArea(sdlWindow, &area, 0);
     (void)SDL_StartTextInput(AsWindow(window));
   }
 } // namespace platform::window
