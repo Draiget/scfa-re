@@ -78,6 +78,7 @@ namespace faf::remote::client
       switch (queued.stamp.kind) {
       case EBeatKind::Real:
         delays.push_back(now - queued.quickest);
+        run.shown.push_back(SBeatShown{queued.stamp.beat, now});
         break;
       case EBeatKind::CatchUp:
         ++run.catchUps;

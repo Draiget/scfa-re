@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "headless/LiveLockstep.h"
+
 // Engine addition, server mode (docs/SWITCHES.md, "headless"): the headless replay runner.
 // It plays one `.scfareplay` through the same sim, driver and replay client the game uses,
 // with no world session, window, render device or audio engine.
@@ -20,6 +22,7 @@ namespace faf::headless
     std::string
       rejoinPeers;      // when set, no replay: take seat `rejoinSource` back from these peers (address:port=source,...)
     int rejoinPort = 0; // with `rejoinPeers`: this client's game port
+    SLiveOptions live;  // issue #529: with `live.matchPath`, no replay: one player of a live lockstep game
     int rejoinSource = -1;         // when set: play as this source of a live game (CRejoinFeed.h)
     int rejoinBeat = 0;            // with `rejoinSource`: the beat the driver takes over
     std::string digestPath;        // when set: one "beat digest" line per checksummed beat

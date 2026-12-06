@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "remote/client/InterpBuffer.h"
 
@@ -33,6 +34,13 @@ namespace faf::remote::client
     Buffered, // `CInterpBuffer` with the given config
   };
 
+  /** Issue #529: when the display started showing one real beat. */
+  struct SBeatShown
+  {
+    std::int32_t beat = 0;
+    double seconds = 0.0; // the arrivals' clock
+  };
+
   struct SDisplayRun
   {
     std::uint64_t frames = 0;
@@ -51,6 +59,7 @@ namespace faf::remote::client
     double meanTarget = 0.0; // the buffer's target depth over the frames
     std::int32_t mostTarget = 0;
     SInterpStats buffer; // the buffer's own counts at the end
+    std::vector<SBeatShown> shown; // every real beat taken with display time, in order
   };
 
   /** Plays `arrivals` (in beat order) through the driver and the session's clock; frames from the first to the last. */

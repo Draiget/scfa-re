@@ -338,9 +338,18 @@ namespace faf::headless
 
     const bool liveRejoin = !options.rejoinPeers.empty();
     const bool rejoinRehearsal = options.rejoinSource >= 0 && !liveRejoin;
+    // Issue #529: one player of a live lockstep game, from the server's match file (LiveLockstep.h).
+    const bool liveLockstep = !options.live.matchPath.empty();
     std::unique_ptr<gpg::Stream> rejoinRecording;
     fa::auto_ptr<moho::SWldSessionInfo> sessionInfo;
-    if (liveRejoin) {
+    if (liveLockstep) {
+      auto setup = LIVE_Setup(options.live);
+      if (!setup) {
+        result.error = setup.error();
+        return result;
+      }
+      sessionInfo.reset(setup->sessionInfo.release());
+    } else if (liveRejoin) {
       // Issue #275: as `CScApp` does for /rejoin, without a window to wait in.
       fa::string reason;
       const auto begun = moho::REJOIN_BeginSetup(
@@ -513,7 +522,9 @@ namespace faf::headless
     // The focus army: the sim and the driver both start from the launch info's original
     // source, which a lockstep client sets to its own army (CLobby::LaunchGame) and a replay
     // viewer to -1.
-    if (!liveRejoin) {
+    if (liveLockstep) {
+      // LIVE_Setup set it to this player's army, as `CLobby::LaunchGame` does.
+    } else if (!liveRejoin) {
       launchInfo->mCommandSources.mOriginalSource = options.focusArmy;
     } else {
       moho::REJOIN_PrepareRestore(*sessionInfo);
@@ -848,7 +859,7 @@ namespace faf::headless
     moho::IClientManager* const clientManager = sessionInfo->mClientManager;
     sessionInfo->mClientManager = nullptr;
     moho::SIM_SetSessionPacing(
-      rejoinRehearsal || liveRejoin ? moho::ESimSessionPacing::Network : moho::ESimSessionPacing::Replay
+      rejoinRehearsal || liveRejoin || liveLockstep ? moho::ESimSessionPacing::Network : moho::ESimSessionPacing::Replay
     );
     // A replay file holds every beat, so playback never waits for a player. While the sim is paused or the game is
     // over, the driver's issue thread only issues a beat that some client has queued input for
@@ -856,7 +867,7 @@ namespace faf::headless
     // resumes (28088230 at beat 4864, 27993035 at 14215) stalled headless for good. Issuing anyway plays the
     // recorded beats as the game ran them: paused beats advance without a tick. A live game's stream (gpgnet://)
     // and the rejoin modes keep the network rule.
-    if (!rejoinRehearsal && !liveRejoin && !options.replayPath.starts_with("gpgnet://")) {
+    if (!rejoinRehearsal && !liveRejoin && !liveLockstep && !options.replayPath.starts_with("gpgnet://")) {
       moho::SIM_SetIssueWhilePaused(true);
     }
     std::unique_ptr<moho::ISTIDriver> driver(
@@ -1006,13 +1017,18 @@ namespace faf::headless
       if (liveRejoin) {
         moho::REJOIN_MainFrame(*driver);
       }
+      if (liveLockstep) {
+        LIVE_OnFrame(*driver);
+      }
       driver->Dispatch();
       // `--pace`: the issue thread tops up only past the last beat taken from the queue, so holding
       // the next one back holds the sim too.
       if (pacePeriod > 0.0 && ready) {
         const double waitSeconds = nextPacedBeat - SecondsSince(playStart);
         if (waitSeconds > 0.0) {
-          ::Sleep(std::max(1, static_cast<int>(waitSeconds * 1000.0)));
+          // A live player's orders come at any moment, not only as a beat is shown: wake often enough to give them.
+          const int waitMs = std::max(1, static_cast<int>(waitSeconds * 1000.0));
+          ::Sleep(liveLockstep ? std::min(waitMs, 5) : waitMs);
           continue;
         }
       }
@@ -1028,7 +1044,7 @@ namespace faf::headless
             ready = true;
           }
         }
-        (void)::WaitForSingleObject(syncAvailable, 50);
+        (void)::WaitForSingleObject(syncAvailable, liveLockstep ? 5 : 50);
         continue;
       }
 
@@ -1042,6 +1058,12 @@ namespace faf::headless
 
         ++result.beats;
         result.lastBeat = packet->mCurBeat;
+        if (liveLockstep) {
+          LIVE_OnSync(*packet);
+          if (LIVE_Done()) {
+            stopped = true;
+          }
+        }
         if (packet->mCurBeat == options.focusSwitchBeat) {
           simDriver->SetPendingFocusArmyRaw(options.focusSwitchArmy);
         }
@@ -1242,6 +1264,9 @@ namespace faf::headless
     moho::Sim::SetSyncObserver(nullptr);
 #endif
     result.playSeconds = SecondsSince(playStart);
+    if (liveLockstep) {
+      LIVE_Finish();
+    }
 
     // A session about to go first finishes the keyframe it asked for: the request reports to `keyframes`.
     const Clock::time_point tearDownStart = Clock::now();

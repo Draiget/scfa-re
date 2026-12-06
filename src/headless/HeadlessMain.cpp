@@ -288,7 +288,14 @@ namespace
       "driver issues this client's beats after this one\n  --rejoin-peers <list>     no replay: take seat "
       "--rejoin-source back in a running game from these peers,\n                            written "
       "address:port=source,...; needs the seat's key (/rejoinkeyfile)\n  --rejoin-port <n>         with "
-      "--rejoin-peers: this client's game port\n  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
+      "--rejoin-peers: this client's game port\n  --live-match <file>       no replay: play as --live-uid <id> in a "
+      "live lockstep game of this server\n"
+      "                            match file, linked to its other human players over native links; with\n"
+      "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
+      "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
+      "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
+      "                            --stop-beat <n> (issue #529, tools/netcompare)\n"
+      "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
       "              beat loses is not made up, and the run prints how much was lost\n  --timeout <minutes>       give "
@@ -346,7 +353,12 @@ int HEADLESS_Main(
   (void)ReadOption("--label", gLabel);
   options.label = gLabel;
   const bool liveRejoin = ReadOption("--rejoin-peers", options.rejoinPeers);
-  if ((!ReadOption("--replay", options.replayPath) && !liveRejoin) || !moho::CFG_GetArgOption("/init", 1, nullptr)) {
+  // Issue #529: one player of a live lockstep game (LiveLockstep.h).
+  const bool liveGame = ReadOption("--live-match", options.live.matchPath);
+  if (
+    (!ReadOption("--replay", options.replayPath) && !liveRejoin && !liveGame) ||
+    !moho::CFG_GetArgOption("/init", 1, nullptr)
+  ) {
     PrintUsage();
     return kExitBadInput;
   }
@@ -354,6 +366,25 @@ int HEADLESS_Main(
   (void)ReadIntOption("--rejoin-source", options.rejoinSource, bad);
   (void)ReadIntOption("--rejoin-port", options.rejoinPort, bad);
   (void)ReadIntOption("--rejoin-beat", options.rejoinBeat, bad);
+  if (liveGame) {
+    if (!faf::headless::LIVE_Available()) {
+      std::println(stderr, "[{}] --live-match: this build has no live lockstep mode", gLabel);
+      return kExitBadInput;
+    }
+    bad = !ReadIntOption("--live-uid", options.live.uid, bad) || bad;
+    (void)ReadOption("--live-signal-dir", options.live.signalDir);
+    (void)ReadOption("--live-bind", options.live.bindAddress);
+    (void)ReadOption("--live-ice-servers", options.live.iceServersPath);
+    options.live.forceRelay = moho::CFG_GetArgOption("--live-relay", 0, nullptr);
+    if (std::string seconds; ReadOption("--live-connect-seconds", seconds)) {
+      options.live.connectSeconds = std::atof(seconds.c_str());
+    }
+    (void)ReadOption("--orders", options.live.ordersPath);
+    (void)ReadOption("--order-log", options.live.orderLogPath);
+    (void)ReadOption("--beat-log", options.live.beatLogPath);
+    (void)ReadOption("--link-log", options.live.linkLogPath);
+    (void)ReadIntOption("--stop-beat", options.live.stopBeat, bad);
+  }
   (void)ReadOption("--digests", options.digestPath);
   (void)ReadOption("--effect-ops", options.effectOpsPath);       // plan WP9.1
   (void)ReadOption("--effect-record", options.effectRecordPath); // plan WP9.1

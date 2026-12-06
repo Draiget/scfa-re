@@ -431,6 +431,23 @@ target_link_libraries(headless PRIVATE faf_netchannel faf_monocypher)
 target_link_libraries(headless PRIVATE faf_sim)
 target_compile_definitions(headless PRIVATE FAF_SERVER_MODE=1)
 target_link_options(headless PRIVATE ${FAF_LINK_ALL_ERRORS})
+# Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
+# the other players over the game's native links (src/netlink on libjuice and libdatachannel), as the client does.
+# Off by default: it needs those downloads, and only the network comparison (tools/netcompare) uses it.
+option(FAF_HEADLESS_LIVE "headless: the live lockstep player (--live-match), on the native links" OFF)
+if(FAF_HEADLESS_LIVE)
+  if(NOT TARGET faf_netlink)
+    if(FAF_FETCH_DEPENDENCIES)
+      set(FAF_DEPENDENCIES_ONLY libjuice libdatachannel usrsctp plog mbedtls)
+      include(FafDependencies)
+    endif()
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${CMAKE_BINARY_DIR}/deps/libjuice")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${CMAKE_BINARY_DIR}/deps/libdatachannel")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
+  endif()
+  target_link_libraries(headless PRIVATE faf_netlink)
+  target_compile_definitions(headless PRIVATE FAF_HEADLESS_LIVE=1)
+endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------
 # The dedicated server, Linux only (plan D2): the sim, and what `headless` shares for loading a game.
