@@ -10,7 +10,8 @@ The tools behind [docs/NETWORK_COMPARISON.md](../../docs/NETWORK_COMPARISON.md):
 | `schedule.py` | Writes a player's order schedule from the per-player figures of 270 FAF games. |
 | `report.py` | One `summary.json` per run folder, with the same figures for both designs, and a Markdown table of them. |
 | `charts.py` | The SVG charts of the comparison from summarized run folders. |
-| `Dockerfile` | The lab's image: the Linux build image plus iproute2, iptables, conntrack, coturn and iperf3. |
+| `adapter_client.py` | The adapter designs: the FAF client's part for one player, over FAF's ICE adapter's JSON-RPC port, and the FAF server's part (passing ICE candidates between adapters) through the signal folder. |
+| `Dockerfile` | The lab's image: the Linux build image plus iproute2, iptables, conntrack, coturn, iperf3, and for the adapter designs a Java 25 runtime, JavaFX 25 and ping. |
 
 ## The network
 
@@ -28,6 +29,8 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 - `server`: `server --match <file>` in `nc-srv`, and one `faf_server_probe --orders <schedule>` per measured player in its own home.
 - `lockstep`: one `headless --live-match <file> --live-uid <id> --pace 100` per measured player. It builds the launch from the match file as every player of a lobby does, links every other player over the native links (libjuice ICE through the home routers, with STUN and TURN), and plays from beat 1 at the game's own pace. The links carry the game channel, as native mode does by default.
 - `lockstep-shipped`: the same links carrying the shipped transport with the shipped send values (`net_GameChannel=0`, `net_NativeNetRedundancy=0`, `net_FlushBeats=0`, `net_FastRetransmit=0`, `net_MaxSendRate=2048`, `net_MaxBacklog=2048`): what FAF's Java ICE adapter carries today, as it forwards the game's datagrams unchanged.
+- `adapter-shipped`: FAF's own Java ICE adapter (`--adapter-jar`, the released jar, unchanged) in every player's home, started as the FAF client starts it, and `headless --live-match <file> --live-gpgnet 127.0.0.1:7237` behind it with the shipped send values. The game speaks GPGNet to its adapter as the shipped game does (GameState Idle, the adapter's CreateLobby names the game port, GameState Lobby, then HostGame, JoinGame and ConnectToPeer give each peer's local address on the adapter) and sends its datagrams as plain UDP to the adapter, which carries them over its own ICE links (ice4j, STUN and TURN on the lab's coturn). `adapter_client.py` plays the FAF client's part for each player (setLobbyInitMode, setIceServers, hostGame, joinGame, connectToPeer) and the FAF server's (the adapters' onIceMsg passed on as iceMsg); the game starts once its adapter reports every peer connected, as a lobby waits for every peer.
+- `adapter`: the same with our engine's default send values. The game channel and the native links' redundancy need our native links, so behind the Java adapter they stay off whatever the settings say; what differs from `adapter-shipped` is the shipped transport's send values (`net_FlushBeats`, `net_FastRetransmit`, `net_MaxSendRate`, `net_MaxBacklog`).
 
 ## Building and running
 
@@ -49,7 +52,7 @@ python3 tools/netcompare/report.py table runs/A-*/
 python3 tools/netcompare/charts.py runs docs/images/net-comparison
 ```
 
-`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`FAF_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
+`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. The adapter designs need `--adapter-jar <faf-ice-adapter-*.jar>` (3.3.x needs Java 25 and JavaFX on its class path, both in the image) and the image built from this folder's Dockerfile; `--relay` gives the adapters `--force-relay`. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`FAF_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
 
 ## What each run folder holds
 
@@ -59,7 +62,10 @@ python3 tools/netcompare/charts.py runs docs/images/net-comparison
 | `orders-<uid>.txt` | lab (`schedule.py`) | the player's schedule; both designs get the same file for the same seed |
 | `order-<uid>.csv` | both designs | per order: when it was given, the beat on screen then, the beat it ran in, when it was shown |
 | `beat-<uid>.csv` | both designs | per beat: when it was shown (server: when its view arrived and when the client's display model showed it) |
-| `link-<uid>.csv` | lockstep | each native link's state, path, RTT and counts, and the player's bytes sent, every second |
+| `link-<uid>.csv` | lockstep, adapter | each native link's state, path, RTT and counts, and the player's bytes sent, every second; behind the adapter the game's own round trip per peer and the game datagrams it has sent to the adapter |
 | `probe-<uid>.out`, `server.out` | server design | the test players' rate lines (bytes, RTT, loss) and the server's own log |
-| `player-<uid>.out` | lockstep | how each link came up, the beats played, desync reports |
+| `player-<uid>.out` | lockstep, adapter | how each link came up, the beats played, desync reports; behind the adapter also the GPGNet exchange and the game datagrams sent to the adapter |
+| `adapter-<uid>.out`, `adapter-<uid>/` | adapter | the adapter's own log (its stdout, and the file it writes under `LOG_DIR`) |
+| `client-<uid>.out`, `adapter-status-<uid>.jsonl` | adapter | the client part's log (RPC calls, notifications, when every link was up) and the adapter's status every 5 s (selected candidates per peer) |
+| `adapter-net-<i>-mid.txt`, `-end.txt` | adapter | in player `i`'s home after 60 s of play and at the end: `ss -uanp` (who holds which UDP socket), the namespace's counters (game to adapter on loopback, the adapter's ICE ports to the internet, the game port to the internet, which stays 0) and the router's UDP mappings |
 | `summary.json` | `report.py` | the figures |

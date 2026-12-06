@@ -293,6 +293,7 @@ namespace
       "                            match file, linked to its other human players over native links; with\n"
       "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
+      "                            or --live-gpgnet <host:port> (behind an ICE adapter, plain UDP),\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
@@ -373,6 +374,7 @@ int HEADLESS_Main(
     }
     bad = !ReadIntOption("--live-uid", options.live.uid, bad) || bad;
     (void)ReadOption("--live-signal-dir", options.live.signalDir);
+    (void)ReadOption("--live-gpgnet", options.live.gpgnet);
     (void)ReadOption("--live-bind", options.live.bindAddress);
     (void)ReadOption("--live-ice-servers", options.live.iceServersPath);
     options.live.forceRelay = moho::CFG_GetArgOption("--live-relay", 0, nullptr);

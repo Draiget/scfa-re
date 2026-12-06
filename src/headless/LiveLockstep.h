@@ -11,6 +11,13 @@
 // Signalling goes through files in a folder every player can read (`--live-signal-dir`): the lab runs all
 // players on one machine, in network namespaces that share the file system. Built only where headless links
 // faf_netlink (FAF_HEADLESS_LIVE); elsewhere `LIVE_Available` is false.
+//
+// With `--live-gpgnet <host:port>` the player makes no links of its own: it is the game behind an ICE adapter (FAF's
+// Java adapter in the lab), as the shipped game is. It speaks GPGNet to the adapter (GameState Idle; the adapter's
+// CreateLobby names the game port to open; GameState Lobby; then HostGame / JoinGame / ConnectToPeer give each peer's
+// local address on the adapter), sends its game datagrams as plain UDP to those addresses, and starts once the
+// program playing the FAF client's part (tools/netcompare/adapter_client.py) writes `ready-<uid>` into the signal
+// folder: every link of its adapter is up.
 
 #include <cstdint>
 #include <expected>
@@ -31,6 +38,7 @@ namespace faf::headless
     std::string matchPath;      // --live-match: the server's match file
     int uid = 0;                // --live-uid: this player's OwnerID in it
     std::string signalDir;      // --live-signal-dir: ICE signalling, one file per message
+    std::string gpgnet;         // --live-gpgnet: host:port of an ICE adapter's GPGNet server (no native links)
     std::string bindAddress;    // --live-bind: host candidates bind here (empty: every interface)
     std::string iceServersPath; // --live-ice-servers: a JSON list of {urls, username, credential}
     bool forceRelay = false;    // --live-relay: relayed candidates only
