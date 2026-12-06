@@ -451,11 +451,12 @@ namespace moho
    * Engine addition (dedicated-server plan WPL.4): the folder prompt
    * CArmyStats::DumpStats shows on its first call (the wxDirDialog at
    * 0x0070C438), given the default directory and replacing it with the path
-   * the user accepts. The client sets it during static initialisation
-   * (moho/app/SnapshotDirectoryDialog.cpp); a headless build leaves it null and
-   * keeps the default.
+   * the user accepts. False when the user cancelled: nothing is written then
+   * (issue #411; the binary wrote to the default, 0x0070C4F1). The client sets it
+   * during static initialisation (moho/app/SnapshotDirectoryDialog.cpp); a
+   * headless build leaves it null and keeps the default.
    */
-  using SnapshotDirectoryPrompt = void (*)(fa::string& directory);
+  using SnapshotDirectoryPrompt = bool (*)(fa::string& directory);
   extern SnapshotDirectoryPrompt sSnapshotDirectoryPrompt;
 } // namespace moho
 
