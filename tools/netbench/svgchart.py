@@ -47,10 +47,31 @@ def _fmt(v):
     return f"{v:g}"
 
 
+LEGEND_ROW = 18  # px between legend rows
+
+
+def _legend_layout(names, left, right_edge):
+    """(x, row) of each legend entry: in one row while they fit, the rest on further rows."""
+    out, x, row = [], left, 0
+    for name in names:
+        w = 21 + 6.6 * len(name)
+        if x > left and x + w > right_edge:
+            x, row = left, row + 1
+        out.append((x, row))
+        x += w + 18
+    return out
+
+
 class _Frame:
-    def __init__(self, title, subtitle, width, height, xlabel, ylabel):
+    def __init__(self, title, subtitle, width, height, xlabel, ylabel, names=()):
         self.w, self.h = width, height
         self.left, self.right, self.top, self.bottom = 64, 24, 86 if subtitle else 66, 52
+        # A legend that needs more than one row pushes the plot down, and the chart grows by as much.
+        self.legend_at = _legend_layout(names, self.left, width - self.right)
+        extra = LEGEND_ROW * max((r for _, r in self.legend_at), default=0)
+        self.top += extra
+        self.h += extra
+        height = self.h
         self.parts = [
             f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}' "
             f"role='img' aria-label='{_esc(title)}'>",
@@ -83,14 +104,15 @@ class _Frame:
         self.parts.append(f"<line x1='{self.left}' x2='{self.w - self.right}' y1='{base}' y2='{base}' stroke='{AXIS}' stroke-width='1'/>")
 
     def legend(self, names, dashed=(), colors=None):
-        x = self.left
-        y = self.top - 20
+        layout = self.legend_at if len(self.legend_at) == len(names) else _legend_layout(names, self.left, 10 ** 9)
+        rows = max((r for _, r in layout), default=0)
         for i, name in enumerate(names):
+            x, row = layout[i]
+            y = self.top - 20 - LEGEND_ROW * (rows - row)
             color = colors[i] if colors else SERIES[i % len(SERIES)]
             dash = " stroke-dasharray='5 3'" if i in dashed else ""
             self.parts.append(f"<line x1='{x}' x2='{x + 16}' y1='{y}' y2='{y}' stroke='{color}' stroke-width='3'{dash}/>")
             self.parts.append(f"<text x='{x + 21}' y='{y + 4}' {FONT} font-size='11' fill='{TEXT}'>{_esc(name)}</text>")
-            x += 21 + 6.6 * len(name) + 18
 
     def done(self):
         self.parts.append("</svg>")
@@ -101,7 +123,7 @@ def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760
                xmax=None, refs=(), dashed=(), colors=None):
     """series: list of (name, [(x, y), ...]). refs: list of (label, y) horizontal reference lines. colors: one per
     series, so an entity keeps its colour from chart to chart (default: the palette in order)."""
-    f = _Frame(title, subtitle, width, height, xlabel, ylabel)
+    f = _Frame(title, subtitle, width, height, xlabel, ylabel, [n for n, _ in series])
     xs = [x for _, pts in series for x, _ in pts]
     ys = [y for _, pts in series for _, y in pts] + [y for _, y in refs]
     x0, x1 = min(xs), xmax if xmax is not None else max(xs)
@@ -130,7 +152,7 @@ def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760
 def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle="", width=760, height=340, refs=(),
               labels=True, colors=None):
     """categories: x labels; series: list of (name, [value per category])."""
-    f = _Frame(title, subtitle, width, height, xlabel, ylabel)
+    f = _Frame(title, subtitle, width, height, xlabel, ylabel, [nm for nm, _ in series] if len(series) > 1 else ())
     hi = max([v for _, vals in series for v in vals if v is not None] + [y for _, y in refs]) * 1.12
     ticks = nice_ticks(0, hi)
     top = ticks[-1]
