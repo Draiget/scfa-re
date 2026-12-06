@@ -155,6 +155,50 @@ def scatter(cells, metric, out: Path, name, title, unit, band) -> tuple[str, lis
     return name, [x for k in pts for x in pts[k]]
 
 
+FROZEN_FLOOR = 30.0  # ms a minute: below this a 3-minute bench cell holds one short freeze or none
+
+
+def frozen_pairs(cells) -> dict:
+    """(model, bench) frozen ms a minute per setup: lockstep at order delays 200 and 300 ms, client-server as shown;
+    cells where either side reaches FROZEN_FLOOR, outside the one-off event networks."""
+    pts = defaultdict(list)
+    for (prof, cfg), c in cells.items():
+        base = cfg.split("@")[0]
+        if base not in NAME or prof in ("order-burst", "slow-uplink", "outage"):
+            continue
+        if c["kind"] == "lockstep":
+            pairs = [(b.get("model"), b.get("measured")) for b in c.get("by_lag", []) if b.get("lag") in (200.0, 300.0)]
+        else:
+            pairs = [(c["model"].get("stall_per_min"), c["measured"].get("stall_per_min"))]
+        for p, m in pairs:
+            if num(p) is not None and num(m) is not None and max(p, m) >= FROZEN_FLOOR:
+                pts[base].append((p, m))
+    return pts
+
+
+def frozen_scatter(cells, out: Path) -> str:
+    pts = frozen_pairs(cells)
+    series = [(NAME[k], pts[k]) for k, _, _ in SETUPS if pts[k]]
+    colors = [COLOR[k] for k, _, _ in SETUPS if pts[k]]
+    name = "model_frozen.svg"
+    svgchart.scatter_chart(out / name, "Model against bench: time frozen (ms a minute)", series,
+                           xlabel="model (ms a minute)", ylabel="bench (ms a minute)", colors=colors, band=2.0,
+                           log_floor=10.0, subtitle=f"lockstep at order delays 200 and 300 ms, client-server as shown; "
+                           f"cells where either side reaches {FROZEN_FLOOR:g}; dashed: 2 times either way")
+    return name
+
+
+def frozen_summary(cells) -> str:
+    pts = frozen_pairs(cells)
+    rows = ["| Setup | Cells | Median model / bench | Within 2 times |", "|---|---|---|---|"]
+    for k, n, _ in SETUPS:
+        r = [(p + 1.0) / (m + 1.0) for p, m in pts[k]]
+        if r:
+            w = sum(1 for x in r if 0.5 <= x <= 2.0)
+            rows.append(f"| {n} | {len(r)} | {statistics.median(r):.2f} | {w} ({100 * w / len(r):.0f} %) |")
+    return "\n".join(rows)
+
+
 def sweep_chart(cells, base, var, out: Path) -> str | None:
     values = sorted({float(cfg.split("=", 1)[1]) for (_, cfg) in cells if cfg.startswith(f"{base}@{var}=")})
     if not values:
@@ -398,9 +442,10 @@ def main() -> int:
         name, pairs = scatter(cells, metric, a.images, fname, title, unit, band)
         made.append(name)
         summary.append(error_summary(pairs, title.split(":")[0]))
+    made.append(frozen_scatter(cells, a.images))
     for base, var, _ in __import__("run").SWEEPS:
         made.append(sweep_chart(cells, base, var, a.images))
-    text = tables(cells, long_cells) + "\n" + "\n".join(summary) + "\n"
+    text = tables(cells, long_cells) + "\n" + "\n".join(summary) + "\n\n" + frozen_summary(cells) + "\n"
     a.tables.write_text(text, encoding="utf-8")
     print("\n".join(m for m in made if m))
     return 0

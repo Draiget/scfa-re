@@ -144,7 +144,9 @@ def main():
             model_stall = p.get('sim_stall_left_per_min', p['stall_per_min'])
         else:
             meas_stall = al.get('stall_ms_per_min', {}).get('mean')
-            model_stall = p['stall_paced']  # the model beat by beat; p['stall'] is the first-order formula
+            # The model beat by beat (p['stall'] is the first-order formula), counted per minute of beats; the lab
+            # counts per minute of wall-clock time, which the frozen time itself lengthens: s / (1 + s / 60,000).
+            model_stall = p['stall_paced'] / (1.0 + p['stall_paced'] / 60000.0)
         row = {'run': tag, 'setup': setup, 'link': args,
                'model': {'order_p50': p['order_p50'], 'order_p99': p.get('order_p99'), 'stall_per_min': model_stall},
                'game': {'order_p50': al['shown_ms']['p50'], 'order_p99': al['shown_ms']['p99'], 'stall_per_min': meas_stall}}

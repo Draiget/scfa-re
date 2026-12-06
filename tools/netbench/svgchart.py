@@ -196,9 +196,12 @@ def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle=""
 
 
 def scatter_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760, height=420, colors=None,
-                  band=0.0):
+                  band=0.0, log_floor=0.0):
     """Predicted (x) against measured (y): series of (name, [(x, y), ...]) as points, the line y = x and, with band,
-    the lines y = x (1 +- band). Both axes start at 0 and share one scale."""
+    the lines y = x (1 +- band). Both axes start at 0 and share one scale. With log_floor > 0 both axes are
+    logarithmic from log_floor (smaller values sit on it), band is a factor (2: the lines y = 2x and y = x / 2)."""
+    if log_floor > 0:
+        return _log_scatter(path, title, series, xlabel, ylabel, subtitle, width, height, colors, band, log_floor)
     f = _Frame(title, subtitle, width, height, xlabel, ylabel, [n for n, _ in series])
     vals = [v for _, pts in series for p in pts for v in p]
     ticks = nice_ticks(0.0, max(vals) * 1.05 if vals else 1.0)
@@ -212,6 +215,33 @@ def scatter_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=
     if band > 0:
         for k in (1 + band, 1 - band):
             f.parts.append(f"<line x1='{fx(0):.1f}' y1='{fy(0):.1f}' x2='{fx(top / max(k, 1)):.1f}' y2='{fy(top * k / max(k, 1)):.1f}' stroke='{TEXT2}' stroke-width='1' stroke-dasharray='5 4'/>")
+    for i, (name, pts) in enumerate(series):
+        color = colors[i] if colors else SERIES[i % len(SERIES)]
+        for x, y in pts:
+            f.parts.append(f"<circle cx='{fx(x):.1f}' cy='{fy(y):.1f}' r='4' fill='{color}' fill-opacity='0.75' stroke='{SURFACE}' stroke-width='1'><title>{_esc(name)}: model {_fmt(round(x, 1))}, measured {_fmt(round(y, 1))}</title></circle>")
+    f.legend([n for n, _ in series], (), colors)
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(f.done())
+
+
+def _log_scatter(path, title, series, xlabel, ylabel, subtitle, width, height, colors, factor, floor):
+    import math
+    f = _Frame(title, subtitle, width, height, xlabel, ylabel, [n for n, _ in series])
+    vals = [v for _, pts in series for p in pts for v in p]
+    lo = math.log10(floor)
+    hi = math.ceil(math.log10(max(vals + [floor * 10])))
+    pos = lambda v: (math.log10(max(v, floor)) - lo) / (hi - lo)
+    fx = lambda x: f.left + pos(x) * f.pw
+    fy = lambda y: f.top + f.ph - pos(y) * f.ph
+    ticks = [10.0 ** e for e in range(int(math.floor(lo)), hi + 1) if 10.0 ** e >= floor]
+    f.yaxis(ticks, fy)
+    for t in ticks:
+        f.parts.append(f"<text x='{fx(t):.1f}' y='{f.top + f.ph + 16}' {FONT} font-size='11' fill='{TEXT2}' text-anchor='middle'>{_fmt(t)}</text>")
+    top = 10.0 ** hi
+    f.parts.append(f"<line x1='{fx(floor):.1f}' y1='{fy(floor):.1f}' x2='{fx(top):.1f}' y2='{fy(top):.1f}' stroke='{TEXT2}' stroke-width='1.5'/>")
+    if factor > 1:
+        for x0, y0, x1, y1 in ((floor, floor * factor, top / factor, top), (floor * factor, floor, top, top / factor)):
+            f.parts.append(f"<line x1='{fx(x0):.1f}' y1='{fy(y0):.1f}' x2='{fx(x1):.1f}' y2='{fy(y1):.1f}' stroke='{TEXT2}' stroke-width='1' stroke-dasharray='5 4'/>")
     for i, (name, pts) in enumerate(series):
         color = colors[i] if colors else SERIES[i % len(SERIES)]
         for x, y in pts:
