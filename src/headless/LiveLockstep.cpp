@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -13,6 +14,7 @@
 #include <print>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -40,6 +42,8 @@
 #include "netlink/Link.h"
 #include "netlink/Signal.h"
 #include "netlink/WebRtc.h"
+
+#include <juice/juice.h>
 
 namespace faf::headless
 {
@@ -329,6 +333,15 @@ namespace faf::headless
   {
     auto live = std::make_unique<SLive>();
     live->options = options;
+    // FAF_JUICE_LOG=debug|info: libjuice's own log (stdout) at that level, to see why ICE drops a link.
+    if (const char* level = std::getenv("FAF_JUICE_LOG"); level != nullptr) {
+      const std::string_view name(level);
+      juice_set_log_level(
+        name == "debug"       ? JUICE_LOG_LEVEL_DEBUG
+          : name == "verbose" ? JUICE_LOG_LEVEL_VERBOSE
+                              : JUICE_LOG_LEVEL_INFO
+      );
+    }
     if (options.signalDir.empty()) {
       return std::unexpected("--live-match needs --live-signal-dir");
     }

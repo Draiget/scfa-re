@@ -168,7 +168,8 @@ def main():
             if len(series) == 2:
                 name = 'sweep_%s_%s.svg' % (kind, metric)
                 svgchart.line_chart(os.path.join(out, name), '%s as conditions worsen' % label, series, xlabel=xlabel,
-                                    ylabel=ylabel, colors=colors, subtitle='round trip 100 ms, every home connection',
+                                    ylabel=ylabel, colors=colors,
+                                    subtitle='round trip 100 ms, every home connection, 3 minutes each' + ('' if kind == 'j' else ', jitter 5 ms'),
                                     refs=(('0.1 % of play', 60.0),) if metric == 'stall' else ())
                 made.append(name)
 

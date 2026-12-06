@@ -85,7 +85,7 @@ def apply_event(name, players, run, shape, cond_for, layout):
         cond = dict(base)
         cond['delay'] = cond.get('delay', 0.0) + base_delay
         if name == 'outage-on':
-            cond['down'] = True
+            cond['cut'] = True
         elif name == 'episode-on':
             cond['delay'] += EPISODE['delay']
             cond['jitter'] = max(cond.get('jitter', 0.0), EPISODE['jitter'])
