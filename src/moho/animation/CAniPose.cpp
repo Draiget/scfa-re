@@ -194,6 +194,14 @@ namespace moho
     &sim_PoseVisibilityToken
   );
 
+  bool sim_PoseDeltaRest = true;
+  TConVar<bool> gTConVar_sim_PoseDeltaRest(
+    "sim_PoseDeltaRest",
+    "A unit's new pose puts back to rest only the bones written since it was last at rest, and marks only those and "
+    "the bones below them for a rebuild (64-bit; same results).",
+    &sim_PoseDeltaRest
+  );
+
   std::uint32_t NewVisibilityToken() noexcept
   {
     static std::atomic<std::uint32_t> sNext{0u};
@@ -540,10 +548,16 @@ namespace moho
     }
 
     mKnownState = kBonesAtRest | kAllBonesVisible;
+#if FAFRE_ARCH_64BIT
+    mWrittenBones = 0u;
+#endif
     for (std::uint32_t index = 0; index < boneCount; ++index) {
       const SAniSkelBone* const skeletonBone = mSkeleton->GetBone(index);
       if (skeletonBone == nullptr) {
         mKnownState = 0u;
+#if FAFRE_ARCH_64BIT
+        mWrittenBones = kAllBonesWritten;
+#endif
         // Ground truth dereferences the skeleton bone unconditionally here; the
         // resize above sized this loop from the same array, so the lookup only
         // fails if the skeleton mutates underneath us.
@@ -647,6 +661,9 @@ namespace moho
     mLocalTransform = copy.mLocalTransform;
     mMaxOffset = copy.mMaxOffset;
     mKnownState = copy.mKnownState;
+#if FAFRE_ARCH_64BIT
+    mWrittenBones = copy.mWrittenBones; // every bone below is copied, transform and flags
+#endif
 
     CAniPoseBone fillBone{};
     fillBone.mCompositeTransform = MakeIdentityPoseTransform();
@@ -746,6 +763,9 @@ namespace moho
     const float scale = mScale;
     if (destinationBoneCount <= static_cast<std::int32_t>(skeleton->mBones.size())) {
       mKnownState |= kBonesAtRest;
+#if FAFRE_ARCH_64BIT
+      mWrittenBones = 0u;
+#endif
     } else {
       NoteBoneWritten();
     }
@@ -852,15 +872,22 @@ namespace moho
         static_cast<std::uint8_t>((mKnownState & ~kAllBonesVisible) | (previous.mKnownState & kAllBonesVisible));
     }
 
-    const bool atRest = (mKnownState & kBonesAtRest) != 0u &&
-      std::bit_cast<std::uint32_t>(mScale) == std::bit_cast<std::uint32_t>(previous.mScale);
+    const bool sameScale = std::bit_cast<std::uint32_t>(mScale) == std::bit_cast<std::uint32_t>(previous.mScale);
+    const bool atRest = (mKnownState & kBonesAtRest) != 0u && sameScale;
     const bool sameWorld = std::memcmp(&mLocalTransform, &world, sizeof(world)) == 0;
     mScale = previous.mScale;
     mMaxOffset = previous.mMaxOffset;
     mLocalTransform = world;
 
     if (!atRest) {
+#if FAFRE_ARCH_64BIT
+      // Engine addition (sim_PoseDeltaRest): the bones not written since the last rest still hold it at this scale.
+      if (!sameScale || !sim_PoseDeltaRest || !ResetWrittenBones(sameWorld)) {
+        UpdateBones();
+      }
+#else
       UpdateBones();
+#endif
     } else if (!sameWorld) {
       for (std::size_t index = 0; index < boneCount; ++index) {
         bones[index].mCompositeDirty = kCompositeDirty;
@@ -868,6 +895,65 @@ namespace moho
     }
     return true;
   }
+
+#if FAFRE_ARCH_64BIT
+  bool CAniPose::ResetWrittenBones(
+    const bool sameWorld
+  )
+  {
+    const CAniSkel* const skeleton = mSkeleton.get();
+    const std::uint64_t written = mWrittenBones;
+    const std::size_t boneCount = mBones.size();
+    CAniPoseBone* const bones = mBones.begin();
+    if (
+      skeleton == nullptr || written == kAllBonesWritten || bones == nullptr || boneCount == 0u ||
+      skeleton->mSubtreeMasks.size() != boneCount || skeleton->mBones.size() != boneCount
+    ) {
+      return false;
+    }
+
+    // What UpdateBones writes, for the written bones only; the others already hold it. A bone keeps a valid
+    // composite only when neither it, nor a bone above it, nor the world transform changed: then the composite it
+    // holds is the one a rebuild would compute.
+    const SAniSkelBone* const skeletonBones = skeleton->mBones.begin();
+    const std::uint64_t* const subtrees = skeleton->mSubtreeMasks.begin();
+    const float scale = mScale;
+    std::uint64_t dirty = 0u;
+    for (std::uint64_t pending = written; pending != 0u; pending &= pending - 1u) {
+      const auto index = static_cast<std::size_t>(std::countr_zero(pending));
+      if (index >= boneCount) {
+        break;
+      }
+      const VTransform& rest = skeletonBones[index].mLocalTransform;
+      CAniPoseBone& bone = bones[index];
+      if (scale == 1.0f) {
+        bone.mLocalTransform = rest;
+      } else {
+        bone.mLocalTransform.pos_.x = rest.pos_.x * scale;
+        bone.mLocalTransform.pos_.y = rest.pos_.y * scale;
+        bone.mLocalTransform.pos_.z = rest.pos_.z * scale;
+        bone.mLocalTransform.orient_ = rest.orient_;
+      }
+      bone.mSkipNextInterp = 0u;
+      bone.mCompositeIsLocal = 0u;
+      dirty |= subtrees[index];
+    }
+
+    if (!sameWorld) {
+      for (std::size_t index = 0; index < boneCount; ++index) {
+        bones[index].mCompositeDirty = kCompositeDirty;
+      }
+    } else {
+      for (; dirty != 0u; dirty &= dirty - 1u) {
+        bones[static_cast<std::size_t>(std::countr_zero(dirty))].mCompositeDirty = kCompositeDirty;
+      }
+    }
+
+    mWrittenBones = 0u;
+    mKnownState |= kBonesAtRest;
+    return true;
+  }
+#endif
 
   /**
    * Address: 0x0054B6D0 (FUN_0054B6D0, ?CopyPose@CAniPose@Moho@@QAEXPBV12@_N@Z)
@@ -1080,7 +1166,7 @@ namespace moho
     const int idx
   )
   {
-    NoteBoneWritten(); // engine addition (sim_PoseRestStart): every write of a bone's transform comes here
+    NoteBoneWrittenAt(idx); // engine addition (sim_PoseRestStart, sim_PoseDeltaRest): every bone write comes here
 
     CAniPoseBone* const bonesBegin = mBones.begin();
     CAniPoseBone* const bonesEnd = mBones.end();
@@ -1097,6 +1183,23 @@ namespace moho
     if (baseBone.mCompositeDirty != 0u) {
       return;
     }
+
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_PoseDeltaRest): the bones the walk below marks are the ones under `idx`, since a bone with
+    // a dirty parent is dirty itself; their mask spares reading every later bone.
+    if (sim_PoseDeltaRest) {
+      const CAniSkel* const skeleton = mSkeleton.get();
+      if (
+        skeleton != nullptr && skeleton->mSubtreeMasks.size() == static_cast<std::size_t>(boneCount) &&
+        skeleton->mBones.size() == static_cast<std::size_t>(boneCount)
+      ) {
+        for (std::uint64_t below = skeleton->mSubtreeMasks.begin()[idx]; below != 0u; below &= below - 1u) {
+          bonesBegin[std::countr_zero(below)].mCompositeDirty = 1u;
+        }
+        return;
+      }
+    }
+#endif
 
     baseBone.mCompositeDirty = 1u;
     for (int boneIndex = idx + 1; boneIndex < boneCount; ++boneIndex) {

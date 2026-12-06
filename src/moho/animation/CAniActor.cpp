@@ -511,7 +511,17 @@ namespace moho
         mPose->OverwritePose(*mPriorPose);
       }
     } else {
+#if FAFRE_ARCH_64BIT
+      // Engine addition (sim_PoseDeltaRest): the pose and its use count in one block, so the recycle test above
+      // reads the pose's own first line instead of a separate count block. Not for an 11-bone pose (as above).
+      if (sim_PoseDeltaRest && mPriorPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones) {
+        mPose = std::make_shared<CAniPose>(*mPriorPose);
+      } else {
+        mPose.reset(new CAniPose(*mPriorPose));
+      }
+#else
       mPose.reset(new CAniPose(*mPriorPose));
+#endif
     }
 
     RememberPoseLane();
