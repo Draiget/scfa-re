@@ -143,7 +143,11 @@ def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760
         color = colors[i] if colors else SERIES[i % len(SERIES)]
         dash = " stroke-dasharray='5 3'" if i in dashed else ""
         if len(pts) == 1 or i in markers:
-            # A single value, or a series drawn as points: a marker each, hollow when the series is dashed (a model).
+            # A single value, or a series drawn as points: a marker each, hollow when the series is dashed (a model),
+            # joined by its line when there are several.
+            if len(pts) > 1:
+                d = " ".join(f"{'M' if j == 0 else 'L'}{fx(x):.1f},{fy(y):.1f}" for j, (x, y) in enumerate(pts) if x <= x1)
+                f.parts.append(f"<path d='{d}' fill='none' stroke='{color}' stroke-width='2' stroke-linejoin='round'{dash}/>")
             for x, y in pts:
                 if x <= x1:
                     fill = SURFACE if i in dashed else color
