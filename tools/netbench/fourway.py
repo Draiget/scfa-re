@@ -228,6 +228,42 @@ def timeline(runs, profile, out: Path) -> str | None:
     return name
 
 
+def outage_catchup(runs, out: Path) -> str | None:
+    """Client-server: each order's delay after a click through the outage run, and the model's catch-up line."""
+    series, colors, dashed = [], [], []
+    for k in ("server", "server-late"):
+        rs = [r for r in runs.get(("outage", k), []) if r.get("seed") == 1]
+        if not rs:
+            continue
+        r = rs[0]
+        pts = sorted((g / 1000.0, o) for g, o in zip(r["orderGiven"], r["orderToScreen"]) if o >= 0)
+        series.append((NAME[k], pts))
+        colors.append(COLOR[k])
+    if not series:
+        return None
+    # Before the outage: the run's own median. An order given during it waits for the line (33 - t s) and then for the
+    # display, 3 s behind; after the outage the display gains at most 150 ms a second.
+    base = statistics.median(o for t, o in series[0][1] if t < 30.0)
+
+    def extra(t):
+        if t < 30.0:
+            return 0.0
+        if t < 33.0:
+            return (33.0 - t) * 1000.0 + 3000.0
+        return max(0.0, 3000.0 - 150.0 * (t - 33.0))
+
+    model = [(t / 10.0, base + extra(t / 10.0)) for t in range(0, 600)]
+    series.append(("Client-server (model)", model))
+    colors.append(COLOR["server"])
+    dashed.append(len(series) - 1)
+    name = "outage_catchup.svg"
+    svgchart.line_chart(out / name, "Client-server: delay after a click through a 3 s outage at 30 s", series,
+                        xlabel="seconds", ylabel="delay after a click (ms)", dashed=tuple(dashed), colors=colors,
+                        subtitle="each order of one run; the display then runs up to 15 % faster until it has caught up",
+                        refs=(("lockstep at the shipped 500 ms order delay", 550.0),))
+    return name
+
+
 def delivery_cdf(cells, profile, out: Path) -> str | None:
     series, colors, dashed = [], [], []
     for k in LOCKSTEP:
@@ -349,6 +385,7 @@ def main() -> int:
     for prof in ("order-burst", "slow-uplink", "outage"):
         made.append(timeline(runs, prof, a.images))
     made.append(bytes_chart(cells, a.images))
+    made.append(outage_catchup(runs, a.images))
     summary = ["| Quantity | Cells | Median error (ms) | Median error (%) | Within 25 ms or 10 % |", "|---|---|---|---|---|"]
     lock = lambda key: lambda c: (c["model"].get(key), c["measured"].get(key)) if c["kind"] == "lockstep" else (None, None)
     serv = lambda key: lambda c: (c["model"].get(key), c["measured"].get(key)) if c["kind"] == "server" else (None, None)

@@ -95,6 +95,7 @@ fn server_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
             "stall_per_min": r1(p.stall_per_min), "stall_real_per_min": r1(p.stall_real_per_min),
             "down_kbs": r1(p.down_kbs), "up_kbs": r1(p.up_kbs),
             "event_stall": opt(p.event_stall_ms), "event_order_wait": opt(p.event_order_wait_ms),
+            "event_catchup_s": opt(p.event_catchup_s),
             "q": p.order_q.iter().map(|x| r1(*x)).collect::<Vec<_>>()
         },
         "measured": {
