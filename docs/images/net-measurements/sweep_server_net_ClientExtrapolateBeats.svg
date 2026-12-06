@@ -26,29 +26,45 @@
 <text x='568.0' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>3</text>
 <text x='652.0' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>3.5</text>
 <text x='736.0' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>4</text>
+<path d='M64.0,258.0 L232.0,259.5 L400.0,258.7 L736.0,259.0' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round'/>
 <circle cx='64.0' cy='258.0' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 0, 237</title></circle>
 <circle cx='232.0' cy='259.5' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 1, 230</title></circle>
+<circle cx='400.0' cy='258.7' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 2, 234</title></circle>
 <circle cx='736.0' cy='259.0' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 4, 233</title></circle>
+<path d='M64.0,257.4 L232.0,257.4 L400.0,257.4 L736.0,257.4' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
 <circle cx='64.0' cy='257.4' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 0, 241</title></circle>
 <circle cx='232.0' cy='257.4' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 1, 241</title></circle>
+<circle cx='400.0' cy='257.4' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 2, 241</title></circle>
 <circle cx='736.0' cy='257.4' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 4, 241</title></circle>
+<path d='M64.0,258.5 L232.0,260.7 L400.0,260.2 L736.0,259.0' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round'/>
 <circle cx='64.0' cy='258.5' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 0, 235</title></circle>
 <circle cx='232.0' cy='260.7' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 1, 224</title></circle>
+<circle cx='400.0' cy='260.2' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 2, 226</title></circle>
 <circle cx='736.0' cy='259.0' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 4, 233</title></circle>
+<path d='M64.0,252.6 L232.0,252.6 L400.0,252.6 L736.0,252.6' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
 <circle cx='64.0' cy='252.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 0, 264</title></circle>
 <circle cx='232.0' cy='252.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 1, 264</title></circle>
+<circle cx='400.0' cy='252.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 2, 264</title></circle>
 <circle cx='736.0' cy='252.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 4, 264</title></circle>
+<path d='M64.0,221.5 L232.0,227.2 L400.0,227.4 L736.0,231.1' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round'/>
 <circle cx='64.0' cy='221.5' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 0, 418</title></circle>
 <circle cx='232.0' cy='227.2' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 1, 390</title></circle>
+<circle cx='400.0' cy='227.4' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 2, 389</title></circle>
 <circle cx='736.0' cy='231.1' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 4, 371</title></circle>
+<path d='M64.0,206.6 L232.0,206.6 L400.0,206.6 L736.0,206.6' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
 <circle cx='64.0' cy='206.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 0, 492</title></circle>
 <circle cx='232.0' cy='206.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 1, 492</title></circle>
+<circle cx='400.0' cy='206.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 2, 492</title></circle>
 <circle cx='736.0' cy='206.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 4, 492</title></circle>
+<path d='M64.0,136.7 L232.0,138.1 L400.0,144.8 L736.0,141.1' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round'/>
 <circle cx='64.0' cy='136.7' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 0, 838</title></circle>
 <circle cx='232.0' cy='138.1' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 1, 831</title></circle>
+<circle cx='400.0' cy='144.8' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 2, 798</title></circle>
 <circle cx='736.0' cy='141.1' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 4, 816</title></circle>
+<path d='M64.0,148.5 L232.0,148.5 L400.0,148.5 L736.0,148.5' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
 <circle cx='64.0' cy='148.5' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 0, 780</title></circle>
 <circle cx='232.0' cy='148.5' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 1, 780</title></circle>
+<circle cx='400.0' cy='148.5' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 2, 780</title></circle>
 <circle cx='736.0' cy='148.5' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 4, 780</title></circle>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
 <text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>typical</text>
