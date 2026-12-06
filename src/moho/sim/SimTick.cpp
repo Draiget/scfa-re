@@ -221,6 +221,9 @@ namespace
     SSyncWalkResult mResult;
   };
   std::vector<SSyncWalkItem> sSyncWalk;
+#if FAFRE_ARCH_64BIT
+  std::size_t sLastHotUpdates = 0; // sim_SyncUnitDelta: short records in the last packet
+#endif
 
   /**
    * Engine addition (`sim_ParallelSyncWalk`): fills `sSyncWalk` with the entities the sync walk will reach, the units'
@@ -505,6 +508,11 @@ void Sim::Sync(
     }
 #endif
     SetSyncUnitDeltaForPacket(deltaAllowed);
+    // Room for as many short records as the last packet had (as `ReserveSizes` does for the whole ones), so the
+    // list never grows by copying its records mid-walk.
+    if (deltaAllowed && outSyncData != nullptr) {
+      outSyncData->mUnitHotUpdates.reserve(sLastHotUpdates + sLastHotUpdates / 8u + 16u);
+    }
   }
 #endif
   if (sim_ParallelUnitSyncRefresh && CSimWorkerPool::ParallelEnabled()) {
@@ -629,6 +637,11 @@ void Sim::Sync(
     }
   }
   unitUpdateFills.Finish();
+#if FAFRE_ARCH_64BIT
+  if (outSyncData != nullptr) {
+    sLastHotUpdates = outSyncData->mUnitHotUpdates.size();
+  }
+#endif
   StoreSyncEntityCountStat(syncedEntityCount);
 #if FAF_SERVER_MODE
   if (observer != nullptr) {
