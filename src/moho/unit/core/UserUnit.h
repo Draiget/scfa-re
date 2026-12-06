@@ -1102,8 +1102,10 @@ namespace moho
   /**
    * Address: 0x0081DD00 inlines this scan (`struct_UserUnitManager::Get(...)`
    * walked from `_M_start` to `_M_finish`, calling `sub_8B4140`
-   * unconditionally on each resolved link entry's helper pointer - no
-   * null-skip, matching the binary exactly).
+   * unconditionally on each resolved link entry's helper pointer).
+   * Engine change (server mode): this build skips a null (released) link,
+   * because the server can release a command while the queue still names it.
+   * With no null link the result is the binary's.
    *
    * What it does:
    * Returns true when every resolved command-queue link entry in `manager`
@@ -1188,6 +1190,17 @@ namespace moho
     UserCommandQueue* manager,
     std::int32_t tag
   ) noexcept;
+
+  /**
+   * Engine change (server mode), no binary address.
+   *
+   * What it does:
+   * Clears `mHelper` on every pending edit of `queue` that names `helper`
+   * and marks the resolved links dirty, so the rebuild skips those edits.
+   * Null `queue` is a no-op. The helper destructor reaches it through
+   * `ForgetPendingQueueEditsOfHelper` (UserCommandQueue.cpp).
+   */
+  void ForgetHelperInQueueEdits(UserCommandQueue* queue, const UserCommandIssueHelper& helper) noexcept;
 
   /**
    * VFTABLE: 0x00E4DB6C
