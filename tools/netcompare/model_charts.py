@@ -46,13 +46,13 @@ def main() -> int:
             frozen[r["setup"]].append((ms, gs))
     a.images.mkdir(parents=True, exist_ok=True)
     for pts, name, title, unit, kw in (
-        (order, "model_order.svg", "an order on screen after it was given, median", "ms", {"band": 0.1}),
+        (order, "model_order.svg", "an order on screen after it was given, median", "ms", {"band": 1.25, "log_floor": 100.0}),
         (frozen, "model_frozen.svg", "time frozen", "ms a minute", {"band": 2.0, "log_floor": 10.0}),
     ):
         keys = [k for k, _, _ in SETUPS if pts[k]]
         series = [(n, pts[k]) for k, n, _ in SETUPS if pts[k]]
         colors = [c for k, _, c in SETUPS if pts[k]]
-        sub = ("every lab game with shown beats; dashed: ±10 %" if "band" in kw and kw["band"] < 1 else
+        sub = ("every lab game with shown beats; dashed: 25 % either way" if kw["band"] < 2 else
                f"lab games where either side reaches {FROZEN_FLOOR:g} ms a minute; dashed: 2 times either way")
         svgchart.scatter_chart(a.images / (a.prefix + name), f"Model against the lab: {title} ({unit})", series,
                                xlabel=f"model ({unit})", ylabel=f"lab ({unit})", colors=colors, subtitle=sub, **kw)
