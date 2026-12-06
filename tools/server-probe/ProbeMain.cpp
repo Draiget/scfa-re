@@ -54,6 +54,7 @@
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/DisplayModel.h"
 #include "remote/client/EffectLaneApplier.h"
+#include "remote/client/ServerViewClient.h"
 #include "remote/wire/CommandLane.h"
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
@@ -270,6 +271,11 @@ namespace
     // Plan WP10.9, WPR.14: each view's arrival to this file, and at the end the game client's display played over them
     // (remote/client/DisplayModel.h) with the view buffer off, as before it, and on.
     std::string displayModel;
+    // Issue #529: orders from a schedule shared with the lockstep players (tools/netcompare/schedule.py), each line
+    // "<seconds after the first view> <orders>"; per order and per beat what each design is measured by.
+    std::string ordersPath;
+    std::string orderLogPath; // one line per scheduled order
+    std::string beatLogPath;  // one line per beat: when its view came and when the game client's display showed it
     bool luaKeys =
       false; // plan WP14.1: each `Sync` key of the Lua lane the first time it comes (again after a partition)
     // Plan WP11 step 1: rebuild each beat's game data from the views alone, with this match file's rules.
@@ -492,6 +498,12 @@ namespace
         out.beatMs = Argument(value);
       } else if (name == "--display-model") {
         out.displayModel = value;
+      } else if (name == "--orders") {
+        out.ordersPath = value;
+      } else if (name == "--order-log") {
+        out.orderLogPath = value;
+      } else if (name == "--beat-log") {
+        out.beatLogPath = value;
       } else if (name == "--loss") {
         out.path.lossPercent = Argument(value);
       } else if (name == "--latency-ms") {
@@ -825,14 +837,11 @@ namespace
     if (message.empty()) {
       return;
     }
-    if (
-      message[0] == static_cast<std::uint8_t>(ESeatMessage::GameInfo) &&
-      message.size() == 1u + 2u * sizeof(float) + 2u * sizeof(std::int32_t)
-    ) {
-      float sizes[2] = {};
-      std::memcpy(sizes, message.data() + 1, sizeof(sizes));
-      std::memcpy(&out.army, message.data() + 1 + sizeof(sizes), sizeof(out.army));
-      std::memcpy(&out.source, message.data() + 1 + sizeof(sizes) + sizeof(out.army), sizeof(out.source));
+    // The game client's own reader: a server since the fog byte sends one byte more than the first servers did.
+    if (faf::remote::client::SServerGameInfo info; faf::remote::client::ReadGameInfo(message, info)) {
+      const float sizes[2] = {info.mapSizeX, info.mapSizeZ};
+      out.army = info.army;
+      out.source = info.source;
       out.codec = faf::remote::MakeViewCodec(sizes[0], sizes[1]);
       out.mapX = sizes[0];
       out.mapZ = sizes[1];
@@ -1110,6 +1119,43 @@ namespace
     std::uint64_t answerBeat = 0;
   };
 
+  // Issue #529: one moment of the order schedule, and one order given from it.
+  struct SScheduled
+  {
+    double at = 0.0;
+    int count = 0;
+  };
+
+  struct SScheduledOrder
+  {
+    double givenAt = 0.0; // seconds after the first view
+    std::uint64_t givenBeat = 0;
+    std::uint64_t answerBeat = 0; // the beat the server ran it in
+    double answeredAt = -1.0;
+    int burst = 0;
+  };
+
+  [[nodiscard]] std::vector<SScheduled> ReadSchedule(
+    const std::string& path
+  )
+  {
+    std::vector<SScheduled> schedule;
+    if (std::FILE* const file = std::fopen(path.c_str(), "r"); file != nullptr) {
+      char line[256];
+      while (std::fgets(line, sizeof(line), file) != nullptr) {
+        SScheduled entry;
+        if (line[0] != '#' && std::sscanf(line, "%lf %d", &entry.at, &entry.count) == 2 && entry.count > 0) {
+          schedule.push_back(entry);
+        }
+      }
+      std::fclose(file);
+    }
+    std::sort(schedule.begin(), schedule.end(), [](const SScheduled& a, const SScheduled& b) {
+      return a.at < b.at;
+    });
+    return schedule;
+  }
+
   [[nodiscard]] const faf::remote::wire::SEntityRecord* OwnUnit(
     const SViews& views
   )
@@ -1380,7 +1426,7 @@ int main(
       "<x,z,half-width>]] [--content-report rules|wrong] [--ui-mods <uid,...>|none] [--beat-ms <ms>] [--display-model "
       "<arrivals file>] [--loss <percent>] [--latency-ms <ms>] [--jitter-ms <ms>] [--partition-at <s> --partition-for "
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
-      "[--host-effects]]"
+      "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]]"
     );
     return 3;
   }
@@ -1433,12 +1479,25 @@ int main(
   SViews views;
   views.beatMs = options.beatMs;
   views.noDecode = options.noDecode;
-  views.recordArrivals = !options.displayModel.empty();
+  views.recordArrivals = !options.displayModel.empty() || !options.beatLogPath.empty() || !options.orderLogPath.empty();
   views.rebuild = options.rebuild.empty() ? nullptr : &rebuild;
   views.uid = options.uid;
   // Left to the process's end to close.
   std::FILE* const saved = options.saveViews.empty() ? nullptr : std::fopen(options.saveViews.c_str(), "wb");
   std::deque<const char*> asked; // what each answer will be about, in order
+  // Issue #529 (`--orders`): the schedule, the orders given from it and those still waiting for the server's answer.
+  const std::vector<SScheduled> schedule =
+    options.ordersPath.empty() ? std::vector<SScheduled>{} : ReadSchedule(options.ordersPath);
+  if (!options.ordersPath.empty() && schedule.empty()) {
+    std::println("probe {}: --orders: nothing scheduled in {}", options.uid, options.ordersPath);
+    return 3;
+  }
+  std::size_t nextScheduled = 0;
+  double playAt = -1.0; // when the first view came: the schedule's zero
+  std::vector<SScheduledOrder> scheduledOrders;
+  std::deque<std::size_t> scheduledWaiting;
+  std::uint64_t scheduledSkipped = 0;
+  std::uint32_t scheduledCursor = 0;
   std::uint64_t answers[3] = {};
   SRosterSeen rosterSeen;
   double nextCameraAt = 0.0; // plan WP11.1
@@ -1938,7 +1997,14 @@ int main(
           if (!asked.empty()) {
             asked.pop_front();
           }
-          if (what != nullptr) {
+          if (what != nullptr && std::strcmp(what, "scheduled order") == 0) {
+            if (!scheduledWaiting.empty()) {
+              SScheduledOrder& order = scheduledOrders[scheduledWaiting.front()];
+              scheduledWaiting.pop_front();
+              order.answerBeat = beat;
+              order.answeredAt = elapsed - playAt;
+            }
+          } else if (what != nullptr) {
             std::println(
               "probe {}: {:.1f} s: the {}: {}, beat {}",
               options.uid,
@@ -2165,6 +2231,61 @@ int main(
       SendCommand(link, kOpAdvance, manyBeats);
       SendCommand(link, kOpEndGame);
       std::println("probe {}: {:.1f} s: sent forged beats and a forged end of game", options.uid, elapsed);
+    }
+    // Issue #529: the scheduled orders that are due, each a short move of one of this player's units in turn, as the
+    // lockstep players give theirs (src/headless/LiveLockstep.cpp).
+    if (!schedule.empty() && views.haveFrame && views.haveInfo) {
+      if (playAt < 0.0) {
+        playAt = elapsed;
+      }
+      while (nextScheduled < schedule.size() && schedule[nextScheduled].at <= elapsed - playAt) {
+        const SScheduled& due = schedule[nextScheduled++];
+        for (int i = 0; i < due.count; ++i) {
+          const faf::remote::wire::SEntityRecord* unit = nullptr;
+          const faf::remote::wire::SEntityRecord* first = nullptr;
+          for (const faf::remote::wire::SEntityRecord& record : views.frame.entities) {
+            if (
+              !record.isUnit || (record.id >> 28u) != 0u ||
+              static_cast<std::int32_t>((record.id >> 20u) & 0xFFu) != views.army
+            ) {
+              continue;
+            }
+            if (first == nullptr || record.id < first->id) {
+              first = &record;
+            }
+            if (record.id > scheduledCursor && (unit == nullptr || record.id < unit->id)) {
+              unit = &record;
+            }
+          }
+          unit = unit != nullptr ? unit : first;
+          if (unit == nullptr) {
+            ++scheduledSkipped;
+            continue;
+          }
+          scheduledCursor = unit->id;
+          const auto quantizer = faf::remote::wire::SPositionQuantizer::ForMap(views.mapX, views.mapZ);
+          const float step = (scheduledOrders.size() % 2u) == 0u ? 8.0f : -8.0f;
+          SendCommand(
+            link,
+            kOpIssueCommand,
+            OrderPayload(
+              unit->id,
+              (views.source << 24u) | nextCommand++,
+              moho::EUnitCommandType::UNITCOMMAND_Move,
+              kGroundTarget,
+              quantizer.x.Decode(unit->position[0]) + step,
+              quantizer.z.Decode(unit->position[2])
+            )
+          );
+          asked.push_back("scheduled order");
+          scheduledWaiting.push_back(scheduledOrders.size());
+          SScheduledOrder order;
+          order.givenAt = elapsed - playAt;
+          order.givenBeat = views.frame.beat;
+          order.burst = due.count;
+          scheduledOrders.push_back(order);
+        }
+      }
     }
     orderWanted = Due(options.orderAt, elapsed) || orderWanted;
     if (options.orderEvery > 0.0 && nextOrderAt >= 0.0 && elapsed >= nextOrderAt) {
@@ -2532,6 +2653,78 @@ int main(
       at(0.9),
       at(0.99),
       views.lateMs.back()
+    );
+  }
+  // Issue #529: per beat, when its view came and when the game client's display (its view buffer at the defaults)
+  // started showing it; per scheduled order, the beat it ran in and when that beat's view came and was shown. Times
+  // are seconds after the first view, as the schedule's.
+  if ((!options.beatLogPath.empty() || !options.orderLogPath.empty()) && !views.arrivals.empty()) {
+    const faf::remote::client::SDisplayRun shownRun = faf::remote::client::RunDisplayModel(
+      views.arrivals, faf::remote::client::EDisplayPolicy::Buffered, faf::remote::client::SInterpConfig{}
+    );
+    const double zero = playAt >= 0.0 ? playAt : views.arrivals.front().localSeconds;
+    std::map<std::int32_t, double> arrived;
+    for (const faf::remote::client::SViewArrival& arrival : views.arrivals) {
+      arrived.try_emplace(arrival.beat, arrival.localSeconds - zero);
+    }
+    std::map<std::int32_t, double> shown;
+    for (const faf::remote::client::SBeatShown& beat : shownRun.shown) {
+      shown.try_emplace(beat.beat, beat.seconds - zero);
+    }
+    if (!options.beatLogPath.empty()) {
+      if (std::FILE* const file = std::fopen(options.beatLogPath.c_str(), "w"); file != nullptr) {
+        std::println(file, "beat,arrived_s,shown_s");
+        for (const auto& [beat, at] : arrived) {
+          const auto it = shown.find(beat);
+          std::println(file, "{},{:.4f},{:.4f}", beat, at, it != shown.end() ? it->second : -1.0);
+        }
+        std::fclose(file);
+      }
+    }
+    if (!options.orderLogPath.empty()) {
+      if (std::FILE* const file = std::fopen(options.orderLogPath.c_str(), "w"); file != nullptr) {
+        std::println(file, "seq,given_s,given_beat,ran_beat,answer_s,arrived_s,arrived_beat,shown_s,shown_beat,burst");
+        std::size_t seq = 0;
+        for (const SScheduledOrder& order : scheduledOrders) {
+          double arrivedAt = -1.0;
+          double shownAt = -1.0;
+          std::int32_t arrivedBeat = -1;
+          std::int32_t shownBeat = -1;
+          if (order.answeredAt >= 0.0) {
+            const auto ran = static_cast<std::int32_t>(order.answerBeat);
+            if (const auto it = arrived.lower_bound(ran); it != arrived.end()) {
+              arrivedBeat = it->first;
+              arrivedAt = it->second;
+            }
+            if (const auto it = shown.lower_bound(ran); it != shown.end()) {
+              shownBeat = it->first;
+              shownAt = it->second;
+            }
+          }
+          std::println(
+            file,
+            "{},{:.4f},{},{},{:.4f},{:.4f},{},{:.4f},{},{}",
+            seq++,
+            order.givenAt,
+            order.givenBeat,
+            order.answeredAt >= 0.0 ? static_cast<long long>(order.answerBeat) : -1LL,
+            order.answeredAt,
+            arrivedAt,
+            arrivedBeat,
+            shownAt,
+            shownBeat,
+            order.burst
+          );
+        }
+        std::fclose(file);
+      }
+    }
+    std::println(
+      "probe {}: scheduled orders: {} given, {} answered, {} due with no unit",
+      options.uid,
+      scheduledOrders.size(),
+      scheduledOrders.size() - scheduledWaiting.size(),
+      scheduledSkipped
     );
   }
   if (!options.displayModel.empty() && !views.arrivals.empty()) {
