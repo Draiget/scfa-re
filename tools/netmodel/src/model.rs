@@ -60,6 +60,8 @@ pub struct Link {
     pub share: f64,
     /// Datagrams may pass each other (netem delays each on its own); the bench's wire keeps their order.
     pub reorder: bool,
+    /// The link is a libjuice ICE connection that checks consent (RFC 7675): the lab's native ICE, not the bench.
+    pub consent: bool,
 }
 
 /// netem's distribution table (iproute2's tc/<name>.dist): 4,096 values in units of 1/8192 of a standard deviation.
@@ -131,6 +133,7 @@ impl Link {
             },
             share: r.get("share").and_then(Value::as_f64).unwrap_or(1.0).max(1.0),
             reorder: r.get("reorder").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            consent: r.get("consent").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
         }
     }
 
@@ -523,6 +526,8 @@ pub struct LockstepPrediction {
     pub datagrams_per_s: f64,
     pub stall_event_ms: Option<f64>,
     pub delivery_q: Vec<f64>,
+    /// Frozen a minute by connections libjuice drops (a part of every by_lag figure).
+    pub consent_ms: f64,
     /// The delivery a beat sees in the stream, after waiting for the beats before it: F_A(x) = prod_j F_D(x + 100 j).
     pub stream_p99: f64,
 }
@@ -544,6 +549,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     let stream = d.hol(BEAT_MS);
     let links = players * (players - 1);
     let dmax = d.max_iid(links);
+    let consent = if link.consent { consent_drop_ms_per_min(link, players) } else { 0.0 };
     let mut out = LockstepPrediction {
         hold,
         p50: d.quantile(0.5),
@@ -552,8 +558,9 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
         stream_p99: stream.quantile(0.99),
         ..Default::default()
     };
+    out.consent_ms = consent;
     for lag in lags() {
-        out.by_lag.push((lag, 600.0 * dmax.excess(lag), 6000.0 * dmax.tail(lag + PAUSE_MS)));
+        out.by_lag.push((lag, 600.0 * dmax.excess(lag) + consent, 6000.0 * dmax.tail(lag + PAUSE_MS)));
     }
     // The recursion over 6,000 minutes' worth of beats drawn from the model.
     let cdf = dmax.cdf();
@@ -563,7 +570,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     for lag in lags() {
         let (s, p) = pace(&delays, lag);
-        out.by_lag_paced.push((lag, s / minutes, p as f64 * 10.0 / minutes));
+        out.by_lag_paced.push((lag, s / minutes + consent, p as f64 * 10.0 / minutes));
     }
     out.lag_needed = lag_needed(&out.by_lag);
     out.lag_needed_paced = lag_needed(&out.by_lag_paced);
@@ -575,6 +582,18 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
         out.stall_event_ms = Some(lockstep_event(link, setup, &copies, hold, ev, 500.0));
     }
     out
+}
+
+/// libjuice's consent checks (RFC 7675): every 4 to 6 s each end of each link asks the other, and drops the connection
+/// after 30 s without an answer, so after 6 checks in a row fail. A check fails when the request or the answer is
+/// lost, f = 1 - (1 - p)^2. Each end starts a run of 6 failures (1 - f) f^6 times per check, 12 checks a minute; a
+/// dropped link freezes everyone until it is up again (5 to 12 s in the lab, 8.5 s on average):
+///   frozen per minute = n (n - 1) 12 (1 - f) f^6 8,500 ms.
+pub const CONSENT_RECONNECT_MS: f64 = 8500.0;
+pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
+    let f = 1.0 - (1.0 - link.loss).powi(2);
+    let checkers = (players * (players - 1)) as f64;
+    checkers * 12.0 * (1.0 - f) * f.powi(6) * CONSENT_RECONNECT_MS
 }
 
 /// A one-off event in a run: no connection for `outage_ms`, or a large order of `burst_bytes`.
@@ -655,6 +674,9 @@ pub struct ServerPrediction {
     pub up_kbs: f64,
     pub event_stall_ms: Option<f64>,
     pub event_order_wait_ms: Option<f64>,
+    /// After an outage the display is T behind and catches up at most 15 % faster than real time (wld_SkewRateAdjustMax
+    /// 1.15): T / 0.15 seconds with orders late by max(0, T - 0.15 t) at t seconds after it.
+    pub event_catchup_s: Option<f64>,
     pub order_q: Vec<f64>,
 }
 
@@ -869,6 +891,7 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
             // all in flight when the client's first datagram arrives), and the display covers 100 (d + s) of it.
             let back = ev.outage_ms + 50.0 + link.latency;
             out.event_stall_ms = Some((back - BEAT_MS * (depth.round() as i32 + synth) as f64).max(0.0));
+            out.event_catchup_s = Some(ev.outage_ms / 1000.0 / 0.15);
         }
         if ev.burst_bytes > 0.0 {
             // The order goes up alone: the views don't wait, the orders behind it do.
