@@ -2,6 +2,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -314,6 +315,13 @@ void CClientBase::Process(
       int32_t beatDelta = 0;
       reader.ReadExact(beatDelta);
       mQueuedBeat += static_cast<uint32_t>(beatDelta);
+      if (net_DebugLevel >= 2) {
+        // Engine addition (issue #529): when each peer's beat came in, on the wall clock every process on the machine
+        // shares, to set against the sender's "beat issued" line (SimDriver) and find the late one behind a stall.
+        const double wallMs =
+          std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
+        gpg::Debugf("BEATIN client %d beat %u at %.3f", mIndex, mQueuedBeat, wallMs);
+      }
 
       CMessage ackMessage(EClientMsg::CLIMSG_Ack);
       CMessageStream ackStream(ackMessage, CMessageStream::Access::kReadWrite);
