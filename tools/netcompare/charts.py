@@ -173,27 +173,27 @@ def main():
                                     refs=(('0.1 % of play', 60.0),) if metric == 'stall' else ())
                 made.append(name)
 
-    # Bandwidth: each player's download and upload.
-    cats, down, up = [], [], []
-    for tag, label in (('A-r100-sv', 'Server, 4 players'), ('B-p8-sv', 'Server, 8 players'),
-                       ('A-r100-ls', 'Lockstep, 4 players'), ('B-p8-ls', 'Lockstep, 8 players')):
-        s = summary(runs, tag)
-        if not s:
+    # Bandwidth: what each player sends and receives, by player count (round trip 100 ms with jitter, 5 minutes).
+    # The 2- and 4-player matches fill the other spots with AIs; the 8-player match has none, so its game is quiet.
+    cats, series = [], [['Server: received', []], ['Server: sent', []], ['Lockstep: sent (and received)', []]]
+    for n, sv, ls in ((2, 'B-p2-sv', 'B-p2-ls'), (4, 'B-spread-sv', 'B-spread-ls'), (8, 'B-p8-sv', 'B-p8-ls')):
+        s_sv, s_ls = summary(runs, sv), summary(runs, ls)
+        if not s_sv or not s_ls:
             continue
-        ps = s['players']
-        if tag.endswith('sv'):
-            d = sum(get(p, 'wire_in_kbs', 'mean') or 0 for p in ps) / len(ps)
-            u = sum(get(p, 'wire_out_kbs', 'mean') or 0 for p in ps) / len(ps)
-        else:
-            u = sum(get(p, 'wire_out_kbs', 'mean') or 0 for p in ps) / len(ps)
-            d = u  # every player sends to every other: a player receives what the others send it, as much as it sends
-        cats.append(label)
-        down.append(d)
-        up.append(u)
+
+        def mean(s, key):
+            ps = s['players']
+            return sum(get(p, key, 'mean') or 0 for p in ps) / len(ps)
+
+        cats.append('%d players%s' % (n, ' (no AIs)' if n == 8 else ''))
+        series[0][1].append(mean(s_sv, 'wire_in_kbs'))
+        series[1][1].append(mean(s_sv, 'wire_out_kbs'))
+        # Every lockstep player sends to every other, so a player receives about what it sends.
+        series[2][1].append(mean(s_ls, 'wire_out_kbs'))
     if cats:
         svgchart.bar_chart(os.path.join(out, 'bandwidth.svg'), 'What a player sends and receives', cats,
-                           [('Received', down), ('Sent', up)], ylabel='KB/s, mean over the game',
-                           subtitle='game bytes on the wire, without UDP and IP headers')
+                           [tuple(x) for x in series], ylabel='KB/s, mean over the game', colors=[BLUE, svgchart.SERIES[3], ORANGE],
+                           subtitle='game bytes on the wire without UDP and IP headers; lockstep on the game channel')
         made.append('bandwidth.svg')
 
     print('\n'.join(made))

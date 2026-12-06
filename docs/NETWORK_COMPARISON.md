@@ -1,6 +1,18 @@
 # Dedicated server against lockstep: the same games, the same networks
 
-Issue #529. Results are being collected; the sections below the method follow when the runs are in.
+The same game played two ways, on the same simulated networks, with the same orders, measured the same way: as a dedicated-server game, and as a lockstep game over the native links (libjuice ICE, the game channel), with lockstep on the shipped transport (what a game through FAF's Java ICE adapter carries) as a third column. Issue #529 asked for this. 123 lab games, run on 2026-12-06; the lab, the players and the measures are under [Method](#method), the tools in `tools/netcompare`.
+
+## Summary
+
+- **The server shows an order sooner in nearly every condition.** Median order to screen: 166 ms with no delay and 225-323 ms at RTT 50-150 ms with jitter, against 543-549 ms for lockstep at every round trip; lockstep's figure is the 500 ms `net_Lag` plus up to a beat. They meet only at the bench's `worst` profile on every connection (server 534 ms, lockstep 574 ms at the median).
+- **On the server, a bad connection hurts only its own player; in lockstep it hurts everyone.** With `worst` on one connection the server's other three players saw 175 ms and nothing standing still; on the shipped transport all four players stood still 5 s a minute.
+- **Lockstep on the game channel almost never stood still**: not with jitter up to 120 ms on every connection, random loss up to 5 %, loss in runs up to 8 %, slow, busy or mobile lines, an RTT episode, 2 to 8 players, strict NAT through the relay, or a 40-minute game. Its 500 ms lead absorbs what the network does. **The server's picture stood still a little almost everywhere**: 0-200 ms a minute on good connections, about 0.5-1.8 s a minute under loss and heavy jitter, and more as a long game grows (5-7 s in the last 5 minutes of a 40-minute game).
+- **Where each design breaks:**
+  - lockstep, game channel: from 8 % random loss each way on every connection, libjuice's consent checks go unanswered for 30 s, the link drops and every player waits 5-12 s for it; at 16-20 % the game ran at half speed. A 10 s cut or an address change froze everyone for 11-12 s and the game went on.
+  - lockstep, shipped transport: from 1 % loss on every connection (616 ms a minute standing still at 1 %, 5.0 s at 3 %, 13.1 s at 5 %; 27.7 s at `worst`, about half speed).
+  - server: **a 10 s cut or a changed home address ends that player's game**, because the game client never reconnects; a busy line without smart queueing raised that player's median order to 689 ms.
+- **Bandwidth:** a server player sends about 1 KB/s and receives the game's views, 20-24 KB/s early and about 100 KB/s late in a 4v4; a lockstep player sends and receives about the same, 5, 23 and 67 KB/s with 2, 4 and 8 players.
+- **No lockstep player reported a desync** (288 player logs, `desync-reports=0`), and every server player's views decoded with every checksum matching.
 
 ## Test A: how long an order takes to reach the screen
 
@@ -18,7 +30,7 @@ The 4v4 (4 measured players, 4 AIs), 10 minutes of play in each design, the same
 
 | Condition | Design | Order to screen, median / 90 % / 99 % / worst (ms) | Server: view arrived, median / 99 % (ms) | Stood still (ms a minute) | Pauses per 10 min | Beats a second |
 |---|---|---|---|---|---|---|
-| RTT 0, clean | Server | 164 / 210 / 229 / 300 | 63 / 158 | 187 | 0.0 | 9.97 |
+| RTT 0, clean | Server | 166 / 212 / 227 / 271 | 67 / 137 | 51 | 0.0 | 9.99 |
 | RTT 0, clean | Lockstep, game channel | 543 / 585 / 596 / 601 | - | 0 | 0.0 | 9.99 |
 | RTT 0, clean | Lockstep, shipped transport | 543 / 589 / 596 / 600 | - | 0 | 0.0 | 10.00 |
 | RTT 50, jitter | Server | 225 / 271 / 290 / 369 | 126 / 201 | 67 | 0.0 | 9.99 |
@@ -40,15 +52,15 @@ The 4v4 (4 measured players, 4 AIs), 10 minutes of play in each design, the same
 | RTT 100, 5 % loss | Lockstep, game channel | 545 / 585 / 595 / 601 | - | 0 | 0.0 | 9.99 |
 | RTT 100, 5 % loss | Lockstep, shipped transport | 785 / 1,396 / 2,256 / 3,463 | - | 13,060 | 247.4 | 7.80 |
 
-- **The server shows an order sooner in every row**: 164 ms at the median with no delay, rising with the round trip to 323 ms at RTT 150, against lockstep's 543-549 ms. Lockstep's figure doesn't move with the round trip: an order goes into the beat `net_Lag` (500 ms) ahead of the one on screen, plus up to one beat's wait, and 500 ms covers every round trip measured here.
-- **The server's view buffer adds about 100 ms.** The view holding an order arrived 63-224 ms after it was given (median, RTT 0 to 150); the median order reached the screen 99-101 ms after the median view arrived (164 against 63 ms at RTT 0, 323 against 224 at RTT 150). That is the price of a smooth picture from views that arrive unevenly.
+- **The server shows an order sooner in every row**: 166 ms at the median with no delay, rising with the round trip to 323 ms at RTT 150, against lockstep's 543-549 ms. Lockstep's figure doesn't move with the round trip: an order goes into the beat `net_Lag` (500 ms) ahead of the one on screen, plus up to one beat's wait, and 500 ms covers every round trip measured here.
+- **The server's view buffer adds about 100 ms.** The view holding an order arrived 67-224 ms after it was given (median, RTT 0 to 150); the median order reached the screen 99-101 ms after the median view arrived (164 against 63 ms at RTT 0, 323 against 224 at RTT 150). That is the price of a smooth picture from views that arrive unevenly.
 - **Lockstep on the game channel never stood still**, at any round trip or at up to 5 % loss on every home connection, and kept real time (9.99-10.00 beats a second). Its 500 ms absorbs what the network does: the game channel repeats each datagram in the next ones, so a lost one costs no resend wait.
 - **Lockstep on the shipped transport** (what a game through FAF's Java ICE adapter carries) matches the game channel up to RTT 150 with jitter, then breaks down under loss: at 1 % its slowest orders took 1.2 s and the picture stood still 616 ms a minute; at 3 % 5.0 s a minute and the game ran at 9.14 beats a second; at 5 % 13.1 s a minute (22 % of play), 247 pauses in 10 minutes and 7.80 beats a second. A lost datagram there waits at least 100 ms for its resend, and every player waits for the slowest link.
 - **The server's picture stands still a little at every condition, and the buffer trades that for latency.** With jitter it stood still 67-333 ms a minute; at RTT 150 10.6 times in 10 minutes for 150 ms or more. Under loss the buffer grows: 1,233 ms a minute at 1 %, 834 at 3 %, 500 at 5 %, while the median order took 283, 362 and 392 ms. In the server design a player's stalls should come from that player's own path only; Test B checks it with one bad connection.
 
 Order counts: about 1,970-1,990 measured orders a run (4 players). Lockstep on the shipped transport at 5 % loss gave 2,256: the schedule runs on the clock, and that game took longer to play its 6,000 beats. Every order given in the measured window reached the screen in every run. No lockstep player reported a desync (all 56 player logs of Test A: `desync-reports=0`).
 
-The RTT 0 server run overlapped another job on the same processors for its first two minutes; it is repeated at the end of the queue, and this table takes the repeat once it is in.
+The RTT 0 server row is a repeat: the first run overlapped another job on the same processors for its first two minutes. The repeat matched it within 2 ms at the median (166 against 164 ms) and stood still 51 ms a minute against 187.
 
 ## Test B: how steady the game stays, and whose game a bad connection spoils
 
@@ -102,7 +114,7 @@ The last column is the shipped transport's rate; the server kept 9.90-10.00 beat
 
 ### Where each design starts to stall
 
-Jitter or loss on every home connection, round trip 100 ms (25 ms each way on every connection), 3 minutes a run. Lockstep on the shipped transport was left out of the sweeps: Test A and the tables above already show where it gives way.
+Jitter or loss on every home connection, round trip 100 ms (25 ms each way on every connection), 3 minutes a run. Loss comes in two kinds: independent (each datagram lost on its own) and in runs of 4 on average (Gilbert-Elliott, as Wi-Fi and a congested line lose). Lockstep on the shipped transport was left out of the sweeps: Test A and the tables above already show where it gives way.
 
 ![Time the picture stood still as jitter grows](images/net-comparison/sweep_j_stall.svg)
 
@@ -112,13 +124,18 @@ Jitter or loss on every home connection, round trip 100 ms (25 ms each way on ev
 
 ![Order to screen, 99th percentile, as loss grows](images/net-comparison/sweep_l_p99.svg)
 
+![Time the picture stood still as loss in runs grows](images/net-comparison/sweep_b_stall.svg)
+
+![Order to screen, 99th percentile, as loss in runs grows](images/net-comparison/sweep_b_p99.svg)
+
 - **Jitter never stalled lockstep** up to 120 ms on every connection (0 ms a minute, 99th percentile 595-596 ms). The server's buffer gives way gradually: 28 ms a minute at 20 ms jitter, about 100 at 40-60, 213 at 80 and 406 at 120, with its 99th percentile rising from 318 to 610 ms.
-- **Loss stalls lockstep from 8 % on.** Up to 5 % each way on every connection (about 10 % on a player-to-player path) it stood still 0 ms a minute. At 8 %, 4.7 s a minute and the slowest orders 12.9 s. The game channel still carried the beats: **the ICE links dropped.** libjuice declared a working direct link lost ("Lost connectivity"), and the link spent 5-12 s reconnecting while every player waited (12 losses at 12 %).
-- **The server held up under loss** with 476-1,443 ms a minute from 2 to 16 %. Its buffer grows with loss, so the picture stands still less at 5 % than at 2 % while orders take longer (median 288 ms at 2 %, 531 ms at 16 %).
+- **Loss stalls lockstep from 8 % on.** Up to 5 % each way on every connection (about 10 % on a player-to-player path) it stood still 0 ms a minute. At 8 %, 4.7 s a minute and the slowest orders 12.9 s. The game channel still carried the beats: **the ICE links dropped.** libjuice declared a working direct link lost ("Lost connectivity"), and the link spent 5-12 s reconnecting while every player waited. At 16 and 20 % that happened again and again: the picture stood still 19.0 and 30.3 s a minute and the game ran at 6.83 and 4.93 beats a second ([Problems found](#problems-found), 2).
+- **The server held up under loss** with 476-1,443 ms a minute from 2 to 20 % and kept 9.78-9.93 beats a second. Its buffer grows with loss, so the picture stands still less at 5 % than at 2 % while orders take longer (median 288 ms at 2 %, 630 ms at 20 %).
+- **Loss in runs turns it round.** Lockstep stood still 0 ms a minute up to 5 %, 15 at 8 % and 694 at 12 %, with no link lost. The server stood still 1.3-1.8 s a minute at every rate from 2 % on, from 5 % on two to four times as much as with the same loss spread out, and its slowest orders took 0.5-1.1 s (99th percentile): a run of lost datagrams holds up every view behind it until the resend.
 
 ### Slow and busy lines
 
-On player 1's connection only. `dsl`: 6 Mbit/s down, 768 kbit/s up, 300-400 ms of router buffer. `slow2m`: 2 Mbit/s down, 512 kbit/s up. `mobile`: 8 / 2 Mbit/s, 35 ms each way, 15 ms jitter, 0.5 % loss, 500 ms of buffer. `busyline`: 20 / 2 Mbit/s with 300 ms of buffer, and another device in the same home downloading and uploading as fast as the line allows.
+On player 1's connection only. `dsl`: 6 Mbit/s down, 768 kbit/s up, 300-400 ms of router buffer. `slow2m`: 2 Mbit/s down, 512 kbit/s up. `mobile`: 8 / 2 Mbit/s, 35 ms each way, 15 ms jitter, 0.5 % loss, 500 ms of buffer. `busyline`: 20 / 2 Mbit/s with 300 ms of buffer, and another device in the same home downloading and uploading as fast as the line allows. **With SQM** the router shares the line fairly between flows and keeps its queue short (fq_codel), as routers with smart queue management do; the other device still got 18.6 Mbit/s down and 1.43 Mbit/s up.
 
 | Line | Server: player 1, median / 99 % (ms), stood still | Lockstep, game channel: player 1, median / 99 %, stood still |
 |---|---|---|
@@ -126,9 +143,10 @@ On player 1's connection only. `dsl`: 6 Mbit/s down, 768 kbit/s up, 300-400 ms o
 | slow2m | 186 / 436, 0 | 534 / 595, 0 |
 | mobile | 271 / 390, 527 | 549 / 596, 0 |
 | busyline | 689 / 856, 151 | 554 / 595, 19 |
+| busyline, router with SQM | 208 / 250, 22 | 544 / 595, 0 |
 
 - **Neither design needs much line.** A 512 kbit/s upload carried both (the bandwidth chart below shows what each sends).
-- **A busy line hurts the server player more.** The other device fills the router's buffer, and the views wait in it: the server player's median order took 689 ms, against 166 ms for the other players. Lockstep's 500 ms lead absorbed the same queue (554 ms, standing still 19 ms a minute).
+- **A busy line hurts the server player more.** The other device fills the router's buffer, and the views wait in it: the server player's median order took 689 ms, against 166 ms for the other players. Lockstep's 500 ms lead absorbed the same queue (554 ms, standing still 19 ms a minute). **A router with SQM removes it:** the server player's median went back to 208 ms.
 
 ### Events on one connection
 
@@ -137,18 +155,56 @@ Player 1's connection, typical otherwise.
 | Event | Server: player 1 | Server: the others | Lockstep, game channel (everyone) | Shipped transport (everyone) |
 |---|---|---|---|---|
 | 3 minutes of 100 ms more delay and 40 ms jitter | median 523 ms, stood still 638 ms a minute | 164 ms, 0 | 534-540 ms, 0 | 543-560 ms, 936-956 ms a minute |
+| The connection cut for 3 s at 1:00, then for 10 s at 2:30 | 3 s: views up to 3.1 s late, then on; **10 s: lost for good** (the link gives up after 10 s of silence and the client doesn't come back) | 174 ms, 0 | everyone stood still 2.7-2.8 s, then 11.7 s; the game went on | the same: 2.9-3.4 s, then 11.7 s |
 | The home's public address changes (router restart, mobile handover) | **lost for good**: the game client has no reconnect | 176 ms, 14 ms a minute | ICE reconnected; everyone stood still about 11 s | the same, about 11 s |
 
 - **An RTT episode stays with its player on the server** (523 ms median for that player for the 3 minutes) and **disappears into lockstep's lead** on the game channel.
-- **A changed address ends a server player's game.** The game client connects to the server once and has no way back in (`ServerConnect`). The lockstep links noticed the silence, ran ICE again and came back on the new address, at the cost of an 11 s freeze for all four players. The server design needs a reconnect in the client before it can match that.
+- **A cut of 10 s or a changed address ends a server player's game.** The client's link counts the server as gone after 10 s without a datagram (`NetChannel` `timeoutUs`), and the game client connects to the server once and has no way back in (`ServerConnect`). The server keeps the seat for 60 s ("Seat 1001 lost the connection: 60 s to come back") and then takes it out ("didn't come back in time"). A 3 s cut cost the server player 3 s and nobody else anything. The lockstep links noticed the silence, ran ICE again and came back on the new address, at the cost of an 11 s freeze for all four players. The server design needs a reconnect in the client before it can match that.
+
+### Distances, player counts, heavy orders and strict NAT
+
+Jitter on every home connection (5 ms), 5 minutes a run. `equal25` is Test A's RTT 100 layout. `nearfar`: the players 40 ms apart (round trip), the server 120 ms from each. `spread`: the players 10, 25, 45 and 80 ms from the core each way, so 70-250 ms apart, and the server 5 ms from the core. `heavy`: every player gives the 99th-percentile orders of the schedule table, with one action of 4,065 messages. Symmetric NAT: every home router gives each destination its own port, so no direct link can form.
+
+| Run | Server: median / 99 % order (ms), stood still (ms a minute) | Lockstep, game channel: median / 99 %, stood still |
+|---|---|---|
+| RTT 100 with jitter, 4 players (Test A) | 266 / 328, 97 | 544 / 596, 0 |
+| 2 players | 264 / 329, 196 | 554 / 595, 0 |
+| 8 players (no AIs: a quiet game) | 262 / 317, 0 | 544 / 595, 0 |
+| `nearfar` | 290 / 353, 67 | 544 / 595, 0 |
+| `spread` | 255 / 392, 39 | 549 / 595, 0 |
+| `heavy` orders | 273 / 711, 38 | 545 / 595, 0 |
+| symmetric NAT | 263 / 320, 9 | 549 / 596, 0 |
+
+- **Distance moves the server's figure and not lockstep's.** Players close together and far from the server (`nearfar`) still got their orders sooner on the server (290 against 544 ms): 120 ms of round trip plus the server's beat and buffer stays under lockstep's 500 ms lead.
+- **A flood of orders slows the server's slowest orders:** with the 4,065-message action the server's 99th percentile went from 328 to 711 ms; lockstep's stayed at 595.
+- **Strict NAT costs neither design anything here.** With symmetric NAT every lockstep link went through the TURN relay (each of the 12 link ends reported a path through the relay, `player-*.out`), and the game stood still 0 ms a minute. The server's players connect out to it, so NAT never matters to them.
+- No lockstep link dropped and no player reported a desync in any of these runs (`desync-reports=0`).
+
+### A 40-minute game
+
+The 4v4 for 40 minutes with the busy orders (the 90th-percentile player), `typical` on every home connection.
+
+| Design | Order to screen, median / 99 % / worst (ms) | Stood still (ms a minute) | Beats a second | Each player received / sent (KB/s, mean) |
+|---|---|---|---|---|
+| Server | 234 / 350 / 514 | 592 | 9.90 | 56.6 / 1.8 |
+| Lockstep, game channel | 549 / 596 / 636 | 2 | 10.00 | about 17.2 / 17.2 |
+
+The server played 40:00 of game time in 40:01 of real time (`server.out`), but **its players' pictures stood still more as the game grew**: 0.1-0.4 s in the first 5 minutes, 2.2-3.0 s in minutes 10-15 and 5.1-6.7 s in minutes 35-40 for each player. Over the same time a player's download grew from 10 KB/s on the wire in the first 5 minutes to 65 KB/s in minutes 15-20 and 101 KB/s in minutes 35-40 (the test player's rate lines). The 5-minute `typical` run (9.99 beats a second, 40 ms a minute) saw only the start of this. Lockstep stood still 0.1-0.7 s in its first 5 minutes and almost nothing after, at any size of game.
+
+### What each player sends and receives
+
+![What a player sends and receives](images/net-comparison/bandwidth.svg)
+
+Round trip 100 ms with jitter, 5 minutes. A server player receives the views of the game and sends its orders, about 1 KB/s whatever the game. A lockstep player sends every beat to every other player and receives as much, so its traffic grows with the number of players: 5 KB/s with 2, 23 with 4 and 67 with 8, on the game channel with its repeats. The server player's download grows with the game instead (20-24 KB/s in these 5-minute games, 101 KB/s in the last 5 minutes of the 40-minute game).
 
 ## Problems found
 
-1. **A changed address ends a server player's game.** When a player's home gets a new public address mid-game (a router restart, a mobile handover), the server player is out for the rest of the game: the game client connects to the server once (`ServerConnect`). The client's link can start over (`CClientLink::Reconnect`), but only the test player calls it. Lockstep links ran ICE again and came back on the new address, with an 11 s freeze for every player. The server design needs the client to reconnect on its own before it holds up as well here.
-2. **Native ICE links drop under heavy loss.** libjuice keeps a link only while the other side answers its consent checks (RFC 7675: one check every 4-6 s; the link is given up after 30 s without an answer). A check and its answer cross four lossy home connections, so at 8 % loss each way on every connection about 28 % of checks go unanswered (1 - 0.92⁴), and five or six in a row happened 0-3 times in each 3-minute 4-player game (three games at 8 %). The link then runs ICE again, which took 5-12 s, and every player waits for it. In a run of the same condition with libjuice's debug log, the longest wait between answers was 15-21 s on each link. Ways out: retransmit a consent check that got no answer, as libjuice already does for connectivity checks; or keep the game on the old path while a new ICE attempt runs. Below 8 % no link dropped in any run.
+1. **A 10-second cut or a changed address ends a server player's game.** The client's link counts the server as gone after 10 s without a datagram, and the game client connects to the server once (`ServerConnect`), so a player whose line drops for 10 s, or whose home gets a new public address mid-game (a router restart, a mobile handover), is out for the rest of the game. The server keeps the seat for 60 s; nothing comes back. The client's link can start over (`CClientLink::Reconnect`), but only the test player calls it. Lockstep came through both: the 10 s cut froze every player for 11.7 s, and after the address change the links ran ICE again and came back on the new address, with an 11 s freeze for every player. The server design needs the client to reconnect on its own before it holds up as well here.
+2. **Native ICE links drop under heavy loss.** libjuice keeps a link only while the other side answers its consent checks (RFC 7675: one check every 4-6 s; the link is given up after 30 s without an answer). A check and its answer cross four lossy home connections, so at 8 % loss each way on every connection about 28 % of checks go unanswered (1 - 0.92⁴), and five or six in a row happened 0-3 times in each 3-minute 4-player game (three games at 8 %). The link then runs ICE again, which took 5-12 s, and every player waits for it. In a run of the same condition with libjuice's debug log, the longest wait between answers was 15-21 s on each link. Ways out: retransmit a consent check that got no answer, as libjuice already does for connectivity checks; or keep the game on the old path while a new ICE attempt runs. Below 8 % no link dropped in any run; at 16 and 20 % it happened again and again and the game ran at 6.83 and 4.93 beats a second, while the server kept 9.91-9.93.
 3. **The shipped transport gives way to loss.** Lockstep with the shipped packets and send values, what a game through FAF's Java ICE adapter carries, stood still 5.0 s a minute at 3 % loss and 13.1 s at 5 % on every connection (Test A), 10.7 s at `bad` and 27.7 s at `worst` (Test B). One `worst` connection made all four players stand still 5 s a minute. The game channel stood still 0 ms a minute in all of these.
-4. **A busy line hurts a server player.** With another device filling the router's buffer, the server player's median order took 689 ms (the others 166 ms): the views wait in the router's queue. Lockstep's lead absorbed the same queue.
-5. **The view buffer stands still a little everywhere.** The server's picture stood still 11-187 ms a minute on clean or near-clean connections and up to 1.4 s a minute at 1-2 % loss; its longest single stall in any run was 0.53 s. The buffer grows under loss, which trades standing still for latency (more loss, fewer stalls, slower orders).
+4. **A busy line hurts a server player.** With another device filling the router's buffer, the server player's median order took 689 ms (the others 166 ms): the views wait in the router's queue. Lockstep's lead absorbed the same queue. A router with smart queue management (fq_codel) brought the server player back to 208 ms.
+5. **The view buffer stands still a little everywhere.** The server's picture stood still 0-196 ms a minute on clean or near-clean connections, up to 1.4 s a minute at 1-2 % loss and 1.3-1.8 s with loss in runs; its longest single stall was 1.12 s (8 % loss in runs) and 0.53 s with spread-out loss. The buffer grows under loss, which trades standing still for latency (more loss, fewer stalls, slower orders).
+6. **The server's picture stands still more as a game grows.** In the 40-minute game on `typical` connections it stood still 0.1-0.4 s in the first 5 minutes and 5.1-6.7 s in the last 5, while a player's download grew from 10 to 101 KB/s and the server kept real time. Lockstep stood still almost nothing after its first 5 minutes. Why the stalls follow the size of the views was not measured; more datagrams per view, each one a chance for a loss to hold the view up, is the likely reason.
 
 ## Not done
 
@@ -170,7 +226,7 @@ The lab is a small simulated internet on one server (`tools/netcompare/lab.py`).
 
 - **Every simulated home has its own router** that translates addresses (NAT) and drops unasked-for traffic, as a real home router does, so lockstep's links have to cross NAT as players' links do. Lockstep players find each other through ICE (libjuice, the native links), with a STUN and TURN server on the internet side; a link that can't go direct goes through the relay. With `--nat symmetric` every router gives each destination its own port, as mobile and carrier-grade NAT do, so direct links fail. Server players connect out to the server's address.
 - **Distances.** A layout gives each place a one-way delay to the internet's core. In the `equal` layouts every place, the server included, is the same distance away, so both designs see the same round trip: two players are as far apart as a player and the server. `nearfar` puts the players 40 ms apart and 120 ms from the server; `spread` puts them 40 to 180 ms apart and the server in the middle.
-- **Conditions are set on the home connection**, both ways: delay, jitter (netem's paretonormal: mostly small, now and then large), loss (independent, or in runs: a Gilbert-Elliott model), a bandwidth with the router's buffer (tbf), and on one line another device downloading and uploading as fast as it can (iperf3). The server's data-centre link has only its delay. So a lockstep link crosses two home connections, the server path one: that is where the two designs differ in reality too.
+- **Conditions are set on the home connection**, both ways: delay, jitter (netem's paretonormal: mostly small, now and then large), loss (independent, or in runs: a Gilbert-Elliott model), a bandwidth with the router's buffer (tbf), and on one line another device downloading and uploading as fast as it can (iperf3). A router with smart queue management shapes its own line with fq_codel, and that line's delay, jitter and loss then sit one hop further, in a bridge standing for the modem: on Linux 6.1 fq_codel below netem stops the line for good the first time fq_codel drops a datagram. The server's data-centre link has only its delay. So a lockstep link crosses two home connections, the server path one: that is where the two designs differ in reality too.
 - **Timed events** on one player's connection: outages of 3 and 10 s, a 3-minute stretch of 100 ms more delay with 40 ms jitter (an RTT episode, as one flow had in the internet runs of [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md)), and a change of the home's public address.
 
 ### The game and the players
@@ -210,3 +266,7 @@ Figures leave out the first 20 s of play (loading, the first whole view of the m
 ### The machine
 
 Everything ran on one home high-performance server: two Intel Xeon Gold 6144 (8 cores each at 3.5 GHz, 32 logical processors in all), 46 GB of memory, Debian 12 with Linux 6.1. Two runs went at a time, each in its own container pinned to its own 12 processors and limited to 20 GB of memory, every process inside pinned to its own (a lockstep player two in the 4-player game, five in the 2-player and one in the 8-player; the server two; two test players share one). The round trip 0 runs, with no delay, jitter or loss anywhere, show what the machine itself adds.
+
+## Repeating the runs
+
+[tools/netcompare/README.md](../tools/netcompare/README.md) has the build, the lab image, one run by hand and the report and chart commands. Each run is one `lab.py` call with a design, a match, a length, a layout, a profile on every connection or one, and timed events; the lab writes them into the run's `run.json`.
