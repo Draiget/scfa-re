@@ -319,9 +319,7 @@ pub struct Server {
     #[allow(dead_code)]
     pub cc: bool,
     pub ack_delay: f64,
-    /// The channels' least resend timeout. Read for the record: the timeout only fires when nothing else is acked,
-    /// and views (and the client's acks of them) flow every 100 ms, so loss detection always comes first.
-    #[allow(dead_code)]
+    /// The channels' least resend timeout (ChannelConfig::minRtoUs): the floor of the simulated timeout.
     pub min_rto: f64,
     pub interp: bool,
     pub adaptive: bool,
@@ -973,7 +971,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         xs.iter().map(|x| (x - m).abs()).sum::<f64>() / xs.len() as f64
     };
     let _ = &ow_dist;
-    let rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(50.0);
+    let rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(s.min_rto); // ChannelConfig::minRtoUs (--minrto)
     let mut eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
     let mut thr = 3usize;
     // The timeout doubles each time it fires (up to 6 times) and starts over when an ack takes anything off.
@@ -1205,7 +1203,8 @@ fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     let stall = v["display"]["stallSeconds"].as_f64()? * 1000.0 / minutes;
     let shown: Vec<f64> = v["shown"].as_array()?.iter().filter_map(Value::as_f64).collect();
-    let (_, left, m) = crate::measure::shown_stalls(&shown, 0.2);
+    let cover = if s.interp { f64::from(s.synth) * 0.1 } else { 0.0 }; // 100 ms per made-up beat
+    let (_, left, m) = crate::measure::shown_stalls(&shown, cover);
     Some((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?))
 }
 
