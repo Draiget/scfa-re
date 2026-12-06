@@ -442,8 +442,8 @@ namespace
       return true;
     }
 
-    // STR_MatchWildcard never matches a pattern that ends in `*`, as in the binary, so each listing
-    // is of one extension: `*.lua`. Paths without a plain extension take the full lookup.
+    // Each listing is of one extension (`*.lua`), cached per root and extension. Paths without a
+    // plain extension take the full lookup.
     const std::size_t lastSlash = path.rfind('/');
     const std::size_t lastDot = path.rfind('.');
     if (
