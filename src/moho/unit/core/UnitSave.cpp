@@ -946,6 +946,9 @@ namespace moho
     // Guarded-position vector and guarded-by unit set.
     archive->Read(ResolveUnitSerializerType<Wm3::Vector3f>(), &GuardedPos, ownerRef);
     archive->Read(ResolveUnitSerializerType<EntitySetTemplate<Unit>>(), &GuardedByList, ownerRef);
+#if FAFRE_ARCH_64BIT
+    mGuardedByHint = 1u; // sim_HotHints
+#endif
 
     // Formation instance (deleted through the reflection deleting-destructor slot).
     {

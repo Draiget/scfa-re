@@ -3534,6 +3534,9 @@ int moho::cfunc_EntityAddShooterL(
   Entity* const shooter = SCR_FromLua_Entity(shooterObject, state);
   if (shooter != nullptr) {
     (void)entity->mShooters.Add(shooter);
+#if FAFRE_ARCH_64BIT
+    entity->mShootersHint = 1u; // sim_HotHints
+#endif
   }
 
   return 0;
