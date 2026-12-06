@@ -142,6 +142,22 @@ Player 1's connection, typical otherwise.
 - **An RTT episode stays with its player on the server** (523 ms median for that player for the 3 minutes) and **disappears into lockstep's lead** on the game channel.
 - **A changed address ends a server player's game.** The game client connects to the server once and has no way back in (`ServerConnect`). The lockstep links noticed the silence, ran ICE again and came back on the new address, at the cost of an 11 s freeze for all four players. The server design needs a reconnect in the client before it can match that.
 
+## Problems found
+
+1. **A changed address ends a server player's game.** When a player's home gets a new public address mid-game (a router restart, a mobile handover), the server player is out for the rest of the game: the game client connects to the server once (`ServerConnect`). The client's link can start over (`CClientLink::Reconnect`), but only the test player calls it. Lockstep links ran ICE again and came back on the new address, with an 11 s freeze for every player. The server design needs the client to reconnect on its own before it holds up as well here.
+2. **Native ICE links drop under heavy loss.** libjuice keeps a link only while the other side answers its consent checks (RFC 7675: one check every 4-6 s; the link is given up after 30 s without an answer). A check and its answer cross four lossy home connections, so at 8 % loss each way on every connection about 28 % of checks go unanswered (1 - 0.92⁴), and five or six in a row happened 0-3 times in each 3-minute 4-player game (three games at 8 %). The link then runs ICE again, which took 5-12 s, and every player waits for it. In a run of the same condition with libjuice's debug log, the longest wait between answers was 15-21 s on each link. Ways out: retransmit a consent check that got no answer, as libjuice already does for connectivity checks; or keep the game on the old path while a new ICE attempt runs. Below 8 % no link dropped in any run.
+3. **The shipped transport gives way to loss.** Lockstep with the shipped packets and send values, what a game through FAF's Java ICE adapter carries, stood still 5.0 s a minute at 3 % loss and 13.1 s at 5 % on every connection (Test A), 10.7 s at `bad` and 27.7 s at `worst` (Test B). One `worst` connection made all four players stand still 5 s a minute. The game channel stood still 0 ms a minute in all of these.
+4. **A busy line hurts a server player.** With another device filling the router's buffer, the server player's median order took 689 ms (the others 166 ms): the views wait in the router's queue. Lockstep's lead absorbed the same queue.
+5. **The view buffer stands still a little everywhere.** The server's picture stood still 11-187 ms a minute on clean or near-clean connections and up to 1.4 s a minute at 1-2 % loss; its longest single stall in any run was 0.53 s. The buffer grows under loss, which trades standing still for latency (more loss, fewer stalls, slower orders).
+
+## Not done
+
+- **The Java ICE adapter's own process.** Its transport ran (the shipped packets and values over the native links); its NAT handling, its relay choice and its process between the game and the network did not. The comparison's lockstep is the native mode (`/nativenet`).
+- **The real internet.** Every figure here is from the lab. [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md) has server games over one real internet path; lockstep games over the real internet were not measured the same way.
+- **Real game clients.** Neither the test player nor the lockstep player draws; a Windows client's frame time comes on top of both designs' figures alike.
+- **Repeats of each run.** Each condition was played once (seed 1). One condition ran twice by design, 5 % loss with RTT 100 in Test A (10 minutes) and in the loss sweep (3 minutes): the server's median order 392 and 377 ms and its picture standing still 500 and 476 ms a minute, lockstep's median 545 and 549 ms and 0 both times. Run-to-run spread beyond that was not measured.
+- **Rejoining.** Lockstep's rejoin (`net_RejoinAccept`) is off by default and was off here; the server design's player has no reconnect (problem 1).
+
 ## Method
 
 Both designs ran in the same lab, one game at a time, with the same match, the same orders and the same networks, and each was measured at the same two points: when a player gave an order, and when the beat holding it reached that player's screen.

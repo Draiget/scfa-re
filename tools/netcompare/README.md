@@ -15,13 +15,13 @@ The tools behind [docs/NETWORK_COMPARISON.md](../../docs/NETWORK_COMPARISON.md):
 ## The network
 
 ```
-player i:  nc-p<i> --LAN-- nc-r<i> (home router: NAT and firewall) --home connection-- \
-           nc-d<i> (another device on the same line) ---/                             nc-core (the internet)
-server:    nc-srv  --------------------------- data-centre link -------------------- /
-STUN/TURN: nc-turn ----------------------------------------------------------------- /
+player i:  nc-p<i> --LAN-- nc-r<i> (simulated home router: NAT, firewall) --home connection-- \
+           nc-d<i> (another device on the same line) ---/                                       nc-core (the internet)
+server:    nc-srv  --------------------------- data-centre link ------------------------------ /
+STUN/TURN: nc-turn --------------------------------------------------------------------------- /
 ```
 
-A condition (`profiles.py`) is set on the home connection, both ways (netem for delay, jitter and loss, tbf for a bandwidth and the router's buffer, fq_codel for a router that shares its queue fairly). The server's link has only the layout's delay. Addresses are documentation addresses (198.51.100.0/24) standing in for public ones.
+A condition (`profiles.py`) is set on the home connection, both ways (netem for delay, jitter and loss, tbf for a bandwidth and the router's buffer, fq_codel for a router that shares its queue fairly). A line with fq_codel gets one more namespace, `nc-m<i>`, a bridge standing for the modem: the router shapes its own line (tbf with fq_codel) and the line's delay, jitter and loss sit in the modem, because on Linux 6.1 fq_codel below netem stops the line once fq_codel drops a datagram (netem's backlog count wraps below zero). The server's link has only the layout's delay. Addresses are documentation addresses (198.51.100.0/24) standing in for public ones.
 
 ## The designs
 
@@ -49,7 +49,7 @@ python3 tools/netcompare/report.py table runs/A-*/
 python3 tools/netcompare/charts.py runs docs/images/net-comparison
 ```
 
-`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
+`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`FAF_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
 
 ## What each run folder holds
 
