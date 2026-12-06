@@ -57,6 +57,7 @@ namespace moho
       mProgram.reset();
       mCylinder.reset();
       mCylinderSource = nullptr;
+      mCylinderGeneration = ~0ULL;
       mPayloadStream.Reset();
       mPayloadBuffer = nullptr;
       mSupported = false;
@@ -109,7 +110,10 @@ namespace moho
     if (source == nullptr) {
       return false;
     }
-    if (source == mCylinderSource && mCylinder != nullptr) {
+    // The buffer's address alone does not say the template is the same: `Init` frees the old buffer
+    // and the new one, written for the next map's heights, can land at that address.
+    const std::uint64_t generation = RangeRenderer::TemplateGeneration();
+    if (source == mCylinderSource && generation == mCylinderGeneration && mCylinder != nullptr) {
       return true;
     }
     // The ring template exactly as `RangeRenderer::Init` wrote it: read back from the buffer the
@@ -129,6 +133,7 @@ namespace moho
     }
     source->Unlock();
     mCylinderSource = source;
+    mCylinderGeneration = generation;
     return mCylinder != nullptr;
   }
 
