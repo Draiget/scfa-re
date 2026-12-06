@@ -71,9 +71,22 @@ def link_pair(a_ns, a_if, b_ns, b_if):
     ns(b_ns, 'ip link set %s up' % b_if)
 
 
-def shape(nsname, dev, cond):
-    """One direction of a link: netem for delay, jitter and loss, and below it tbf for a bandwidth with a queue."""
+def shape(nsname, dev, cond, part='all'):
+    """One direction of a link: netem for delay, jitter and loss, and below it tbf for a bandwidth with a queue.
+
+    part 'netem' sets only the delay stage, part 'rate' only the bandwidth (tbf at the root, fq_codel below it when the
+    condition asks for SQM). A fair queue must not sit below netem: on Linux 6.1 netem miscounts its backlog when a child
+    drops a datagram (fq_codel does), the count wraps below zero and the line stops for good. SQM lines therefore get
+    the two stages on two devices (see build)."""
     ns(nsname, 'tc qdisc del dev %s root' % dev, check=False)
+    if part == 'rate':
+        if cond.get('kbit'):
+            kbit = cond['kbit']
+            ns(nsname, 'tc qdisc add dev %s root handle 2: tbf rate %dkbit burst %d latency %dms' % (
+                dev, kbit, max(1600, kbit * 1000 // 8 // 100), cond.get('queue_ms', 200)))
+            if cond.get('fq'):
+                ns(nsname, 'tc qdisc add dev %s parent 2:1 handle 3: fq_codel' % dev)
+        return
     netem = []
     if cond.get('delay', 0) > 0 or cond.get('jitter', 0) > 0:
         netem.append('delay %.1fms' % cond.get('delay', 0))
@@ -89,19 +102,16 @@ def shape(nsname, dev, cond):
             netem.append('loss gemodel %.4f%% %.4f%% 100%% 0%%' % (p * 100.0, r * 100.0))
         else:
             netem.append('loss random %.4f%%' % (loss * 100.0))
-    if cond.get('down'):
+    if cond.get('cut'):
         netem = ['loss random 100%']
     netem.append('limit 100000')
     ns(nsname, 'tc qdisc add dev %s root handle 1: netem %s' % (dev, ' '.join(netem)))
-    if cond.get('kbit'):
+    if cond.get('kbit') and part == 'all':
         kbit = cond['kbit']
         queue_ms = cond.get('queue_ms', 200)
         # tbf's latency is the most a datagram may wait in its queue: the router's buffer in time.
         ns(nsname, 'tc qdisc add dev %s parent 1: handle 2: tbf rate %dkbit burst %d latency %dms' % (
             dev, kbit, max(1600, kbit * 1000 // 8 // 100), queue_ms))
-        if cond.get('fq'):
-            # SQM: the line's queue shared fairly between flows, with CoDel keeping it short.
-            ns(nsname, 'tc qdisc add dev %s parent 2:1 handle 3: fq_codel' % dev)
 
 
 def build(players, layout, nat, cond_for):
@@ -130,7 +140,26 @@ def build(players, layout, nat, cond_for):
         ns(r, 'ip link set lo up')
         ns(p, 'ip link set lo up')
         ns(r, 'sysctl -qw net.ipv4.ip_forward=1')
-        link_pair(r, 'wan', CORE, 'c-r%d' % i)
+        delay = layout['players'][(i - 1) % len(layout['players'])]
+        cond = dict(cond_for(i))
+        cond['delay'] = cond.get('delay', 0) + delay
+        up, down = profiles.direction(cond, 'up'), profiles.direction(cond, 'down')
+        sqm = up.get('fq') or down.get('fq')
+        if sqm:
+            # SQM: the router shapes its own line, with the queue shared fairly between flows and CoDel keeping it
+            # short (fq_codel). The line's delay, jitter and loss sit one hop further, in a modem (a plain bridge), so
+            # that fq_codel never sits below netem.
+            m = 'nc-m%d' % i
+            sh('ip netns add %s' % m, quiet=True)
+            ns(m, 'ip link set lo up')
+            ns(m, 'ip link add modem type bridge')
+            ns(m, 'ip link set modem up')
+            link_pair(r, 'wan', m, 'lan')
+            link_pair(m, 'wan', CORE, 'c-r%d' % i)
+            ns(m, 'ip link set lan master modem')
+            ns(m, 'ip link set wan master modem')
+        else:
+            link_pair(r, 'wan', CORE, 'c-r%d' % i)
         ns(CORE, 'ip link set c-r%d master br0' % i)
         ns(r, 'ip addr add 198.51.100.%d/24 dev wan' % (100 + i))
         # The home's LAN: a bridge on the router, the player's machine, and another device on the same line.
@@ -154,11 +183,14 @@ def build(players, layout, nat, cond_for):
         # confirms it, an early peer datagram leaves no entry behind that would take the port the player's own mapping
         # needs (without it, simultaneous hole punching between two of these routers fails).
         ns(r, 'iptables -A INPUT -i wan -m conntrack --ctstate NEW -j DROP')
-        delay = layout['players'][(i - 1) % len(layout['players'])]
-        cond = dict(cond_for(i))
-        cond['delay'] = cond.get('delay', 0) + delay
-        shape(r, 'wan', profiles.direction(cond, 'up'))  # upload
-        shape(CORE, 'c-r%d' % i, profiles.direction(cond, 'down'))  # download
+        if sqm:
+            shape(r, 'wan', up, 'rate')  # upload: the router's shaper
+            shape(m, 'wan', up, 'netem')  # upload: the line
+            shape(CORE, 'c-r%d' % i, down, 'netem')  # download: the line
+            shape(m, 'lan', down, 'rate')  # download: the shaper, as the router's ingress shaping would
+        else:
+            shape(r, 'wan', up)  # upload
+            shape(CORE, 'c-r%d' % i, down)  # download
 
 
 class Procs:
@@ -222,7 +254,10 @@ def main():
     ap.add_argument('--cpus', default='8-23', help='CPUs this run may use, a range')
     ap.add_argument('--events', default='', help='timed changes: "<s>:<event>,...", events in profiles.EVENTS')
     ap.add_argument('--relay', action='store_true', help='lockstep: relayed candidates only')
+    ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
     args = ap.parse_args()
+    if args.juice_log:
+        os.environ['FAF_JUICE_LOG'] = args.juice_log
 
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)

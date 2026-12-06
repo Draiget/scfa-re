@@ -50,6 +50,98 @@ Order counts: about 1,970-1,990 measured orders a run (4 players). Lockstep on t
 
 The RTT 0 server run overlapped another job on the same processors for its first two minutes; it is repeated at the end of the queue, and this table takes the repeat once it is in.
 
+## Test B: how steady the game stays, and whose game a bad connection spoils
+
+4 measured players and 4 AIs, 5 minutes of play a run (the sweeps 3 minutes), the typical orders. Each condition was run twice: on **every** home connection, and on **one** (player 1's) with the others clean. The conditions are the bench's profiles from [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md), set on a home connection with half the bench's one-way delay, so two players with the same profile are the bench's delay apart and a player is half that from the server (`equal0` layout: no delay in the core).
+
+| Profile | Delay each way (ms) | Jitter (ms) | Loss each way |
+|---|---|---|---|
+| lan | 0.5 | 0.5 | 0 |
+| good | 10 | 3 | 0.1 % |
+| typical | 20 | 10 | 0.5 % |
+| wifi | 15 | 25 | 2 %, in runs of 3 |
+| bad | 40 | 30 | 3 %, in runs of 2 |
+| worst | 75 | 50 | 5 % |
+
+### Every home connection
+
+![Time the picture stood still, conditions on every home connection](images/net-comparison/stall_all_all.svg)
+
+| Profile | Server: order to screen, median / 99 % (ms) | Server: stood still (ms a minute) | Lockstep, game channel: median / 99 % | stood still | Lockstep, shipped transport: median / 99 % | stood still | beats a second |
+|---|---|---|---|---|---|---|---|
+| lan | 166 / 224 | 11 | 539 / 595 | 0 | 554 / 595 | 0 | 10.00 |
+| good | 176 / 239 | 29 | 555 / 599 | 0 | 553 / 600 | 0 | 9.99 |
+| typical | 202 / 272 | 40 | 548 / 599 | 0 | 544 / 595 | 0 | 9.99 |
+| wifi | 202 / 334 | 683 | 549 / 595 | 0 | 544 / 646 | 467 | 9.92 |
+| bad | 350 / 544 | 466 | 549 / 595 | 0 | 711 / 2,118 | 10,670 | 8.19 |
+| worst | 534 / 962 | 518 | 574 / 715 | 1,817 | 1,734 / 4,791 | 27,673 | 5.37 |
+
+The last column is the shipped transport's rate; the server kept 9.90-10.00 beats a second and the game channel 9.66-10.00.
+
+- **The server still shows orders sooner**, up to `worst`, where its median (534 ms) meets lockstep's (574 ms) and its 99th percentile (962 ms) passes it (715 ms).
+- **Lockstep on the game channel stood still only at `worst`**: 1,817 ms a minute and 9.66 beats a second. There a player-to-player path has a 300 ms round trip, 50 ms of jitter on each of its two connections and about 10 % loss each way, and some beats come after the 500 ms lead is spent. Every link stayed up (no ICE restart in the run).
+- **The server's picture stood still 466-683 ms a minute from `wifi` on**, a little under 1 % of play, with 6.5-12.9 pauses of 150 ms or more in 10 minutes.
+- **The shipped transport breaks down from `bad` on**: 10.7 s a minute at `bad` and 27.7 s a minute (46 % of play) at `worst`, where the game ran at 5.37 beats a second, about half speed.
+
+### One home connection: that player, and the others
+
+![Time the picture stood still for the player on the bad connection](images/net-comparison/stall_one_bad.svg)
+
+![Time the picture stood still for the other players](images/net-comparison/stall_one_others.svg)
+
+| Profile on player 1 | Server: player 1, median order (ms) / stood still | Server: the others, median / stood still | Lockstep, game channel: player 1 / the others stood still | Shipped transport: player 1 / the others stood still |
+|---|---|---|---|---|
+| wifi | 220 / 724 | 173 / 0 | 0 / 0 | 0 / 0 |
+| bad | 375 / 309 | 173 / 24 | 0 / 0 | 142 / 156 |
+| worst | 512 / 588 | 175 / 0 | 0 / 0 | 5,061 / 5,022 |
+
+`lan`, `good` and `typical` on one connection gave no stall over 5 ms a minute in any design.
+
+- **On the server only the player on the bad connection pays**: their orders take longer and their picture stands still, while the other three see 173-175 ms and nothing standing still.
+- **In lockstep everyone pays alike, because every player waits for the slowest link.** On the game channel there was nothing to pay up to `worst` on one connection. On the shipped transport one `worst` connection made all four players stand still 5 s a minute.
+
+### Where each design starts to stall
+
+Jitter or loss on every home connection, round trip 100 ms (25 ms each way on every connection), 3 minutes a run. Lockstep on the shipped transport was left out of the sweeps: Test A and the tables above already show where it gives way.
+
+![Time the picture stood still as jitter grows](images/net-comparison/sweep_j_stall.svg)
+
+![Order to screen, 99th percentile, as jitter grows](images/net-comparison/sweep_j_p99.svg)
+
+![Time the picture stood still as loss grows](images/net-comparison/sweep_l_stall.svg)
+
+![Order to screen, 99th percentile, as loss grows](images/net-comparison/sweep_l_p99.svg)
+
+- **Jitter never stalled lockstep** up to 120 ms on every connection (0 ms a minute, 99th percentile 595-596 ms). The server's buffer gives way gradually: 28 ms a minute at 20 ms jitter, about 100 at 40-60, 213 at 80 and 406 at 120, with its 99th percentile rising from 318 to 610 ms.
+- **Loss stalls lockstep from 8 % on.** Up to 5 % each way on every connection (about 10 % on a player-to-player path) it stood still 0 ms a minute. At 8 %, 4.7 s a minute and the slowest orders 12.9 s. The game channel still carried the beats: **the ICE links dropped.** libjuice declared a working direct link lost ("Lost connectivity"), and the link spent 5-12 s reconnecting while every player waited (12 losses at 12 %).
+- **The server held up under loss** with 476-1,443 ms a minute from 2 to 16 %. Its buffer grows with loss, so the picture stands still less at 5 % than at 2 % while orders take longer (median 288 ms at 2 %, 531 ms at 16 %).
+
+### Slow and busy lines
+
+On player 1's connection only. `dsl`: 6 Mbit/s down, 768 kbit/s up, 300-400 ms of router buffer. `slow2m`: 2 Mbit/s down, 512 kbit/s up. `mobile`: 8 / 2 Mbit/s, 35 ms each way, 15 ms jitter, 0.5 % loss, 500 ms of buffer. `busyline`: 20 / 2 Mbit/s with 300 ms of buffer, and another device in the same home downloading and uploading as fast as the line allows.
+
+| Line | Server: player 1, median / 99 % (ms), stood still | Lockstep, game channel: player 1, median / 99 %, stood still |
+|---|---|---|
+| dsl | 188 / 247, 0 | 545 / 595, 0 |
+| slow2m | 186 / 436, 0 | 534 / 595, 0 |
+| mobile | 271 / 390, 527 | 549 / 596, 0 |
+| busyline | 689 / 856, 151 | 554 / 595, 19 |
+
+- **Neither design needs much line.** A 512 kbit/s upload carried both (the bandwidth chart below shows what each sends).
+- **A busy line hurts the server player more.** The other device fills the router's buffer, and the views wait in it: the server player's median order took 689 ms, against 166 ms for the other players. Lockstep's 500 ms lead absorbed the same queue (554 ms, standing still 19 ms a minute).
+
+### Events on one connection
+
+Player 1's connection, typical otherwise.
+
+| Event | Server: player 1 | Server: the others | Lockstep, game channel (everyone) | Shipped transport (everyone) |
+|---|---|---|---|---|
+| 3 minutes of 100 ms more delay and 40 ms jitter | median 523 ms, stood still 638 ms a minute | 164 ms, 0 | 534-540 ms, 0 | 543-560 ms, 936-956 ms a minute |
+| The home's public address changes (router restart, mobile handover) | **lost for good**: the game client has no reconnect | 176 ms, 14 ms a minute | ICE reconnected; everyone stood still about 11 s | the same, about 11 s |
+
+- **An RTT episode stays with its player on the server** (523 ms median for that player for the 3 minutes) and **disappears into lockstep's lead** on the game channel.
+- **A changed address ends a server player's game.** The game client connects to the server once and has no way back in (`ServerConnect`). The lockstep links noticed the silence, ran ICE again and came back on the new address, at the cost of an 11 s freeze for all four players. The server design needs a reconnect in the client before it can match that.
+
 ## Method
 
 Both designs ran in the same lab, one game at a time, with the same match, the same orders and the same networks, and each was measured at the same two points: when a player gave an order, and when the beat holding it reached that player's screen.
