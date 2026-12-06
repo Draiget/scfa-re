@@ -23,9 +23,6 @@ namespace platform::posix
   // gOpenUrlHook when the window system set one, else `xdg-open <url>` in the background.
   extern bool (*gOpenUrlHook)(const char* utf8Url);
   void OpenUrl(const char* utf8Url);
-  // The clipboard's text in UTF-8 (WIN_CopyToClipboard, WIN_GetClipboardText).
-  extern bool (*gSetClipboardTextHook)(const char* utf8Text);
-  extern std::string (*gGetClipboardTextHook)();
   // A window's rectangle in screen coordinates, as GetWindowRect reports it.
   void SetWindowScreenRect(void* window, int left, int top, int right, int bottom);
   // The window is gone: GetWindowRect fails for it and a capture on it ends.

@@ -157,8 +157,6 @@ namespace platform::posix
   }
 
   bool (*gMessageBoxHook)(void* window, const char* utf8Text, const char* utf8Caption, bool yesNo) = nullptr;
-  bool (*gSetClipboardTextHook)(const char* utf8Text) = nullptr;
-  std::string (*gGetClipboardTextHook)() = nullptr;
   void (*gSetWindowTitleHook)(void* window, const char* utf8Title) = nullptr;
   void (*gScreenSaverHook)(bool allowed) = nullptr;
   void (*gWarpCursorHook)(int x, int y) = nullptr;
