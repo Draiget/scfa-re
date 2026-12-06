@@ -1,6 +1,7 @@
 #include "moho/render/RangeRenderer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -71,6 +72,12 @@ namespace
   float sRingTemplateLowerHeight = 0.0f;
   float sRingTemplateUpperHeight = 0.0f;
   bool sRingTemplateHeightsKnown = false;
+
+  /**
+   * Engine addition (`ren_GpuRanges`): how many ring templates `RangeRenderer::Init` has written
+   * (`RangeRenderer::TemplateGeneration`).
+   */
+  std::atomic<std::uint64_t> sRangeTemplateGeneration{0U};
 
   /**
    * Address: 0x007EC320 (FUN_007EC320, func_GetRangeEffect)
@@ -2208,6 +2215,12 @@ namespace moho
 
       mGeometry.mIndexBuffer->Unlock();
     }
+    sRangeTemplateGeneration.fetch_add(1U, std::memory_order_release); // engine addition, see TemplateGeneration
+  }
+
+  std::uint64_t RangeRenderer::TemplateGeneration() noexcept
+  {
+    return sRangeTemplateGeneration.load(std::memory_order_acquire);
   }
 
   /**

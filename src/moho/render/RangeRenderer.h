@@ -137,6 +137,13 @@ namespace moho
     void Init();
 
     /**
+     * Engine addition (`ren_GpuRanges`): counts the ring templates `Init` has written. The GPU path
+     * keeps its own copy of the template and compares this count, not the vertex buffer's address: a
+     * new buffer can be allocated where the freed one was while holding another map's heights.
+     */
+    [[nodiscard]] static std::uint64_t TemplateGeneration() noexcept;
+
+    /**
      * Address: 0x007EEA00 (FUN_007EEA00, Moho::RangeRenderer::Render)
      *
      * IDA signature (compiler-invented register convention, `retn 0Ch`):

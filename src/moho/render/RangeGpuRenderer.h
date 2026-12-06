@@ -58,6 +58,7 @@ namespace moho
     std::shared_ptr<gpg::gal::GpuProgram> mProgram;
     std::shared_ptr<gpg::gal::GpuBuffer> mCylinder;
     const gpg::gal::VertexBuffer* mCylinderSource = nullptr;
+    std::uint64_t mCylinderGeneration = ~0ULL; // RangeRenderer::TemplateGeneration of the copy
     gpg::gal::GpuBuffer* mPayloadBuffer = nullptr;
     GpuArrayStream mPayloadStream{"RangePayloads", sizeof(SRangeExtractionPayload)};
   };
