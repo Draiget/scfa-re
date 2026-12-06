@@ -1204,8 +1204,27 @@ namespace platform::window
       auto& pick = *static_cast<FolderPick*>(userdata);
       const SDL_PropertiesID properties = SDL_CreateProperties();
       (void)SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_TITLE_STRING, pick.title.c_str());
-      if (!pick.location.empty()) {
-        (void)SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_LOCATION_STRING, pick.location.c_str());
+      // The dialog opens in the folder asked for, or the nearest one above it that exists (the frame dump's
+      // default, Desktop/SC_CAPTURE, often doesn't). Windows' folder dialog takes only backslashes: given a
+      // path with `/` (the engine writes them), SDL's modern dialog fails and its old fallback ignores it.
+      std::string location = pick.location;
+#if FAFRE_PLATFORM_WINDOWS
+      for (char& c : location) {
+        if (c == '/') {
+          c = '\\';
+        }
+      }
+#endif
+      while (!location.empty()) {
+        SDL_PathInfo info{};
+        if (SDL_GetPathInfo(location.c_str(), &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+          break;
+        }
+        const std::size_t cut = location.find_last_of("/\\");
+        location.resize(cut == std::string::npos ? 0u : cut);
+      }
+      if (!location.empty()) {
+        (void)SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_LOCATION_STRING, location.c_str());
       }
       (void)SDL_SetBooleanProperty(properties, SDL_PROP_FILE_DIALOG_MANY_BOOLEAN, false);
       SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFOLDER, &OnFolderPicked, &pick, properties);
