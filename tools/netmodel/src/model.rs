@@ -413,9 +413,18 @@ pub fn shipped_copies(link: &Link, s: &Shipped) -> Copies {
     let r = |i: u32| ((1u32 << i.min(3)) as f64 * base).clamp(s.min_resend, s.max_resend);
     let mut at = vec![0.0];
     let mut t = 0.0;
+    // With net_FastRetransmit the peer's ack mask also resends (FastRetransmitFromMask, issue #237): once an ack
+    // shows 3 later beats in (beat k + 3 left 300 ms later, is in a one-way trip after, its ack back the ack delay
+    // and a one-way trip after that), every ack a round trip or more after the last send sends it again; acks come
+    // about every 50 ms (the peer's beats and its acks of ours), so 25 ms on average after that.
+    let mask_from = 3.0 * BEAT_MS + link.rtt() + ack;
     for i in 0..12u32 {
         let gap = if i == 0 && s.fast { (s.fast_pings * ping).max(10.0) } else { r(i) };
-        t += gap;
+        let mut next = t + gap;
+        if s.fast {
+            next = next.min((t + link.rtt().max(5.0)).max(mask_from) + 25.0);
+        }
+        t = next;
         at.push(t);
     }
     // A beat and an ack each way per beat.
