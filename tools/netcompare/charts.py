@@ -4,8 +4,9 @@
     charts.py <runs folder> <images folder>
 
 The runs are named as tools/netcompare/README.md's queue names them (A-r100-sv, B-bad-one-ls, ...). Each design keeps
-its colour in every chart: client-server blue, native ICE orange, the Java ICE adapter's
-traffic green. A chart whose runs are missing is left out.
+its colour in every chart, the same as in docs/NETWORK_MEASUREMENTS.md: client-server blue, native ICE orange, FAF
+retail (the shipped game through FAF's ICE adapter) green, our engine + FAF's ICE adapter purple. A chart whose runs
+are missing is left out.
 """
 
 import csv
@@ -16,8 +17,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'netbench'))
 import svgchart  # noqa: E402
 
-BLUE, ORANGE, GREEN = svgchart.SERIES[0], svgchart.SERIES[1], svgchart.SERIES[2]
-DESIGNS = [('sv', 'Client-server', BLUE), ('ls', 'Native ICE', ORANGE), ('lx', 'Java ICE adapter, 2007 game', GREEN)]
+BLUE, ORANGE, GREEN, PURPLE = svgchart.SERIES[0], svgchart.SERIES[1], svgchart.SERIES[2], svgchart.SERIES[6]
+DESIGNS = [('sv', 'Client-server', BLUE), ('ls', 'Native ICE', ORANGE), ('ja', 'FAF retail', GREEN),
+           ('jo', "Our engine + FAF's ICE adapter", PURPLE)]
 SKIP_START, SKIP_END = 20.0, 10.0
 LIGHT_BLUE = '#9cc3ee'
 # Stall charts: the server twice, as its real views came and with the client's made-up beats covering the start of
@@ -25,11 +27,20 @@ LIGHT_BLUE = '#9cc3ee'
 STALL = [('sv', 'Client-server: real views', BLUE, 'stall_ms_per_min'),
          ('sv', 'Client-server: made-up beats too', LIGHT_BLUE, 'stall_left_ms_per_min'),
          ('ls', 'Native ICE', ORANGE, 'stall_ms_per_min'),
-         ('lx', 'Java ICE adapter, 2007 game', GREEN, 'stall_ms_per_min')]
+         ('ja', 'FAF retail', GREEN, 'stall_ms_per_min'),
+         ('jo', "Our engine + FAF's ICE adapter", PURPLE, 'stall_ms_per_min')]
+
+
+def played(runs, tag):
+    """The run's folder name, or its repeat's ('<tag>2') when the run itself never reached play (no beat logs: the
+    adapter's start can lose a race with the game's, and such a run was played again)."""
+    if not os.path.exists(os.path.join(runs, tag, 'beat-1001.csv')) and os.path.exists(os.path.join(runs, tag + '2')):
+        return tag + '2'
+    return tag
 
 
 def summary(runs, tag):
-    p = os.path.join(runs, tag, 'summary.json')
+    p = os.path.join(runs, played(runs, tag), 'summary.json')
     return json.load(open(p)) if os.path.exists(p) else None
 
 
@@ -43,7 +54,7 @@ def get(s, *path):
 
 def latencies(runs, tag, column):
     """Every measured order's latency (ms) in a run, pooled over its players."""
-    d = os.path.join(runs, tag)
+    d = os.path.join(runs, played(runs, tag))
     run = json.load(open(os.path.join(d, 'run.json')))
     server = run['design'] == 'server'
     out = []
@@ -80,12 +91,13 @@ def main():
         series = [('Client-server: on screen', cdf(latencies(runs, 'A-r100-sv', 'shown_s'), 1000)),
                   ('Client-server: view arrived', cdf(latencies(runs, 'A-r100-sv', 'arrived_s'), 1000)),
                   ('Native ICE', cdf(latencies(runs, 'A-r100-ls', 'shown_s'), 1000)),
-                  ('Java ICE adapter, 2007 game', cdf(latencies(runs, 'A-r100-lx', 'shown_s'), 1000))]
+                  ('FAF retail', cdf(latencies(runs, 'A-r100-ja', 'shown_s'), 1000)),
+                  ("Our engine + FAF's ICE adapter", cdf(latencies(runs, 'A-r100-jo', 'shown_s'), 1000))]
         svgchart.line_chart(os.path.join(out, 'latency_cdf_r100.svg'),
                             'Order given to shown on screen, round trip 100 ms with jitter',
                             series, xlabel='ms after the order was given', ylabel='orders shown by then (%)',
                             subtitle='4 measured players, 10 minutes each design, the same orders', ymax=100, xmax=1000,
-                            dashed=(1,), colors=[BLUE, BLUE, ORANGE, GREEN])
+                            dashed=(1,), colors=[BLUE, BLUE, ORANGE, GREEN, PURPLE])
         made.append('latency_cdf_r100.svg')
 
     rows = [('r0', '0'), ('r50', '50'), ('r100', '100'), ('r150', '150')]
