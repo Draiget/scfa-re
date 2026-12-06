@@ -1,6 +1,6 @@
 # Dedicated server: network measurements
 
-Measured on 2026-11-15 on master (`9a1ccbc43`); the test player changes these runs needed are in `ae8637b10`, `8a2b8bb73` and `9a1ccbc43`, and the replay seat mode's compression fix in `5b039f406`. The commands to repeat every run are at the end.
+The server design on its own, measured on 2026-11-15 on master (`9a1ccbc43`): one real internet path and simulated links, no lockstep games. The server against lockstep, both played in the same games on the same simulated networks and measured the same way, is [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) (2026-12-06), which replaces the lockstep figures this document used to quote. The test player changes these runs needed are in `ae8637b10`, `8a2b8bb73` and `9a1ccbc43`, and the replay seat mode's compression fix in `5b039f406`. The commands to repeat every run are at the end.
 
 The document has two parts, and they must not be mixed up:
 
