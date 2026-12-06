@@ -3092,6 +3092,10 @@ void moho::CUIWorldView::UpdateSelection(
   resultCursor.mIsDragger = highlightCommandId;
   resultCursor.mMouseScreenPos = mouseScreenPos;
   mWldSession->CursorInfo() = resultCursor;
+
+  // 0x008702A4..0x008702B0: the cursor's engine stats (`Camera_Cursor_Elevation` and the rest), from the
+  // cursor just resolved, hit or not.
+  UIWorldViewUpdateCursorEngineStats(this, resultCursor.mMouseWorldPos);
 }
 namespace
 {
