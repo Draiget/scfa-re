@@ -146,7 +146,7 @@ The orders not seen were sent at or after beat 6,000, when the game had already 
 
 ## Lockstep against the server at RTT 50, 100 and 150 ms
 
-The first comparison here put this section's server runs (2026-11-15, a 4v4 with test players) next to lockstep figures from another day and another game (2026-11-10, a 1v1 through a relay that delayed each direction), and lockstep's figure started when a beat was issued, not when an order was given. [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) replaces it: both designs in the same lab, with the same match, the same orders and the same networks, each measured from the order given to the beat holding it on that player's screen. There the server's median order took 164 ms with no delay and 225, 266 and 323 ms at RTT 50, 100 and 150 ms with jitter, against 543-548 ms for lockstep at every one, and the comparison adds how steady the picture stays and whose game a bad connection spoils.
+The first comparison here put this section's server runs (2026-11-15, a 4v4 with test players) next to lockstep figures from another day and another game (2026-11-10, a 1v1 through a relay that delayed each direction), and lockstep's figure started when a beat was issued, not when an order was given. [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) replaces it: both designs in the same lab, with the same match, the same orders and the same networks, each measured from the order given to the beat holding it on that player's screen. There the server's median order took 166 ms with no delay and 225, 266 and 323 ms at RTT 50, 100 and 150 ms with jitter, against 543-548 ms for lockstep at every one, and the comparison adds how steady the picture stays and whose game a bad connection spoils.
 
 ## Loss
 
