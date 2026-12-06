@@ -373,6 +373,8 @@ def main():
     ap.add_argument('--relay', action='store_true', help='lockstep: relayed candidates only')
     ap.add_argument('--probe-cpu-each', action='store_true',
                     help='server: one processor for each test player instead of one for two')
+    ap.add_argument('--con-extra', default='',
+                    help='lockstep designs: console variables added to the players /con, e.g. net_DebugLevel=2')
     ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
     ap.add_argument('--adapter-jar', default='', help='adapter designs: FAF\'s ICE adapter jar (faf-ice-adapter-*.jar)')
     ap.add_argument('--javafx-dir', default='/opt/javafx',
@@ -463,7 +465,10 @@ def main():
                 # The shipped transport inside the links, with the shipped send values: what FAF's Java adapter
                 # carries between players today (it forwards the game's datagrams unchanged).
                 con = ' /con ' + shlex.quote('net_GameChannel=0;net_NativeNetRedundancy=0;net_FlushBeats=0;'
-                                             'net_FastRetransmit=0;net_MaxSendRate=2048;net_MaxBacklog=2048')
+                                             'net_FastRetransmit=0;net_MaxSendRate=2048;net_MaxBacklog=2048' +
+                                             (';' + args.con_extra if args.con_extra else ''))
+            elif args.con_extra:
+                con = ' /con ' + shlex.quote(args.con_extra)
             per = max(1, (len(cpus) - 1) // len(uids))
             for i, uid in enumerate(uids, 1):
                 relay = ' --live-relay' if args.relay else ''
