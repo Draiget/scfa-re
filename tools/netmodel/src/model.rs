@@ -640,34 +640,44 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     let wires = make_wires(0x5eed);
     out.wire_bands = bands(&wires[0], &[80.0, 200.0, 420.0, 900.0]);
     out.dist_bands = [80.0, 200.0, 420.0, 900.0].windows(2).map(|w| stream.tail(w[0]) - stream.tail(w[1])).chain([stream.tail(900.0)]).collect();
-    let delays: Vec<f64> = if link.ack_round && players >= 2 {
+    // One delay series per player whose freezes are counted: without the ack round every player waits for the slowest
+    // wire of the beat; with it each player C waits for its own acknowledgements (CClientBase::IsReadyForBeat reads
+    // mLatestAckReceived, the acks C itself received), and the frozen time is the players' mean, as the lab counts it.
+    let observers: Vec<Vec<f64>> = if link.ack_round && players >= 2 {
         // Wire w = A (n - 1) + j carries A's beats to its j-th peer B. Each B's ack of a beat goes to the n - 1 others
-        // on its own links, drawn the same way with other seeds: ready(k) = max_B [max_A w_AB(k) + max_C ack_BC(k)].
+        // on its own links, drawn the same way with other seeds. For player C:
+        //   ready_C(k) = max( max_A w_AC(k), max_{B != C} [ max_A w_AB(k) + ack_BC(k) ] ).
         let n = players as usize;
         let ack_wires = make_wires(0xacc0);
         let peer = |a: usize, j: usize| if j >= a { j + 1 } else { j };
-        (0..beats)
-            .map(|k| {
-                let mut worst = 0.0f64;
-                for b in 0..n {
-                    let mut beat_in = 0.0f64;
-                    for a in (0..n).filter(|&a| a != b) {
-                        let j = (0..n - 1).find(|&j| peer(a, j) == b).unwrap();
-                        beat_in = beat_in.max(wires[a * (n - 1) + j][k]);
-                    }
-                    let ack_out = (0..n - 1).map(|j| ack_wires[b * (n - 1) + j][k]).fold(0.0, f64::max);
-                    worst = worst.max(beat_in + ack_out);
-                }
-                worst
+        let slot = |a: usize, b: usize| a * (n - 1) + (0..n - 1).find(|&j| peer(a, j) == b).unwrap();
+        (0..n)
+            .map(|c| {
+                (0..beats)
+                    .map(|k| {
+                        let beat_in = |b: usize| (0..n).filter(|&a| a != b).map(|a| wires[slot(a, b)][k]).fold(0.0, f64::max);
+                        let mut ready = beat_in(c);
+                        for b in (0..n).filter(|&b| b != c) {
+                            ready = ready.max(beat_in(b) + ack_wires[slot(b, c)][k]);
+                        }
+                        ready
+                    })
+                    .collect()
             })
             .collect()
     } else {
-        (0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect()
+        vec![(0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect()]
     };
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     for lag in lags() {
-        let (s, p) = pace(&delays, lag);
-        out.by_lag_paced.push((lag, s / minutes + consent, p as f64 * 10.0 / minutes));
+        let (mut s, mut p) = (0.0, 0.0);
+        for d in &observers {
+            let (si, pi) = pace(d, lag);
+            s += si;
+            p += pi as f64;
+        }
+        let m = observers.len() as f64;
+        out.by_lag_paced.push((lag, s / m / minutes + consent, p / m * 10.0 / minutes));
     }
     out.lag_needed = lag_needed(&out.by_lag);
     out.lag_needed_paced = lag_needed(&out.by_lag_paced);
