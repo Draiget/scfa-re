@@ -120,18 +120,18 @@ class _Frame:
 
 
 def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760, height=340, ymin=0.0, ymax=None,
-               xmax=None, refs=(), dashed=(), colors=None):
+               xmax=None, refs=(), dashed=(), colors=None, markers=(), xmin=None):
     """series: list of (name, [(x, y), ...]). refs: list of (label, y) horizontal reference lines. colors: one per
     series, so an entity keeps its colour from chart to chart (default: the palette in order)."""
     f = _Frame(title, subtitle, width, height, xlabel, ylabel, [n for n, _ in series])
     xs = [x for _, pts in series for x, _ in pts]
     ys = [y for _, pts in series for _, y in pts] + [y for _, y in refs]
-    x0, x1 = min(xs), xmax if xmax is not None else max(xs)
+    x0, x1 = (xmin if xmin is not None else min(xs)), xmax if xmax is not None else max(xs)
     hi = ymax if ymax is not None else max(ys) * 1.08
     ticks = nice_ticks(ymin, hi)
     top = ticks[-1]
     fx = lambda x: f.left + (x - x0) / (x1 - x0 or 1) * f.pw
-    fy = lambda y: f.top + f.ph - (min(y, top) - ymin) / (top - ymin) * f.ph
+    fy = lambda y: f.top + f.ph - (max(ymin, min(y, top)) - ymin) / (top - ymin) * f.ph
     f.yaxis(ticks, fy)
     for t in nice_ticks(x0, x1, 8):
         if x0 <= t <= x1:
@@ -142,6 +142,13 @@ def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760
     for i, (name, pts) in enumerate(series):
         color = colors[i] if colors else SERIES[i % len(SERIES)]
         dash = " stroke-dasharray='5 3'" if i in dashed else ""
+        if len(pts) == 1 or i in markers:
+            # A single value, or a series drawn as points: a marker each, hollow when the series is dashed (a model).
+            for x, y in pts:
+                if x <= x1:
+                    fill = SURFACE if i in dashed else color
+                    f.parts.append(f"<circle cx='{fx(x):.1f}' cy='{fy(y):.1f}' r='5' fill='{fill}' stroke='{color}' stroke-width='2'><title>{_esc(name)}: {_fmt(round(x))}, {_fmt(round(y))}</title></circle>")
+            continue
         d = " ".join(f"{'M' if j == 0 else 'L'}{fx(x):.1f},{fy(y):.1f}" for j, (x, y) in enumerate(pts) if x <= x1)
         f.parts.append(f"<path d='{d}' fill='none' stroke='{color}' stroke-width='2' stroke-linejoin='round'{dash}><title>{_esc(name)}</title></path>")
     f.legend([n for n, _ in series], dashed, colors)
@@ -184,5 +191,31 @@ def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle=""
         f.parts.append(f"<text x='{f.w - f.right - 4}' y='{fy(y) - 5:.1f}' {FONT} font-size='11' fill='{TEXT2}' text-anchor='end'>{_esc(label)}</text>")
     if n > 1:
         f.legend([nm for nm, _ in series], (), colors)
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(f.done())
+
+
+def scatter_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760, height=420, colors=None,
+                  band=0.0):
+    """Predicted (x) against measured (y): series of (name, [(x, y), ...]) as points, the line y = x and, with band,
+    the lines y = x (1 +- band). Both axes start at 0 and share one scale."""
+    f = _Frame(title, subtitle, width, height, xlabel, ylabel, [n for n, _ in series])
+    vals = [v for _, pts in series for p in pts for v in p]
+    ticks = nice_ticks(0.0, max(vals) * 1.05 if vals else 1.0)
+    top = ticks[-1]
+    fx = lambda x: f.left + min(x, top) / top * f.pw
+    fy = lambda y: f.top + f.ph - min(y, top) / top * f.ph
+    f.yaxis(ticks, fy)
+    for t in ticks:
+        f.parts.append(f"<text x='{fx(t):.1f}' y='{f.top + f.ph + 16}' {FONT} font-size='11' fill='{TEXT2}' text-anchor='middle'>{_fmt(t)}</text>")
+    f.parts.append(f"<line x1='{fx(0):.1f}' y1='{fy(0):.1f}' x2='{fx(top):.1f}' y2='{fy(top):.1f}' stroke='{TEXT2}' stroke-width='1.5'/>")
+    if band > 0:
+        for k in (1 + band, 1 - band):
+            f.parts.append(f"<line x1='{fx(0):.1f}' y1='{fy(0):.1f}' x2='{fx(top / max(k, 1)):.1f}' y2='{fy(top * k / max(k, 1)):.1f}' stroke='{TEXT2}' stroke-width='1' stroke-dasharray='5 4'/>")
+    for i, (name, pts) in enumerate(series):
+        color = colors[i] if colors else SERIES[i % len(SERIES)]
+        for x, y in pts:
+            f.parts.append(f"<circle cx='{fx(x):.1f}' cy='{fy(y):.1f}' r='4' fill='{color}' fill-opacity='0.75' stroke='{SURFACE}' stroke-width='1'><title>{_esc(name)}: model {_fmt(round(x, 1))}, measured {_fmt(round(y, 1))}</title></circle>")
+    f.legend([n for n, _ in series], (), colors)
     with open(path, "w", encoding="utf-8") as out:
         out.write(f.done())
