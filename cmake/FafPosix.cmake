@@ -593,6 +593,11 @@ add_executable(faf_udp_connector_lifetime_tests EXCLUDE_FROM_ALL
 target_link_libraries(faf_udp_connector_lifetime_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_udp_connector_lifetime_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME net_udp_connector_lifetime COMMAND faf_udp_connector_lifetime_tests)
+# The network bench (tests/net/NetBench.cpp, tools/netbench): not a test, as on Windows.
+add_executable(faf_netbench EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/NetBench.cpp")
+target_link_libraries(faf_netbench PRIVATE faf_sim faf_netchannel faf_monocypher)
+target_compile_definitions(faf_netbench PRIVATE FAF_SERVER_MODE=1)
+target_link_options(faf_netbench PRIVATE ${FAF_LINK_ALL_ERRORS})
 
 # The libm gate (plan WPL.13): the faf_sim objects call no host libm transcendental outside
 # tests/linux/libm_allowlist.txt; headless is not built while one does. Linux and macOS run it with
