@@ -161,6 +161,17 @@ Player 1's connection, typical otherwise.
 - **An RTT episode stays with its player on the server** (523 ms median for that player for the 3 minutes) and **disappears into lockstep's lead** on the game channel.
 - **A cut of 10 s or a changed address ends a server player's game.** The client's link counts the server as gone after 10 s without a datagram (`NetChannel` `timeoutUs`), and the game client connects to the server once and has no way back in (`ServerConnect`). The server keeps the seat for 60 s ("Seat 1001 lost the connection: 60 s to come back") and then takes it out ("didn't come back in time"). A 3 s cut cost the server player 3 s and nobody else anything. The lockstep links noticed the silence, ran ICE again and came back on the new address, at the cost of an 11 s freeze for all four players. The server design needs a reconnect in the client before it can match that.
 
+### Connecting
+
+| | Server | Lockstep (both transports) |
+|---|---|---|
+| Games where every player connected | every one (205 test players, each joined once) | every one (72 games, 898 link ends) |
+| Time to connect | not timed on its own | each link: median 1.03 s, 90 % 1.77 s, 99 % 6.82 s, worst 21.4 s |
+| Links through the TURN relay | none needed: players connect out to the server | 94 of 886 link ends behind the ordinary home routers (11 %), every one of the 12 behind symmetric NAT |
+| Second attempts | none | 9 of 898 link ends needed a second ICE attempt |
+
+The run that never connected a server player (the first SQM run) was the lab's fault and is left out ([Method](#the-network)). Links that dropped mid-game are in [Problems found](#problems-found), 2.
+
 ### Distances, player counts, heavy orders and strict NAT
 
 Jitter on every home connection (5 ms), 5 minutes a run. `equal25` is Test A's RTT 100 layout. `nearfar`: the players 40 ms apart (round trip), the server 120 ms from each. `spread`: the players 10, 25, 45 and 80 ms from the core each way, so 70-250 ms apart, and the server 5 ms from the core. `heavy`: every player gives the 99th-percentile orders of the schedule table, with one action of 4,065 messages. Symmetric NAT: every home router gives each destination its own port, so no direct link can form.
@@ -213,6 +224,8 @@ Round trip 100 ms with jitter, 5 minutes. A server player receives the views of 
 - **Real game clients.** Neither the test player nor the lockstep player draws; a Windows client's frame time comes on top of both designs' figures alike.
 - **Repeats of each run.** Each condition was played once (seed 1). One condition ran twice by design, 5 % loss with RTT 100 in Test A (10 minutes) and in the loss sweep (3 minutes): the server's median order 392 and 377 ms and its picture standing still 500 and 476 ms a minute, lockstep's median 545 and 549 ms and 0 both times. Run-to-run spread beyond that was not measured.
 - **Rejoining.** Lockstep's rejoin (`net_RejoinAccept`) is off by default and was off here; the server design's player has no reconnect (problem 1).
+- **Orders inside bursts measured on their own**, **uneven delay each way**, and **router rules by port or a priority mark (DSCP)**: the runs cover bursts of orders (the schedules and the `heavy` run), equal delay each way and a router that shares its queue fairly (SQM), not these.
+- **Separate machines.** Every place in the lab ran on one machine, each process pinned to its own processors ([The machine](#the-machine)); the RTT 0 rows show what the machine adds.
 
 ## Method
 
