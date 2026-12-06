@@ -1951,6 +1951,13 @@ namespace moho
         unit->UpdateUnitData(unitUpdate.mVariableData, unitUpdate.mReconFlags);
       }
     }
+#if FAFRE_ARCH_64BIT
+    // sim_SyncUnitDelta: short records, over the unit's last whole one.
+    for (const SUnitHotUpdateEntry& hotUpdate : beat.mUnitHotUpdates) {
+      auto* const unit = static_cast<UserUnit*>(LookupEntityId(hotUpdate.mEntityId));
+      unit->UpdateUnitHotData(hotUpdate.mData, static_cast<std::uint32_t>(hotUpdate.mReconFlags));
+    }
+#endif
 
     if (!ApplyEntityUpdatesParallel(*this, beat.mEntityUpdates)) {
       for (const SEntityVariableUpdateEntry& entityUpdate : beat.mEntityUpdates) {

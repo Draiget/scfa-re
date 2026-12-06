@@ -358,7 +358,7 @@ bool Unit::CanBuild(
   // `mCategoryFilterSet` at +0x110.
   const EntityCategorySet& armyBuildCategories = ArmyRef->mVarDat.mCategoryFilterSet;
   const EntityCategorySet& unitBlueprintBuildCategories = GetBlueprint()->Economy.CategoryCache;
-  const EntityCategorySet& unitBuildRestrictions = GetAttributes().restrictionCategory;
+  const EntityCategorySet& unitBuildRestrictions = std::as_const(*this).GetAttributes().restrictionCategory;
 
   const std::uint32_t categoryBitIndex = blueprint->mBlueprintOrdinal;
   return armyBuildCategories.ContainsBit(categoryBitIndex) &&

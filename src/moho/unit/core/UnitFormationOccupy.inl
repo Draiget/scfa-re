@@ -115,7 +115,7 @@ void Unit::UpdateInfoCache()
     return;
   }
 
-  const float speedMult = GetAttributes().moveSpeedMult;
+  const float speedMult = std::as_const(*this).GetAttributes().moveSpeedMult;
   float topSpeed = 0.0f;
   if (!blueprint->Air.CanFly) {
     topSpeed = blueprint->Physics.MaxSpeed * speedMult;
@@ -609,6 +609,9 @@ bool Unit::CanReserveOgridRect(
 // 0x006A4990
 UnitAttributes& Unit::GetAttributes()
 {
+#if FAFRE_ARCH_64BIT
+  NoteSyncColdChanged(); // sim_SyncUnitDelta: a caller may write them
+#endif
   return mUnitVarDat.mAttributes;
 }
 

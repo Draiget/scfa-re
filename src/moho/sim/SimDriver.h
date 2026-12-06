@@ -63,6 +63,7 @@ namespace moho
    * require a complete `T` because `SSyncData`'s ctor/dtor are out-of-line.
    */
   struct SUnitVariableUpdateEntry;
+  struct SUnitHotUpdateEntry;
   struct SSTIUnitVariableData;
   struct RMeshBlueprint;
   struct SSTIArmyConstantData;
@@ -313,6 +314,11 @@ namespace moho
     std::shared_ptr<CDebugCanvas> mTickDebugCanvas;     // +0x2A4
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;     // +0x2AC
     std::uint8_t pad_02B4_02B8[0x04]{};                 // +0x2B4
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_SyncUnitDelta): unit records that carry only what changes from beat to beat
+    /// (SUnitHotUpdateEntry, Unit.h); the client applies them after mUnitUpdates.
+    fa::vector<SUnitHotUpdateEntry> mUnitHotUpdates;
+#endif
 
     /**
      * Address: 0x00748370 (FUN_00748370, ??0SSyncData@Moho@@QAE@@Z)

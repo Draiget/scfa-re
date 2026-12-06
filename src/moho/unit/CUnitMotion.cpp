@@ -813,7 +813,7 @@ namespace moho
     mTargetElevation = surfaceElevation;
 
     if (mUnit->mVarDat.mLayerMask == LAYER_Sub) {
-      mSubElevation = mUnit->GetAttributes().spawnElevationOffset;
+      mSubElevation = std::as_const(*mUnit).GetAttributes().spawnElevationOffset;
       SetMotionVertEvent(UMVE_Bottom);
     }
 
@@ -1687,7 +1687,7 @@ namespace moho
     if (mAlwaysUseTopSpeed != 0u) {
       const RUnitBlueprint* const blueprint = unit->GetBlueprint();
       if (blueprint) {
-        const float speedMult = unit->GetAttributes().moveSpeedMult;
+        const float speedMult = std::as_const(*unit).GetAttributes().moveSpeedMult;
         float speedTolerance = 0.0f;
         if (blueprint->Air.CanFly != 0u) {
           speedTolerance = blueprint->Air.MaxAirspeed * speedMult;
@@ -1792,7 +1792,7 @@ namespace moho
   {
     constexpr float kCarrierRelativeHeightScale = 0.25f;
 
-    const float ownerElevation = mUnit->GetAttributes().spawnElevationOffset;
+    const float ownerElevation = std::as_const(*mUnit).GetAttributes().spawnElevationOffset;
     if (mCarrierEvent != kUnitMotionCarrierEventRelativeHeight) {
       return ownerElevation + mRandomElevation;
     }
@@ -2250,7 +2250,7 @@ namespace moho
     const float deltaZ = mTargetPosition.z - position.z;
     const float targetDistance = std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ));
     const float maxSpeed = unit->GetBlueprint()->Physics.MaxSpeed;
-    const bool isNearTarget = (unit->GetAttributes().moveSpeedMult * maxSpeed) > targetDistance;
+    const bool isNearTarget = (std::as_const(*unit).GetAttributes().moveSpeedMult * maxSpeed) > targetDistance;
     const bool hasPendingStopWaypoint = (mNextWaypoint != nullptr && mNextWaypoint->mState == PPS_1);
 
     if (mHorzEvent != kUnitMotionHorzEventStopped && (isNearTarget || hasPendingStopWaypoint)) {
@@ -2422,7 +2422,7 @@ namespace moho
       return false;
     }
 
-    float diveDepthLimit = mUnit->GetAttributes().spawnElevationOffset;
+    float diveDepthLimit = std::as_const(*mUnit).GetAttributes().spawnElevationOffset;
     if (diveDepthLimit == 0.0f) {
       return false;
     }
@@ -2736,7 +2736,7 @@ namespace moho
         return false;
       }
 
-      const UnitAttributes& attributes = unit->GetAttributes();
+      const UnitAttributes& attributes = std::as_const(*unit).GetAttributes();
       float brake = physics.MaxBrake;
       if (brake <= 0.0f) {
         brake = physics.MaxAcceleration;
@@ -3506,7 +3506,7 @@ namespace moho
     CRandomStream& randomStream = *sim->mRngState;
     const std::uint32_t curTick = sim->mCurTick;
 
-    const UnitAttributes& attributes = unit->GetAttributes();
+    const UnitAttributes& attributes = std::as_const(*unit).GetAttributes();
     const float maxAirSpeed = attributes.moveSpeedMult * air.MaxAirspeed;
     const bool useWholeMap = unit->ArmyRef->UseWholeMap();
 
@@ -3941,7 +3941,7 @@ namespace moho
       }
 
       // ---- Terrain/water look-ahead elevation shaping ----------------------
-      const float maxAirSpeed = unit->GetAttributes().moveSpeedMult * air.MaxAirspeed * 5.0f;
+      const float maxAirSpeed = std::as_const(*unit).GetAttributes().moveSpeedMult * air.MaxAirspeed * 5.0f;
       const float lookAheadSpeed = std::min(maxAirSpeed, horizontalDistance);
 
       const float airLookAheadMult = ReadSimConVar(sim, gSimConVar_AirLookAheadMult);
@@ -4630,7 +4630,7 @@ namespace moho
     }
 
     if (hoverMotion) {
-      snapped.pos_.y += unit->GetAttributes().spawnElevationOffset;
+      snapped.pos_.y += std::as_const(*unit).GetAttributes().spawnElevationOffset;
       CUnitMotion* const unitMotion = unit->UnitMotion;
       if (unitMotion != nullptr) {
         // 0x006C1C15..0x006C1C5F: the tilt offset is added to the normal first

@@ -1,4 +1,6 @@
 #include "moho/sim/ReconBlip.h"
+#include "moho/console/CConCommand.h"
+#include <utility>
 #if FAF_SERVER_MODE
 #include "remote/UnderlayPaths.h"
 #endif
@@ -1047,13 +1049,52 @@ void ReconBlip::Refresh()
   // The blip mirrors the source unit's sync payload: +0x0A is `mIsBusy`
   // (which the UI reads back as "attached and hidden"), and +0x208/+0x209 are
   // `mAttributes.mReclaimable` / `mAttributes.mCapturable`.
-  mUnitVarDat.mIsBusy = sourceUnit->mAttachInfo.HasAttachTarget();
-
-  const UnitAttributes& sourceAttributes = sourceUnit->GetAttributes();
-  mUnitVarDat.mAttributes.mReclaimable = sourceAttributes.mReclaimable;
-  mUnitVarDat.mAttributes.mCapturable = sourceAttributes.mCapturable;
+  const bool sourceBusy = sourceUnit->mAttachInfo.HasAttachTarget();
+  const UnitAttributes& sourceAttributes = std::as_const(*sourceUnit).GetAttributes();
+#if FAFRE_ARCH_64BIT
+  // sim_BlipRefreshShadow: the three values below are rewritten only when one changed (the same bytes either way).
+  const std::uint8_t shadow = static_cast<std::uint8_t>(
+    1u | (sourceBusy ? 2u : 0u) | (sourceAttributes.mReclaimable ? 4u : 0u) | (sourceAttributes.mCapturable ? 8u : 0u)
+  );
+  const bool writeCopies = !sim_BlipRefreshShadow || mRefreshShadow != shadow;
+  mRefreshShadow = sim_BlipRefreshShadow ? shadow : 0u;
+  if (writeCopies) {
+    RefreshUnitDataCopies(sourceBusy, sourceAttributes);
+  }
+#else
+  RefreshUnitDataCopies(sourceBusy, sourceAttributes);
+#endif
   mVarDat.mIsBeingBuilt = sourceUnit->IsBeingBuilt() ? 1u : 0u;
 }
+
+void ReconBlip::RefreshUnitDataCopies(
+  const bool sourceBusy,
+  const UnitAttributes& sourceAttributes
+)
+{
+  mUnitVarDat.mIsBusy = sourceBusy;
+#if FAFRE_ARCH_64BIT
+  // sim_SyncUnitDelta: the flags are part of the whole record only; a change sends one.
+  if (
+    mUnitVarDat.mAttributes.mReclaimable != sourceAttributes.mReclaimable ||
+    mUnitVarDat.mAttributes.mCapturable != sourceAttributes.mCapturable
+  ) {
+    mSyncColdSent = 0u;
+  }
+#endif
+  mUnitVarDat.mAttributes.mReclaimable = sourceAttributes.mReclaimable;
+  mUnitVarDat.mAttributes.mCapturable = sourceAttributes.mCapturable;
+}
+
+#if FAFRE_ARCH_64BIT
+bool moho::sim_BlipRefreshShadow = true;
+moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
+  "sim_BlipRefreshShadow",
+  "64-bit: a recon blip's refresh rewrites its busy, reclaimable and capturable copies only when one changed (same "
+  "sim).",
+  &moho::sim_BlipRefreshShadow
+);
+#endif
 
 ReconBlip::ERefreshReach ReconBlip::RefreshReach() const
 {
@@ -1221,6 +1262,9 @@ void ReconBlip::CreateInterface(
   createParams.mConstDat.mFake = mUnitConstDat.mFake;
   (void)QueueCreateUnitParams(syncData, createParams);
   mInterfaceCreated = 1u;
+#if FAFRE_ARCH_64BIT
+  mSyncColdSent = 0u; // sim_SyncUnitDelta: a new client unit gets a whole record first
+#endif
 }
 
 /**
@@ -1264,6 +1308,41 @@ void ReconBlip::SyncInterface(
   const std::int32_t creatorStunTicks =
     creatorAlive ? static_cast<std::int32_t>(creator->mUnitVarDat.mStunTicks != 0) : 0;
 
+#if FAFRE_ARCH_64BIT
+  // sim_SyncUnitDelta: nothing the short record leaves out has changed since the last whole one.
+  if (syncData != nullptr && mSyncColdSent != 0u && !varData.mDidRefresh && SyncUnitDeltaForPacket()) {
+    SUnitHotUpdateEntry& hot = syncData->mUnitHotUpdates.emplace_back();
+    hot.mEntityId = id_;
+    hot.mReconFlags = static_cast<std::int32_t>(reconInfo.mReconFlags);
+    hot.mData.CaptureFrom(varData);
+    hot.mData.mSharedPose = reconInfo.mPose;
+    hot.mData.mPriorSharedPose = reconInfo.mPriorPose;
+    if (creatorAlive) {
+      hot.mData.mStunTicks = creatorStunTicks;
+    }
+    CheckSyncUnitDelta(id_, varData, false);
+  } else {
+    if (syncData != nullptr && SyncUnitDeltaForPacket()) {
+      mSyncColdSent = 1u;
+      CheckSyncUnitDelta(id_, varData, true);
+    }
+    QueueBlipWholeUnitRecord(syncData, varData, reconInfo, creatorAlive, creatorStunTicks);
+  }
+#else
+  QueueBlipWholeUnitRecord(syncData, varData, reconInfo, creatorAlive, creatorStunTicks);
+#endif
+
+  SyncInterfaceTail(syncData, creator, reconInfo);
+}
+
+void ReconBlip::QueueBlipWholeUnitRecord(
+  SSyncData* const syncData,
+  SSTIUnitVariableData& varData,
+  SPerArmyReconInfo& reconInfo,
+  const bool creatorAlive,
+  const std::int32_t creatorStunTicks
+)
+{
   // sim_ParallelSync finishes the copy, and these overrides, on workers after the walk.
   const SUnitUpdateOverrides overrides{&reconInfo.mPriorPose, &reconInfo.mPose, creatorAlive, creatorStunTicks};
   SUnitVariableUpdateEntry* entry = QueueUnitVariableUpdateDeferred(syncData, id_, varData, overrides);
@@ -1276,7 +1355,14 @@ void ReconBlip::SyncInterface(
     }
   }
   SetUnitUpdateReconFlags(entry, static_cast<std::int32_t>(reconInfo.mReconFlags));
+}
 
+void ReconBlip::SyncInterfaceTail(
+  SSyncData* const syncData,
+  Unit* const creator,
+  SPerArmyReconInfo& reconInfo
+)
+{
   Entity::SyncInterface(syncData);
 
   // Only an active real contact in current line of sight publishes creator scroll.

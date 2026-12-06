@@ -186,6 +186,19 @@ namespace moho
       };
       CIntelToggleState mToggleStates[kToggleCount]; // +0x24
     };
+
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_IntelSettledSkip): what the last ForceUpdate left. While the position stays bit-equal and
+    /// the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh comes due), ForceUpdate
+    /// would change nothing. Valid only while nothing else touched a handle.
+    Wm3::Vec3f mSettledPos{};
+    std::int32_t mSettledDue = 0;
+    std::uint8_t mSettledValid = 0u;
+    void DropSettled() noexcept
+    {
+      mSettledValid = 0u;
+    }
+#endif
   };
 
   FAF_LAYOUT_ASSERT(offsetof(CIntel, mIntelHandles) == 0x00, "CIntel::mIntelHandles offset must be 0x00");

@@ -127,7 +127,7 @@ Unit* Unit::FindPlatform()
   if (UnitMotion != nullptr && mUnitVarDat.mFuelRatio < 0.0f) {
     return nullptr;
   }
-  if ((GetAttributes().commandCapsMask & 0x400000u) == 0u) {
+  if ((std::as_const(*this).GetAttributes().commandCapsMask & 0x400000u) == 0u) {
     return nullptr;
   }
 

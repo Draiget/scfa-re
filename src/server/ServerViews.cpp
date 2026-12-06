@@ -82,6 +82,9 @@ namespace faf::server
     , mNet(net)
     , mPlayers(std::move(players))
   {
+#if FAFRE_ARCH_64BIT
+    moho::BlockSyncUnitDelta(); // sim_SyncUnitDelta: the views read whole unit records
+#endif
     EnableIdMaps();
     SkipCivilianViews();
     for (const auto& [army, uid] : mPlayers) {

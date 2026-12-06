@@ -1632,6 +1632,14 @@ void CAiReconDBImpl::UpdateBlip(
 
   if ((newFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u && sourceUnit) {
     const std::string customName = sourceUnit->GetCustomName();
+#if FAFRE_ARCH_64BIT
+    if (
+      blip->mUnitVarDat.mCustomName.size() != customName.size() ||
+      std::string_view(blip->mUnitVarDat.mCustomName.c_str(), blip->mUnitVarDat.mCustomName.size()) != customName
+    ) {
+      blip->mSyncColdSent = 0u; // sim_SyncUnitDelta
+    }
+#endif
     blip->mUnitVarDat.mCustomName.assign(customName.c_str(), customName.size());
     newFlags |= static_cast<std::uint32_t>(RECON_LOSEver);
     if (blip->IsFake()) {

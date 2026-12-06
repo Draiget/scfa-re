@@ -144,6 +144,9 @@ namespace
       return nullptr;
     }
 
+#if FAFRE_ARCH_64BIT
+    intelManager.DropSettled(); // sim_IntelSettledSkip: the caller may change the handle
+#endif
     return intelManager.mIntelHandles[handleSlot].get();
   }
 
@@ -3460,6 +3463,9 @@ int moho::cfunc_EntityInitIntelL(
   const Wm3::Vec3f position = entity->GetTransformWm3().pos_;
   for (std::size_t index = 0; index < CIntel::kHandleCount; ++index) {
     CIntelPosHandle* const handle = intelManager->mIntelHandles[index].get();
+#if FAFRE_ARCH_64BIT
+    intelManager->DropSettled();
+#endif
     if (handle != nullptr) {
       handle->UpdatePos(currentTick, position);
     }

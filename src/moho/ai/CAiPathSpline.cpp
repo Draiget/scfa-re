@@ -1,4 +1,5 @@
 #include "moho/ai/CAiPathSpline.h"
+#include <utility>
 #include "legacy/math/X87Math.h"
 
 #include "moho/ai/IFormationInstance.h"
@@ -106,7 +107,7 @@ SteeringParams::SteeringParams(
     return;
   }
 
-  const UnitAttributes& attributes = unit->GetAttributes();
+  const UnitAttributes& attributes = std::as_const(*unit).GetAttributes();
   const float turnMult = attributes.turnMult;
   const RUnitBlueprintPhysics& physics = blueprint->Physics;
 

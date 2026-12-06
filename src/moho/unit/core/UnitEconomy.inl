@@ -169,6 +169,9 @@ void Unit::RefreshSyncBlock(
 )
 {
   if (NeedSyncGameData) {
+#if FAFRE_ARCH_64BIT
+    NoteSyncColdChanged(); // sim_SyncUnitDelta: ids, silo counts and weapon infos are rewritten
+#endif
     SSTIUnitVariableData& varDat = VarDat();
 
     varDat.mCreator = WeakRefEntityId<Unit>(CreatorRef);

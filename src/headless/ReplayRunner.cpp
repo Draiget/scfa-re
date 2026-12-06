@@ -315,6 +315,17 @@ namespace faf::headless
     SReplayResult result{};
     const Clock::time_point loadStart = Clock::now();
     const char* const label = options.label.c_str();
+#if FAFRE_ARCH_64BIT
+    // sim_SyncUnitDelta: these read every unit's whole record from the packets.
+    if (
+      options.changeSetCheck || options.loopback || !options.viewPacketsPath.empty() ||
+      !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.stateDigestPath.empty() ||
+      !options.botObsPath.empty() || !options.boneStatsPath.empty() || !options.laneSizesPath.empty() ||
+      !options.wireStatsPath.empty()
+    ) {
+      moho::BlockSyncUnitDelta();
+    }
+#endif
 
     // `--resume-from`: the keyframe's header says how far into the stream the session starts.
     std::shared_ptr<std::FILE> keyframeFile;
