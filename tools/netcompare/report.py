@@ -12,6 +12,9 @@ Per order (orders given from 20 s after the first beat to 10 s before the last, 
     over lag  lockstep only: the time above net_Lag (500 ms): what the network and the machine added
 Per beat, on each player's screen (lockstep: the session's beats; server: the display model's):
     stall     how long the picture stood still past a beat's 100 ms (gaps over 125 ms), per minute, from 20 s on
+    left      server only: the stall left once the client's made-up beats cover the start of each gap (at the
+              defaults net_ClientExtrapolateBeats 2, so 200 ms); the display model logs real beats only, so this
+              is the most the made-up beats can hide; lockstep makes none up, its figure is the stall
     pauses    stalls of 150 ms or more, per 10 minutes
     rate      beats a second over the run (10 is real time)
 """
@@ -26,6 +29,7 @@ import sys
 LAG_MS = 500.0
 FRAME = 1.5 / 60.0  # one and a half 60-fps frames: past the display's rounding
 SKIP_START = 20.0
+SYNTH_COVER = 0.2  # server: net_ClientExtrapolateBeats (2) beats of 100 ms made up past the last real view
 SKIP_END = 10.0
 
 
@@ -70,7 +74,7 @@ def read_csv(path):
     return rows
 
 
-def beat_figures(times):
+def beat_figures(times, cover=0.0):
     """times: the moment each beat was shown, in beat order (seconds)."""
     times = [t for t in times if t >= SKIP_START]
     if len(times) < 10:
@@ -85,12 +89,14 @@ def beat_figures(times):
     span = times[-1] - times[0]
     minutes = span / 60.0
     stall_total = sum(stalls)
+    left_total = sum(max(0.0, x - cover) for x in stalls)
     pauses = [s for s in stalls if s >= 0.15]
     return {
         'beats': len(times),
         'seconds': span,
         'rate': (len(times) - 1) / span if span > 0 else None,
         'stall_ms_per_min': stall_total * 1000.0 / minutes if minutes > 0 else None,
+        'stall_left_ms_per_min': left_total * 1000.0 / minutes if minutes > 0 else None,
         'pauses_per_10min': len(pauses) * 10.0 / minutes if minutes > 0 else None,
         'longest_stall_ms': max(stalls) * 1000.0 if stalls else 0.0,
     }
@@ -121,7 +127,7 @@ def player_summary(run, design, uid):
         out['ran_beats'] = dist([o['ran_beat'] - o['given_beat'] for o in done])
         burst = [o for o in shown if o['burst'] >= 20]
         out['burst_shown_ms'] = dist([(o['shown_s'] - o['given_s']) * 1000.0 for o in burst])
-        out['display'] = beat_figures(shown_times)
+        out['display'] = beat_figures(shown_times, SYNTH_COVER)
         out['arrivals'] = beat_figures(arrived_times)
         rates = []
         for line in open(os.path.join(d, 'probe-%d.out' % uid), errors='replace'):
@@ -201,6 +207,10 @@ def summarize(d):
                  if p.get('display') and (which is None or (which == 'bad') == (p['uid'] == run['uids'][0]))]
         res['stall_ms_per_min'] = {'mean': statistics.fmean(stalls) if stalls else None,
                                    'max': max(stalls) if stalls else None}
+        left = [p['display']['stall_left_ms_per_min'] for p in players
+                if p.get('display') and (which is None or (which == 'bad') == (p['uid'] == run['uids'][0]))]
+        res['stall_left_ms_per_min'] = {'mean': statistics.fmean(left) if left else None,
+                                        'max': max(left) if left else None}
         res['pauses_per_10min'] = {'mean': statistics.fmean(pauses) if pauses else None,
                                    'max': max(pauses) if pauses else None}
         res['rate'] = {'mean': statistics.fmean(rates) if rates else None, 'min': min(rates) if rates else None}

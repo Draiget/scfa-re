@@ -19,6 +19,13 @@ import svgchart  # noqa: E402
 BLUE, ORANGE, GREEN = svgchart.SERIES[0], svgchart.SERIES[1], svgchart.SERIES[2]
 DESIGNS = [('sv', 'Server', BLUE), ('ls', 'Lockstep, game channel', ORANGE), ('lx', 'Lockstep, shipped transport', GREEN)]
 SKIP_START, SKIP_END = 20.0, 10.0
+LIGHT_BLUE = '#9cc3ee'
+# Stall charts: the server twice, as its real views came and with the client's made-up beats covering the start of
+# each gap (report.py 'left'), since the display model logs real beats only.
+STALL = [('sv', 'Server: real views', BLUE, 'stall_ms_per_min'),
+         ('sv', 'Server: made-up beats too', LIGHT_BLUE, 'stall_left_ms_per_min'),
+         ('ls', 'Lockstep, game channel', ORANGE, 'stall_ms_per_min'),
+         ('lx', 'Lockstep, shipped', GREEN, 'stall_ms_per_min')]
 
 
 def summary(runs, tag):
@@ -112,17 +119,17 @@ def main():
         made.append('latency_p99_by_loss.svg')
 
     # Test A: how long the picture stood still, per condition.
-    cats, series = [], [[n, []] for _, n, _ in DESIGNS]
+    cats, series = [], [[n, []] for _, n, _, _ in STALL]
     for row, label in (('r0', 'RTT 0'), ('r50', 'RTT 50'), ('r100', 'RTT 100'), ('r150', 'RTT 150'), ('l1', '1 % loss'),
                        ('l3', '3 % loss'), ('l5', '5 % loss')):
         if not summary(runs, 'A-%s-sv' % row):
             continue
         cats.append(label)
-        for i, (k, _, _) in enumerate(DESIGNS):
-            series[i][1].append(get(summary(runs, 'A-%s-%s' % (row, k)), 'all', 'stall_ms_per_min', 'mean'))
+        for i, (k, _, _, metric) in enumerate(STALL):
+            series[i][1].append(get(summary(runs, 'A-%s-%s' % (row, k)), 'all', metric, 'mean'))
     if cats:
         svgchart.bar_chart(os.path.join(out, 'stall_test_a.svg'), 'Time the picture stood still, by condition', cats,
-                           [tuple(s) for s in series], ylabel='ms per minute', colors=[c for _, _, c in DESIGNS],
+                           [tuple(s) for s in series], ylabel='ms per minute', colors=[c for _, _, c, _ in STALL],
                            subtitle='mean of the 4 players; loss rows at round trip 100 ms; 600 ms a minute is 1 % of play')
         made.append('stall_test_a.svg')
 
@@ -131,18 +138,17 @@ def main():
     for scope, part, title in (('all', 'all', 'every home connection'),
                                ('one', 'bad', 'one home connection: that player'),
                                ('one', 'others', 'one home connection: the other players')):
-        cats, series = [], [[n, []] for _, n, _ in DESIGNS]
+        cats, series = [], [[n, []] for _, n, _, _ in STALL]
         for prof in profiles:
             if not summary(runs, 'B-%s-%s-sv' % (prof, scope)):
                 continue
             cats.append(prof)
-            for i, (k, _, _) in enumerate(DESIGNS):
-                series[i][1].append(get(summary(runs, 'B-%s-%s-%s' % (prof, scope, k)), part, 'stall_ms_per_min',
-                                        'mean'))
+            for i, (k, _, _, metric) in enumerate(STALL):
+                series[i][1].append(get(summary(runs, 'B-%s-%s-%s' % (prof, scope, k)), part, metric, 'mean'))
         if cats:
             name = 'stall_%s_%s.svg' % (scope, part)
             svgchart.bar_chart(os.path.join(out, name), 'Time the picture stood still, conditions on %s' % title, cats,
-                               [tuple(s) for s in series], ylabel='ms per minute', colors=[c for _, _, c in DESIGNS],
+                               [tuple(s) for s in series], ylabel='ms per minute', colors=[c for _, _, c, _ in STALL],
                                subtitle='mean of the players, 5 minutes each; 60 ms a minute is 0.1 % of play')
             made.append(name)
 
@@ -155,7 +161,10 @@ def main():
                                             ('p99', ('all', 'shown_ms', 'p99'), 'ms', 'Order to screen, 99th percentile')):
             series = []
             colors = []
-            for k, n, c in DESIGNS[:2]:
+            lines = [(k, n, c, path) for k, n, c in DESIGNS[:2]]
+            if metric == 'stall':
+                lines = [(k, n, c, ('all', m, 'mean')) for k, n, c, m in STALL[:3]]
+            for k, n, c, path in lines:
                 pts = []
                 for v in values:
                     s = summary(runs, 'B-sweep-%s%d-%s' % (kind, v, k))
@@ -165,10 +174,10 @@ def main():
                 if pts:
                     series.append((n, pts))
                     colors.append(c)
-            if len(series) == 2:
+            if len(series) == len(lines):
                 name = 'sweep_%s_%s.svg' % (kind, metric)
                 svgchart.line_chart(os.path.join(out, name), '%s as conditions worsen' % label, series, xlabel=xlabel,
-                                    ylabel=ylabel, colors=colors,
+                                    ylabel=ylabel, colors=colors, dashed=(1,) if metric == 'stall' else (),
                                     subtitle='round trip 100 ms, every home connection, 3 minutes each' + ('' if kind == 'j' else ', jitter 5 ms'),
                                     refs=(('0.1 % of play', 60.0),) if metric == 'stall' else ())
                 made.append(name)

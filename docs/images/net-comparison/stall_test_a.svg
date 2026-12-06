@@ -12,59 +12,75 @@
 <text x='56' y='90.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>15,000</text>
 <text x='14' y='187.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle' transform='rotate(-90 14 187.0)'>ms per minute</text>
 <line x1='64' x2='736' y1='288' y2='288' stroke='#b9b8b2' stroke-width='1'/>
-<path d='M78.4,288.0 V288.0 Q78.4,287.3 79.1,287.3 H98.8 Q99.5,287.3 99.5,288.0 V288.0 Z' fill='#2a78d6'><title>Server, RTT 0: 51.3893</title></path>
-<text x='88.9' y='283.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>51</text>
-<path d='M101.5,288.0 V288.0 Q101.5,288.0 101.5,288.0 H122.5 Q122.5,288.0 122.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 0: 0</title></path>
-<text x='112.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M124.5,288.0 V288.0 Q124.5,288.0 124.5,288.0 H145.6 Q145.6,288.0 145.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 0: 0</title></path>
-<text x='135.1' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M78.4,288.0 V288.0 Q78.4,287.3 79.1,287.3 H93.0 Q93.7,287.3 93.7,288.0 V288.0 Z' fill='#2a78d6'><title>Server: real views, RTT 0: 51.3893</title></path>
+<text x='86.1' y='283.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>51</text>
+<path d='M95.7,288.0 V288.0 Q95.7,288.0 95.7,288.0 H111.0 Q111.0,288.0 111.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, RTT 0: 0</title></path>
+<text x='103.3' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M113.0,288.0 V288.0 Q113.0,288.0 113.0,288.0 H128.3 Q128.3,288.0 128.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 0: 0</title></path>
+<text x='120.7' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M130.3,288.0 V288.0 Q130.3,288.0 130.3,288.0 H145.6 Q145.6,288.0 145.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, RTT 0: 0</title></path>
+<text x='138.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
 <text x='112.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 0</text>
-<path d='M174.4,288.0 V288.0 Q174.4,287.1 175.3,287.1 H194.6 Q195.5,287.1 195.5,288.0 V288.0 Z' fill='#2a78d6'><title>Server, RTT 50: 66.5157</title></path>
-<text x='184.9' y='283.1' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>67</text>
-<path d='M197.5,288.0 V288.0 Q197.5,288.0 197.5,288.0 H218.5 Q218.5,288.0 218.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 50: 0</title></path>
-<text x='208.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M220.5,288.0 V288.0 Q220.5,288.0 220.5,288.0 H241.6 Q241.6,288.0 241.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 50: 0</title></path>
-<text x='231.1' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M174.4,288.0 V288.0 Q174.4,287.1 175.3,287.1 H188.8 Q189.7,287.1 189.7,288.0 V288.0 Z' fill='#2a78d6'><title>Server: real views, RTT 50: 66.5157</title></path>
+<text x='182.1' y='283.1' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>67</text>
+<path d='M191.7,288.0 V288.0 Q191.7,288.0 191.7,288.0 H207.0 Q207.0,288.0 207.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, RTT 50: 0</title></path>
+<text x='199.3' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M209.0,288.0 V288.0 Q209.0,288.0 209.0,288.0 H224.3 Q224.3,288.0 224.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 50: 0</title></path>
+<text x='216.7' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M226.3,288.0 V288.0 Q226.3,288.0 226.3,288.0 H241.6 Q241.6,288.0 241.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, RTT 50: 0</title></path>
+<text x='234.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
 <text x='208.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 50</text>
-<path d='M270.4,288.0 V288.0 Q270.4,286.7 271.7,286.7 H290.2 Q291.5,286.7 291.5,288.0 V288.0 Z' fill='#2a78d6'><title>Server, RTT 100: 96.7243</title></path>
-<text x='280.9' y='282.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>97</text>
-<path d='M293.5,288.0 V288.0 Q293.5,288.0 293.5,288.0 H314.5 Q314.5,288.0 314.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 100: 0</title></path>
-<text x='304.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M316.5,288.0 V288.0 Q316.5,288.0 316.6,288.0 H337.6 Q337.6,288.0 337.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 100: 3.13851</title></path>
-<text x='327.1' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>3</text>
+<path d='M270.4,288.0 V288.0 Q270.4,286.7 271.7,286.7 H284.4 Q285.7,286.7 285.7,288.0 V288.0 Z' fill='#2a78d6'><title>Server: real views, RTT 100: 96.7243</title></path>
+<text x='278.0' y='282.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>97</text>
+<path d='M287.7,288.0 V288.0 Q287.7,288.0 287.7,288.0 H303.0 Q303.0,288.0 303.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, RTT 100: 0</title></path>
+<text x='295.3' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M305.0,288.0 V288.0 Q305.0,288.0 305.0,288.0 H320.3 Q320.3,288.0 320.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 100: 0</title></path>
+<text x='312.6' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M322.3,288.0 V288.0 Q322.3,288.0 322.3,288.0 H337.6 Q337.6,288.0 337.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, RTT 100: 3.13851</title></path>
+<text x='329.9' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>3</text>
 <text x='304.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 100</text>
-<path d='M366.4,288.0 V287.5 Q366.4,283.5 370.4,283.5 H383.5 Q387.5,283.5 387.5,287.5 V288.0 Z' fill='#2a78d6'><title>Server, RTT 150: 332.534</title></path>
-<text x='376.9' y='279.5' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>333</text>
-<path d='M389.5,288.0 V288.0 Q389.5,288.0 389.5,288.0 H410.5 Q410.5,288.0 410.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 150: 0</title></path>
-<text x='400.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M412.5,288.0 V288.0 Q412.5,288.0 412.5,288.0 H433.6 Q433.6,288.0 433.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 150: 0</title></path>
-<text x='423.1' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M366.4,288.0 V287.5 Q366.4,283.5 370.4,283.5 H377.7 Q381.7,283.5 381.7,287.5 V288.0 Z' fill='#2a78d6'><title>Server: real views, RTT 150: 332.534</title></path>
+<text x='374.0' y='279.5' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>333</text>
+<path d='M383.7,288.0 V288.0 Q383.7,287.3 384.4,287.3 H398.3 Q399.0,287.3 399.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, RTT 150: 51.374</title></path>
+<text x='391.3' y='283.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>51</text>
+<path d='M401.0,288.0 V288.0 Q401.0,288.0 401.0,288.0 H416.3 Q416.3,288.0 416.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 150: 0</title></path>
+<text x='408.6' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M418.3,288.0 V288.0 Q418.3,288.0 418.3,288.0 H433.6 Q433.6,288.0 433.6,288.0 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, RTT 150: 0</title></path>
+<text x='425.9' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
 <text x='400.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 150</text>
-<path d='M462.4,288.0 V275.4 Q462.4,271.4 466.4,271.4 H479.5 Q483.5,271.4 483.5,275.4 V288.0 Z' fill='#2a78d6'><title>Server, 1 % loss: 1,233</title></path>
-<text x='472.9' y='267.4' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>1,233</text>
-<path d='M485.5,288.0 V288.0 Q485.5,288.0 485.5,288.0 H506.5 Q506.5,288.0 506.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 1 % loss: 0</title></path>
-<text x='496.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M508.5,288.0 V283.7 Q508.5,279.7 512.5,279.7 H525.6 Q529.6,279.7 529.6,283.7 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, 1 % loss: 616.463</title></path>
-<text x='519.1' y='275.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>616</text>
+<path d='M462.4,288.0 V275.4 Q462.4,271.4 466.4,271.4 H473.7 Q477.7,271.4 477.7,275.4 V288.0 Z' fill='#2a78d6'><title>Server: real views, 1 % loss: 1,233</title></path>
+<text x='470.0' y='267.4' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>1,233</text>
+<path d='M479.7,288.0 V288.0 Q479.7,287.8 479.9,287.8 H494.8 Q495.0,287.8 495.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, 1 % loss: 11.2294</title></path>
+<text x='487.3' y='283.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>11</text>
+<path d='M497.0,288.0 V288.0 Q497.0,288.0 497.0,288.0 H512.3 Q512.3,288.0 512.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 1 % loss: 0</title></path>
+<text x='504.6' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M514.3,288.0 V283.7 Q514.3,279.7 518.3,279.7 H525.6 Q529.6,279.7 529.6,283.7 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, 1 % loss: 616.463</title></path>
+<text x='521.9' y='275.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>616</text>
 <text x='496.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>1 % loss</text>
-<path d='M558.4,288.0 V280.8 Q558.4,276.8 562.4,276.8 H575.5 Q579.5,276.8 579.5,280.8 V288.0 Z' fill='#2a78d6'><title>Server, 3 % loss: 833.806</title></path>
-<text x='568.9' y='272.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>834</text>
-<path d='M581.5,288.0 V288.0 Q581.5,288.0 581.5,288.0 H602.5 Q602.5,288.0 602.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 3 % loss: 0</title></path>
-<text x='592.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M604.5,288.0 V224.5 Q604.5,220.5 608.5,220.5 H621.6 Q625.6,220.5 625.6,224.5 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, 3 % loss: 5,011</title></path>
-<text x='615.1' y='216.5' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>5,011</text>
+<path d='M558.4,288.0 V280.8 Q558.4,276.8 562.4,276.8 H569.7 Q573.7,276.8 573.7,280.8 V288.0 Z' fill='#2a78d6'><title>Server: real views, 3 % loss: 833.806</title></path>
+<text x='566.0' y='272.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>834</text>
+<path d='M575.7,288.0 V288.0 Q575.7,287.9 575.8,287.9 H590.9 Q591.0,287.9 591.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, 3 % loss: 7.7692</title></path>
+<text x='583.3' y='283.9' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>8</text>
+<path d='M593.0,288.0 V288.0 Q593.0,288.0 593.0,288.0 H608.3 Q608.3,288.0 608.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 3 % loss: 0</title></path>
+<text x='600.6' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M610.3,288.0 V224.5 Q610.3,220.5 614.3,220.5 H621.6 Q625.6,220.5 625.6,224.5 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, 3 % loss: 5,011</title></path>
+<text x='617.9' y='216.5' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>5,011</text>
 <text x='592.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>3 % loss</text>
-<path d='M654.4,288.0 V285.3 Q654.4,281.3 658.4,281.3 H671.5 Q675.5,281.3 675.5,285.3 V288.0 Z' fill='#2a78d6'><title>Server, 5 % loss: 500.34</title></path>
-<text x='664.9' y='277.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>500</text>
-<path d='M677.5,288.0 V288.0 Q677.5,288.0 677.5,288.0 H698.5 Q698.5,288.0 698.5,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 5 % loss: 0</title></path>
-<text x='688.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
-<path d='M700.5,288.0 V116.1 Q700.5,112.1 704.5,112.1 H717.6 Q721.6,112.1 721.6,116.1 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, 5 % loss: 13,060</title></path>
-<text x='711.1' y='108.1' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>13,060</text>
+<path d='M654.4,288.0 V285.3 Q654.4,281.3 658.4,281.3 H665.7 Q669.7,281.3 669.7,285.3 V288.0 Z' fill='#2a78d6'><title>Server: real views, 5 % loss: 500.34</title></path>
+<text x='662.0' y='277.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>500</text>
+<path d='M671.7,288.0 V288.0 Q671.7,287.9 671.8,287.9 H686.9 Q687.0,287.9 687.0,288.0 V288.0 Z' fill='#9cc3ee'><title>Server: made-up beats too, 5 % loss: 6.48562</title></path>
+<text x='679.3' y='283.9' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>6</text>
+<path d='M689.0,288.0 V288.0 Q689.0,288.0 689.0,288.0 H704.3 Q704.3,288.0 704.3,288.0 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, 5 % loss: 0</title></path>
+<text x='696.6' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M706.3,288.0 V116.1 Q706.3,112.1 710.3,112.1 H717.6 Q721.6,112.1 721.6,116.1 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped, 5 % loss: 13,060</title></path>
+<text x='713.9' y='108.1' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>13,060</text>
 <text x='688.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>5 % loss</text>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
-<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Server</text>
-<line x1='142.6' x2='158.6' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
-<text x='163.6' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, game channel</text>
-<line x1='326.79999999999995' x2='342.79999999999995' y1='66' y2='66' stroke='#1baf7a' stroke-width='3'/>
-<text x='347.79999999999995' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, shipped transport</text>
+<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Server: real views</text>
+<line x1='221.8' x2='237.8' y1='66' y2='66' stroke='#9cc3ee' stroke-width='3'/>
+<text x='242.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Server: made-up beats too</text>
+<line x1='425.8' x2='441.8' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
+<text x='446.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, game channel</text>
+<line x1='610.0' x2='626.0' y1='66' y2='66' stroke='#1baf7a' stroke-width='3'/>
+<text x='631.0' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, shipped</text>
 </svg>
