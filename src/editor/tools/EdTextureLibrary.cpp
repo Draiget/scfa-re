@@ -75,7 +75,7 @@ namespace faf::editor
     if (vfs == nullptr) {
       return mTextures;
     }
-    // By type: the file system's wildcard never matches a pattern ending in '*'.
+    // By type: the library holds textures only.
     fa::vector<fa::string> found;
     vfs->EnumerateFiles("/env", "*.dds", true, &found);
     std::set<std::string> all;

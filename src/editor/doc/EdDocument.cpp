@@ -2176,8 +2176,7 @@ namespace faf::editor
     moho::CVirtualFileSystem* const vfs = moho::DISK_GetVFS();
     fa::vector<fa::string> files;
     if (vfs != nullptr) {
-      // By file type: the engine's wildcard match never matches a pattern that ends in '*' ("*", "*.*";
-      // gpg::STR_MatchWildcard's case-sensitive lane, which the file system uses).
+      // By file type: the files a map is made of, not whatever else sits in its folder.
       static constexpr const char* kTypes[] = {
         "*.lua",
         "*.scmap",
