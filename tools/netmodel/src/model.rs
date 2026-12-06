@@ -1,0 +1,986 @@
+//! The model of docs/NETWORK_MEASUREMENTS.md ("The model"): a link, the copies each way of connecting sends of a
+//! message, and what a player sees. Every function here is one formula of that section; the comments name it.
+
+use crate::dist::{sample, Dist, Rng};
+use serde_json::Value;
+
+pub const BEAT_MS: f64 = 100.0;
+pub const PAUSE_MS: f64 = 150.0;
+/// The bench report's lags: 50 to 1500 ms in steps of 25.
+/// The quantiles a cell's distributions are reported at: 1 % to 99 % in steps of 1, then 99.5 and 99.9.
+pub fn qs() -> Vec<f64> {
+    let mut q: Vec<f64> = (1..=99).map(|i| i as f64 / 100.0).collect();
+    q.extend([0.995, 0.999]);
+    q
+}
+
+pub fn lags() -> Vec<f64> {
+    (0..=58).map(|i| 50.0 + 25.0 * i as f64).collect()
+}
+
+/// Constants measured once, on the `lan` profile, and used everywhere else: the time a message spends in the
+/// program's own threads and timers before and after the network (the bench's 1 ms loops, the connector's thread).
+#[derive(Clone, Debug)]
+pub struct Calib {
+    pub eps_plain: f64,
+    pub eps_channel: f64,
+    pub eps_server: f64,
+    /// The server's time from a tick's start to its view on the network (0 in the bench, measured in the lab).
+    pub server_tick_ms: f64,
+    /// Datagrams a second on the server's link besides the views (acks, keepalives): down to the client, and all the
+    /// client sends up (its acks of the views, the orders, keepalives). Counted on the `lan` profile.
+    pub server_extra_down: f64,
+    pub client_up: f64,
+}
+
+impl Default for Calib {
+    fn default() -> Self {
+        Calib { eps_plain: 1.4, eps_channel: 1.4, eps_server: 1.0, server_tick_ms: 0.0, server_extra_down: 8.0, client_up: 14.5 }
+    }
+}
+
+// --- The link -------------------------------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default)]
+pub struct Link {
+    pub latency: f64,
+    pub jitter: f64,
+    pub loss: f64,
+    pub burst: f64,
+    pub bandwidth_kbps: f64,
+    pub partitions: Vec<(f64, f64)>,
+    /// netem's jitter table (values in standard deviations), for the lab's links: each home connection on the way adds
+    /// d_h + sigma_h t, t drawn from the table, never below 0. Empty: the bench's uniform +- J.
+    pub table: Vec<f64>,
+    /// The jitter (sigma, ms) of each home connection a datagram crosses, when `table` is set; the latency is shared
+    /// evenly between them.
+    pub homes: Vec<f64>,
+    /// Datagrams of other links that go through the same loss chain for each one of this link's (a home connection
+    /// carries the traffic to every other player): the chain moves that much faster between two copies.
+    pub share: f64,
+    /// Datagrams may pass each other (netem delays each on its own); the bench's wire keeps their order.
+    pub reorder: bool,
+}
+
+/// netem's distribution table (iproute2's tc/<name>.dist): 4,096 values in units of 1/8192 of a standard deviation.
+pub fn read_netem_table(path: &str) -> Vec<f64> {
+    std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("{}: {}", path, e))
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .flat_map(|l| l.split_whitespace().filter_map(|x| x.parse::<f64>().ok()).collect::<Vec<_>>())
+        .map(|v| v / 8192.0)
+        .collect()
+}
+
+impl Link {
+    /// The one-way delay's law: U(L - J, L + J) on the bench; on the lab's links the sum over the home connections
+    /// crossed of max(0, L/h + sigma_h t), t from netem's table.
+    pub fn one_way_dist(&self) -> Dist {
+        if self.table.is_empty() || self.homes.is_empty() {
+            let (lo, hi) = self.one_way();
+            return Dist::uniform(lo, hi);
+        }
+        let per = self.latency / self.homes.len() as f64;
+        let mut total: Option<Dist> = None;
+        for &sigma in &self.homes {
+            let mut d = Dist::empty();
+            let w = 1.0 / self.table.len() as f64;
+            for &t in &self.table {
+                d.add_point((per + sigma * t).max(0.0), w);
+            }
+            total = Some(match total {
+                None => d,
+                Some(acc) => acc.convolve(&d),
+            });
+        }
+        total.unwrap()
+    }
+
+    /// The quickest one-way delay that still happens (the 0.5 % quantile): what a buffer measures lateness from.
+    pub fn quickest(&self) -> f64 {
+        if self.table.is_empty() || self.homes.is_empty() {
+            self.one_way().0
+        } else {
+            self.one_way_dist().quantile(0.005)
+        }
+    }
+
+    pub fn from_run(r: &Value) -> Link {
+        let f = |k: &str| r.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let partitions = r
+            .get("partitions")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|p| Some((p.get(0)?.as_f64()?, p.get(1)?.as_f64()?)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Link {
+            latency: f("latency"),
+            jitter: f("jitter"),
+            loss: f("loss"),
+            burst: f("burst").max(1.0),
+            bandwidth_kbps: f("bandwidth"),
+            partitions,
+            table: r.get("netemtable").and_then(Value::as_str).map(read_netem_table).unwrap_or_default(),
+            homes: match (r.get("sigma").and_then(Value::as_f64), r.get("homes").and_then(Value::as_f64)) {
+                (Some(s), Some(h)) => vec![s; h as usize],
+                _ => vec![],
+            },
+            share: r.get("share").and_then(Value::as_f64).unwrap_or(1.0).max(1.0),
+            reorder: r.get("reorder").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+        }
+    }
+
+    /// Gilbert-Elliott (the bench's Wire::Lost): to good a = 1/b, to bad c = p a / (1 - p), lambda = 1 - a - c.
+    pub fn lambda(&self) -> f64 {
+        let p = self.loss.clamp(0.0, 0.999);
+        if self.burst <= 1.0 || p <= 0.0 {
+            return 0.0;
+        }
+        let a = 1.0 / self.burst;
+        let c = p * a / (1.0 - p);
+        1.0 - a - c
+    }
+
+    /// pi(dn) = p + (1 - p) lambda^dn: a datagram dn datagrams after a lost one is lost too.
+    pub fn loss_after_loss(&self, dn: f64) -> f64 {
+        let p = self.loss;
+        if p <= 0.0 {
+            return 0.0;
+        }
+        let l = self.lambda();
+        if l <= 0.0 {
+            return p;
+        }
+        p + (1.0 - p) * l.powf(dn.max(1.0))
+    }
+
+    /// P(n datagrams in a row all get through): (1 - p) (1 - c)^(n - 1), (1 - p)^n when losses are independent.
+    pub fn none_lost(&self, n: f64) -> f64 {
+        let p = self.loss.clamp(0.0, 0.999);
+        if p <= 0.0 {
+            return 1.0;
+        }
+        if self.burst <= 1.0 {
+            return (1.0 - p).powf(n);
+        }
+        let c = p / self.burst / (1.0 - p);
+        (1.0 - p) * (1.0 - c).powf((n - 1.0).max(0.0))
+    }
+
+    /// The one-way delay's range: L +- J, uniform.
+    pub fn one_way(&self) -> (f64, f64) {
+        ((self.latency - self.jitter).max(0.0), self.latency + self.jitter)
+    }
+
+    pub fn rtt(&self) -> f64 {
+        2.0 * self.latency
+    }
+
+}
+
+// --- Copies of a message -------------------------------------------------------------------------------------
+
+/// When each copy of one message leaves, from the first (`at[0] = 0`), and how many datagrams the sender puts on the
+/// same wire per millisecond (which decides how far apart in the loss chain two copies are).
+#[derive(Clone, Debug)]
+pub struct Copies {
+    pub at: Vec<f64>,
+    pub per_ms: f64,
+}
+
+impl Copies {
+    /// How far apart in the loss chain two copies dt apart are: the datagrams sent between them (this link's and, on a
+    /// shared home connection, the other links'), plus one.
+    pub fn steps(&self, dt: f64, share: f64) -> f64 {
+        self.per_ms * share * dt + 1.0
+    }
+}
+
+/// D = h + t_K + delta: K is the first copy that gets through, P(K = k) = P(copies 0..k-1 lost) (1 - pi_k),
+/// pi_0 = p and pi_k = pi(r (t_k - t_(k-1)) + 1) after that; delta ~ U(L - J, L + J).
+pub fn delivery(link: &Link, c: &Copies, hold: f64) -> Dist {
+    if link.reorder {
+        return delivery_racing(link, c, hold);
+    }
+    let ow = link.one_way_dist();
+    let mut d = Dist::empty();
+    let mut lost_so_far = 1.0;
+    for (k, &t) in c.at.iter().enumerate() {
+        let lose = if k == 0 { link.loss } else { link.loss_after_loss(c.steps(t - c.at[k - 1], link.share)) };
+        d.add_shifted(&ow, hold + t, lost_so_far * (1.0 - lose));
+        lost_so_far *= lose;
+    }
+    d
+}
+
+/// When datagrams can pass each other, a message is in when its first copy to arrive is, lost or not the ones before:
+///   F_D(x) = 1 - E[prod_k (1 - (1 - L_k) F_delta(x - h - t_k))],
+/// L_k copy k's loss on the chain, worked out copy by copy over the chain's two states (lost, through):
+///   alpha_k(lost) = alpha_(k-1)(lost) pi(n_k) + alpha_(k-1)(through) p (1 - lambda^n_k),
+///   alpha_k(through) = [alpha_(k-1)(lost) (1 - pi(n_k)) + alpha_(k-1)(through) (1 - p (1 - lambda^n_k))]
+///                      (1 - F_delta(x - h - t_k)),
+/// P(not in by x) = alpha_K(lost) + alpha_K(through). A copy whose ack is back leaves no later than the message is in,
+/// so the copies a sender skips don't change the first arrival.
+fn delivery_racing(link: &Link, c: &Copies, hold: f64) -> Dist {
+    let f = link.one_way_dist().cdf();
+    let at = |x: usize, shift: f64| -> f64 {
+        let k = (shift / crate::dist::STEP).round() as isize;
+        let j = x as isize - k;
+        if j < 0 { 0.0 } else { f[(j as usize).min(f.len() - 1)] }
+    };
+    let n = crate::dist::BINS;
+    let p = link.loss;
+    let lam = link.lambda();
+    let mut lost: Vec<f64> = vec![p; n];
+    let mut through: Vec<f64> = (0..n).map(|x| (1.0 - p) * (1.0 - at(x, hold + c.at[0]))).collect();
+    for k in 1..c.at.len() {
+        let steps = c.steps(c.at[k] - c.at[k - 1], link.share);
+        let stay = link.loss_after_loss(steps);
+        let fall = if p > 0.0 { p * (1.0 - lam.powf(steps)) } else { 0.0 };
+        for x in 0..n {
+            let (l, t) = (lost[x], through[x]);
+            lost[x] = l * stay + t * fall;
+            through[x] = (l * (1.0 - stay) + t * (1.0 - fall)) * (1.0 - at(x, hold + c.at[k]));
+        }
+    }
+    let cdf: Vec<f64> = (0..n).map(|x| (1.0 - lost[x] - through[x]).clamp(0.0, 1.0)).collect();
+    Dist::from_cdf(&cdf)
+}
+
+/// Copies sent on average: copy k leaves unless the ack of an earlier copy is back by t_k (the ack takes a round
+/// trip plus the ack delay and is itself lost with probability p).
+pub fn copies_sent(link: &Link, c: &Copies, ack_ms: f64) -> f64 {
+    let mut first_ok = vec![0.0; c.at.len()]; // P(K = j)
+    let mut lost_so_far = 1.0;
+    for (k, &t) in c.at.iter().enumerate() {
+        let lose = if k == 0 { link.loss } else { link.loss_after_loss(c.steps(t - c.at[k - 1], link.share)) };
+        first_ok[k] = lost_so_far * (1.0 - lose);
+        lost_so_far *= lose;
+    }
+    let mut total = 0.0;
+    let mut lost_before = 1.0;
+    for (k, &t) in c.at.iter().enumerate() {
+        let mut sent = lost_before; // nothing has got through yet
+        for j in 0..k {
+            let back = c.at[j] + link.rtt() + ack_ms;
+            // Got through as copy j: copy k leaves only if the ack isn't back yet, or if it and the acks of the
+            // copies since were lost, p^(k - j).
+            sent += first_ok[j] * if back > t { 1.0 } else { link.loss.powi((k - j) as i32) };
+        }
+        total += sent.min(1.0);
+        lost_before -= first_ok[k];
+    }
+    total
+}
+
+// --- The setups ------------------------------------------------------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct Shipped {
+    pub send_delay: f64,
+    pub flush: bool,
+    pub fast: bool,
+    pub fast_pings: f64,
+    pub fast_ack: f64,
+    pub ack_delay: f64,
+    pub min_resend: f64,
+    pub max_resend: f64,
+    pub bias: f64,
+    pub mult: f64,
+    pub rate: f64,
+    pub backlog: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Channel {
+    pub repeats: u32,
+    pub gap: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Server {
+    pub view: f64,
+    pub spread: f64,
+    /// The server's congestion window (--congestion-control). Read for the record: the model has no window, since a
+    /// view of up to 30 KB fits the window's 16 datagrams a round trip at the start and it only shrinks on losses
+    /// that the resend timing already covers.
+    #[allow(dead_code)]
+    pub cc: bool,
+    pub ack_delay: f64,
+    /// The channels' least resend timeout. Read for the record: the timeout only fires when nothing else is acked,
+    /// and views (and the client's acks of them) flow every 100 ms, so loss detection always comes first.
+    #[allow(dead_code)]
+    pub min_rto: f64,
+    pub interp: bool,
+    pub adaptive: bool,
+    pub floor: i32,
+    pub max: i32,
+    pub synth: i32,
+    pub apm: f64,
+    /// Datagrams a second from the server to this client when known (the lab's server log); else 10 n + extra.
+    pub down_rate: Option<f64>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Setup {
+    Shipped(Shipped),
+    Channel(Channel, Shipped),
+    Server(Server),
+}
+
+fn convar(r: &Value, name: &str, default: f64) -> f64 {
+    r.get("convars")
+        .and_then(|c| c.get(name))
+        .and_then(|v| v.as_str().and_then(|s| s.parse().ok()).or_else(|| v.as_f64()))
+        .unwrap_or(default)
+}
+
+impl Setup {
+    /// The setup a bench run used, from its JSON line (carrier, flush and console variables; the engine's defaults
+    /// for anything not set).
+    pub fn from_run(r: &Value) -> Option<Setup> {
+        let carrier = r.get("carrier")?.as_str()?;
+        let shipped = Shipped {
+            send_delay: convar(r, "net_SendDelay", 25.0),
+            flush: r.get("flush").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            fast: convar(r, "net_FastRetransmit", 1.0) != 0.0,
+            fast_pings: convar(r, "net_FastResendPings", 1.15),
+            fast_ack: convar(r, "net_FastAckDelay", 5.0),
+            ack_delay: convar(r, "net_AckDelay", 25.0),
+            min_resend: convar(r, "net_MinResendDelay", 100.0),
+            max_resend: convar(r, "net_MaxResendDelay", 1000.0),
+            bias: convar(r, "net_ResendDelayBias", 25.0),
+            mult: convar(r, "net_ResendPingMultiplier", 1.0),
+            rate: convar(r, "net_MaxSendRate", 65536.0),
+            backlog: convar(r, "net_MaxBacklog", 65536.0),
+        };
+        match carrier {
+            "plain" => Some(Setup::Shipped(shipped)),
+            "channel" => Some(Setup::Channel(
+                Channel {
+                    repeats: convar(r, "net_GameChannelRepeats", 5.0) as u32,
+                    gap: convar(r, "net_GameChannelRepeatMs", 30.0),
+                },
+                shipped,
+            )),
+            "server" => {
+                let f = |k: &str, d: f64| r.get(k).and_then(Value::as_f64).unwrap_or(d);
+                let i = r.get("interp");
+                let g = |k: &str, d: f64| i.and_then(|x| x.get(k)).and_then(Value::as_f64).unwrap_or(d);
+                Some(Setup::Server(Server {
+                    view: f("view", 1000.0),
+                    spread: f("viewspread", 0.5),
+                    cc: f("cc", 0.0) != 0.0,
+                    ack_delay: f("ackdelay", 10.0),
+                    min_rto: f("minrto", 50.0),
+                    interp: g("enabled", 1.0) != 0.0,
+                    adaptive: g("adaptive", 1.0) != 0.0,
+                    floor: g("floor", 1.0) as i32,
+                    max: g("max", 10.0) as i32,
+                    synth: g("synth", 2.0) as i32,
+                    apm: f("apm", 120.0),
+                    down_rate: r.get("downrate").and_then(Value::as_f64),
+                }))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The shipped connection's copies: resend i after R_i = clamp(2^min(i,3) (P m + B), R_min, R_max), P the ping
+/// (round trip plus the peer's wait before answering), the first one after max(1.15 P, 10) with fast resend.
+pub fn shipped_copies(link: &Link, s: &Shipped) -> Copies {
+    // The peer answers with an ack after the ack delay, or with its own beat if that leaves first (the two players'
+    // beats leave at the same moment of every 100 ms).
+    let ack = if s.fast { s.ack_delay.min(s.fast_ack) } else { s.ack_delay };
+    let own_beat = (BEAT_MS - link.latency.rem_euclid(BEAT_MS)).rem_euclid(BEAT_MS);
+    let ping = link.rtt() + ack.min(if own_beat > 0.0 { own_beat } else { BEAT_MS });
+    let base = ping * s.mult + s.bias;
+    let r = |i: u32| ((1u32 << i.min(3)) as f64 * base).clamp(s.min_resend, s.max_resend);
+    let mut at = vec![0.0];
+    let mut t = 0.0;
+    for i in 0..12u32 {
+        let gap = if i == 0 && s.fast { (s.fast_pings * ping).max(10.0) } else { r(i) };
+        t += gap;
+        at.push(t);
+    }
+    // A beat and an ack each way per beat.
+    Copies { at, per_ms: 2.0 / BEAT_MS }
+}
+
+/// Native ICE's copies: repeats g, 3g, 7g, ... (the gap doubles), the copy loss detection sends once a later datagram
+/// is acked and 9/8 of a round trip has passed, then the timeout's, doubling.
+pub fn channel_copies(link: &Link, c: &Channel) -> Copies {
+    let rtt = link.rtt();
+    let ack = 10.0;
+    let mut at = vec![0.0];
+    let (mut t, mut g) = (0.0, c.gap);
+    for _ in 0..c.repeats {
+        t += g;
+        at.push(t);
+        g *= 2.0;
+    }
+    let next = if c.repeats > 0 { c.gap } else { BEAT_MS };
+    let detect = (1.125 * rtt).max(next + rtt + ack);
+    // A lost resend is found the same way, by the next beat's datagram being acked (beats leave every 100 ms).
+    let again = (1.125 * rtt).max(BEAT_MS + rtt + ack);
+    at.push(detect);
+    let mut x = detect;
+    for _ in 0..8 {
+        x += again;
+        at.push(x);
+    }
+    at.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    at.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+    // Datagrams per beat on the wire: the beat, an ack, and the repeats that leave before the ack is back.
+    let repeats_before_ack = (1..=c.repeats as usize).filter(|&i| at.get(i).is_some_and(|&t| t < rtt + ack)).count();
+    Copies { at, per_ms: (2.0 + repeats_before_ack as f64) / BEAT_MS }
+}
+
+/// Datagrams a player puts on one link a second: its beat's copies, and an ack for each datagram it receives unless
+/// one of its own leaves within the ack delay after it (then the ack rides along). Both players' beats leave at the
+/// same moment of every 100 ms, so the rule runs over one 100 ms cycle: own sends at h + t_i, receptions at
+/// h + L + t_i, for the copies t_i sent while the first is unacked.
+pub fn datagrams_per_s(link: &Link, sends: &[f64], hold: f64, ack_ms: f64) -> f64 {
+    let own: Vec<f64> = sends.iter().map(|t| (hold + t).rem_euclid(BEAT_MS)).collect();
+    let mut acks = 0usize;
+    for t in sends {
+        let r = (hold + link.latency + t).rem_euclid(BEAT_MS);
+        let rides = own.iter().any(|o| (o - r).rem_euclid(BEAT_MS) <= ack_ms);
+        if !rides {
+            acks += 1;
+        }
+    }
+    10.0 * (sends.len() + acks) as f64
+}
+
+// --- Lockstep: pacing, stalls, the order delay ------------------------------------------------------------------
+
+/// The game's pacing (CSimDriver::ThreadRun): beat k leaves at I_k, when beat k - m has run (m = ceil(lag / 100)),
+/// I_k = E_(k-m) + 100 m - lag; it arrives d_k after it left and not before beat k - 1 (the stream keeps order),
+/// A_k = max(I_k + d_k, A_(k-1)); it runs once it is in and 100 ms after beat k - 1, E_k = max(E_(k-1) + 100, A_k).
+/// A late beat stalls the game, and the beats after it leave later by as much, so each starts with the full lag.
+/// Returns (total stall ms, pauses of 150 ms or more).
+pub fn pace(delays: &[f64], lag: f64) -> (f64, usize) {
+    let m = ((lag / BEAT_MS).ceil() as usize).max(1);
+    let mut e: Vec<f64> = Vec::with_capacity(delays.len());
+    let (mut stall, mut pauses, mut a_prev) = (0.0, 0usize, 0.0f64);
+    for (k, &d) in delays.iter().enumerate() {
+        let issue = if k < m { k as f64 * BEAT_MS } else { e[k - m] + BEAT_MS * m as f64 - lag };
+        let arrival = (issue + d).max(a_prev);
+        a_prev = arrival;
+        let due = if k > 0 { e[k - 1] + BEAT_MS } else { lag };
+        let ek = due.max(arrival);
+        stall += ek - due;
+        if ek - due >= PAUSE_MS {
+            pauses += 1;
+        }
+        e.push(ek);
+    }
+    (stall, pauses)
+}
+
+/// The earlier bench report's pacing (report.py `pace` before #529): every beat's delay counted from the moment the
+/// bench sent it, S_k = 100 k, and a beat a stalled game sends later no sooner than the quickest delivery after it,
+/// A_k = max(S_k + d_k, I_k + d_min). Right for an outage or a large order, which hold the network until a moment
+/// whatever is sent; for independent losses it gives every beat after a stall that stall as extra slack, so a run
+/// stalls about once, by its slowest delivery less the lag.
+pub fn pace_fixed(delays: &[f64], lag: f64) -> (f64, usize) {
+    let m = ((lag / BEAT_MS).ceil() as usize).max(1);
+    let d_min = delays.iter().cloned().fold(f64::INFINITY, f64::min);
+    let mut e: Vec<f64> = Vec::with_capacity(delays.len());
+    let (mut stall, mut pauses) = (0.0, 0usize);
+    for (k, &d) in delays.iter().enumerate() {
+        let issue = if k < m { k as f64 * BEAT_MS } else { e[k - m] + BEAT_MS * m as f64 - lag };
+        let arrival = (k as f64 * BEAT_MS + d).max(issue + d_min);
+        let due = if k > 0 { e[k - 1] + BEAT_MS } else { lag };
+        let ek = due.max(arrival);
+        stall += ek - due;
+        if ek - due >= PAUSE_MS {
+            pauses += 1;
+        }
+        e.push(ek);
+    }
+    (stall, pauses)
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct LockstepPrediction {
+    pub hold: f64,
+    pub p50: f64,
+    pub p99: f64,
+    /// (lag, stall ms/min, pauses per 10 min): the first-order formula 600 E[(Dmax - lag)+], 6000 P(Dmax > lag + 150).
+    pub by_lag: Vec<(f64, f64, f64)>,
+    /// The same through the pacing recursion on delays drawn from the model.
+    pub by_lag_paced: Vec<(f64, f64, f64)>,
+    pub lag_needed: Option<f64>,
+    pub lag_needed_paced: Option<f64>,
+    pub copies: f64,
+    pub datagrams_per_s: f64,
+    pub stall_event_ms: Option<f64>,
+    pub delivery_q: Vec<f64>,
+    /// The delivery a beat sees in the stream, after waiting for the beats before it: F_A(x) = prod_j F_D(x + 100 j).
+    pub stream_p99: f64,
+}
+
+pub fn lag_needed(by_lag: &[(f64, f64, f64)]) -> Option<f64> {
+    by_lag.iter().find(|(_, s, p)| *s <= 60.0 && *p <= 1.0).map(|(l, _, _)| *l)
+}
+
+pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: Option<&Event>) -> LockstepPrediction {
+    let (copies, hold, ack) = match setup {
+        Setup::Shipped(s) => {
+            let ack = if s.fast { s.ack_delay.min(s.fast_ack) } else { s.ack_delay };
+            (shipped_copies(link, s), if s.flush { 0.0 } else { s.send_delay } + calib.eps_plain, ack)
+        }
+        Setup::Channel(c, _) => (channel_copies(link, c), calib.eps_channel, 10.0),
+        Setup::Server(_) => unreachable!(),
+    };
+    let d = delivery(link, &copies, hold);
+    let stream = d.hol(BEAT_MS);
+    let links = players * (players - 1);
+    let dmax = d.max_iid(links);
+    let mut out = LockstepPrediction {
+        hold,
+        p50: d.quantile(0.5),
+        p99: d.quantile(0.99),
+        delivery_q: qs().iter().map(|&q| stream.quantile(q)).collect(),
+        stream_p99: stream.quantile(0.99),
+        ..Default::default()
+    };
+    for lag in lags() {
+        out.by_lag.push((lag, 600.0 * dmax.excess(lag), 6000.0 * dmax.tail(lag + PAUSE_MS)));
+    }
+    // The recursion over 6,000 minutes' worth of beats drawn from the model.
+    let cdf = dmax.cdf();
+    let mut rng = Rng::new(0x5eed);
+    let beats = 60_000usize;
+    let delays: Vec<f64> = (0..beats).map(|_| sample(&cdf, &mut rng)).collect();
+    let minutes = beats as f64 * BEAT_MS / 60_000.0;
+    for lag in lags() {
+        let (s, p) = pace(&delays, lag);
+        out.by_lag_paced.push((lag, s / minutes, p as f64 * 10.0 / minutes));
+    }
+    out.lag_needed = lag_needed(&out.by_lag);
+    out.lag_needed_paced = lag_needed(&out.by_lag_paced);
+    out.copies = copies_sent(link, &copies, ack);
+    // The copies that leave before the first one's ack is back (the repeats of native ICE; one for the others).
+    let routine: Vec<f64> = copies.at.iter().cloned().filter(|&t| t == 0.0 || (matches!(setup, Setup::Channel(..)) && t < link.rtt() + ack)).collect();
+    out.datagrams_per_s = datagrams_per_s(link, &routine, hold, ack) + 10.0 * (out.copies - routine.len() as f64).max(0.0);
+    if let Some(ev) = event {
+        out.stall_event_ms = Some(lockstep_event(link, setup, &copies, hold, ev, 500.0));
+    }
+    out
+}
+
+/// A one-off event in a run: no connection for `outage_ms`, or a large order of `burst_bytes`.
+#[derive(Clone, Debug)]
+pub struct Event {
+    pub outage_ms: f64,
+    pub burst_bytes: f64,
+}
+
+impl Event {
+    pub fn from_run(r: &Value, link: &Link) -> Option<Event> {
+        let burst = r.get("burstbytes").and_then(Value::as_f64).unwrap_or(0.0);
+        let outage = link.partitions.iter().map(|(_, l)| l * 1000.0).sum::<f64>();
+        if burst > 0.0 || outage > 0.0 {
+            Some(Event { outage_ms: outage, burst_bytes: burst })
+        } else {
+            None
+        }
+    }
+}
+
+/// The first copy at or after x on a schedule.
+fn first_copy_after(at: &[f64], x: f64) -> f64 {
+    at.iter().cloned().find(|&t| t >= x).unwrap_or(f64::INFINITY)
+}
+
+/// The stall an event causes at order delay `lag`, in ms:
+/// - an outage of T: the game stands still until the latest beat sent before it ends arrives,
+///   max over s in [0, min(T, lag)] of c(T - s) + h + L - lag, c(x) the first copy at or after x (native ICE also
+///   resends everything when the peer's first datagram after the silence arrives, about 50 ms + L after the end);
+/// - a large order of X bytes: the beats behind it wait (X - backlog) / rate, or X / (B/8 eff) on a slow uplink:
+///   stall = wait + h + L - lag.
+pub fn lockstep_event(link: &Link, setup: &Setup, copies: &Copies, hold: f64, ev: &Event, lag: f64) -> f64 {
+    let mut worst: f64 = 0.0;
+    if ev.outage_ms > 0.0 {
+        let t = ev.outage_ms;
+        let mut s = 0.0;
+        while s <= t.min(lag) {
+            let mut c = first_copy_after(&copies.at, t - s);
+            if let Setup::Channel(..) = setup {
+                c = c.min(t - s + 50.0 + link.latency);
+            }
+            worst = worst.max(c + hold + link.latency - lag);
+            s += BEAT_MS;
+        }
+    }
+    if ev.burst_bytes > 0.0 {
+        let (rate, backlog, eff) = match setup {
+            Setup::Shipped(s) | Setup::Channel(_, s) => (s.rate, s.backlog, if matches!(setup, Setup::Channel(..)) { 1168.0 / 1260.0 } else { 497.0 / 540.0 }),
+            Setup::Server(_) => unreachable!(),
+        };
+        let mut wait = ((ev.burst_bytes - backlog).max(0.0) / rate) * 1000.0;
+        if link.bandwidth_kbps > 0.0 {
+            let by_line = ev.burst_bytes * 8.0 / (link.bandwidth_kbps * eff);
+            wait = wait.max(by_line);
+        }
+        worst = worst.max(wait + hold + link.latency - lag);
+    }
+    worst.max(0.0)
+}
+
+// --- Client-server -------------------------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default)]
+pub struct ServerPrediction {
+    pub view_p50: f64,
+    pub view_p99: f64,
+    /// The display's mean depth in beats, and P(depth = k) for k = 0..=10.
+    pub depth: f64,
+    pub depth_p: Vec<f64>,
+    pub lateness_q50: f64,
+    pub lateness_q95: f64,
+    pub order_p50: f64,
+    pub order_p99: f64,
+    pub stall_real_per_min: f64,
+    pub stall_per_min: f64,
+    pub down_kbs: f64,
+    pub up_kbs: f64,
+    pub event_stall_ms: Option<f64>,
+    pub event_order_wait_ms: Option<f64>,
+    pub order_q: Vec<f64>,
+}
+
+const SERVER_PAYLOAD: f64 = 1168.0; // a datagram's 1,200 bytes less the channel's header and tag
+const SERVER_OVERHEAD: f64 = 32.0 + 28.0; // the channel's header and tag, and IP and UDP
+
+/// P(Bin(n, p) >= k), summed in logs.
+fn binomial_at_least(n: u32, p: f64, k: u32) -> f64 {
+    if p <= 0.0 {
+        return 0.0;
+    }
+    if p >= 1.0 {
+        return 1.0;
+    }
+    let ln_choose = |n: u32, i: u32| -> f64 { (1..=i).map(|j| ((n - i + j) as f64).ln() - (j as f64).ln()).sum() };
+    let below: f64 = (0..k).map(|i| (ln_choose(n, i) + i as f64 * p.ln() + (n - i) as f64 * (1.0 - p).ln()).exp()).sum();
+    (1.0 - below).clamp(0.0, 1.0)
+}
+
+/// How many datagrams a view takes, by the log-normal size the server's views have: (datagrams, weight).
+fn view_datagrams(s: &Server) -> Vec<(f64, f64)> {
+    let sigma = s.spread.max(0.0);
+    let mu = s.view.max(1.0).ln() - sigma * sigma / 2.0;
+    // 40 equal-probability bins of the log-normal, by the inverse normal CDF at their midpoints.
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for i in 0..40 {
+        let q = (i as f64 + 0.5) / 40.0;
+        let size = (mu + sigma * inverse_normal(q)).exp();
+        let n = (size / SERVER_PAYLOAD).ceil().max(1.0);
+        if let Some(e) = out.iter_mut().find(|e| e.0 == n) {
+            e.1 += 1.0 / 40.0;
+        } else {
+            out.push((n, 1.0 / 40.0));
+        }
+    }
+    out
+}
+
+/// Acklam's rational approximation of the inverse normal CDF (good to 1e-9).
+fn inverse_normal(p: f64) -> f64 {
+    let a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    let b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    let c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    let d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    let pl = 0.02425;
+    if p < pl {
+        let q = (-2.0 * p.ln()).sqrt();
+        (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1.0)
+    } else if p <= 1.0 - pl {
+        let q = p - 0.5;
+        let r = q * q;
+        (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1.0)
+    } else {
+        -inverse_normal(1.0 - p)
+    }
+}
+
+/// P(a run of lost datagrams is r long), geometric with mean b: (1 - 1/b)^(r - 1) / b, up to 60.
+fn run_lengths(link: &Link) -> Vec<(f64, f64)> {
+    let a = 1.0 / link.burst.max(1.0);
+    (1..=60).map(|r| (r as f64, (1.0 - a).powi(r - 1) * a)).filter(|(_, w)| *w > 1e-12).collect()
+}
+
+/// How long a lost datagram takes to come back once the loss started: the first datagram after the run of losses
+/// leaves R g later (g the gap between datagrams on this link), its ack is back a round trip and the ack delay after
+/// that, and loss detection resends at once, no sooner than 9/8 RTT; a resend lost too costs another such cycle, with
+/// the next datagram one gap later. Returns (time, weight) pairs.
+fn recovery(link: &Link, gap: f64, ack: f64, first: f64) -> Vec<(f64, f64)> {
+    let rtt = link.rtt();
+    let cycle = (1.125 * rtt).max(gap + rtt + ack);
+    let mut out = Vec::new();
+    let mut t = (1.125 * rtt).max(first + rtt + ack);
+    let mut left = 1.0;
+    for _ in 0..8 {
+        let steps = t / gap.max(1.0) * link.share + 1.0;
+        let again = link.loss_after_loss(steps);
+        out.push((t, left * (1.0 - again)));
+        left *= again;
+        t += cycle;
+    }
+    out
+}
+
+/// A view's delay: D_v = eps + delta when none of its n datagrams is lost (probability (1 - p)(1 - c)^(n - 1)); when one
+/// is, the run of losses from it is R datagrams long (geometric, mean b) and the view waits for the recovery above,
+/// with g = 1000 / (10 n + extra) ms between the link's datagrams. Returns the law of D_v, and per view size
+/// (datagrams, weight, the law of eps + delta + X_R).
+fn view_delay(link: &Link, s: &Server, calib: &Calib) -> (Dist, Vec<(f64, f64, Dist)>) {
+    let ow = link.one_way_dist();
+    let mut d = Dist::empty();
+    let mut runs = Vec::new();
+    for (n, w) in view_datagrams(s) {
+        let gap = 1000.0 / s.down_rate.unwrap_or(10.0 * n + calib.server_extra_down);
+        let ok = link.none_lost(n);
+        d.add_shifted(&ow, calib.eps_server, w * ok);
+        let mut late = Dist::empty();
+        for (r, wr) in run_lengths(link) {
+            for (t, wt) in recovery(link, gap, s.ack_delay, r * gap) {
+                late.add_shifted(&ow, calib.eps_server + t, wr * wt);
+            }
+        }
+        for (x, y) in d.pmf.iter_mut().zip(late.pmf.iter()) {
+            *x += w * (1.0 - ok) * y;
+        }
+        runs.push((n, w, late));
+    }
+    (d, runs)
+}
+
+/// An order's way up: sent at once, D = eps + delta; a lost one (probability p) comes back after the recovery, the
+/// client's next datagram leaving u ~ U(0, g) later and the ones after it g apart, g = 1000 / (the client's rate).
+fn order_up(link: &Link, s: &Server, calib: &Calib) -> Dist {
+    let ow = link.one_way_dist();
+    let p = link.loss;
+    let mut d = Dist::empty();
+    d.add_shifted(&ow, calib.eps_server, 1.0 - p);
+    let gap = 1000.0 / calib.client_up;
+    let steps = 20;
+    for j in 0..steps {
+        let u = (j as f64 + 0.5) * gap / steps as f64;
+        for (r, wr) in run_lengths(link) {
+            for (t, wt) in recovery(link, gap, s.ack_delay, u + (r - 1.0) * gap) {
+                d.add_shifted(&ow, calib.eps_server + t, p / steps as f64 * wr * wt);
+            }
+        }
+    }
+    d
+}
+
+/// Client-server, the formulas of "The model": the display's depth
+///   d = clamp(ceil((Q95(A) - Q50(A)) / 100 + 0.3), floor, max), A the views' head-of-line lateness,
+/// an order on screen after O = D_up + W + T_s + q + Q50 + 100 d + F (W ~ U(0, 100) the wait for the next tick,
+/// q the quickest view, Q50 the median lateness: the display holds d views behind the newest one in, F ~ U(0, 16.7)
+/// the frame), and the picture still for
+///   600 n p/b E[(eps + delta + X_R - q - Q50 - 100 (d + s))+] ms a minute (s made-up beats; s = 0 for the real views
+///   alone), X_R the recovery of a run of R lost datagrams.
+pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> ServerPrediction {
+    let (dv, runs) = view_delay(link, s, calib);
+    let a = dv.hol(BEAT_MS);
+    let q = calib.eps_server + link.quickest();
+    let late = a.shift(-q);
+    let (q50, q95) = (late.quantile(0.5), late.quantile(0.95));
+    // The depth follows the last 200 views: d = ceil((Q95_w - Q50) / 100 + 0.3) rises past k - 1 when the window's
+    // 95th percentile passes Q50 + 100 (k - 1.3), that is when 10 or more of its 200 views are that late:
+    //   P(d >= k) = P(Bin(200, P(A - q > Q50 + 100 (k - 1.3))) >= 10).
+    let mut depth_p = vec![0.0; 11];
+    if !s.interp {
+        depth_p[0] = 1.0;
+    } else if !s.adaptive {
+        depth_p[s.floor.clamp(0, 10) as usize] = 1.0;
+    } else {
+        let mut at_least = vec![0.0; 12];
+        for k in 0..=11usize {
+            at_least[k] = if k <= 1 {
+                1.0
+            } else {
+                binomial_at_least(200, late.tail(q50 + BEAT_MS * (k as f64 - 1.3)), 10)
+            };
+        }
+        for k in 1..=10usize {
+            let p = at_least[k] - at_least[k + 1];
+            let d = (k as i32).clamp(s.floor, s.max) as usize;
+            depth_p[d] += p.max(0.0);
+        }
+    }
+    let depth: f64 = depth_p.iter().enumerate().map(|(k, p)| k as f64 * p).sum();
+    let synth = if s.interp { s.synth } else { 0 };
+    let up = order_up(link, s, calib);
+    let base = up.convolve(&Dist::uniform(0.0, BEAT_MS)).convolve(&Dist::uniform(0.0, 1000.0 / 60.0));
+    let mut o = Dist::empty();
+    let (mut stall_real, mut stall) = (0.0, 0.0);
+    for (k, &w) in depth_p.iter().enumerate() {
+        if w <= 1e-9 {
+            continue;
+        }
+        // The display holds d views behind the newest one in, so it runs d beats behind the usual arrival, q + Q50.
+        let shifted = base.shift(calib.server_tick_ms + q + q50 + BEAT_MS * k as f64);
+        for (x, y) in o.pmf.iter_mut().zip(shifted.pmf.iter()) {
+            *x += w * y;
+        }
+        // Each run of losses stalls the picture once, by its first view's lateness past what the display holds:
+        // 600 n p/b runs a minute (a run starts at a datagram with probability (1 - p) c = p / b).
+        for (n, wn, late) in &runs {
+            let per_min = 600.0 * n * link.loss / link.burst.max(1.0);
+            stall_real += w * wn * per_min * late.excess(q + q50 + BEAT_MS * k as f64);
+            stall += w * wn * per_min * late.excess(q + q50 + BEAT_MS * (k as i32 + synth) as f64);
+        }
+    }
+    let views_per_s = 10.0;
+    let datagrams: f64 = view_datagrams(s).iter().map(|(n, w)| n * w).sum();
+    let resent = 1.0 + link.loss; // a lost datagram goes again about once
+    let mut out = ServerPrediction {
+        view_p50: dv.quantile(0.5),
+        view_p99: dv.quantile(0.99),
+        depth,
+        depth_p,
+        lateness_q50: q50,
+        lateness_q95: q95,
+        order_p50: o.quantile(0.5),
+        order_p99: o.quantile(0.99),
+        order_q: qs().iter().map(|&q| o.quantile(q)).collect(),
+        stall_real_per_min: stall_real,
+        stall_per_min: stall,
+        down_kbs: views_per_s * (s.view + datagrams * SERVER_OVERHEAD) * resent / 1000.0,
+        // An ack datagram for each view, and each order in its own datagram.
+        up_kbs: (views_per_s * (SERVER_OVERHEAD + 12.0) + s.apm / 60.0 * (70.0 + SERVER_OVERHEAD)) * resent / 1000.0,
+        ..Default::default()
+    };
+    if let Some(ev) = event {
+        if ev.outage_ms > 0.0 {
+            // Views stop for T; the first one after the outage comes about 50 ms + L after its end (the server resends
+            // all in flight when the client's first datagram arrives), and the display covers 100 (d + s) of it.
+            let back = ev.outage_ms + 50.0 + link.latency;
+            out.event_stall_ms = Some((back - BEAT_MS * (depth.round() as i32 + synth) as f64).max(0.0));
+        }
+        if ev.burst_bytes > 0.0 {
+            // The order goes up alone: the views don't wait, the orders behind it do.
+            let line = if link.bandwidth_kbps > 0.0 { link.bandwidth_kbps * SERVER_PAYLOAD / (SERVER_PAYLOAD + SERVER_OVERHEAD) } else { f64::INFINITY };
+            out.event_order_wait_ms = Some(ev.burst_bytes * 8.0 / line);
+            out.event_stall_ms.get_or_insert(0.0);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gilbert_elliott_long_run_loss() {
+        // Draw the chain as the bench's Wire does and compare its loss rate and loss-after-loss with the formulas.
+        let link = Link { loss: 0.03, burst: 2.0, ..Default::default() };
+        let (a, c) = (1.0 / link.burst, link.loss / link.burst / (1.0 - link.loss));
+        let mut rng = Rng::new(3);
+        let mut bad = false;
+        let (mut lost, mut pairs, mut lost_after_lost) = (0usize, 0usize, 0usize);
+        let n = 2_000_000;
+        let mut prev = false;
+        for _ in 0..n {
+            bad = if bad { rng.unit() >= a } else { rng.unit() < c };
+            if bad {
+                lost += 1;
+            }
+            if prev {
+                pairs += 1;
+                if bad {
+                    lost_after_lost += 1;
+                }
+            }
+            prev = bad;
+        }
+        let p = lost as f64 / n as f64;
+        assert!((p - 0.03).abs() < 0.002, "loss {}", p);
+        let after = lost_after_lost as f64 / pairs as f64;
+        assert!((after - link.loss_after_loss(1.0)).abs() < 0.01, "after {} formula {}", after, link.loss_after_loss(1.0));
+    }
+
+    #[test]
+    fn shipped_resend_schedule() {
+        let link = Link { latency: 40.0, ..Default::default() };
+        let s = Shipped { send_delay: 25.0, flush: false, fast: false, fast_pings: 1.15, fast_ack: 5.0, ack_delay: 25.0, min_resend: 100.0, max_resend: 1000.0, bias: 25.0, mult: 1.0, rate: 2048.0, backlog: 2048.0 };
+        let c = shipped_copies(&link, &s);
+        // ping = 80 + 20 (the peer's beat leaves 60 ms after ours arrives... the ack's 25 ms first? 100 - 40 = 60 > 25)
+        // so ping = 105, base = 130: resends at 130, +260, +520, +1000.
+        assert_eq!(c.at[1], 130.0);
+        assert_eq!(c.at[2], 390.0);
+        assert_eq!(c.at[3], 910.0);
+        assert_eq!(c.at[4], 1910.0);
+    }
+
+    #[test]
+    fn racing_copies_match_a_simulation() {
+        // Three copies 30 ms apart over a link that reorders, losses in runs: the formula's F_D against copies drawn
+        // one by one (loss chain per datagram, one other datagram between copies).
+        let link = Link { latency: 50.0, jitter: 40.0, loss: 0.2, burst: 2.0, share: 1.0, reorder: true, ..Default::default() };
+        let c = Copies { at: vec![0.0, 30.0, 60.0], per_ms: 1.0 / 30.0 };
+        let d = delivery(&link, &c, 0.0);
+        let (a, cc) = (1.0 / link.burst, link.loss / link.burst / (1.0 - link.loss));
+        let mut rng = Rng::new(11);
+        let n = 400_000;
+        let mut late = 0usize;
+        let mut bad = rng.unit() < link.loss;
+        for _ in 0..n {
+            let mut first = f64::INFINITY;
+            for (k, t) in c.at.iter().enumerate() {
+                if k > 0 {
+                    for _ in 0..2 {
+                        bad = if bad { rng.unit() >= a } else { rng.unit() < cc };
+                    }
+                }
+                if !bad {
+                    first = first.min(t + 10.0 + 80.0 * rng.unit());
+                }
+            }
+            if first > 60.0 {
+                late += 1;
+            }
+            bad = if bad { rng.unit() >= a } else { rng.unit() < cc };
+        }
+        let sim = late as f64 / n as f64;
+        assert!((d.tail(60.0) - sim).abs() < 0.01, "formula {} simulation {}", d.tail(60.0), sim);
+    }
+
+    #[test]
+    fn first_order_stall_matches_the_recursion_when_losses_are_rare() {
+        // Rare late beats freeze the game one at a time: 600 E[(D - lag)+] against the pacing recursion.
+        let mut d = Dist::empty();
+        d.add_point(50.0, 0.995);
+        d.add_point(700.0, 0.005);
+        let cdf = d.cdf();
+        let mut rng = Rng::new(5);
+        let delays: Vec<f64> = (0..200_000).map(|_| sample(&cdf, &mut rng)).collect();
+        let (s, _) = pace(&delays, 300.0);
+        let per_min = s / (delays.len() as f64 * BEAT_MS / 60_000.0);
+        let formula = 600.0 * d.excess(300.0);
+        assert!((per_min - formula).abs() / formula < 0.05, "recursion {} formula {}", per_min, formula);
+    }
+
+    #[test]
+    fn pacing_without_losses_has_no_stall() {
+        let d = vec![40.0; 1000];
+        assert_eq!(pace(&d, 100.0), (0.0, 0));
+        let mut late = vec![40.0; 1000];
+        late[500] = 340.0; // one beat 240 ms past a 100 ms lag
+        let (s, p) = pace(&late, 100.0);
+        assert!((s - 240.0).abs() < 1e-9 && p == 1, "{} {}", s, p);
+    }
+}

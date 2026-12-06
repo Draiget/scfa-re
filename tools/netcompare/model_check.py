@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""The model (tools/netmodel) against the lab's games (docs/NETWORK_COMPARISON.md): each run's network as the model's
+link, its prediction next to what the game measured.
+
+    model_check.py <runs folder> --netmodel <netmodel binary> [--shell "<command reading a script on stdin>"]
+        [--out <file.json>] [--server-tick ms]
+
+e.g. --shell "ssh host bash -s" --netmodel /path/on/host/netmodel when netmodel is built on another machine.
+
+A run's network is its layout and condition (profiles.py). A lockstep link between two players crosses both their home
+connections: one way it takes the sum of their delays, the jitter of both (netem's paretonormal table, the model's Link.table), and
+the loss of either, 1 - (1 - p)^2, on a loss chain that the sender's other links share. A player's link to the server crosses one home connection and the server's distance. Runs with one
+connection different, uneven layouts, events, bandwidth limits or a real-adapter design are left out.
+"""
+
+import argparse
+import json
+import math
+import re
+import os
+import shlex
+import subprocess
+import sys
+
+DESIGNS = {'sv': 'server', 'ls': 'channel', 'lx': 'retail', 'ja': 'retail', 'jo': 'tuned'}
+
+
+def link_of(run):
+    lay = run['layout_values']
+    if len(lay['players']) != 1 or run.get('scope', 'all') != 'all' or run.get('events'):
+        return None
+    cond = run['profile_values']
+    if any(k in cond for k in ('up', 'down', 'kbit', 'competing')):
+        return None
+    home = lay['players'][0] + cond.get('delay', 0.0)
+    sigma = cond.get('jitter', 0.0)
+    p = cond.get('loss', 0.0)
+    burst = cond.get('burst', 1)
+    players = len(run['uids'])
+    return {
+        # Through both home connections, each with netem's paretonormal jitter; the sender's line carries its datagrams
+        # to every other player, so the loss chain moves (players - 1) times as fast.
+        'lockstep': {'latency': 2 * home, 'sigma': sigma, 'homes': 2, 'loss': 1 - (1 - p) ** 2, 'burst': burst,
+                     'share': max(1, players - 1), 'reorder': 1},
+        'server': {'latency': home + lay['server'], 'sigma': sigma, 'homes': 1, 'loss': p, 'burst': burst,
+                   'reorder': 1},
+    }
+
+
+def server_rate(d, run):
+    """Datagrams a second the server sent each player, from its log's compression lines ('... in N datagrams')."""
+    p = os.path.join(d, 'server.out')
+    if not os.path.exists(p):
+        return None
+    counts = [int(m.group(1)) for m in re.finditer(r'MB in (\d+) datagrams', open(p, errors='replace').read())]
+    return sum(counts) / len(counts) / run['seconds'] if counts else None
+
+
+def run_script(shell, lines):
+    """The lines as one script on the shell's stdin, as bytes: text mode on Windows would end each line with CR."""
+    out = subprocess.run(shell, input=('\n'.join(lines) + '\n').encode(), capture_output=True)
+    out.stdout, out.stderr = out.stdout.decode(), out.stderr.decode()
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('runs')
+    ap.add_argument('--netmodel', required=True)
+    ap.add_argument('--shell', default='bash -s')
+    ap.add_argument('--netem-table', default='/usr/lib/x86_64-linux-gnu/tc/paretonormal.dist',
+                    help="netem's paretonormal table where netmodel runs (iproute2's tc/paretonormal.dist)")
+    ap.add_argument('--out')
+    ap.add_argument('--server-tick', type=float, default=None,
+                    help='the server tick time T_s (ms); by default measured on the clean run A-r0-sv')
+    a = ap.parse_args()
+    cases = []
+    for tag in sorted(os.listdir(a.runs)):
+        d = os.path.join(a.runs, tag)
+        if not (os.path.exists(os.path.join(d, 'summary.json')) and os.path.exists(os.path.join(d, 'run.json'))):
+            continue
+        run = json.load(open(os.path.join(d, 'run.json')))
+        s = json.load(open(os.path.join(d, 'summary.json')))
+        design = tag.rsplit('-', 1)[-1]
+        if design not in DESIGNS or design == 'sv' and tag.endswith('-s2'):
+            continue
+        link = link_of(run)
+        if not link:
+            continue
+        players = len(run['uids'])
+        setup = DESIGNS[design]
+        if setup == 'server':
+            # The view size from what the players received: wire KB/s at 10 views a second, less datagram overhead.
+            kbs = sum(p['wire_in_kbs']['mean'] for p in s['players']) / len(s['players'])
+            view = max(200.0, kbs * 100.0 * 1168.0 / 1228.0)
+            args = dict(link['server'], view=round(view))
+            rate = server_rate(d, run)
+            if rate:
+                args['downrate'] = round(rate, 1)
+        else:
+            args = dict(link['lockstep'], players=players)
+        cases.append((tag, setup, args, s))
+    lines = []
+    for i, (tag, setup, args, _) in enumerate(cases):
+        kv = ' '.join('%s=%s' % (k, v) for k, v in dict(args, netemtable=a.netem_table).items())
+        lines.append('%s predict setup=%s %s --json' % (a.netmodel, setup, kv))
+    # T_s from the clean server run first (the model with T_s = 0 against the game), then every prediction with it.
+    shell = shlex.split(a.shell)
+    out = run_script(shell, lines)
+    preds = [json.loads(l) for l in out.stdout.splitlines() if l.startswith('{')]
+    if len(preds) != len(cases):
+        sys.exit('netmodel gave %d predictions for %d cases: %s' % (len(preds), len(cases), out.stderr[-500:]))
+    tick = a.server_tick
+    if tick is None:
+        for (tag, setup, args, s), p in zip(cases, preds):
+            if tag == 'A-r0-sv':
+                tick = s['all']['shown_ms']['p50'] - p['order_p50']
+        tick = tick or 0.0
+        lines = [l.replace('setup=server', 'setup=server --server-tick %.1f' % tick) for l in lines]
+        out = run_script(shell, lines)
+        preds = [json.loads(l) for l in out.stdout.splitlines() if l.startswith('{')]
+    rows = []
+    print('server tick T_s = %.1f ms (from A-r0-sv)' % tick)
+    print('%-16s %-8s %18s %18s %22s' % ('run', 'setup', 'order p50 m/g', 'order p99 m/g', 'frozen ms/min m/g'))
+    for (tag, setup, args, s), p in zip(cases, preds):
+        al = s['all']
+        if setup == 'server':
+            meas_stall = al.get('stall_left_ms_per_min', {}).get('mean')
+            model_stall = p['stall_per_min']
+        else:
+            meas_stall = al.get('stall_ms_per_min', {}).get('mean')
+            model_stall = p['stall']
+        row = {'run': tag, 'setup': setup, 'link': args,
+               'model': {'order_p50': p['order_p50'], 'order_p99': p.get('order_p99'), 'stall_per_min': model_stall},
+               'game': {'order_p50': al['shown_ms']['p50'], 'order_p99': al['shown_ms']['p99'], 'stall_per_min': meas_stall}}
+        rows.append(row)
+        print('%-16s %-8s %8s / %-8s %8s / %-8s %10s / %-10s' % (
+            tag, setup, p['order_p50'], round(al['shown_ms']['p50'], 1), p.get('order_p99'), round(al['shown_ms']['p99'], 1),
+            model_stall, None if meas_stall is None else round(meas_stall, 1)))
+    if a.out:
+        json.dump({'server_tick_ms': tick, 'rows': rows}, open(a.out, 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()
