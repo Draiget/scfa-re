@@ -96,6 +96,8 @@ fn server_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
             "down_kbs": r1(p.down_kbs), "up_kbs": r1(p.up_kbs),
             "event_stall": opt(p.event_stall_ms), "event_order_wait": opt(p.event_order_wait_ms),
             "event_catchup_s": opt(p.event_catchup_s),
+            "sim_stall_per_min": opt(p.sim.map(|x| x.0)), "sim_stall_left_per_min": opt(p.sim.map(|x| x.1)),
+            "sim_depth": opt(p.sim.map(|x| x.2)),
             "q": p.order_q.iter().map(|x| r1(*x)).collect::<Vec<_>>()
         },
         "measured": {
@@ -158,9 +160,10 @@ fn check(args: &[String]) {
         let p = &cell["model"];
         if carrier == "server" {
             println!(
-                "{:<14} {:<34} order p50 {:>6}/{:<6} p99 {:>6}/{:<6} view p99 {:>6}/{:<6} depth {}/{} stall {}/{} real {}/{} KB/s {}/{}",
+                "{:<14} {:<34} order p50 {:>6}/{:<6} p99 {:>6}/{:<6} view p99 {:>6}/{:<6} depth {}({})/{} stall {}({})/{} left {}/{} real {}/{} KB/s {}/{}",
                 profile, config, p["order_p50"], m["order_p50"], p["order_p99"], m["order_p99"], p["view_p99"], m["view_p99"],
-                p["depth"], m["mean_target"], p["stall_per_min"], m["stall_per_min"], p["stall_real_per_min"], m["stall_real_per_min"],
+                p["depth"], p["sim_depth"], m["mean_target"], p["stall_per_min"], p["sim_stall_per_min"], m["stall_per_min"],
+                p["sim_stall_left_per_min"], m["stall_left_per_min"], p["stall_real_per_min"], m["stall_real_per_min"],
                 p["down_kbs"], m["down_kbs"]
             );
         } else {
@@ -216,12 +219,21 @@ fn predict(args: &[String]) {
     let calib = calib_from(args);
     let link = Link::from_run(&run);
     let as_json = args.iter().any(|a| a == "--json");
+    if let (Some(n), Setup::Server(s)) = (flag(args, "--views"), Setup::from_run(&run).unwrap()) {
+        // The views beat by beat as simulate_views draws them: "<beat> <tick ms> <arrival ms>".
+        for (k, a) in model::simulate_views(&link, &s, &calib, n.parse().unwrap(), 0x5eed).iter().enumerate() {
+            println!("{} {:.3} {:.3}", k, k as f64 * model::BEAT_MS, a);
+        }
+        return;
+    }
     match Setup::from_run(&run).unwrap() {
         Setup::Server(s) if as_json => {
             let p = model::server(&link, &s, &calib, Event::from_run(&run, &link).as_ref());
             println!("{}", json!({"kind": "server", "order_p50": r1(p.order_p50), "order_p99": r1(p.order_p99),
                 "view_p50": r1(p.view_p50), "view_p99": r1(p.view_p99), "depth": r1(p.depth),
                 "stall_per_min": r1(p.stall_per_min), "stall_real_per_min": r1(p.stall_real_per_min),
+                "sim_stall_per_min": opt(p.sim.map(|x| x.0)), "sim_stall_left_per_min": opt(p.sim.map(|x| x.1)),
+                "sim_depth": opt(p.sim.map(|x| x.2)),
                 "down_kbs": r1(p.down_kbs), "up_kbs": r1(p.up_kbs), "event_stall": opt(p.event_stall_ms)}));
         }
         Setup::Server(s) => println!("{:#?}", model::server(&link, &s, &calib, Event::from_run(&run, &link).as_ref())),
@@ -243,12 +255,20 @@ fn predict(args: &[String]) {
                 p.p50, p.p99, lag, measure::at_lag(&p.by_lag, lag), measure::at_lag(&p.by_lag_paced, lag),
                 p.lag_needed, p.lag_needed_paced, p.copies, p.datagrams_per_s, p.stall_event_ms
             );
+            let pc = |v: &[f64]| v.iter().map(|x| format!("{:.3}", 100.0 * x)).collect::<Vec<_>>().join(" / ");
+            println!("bands % [80,200) [200,420) [420,900) 900+: simulated {}  formula {}", pc(&p.wire_bands), pc(&p.dist_bands));
         }
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(e) = flag(&args, "--eighths") {
+        let _ = model::REORDER_EIGHTHS.set(e.parse().expect("--eighths"));
+    }
+    if let Some(b) = flag(&args, "--display") {
+        let _ = model::DISPLAY_BENCH.set(b);
+    }
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
         Some("predict") => predict(&args[1..]),

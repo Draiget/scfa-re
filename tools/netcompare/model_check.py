@@ -71,6 +71,8 @@ def main():
     ap.add_argument('--netem-table', default='/usr/lib/x86_64-linux-gnu/tc/paretonormal.dist',
                     help="netem's paretonormal table where netmodel runs (iproute2's tc/paretonormal.dist)")
     ap.add_argument('--out')
+    ap.add_argument('--display', help='faf_netbench where netmodel runs: client-server freezes from the client display code '
+                    'over the views the model draws beat by beat')
     ap.add_argument('--server-tick', type=float, default=None,
                     help='the server tick time T_s (ms); by default measured on the clean run A-r0-sv')
     a = ap.parse_args()
@@ -105,7 +107,8 @@ def main():
     lines = []
     for i, (tag, setup, args, _) in enumerate(cases):
         kv = ' '.join('%s=%s' % (k, v) for k, v in dict(args, netemtable=a.netem_table).items())
-        lines.append('%s predict setup=%s %s --json' % (a.netmodel, setup, kv))
+        disp = ' --display %s' % a.display if a.display and setup == 'server' else ''
+        lines.append('%s predict setup=%s %s --json%s' % (a.netmodel, setup, kv, disp))
     # T_s from the clean server run first (the model with T_s = 0 against the game), then every prediction with it.
     shell = shlex.split(a.shell)
     out = run_script(shell, lines)
@@ -128,10 +131,12 @@ def main():
         al = s['all']
         if setup == 'server':
             meas_stall = al.get('stall_left_ms_per_min', {}).get('mean')
-            model_stall = p['stall_per_min']
+            # The lab counts freezes from the moments real beats were shown, less the made-up beats' cover: the same
+            # count over the model's views through the client's display code when it ran, else the formula.
+            model_stall = p.get('sim_stall_left_per_min', p['stall_per_min'])
         else:
             meas_stall = al.get('stall_ms_per_min', {}).get('mean')
-            model_stall = p['stall']
+            model_stall = p['stall_paced']  # the model beat by beat; p['stall'] is the first-order formula
         row = {'run': tag, 'setup': setup, 'link': args,
                'model': {'order_p50': p['order_p50'], 'order_p99': p.get('order_p99'), 'stall_per_min': model_stall},
                'game': {'order_p50': al['shown_ms']['p50'], 'order_p99': al['shown_ms']['p99'], 'stall_per_min': meas_stall}}

@@ -18,6 +18,10 @@
 //           server ticks every 100 ms and sends each tick's view; the player sends each order as it is given and the
 //           client's own display code (RunDisplayModel) decides when each view is on screen
 //
+//   display the client's display alone (RunDisplay below) over view arrivals read from `arrivals=<file>`, lines of
+//           "<beat> <tick ms> <arrival ms>" in beat order: the network model (tools/netmodel) draws the arrivals, the
+//           engine's own display code decides what the player sees
+//
 // Usage: faf_netbench key=value ...
 //   seconds=60 players=2 seed=1 carrier=plain|lane redundancy=2
 //   latency=25 jitter=0 loss=0 burst=1 (mean lost run length) bandwidth=0 (kbit/s uplink, 0 = unlimited) reorder=0
@@ -119,6 +123,7 @@ namespace
     double minRtoMs = 50;
     faf::remote::client::SInterpConfig interp;
     std::string out;
+    std::string arrivals;
     std::vector<std::pair<std::string, std::string>> convars;
   };
 
@@ -593,6 +598,8 @@ namespace
         o.interp.synthBeats = std::stoi(v);
       else if (k == "out")
         o.out = v;
+      else if (k == "arrivals")
+        o.arrivals = v;
       else if (k.rfind("net_", 0) == 0) {
         if (!SetConVar(k, v)) {
           std::fprintf(stderr, "unknown console variable %s\n", k.c_str());
@@ -604,8 +611,11 @@ namespace
         return false;
       }
     }
-    if (o.carrier != "plain" && o.carrier != "lane" && o.carrier != "channel" && o.carrier != "server") {
-      std::fprintf(stderr, "carrier must be plain, lane, channel or server\n");
+    if (
+      o.carrier != "plain" && o.carrier != "lane" && o.carrier != "channel" && o.carrier != "server" &&
+      o.carrier != "display"
+    ) {
+      std::fprintf(stderr, "carrier must be plain, lane, channel, server or display\n");
       return false;
     }
     return o.players >= 2 && o.players <= 8;
@@ -916,6 +926,17 @@ namespace
     AppendList(js, "orderGiven", orderGiven);
     AppendList(js, "orderToServer", orderToServer);
     AppendList(js, "orderToScreen", orderToScreen);
+    // The channels' own counts at the end: how each side found its losses (issue #529, the network model).
+    const auto stats = [&js](const char* name, const rn::ChannelStats& st) {
+      js << ",\"" << name << "\":{\"datagramsSent\":" << st.datagramsSent << ",\"datagramsAcked\":" << st.datagramsAcked
+         << ",\"datagramsLost\":" << st.datagramsLost << ",\"spuriousLosses\":" << st.spuriousLosses
+         << ",\"reorderThreshold\":" << st.reorderThreshold << ",\"reorderTimeEighths\":" << st.reorderTimeEighths
+         << ",\"reliableBytesResent\":" << st.reliableBytesResent << ",\"inboundMissing\":" << st.inboundMissing
+         << ",\"inboundReordered\":" << st.inboundReordered << ",\"rttSmoothedUs\":" << st.rttSmoothedUs
+         << ",\"rttVarUs\":" << st.rttVarUs << ",\"rtoUs\":" << st.rtoUs << "}";
+    };
+    stats("serverChannel", server.Stats());
+    stats("clientChannel", client.Stats());
     js << ",\"burstMs\":" << (burstSentAt >= 0 && burstDoneAt >= 0 ? burstDoneAt - burstSentAt : -1.0);
     js << "}\n";
     if (o.out.empty()) {
@@ -926,6 +947,49 @@ namespace
     }
     std::fflush(stdout);
     std::_Exit(0);
+  }
+
+  // carrier=display: the client's display over arrivals from a file, the same counts as RunServer's "display" and
+  // "shown" (each real beat's first moment on screen, ms from tick 0).
+  int RunDisplay(
+    const Options& o
+  )
+  {
+    namespace rc = faf::remote::client;
+    std::ifstream f(o.arrivals);
+    if (!f) {
+      std::fprintf(stderr, "cannot read %s\n", o.arrivals.c_str());
+      return 2;
+    }
+    std::vector<rc::SViewArrival> arrivals;
+    int beat = 0;
+    double tickMs = 0.0;
+    double atMs = 0.0;
+    while (f >> beat >> tickMs >> atMs) {
+      arrivals.push_back({beat, tickMs / 1000.0, atMs / 1000.0});
+    }
+    const rc::SDisplayRun run = rc::RunDisplayModel(arrivals, rc::EDisplayPolicy::Buffered, o.interp);
+    std::vector<double> shownMs(arrivals.size(), -1);
+    for (const rc::SBeatShown& sh : run.shown) {
+      if (sh.beat >= 0 && static_cast<std::size_t>(sh.beat) < shownMs.size()) {
+        shownMs[static_cast<std::size_t>(sh.beat)] = sh.seconds * 1000.0;
+      }
+    }
+    std::ostringstream js;
+    js.setf(std::ios::fixed);
+    js.precision(2);
+    js << "{\"carrier\":\"display\",\"beats\":" << arrivals.size()
+       << ",\"display\":{\"stallSeconds\":" << run.stallSeconds << ",\"stallEvents\":" << run.stallEvents
+       << ",\"longestStall\":" << run.longestStall << ",\"synthesized\":" << run.synthesized
+       << ",\"catchUps\":" << run.catchUps << ",\"jumpBeats\":" << run.jumpBeats
+       << ",\"meanDelayMs\":" << run.meanDelayMs << ",\"p95DelayMs\":" << run.p95DelayMs
+       << ",\"meanTarget\":" << run.meanTarget << ",\"mostTarget\":" << run.mostTarget
+       << ",\"raised\":" << run.buffer.raised << ",\"lowered\":" << run.buffer.lowered
+       << ",\"lateViews\":" << run.buffer.lateViews << "}";
+    AppendList(js, "shown", shownMs);
+    js << "}\n";
+    std::fputs(js.str().c_str(), stdout);
+    return 0;
   }
 } // namespace
 
@@ -944,6 +1008,9 @@ int main(
 #endif
   if (o.carrier == "server") {
     return RunServer(o);
+  }
+  if (o.carrier == "display") {
+    return RunDisplay(o);
   }
   if (!NET_Init()) {
     std::fprintf(stderr, "NET_Init failed\n");

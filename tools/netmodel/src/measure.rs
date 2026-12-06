@@ -130,7 +130,7 @@ pub struct ServerMeasured {
 
 /// The picture's stalls from the moments real views were first shown (the lab report's beat_figures): gaps past
 /// 100 ms by more than a frame and a half, all of them, and less the made-up beats' cover.
-fn shown_stalls(shown_ms: &[f64], cover_s: f64) -> (f64, f64, f64) {
+pub(crate) fn shown_stalls(shown_ms: &[f64], cover_s: f64) -> (f64, f64, f64) {
     let times: Vec<f64> = shown_ms.iter().filter(|t| **t >= SKIP_START_MS).map(|t| t / 1000.0).collect();
     if times.len() < 10 {
         return (0.0, 0.0, 0.0);

@@ -528,6 +528,9 @@ pub struct LockstepPrediction {
     pub delivery_q: Vec<f64>,
     /// Frozen a minute by connections libjuice drops (a part of every by_lag figure).
     pub consent_ms: f64,
+    /// Share of beats on one wire in the delay bands [80, 200), [200, 420), [420, 900), 900+: simulated, and from F_A.
+    pub wire_bands: Vec<f64>,
+    pub dist_bands: Vec<f64>,
     /// The delivery a beat sees in the stream, after waiting for the beats before it: F_A(x) = prod_j F_D(x + 100 j).
     pub stream_p99: f64,
 }
@@ -562,11 +565,21 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     for lag in lags() {
         out.by_lag.push((lag, 600.0 * dmax.excess(lag) + consent, 6000.0 * dmax.tail(lag + PAUSE_MS)));
     }
-    // The recursion over 6,000 minutes' worth of beats drawn from the model.
-    let cdf = dmax.cdf();
-    let mut rng = Rng::new(0x5eed);
+    // The same model beat by beat: every wire's datagrams in time order on one loss chain, so a run of losses that
+    // spans two beats delays both, then the game's pacing over the slowest wire of each beat.
     let beats = 60_000usize;
-    let delays: Vec<f64> = (0..beats).map(|_| sample(&cdf, &mut rng)).collect();
+    let repeats_always = match setup {
+        Setup::Channel(..) => link.rtt() + ack,
+        _ => 0.0,
+    };
+    // A sender's datagrams to its `share` peers go through one loss chain (its home connection in the lab).
+    let per_sender = (link.share.round() as usize).clamp(1, links as usize);
+    let wires: Vec<Vec<f64>> = (0..(links as usize).div_ceil(per_sender))
+        .flat_map(|w| simulate_wire(link, &copies, hold, repeats_always, beats, 0x5eed + w as u64, per_sender))
+        .collect();
+    out.wire_bands = bands(&wires[0], &[80.0, 200.0, 420.0, 900.0]);
+    out.dist_bands = [80.0, 200.0, 420.0, 900.0].windows(2).map(|w| stream.tail(w[0]) - stream.tail(w[1])).chain([stream.tail(900.0)]).collect();
+    let delays: Vec<f64> = (0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect();
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     for lag in lags() {
         let (s, p) = pace(&delays, lag);
@@ -594,6 +607,111 @@ pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     let f = 1.0 - (1.0 - link.loss).powi(2);
     let checkers = (players * (players - 1)) as f64;
     checkers * 12.0 * (1.0 - f) * f.powi(6) * CONSENT_RECONNECT_MS
+}
+
+/// Share of values in [e0, e1), [e1, e2), ..., [e_last, inf).
+pub fn bands(xs: &[f64], edges: &[f64]) -> Vec<f64> {
+    let n = xs.len().max(1) as f64;
+    (0..edges.len())
+        .map(|i| {
+            let hi = edges.get(i + 1).copied().unwrap_or(f64::INFINITY);
+            xs.iter().filter(|&&x| x >= edges[i] && x < hi).count() as f64 / n
+        })
+        .collect()
+}
+
+/// One wire beat by beat, the model's own assumptions drawn in time order: beat k leaves at 100 k + h, its copy j at
+/// 100 k + h + t_j while the copies before it are lost (and, for native ICE, every copy before `always` ms, the
+/// repeats that leave before the ack is back); the wire's other datagrams (acks, keepalives) fill each beat evenly
+/// up to `per_ms`. Each datagram moves the Gilbert-Elliott chain one step and is lost in its bad state; one that gets
+/// through takes delta, and no sooner than the one before it on an ordered wire. Returns each beat's delay.
+pub fn simulate_wire(link: &Link, c: &Copies, hold: f64, always: f64, beats: usize, seed: u64, wires: usize) -> Vec<Vec<f64>> {
+    use std::cmp::Ordering;
+    use std::collections::BinaryHeap;
+    #[derive(PartialEq)]
+    struct Ev(f64, usize, usize, usize); // time, beat (usize::MAX: filler), copy, wire
+    impl Eq for Ev {}
+    impl PartialOrd for Ev {
+        fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+            Some(self.cmp(o))
+        }
+    }
+    impl Ord for Ev {
+        fn cmp(&self, o: &Self) -> Ordering {
+            o.0.partial_cmp(&self.0).unwrap_or(Ordering::Equal)
+        }
+    }
+    let mut rng = Rng::new(seed);
+    let ow = link.one_way_dist().cdf();
+    let p = link.loss.clamp(0.0, 0.999);
+    let (to_good, to_bad) = if link.burst <= 1.0 { (1.0, p) } else { (1.0 / link.burst, p / link.burst / (1.0 - p)) };
+    let mut bad = rng.unit() < p;
+    let mut lost = |rng: &mut Rng| -> bool {
+        if link.burst <= 1.0 {
+            rng.unit() < p
+        } else {
+            bad = if bad { rng.unit() >= to_good } else { rng.unit() < to_bad };
+            bad
+        }
+    };
+    let fillers = ((c.per_ms * link.share * BEAT_MS).round() as usize).saturating_sub(wires);
+    let mut q = BinaryHeap::new();
+    for k in 0..beats {
+        let s = k as f64 * BEAT_MS + hold;
+        for w in 0..wires {
+            q.push(Ev(s, k, 0, w));
+            for (j, &t) in c.at.iter().enumerate().skip(1) {
+                if t < always {
+                    q.push(Ev(s + t, k, j, w));
+                }
+            }
+        }
+        for i in 0..fillers {
+            q.push(Ev(k as f64 * BEAT_MS + (i + 1) as f64 * BEAT_MS / (fillers + 1) as f64, usize::MAX, 0, 0));
+        }
+    }
+    let mut first = vec![vec![f64::INFINITY; beats]; wires];
+    let mut last_arrival = vec![0.0f64; wires];
+    while let Some(Ev(t, k, j, w)) = q.pop() {
+        let is_lost = lost(&mut rng);
+        if k == usize::MAX {
+            continue;
+        }
+        if is_lost {
+            // The next copy leaves only while this message is still not in (repeats before `always` are queued).
+            if first[w][k].is_infinite() {
+                if let Some(&next) = c.at.get(j + 1) {
+                    if next >= always {
+                        q.push(Ev(k as f64 * BEAT_MS + hold + next, k, j + 1, w));
+                    }
+                }
+            }
+            continue;
+        }
+        let mut arr = t + sample(&ow, &mut rng);
+        if !link.reorder {
+            arr = arr.max(last_arrival[w]);
+            last_arrival[w] = arr;
+        }
+        if arr < first[w][k] {
+            first[w][k] = arr;
+        }
+    }
+    // In order: a beat is handed on once the ones before it are.
+    first
+        .iter()
+        .map(|fw| {
+            let mut prev = 0.0f64;
+            fw.iter()
+                .enumerate()
+                .map(|(k, f)| {
+                    let a = if f.is_finite() { f.max(prev) } else { prev + crate::dist::MISSING_MS };
+                    prev = a;
+                    a - k as f64 * BEAT_MS
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// A one-off event in a run: no connection for `outage_ms`, or a large order of `burst_bytes`.
@@ -678,6 +796,272 @@ pub struct ServerPrediction {
     /// 1.15): T / 0.15 seconds with orders late by max(0, T - 0.15 t) at t seconds after it.
     pub event_catchup_s: Option<f64>,
     pub order_q: Vec<f64>,
+    /// The model beat by beat (simulate_views) through the client's own display code (`faf_netbench carrier=display`,
+    /// when `--display <faf_netbench>` is given): frozen ms a minute as the display counts it, the same less the
+    /// made-up beats' cover from the moments real beats were shown (as the lab measures it), the mean depth.
+    pub sim: Option<(f64, f64, f64)>,
+}
+
+/// The channel's time threshold for loss detection in eighths of a round trip: 9 at the start, raised by one for
+/// each loss it counted too early, up to 16 (NetChannel.cpp kMaxReorderTimeEighths), never lowered.
+pub static REORDER_EIGHTHS: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+
+/// The display bench, when given (`--display <faf_netbench>`).
+pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The server's views beat by beat, the model's own assumptions drawn in time order: tick k's view leaves at 100 k
+/// as n datagrams (n from the log-normal view size), the link's other datagrams evenly between; each moves the
+/// download's Gilbert-Elliott chain one step and is lost in its bad state, and one that gets through takes eps + delta
+/// (in order on an ordered link). The client acks within the ack delay of a datagram coming in, one ack for all that
+/// came meanwhile, on the upload's own loss chain. The server finds losses by NetChannel's rules (NetChannel.cpp
+/// DetectLoss): a datagram is lost once one sent `thr` later is acked (thr starts at 3), or once one after it is acked
+/// and it is e/8 of a round trip old (e starts at 9), or when it is older than the timeout; a datagram counted lost
+/// whose ack comes after all raises thr to its distance + 1 (up to 64) or e by one (up to 16), and neither comes down.
+/// A lost datagram goes again at once. A view is in when all its datagrams are, and handed on in order. Returns each
+/// view's arrival in ms.
+pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed: u64) -> Vec<f64> {
+    use std::cmp::Ordering;
+    use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Down(usize), // a datagram leaving the server, of payload id (usize::MAX: the link's other datagrams)
+        AckSend,
+        AckIn(f64, usize), // the client's ack: when it left, the newest sequence in by then
+        Check(usize),      // the time rule for one sequence
+        Timeout(usize),
+    }
+    #[derive(PartialEq)]
+    struct Ev(f64, Kind);
+    impl Eq for Ev {}
+    impl PartialOrd for Ev {
+        fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+            Some(self.cmp(o))
+        }
+    }
+    impl Ord for Ev {
+        fn cmp(&self, o: &Self) -> Ordering {
+            o.0.partial_cmp(&self.0).unwrap_or(Ordering::Equal)
+        }
+    }
+    struct Chain {
+        bad: bool,
+        p: f64,
+        to_good: f64,
+        to_bad: f64,
+        iid: bool,
+    }
+    impl Chain {
+        fn step(&mut self, rng: &mut Rng) -> bool {
+            self.bad = if self.iid { rng.unit() < self.p } else if self.bad { rng.unit() >= self.to_good } else { rng.unit() < self.to_bad };
+            self.bad
+        }
+    }
+    struct Dg {
+        sent: f64,
+        pid: usize,
+        arrive: f64, // INFINITY: lost
+    }
+    let mut rng = Rng::new(seed);
+    let ow_dist = link.one_way_dist();
+    let ow = ow_dist.cdf();
+    let p = link.loss.clamp(0.0, 0.999);
+    let chain = |rng: &mut Rng| Chain {
+        bad: rng.unit() < p,
+        p,
+        to_good: 1.0 / link.burst.max(1.0),
+        to_bad: p / link.burst.max(1.0) / (1.0 - p),
+        iid: link.burst <= 1.0,
+    };
+    let mut down_chain = chain(&mut rng);
+    let mut up_chain = chain(&mut rng);
+    let rtt = link.rtt();
+    // RFC 6298 as Rto() has it: srtt + max(4 rttvar, 1 ms) + the most the peer delays an ack, at least 50 ms; rttvar
+    // from the spread of a round trip (two one-way delays).
+    let spread = (ow_dist.quantile(0.84) - ow_dist.quantile(0.16)) / 2.0 * std::f64::consts::SQRT_2;
+    let rto = (rtt + (4.0 * spread).max(1.0) + 25.0).max(50.0);
+    let mut eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
+    let mut thr = 3usize;
+    let sigma = s.spread.max(0.0);
+    let mu = s.view.max(1.0).ln() - sigma * sigma / 2.0;
+    let mut q = BinaryHeap::new();
+    let mut left = vec![0usize; beats];
+    let mut pid_view: Vec<usize> = Vec::new();
+    let mut views = 0.0;
+    for k in 0..beats {
+        let z = inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9));
+        let n = ((mu + sigma * z).exp() / SERVER_PAYLOAD).ceil().max(1.0) as usize;
+        left[k] = n;
+        views += n as f64;
+        for _ in 0..n {
+            q.push(Ev(k as f64 * BEAT_MS, Kind::Down(pid_view.len())));
+            pid_view.push(k);
+        }
+    }
+    let mut pid_in = vec![false; pid_view.len()];
+    let total_s = beats as f64 * BEAT_MS / 1000.0;
+    let extra = match s.down_rate {
+        Some(r) => (r - views / total_s).max(0.0),
+        None => calib.server_extra_down,
+    };
+    for i in 0..(extra * total_s).round() as usize {
+        q.push(Ev((i as f64 + 0.5) * 1000.0 / extra.max(1e-9), Kind::Down(usize::MAX)));
+    }
+    let mut dgs: Vec<Dg> = Vec::new();
+    let mut unresolved: BTreeSet<usize> = BTreeSet::new(); // the payload's datagrams neither acked nor counted lost
+    let mut counted: BTreeMap<usize, (bool, usize)> = BTreeMap::new(); // counted lost: (by time, distance)
+    let mut checking: BTreeSet<usize> = BTreeSet::new();
+    let mut largest_acked: Option<usize> = None;
+    let mut done = vec![0.0f64; beats];
+    let mut last_arrival = 0.0f64;
+    let mut arrived: BinaryHeap<std::cmp::Reverse<(u64, usize)>> = BinaryHeap::new();
+    let mut newest_in: Option<usize> = None;
+    let mut ack_due = f64::NEG_INFINITY;
+    let key = |x: f64| (x * 1000.0).max(0.0) as u64;
+    while let Some(Ev(t, kind)) = q.pop() {
+        match kind {
+            Kind::Down(pid) => {
+                let seq = dgs.len();
+                let lost = down_chain.step(&mut rng);
+                let mut arrive = f64::INFINITY;
+                if !lost {
+                    let mut a = t + calib.eps_server + sample(&ow, &mut rng);
+                    if !link.reorder {
+                        a = a.max(last_arrival);
+                        last_arrival = a;
+                    }
+                    arrive = a;
+                    arrived.push(std::cmp::Reverse((key(a), seq)));
+                    if pid != usize::MAX && !pid_in[pid] {
+                        pid_in[pid] = true;
+                        let v = pid_view[pid];
+                        done[v] = done[v].max(a);
+                        left[v] -= 1;
+                    }
+                    if a > ack_due {
+                        ack_due = a + s.ack_delay;
+                        q.push(Ev(ack_due, Kind::AckSend));
+                    }
+                }
+                dgs.push(Dg { sent: t, pid, arrive });
+                if pid != usize::MAX {
+                    unresolved.insert(seq);
+                    q.push(Ev(t + rto, Kind::Timeout(seq)));
+                }
+            }
+            Kind::AckSend => {
+                while let Some(std::cmp::Reverse((a, seq))) = arrived.peek().copied() {
+                    if a as f64 / 1000.0 > t {
+                        break;
+                    }
+                    arrived.pop();
+                    newest_in = Some(newest_in.map_or(seq, |n: usize| n.max(seq)));
+                }
+                if let Some(n) = newest_in {
+                    if !up_chain.step(&mut rng) {
+                        q.push(Ev(t + calib.eps_server + sample(&ow, &mut rng), Kind::AckIn(t, n)));
+                    }
+                }
+            }
+            Kind::AckIn(u, newest) => {
+                largest_acked = Some(largest_acked.map_or(newest, |l| l.max(newest)));
+                let la = largest_acked.unwrap();
+                // What the ack covers: every datagram in by the time it left.
+                let acked: Vec<usize> = unresolved.range(..=la).copied().filter(|&q2| dgs[q2].arrive <= u).collect();
+                for a in acked {
+                    unresolved.remove(&a);
+                }
+                let spurious: Vec<(usize, bool, usize)> =
+                    counted.range(..=la).filter(|(&q2, _)| dgs[q2].arrive <= u).map(|(&q2, &(by_time, d))| (q2, by_time, d)).collect();
+                for (q2, by_time, d) in spurious {
+                    counted.remove(&q2);
+                    if by_time {
+                        eighths = (eighths + 1.0).min(16.0);
+                    } else {
+                        thr = (d + 1).clamp(thr, 64);
+                    }
+                }
+                let behind: Vec<usize> = unresolved.range(..la).copied().collect();
+                for q2 in behind {
+                    let d = la - q2;
+                    if d >= thr {
+                        unresolved.remove(&q2);
+                        counted.insert(q2, (false, d));
+                        q.push(Ev(t, Kind::Down(dgs[q2].pid)));
+                    } else if checking.insert(q2) {
+                        q.push(Ev(t.max(dgs[q2].sent + eighths / 8.0 * rtt), Kind::Check(q2)));
+                    }
+                }
+                // Counted lost long ago and never acked: forget it (its ack would be outside the ack ranges).
+                while let Some((&first, _)) = counted.iter().next() {
+                    if la > first + 2000 {
+                        counted.remove(&first);
+                    } else {
+                        break;
+                    }
+                }
+            }
+            Kind::Check(seq) => {
+                checking.remove(&seq);
+                if unresolved.contains(&seq) && largest_acked.is_some_and(|l| l > seq) {
+                    if t >= dgs[seq].sent + eighths / 8.0 * rtt - 1e-9 {
+                        unresolved.remove(&seq);
+                        counted.insert(seq, (true, 0));
+                        q.push(Ev(t, Kind::Down(dgs[seq].pid)));
+                    } else if checking.insert(seq) {
+                        q.push(Ev(dgs[seq].sent + eighths / 8.0 * rtt, Kind::Check(seq)));
+                    }
+                }
+            }
+            Kind::Timeout(seq) => {
+                if unresolved.remove(&seq) {
+                    counted.insert(seq, (true, 0));
+                    q.push(Ev(t, Kind::Down(dgs[seq].pid)));
+                }
+            }
+        }
+    }
+    let mut prev = 0.0f64;
+    (0..beats)
+        .map(|k| {
+            let a = if left[k] == 0 { done[k].max(prev) } else { prev + crate::dist::MISSING_MS };
+            prev = a;
+            a
+        })
+        .collect()
+}
+
+/// Plays simulate_views through the client's display (`faf_netbench carrier=display`): (frozen ms a minute, the same
+/// from the shown beats less the made-up beats' cover, mean depth).
+fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64)> {
+    let beats = 36_000; // an hour
+    let arrivals = simulate_views(link, s, calib, beats, 0x5eed);
+    let mut text = String::with_capacity(beats * 24);
+    for (k, a) in arrivals.iter().enumerate() {
+        text.push_str(&format!("{} {:.3} {:.3}\n", k, k as f64 * BEAT_MS, a));
+    }
+    let path = std::env::temp_dir().join(format!("netmodel-views-{}-{:x}.txt", std::process::id(), seed_of(link, s)));
+    std::fs::write(&path, text).ok()?;
+    let out = std::process::Command::new(bench)
+        .arg("carrier=display")
+        .arg(format!("arrivals={}", path.display()))
+        .arg(format!("net_ClientInterp={}", s.interp as i32))
+        .arg(format!("net_ClientInterpAdaptive={}", s.adaptive as i32))
+        .arg(format!("net_ClientInterpTicks={}", s.floor))
+        .arg(format!("net_ClientInterpMaxTicks={}", s.max))
+        .arg(format!("net_ClientExtrapolateBeats={}", s.synth))
+        .output()
+        .ok()?;
+    let _ = std::fs::remove_file(&path);
+    let v: Value = serde_json::from_slice(&out.stdout).ok()?;
+    let minutes = beats as f64 * BEAT_MS / 60_000.0;
+    let stall = v["display"]["stallSeconds"].as_f64()? * 1000.0 / minutes;
+    let shown: Vec<f64> = v["shown"].as_array()?.iter().filter_map(Value::as_f64).collect();
+    let (_, left, m) = crate::measure::shown_stalls(&shown, 0.2);
+    Some((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?))
+}
+
+fn seed_of(link: &Link, s: &Server) -> u64 {
+    (link.loss * 1e6) as u64 ^ ((link.burst * 1e3) as u64) << 20 ^ ((link.latency * 10.0) as u64) << 40 ^ s.view as u64
 }
 
 const SERVER_PAYLOAD: f64 = 1168.0; // a datagram's 1,200 bytes less the channel's header and tag
@@ -885,6 +1269,9 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
         up_kbs: (views_per_s * (SERVER_OVERHEAD + 12.0) + s.apm / 60.0 * (70.0 + SERVER_OVERHEAD)) * resent / 1000.0,
         ..Default::default()
     };
+    if let Some(bench) = DISPLAY_BENCH.get() {
+        out.sim = display_sim(bench, link, s, calib);
+    }
     if let Some(ev) = event {
         if ev.outage_ms > 0.0 {
             // Views stop for T; the first one after the outage comes about 50 ms + L after its end (the server resends
