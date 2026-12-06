@@ -70,7 +70,7 @@ If the game crashes, it writes `faf_crash_<date>.txt` next to the exe. Please at
 | Renderers | [![Direct3D 9](https://img.shields.io/badge/Direct3D-9-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 10](https://img.shields.io/badge/Direct3D-10-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 11](https://img.shields.io/badge/Direct3D-11-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 12](https://img.shields.io/badge/Direct3D-12-0078D6)](docs/RENDERER_BACKENDS.md) [![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-AC162C)](docs/RENDERER_BACKENDS.md) |
 | Replay parity | On game version 3840, no vault replay has desynced: release 2026.11.015 passed 702 of 703 (24/11/2026), the 17/11 nightly 2,572 of 2,575; the rest are crashes ([Retail parity](#retail-parity)) |
 | Live multiplayer | Retail, rebuilt x86 and rebuilt x64 in one game: 21 min of AI-driven fighting without a desync; retail and our x64 also ran 30 min without a desync, with and without sim workers |
-| Performance | x64 simulates a 12-player game 1.82× as fast as retail with 4 sim worker threads, 1.34× on one thread; a 6-player AI game 1.60× and 1.32×, measured 05/12/2026 ([Performance](#performance)) |
+| Performance | x64 simulates a 12-player game 1.81× as fast as retail with 4 sim worker threads, 1.29× on one thread; a 6-player AI game 1.53× and 1.26×, measured 06/12/2026 ([Performance](#performance)) |
 | Recovery | Complete: all 40,617 engine functions the game uses are source, 0 outstanding; FAF's fixes to the exe are ported ([switches](docs/SWITCHES.md)) |
 
 The rest of the shipped exe is library code (its window library, the MSVC runtime, libpng, Wild Magic, ...) or unreferenced fragments. The window library is replaced by SDL3 and Dear ImGui on every platform (#416). Most symbols in the retail engine were never hand-written: they are template instantiations, folded aliases, unwind glue and static-init thunks the 2007 compiler emitted from a single source line. Those are rebuilt as that one line, so the function count understates how much is covered.
@@ -139,17 +139,17 @@ Method, per-replay results and the causes of past divergences: [docs/RETAIL_REPL
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
-  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.34x and 1.82x retail's speed. 6-player AI game: 1.32x and 1.60x." src="docs/images/speed-vs-retail-light.svg">
+  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.29x and 1.81x retail's speed. 6-player AI game: 1.26x and 1.53x." src="docs/images/speed-vs-retail-light.svg">
 </picture>
 
-- **Against retail** (05/12/2026, master 7dd1131fc): two vault replays played flat out in the game client, minimized, one game at a time on the same Windows PC, both on game version 3835's files. Each version played each replay twice, the second time in reverse order, and every run matched every recorded checksum. Time from game start to the end, averaged over both runs:
+- **Against retail** (06/12/2026, master d3df22526): two vault replays played flat out in the game client, minimized, one game at a time on the same Windows PC, both on game version 3835's files. Each version played each replay twice, the second time in reverse order, and every run matched every recorded checksum. Time from game start to the end, averaged over both runs:
 
   | Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
   |---|---|---|---|
-  | 26885749, 12 players, 54 min | 1473 s | 1100 s (1.34×) | 810 s (1.82×) |
-  | 26943656, 6 players with M28AI, 15 min | 253 s | 191 s (1.32×) | 158 s (1.60×) |
+  | 26885749, 12 players, 54 min | 1454 s | 1126 s (1.29×) | 802 s (1.81×) |
+  | 26943656, 6 players with M28AI, 15 min | 247 s | 196 s (1.26×) | 161 s (1.53×) |
 
-  The gain holds through the whole 12-player game: with 4 worker threads it stays between 1.82× and 1.93× from minute 15 to minute 45, where the battle is heaviest.
+  The gain holds through the whole 12-player game: with 4 worker threads it stays between 1.77× and 2.00× from minute 15 to minute 45, where the battle is heaviest. Runs of one version differ by up to 14 %, so this matches the 05/12/2026 run on master 7dd1131fc (1.34× and 1.82×; 1.32× and 1.60×).
 - **Earlier measurement** (10/11/2026, 8 worker threads, the game drawing frames): on five vault replays, played back to back with retail in the same session, the x64 build saved 41 % of the time all together (5122 s → 3027 s, 1.69× the speed). The bigger the battle, the bigger the gain:
 
   | Replay | Players | Retail | x64 | Time saved |
