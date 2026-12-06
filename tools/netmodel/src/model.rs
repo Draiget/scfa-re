@@ -62,6 +62,10 @@ pub struct Link {
     pub reorder: bool,
     /// The link is a libjuice ICE connection that checks consent (RFC 7675): the lab's native ICE, not the bench.
     pub consent: bool,
+    /// The game's own beat round (CClientManagerImpl::EveryoneResponsiveSince): a beat runs once every player knows
+    /// every other player has every player's beat, from their acks (CLIMSG_Ack) in the same streams; so two legs, the
+    /// beat to B and B's ack on to the others. The lab's games; the bench sends beats alone.
+    pub ack_round: bool,
 }
 
 /// netem's distribution table (iproute2's tc/<name>.dist): 4,096 values in units of 1/8192 of a standard deviation.
@@ -134,6 +138,7 @@ impl Link {
             share: r.get("share").and_then(Value::as_f64).unwrap_or(1.0).max(1.0),
             reorder: r.get("reorder").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             consent: r.get("consent").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            ack_round: r.get("ackround").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
         }
     }
 
@@ -597,7 +602,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     };
     // A sender's datagrams to its `share` peers go through one loss chain (its home connection in the lab).
     let per_sender = (link.share.round() as usize).clamp(1, links as usize);
-    let wires: Vec<Vec<f64>> = match setup {
+    let make_wires = |base: u64| -> Vec<Vec<f64>> { match setup {
         // Native ICE runs on NetChannel: its repeats, loss rules and doubling timeout, as the client-server views.
         Setup::Channel(c, _) => (0..links as usize)
             .map(|w| {
@@ -621,7 +626,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     repeat_gap: c.gap,
                 };
                 let cal = Calib { eps_server: hold, ..calib.clone() };
-                simulate_views(link, &sv, &cal, beats, 0x5eed + w as u64)
+                simulate_views(link, &sv, &cal, beats, base + w as u64)
                     .iter()
                     .enumerate()
                     .map(|(k, a)| a - k as f64 * BEAT_MS)
@@ -629,12 +634,36 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
             })
             .collect(),
         _ => (0..(links as usize).div_ceil(per_sender))
-            .flat_map(|w| simulate_wire(link, &copies, hold, repeats_always, beats, 0x5eed + w as u64, per_sender))
+            .flat_map(|w| simulate_wire(link, &copies, hold, repeats_always, beats, base + w as u64, per_sender))
             .collect(),
-    };
+    } };
+    let wires = make_wires(0x5eed);
     out.wire_bands = bands(&wires[0], &[80.0, 200.0, 420.0, 900.0]);
     out.dist_bands = [80.0, 200.0, 420.0, 900.0].windows(2).map(|w| stream.tail(w[0]) - stream.tail(w[1])).chain([stream.tail(900.0)]).collect();
-    let delays: Vec<f64> = (0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect();
+    let delays: Vec<f64> = if link.ack_round && players >= 2 {
+        // Wire w = A (n - 1) + j carries A's beats to its j-th peer B. Each B's ack of a beat goes to the n - 1 others
+        // on its own links, drawn the same way with other seeds: ready(k) = max_B [max_A w_AB(k) + max_C ack_BC(k)].
+        let n = players as usize;
+        let ack_wires = make_wires(0xacc0);
+        let peer = |a: usize, j: usize| if j >= a { j + 1 } else { j };
+        (0..beats)
+            .map(|k| {
+                let mut worst = 0.0f64;
+                for b in 0..n {
+                    let mut beat_in = 0.0f64;
+                    for a in (0..n).filter(|&a| a != b) {
+                        let j = (0..n - 1).find(|&j| peer(a, j) == b).unwrap();
+                        beat_in = beat_in.max(wires[a * (n - 1) + j][k]);
+                    }
+                    let ack_out = (0..n - 1).map(|j| ack_wires[b * (n - 1) + j][k]).fold(0.0, f64::max);
+                    worst = worst.max(beat_in + ack_out);
+                }
+                worst
+            })
+            .collect()
+    } else {
+        (0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect()
+    };
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     for lag in lags() {
         let (s, p) = pace(&delays, lag);

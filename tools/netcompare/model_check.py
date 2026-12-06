@@ -100,7 +100,8 @@ def main():
             if rate:
                 args['downrate'] = round(rate, 1)
         else:
-            args = dict(link['lockstep'], players=players)
+            # The game's beat round: a beat runs once every player has every player's ack of every beat.
+            args = dict(link['lockstep'], players=players, ackround=1)
             if setup == 'channel':
                 args['consent'] = 1  # native ICE runs on libjuice, which checks consent
         cases.append((tag, setup, args, s))
