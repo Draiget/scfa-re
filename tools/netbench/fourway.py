@@ -134,7 +134,7 @@ def needed_chart(cells, out: Path) -> str:
     svgchart.bar_chart(out / name, "Delay after a click with the game frozen under 0.1 % of play", PROFILES, series,
                        ylabel="ms, median", colors=[COLOR[k] for k in LOCKSTEP + ["server", "server-late"]],
                        subtitle="lockstep: the shortest order delay that keeps it, + 50; client-server: its median at "
-                       "its defaults; no bar: never under 0.1 % up to 1,500 ms", height=360)
+                       "its defaults; no bar: never under 0.1 % up to 1,500 ms", height=360, labels=False)
     return name
 
 
@@ -199,17 +199,34 @@ def frozen_summary(cells) -> str:
     return "\n".join(rows)
 
 
+# Each swept setting's default (the engine's console variables; the bench's server options), drawn from the setup's own
+# cell so a sweep's line runs through it.
+SWEEP_DEFAULTS = {
+    "net_SendDelay": 25, "net_MinResendDelay": 100, "net_ResendDelayBias": 25, "net_AckDelay": 25,
+    "net_FastResendPings": 1.15, "net_FastAckDelay": 5, "net_GameChannelRepeats": 5, "net_GameChannelRepeatMs": 30,
+    "net_ClientInterpTicks": 1, "net_ClientInterpAdaptive": 1, "net_ClientExtrapolateBeats": 2, "net_ClientInterp": 1,
+    "cc": 0, "ackdelay": 10, "minrto": 50, "view": 1000,
+}
+
+
 def sweep_chart(cells, base, var, out: Path) -> str | None:
     values = sorted({float(cfg.split("=", 1)[1]) for (_, cfg) in cells if cfg.startswith(f"{base}@{var}=")})
     if not values:
         return None
+    default = SWEEP_DEFAULTS.get(var)
+    if default is not None:
+        values = sorted(set(values) | {float(default)})
     profs = ["typical", "wifi", "bad", "worst"]
     series, colors, dashed = [], [], []
     server = base.startswith("server")
     for i, prof in enumerate(profs):
         meas, model = [], []
         for v in values:
-            c = cells.get((prof, f"{base}@{var}={v:g}")) or cells.get((prof, f"{base}@{var}={int(v)}" if v == int(v) else ""))
+            c = (cells.get((prof, f"{base}@{var}={v:g}"))
+                 or cells.get((prof, f"{base}@{var}={int(v)}" if v == int(v) else ""))
+                 or cells.get((prof, f"{base}@{var}={v}")))
+            if default is not None and v == float(default):
+                c = cells.get((prof, base))
             if not c:
                 continue
             if server:
