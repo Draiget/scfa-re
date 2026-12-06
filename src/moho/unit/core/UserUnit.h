@@ -562,6 +562,10 @@ namespace moho
     bool ApplyUnitPayload(const SSTIUnitVariableData& payload, std::uint32_t intelStateFlags);
     void ApplyUnitPoses();
     void FinishUnitDataLinks();
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_SyncUnitDelta): `UpdateUnitData` for a short record, applied over the last whole one.
+    void UpdateUnitHotData(const SSTIUnitHotData& payload, std::uint32_t intelStateFlags);
+#endif
 
     /**
      * Engine addition: true when `UpdateUnitData(payload)` may run UI Lua - the unit goes busy (and

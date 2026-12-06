@@ -1,5 +1,8 @@
 #include "headless/LiveLockstep.h"
 
+// The setup holds a unique_ptr to it, destroyed in both builds (with and without FAF_HEADLESS_LIVE).
+#include "moho/sim/WldSessionInfo.h"
+
 #if FAF_HEADLESS_LIVE
 
 #include <algorithm>
@@ -36,7 +39,6 @@
 #include "moho/net/NetPeerTransport.h"
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/SimDriver.h"
-#include "moho/sim/WldSessionInfo.h"
 #include "netlink/EngineLinks.h"
 #include "netlink/Json.h"
 #include "netlink/Link.h"

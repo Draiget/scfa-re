@@ -316,6 +316,11 @@ namespace moho
    * VFTABLE: 0x00E1D824
    * COL:  0x00E743E8
    */
+#if FAFRE_ARCH_64BIT
+  /// Engine addition (ReconBlip.cpp): Refresh rewrites the unit-data flag copies only when one changed.
+  extern bool sim_BlipRefreshShadow;
+#endif
+
   class ReconBlip final : public Entity, public InstanceCounter<ReconBlip>
   {
   public:
@@ -424,6 +429,17 @@ namespace moho
      * from that same recon snapshot.
      */
     void SyncInterface(SSyncData* syncData) override;
+    /// `SyncInterface`'s whole unit record, and everything after the unit record.
+    void QueueBlipWholeUnitRecord(
+      SSyncData* syncData,
+      SSTIUnitVariableData& varData,
+      SPerArmyReconInfo& reconInfo,
+      bool creatorAlive,
+      std::int32_t creatorStunTicks
+    );
+    void SyncInterfaceTail(SSyncData* syncData, Unit* creator, SPerArmyReconInfo& reconInfo);
+    /// `Refresh`'s writes of the source's busy flag and attribute flags into mUnitVarDat.
+    void RefreshUnitDataCopies(bool sourceBusy, const UnitAttributes& sourceAttributes);
 
     /// Engine addition (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus army doesn't see and
     /// has no interface for; any other is left to the sim thread.
@@ -604,7 +620,18 @@ namespace moho
     const RMeshBlueprint* mSumMesh = nullptr;
     std::uint8_t mSumDead = 0u;
     std::uint32_t mSumValid = 0u; // the gReconSkipGeneration it was made in; 0: none
+    /// Engine addition (sim_SyncUnitDelta): 1 once a whole unit record of this blip went out and its custom name and
+    /// attribute flags have not changed since.
+    std::uint8_t mSyncColdSent = 0u;
+    /// Engine addition (sim_BlipRefreshShadow): bit 0 set: bits 1-3 hold the busy, reclaimable and capturable values
+    /// Refresh last wrote into mUnitVarDat (nothing else writes them).
+    std::uint8_t mRefreshShadow = 0u;
 #endif
+    // Engine change (64-bit): the jam offset and the stale flag next to the source, as every step's Refresh reads
+    // the offset (platform/FieldOrder.h).
+    FAF_PACKED_PLACE(Wm3::Vec3f mJamOffset);
+    FAF_PACKED_PLACE(std::uint8_t mDeleteWhenStale);
+    FAF_PACKED_PLACE(std::uint8_t mPad279[0x03]);
     // Engine change (64-bit): the per-army records' vector and the fake flag next to the source, as every army's
     // refresh reads the three (platform/FieldOrder.h). The destructor empties the members in between itself.
     FAF_PACKED_PLACE(CReconRecords mReconDat);
@@ -612,9 +639,6 @@ namespace moho
     FAF_RETAIL_PLACE(std::uint8_t mPad279[0x03]);    // +0x279
     FAF_RETAIL_PLACE(Wm3::Vec3f mJamOffset);         // +0x27C
     SReconBlipUnitConstData mUnitConstDat;           // +0x288
-    FAF_PACKED_PLACE(Wm3::Vec3f mJamOffset);
-    FAF_PACKED_PLACE(std::uint8_t mDeleteWhenStale);
-    FAF_PACKED_PLACE(std::uint8_t mPad279[0x03]);
     SSTIUnitVariableData mUnitVarDat;                          // +0x298
     FAF_RETAIL_PLACE(fa::vector<SPerArmyReconInfo> mReconDat); // +0x4C0
   };

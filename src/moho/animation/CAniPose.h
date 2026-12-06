@@ -332,6 +332,11 @@ namespace moho
     CAniPoseBone mInlineStorage; // +0x10
   };
 
+#if FAFRE_ARCH_64BIT
+  /// Engine addition (64-bit): see `sim_PoseDeltaRest` in docs/SWITCHES.md.
+  extern bool sim_PoseDeltaRest;
+#endif
+
   class CAniPose
   {
   public:
@@ -397,6 +402,22 @@ namespace moho
     void NoteBoneWritten() noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
+#if FAFRE_ARCH_64BIT
+      mWrittenBones = kAllBonesWritten;
+#endif
+    }
+
+    /// Engine addition (sim_PoseDeltaRest): bone `index`'s state was written past `MarkBoneDirty`.
+    void NoteBoneWrittenAt(
+      const int index
+    ) noexcept
+    {
+      mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
+#if FAFRE_ARCH_64BIT
+      mWrittenBones |= (index >= 0 && index < 64) ? (std::uint64_t{1} << index) : kAllBonesWritten;
+#else
+      (void)index;
+#endif
     }
 
     /// Engine addition (sim_PoseRestStart): a bone's visible flag was written from outside.
@@ -416,6 +437,9 @@ namespace moho
     void ForgetKnownState() noexcept
     {
       mKnownState = 0u;
+#if FAFRE_ARCH_64BIT
+      mWrittenBones = kAllBonesWritten;
+#endif
       NoteVisibilityWritten();
     }
 
@@ -498,6 +522,13 @@ namespace moho
      */
     void MarkBoneDirty(int idx);
 
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseDeltaRest): `UpdateBones` for a pose whose written bones are known: only those go
+    /// back to rest, and only they and the bones below them (all bones when the world transform moved) are marked
+    /// for a composite rebuild. Returns false, with nothing done, when the skeleton or the pose doesn't allow it.
+    [[nodiscard]] bool ResetWrittenBones(bool sameWorld);
+#endif
+
   public:
     std::shared_ptr<const CAniSkel> mSkeleton;   // +0x00
     float mScale;                                // +0x08
@@ -512,8 +543,16 @@ namespace moho
     /// Any write of a visible flag clears it; StartFromRest copies the previous pose's flags only when the tokens
     /// differ, then takes the previous pose's token (giving it one first).
     mutable std::uint32_t mVisibilityToken = 0u;
+    /// Engine addition (sim_PoseDeltaRest): bit i set when bone i's local transform, local-space flag or
+    /// interpolation-skip flag may differ from the rest pose (every such write goes through `MarkBoneDirty` or
+    /// `NoteBoneWritten`); all bits when unknown. Zero whenever `kBonesAtRest` is set. Never saved.
+    std::uint64_t mWrittenBones = kAllBonesWritten;
 #endif
     std::uint8_t pad_8D_8F[0x03]{};
+
+#if FAFRE_ARCH_64BIT
+    static constexpr std::uint64_t kAllBonesWritten = ~std::uint64_t{0};
+#endif
 
     /// Every bone holds the skeleton's rest transform at `mScale`, no interpolation skip and no local space.
     static constexpr std::uint8_t kBonesAtRest = 1u;

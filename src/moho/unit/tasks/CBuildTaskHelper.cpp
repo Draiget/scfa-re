@@ -1,4 +1,5 @@
 #include "moho/unit/tasks/CBuildTaskHelper.h"
+#include <utility>
 
 #include <algorithm>
 #include <cstddef>
@@ -249,7 +250,7 @@ namespace moho
         return false;
       }
 
-      const std::uint32_t commandCaps = focusUnit->GetAttributes().commandCapsMask;
+      const std::uint32_t commandCaps = std::as_const(*focusUnit).GetAttributes().commandCapsMask;
       const bool supportsSiloBuild = (commandCaps & static_cast<std::uint32_t>(RULEUCC_SiloBuildNuke)) != 0u ||
         (commandCaps & static_cast<std::uint32_t>(RULEUCC_SiloBuildTactical)) != 0u;
       if (!supportsSiloBuild) {
@@ -289,7 +290,7 @@ namespace moho
           // 0x005F5E6A-0x005F5ECE: 1/(wibt/rate)*rc*0.1 + progress, clamped to
           // 1.0 (`> 1.0` keeps the sum otherwise), always written back.
           const float workItemBuildTime = focusUnit->GetLuaValue("WorkItemBuildTime");
-          const float buildRate = ownerUnit->GetAttributes().buildRate;
+          const float buildRate = std::as_const(*ownerUnit).GetAttributes().buildRate;
           const float tickDelta = ((1.0f / (workItemBuildTime / buildRate)) * resourceConsumed) * kTickBuildScale;
           const float advanced = tickDelta + workProgress;
           workProgress = (advanced > kFloatOne) ? kFloatOne : advanced;
@@ -313,7 +314,8 @@ namespace moho
     // SHIELD regen assist and fuel refill only run when something was consumed.
     float buildProgressDelta = kFloatZero;
     if (resourceConsumed != kFloatZero) {
-      buildProgressDelta = ComputeBuildProgressDelta(focusBlueprint, ownerUnit->GetAttributes(), resourceConsumed);
+      buildProgressDelta =
+        ComputeBuildProgressDelta(focusBlueprint, std::as_const(*ownerUnit).GetAttributes(), resourceConsumed);
       const bool focusUnitIsDamaged = focusUnit->mVarDat.mMaxHealth > focusUnit->mVarDat.mHealth;
 
       if (focusUnit->IsInCategory("SHIELD")) {
@@ -340,7 +342,7 @@ namespace moho
           }
 
           if (regenerateShield && shieldEntity->mVarDat.mMaxHealth > shieldEntity->mVarDat.mHealth) {
-            const float buildRate = ownerUnit->GetAttributes().buildRate;
+            const float buildRate = std::as_const(*ownerUnit).GetAttributes().buildRate;
             const float regenRate = shieldEntity->GetLuaValue("RegenRate") * kTickBuildScale;
             float regenAssistMult = focusBlueprint->Defense.Shield.RegenAssistMult;
             if (regenAssistMult != 0.0f) {

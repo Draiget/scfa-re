@@ -130,8 +130,8 @@ int Unit::MotionTick()
   mUnitVarDat.mIsBusy = mAttachInfo.HasAttachTarget();
 
   if (!mVarDat.mIsBeingBuilt) {
-    if (mVarDat.mMaxHealth > mVarDat.mHealth && GetAttributes().regenRate > 0.0f) {
-      AdjustHealth(this, GetAttributes().regenRate * 0.1f);
+    if (mVarDat.mMaxHealth > mVarDat.mHealth && std::as_const(*this).GetAttributes().regenRate > 0.0f) {
+      AdjustHealth(this, std::as_const(*this).GetAttributes().regenRate * 0.1f);
     }
   } else if (static_cast<std::int32_t>(SimulationRef->mCurTick - mCreationTick) > 1) {
     const RUnitBlueprintEconomy& economy = GetBlueprint()->Economy;

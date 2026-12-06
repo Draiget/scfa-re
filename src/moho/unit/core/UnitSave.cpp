@@ -1,5 +1,7 @@
 #include "moho/unit/core/UnitPrivate2.h"
 
+#include <atomic>
+
 namespace
 {
   /**
@@ -459,6 +461,97 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
   std::copy_n(other.mPad222_227, std::size(other.mPad222_227), mPad222_227);
   return *this;
 }
+
+#if FAFRE_ARCH_64BIT
+namespace moho
+{
+  bool sim_SyncUnitDelta = true;
+  TConVar<bool> gTConVar_sim_SyncUnitDelta(
+    "sim_SyncUnitDelta",
+    "A unit whose name, orders, build queue, weapon infos, attributes, silo counts and linked ids did not change since "
+    "its last whole sync record sends only the rest (same client state, 64-bit).",
+    &sim_SyncUnitDelta
+  );
+  bool sim_SyncUnitDeltaCheck = false;
+  TConVar<bool> gTConVar_sim_SyncUnitDeltaCheck(
+    "sim_SyncUnitDeltaCheck",
+    "Check for sim_SyncUnitDelta: logs every short unit record whose unsent members differ from the last whole one.",
+    &sim_SyncUnitDeltaCheck
+  );
+
+  namespace
+  {
+    std::atomic<bool> sSyncUnitDeltaBlocked{false};
+  }
+
+  void BlockSyncUnitDelta() noexcept
+  {
+    sSyncUnitDeltaBlocked.store(true, std::memory_order_relaxed);
+  }
+
+  bool SyncUnitDeltaBlocked() noexcept
+  {
+    return sSyncUnitDeltaBlocked.load(std::memory_order_relaxed);
+  }
+
+  void SSTIUnitHotData::CaptureFrom(
+    const SSTIUnitVariableData& data
+  )
+  {
+    mUnitStates = data.mUnitStates;
+    mScriptbits = data.mScriptbits;
+    mCreationTick = data.mCreationTick;
+    mFuelRatio = data.mFuelRatio;
+    mShieldRatio = data.mShieldRatio;
+    mStunTicks = data.mStunTicks;
+    mJobType = data.mJobType;
+    mFireState = data.mFireState;
+    mWorkProgress = data.mWorkProgress;
+    mSelectionInheritorId = data.mSelectionInheritorId;
+    mProduced = data.mProduced;
+    mResourcesSpent = data.mResourcesSpent;
+    mMaintainenceCost = data.mMaintainenceCost;
+    mAutoMode = data.mAutoMode;
+    mAutoSurfaceMode = data.mAutoSurfaceMode;
+    mIsBusy = data.mIsBusy;
+    mIsPaused = data.mIsPaused;
+    mIsValidTarget = data.mIsValidTarget;
+    mRepeatQueue = data.mRepeatQueue;
+    mOverchargePaused = data.mOverchargePaused;
+    mPriorSharedPose = data.mPriorSharedPose;
+    mSharedPose = data.mSharedPose;
+  }
+
+  void SSTIUnitHotData::ApplyTo(
+    SSTIUnitVariableData& data
+  ) const
+  {
+    data.mUnitStates = mUnitStates;
+    data.mScriptbits = mScriptbits;
+    data.mCreationTick = mCreationTick;
+    data.mFuelRatio = mFuelRatio;
+    data.mShieldRatio = mShieldRatio;
+    data.mStunTicks = mStunTicks;
+    data.mJobType = mJobType;
+    data.mFireState = mFireState;
+    data.mWorkProgress = mWorkProgress;
+    data.mSelectionInheritorId = mSelectionInheritorId;
+    data.mProduced = mProduced;
+    data.mResourcesSpent = mResourcesSpent;
+    data.mMaintainenceCost = mMaintainenceCost;
+    data.mAutoMode = mAutoMode;
+    data.mAutoSurfaceMode = mAutoSurfaceMode;
+    data.mIsBusy = mIsBusy;
+    data.mIsPaused = mIsPaused;
+    data.mIsValidTarget = mIsValidTarget;
+    data.mRepeatQueue = mRepeatQueue;
+    data.mOverchargePaused = mOverchargePaused;
+    data.mDidRefresh = false;
+    data.mPriorSharedPose = mPriorSharedPose;
+    data.mSharedPose = mSharedPose;
+  }
+} // namespace moho
+#endif
 
 void SSTIUnitVariableData::AssignHeapMembersFrom(
   const SSTIUnitVariableData& other

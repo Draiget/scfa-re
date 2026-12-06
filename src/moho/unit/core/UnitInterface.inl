@@ -23,6 +23,9 @@ void Unit::CreateInterface(
   }
 
   mInterfaceCreated = 1u;
+#if FAFRE_ARCH_64BIT
+  NoteSyncColdChanged(); // sim_SyncUnitDelta: a new client unit gets a whole record first
+#endif
 }
 
 /**
@@ -68,6 +71,19 @@ void Unit::SyncInterface(
     varData.mDidRefresh = true;
   }
 
+#if FAFRE_ARCH_64BIT
+  // sim_SyncUnitDelta: nothing the short record leaves out has changed since the last whole one.
+  if (syncData != nullptr && mSyncColdSent != 0u && !varData.mDidRefresh && SyncUnitDeltaForPacket()) {
+    QueueUnitHotUpdate(syncData, id_, varData);
+    Entity::SyncInterface(syncData);
+    return;
+  }
+  if (syncData != nullptr && SyncUnitDeltaForPacket()) {
+    mSyncColdSent = 1u;
+    CheckSyncUnitDelta(id_, varData, true);
+  }
+#endif
+
   // sim_ParallelSync finishes the copy on workers after the walk; otherwise the serial queue.
   SUnitVariableUpdateEntry* entry = QueueUnitVariableUpdateDeferred(syncData, id_, varData);
   if (entry == nullptr) {
@@ -102,6 +118,9 @@ void Unit::PrepareSyncWalk(
 
   result.mKind = SSyncWalkResult::EKind::Records;
   result.mRequestRefreshUI = mVarDat.mRequestRefreshUI;
+#if FAFRE_ARCH_64BIT
+  result.mUnitHot = mSyncColdSent != 0u && SyncUnitDeltaForPacket(); // mDidRefresh is false here
+#endif
   result.mEntityId = id_;
   result.mUnitData = &varData;
   result.mEntityData = &mVarDat;
@@ -189,7 +208,7 @@ void Unit::ToggleScriptBit(
   const std::uint32_t shift = static_cast<std::uint32_t>(static_cast<std::uint8_t>(bitIndex)) & 0x1Fu;
   const std::uint32_t mask = 1u << shift;
 
-  const UnitAttributes& attributes = GetAttributes();
+  const UnitAttributes& attributes = std::as_const(*this).GetAttributes();
   if ((attributes.toggleCapsMask & mask) == 0u) {
     return;
   }

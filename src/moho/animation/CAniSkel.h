@@ -167,6 +167,17 @@ namespace moho
      */
     void CollectChildBoneIndices(std::int32_t parentBoneIndex, fa::vector<std::int32_t>& outIndices) const;
 
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseDeltaRest): fills `mSubtreeMasks` from the bones' parent indices. Both constructors
+    /// call it after the bones are set.
+    void BuildSubtreeMasks();
+
+    /// Engine addition (sim_PoseDeltaRest): per bone, the bits of the bone itself and of every bone below it. Empty
+    /// when the skeleton has more than 64 bones or a bone whose parent does not come before it, because a pose then
+    /// takes the binary's whole-pose steps.
+    fa::vector<std::uint64_t> mSubtreeMasks;
+#endif
+
   public:
     FAF_PACKED_PLACE(fa::vector<SAniSkelBone> mBones);                    // +0x0C
     FAF_PACKED_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex); // +0x1C

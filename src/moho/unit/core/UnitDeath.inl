@@ -324,7 +324,7 @@ void Unit::SetPaused(
   const bool paused
 )
 {
-  const UnitAttributes& attributes = GetAttributes();
+  const UnitAttributes& attributes = std::as_const(*this).GetAttributes();
   const bool canToggle =
     (attributes.commandCapsMask & kCommandCapPause) != 0u || (attributes.toggleCapsMask & kToggleCapGeneric) != 0u;
   if (!canToggle) {

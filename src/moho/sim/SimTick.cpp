@@ -221,6 +221,9 @@ namespace
     SSyncWalkResult mResult;
   };
   std::vector<SSyncWalkItem> sSyncWalk;
+#if FAFRE_ARCH_64BIT
+  std::size_t sLastHotUpdates = 0; // sim_SyncUnitDelta: short records in the last packet
+#endif
 
   /**
    * Engine addition (`sim_ParallelSyncWalk`): fills `sSyncWalk` with the entities the sync walk will reach, the units'
@@ -493,6 +496,25 @@ void Sim::Sync(
   // workers, which finish it before anything else touches the packet.
   CUnitUpdateFills unitUpdateFills(outSyncData);
   bool walkPrepared = false;
+#if FAFRE_ARCH_64BIT
+  {
+    // sim_SyncUnitDelta: short unit records only for the game's own session, and not on a focus change, which
+    // republishes every unit.
+    bool deltaAllowed = sim_SyncUnitDelta && !SyncUnitDeltaBlocked() && !focusArmyChanged;
+#if FAF_SERVER_MODE
+    {
+      const std::lock_guard<std::mutex> deltaLock(sSyncObserverLock);
+      deltaAllowed = deltaAllowed && sSyncObserver == nullptr;
+    }
+#endif
+    SetSyncUnitDeltaForPacket(deltaAllowed);
+    // Room for as many short records as the last packet had (as `ReserveSizes` does for the whole ones), so the
+    // list never grows by copying its records mid-walk.
+    if (deltaAllowed && outSyncData != nullptr) {
+      outSyncData->mUnitHotUpdates.reserve(sLastHotUpdates + sLastHotUpdates / 8u + 16u);
+    }
+  }
+#endif
   if (sim_ParallelUnitSyncRefresh && CSimWorkerPool::ParallelEnabled()) {
     static std::vector<Unit*> sSyncUnits;
     sSyncUnits.clear();
@@ -565,6 +587,22 @@ void Sim::Sync(
       case SSyncWalkResult::EKind::Nothing:
         break;
       case SSyncWalkResult::EKind::Records:
+#if FAFRE_ARCH_64BIT
+        if (item.mResult.mUnitHot) {
+          // sim_SyncUnitDelta: the entity record as for a whole one, the short unit record now (it is small).
+          if (QueueSyncWalkEntityRecord(outSyncData, item.mResult)) {
+            QueueUnitHotUpdate(outSyncData, item.mResult.mEntityId, item.mUnit->VarDat());
+            break;
+          }
+          item.mUnit->mVarDat.mRequestRefreshUI = item.mResult.mRequestRefreshUI; // no room: as without the workers
+          item.mEntity->Sync(outSyncData);
+          break;
+        }
+        if (SyncUnitDeltaForPacket()) {
+          item.mUnit->mSyncColdSent = 1u;
+          CheckSyncUnitDelta(item.mResult.mEntityId, *item.mResult.mUnitData, true);
+        }
+#endif
         if (QueueSyncWalkRecords(outSyncData, item.mResult)) {
           break;
         }
@@ -599,6 +637,11 @@ void Sim::Sync(
     }
   }
   unitUpdateFills.Finish();
+#if FAFRE_ARCH_64BIT
+  if (outSyncData != nullptr) {
+    sLastHotUpdates = outSyncData->mUnitHotUpdates.size();
+  }
+#endif
   StoreSyncEntityCountStat(syncedEntityCount);
 #if FAF_SERVER_MODE
   if (observer != nullptr) {

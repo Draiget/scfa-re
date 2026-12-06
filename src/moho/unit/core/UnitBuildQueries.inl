@@ -304,14 +304,21 @@ void Unit::SetMesh(
     skeleton = scmResource->GetSkeleton();
   }
 
-  CAniPose* newPose = nullptr;
-  if (void* const poseStorage = ::operator new(sizeof(CAniPose)); poseStorage != nullptr) {
-    const float scale = GetUniformScale();
-    newPose = ::new (poseStorage) CAniPose(skeleton, scale);
-  }
-
   SSTIUnitVariableData& varDat = VarDat();
-  varDat.mSharedPose.reset(newPose);
+#if FAFRE_ARCH_64BIT
+  // Engine addition (sim_PoseDeltaRest): the pose and its use count in one block (see CAniActor::UpdateManipulators).
+  if (sim_PoseDeltaRest && (skeleton == nullptr || skeleton->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones)) {
+    varDat.mSharedPose = std::make_shared<CAniPose>(skeleton, GetUniformScale());
+  } else
+#endif
+  {
+    CAniPose* newPose = nullptr;
+    if (void* const poseStorage = ::operator new(sizeof(CAniPose)); poseStorage != nullptr) {
+      const float scale = GetUniformScale();
+      newPose = ::new (poseStorage) CAniPose(skeleton, scale);
+    }
+    varDat.mSharedPose.reset(newPose);
+  }
   varDat.mSharedPose->SetWorldTransform(GetTransformWm3());
   varDat.mPriorSharedPose = varDat.mSharedPose;
 
@@ -358,7 +365,7 @@ bool Unit::CanBuild(
   // `mCategoryFilterSet` at +0x110.
   const EntityCategorySet& armyBuildCategories = ArmyRef->mVarDat.mCategoryFilterSet;
   const EntityCategorySet& unitBlueprintBuildCategories = GetBlueprint()->Economy.CategoryCache;
-  const EntityCategorySet& unitBuildRestrictions = GetAttributes().restrictionCategory;
+  const EntityCategorySet& unitBuildRestrictions = std::as_const(*this).GetAttributes().restrictionCategory;
 
   const std::uint32_t categoryBitIndex = blueprint->mBlueprintOrdinal;
   return armyBuildCategories.ContainsBit(categoryBitIndex) &&
