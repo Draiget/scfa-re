@@ -965,7 +965,8 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             pid_view.push(k);
         }
     }
-    let mut pid_in = vec![false; pid_view.len()];
+    // Each payload's earliest arrival over all its copies (on a reordering link a later copy can come first).
+    let mut pid_first = vec![f64::INFINITY; pid_view.len()];
     let mut pid_acked = vec![false; pid_view.len()];
     let mut pid_sent = vec![false; pid_view.len()];
     let total_s = beats as f64 * BEAT_MS / 1000.0;
@@ -1012,11 +1013,8 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                     arrive = a;
                     arrived.push(std::cmp::Reverse((key(a), seq)));
-                    if pid != usize::MAX && !pid_in[pid] {
-                        pid_in[pid] = true;
-                        let v = pid_view[pid];
-                        done[v] = done[v].max(a);
-                        left[v] -= 1;
+                    if pid != usize::MAX && a < pid_first[pid] {
+                        pid_first[pid] = a;
                     }
                     if a > ack_due {
                         ack_due = a + s.ack_delay;
@@ -1133,6 +1131,13 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                 }
             }
+        }
+    }
+    for (pid, &f) in pid_first.iter().enumerate() {
+        let v = pid_view[pid];
+        if f.is_finite() {
+            done[v] = done[v].max(f);
+            left[v] -= 1;
         }
     }
     let mut prev = 0.0f64;
