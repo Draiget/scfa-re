@@ -1,0 +1,33 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='760' height='340' viewBox='0 0 760 340' role='img' aria-label='What a player sends and receives'>
+<rect width='760' height='340' rx='8' fill='#fcfcfb'/>
+<text x='16' y='26' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='15' font-weight='600' fill='#0b0b0b'>What a player sends and receives</text>
+<text x='16' y='45' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='12' fill='#52514e'>game bytes on the wire, without UDP and IP headers</text>
+<line x1='64' x2='736' y1='288.0' y2='288.0' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='292.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>0</text>
+<line x1='64' x2='736' y1='247.6' y2='247.6' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='251.6' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>5</text>
+<line x1='64' x2='736' y1='207.2' y2='207.2' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='211.2' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>10</text>
+<line x1='64' x2='736' y1='166.8' y2='166.8' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='170.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>15</text>
+<line x1='64' x2='736' y1='126.4' y2='126.4' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='130.4' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>20</text>
+<line x1='64' x2='736' y1='86.0' y2='86.0' stroke='#e4e3df' stroke-width='1'/>
+<text x='56' y='90.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>25</text>
+<text x='14' y='187.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle' transform='rotate(-90 14 187.0)'>KB/s, mean over the game</text>
+<line x1='64' x2='736' y1='288' y2='288' stroke='#b9b8b2' stroke-width='1'/>
+<path d='M203.0,288.0 V135.4 Q203.0,131.4 207.0,131.4 H227.0 Q231.0,131.4 231.0,135.4 V288.0 Z' fill='#2a78d6'><title>Received, Server, 4 players: 19.3759</title></path>
+<text x='217.0' y='127.4' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>19</text>
+<path d='M233.0,288.0 V284.0 Q233.0,280.0 237.0,280.0 H257.0 Q261.0,280.0 261.0,284.0 V288.0 Z' fill='#eb6834'><title>Sent, Server, 4 players: 0.993832</title></path>
+<text x='247.0' y='276.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>1</text>
+<text x='232.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>Server, 4 players</text>
+<path d='M539.0,288.0 V288.0 Q539.0,288.0 539.0,288.0 H567.0 Q567.0,288.0 567.0,288.0 V288.0 Z' fill='#2a78d6'><title>Received, Lockstep, 4 players: 0</title></path>
+<text x='553.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<path d='M569.0,288.0 V288.0 Q569.0,288.0 569.0,288.0 H597.0 Q597.0,288.0 597.0,288.0 V288.0 Z' fill='#eb6834'><title>Sent, Lockstep, 4 players: 0</title></path>
+<text x='583.0' y='284.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>0</text>
+<text x='568.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>Lockstep, 4 players</text>
+<line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
+<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Received</text>
+<line x1='155.8' x2='171.8' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
+<text x='176.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Sent</text>
+</svg>

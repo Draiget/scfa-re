@@ -82,11 +82,11 @@ class _Frame:
         base = self.top + self.ph
         self.parts.append(f"<line x1='{self.left}' x2='{self.w - self.right}' y1='{base}' y2='{base}' stroke='{AXIS}' stroke-width='1'/>")
 
-    def legend(self, names, dashed=()):
+    def legend(self, names, dashed=(), colors=None):
         x = self.left
         y = self.top - 20
         for i, name in enumerate(names):
-            color = SERIES[i % len(SERIES)]
+            color = colors[i] if colors else SERIES[i % len(SERIES)]
             dash = " stroke-dasharray='5 3'" if i in dashed else ""
             self.parts.append(f"<line x1='{x}' x2='{x + 16}' y1='{y}' y2='{y}' stroke='{color}' stroke-width='3'{dash}/>")
             self.parts.append(f"<text x='{x + 21}' y='{y + 4}' {FONT} font-size='11' fill='{TEXT}'>{_esc(name)}</text>")
@@ -98,8 +98,9 @@ class _Frame:
 
 
 def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760, height=340, ymin=0.0, ymax=None,
-               xmax=None, refs=(), dashed=()):
-    """series: list of (name, [(x, y), ...]). refs: list of (label, y) horizontal reference lines."""
+               xmax=None, refs=(), dashed=(), colors=None):
+    """series: list of (name, [(x, y), ...]). refs: list of (label, y) horizontal reference lines. colors: one per
+    series, so an entity keeps its colour from chart to chart (default: the palette in order)."""
     f = _Frame(title, subtitle, width, height, xlabel, ylabel)
     xs = [x for _, pts in series for x, _ in pts]
     ys = [y for _, pts in series for _, y in pts] + [y for _, y in refs]
@@ -117,17 +118,17 @@ def line_chart(path, title, series, xlabel="", ylabel="", subtitle="", width=760
         f.parts.append(f"<line x1='{f.left}' x2='{f.w - f.right}' y1='{fy(y):.1f}' y2='{fy(y):.1f}' stroke='{TEXT2}' stroke-width='1.5' stroke-dasharray='6 4'/>")
         f.parts.append(f"<text x='{f.w - f.right - 4}' y='{fy(y) - 5:.1f}' {FONT} font-size='11' fill='{TEXT2}' text-anchor='end'>{_esc(label)}</text>")
     for i, (name, pts) in enumerate(series):
-        color = SERIES[i % len(SERIES)]
+        color = colors[i] if colors else SERIES[i % len(SERIES)]
         dash = " stroke-dasharray='5 3'" if i in dashed else ""
         d = " ".join(f"{'M' if j == 0 else 'L'}{fx(x):.1f},{fy(y):.1f}" for j, (x, y) in enumerate(pts) if x <= x1)
         f.parts.append(f"<path d='{d}' fill='none' stroke='{color}' stroke-width='2' stroke-linejoin='round'{dash}><title>{_esc(name)}</title></path>")
-    f.legend([n for n, _ in series], dashed)
+    f.legend([n for n, _ in series], dashed, colors)
     with open(path, "w", encoding="utf-8") as out:
         out.write(f.done())
 
 
 def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle="", width=760, height=340, refs=(),
-              labels=True):
+              labels=True, colors=None):
     """categories: x labels; series: list of (name, [value per category])."""
     f = _Frame(title, subtitle, width, height, xlabel, ylabel)
     hi = max([v for _, vals in series for v in vals if v is not None] + [y for _, y in refs]) * 1.12
@@ -148,7 +149,7 @@ def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle=""
             y = fy(v)
             h = f.top + f.ph - y
             r = min(4.0, bar / 2, h)
-            color = SERIES[si % len(SERIES)]
+            color = colors[si] if colors else SERIES[si % len(SERIES)]
             # Rounded data end, square at the baseline.
             f.parts.append(
                 f"<path d='M{x:.1f},{f.top + f.ph:.1f} V{y + r:.1f} Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f} H{x + bar - r:.1f} "
@@ -160,6 +161,6 @@ def bar_chart(path, title, categories, series, xlabel="", ylabel="", subtitle=""
         f.parts.append(f"<line x1='{f.left}' x2='{f.w - f.right}' y1='{fy(y):.1f}' y2='{fy(y):.1f}' stroke='{TEXT2}' stroke-width='1.5' stroke-dasharray='6 4'/>")
         f.parts.append(f"<text x='{f.w - f.right - 4}' y='{fy(y) - 5:.1f}' {FONT} font-size='11' fill='{TEXT2}' text-anchor='end'>{_esc(label)}</text>")
     if n > 1:
-        f.legend([nm for nm, _ in series])
+        f.legend([nm for nm, _ in series], (), colors)
     with open(path, "w", encoding="utf-8") as out:
         out.write(f.done())
