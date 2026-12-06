@@ -18,7 +18,7 @@ The document has two parts, and they must not be mixed up:
 
 **Simulated links** (one machine, delay and loss added by the test player):
 
-- Order latency follows RTT one for one: 158 ms with no delay, 240 ms at RTT 60, 339 ms at 150, 475 ms at 300 (medians). Lockstep takes about 500 ms whatever the RTT, so the server is faster up to about RTT 300 ms. At RTT 50, 100 and 150 ms the server showed an order in 224, 266 and 330 ms (medians), against about 550 ms for lockstep. The comparison in [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) repeats this with both designs in the same lab, game and orders, and adds how steady each stays.
+- Order latency follows RTT one for one: 158 ms with no delay, 240 ms at RTT 60, 339 ms at 150, 475 ms at 300 (medians). [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) measured lockstep per order in the same lab, game and orders: 543-549 ms at the median at every round trip up to 150 ms, against 166-323 ms for the server, and adds how steady each design stays.
 - At 5 % loss each way the median order still showed in 297 ms (270 ms with no loss); the 99th percentile of late views went from 96 to 219 ms. Every view decoded.
 
 **Problems found:** a server listening on all addresses on a machine with two addresses answered from the wrong one and no player could join; the replay test mode sent uncompressed streams (fixed in `5b039f406`); a 2-CPU server can't run a late 8-player game at full speed (61 s behind over 40 minutes); twice, one player's connection had an RTT of 140-287 ms for three to five minutes while the others on the same connection stayed near 60 ms (cause unknown; a third run had none).

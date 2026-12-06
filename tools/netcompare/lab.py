@@ -254,6 +254,8 @@ def main():
     ap.add_argument('--cpus', default='8-23', help='CPUs this run may use, a range')
     ap.add_argument('--events', default='', help='timed changes: "<s>:<event>,...", events in profiles.EVENTS')
     ap.add_argument('--relay', action='store_true', help='lockstep: relayed candidates only')
+    ap.add_argument('--probe-cpu-each', action='store_true',
+                    help='server: one processor for each test player instead of one for two')
     ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
     args = ap.parse_args()
     if args.juice_log:
@@ -319,7 +321,7 @@ def main():
             time.sleep(2)
             for i, uid in enumerate(uids, 1):
                 token = profiles.token(args.match, uid)
-                procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 3 + (i - 1) // 2, 1),
+                procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 3 + ((i - 1) if args.probe_cpu_each else (i - 1) // 2), 1),
                             '%s/faf_server_probe --server %s:%d --uid %d --token %s --seconds %d --beat-ms 100 '
                             '--rate-every 1 --orders %s/orders-%d.txt --order-log %s/order-%d.csv '
                             '--beat-log %s/beat-%d.csv' % (
