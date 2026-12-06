@@ -624,7 +624,9 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     repeat_gap: c.gap,
                 };
                 let cal = Calib { eps_server: hold, ..calib.clone() };
-                simulate_views(link, &sv, &cal, beats, base + w as u64)
+                // NETMODEL_SAME_CHAIN=1 (diagnostic): every link draws the same losses, as if one burst hit them all.
+                let seed = if std::env::var_os("NETMODEL_SAME_CHAIN").is_some() { base } else { base + w as u64 };
+                simulate_views(link, &sv, &cal, beats, seed)
                     .iter()
                     .enumerate()
                     .map(|(k, a)| a - k as f64 * BEAT_MS)

@@ -56,9 +56,14 @@ def server_rate(d, run):
     return sum(counts) / len(counts) / run['seconds'] if counts else None
 
 
-def run_script(shell, lines):
-    """The lines as one script on the shell's stdin, as bytes: text mode on Windows would end each line with CR."""
-    out = subprocess.run(shell, input=('\n'.join(lines) + '\n').encode(), capture_output=True)
+def run_script(shell, lines, jobs=6):
+    """The lines run `jobs` at a time where the shell is, their outputs printed back in order. The script goes on the
+    shell's stdin as bytes: text mode on Windows would end each line with CR."""
+    script = ['d=$(mktemp -d)', 'export d', "cat > $d/cmds <<'EOF_CMDS'"]
+    script += ['%s > $d/%d.out 2>&1' % (line, i) for i, line in enumerate(lines)]
+    script += ['EOF_CMDS', "nice -n 10 taskset -c 8-14 xargs -P %d -d '\\n' -I{} sh -c '{}' < $d/cmds" % jobs,
+               'for i in $(seq 0 %d); do cat $d/$i.out; done' % (len(lines) - 1), 'rm -rf $d']
+    out = subprocess.run(shell, input=('\n'.join(script) + '\n').encode(), capture_output=True)
     out.stdout, out.stderr = out.stdout.decode(), out.stderr.decode()
     return out
 
@@ -83,6 +88,8 @@ def main():
             continue
         run = json.load(open(os.path.join(d, 'run.json')))
         s = json.load(open(os.path.join(d, 'summary.json')))
+        if (s.get('all') or {}).get('shown_ms', {}).get('p50') is None:
+            continue  # a run that measured nothing (a failed start)
         design = tag.rsplit('-', 1)[-1]
         if design not in DESIGNS or design == 'sv' and tag.endswith('-s2'):
             continue
