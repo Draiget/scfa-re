@@ -4,8 +4,8 @@
     charts.py <runs folder> <images folder>
 
 The runs are named as tools/netcompare/README.md's queue names them (A-r100-sv, B-bad-one-ls, ...). Each design keeps
-its colour in every chart: the server blue, lockstep on the game channel orange, lockstep on the shipped transport
-green. A chart whose runs are missing is left out.
+its colour in every chart: client-server blue, native ICE orange, the Java ICE adapter's
+traffic green. A chart whose runs are missing is left out.
 """
 
 import csv
@@ -17,15 +17,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import svgchart  # noqa: E402
 
 BLUE, ORANGE, GREEN = svgchart.SERIES[0], svgchart.SERIES[1], svgchart.SERIES[2]
-DESIGNS = [('sv', 'Server', BLUE), ('ls', 'Lockstep, game channel', ORANGE), ('lx', 'Lockstep, shipped transport', GREEN)]
+DESIGNS = [('sv', 'Client-server', BLUE), ('ls', 'Native ICE', ORANGE), ('lx', 'Java ICE adapter, 2007 game', GREEN)]
 SKIP_START, SKIP_END = 20.0, 10.0
 LIGHT_BLUE = '#9cc3ee'
 # Stall charts: the server twice, as its real views came and with the client's made-up beats covering the start of
 # each gap (report.py 'left'), since the display model logs real beats only.
-STALL = [('sv', 'Server: real views', BLUE, 'stall_ms_per_min'),
-         ('sv', 'Server: made-up beats too', LIGHT_BLUE, 'stall_left_ms_per_min'),
-         ('ls', 'Lockstep, game channel', ORANGE, 'stall_ms_per_min'),
-         ('lx', 'Lockstep, shipped', GREEN, 'stall_ms_per_min')]
+STALL = [('sv', 'Client-server: real views', BLUE, 'stall_ms_per_min'),
+         ('sv', 'Client-server: made-up beats too', LIGHT_BLUE, 'stall_left_ms_per_min'),
+         ('ls', 'Native ICE', ORANGE, 'stall_ms_per_min'),
+         ('lx', 'Java ICE adapter, 2007 game', GREEN, 'stall_ms_per_min')]
 
 
 def summary(runs, tag):
@@ -77,10 +77,10 @@ def main():
 
     # Test A: the distribution of every order's time to the screen, at round trip 100 ms with jitter.
     if all(os.path.exists(os.path.join(runs, 'A-r100-%s' % k, 'summary.json')) for k, _, _ in DESIGNS):
-        series = [('Server: view on screen', cdf(latencies(runs, 'A-r100-sv', 'shown_s'), 1000)),
-                  ('Server: view arrived', cdf(latencies(runs, 'A-r100-sv', 'arrived_s'), 1000)),
-                  ('Lockstep, game channel', cdf(latencies(runs, 'A-r100-ls', 'shown_s'), 1000)),
-                  ('Lockstep, shipped transport', cdf(latencies(runs, 'A-r100-lx', 'shown_s'), 1000))]
+        series = [('Client-server: on screen', cdf(latencies(runs, 'A-r100-sv', 'shown_s'), 1000)),
+                  ('Client-server: view arrived', cdf(latencies(runs, 'A-r100-sv', 'arrived_s'), 1000)),
+                  ('Native ICE', cdf(latencies(runs, 'A-r100-ls', 'shown_s'), 1000)),
+                  ('Java ICE adapter, 2007 game', cdf(latencies(runs, 'A-r100-lx', 'shown_s'), 1000))]
         svgchart.line_chart(os.path.join(out, 'latency_cdf_r100.svg'),
                             'Order given to shown on screen, round trip 100 ms with jitter',
                             series, xlabel='ms after the order was given', ylabel='orders shown by then (%)',
@@ -184,7 +184,7 @@ def main():
 
     # Bandwidth: what each player sends and receives, by player count (round trip 100 ms with jitter, 5 minutes).
     # The 2- and 4-player matches fill the other spots with AIs; the 8-player match has none, so its game is quiet.
-    cats, series = [], [['Server: received', []], ['Server: sent', []], ['Lockstep: sent (and received)', []]]
+    cats, series = [], [['Client-server: received', []], ['Client-server: sent', []], ['Native ICE: sent (and received)', []]]
     for n, sv, ls in ((2, 'B-p2-sv', 'B-p2-ls'), (4, 'B-spread-sv', 'B-spread-ls'), (8, 'B-p8-sv', 'B-p8-ls')):
         s_sv, s_ls = summary(runs, sv), summary(runs, ls)
         if not s_sv or not s_ls:
@@ -202,7 +202,7 @@ def main():
     if cats:
         svgchart.bar_chart(os.path.join(out, 'bandwidth.svg'), 'What a player sends and receives', cats,
                            [tuple(x) for x in series], ylabel='KB/s, mean over the game', colors=[BLUE, svgchart.SERIES[3], ORANGE],
-                           subtitle='game bytes on the wire without UDP and IP headers; lockstep on the game channel')
+                           subtitle='game bytes on the wire without UDP and IP headers')
         made.append('bandwidth.svg')
 
     print('\n'.join(made))

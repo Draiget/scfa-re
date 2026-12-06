@@ -14,38 +14,38 @@
 <text x='56' y='90.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='end'>800</text>
 <text x='14' y='187.0' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle' transform='rotate(-90 14 187.0)'>ms</text>
 <line x1='64' x2='736' y1='288' y2='288' stroke='#b9b8b2' stroke-width='1'/>
-<path d='M104.0,288.0 V250.1 Q104.0,246.1 108.0,246.1 H128.0 Q132.0,246.1 132.0,250.1 V288.0 Z' fill='#2a78d6'><title>Server, RTT 0 ms: 166.1</title></path>
+<path d='M104.0,288.0 V250.1 Q104.0,246.1 108.0,246.1 H128.0 Q132.0,246.1 132.0,250.1 V288.0 Z' fill='#2a78d6'><title>Client-server, RTT 0 ms: 166.1</title></path>
 <text x='118.0' y='242.1' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>166</text>
-<path d='M134.0,288.0 V154.8 Q134.0,150.8 138.0,150.8 H158.0 Q162.0,150.8 162.0,154.8 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 0 ms: 543.35</title></path>
+<path d='M134.0,288.0 V154.8 Q134.0,150.8 138.0,150.8 H158.0 Q162.0,150.8 162.0,154.8 V288.0 Z' fill='#eb6834'><title>Native ICE, RTT 0 ms: 543.35</title></path>
 <text x='148.0' y='146.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>543</text>
-<path d='M164.0,288.0 V154.8 Q164.0,150.8 168.0,150.8 H188.0 Q192.0,150.8 192.0,154.8 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 0 ms: 543.4</title></path>
+<path d='M164.0,288.0 V154.8 Q164.0,150.8 168.0,150.8 H188.0 Q192.0,150.8 192.0,154.8 V288.0 Z' fill='#1baf7a'><title>Java ICE adapter, 2007 game, RTT 0 ms: 543.4</title></path>
 <text x='178.0' y='146.8' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>543</text>
 <text x='148.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 0 ms</text>
-<path d='M272.0,288.0 V235.2 Q272.0,231.2 276.0,231.2 H296.0 Q300.0,231.2 300.0,235.2 V288.0 Z' fill='#2a78d6'><title>Server, RTT 50 ms: 225.1</title></path>
+<path d='M272.0,288.0 V235.2 Q272.0,231.2 276.0,231.2 H296.0 Q300.0,231.2 300.0,235.2 V288.0 Z' fill='#2a78d6'><title>Client-server, RTT 50 ms: 225.1</title></path>
 <text x='286.0' y='227.2' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>225</text>
-<path d='M302.0,288.0 V153.7 Q302.0,149.7 306.0,149.7 H326.0 Q330.0,149.7 330.0,153.7 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 50 ms: 547.7</title></path>
+<path d='M302.0,288.0 V153.7 Q302.0,149.7 306.0,149.7 H326.0 Q330.0,149.7 330.0,153.7 V288.0 Z' fill='#eb6834'><title>Native ICE, RTT 50 ms: 547.7</title></path>
 <text x='316.0' y='145.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>548</text>
-<path d='M332.0,288.0 V154.9 Q332.0,150.9 336.0,150.9 H356.0 Q360.0,150.9 360.0,154.9 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 50 ms: 543</title></path>
+<path d='M332.0,288.0 V154.9 Q332.0,150.9 336.0,150.9 H356.0 Q360.0,150.9 360.0,154.9 V288.0 Z' fill='#1baf7a'><title>Java ICE adapter, 2007 game, RTT 50 ms: 543</title></path>
 <text x='346.0' y='146.9' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>543</text>
 <text x='316.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 50 ms</text>
-<path d='M440.0,288.0 V224.7 Q440.0,220.7 444.0,220.7 H464.0 Q468.0,220.7 468.0,224.7 V288.0 Z' fill='#2a78d6'><title>Server, RTT 100 ms: 266.4</title></path>
+<path d='M440.0,288.0 V224.7 Q440.0,220.7 444.0,220.7 H464.0 Q468.0,220.7 468.0,224.7 V288.0 Z' fill='#2a78d6'><title>Client-server, RTT 100 ms: 266.4</title></path>
 <text x='454.0' y='216.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>266</text>
-<path d='M470.0,288.0 V154.7 Q470.0,150.7 474.0,150.7 H494.0 Q498.0,150.7 498.0,154.7 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 100 ms: 543.9</title></path>
+<path d='M470.0,288.0 V154.7 Q470.0,150.7 474.0,150.7 H494.0 Q498.0,150.7 498.0,154.7 V288.0 Z' fill='#eb6834'><title>Native ICE, RTT 100 ms: 543.9</title></path>
 <text x='484.0' y='146.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>544</text>
-<path d='M500.0,288.0 V153.7 Q500.0,149.7 504.0,149.7 H524.0 Q528.0,149.7 528.0,153.7 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 100 ms: 547.8</title></path>
+<path d='M500.0,288.0 V153.7 Q500.0,149.7 504.0,149.7 H524.0 Q528.0,149.7 528.0,153.7 V288.0 Z' fill='#1baf7a'><title>Java ICE adapter, 2007 game, RTT 100 ms: 547.8</title></path>
 <text x='514.0' y='145.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>548</text>
 <text x='484.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 100 ms</text>
-<path d='M608.0,288.0 V210.3 Q608.0,206.3 612.0,206.3 H632.0 Q636.0,206.3 636.0,210.3 V288.0 Z' fill='#2a78d6'><title>Server, RTT 150 ms: 323.5</title></path>
+<path d='M608.0,288.0 V210.3 Q608.0,206.3 612.0,206.3 H632.0 Q636.0,206.3 636.0,210.3 V288.0 Z' fill='#2a78d6'><title>Client-server, RTT 150 ms: 323.5</title></path>
 <text x='622.0' y='202.3' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>323</text>
-<path d='M638.0,288.0 V154.7 Q638.0,150.7 642.0,150.7 H662.0 Q666.0,150.7 666.0,154.7 V288.0 Z' fill='#eb6834'><title>Lockstep, game channel, RTT 150 ms: 543.6</title></path>
+<path d='M638.0,288.0 V154.7 Q638.0,150.7 642.0,150.7 H662.0 Q666.0,150.7 666.0,154.7 V288.0 Z' fill='#eb6834'><title>Native ICE, RTT 150 ms: 543.6</title></path>
 <text x='652.0' y='146.7' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>544</text>
-<path d='M668.0,288.0 V154.5 Q668.0,150.5 672.0,150.5 H692.0 Q696.0,150.5 696.0,154.5 V288.0 Z' fill='#1baf7a'><title>Lockstep, shipped transport, RTT 150 ms: 544.5</title></path>
+<path d='M668.0,288.0 V154.5 Q668.0,150.5 672.0,150.5 H692.0 Q696.0,150.5 696.0,154.5 V288.0 Z' fill='#1baf7a'><title>Java ICE adapter, 2007 game, RTT 150 ms: 544.5</title></path>
 <text x='682.0' y='146.5' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='10' fill='#52514e' text-anchor='middle'>544</text>
 <text x='652.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>RTT 150 ms</text>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
-<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Server</text>
-<line x1='142.6' x2='158.6' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
-<text x='163.6' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, game channel</text>
-<line x1='326.79999999999995' x2='342.79999999999995' y1='66' y2='66' stroke='#1baf7a' stroke-width='3'/>
-<text x='347.79999999999995' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, shipped transport</text>
+<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Client-server</text>
+<line x1='188.8' x2='204.8' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
+<text x='209.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Native ICE</text>
+<line x1='293.8' x2='309.8' y1='66' y2='66' stroke='#1baf7a' stroke-width='3'/>
+<text x='314.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Java ICE adapter, 2007 game</text>
 </svg>

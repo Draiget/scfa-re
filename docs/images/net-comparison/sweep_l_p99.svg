@@ -23,10 +23,10 @@
 <text x='549.3' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>15</text>
 <text x='642.7' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>17.5</text>
 <text x='736.0' y='304' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>20</text>
-<path d='M64.0,285.5 L176.0,285.3 L288.0,284.7 L437.3,284.4 L586.7,282.6 L736.0,283.2' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round'><title>Server</title></path>
-<path d='M64.0,285.0 L176.0,285.0 L288.0,222.9 L437.3,236.4 L586.7,144.7 L736.0,112.2' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round'><title>Lockstep, game channel</title></path>
+<path d='M64.0,285.5 L176.0,285.3 L288.0,284.7 L437.3,284.4 L586.7,282.6 L736.0,283.2' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round'><title>Client-server</title></path>
+<path d='M64.0,285.0 L176.0,285.0 L288.0,222.9 L437.3,236.4 L586.7,144.7 L736.0,112.2' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round'><title>Native ICE</title></path>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
-<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Server</text>
-<line x1='142.6' x2='158.6' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
-<text x='163.6' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Lockstep, game channel</text>
+<text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Client-server</text>
+<line x1='188.8' x2='204.8' y1='66' y2='66' stroke='#eb6834' stroke-width='3'/>
+<text x='209.8' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>Native ICE</text>
 </svg>
