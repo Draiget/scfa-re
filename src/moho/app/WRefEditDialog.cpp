@@ -139,7 +139,8 @@ namespace moho
     void DrawRow(CRefTreeItemData& row);
 
     std::unique_ptr<CRefTreeItemData> mRoot;
-    CRefTreeItemData* mActiveItem = nullptr; // the row whose value is being edited
+    CRefTreeItemData* mActiveItem = nullptr;   // the row whose value is being edited
+    CRefTreeItemData* mSelectedItem = nullptr; // the row last clicked, which Enter activates
     std::array<char, 512> mEditText{};
     bool mFocusEdit = false;
     bool mCloseRequested = false;
@@ -258,6 +259,9 @@ void moho::WRefEditDialog::DrawRow(
   ImGui::TableSetColumnIndex(0);
   ImGui::PushID(&row);
   ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_OpenOnArrow;
+  if (mSelectedItem == &row) {
+    flags |= ImGuiTreeNodeFlags_Selected;
+  }
   if (!row.mHasChildren) {
     flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
   }
@@ -267,9 +271,16 @@ void moho::WRefEditDialog::DrawRow(
     row.mPopulated = true;
     AddChildren(&row, row.mRef);
   }
+  if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+    mSelectedItem = &row;
+  }
   // Address: 0x004A4580 (FUN_004A4580, OnItemActivated) and 0x004A46E0 (OnBeginLabelEdit): only
-  // an editable row's value is edited.
-  if (row.mEditable && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+  // an editable row's value is edited. The wx tree control the binary used activated an item on a
+  // double click and on Enter over the selected item; both start the edit here too.
+  const bool doubleClicked = ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+  const bool enterOnSelected = mSelectedItem == &row && mActiveItem == nullptr &&
+    ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+  if (row.mEditable && (doubleClicked || enterOnSelected)) {
     EndEdit(true);
     mActiveItem = &row;
     std::snprintf(mEditText.data(), mEditText.size(), "%s", row.mValue.c_str());
