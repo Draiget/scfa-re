@@ -674,6 +674,61 @@ namespace moho
     "SUnitVariableUpdateEntry::mReconFlags offset must be 0x230"
   );
   FAF_LAYOUT_ASSERT(sizeof(SUnitVariableUpdateEntry) == 0x238, "SUnitVariableUpdateEntry size must be 0x238");
+
+#if FAFRE_ARCH_64BIT
+  /**
+   * Engine addition (sim_SyncUnitDelta, 64-bit): the members of `SSTIUnitVariableData` that a unit's record
+   * carries when the rest has not changed since its last whole record. The rest (custom name, command and
+   * build-queue snapshots, weapon infos, attributes, silo counts, creator, focus, guarded and target ids)
+   * changes only through the paths that clear `Unit::mSyncColdSent`. Applied over the client's copy, it
+   * leaves the same bytes a whole record would; `mDidRefresh` is false, as no queue snapshot was rebuilt.
+   */
+  struct SSTIUnitHotData
+  {
+    std::uint64_t mUnitStates = 0;
+    std::uint32_t mScriptbits = 0;
+    std::int32_t mCreationTick = 0;
+    float mFuelRatio = 0.0f;
+    float mShieldRatio = 0.0f;
+    std::int32_t mStunTicks = 0;
+    std::int32_t mJobType = 0;
+    std::int32_t mFireState = 0;
+    float mWorkProgress = 0.0f;
+    EntId mSelectionInheritorId = 0;
+    SSTIUnitEconomyPair mProduced{};
+    SSTIUnitEconomyPair mResourcesSpent{};
+    SSTIUnitEconomyPair mMaintainenceCost{};
+    bool mAutoMode = false;
+    bool mAutoSurfaceMode = false;
+    bool mIsBusy = false;
+    bool mIsPaused = false;
+    bool mIsValidTarget = false;
+    bool mRepeatQueue = false;
+    bool mOverchargePaused = false;
+    std::shared_ptr<CAniPose> mPriorSharedPose;
+    std::shared_ptr<CAniPose> mSharedPose;
+
+    void CaptureFrom(const SSTIUnitVariableData& data);
+    void ApplyTo(SSTIUnitVariableData& data) const;
+  };
+
+  /// Engine addition (sim_SyncUnitDelta, 64-bit): one record of `SSyncData::mUnitHotUpdates`.
+  struct SUnitHotUpdateEntry
+  {
+    EntId mEntityId = 0;
+    std::int32_t mReconFlags = 0;
+    SSTIUnitHotData mData;
+  };
+
+  /// Engine addition (sim_SyncUnitDelta): a unit whose large sync members are unchanged since its last whole
+  /// record sends `SUnitHotUpdateEntry` instead. Tools that read packets turn it off with BlockSyncUnitDelta.
+  extern bool sim_SyncUnitDelta;
+  /// Engine addition: logs every hot record whose unsent members differ from the unit's last whole record.
+  extern bool sim_SyncUnitDeltaCheck;
+  /// For packet readers other than the game's own session (headless tools, the dedicated server).
+  void BlockSyncUnitDelta() noexcept;
+  [[nodiscard]] bool SyncUnitDeltaBlocked() noexcept;
+#endif
   /**
    * Address: 0x0055C620 (FUN_0055C620, preregister_SSTIUnitVariableDataTypeInfo)
    *
@@ -2107,6 +2162,18 @@ namespace moho
     /// Engine addition (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added to mProduced or
     /// mResourcesSpent since the last start of a tick).
     bool mInBeatAccumulated = false;
+
+  public:
+    /// Engine addition (sim_SyncUnitDelta): 1 once a whole record of this unit went out and its large sync members
+    /// have not been reachable for writing since. Cleared by the non-const GetAttributes, the custom name, the
+    /// sync-block refresh, queue snapshot rebuilds and interface creation.
+    std::uint8_t mSyncColdSent = 0;
+    void NoteSyncColdChanged() noexcept
+    {
+      mSyncColdSent = 0;
+    }
+
+  private:
 #endif
 
   public:

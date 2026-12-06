@@ -1404,6 +1404,23 @@ void UserUnit::UpdateUnitData(
   FinishUnitDataLinks();
 }
 
+#if FAFRE_ARCH_64BIT
+void UserUnit::UpdateUnitHotData(
+  const SSTIUnitHotData& payload,
+  const std::uint32_t intelStateFlags
+)
+{
+  const bool wasBusy = mUnitVarDat.mIsBusy;
+  payload.ApplyTo(mUnitVarDat);
+  mIntelStateFlags = intelStateFlags;
+  if (!wasBusy && mUnitVarDat.mIsBusy) {
+    DeselectFromSessionSelection(this);
+  }
+  ApplyUnitPoses();
+  FinishUnitDataLinks();
+}
+#endif
+
 bool UserUnit::ApplyUnitPayload(
   const SSTIUnitVariableData& payload,
   const std::uint32_t intelStateFlags

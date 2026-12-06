@@ -1,4 +1,5 @@
 #include "gpg/core/reflection/Reflection.h"
+#include <utility>
 #include "moho/collision/AxisAlignedProbe.h"
 #include "moho/lua/ScrLuaUserData.h"
 #include "moho/unit/core/UnitWeapon.h"
@@ -3101,7 +3102,8 @@ namespace moho
       const float velocityMagnitude =
         std::sqrt((velocity.x * velocity.x) + (velocity.y * velocity.y) + (velocity.z * velocity.z));
       const float velocityLane = velocityMagnitude * 10.0f;
-      const float speedGate = ownerUnit->GetAttributes().moveSpeedMult * unitBlueprint->Air.MaxAirspeed * 0.25f;
+      const float speedGate =
+        std::as_const(*ownerUnit).GetAttributes().moveSpeedMult * unitBlueprint->Air.MaxAirspeed * 0.25f;
       if (speedGate > velocityLane) {
         return false;
       }

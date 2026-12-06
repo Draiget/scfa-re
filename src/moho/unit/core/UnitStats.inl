@@ -94,6 +94,9 @@ void Unit::SetCustomName(
 )
 {
   mUnitVarDat.mCustomName = name.c_str();
+#if FAFRE_ARCH_64BIT
+  NoteSyncColdChanged();
+#endif
 }
 
 /**

@@ -124,7 +124,7 @@ namespace
     Unit* const unit = queue.mUnit;
     const RUnitBlueprint* blueprint = unit->GetBlueprint();
     const EntityCategorySet& armyBuildable = unit->ArmyRef->mVarDat.mCategoryFilterSet;
-    const EntityCategorySet& restrictions = unit->GetAttributes().restrictionCategory;
+    const EntityCategorySet& restrictions = std::as_const(*unit).GetAttributes().restrictionCategory;
 
     EntityCategorySet reachable = BuildableAfterBecoming(*blueprint, armyBuildable, restrictions);
 
