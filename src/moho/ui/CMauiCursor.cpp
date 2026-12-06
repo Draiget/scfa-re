@@ -1,5 +1,7 @@
 #include "moho/ui/UiPrivate.h"
 
+#include "moho/ui/CursorCell.h"
+
 namespace
 {
   constexpr const char* kCreateCursorName = "_c_CreateCursor";
@@ -642,6 +644,25 @@ int moho::cfunc_CMauiCursorShowL(
 }
 
 /**
+ * Address: 0x0086F1C0..0x0086F1FD (inside FUN_0086F090)
+ *
+ * What it does:
+ * The cell under the cursor: `x - 0.5` and `z - 0.5` rounded by the binary's `fistp` (0x0086F1E0, 0x0086F1F6),
+ * each narrowed to 16 bits by `movsx`. A NaN (the cursor over the sky) or a value outside the int range gives
+ * the integer indefinite 0x80000000, whose low 16 bits are 0.
+ */
+moho::CursorCell moho::CursorOccupancyCell(
+  const float x,
+  const float z
+) noexcept
+{
+  return CursorCell{
+    static_cast<std::int16_t>(fa::RoundToInt(x - 0.5f)),
+    static_cast<std::int16_t>(fa::RoundToInt(z - 0.5f)),
+  };
+}
+
+/**
  * Address: 0x0086F090 (FUN_0086F090)
  *
  * What it does:
@@ -672,11 +693,8 @@ void moho::UIWorldViewUpdateCursorEngineStats(
       SampleCursorTerrainElevation(*worldView, cursorWorldPosition)
     );
 
-    // The cell under the cursor: x - 0.5 and z - 0.5 rounded to the nearest integer, as the binary's
-    // `fistp` does (0x0086F1E0, 0x0086F1F6), then narrowed to 16 bits.
-    const auto cellX = static_cast<std::int16_t>(std::lrintf(cursorWorldPosition.x - 0.5f));
-    const auto cellZ = static_cast<std::int16_t>(std::lrintf(cursorWorldPosition.z - 0.5f));
-    const fa::string cellText = gpg::STR_Printf("x=%i,z=%i", cellX, cellZ);
+    const CursorCell cell = CursorOccupancyCell(cursorWorldPosition.x, cursorWorldPosition.z);
+    const fa::string cellText = gpg::STR_Printf("x=%i,z=%i", cell.x, cell.z);
     EnsureEngineStringStat(gCameraCursorOCellStat, "Camera_Cursor_OCell")->SetValue(cellText);
 
     StoreCursorLodAndFocusStats(

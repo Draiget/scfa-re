@@ -830,6 +830,13 @@ set_target_properties(faf_ui_art_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_art COMMAND faf_ui_art_tests)
 set_tests_properties(ui_art PROPERTIES LABELS "UI")
 
+# The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
+add_executable(faf_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp)
+target_link_libraries(faf_ui_cursor_tests PRIVATE faf_engine gtest_main)
+set_target_properties(faf_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME ui_cursor COMMAND faf_ui_cursor_tests)
+set_tests_properties(ui_cursor PROPERTIES LABELS "UI")
+
 # Planned factory ghost selection and pre-orders switch and state tests
 add_executable(faf_planned_factory_preorders_tests EXCLUDE_FROM_ALL sim/PlannedFactoryPreOrdersTests.cpp)
 target_link_libraries(faf_planned_factory_preorders_tests PRIVATE faf_engine gtest_main)
