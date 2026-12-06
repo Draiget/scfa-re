@@ -439,7 +439,7 @@ namespace moho
     );
     void SyncInterfaceTail(SSyncData* syncData, Unit* creator, SPerArmyReconInfo& reconInfo);
     /// `Refresh`'s writes of the source's busy flag and attribute flags into mUnitVarDat.
-    void RefreshUnitDataCopies(bool sourceBusy, const UnitAttributes& sourceAttributes);
+    void RefreshUnitDataCopies(bool sourceBusy, bool sourceReclaimable, bool sourceCapturable);
 
     /// Engine addition (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus army doesn't see and
     /// has no interface for; any other is left to the sim thread.

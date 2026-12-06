@@ -1038,6 +1038,9 @@ namespace moho
     archive->ReadString(&mUniqueName);
 
     archive->Read(gpg::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
+#if FAFRE_ARCH_64BIT
+    mShootersHint = 1u; // sim_HotHints
+#endif
 
     (void)archive->ReadPointerOwned(&mMotor, &owner);
 
@@ -2095,7 +2098,17 @@ namespace moho
     }
 
     mLastTickProcessed = SimulationRef->mCurTick;
+#if FAFRE_ARCH_64BIT
+    // sim_HotHints: no shooter was added since the set was last seen empty, so the prune walk has nothing to do.
+    if (!sim_HotHints || mShootersHint != 0u) {
+      ProcessEntitiesShootingAtMe();
+      if (mShooters.mVec.begin() == mShooters.mVec.end()) {
+        mShootersHint = 0u;
+      }
+    }
+#else
     ProcessEntitiesShootingAtMe();
+#endif
     return MotionTick();
   }
 
@@ -2253,6 +2266,9 @@ namespace moho
     }
 
     (void)mShooters.Add(shooter);
+#if FAFRE_ARCH_64BIT
+    mShootersHint = 1u; // sim_HotHints
+#endif
   }
 
   /**
@@ -2300,6 +2316,16 @@ namespace moho
    * What it does:
    * Removes null/destroyed/dead shooter entries from the shooter container.
    */
+#if FAFRE_ARCH_64BIT
+  bool sim_HotHints = true;
+  TConVar<bool> gTConVar_sim_HotHints(
+    "sim_HotHints",
+    "64-bit: per-step checks of a unit's shooter set, guarded-by set and reclaim/capture flags read hint bytes on a "
+    "line every walk reads anyway, and skip the other line while the hint says there is nothing to do (same sim).",
+    &sim_HotHints
+  );
+#endif
+
   void Entity::ProcessEntitiesShootingAtMe()
   {
     auto& shooters = mShooters.mVec;

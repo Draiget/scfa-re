@@ -504,6 +504,9 @@ void Unit::SetGuardedUnit(
   Unit* const newGuardedUnit = GuardedUnitRef.GetObjectPtr();
   if (newGuardedUnit != nullptr) {
     (void)newGuardedUnit->GuardedByList.Add(this); // 0x0057DDD0
+#if FAFRE_ARCH_64BIT
+    newGuardedUnit->mGuardedByHint = 1u; // sim_HotHints
+#endif
     ClearGuardFormation(newGuardedUnit);
   }
 

@@ -190,9 +190,20 @@ void Unit::HandleResourceManagement()
  */
 void Unit::UpdateGuardFormation()
 {
+#if FAFRE_ARCH_64BIT
+  // sim_HotHints: nothing was added to the guarded-by set since it was last seen empty.
+  if (GuardFormation != nullptr || (sim_HotHints && mGuardedByHint == 0u)) {
+    return;
+  }
+  if (GuardedByList.Empty()) {
+    mGuardedByHint = 0u;
+    return;
+  }
+#else
   if (GuardFormation != nullptr || GuardedByList.Empty()) {
     return;
   }
+#endif
 
   CAiFormationDBImpl* const formationDB = SimulationRef->mFormationDB;
   const char* const guardFormationScript = GetBlueprint()->AI.GuardFormationName.c_str();

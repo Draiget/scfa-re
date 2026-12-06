@@ -1050,40 +1050,58 @@ void ReconBlip::Refresh()
   // (which the UI reads back as "attached and hidden"), and +0x208/+0x209 are
   // `mAttributes.mReclaimable` / `mAttributes.mCapturable`.
   const bool sourceBusy = sourceUnit->mAttachInfo.HasAttachTarget();
+#if FAFRE_ARCH_64BIT
+  // sim_HotHints: the unit's reclaimable/capturable flags from its hint byte while valid (the writable attribute
+  // accessor clears it); refreshes of other armies may run at once, so the byte is accessed atomically.
+  std::uint8_t attrFlags = std::atomic_ref<std::uint8_t>(sourceUnit->mAttrFlagsHint).load(std::memory_order_relaxed);
+  if (!sim_HotHints || (attrFlags & 1u) == 0u) {
+    const UnitAttributes& attributes = std::as_const(*sourceUnit).GetAttributes();
+    attrFlags =
+      static_cast<std::uint8_t>(1u | (attributes.mReclaimable ? 2u : 0u) | (attributes.mCapturable ? 4u : 0u));
+    if (sim_HotHints) {
+      std::atomic_ref<std::uint8_t>(sourceUnit->mAttrFlagsHint).store(attrFlags, std::memory_order_relaxed);
+    }
+  }
+  const bool sourceReclaimable = (attrFlags & 2u) != 0u;
+  const bool sourceCapturable = (attrFlags & 4u) != 0u;
+#else
   const UnitAttributes& sourceAttributes = std::as_const(*sourceUnit).GetAttributes();
+  const bool sourceReclaimable = sourceAttributes.mReclaimable;
+  const bool sourceCapturable = sourceAttributes.mCapturable;
+#endif
 #if FAFRE_ARCH_64BIT
   // sim_BlipRefreshShadow: the three values below are rewritten only when one changed (the same bytes either way).
   const std::uint8_t shadow = static_cast<std::uint8_t>(
-    1u | (sourceBusy ? 2u : 0u) | (sourceAttributes.mReclaimable ? 4u : 0u) | (sourceAttributes.mCapturable ? 8u : 0u)
+    1u | (sourceBusy ? 2u : 0u) | (sourceReclaimable ? 4u : 0u) | (sourceCapturable ? 8u : 0u)
   );
   const bool writeCopies = !sim_BlipRefreshShadow || mRefreshShadow != shadow;
   mRefreshShadow = sim_BlipRefreshShadow ? shadow : 0u;
   if (writeCopies) {
-    RefreshUnitDataCopies(sourceBusy, sourceAttributes);
+    RefreshUnitDataCopies(sourceBusy, sourceReclaimable, sourceCapturable);
   }
 #else
-  RefreshUnitDataCopies(sourceBusy, sourceAttributes);
+  RefreshUnitDataCopies(sourceBusy, sourceReclaimable, sourceCapturable);
 #endif
   mVarDat.mIsBeingBuilt = sourceUnit->IsBeingBuilt() ? 1u : 0u;
 }
 
 void ReconBlip::RefreshUnitDataCopies(
   const bool sourceBusy,
-  const UnitAttributes& sourceAttributes
+  const bool sourceReclaimable,
+  const bool sourceCapturable
 )
 {
   mUnitVarDat.mIsBusy = sourceBusy;
 #if FAFRE_ARCH_64BIT
   // sim_SyncUnitDelta: the flags are part of the whole record only; a change sends one.
   if (
-    mUnitVarDat.mAttributes.mReclaimable != sourceAttributes.mReclaimable ||
-    mUnitVarDat.mAttributes.mCapturable != sourceAttributes.mCapturable
+    mUnitVarDat.mAttributes.mReclaimable != sourceReclaimable || mUnitVarDat.mAttributes.mCapturable != sourceCapturable
   ) {
     mSyncColdSent = 0u;
   }
 #endif
-  mUnitVarDat.mAttributes.mReclaimable = sourceAttributes.mReclaimable;
-  mUnitVarDat.mAttributes.mCapturable = sourceAttributes.mCapturable;
+  mUnitVarDat.mAttributes.mReclaimable = sourceReclaimable;
+  mUnitVarDat.mAttributes.mCapturable = sourceCapturable;
 }
 
 #if FAFRE_ARCH_64BIT

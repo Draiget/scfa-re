@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -646,6 +647,11 @@ namespace moho
    * backwards: the count, `~CTask`, the node's unlink, the shape's `Remove`.
    * The node and the counter were members until 2026-09-24.
    */
+#if FAFRE_ARCH_64BIT
+  /// Engine addition (Entity.cpp): per-step checks read the hint bytes after Entity's destroy flags.
+  extern bool sim_HotHints;
+#endif
+
   class Entity :
     public CScriptObject,
     public CollisionShape<Entity>,
@@ -1464,6 +1470,13 @@ namespace moho
     FAF_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
     FAF_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
     FAF_PACKED_PLACE(std::uint8_t mInterfaceCreated);
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_HotHints, 64-bit): the padding after the flags above holds hints that let per-step checks
+    // skip a cache line. Each is set by every writer that may add and cleared only where the set was just seen empty.
+    std::uint8_t mShootersHint = 0u;  // mShooters may hold entries
+    std::uint8_t mGuardedByHint = 0u; // units: GuardedByList may hold entries
+    std::uint8_t mAttrFlagsHint = 0u; // units: bit 0 valid, bit 1 reclaimable, bit 2 capturable (atomic_ref access)
+#endif
     FAF_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
     FAF_PACKED_PLACE(VTransform mPendingTransform);     // 0x0150
     FAF_PACKED_PLACE(float mPendingVelocityScale);      // 0x0170
