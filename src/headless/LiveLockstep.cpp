@@ -501,7 +501,12 @@ namespace faf::headless
       gpg.socket = *socket;
       std::println("LIVE: GPGNet connected to the adapter at {}", options.gpgnet);
 
-      // As the shipped game does when it starts with /gpgnet: Idle, and the adapter answers with CreateLobby.
+      // As the shipped game does when it starts with /gpgnet: Idle, and the adapter answers with CreateLobby. The game
+      // sends it once its UI has loaded, well after it connected. Sent at once, it can reach the adapter (3.3.16)
+      // before its accept thread has recorded the connection: the adapter's telemetry then finds no game state and
+      // throws in the reading thread (TelemetryDebugger.gameStateChanged), which stops reading, and the lobby never
+      // opens.
+      std::this_thread::sleep_for(std::chrono::seconds(1));
       if (!GpgSend(gpg, "GameState", {nb::GpgArg::Str("Idle")})) {
         return std::unexpected("GPGNet send failed");
       }
