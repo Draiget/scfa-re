@@ -58,6 +58,40 @@ The 4v4 (4 measured players, 4 AIs), 10 minutes of play in each design, the same
 - **Lockstep on the shipped transport** (what a game through FAF's Java ICE adapter carries) matches the game channel up to RTT 150 with jitter, then breaks down under loss: at 1 % its slowest orders took 1.2 s and the picture stood still 616 ms a minute; at 3 % 5.0 s a minute and the game ran at 9.14 beats a second; at 5 % 13.1 s a minute (22 % of play), 247 pauses in 10 minutes and 7.80 beats a second. A lost datagram there waits at least 100 ms for its resend, and every player waits for the slowest link.
 - **The server's picture stands still a little at every condition, and the buffer trades that for latency.** With jitter it stood still 67-333 ms a minute; at RTT 150 10.6 times in 10 minutes for 150 ms or more. Under loss the buffer grows: 1,233 ms a minute at 1 %, 834 at 3 %, 500 at 5 %, while the median order took 283, 362 and 392 ms. In the server design a player's stalls should come from that player's own path only; Test B checks it with one bad connection.
 
+### Above net_Lag, in beats, and inside bursts
+
+Lockstep's own cost is the time an order took beyond `net_Lag` (shown minus given minus 500 ms). In beats, an order counts from the beat on screen when it was given to the beat that showed it.
+
+| Condition | Lockstep, game channel: above net_Lag, median / 90 % / 99 % / worst (ms) | Shipped transport: above net_Lag | Beats, median / 99 %: server, game channel, shipped |
+|---|---|---|---|
+| RTT 0, clean | 43 / 85 / 96 / 101 | 43 / 89 / 96 / 100 | 1 / 2; 6 / 6; 6 / 6 |
+| RTT 50, jitter | 48 / 89 / 98 / 104 | 43 / 85 / 95 / 98 | 2 / 2; 6 / 6; 6 / 6 |
+| RTT 100, jitter | 44 / 85 / 96 / 100 | 48 / 85 / 98 / 112 | 2 / 3; 6 / 6; 6 / 6 |
+| RTT 150, jitter | 44 / 85 / 95 / 102 | 44 / 84 / 95 / 100 | 3 / 4; 6 / 6; 6 / 6 |
+| RTT 100, 1 % loss | 48 / 90 / 95 / 100 | 48 / 90 / 208 / 735 | 2 / 4; 6 / 6; 6 / 7 |
+| RTT 100, 3 % loss | 49 / 89 / 95 / 101 | 84 / 289 / 821 / 1887 | 2 / 4; 6 / 6; 6 / 11 |
+| RTT 100, 5 % loss | 45 / 85 / 95 / 101 | 285 / 896 / 1756 / 2963 | 2 / 5; 6 / 6; 6 / 18 |
+
+- **On the game channel the network added nothing**: 43-49 ms above `net_Lag` at the median and 101-104 ms at worst in every row, which is the wait for the next beat (0-100 ms) and no more. Every order showed 6 beats after the one on screen (`net_Lag`'s 5 and the open one).
+- **On the shipped transport loss shows up here first**: at 1 % the 99th percentile was 208 ms above `net_Lag`, at 3 % 821 ms and at 5 % 1,756 ms (18 beats).
+- **The server showed an order 1-3 beats later at the median**, rising with the round trip.
+
+Orders inside bursts, taken here as orders given in a second in which that player gave 10 or more, against the rest:
+
+| Run | Design | Orders in bursts: n, median / 99 % (ms) | Other orders: n, median / 99 % (ms) |
+|---|---|---|---|
+| A-r100-sv | Server | 505, 279 / 321 | 1469, 263 / 327 |
+| A-r100-ls | Lockstep, game channel | 505, 543 / 597 | 1485, 543 / 595 |
+| A-r100-lx | Lockstep, shipped | 505, 544 / 590 | 1485, 548 / 599 |
+| A-l5-sv | Server | 505, 409 / 562 | 1466, 387 / 603 |
+| A-l5-ls | Lockstep, game channel | 504, 544 / 598 | 1482, 548 / 595 |
+| A-l5-lx | Lockstep, shipped | 573, 819 / 2174 | 1683, 769 / 2304 |
+| B-heavy-sv | Server | 3462, 282 / 722 | 1858, 262 / 332 |
+| B-heavy-ls | Lockstep, game channel | 3502, 544 / 595 | 1867, 548 / 595 |
+
+- **A burst costs lockstep nothing**: the beat carries the whole burst, so orders in bursts showed as fast as the others.
+- **On the server a burst waits behind itself.** With the typical orders the burst orders took 279 ms at the median against 263 ms. With the `heavy` orders and their 4,065-message action, the 99th percentile of the burst orders was 722 ms against 332 ms for the rest.
+
 Order counts: about 1,970-1,990 measured orders a run (4 players). Lockstep on the shipped transport at 5 % loss gave 2,256: the schedule runs on the clock, and that game took longer to play its 6,000 beats. Every order given in the measured window reached the screen in every run. No lockstep player reported a desync (all 56 player logs of Test A: `desync-reports=0`).
 
 The RTT 0 server row is a repeat: the first run overlapped another job on the same processors for its first two minutes. The repeat matched it within 2 ms at the median (166 against 164 ms) and stood still 51 ms a minute against 187.
@@ -215,17 +249,19 @@ Round trip 100 ms with jitter, 5 minutes. A server player receives the views of 
 3. **The shipped transport gives way to loss.** Lockstep with the shipped packets and send values, what a game through FAF's Java ICE adapter carries, stood still 5.0 s a minute at 3 % loss and 13.1 s at 5 % on every connection (Test A), 10.7 s at `bad` and 27.7 s at `worst` (Test B). One `worst` connection made all four players stand still 5 s a minute. The game channel stood still 0 ms a minute in all of these.
 4. **A busy line hurts a server player.** With another device filling the router's buffer, the server player's median order took 689 ms (the others 166 ms): the views wait in the router's queue. Lockstep's lead absorbed the same queue. A router with smart queue management (fq_codel) brought the server player back to 208 ms.
 5. **The view buffer stands still a little everywhere.** The server's picture stood still 0-196 ms a minute on clean or near-clean connections, up to 1.4 s a minute at 1-2 % loss and 1.3-1.8 s with loss in runs; its longest single stall was 1.12 s (8 % loss in runs) and 0.53 s with spread-out loss. The buffer grows under loss, which trades standing still for latency (more loss, fewer stalls, slower orders).
-6. **The server's picture stands still more as a game grows.** In the 40-minute game on `typical` connections it stood still 0.1-0.4 s in the first 5 minutes and 5.1-6.7 s in the last 5, while a player's download grew from 10 to 101 KB/s and the server kept real time. Lockstep stood still almost nothing after its first 5 minutes. Why the stalls follow the size of the views was not measured; more datagrams per view, each one a chance for a loss to hold the view up, is the likely reason.
+6. **The server's picture stands still more as a game grows.** In the 40-minute game on `typical` connections it stood still 0.1-0.4 s in the first 5 minutes and 5.1-6.7 s in the last 5, while a player's download grew from 10 to 101 KB/s and the server kept real time. Lockstep stood still almost nothing after its first 5 minutes. The server's own processor was not the cause: a beat took 45 ms at the median and 64 ms at most of its 100 ms (the server's status lines). Why the stalls follow the size of the views was not measured further; more datagrams per view, each one a chance for a loss to hold the view up, is the likely reason, and the test players' own processor (two share one) was not ruled out.
 
 ## Not done
 
-- **The Java ICE adapter's own process.** Its transport ran (the shipped packets and values over the native links); its NAT handling, its relay choice and its process between the game and the network did not. The comparison's lockstep is the native mode (`/nativenet`).
+- **The Java ICE adapter's own process.** Its transport ran (the shipped packets and values over the native links); its NAT handling, its relay choice, its keepalives and dropped-player timeout, and its process between the game and the network did not. Where lockstep links dropped under heavy loss ([Problems found](#problems-found), 2), that is libjuice's consent check, so it describes the native links, not the adapter. The comparison's lockstep is the native mode (`/nativenet`).
 - **The real internet.** Every figure here is from the lab. [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md) has server games over one real internet path; lockstep games over the real internet were not measured the same way.
-- **Real game clients.** Neither the test player nor the lockstep player draws; a Windows client's frame time comes on top of both designs' figures alike.
+- **Real game clients.** Neither the test player nor the lockstep player draws; a Windows client's frame time comes on top of both designs' figures alike. The end points differ slightly: the server figure goes through the client's display model, which takes beats on 60 fps frames, and the lockstep figure ends when the beat reaches the session, without that rounding (up to 17 ms).
+- **A real client's clock.** The lockstep player takes one beat every 100 ms and does not make up a late one (`--pace 100`), and kept 9.99-10.00 beats a second wherever the network allowed. A real client with the default clock ran 103.9 ms a beat in an idle 2-player game (issue #287), which would add about 20 ms to lockstep's figures here (5 beats of `net_Lag` in about 520 ms) and run the game about 4 % slow.
 - **Repeats of each run.** Each condition was played once (seed 1). One condition ran twice by design, 5 % loss with RTT 100 in Test A (10 minutes) and in the loss sweep (3 minutes): the server's median order 392 and 377 ms and its picture standing still 500 and 476 ms a minute, lockstep's median 545 and 549 ms and 0 both times. Run-to-run spread beyond that was not measured.
 - **Rejoining.** Lockstep's rejoin (`net_RejoinAccept`) is off by default and was off here; the server design's player has no reconnect (problem 1).
 - **Orders inside bursts measured on their own**, **uneven delay each way**, and **router rules by port or a priority mark (DSCP)**: the runs cover bursts of orders (the schedules and the `heavy` run), equal delay each way and a router that shares its queue fairly (SQM), not these.
-- **Separate machines.** Every place in the lab ran on one machine, each process pinned to its own processors ([The machine](#the-machine)); the RTT 0 rows show what the machine adds.
+- **Separate machines.** Every place in the lab ran on one machine, each process pinned to its own processors ([The machine](#the-machine)); the RTT 0 rows show what the machine adds (lockstep 0 ms a minute standing still, the server 51).
+- **More player counts under bad conditions.** Test A ran with 4 measured players; 2 and 8 players ran once each, with jitter only, and the 8-player match has no AIs, so its server game is quiet. A busy 8-player server game on a 2 Mbit/s line was not run.
 
 ## Method
 
