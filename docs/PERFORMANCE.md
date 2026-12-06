@@ -1,15 +1,30 @@
 # Performance
 
-The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit, and simulates a 12-player game **1.8 times as fast** with 4 sim worker threads (1.3 times on one thread).
+The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit, and simulates a 12-player game **1.8 times as fast** with 4 sim worker threads (1.3 times on one thread), measured 06/12/2026.
 
-*Snapshots: 05/12/2026, master 7dd1131fc (chart and first table); 10/11/2026, master f0e20932b (the rest).*
+*Snapshots: 06/12/2026, master d3df22526 (chart and first table); 05/12/2026, master 7dd1131fc (second table); 10/11/2026, master f0e20932b (the rest).*
 
-## Against retail, 05/12/2026
+## Against retail, 06/12/2026
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/speed-vs-retail-dark.svg">
   <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads." src="images/speed-vs-retail-light.svg">
 </picture>
+
+Master d3df22526, x64, every switch at its default. The same method, replays and machine as the 05/12 run below. Every run matched every recorded checksum.
+
+| Replay | Retail | x64, one sim thread | x64, `/simworkers 4` |
+|---|---|---|---|
+| 26885749, 12 players, 54 min | 1454 s | 1126 s (1.29×) | 802 s (1.81×) |
+| 26943656, 6 players with M28AI, 15 min | 247 s | 196 s (1.26×) | 161 s (1.53×) |
+
+With 4 worker threads the 12-player game runs at 1.77× to 2.00× retail's speed from minute 15 to minute 45. The two runs of one version differed by up to 14 % (retail 1579 s and 1382 s in total, load included).
+
+The result is the same as on 05/12 within that noise. The cache-miss work of early December shows on Linux headless (4 runs each): d3df22526 plays the 12-player game 16 % faster than master of 02/12 without worker threads and 33 % faster with 4. Most of that gain was already in 7dd1131fc. The commits since then mostly skip effect updates when no camera is drawing, which never happens in the game client.
+
+The interface's Lua heap (`gcinfo()`, logged every second in these runs) stays flat through every game: 28 MB on average and at most 38.5 MB for x64, against 45 MB and 53 MB for retail.
+
+## Against retail, 05/12/2026
 
 Master 7dd1131fc, x64, every switch at its default. Two vault replays, both recorded on game version 3835, played in the game client with that version's files (FAF's packages and `ForgedAlliance.exe` for 3835), flat out (`wld_RunWithTheWind 1`, `WLD_GameSpeed 50`) in a minimized 1920x1080 window, one game at a time on the same Windows PC. Each version played each replay twice, the second pass in reverse order. Every run matched every recorded checksum. Time is wall-clock seconds from game 0:00 to the end, averaged over both runs; the curves are game seconds per real second over a two-minute window of game time.
 
