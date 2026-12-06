@@ -1,65 +1,132 @@
-# Peer-to-peer network: measurements before and after
+# Network: four ways to connect, a model of each, and bench measurements
 
-How the game's own network between players behaved before and after the changes behind `net_FlushBeats`, `net_MaxSendRate`/`net_MaxBacklog`, `net_FastRetransmit`, `net_LagAuto` and `net_GameChannel` ([Switches](SWITCHES.md#network-transport)), with every number taken from a run whose command is at the end. Server-mode games are measured separately in [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md), and [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) plays the same games both ways, lockstep over the native links and on the dedicated server, on the same simulated networks.
+This document compares the four ways a game can connect its players, on simulated networks where every figure can be repeated, and with a mathematical model that predicts each figure from the network's numbers and the setup's settings. [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) plays whole 4-player games of each setup on a lab network, FAF's real ICE adapter included, and checks the same model against them; [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md) covers the dedicated server's side. Every number here comes from a run whose command is under [Repeating the runs](#repeating-the-runs).
+
+## The four setups
+
+| Setup | Who plays this way | How a game travels |
+|---|---|---|
+| **FAF retail** | FAF players today: the shipped game, through FAF's ICE adapter | lockstep over the shipped connection (`CNetUDPConnector`) with its shipped settings: a beat waits 25 ms before it leaves (`net_SendDelay`), a lost packet is resent after at least 100 ms, at most 2,048 bytes a second per player (`net_MaxSendRate`) |
+| **Our engine + FAF's ICE adapter** | our engine in a FAF game, with players on any build | the same connection and packets, with our engine's send settings: a beat leaves as soon as it is written (`net_FlushBeats`), a lost packet is resent after about a round trip (`net_FastRetransmit`), 65,536 bytes a second |
+| **Native ICE** | games where every player runs our engine (`/nativenet`) | lockstep over native ICE links (libjuice) carrying the game on our own network code (`NetChannel`): each beat is repeated while unacknowledged, and losses are found from the acknowledgements |
+| **Client-server** | games on the dedicated server | the server runs the game and sends each player a view 10 times a second; the player's client shows the views through a small buffer, and sends its orders to the server |
+
+FAF's ICE adapter forwards each datagram as it is, so on the bench a game through it is the shipped connection with the setup's settings; the lab games in [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) run the adapter itself.
 
 ## Summary
 
-Three groups of players, three answers:
+- **Delay after a click.** On a typical home link (40 ms each way, ±10 ms, 0.5 % loss), FAF retail needs an order delay of 200 ms to stay smooth, our engine + FAF's ICE adapter 125 ms, native ICE 75 ms; an order then runs that long after the click plus half a beat on average. Client-server shows an order 234 ms after the click (median). The shipped game uses an order delay of 500 ms whatever the network, so FAF retail and our engine + FAF's ICE adapter on that link wait longer than they need to.
+- **Freezes on a bad link** (80 ms ± 30, 3 % loss in runs of 2), at the shipped 500 ms: FAF retail freezes 1,047 ms a minute, our engine + FAF's ICE adapter 325 ms, native ICE none; client-server 167 ms a minute with orders on screen after 389 ms (median).
+- **The model** predicts the bench's medians within 25 ms or 10 % in 88 % of 375 cells and its time frozen within 2 times in 84 % (FAF retail), 85 % (our engine + FAF's ICE adapter), 71 % (native ICE) and 52 % (client-server) of the cells where either side froze 30 ms a minute or more. Its formulas are in [The model](#the-model); where it misses, and why, in [Model against the bench](#model-against-the-bench).
+- **Problems found:** a large order on a slow uplink makes a client-server player's own channel resend it 3 to 13 times over, which holds back the acknowledgements of the server's views for seconds ([problem 1](#problems-found)); a client-server link's resend timeout doubles through a run of losses and stretches the recovery ([problem 2](#problems-found)); after an outage, client-server catches up by running the picture up to 15 % fast for about 25 s ([problem 3](#problems-found)). In whole games FAF retail freezes 4 to 7 times more than its beat exchange alone predicts, because each beat also waits for every player's acknowledgement of it ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#problems-found)).
+- **Settings worth changing:** native ICE's repeats every 10 to 20 ms instead of 30 lower the delay a bad link needs from 350 to 250-275 ms ([Console variable sweeps](#console-variable-sweeps)); a client-server player on a lossy link freezes less with `net_ClientExtrapolateBeats=4` (17 against 167 ms a minute on the bad link), at no cost in delay.
 
-- **Every game, players on the 2007 game included** (only how this client sends changes): a beat now leaves as soon as it is written instead of 25 ms later, a large order no longer freezes the game, and a lost packet comes back sooner. Median delivery on a 40 ms link went from 67 to 44 ms; a 44,891-byte order went from a 21-second freeze to none.
-- **Games where every player runs this engine on native ICE:** native ICE now carries its own network code instead of the 2007 game's packets wrapped in repeats. Against the Java ICE adapter's 2007 game, the order delay a network needs fell from 175 to 50 ms on a typical link, from 725 to 300 ms on a bad one, and from "no delay is enough" to 250 ms on the worst one, with 1.6 to 5.8 KB/s per link on the wire (native ICE before: 3.0 to 5.4 KB/s; the 2007 game: 1.1 to 1.5 KB/s).
-- **The order delay** (500 ms as shipped) stays at 500 ms by default. The bench shows most networks need far less, but two automatic versions pulled the two clients' delays apart in test games, so it is a switch for good links (`net_LagAuto`), not a default; [The order delay](#the-order-delay) has why.
+## Terms
 
-Replays: the core set plays back with every recorded checksum matching on x64 and x86 (one of its replays, 28070914, stops at its game's end before the recording's, as it does on master), and so do all 14 recordings of the two-client test games below: 10 from the games in the table and the game against our released x86 build, and 4 from two earlier builds of this work whose order delay was later changed.
+| Term | Meaning here |
+|---|---|
+| Beat | One simulation step: 10 a second. In lockstep each player sends one per beat to every other player: its orders for that beat, a checksum and the beat's end. |
+| Order delay (`net_Lag`) | How long before its turn a beat is sent. An order given now runs this much later, plus half a beat on average. 500 ms in the shipped game. |
+| Order delay needed | The shortest order delay, in steps of 25 ms, at which the game is frozen less than 60 ms a minute (0.1 % of play) with at most one pause in 10 minutes. |
+| Delay after a click | Lockstep: the order delay needed plus 50 ms. Client-server: from the click to the order's result on screen, measured. |
+| Delivery | From a beat leaving one player to the other having all of it. |
+| Frozen | Time the picture stood still: lockstep, because some player's beat hadn't arrived by its turn; client-server, because the next view hadn't arrived when the display needed it. Counted in ms per minute of play. |
+| Pause | One freeze of 150 ms or more: the stutter a player notices. |
+| View | What the server sends a player each beat: what changed in the game that player can see. 1,000 bytes on average early in a game, 10,000 late in a large one. |
+| Display buffer | How many beats the client shows behind the newest view (`net_ClientInterpTicks`, adaptive by default), so a late view needn't freeze the picture. |
+| Made-up beats | Up to 2 beats the client shows ahead from the last view when the next is late (`net_ClientExtrapolateBeats`). |
+| Acknowledgement (ack) | A short message saying which datagrams arrived. A sender resends what isn't acknowledged in time. |
+| Resend timeout (RTO) | How long a sender waits for an acknowledgement before it counts a datagram lost: the round trip plus a margin. |
+| Loss in runs of b | Losses come in runs of b datagrams on average (a Gilbert-Elliott chain, as home connections and Wi-Fi lose them). |
 
 ## Bench results
 
-All numbers are from 3 seeds × 60 s per cell. The columns, as the charts name them: **Java ICE adapter, 2007 game** is the 2007 game's packets with its own send settings, what a game through FAF's Java ICE adapter sends; **Java ICE adapter, our client** the same packets with this client's new send settings, what this client sends through the adapter or to a player on the 2007 game; **Native ICE, 2026-11-13 build** native ICE as it was before this work (the 2007 game's packets, each repeated inside later datagrams until acknowledged); **Native ICE** native ICE now, on its own network code (`net_GameChannel`).
+Every cell is 3 seeds of 60 s of play. Each lockstep figure is "model / bench": the model's prediction from the network's numbers, then the bench's measurement. The networks are listed under [Method](#method).
 
-| Network | Java ICE adapter, 2007 game | Native ICE, 2026-11-13 build | Java ICE adapter, our client | Native ICE |
-|---|---|---|---|---|
-| Median beat delivery, lan (1 ms) | 28 ms | 29 ms | 4 ms | 4 ms |
-| Median beat delivery, typical (40 ms) | 67 ms | 68 ms | 44 ms | 44 ms |
-| 99th percentile, bad (80 ms ± 30, 3 % loss) | 346 ms | 232 ms | 339 ms | 197 ms |
-| 99th percentile, worst (150 ms ± 50, 5 % loss) | 1,239 ms | 244 ms | 554 ms | 226 ms |
-| Order delay needed, typical | 175 ms | 75 ms | 125 ms | 50 ms |
-| Order delay needed, bad | 725 ms | 300 ms | 775 ms | 300 ms |
-| Order delay needed, worst | none ≤ 1,500 ms | 250 ms | 1,050 ms | 250 ms |
-| Stall at the shipped 500 ms, bad | 281 ms/min | 0 | 229 ms/min | 0 |
-| Stall at the shipped 500 ms, worst | 1,490 ms/min | 0 | 405 ms/min | 0 |
-| A 44,891-byte order (order-burst) | 20,994 ms/min | 20,974 ms/min | 0 | 0 |
-| The same order on a 256 kbit/s uplink | 20,984 ms/min | 21,237 ms/min | 3,030 ms/min | 2,645 ms/min |
-| 3 s with no connection (outage) | 3,535 ms/min | 2,566 ms/min | 2,680 ms/min | 2,595 ms/min |
-| Bytes per second per link, typical | 1,191 | 4,509 | 1,285 | 3,361 |
+| Network | Setup | Delivery median, model / bench (ms) | 99 % | Order delay needed | Frozen at 500 ms (ms a minute) | Datagrams a second per link |
+|---|---|---|---|---|---|---|
+| lan | FAF retail | 27 / 26 | 28 / 28 | 50 / 50 | 0.0 / 0.0 | 20.0 / 20.1 |
+| lan | Our engine + FAF's ICE adapter | 2 / 2 | 3 / 4 | 50 / 50 | 0.0 / 0.0 | 20.0 / 20.3 |
+| lan | Native ICE | 2 / 2 | 3 / 3 | 50 / 50 | 0.0 / 0.0 | 20.0 / 20.2 |
+| good | FAF retail | 47 / 45 | 49 / 52 | 125 / 100 | 0.0 / 0.0 | 20.0 / 20.1 |
+| good | Our engine + FAF's ICE adapter | 22 / 21 | 24 / 25 | 50 / 75 | 0.0 / 0.0 | 20.0 / 20.3 |
+| good | Native ICE | 22 / 21 | 24 / 24 | 50 / 50 | 0.0 / 0.0 | 30.0 / 24.8 |
+| typical | FAF retail | 67 / 65 | 87 / 96 | 200 / 200 | 0.0 / 0.0 | 20.1 / 20.2 |
+| typical | Our engine + FAF's ICE adapter | 42 / 41 | 51 / 54 | 150 / 125 | 0.0 / 0.0 | 20.1 / 21.4 |
+| typical | Native ICE | 42 / 41 | 51 / 51 | 75 / 75 | 0.0 / 0.0 | 40.1 / 40.8 |
+| wifi | FAF retail | 57 / 54 | 303 / 174 | 675 / 400 | 96.6 / 0.0 | 20.5 / 21.3 |
+| wifi | Our engine + FAF's ICE adapter | 32 / 32 | 209 / 181 | 325 / 325 | 0.9 / 0.0 | 20.5 / 25.9 |
+| wifi | Native ICE | 32 / 34 | 107 / 103 | 250 / 200 | 0.0 / 0.0 | 30.3 / 34.6 |
+| bad | FAF retail | 107 / 106 | 336 / 432 | 750 / 1,375 | 543.7 / 1,047.1 | 10.6 / 16.5 |
+| bad | Our engine + FAF's ICE adapter | 82 / 87 | 292 / 301 | 575 / 650 | 199.9 / 324.7 | 20.6 / 22.3 |
+| bad | Native ICE | 82 / 91 | 135 / 200 | 300 / 300 | 0.6 / 0.0 | 50.1 / 44.3 |
+| worst | FAF retail | 179 / 186 | 928 / 580 | - / 1,200 | 4,814.2 / 3,011.3 | 21.1 / 20.3 |
+| worst | Our engine + FAF's ICE adapter | 154 / 165 | 549 / 563 | 1,025 / 925 | 1,732.8 / 1,971.9 | 21.1 / 22.4 |
+| worst | Native ICE | 153 / 172 | 215 / 218 | 250 / 250 | 0.0 / 0.0 | 70.0 / 52.9 |
 
-![Order delay each network needs](images/net-measurements/lag_needed.svg)
+"-": no order delay up to 1,500 ms is enough in the model.
 
-Each bar is the shortest order delay at which the game stands still for less than 0.1 % of play. The dashed line is the shipped 500 ms: the 2007 game's packets needs more than that on the bad and worst networks, so those players see pauses at the shipped delay, and needs far less on the others, so every order there waits longer than it has to.
+| Network | Setup | Delay after a click, median, model / bench (ms) | 99 % | Display buffer (beats) | Frozen, with made-up beats (ms a minute) | Received (KB/s) |
+|---|---|---|---|---|---|---|
+| lan | Client-server | 162 / 152 | 214 / 202 | 1.0 / 1.0 | 0.0 / 0.0 | 10.8 / 11.3 |
+| lan | Client-server, late game | 162 / 154 | 214 / 203 | 1.0 / 1.0 | 0.0 / 0.0 | 105.4 / 104.0 |
+| good | Client-server | 200 / 191 | 253 / 246 | 1.0 / 1.0 | 0.0 / 0.0 | 10.8 / 11.0 |
+| good | Client-server, late game | 200 / 192 | 253 / 250 | 1.0 / 1.0 | 0.0 / 0.0 | 105.5 / 104.0 |
+| typical | Client-server | 241 / 234 | 299 / 299 | 1.0 / 1.1 | 0.0 / 0.0 | 10.8 / 11.0 |
+| typical | Client-server, late game | 274 / 278 | 394 / 387 | 1.4 / 1.6 | 2.0 / 0.0 | 106.0 / 105.3 |
+| wifi | Client-server | 264 / 226 | 518 / 445 | 1.5 / 1.6 | 153.1 / 117.2 | 11.0 / 11.6 |
+| wifi | Client-server, late game | 314 / 317 | 555 / 393 | 1.8 / 1.6 | 6.4 / 8.4 | 107.5 / 107.4 |
+| bad | Client-server | 492 / 389 | 801 / 794 | 2.6 / 2.0 | 236.0 / 167.3 | 11.1 / 11.3 |
+| bad | Client-server, late game | 534 / 570 | 839 / 896 | 3.0 / 2.9 | 25.7 / 0.0 | 108.6 / 108.7 |
+| worst | Client-server | 780 / 798 | 1,175 / 1,246 | 4.0 / 4.0 | 317.0 / 83.4 | 11.3 / 11.4 |
+| worst | Client-server, late game | 911 / 926 | 1,353 / 1,354 | 3.1 / 3.4 | 676.5 / 657.4 | 110.7 / 110.3 |
 
-![Time the game stands still, bad network](images/net-measurements/stall_vs_lag_bad.svg)
+"Late game" sends views of 10,000 bytes instead of 1,000. Its views span more datagrams, so their arrival is steadier and the display buffer settles deeper; that is why it froze less than the early game on the wifi and bad links.
 
-![Time the game stands still, worst network](images/net-measurements/stall_vs_lag_worst.svg)
+![Delay after a click each network needs](images/net-measurements/needed_delay.svg)
 
-![Beats still on the way, bad network](images/net-measurements/delivery_tail_bad.svg)
+Each lockstep bar is the order delay needed plus 50 ms; the client-server bar is the measured median delay from a click to its result on screen.
 
-![Beats still on the way, typical network](images/net-measurements/delivery_tail_typical.svg)
+![Delay after a click against time frozen, bad network](images/net-measurements/click_vs_frozen_bad.svg)
 
-### Every game: when and how fast this client sends
+![Delay after a click against time frozen, worst network](images/net-measurements/click_vs_frozen_worst.svg)
 
-Three changes to how this client sends the 2007 game's packets, one at a time and together ("Java ICE adapter, our client"):
+![Delay after a click against time frozen, wifi](images/net-measurements/click_vs_frozen_wifi.svg)
 
-| Network | 2007 game | Beat flush | Fast resend | Rate 65536 | All three |
+![Delay after a click against time frozen, typical network](images/net-measurements/click_vs_frozen_typical.svg)
+
+Each lockstep line runs over the order delay: the longer the delay, the later every order, and the less the game freezes. Client-server has no such knob for the player; its point is where its display buffer settles.
+
+![Beats still on the way, bad network](images/net-measurements/delivery_bad.svg)
+
+![Beats still on the way, worst network](images/net-measurements/delivery_worst.svg)
+
+![Beats still on the way, typical network](images/net-measurements/delivery_typical.svg)
+
+![What one player sends and receives](images/net-measurements/bytes.svg)
+
+A lockstep player sends each beat to the other three players: 1,228 bytes a second per link for FAF retail on the typical network, 1,306 for our engine + FAF's ICE adapter and 3,429 for native ICE, whose repeats send most beats more than once (1,636 bytes a second on the LAN, where the acknowledgement beats the first repeat). A client-server player receives 11 KB/s early in a game and about 105 KB/s late in a large one, and sends 1.0 to 1.9 KB/s.
+
+### Every game: how our engine sends through FAF's ICE adapter
+
+Our engine + FAF's ICE adapter is FAF retail with three send settings changed. One at a time and together:
+
+| Network | FAF retail | Beat flush | Fast resend | Rate 65,536 | All three |
 |---|---|---|---|---|---|
-| Median delivery, lan | 28 ms | 4 ms | 28 ms | 29 ms | 4 ms |
-| Median delivery, typical | 67 ms | 44 ms | 69 ms | 67 ms | 44 ms |
-| Stall at 500 ms, worst | 1,490 ms/min | 677 ms/min | 458 ms/min | 963 ms/min | 405 ms/min |
-| Stall at 500 ms, order-burst | 20,994 ms/min | 20,934 ms/min | 20,971 ms/min | 0 | 0 |
-| Stall at 500 ms, outage | 3,535 ms/min | 3,497 ms/min | 2,681 ms/min | 3,520 ms/min | 2,680 ms/min |
-| Bytes per second per link, typical | 1,191 | 1,237 | 1,283 | 1,192 | 1,285 |
+| Median delivery, lan | 26.4 ms | 2.2 ms | 26.4 ms | 26.4 ms | 2.2 ms |
+| Median delivery, typical | 65.0 ms | 40.6 ms | 65.4 ms | 64.8 ms | 41.2 ms |
+| Order delay needed, bad | 1,375 ms | 700 ms | 650 ms | 725 ms | 650 ms |
+| Frozen at 500 ms, worst | 3,011 ms/min | 4,488 ms/min | 2,877 ms/min | 3,577 ms/min | 1,972 ms/min |
+| A 44,891-byte order (order-burst) | 20,901 ms/min | 20,926 ms/min | 20,906 ms/min | 0 | 0 |
+| The same order on a 256 kbit/s uplink | 20,922 ms/min | 20,957 ms/min | 20,923 ms/min | 3,053 ms/min | 3,095 ms/min |
+| 3 s with no connection (outage) | 3,476 ms/min | 3,458 ms/min | 2,680 ms/min | 3,478 ms/min | 2,664 ms/min |
+| Bytes a second per link, typical | 1,228 | 1,231 | 1,293 | 1,228 | 1,306 |
 
-- **Beat flush** (`net_FlushBeats`): the shipped connection holds whatever it is given for `net_SendDelay` (25 ms) so more can join it, and in a running game nothing flushes it (`CNetUDPConnector::Push` runs only in the lobby). A beat is written whole by the issue thread, so the marshaller now flushes the connections right after a beat's end: the 24 ms of waiting go, at the same bytes.
-- **Fast resend** (`net_FastRetransmit`, #237): a lost packet's first resend follows the round trip instead of waiting at least 100 ms. On by default now.
-- **Rate** (`net_MaxSendRate`, `net_MaxBacklog`): the shipped 2,048 bytes per second per player hold a large order for 21 s, and every later beat waits behind it. 65,536 sends the same order in under a second (#236 measured this in a live game: 21.8 s before, nothing over 0.8 s after).
+- **Beat flush** (`net_FlushBeats`): the shipped connection holds what it is given for 25 ms so more can join it, and in a running game nothing flushes it early. Our engine flushes right after a beat is written: the 24 ms of waiting go, at the same bytes.
+- **Fast resend** (`net_FastRetransmit`): a lost packet's first resend follows the round trip instead of waiting at least 100 ms.
+- **Rate** (`net_MaxSendRate`, `net_MaxBacklog`): 2,048 bytes a second per player hold a large order for 21 s, and every later beat waits behind it. 65,536 sends it in under a second.
+
+The worst network's frozen time (3,011 against 4,488 for beat flush alone) comes from 3 one-minute seeds; the model puts beat flush at 3,947 and FAF retail at 4,814. The order delay needed on the bad network is decided by one pause in 3 minutes: the model gives 750 ms for FAF retail and 575 to 750 ms for the others.
 
 ![A 44,891-byte order at 20 s](images/net-measurements/timeline_order-burst.svg)
 
@@ -67,78 +134,391 @@ Three changes to how this client sends the 2007 game's packets, one at a time an
 
 ![3 s with no connection at 30 s](images/net-measurements/timeline_outage.svg)
 
-### Between our builds: native ICE's own network code
+## Console variable sweeps
 
-Native ICE before this work already repaired losses well, but it wrapped the 2007 game's packets, so a beat paid for two layers of acks and headers, the shipped resend timers still ran underneath, and every datagram was repeated whatever it held. Native ICE's network code carries the stream itself on a net channel ([NET_CHANNEL.md](NET_CHANNEL.md)):
+Each setting below was moved alone from the setup's default, 3 seeds of 60 s on each network. Lockstep cells give the delay after a click needed (the order delay needed plus 50 ms); client-server cells give the median delay after a click and the time frozen. Every cell is "bench / model". A "-" means no order delay up to 1,500 ms was enough.
 
-- one layer of acks with round-trip-based loss detection, no 32-packet window, encrypted with the keys native ICE already had;
-- each new range of the stream goes again while unacked, 30 ms after it was sent, then 60, 120, 240 and 480 ms later (`net_GameChannelRepeats`, `net_GameChannelRepeatMs`), so a burst of losses that swallows the first copies still meets a later one; only while at most 4 KB is in flight, so a large order or a rejoin's save is left to loss detection and doesn't fill a slow uplink several times over;
-- the first datagram after half a second of silence (an outage, a route change) sends everything in flight again at once;
-- its sends count against `net_MaxSendRate` like the shipped packets, so the connector paces bulk data as it always has.
+**FAF retail, `net_SendDelay`** (delay after a click needed, ms)
 
-How many repeats, and when, against bytes:
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 25 (default) | 250 / 250 | 450 / 725 | 1,425 / 800 | 1,250 / - |
+| 0 | 225 / 225 | 400 / 725 | 775 / 775 | - / - |
+| 5 | 225 / 225 | 400 / 725 | 1,450 / 775 | - / - |
+| 10 | 225 / 225 | 425 / 725 | 775 / 775 | 1,275 / - |
+| 50 | 250 / 275 | 425 / 775 | 1,525 / 825 | - / - |
 
-| Network | No repeats | 2 from 30 ms | 5 from 30 ms (default) | 5 from 60 ms | 5 from 30 ms, only after a loss |
-|---|---|---|---|---|---|
-| Order delay needed, typical | 175 ms | 50 ms | 50 ms | 75 ms | 125 ms |
-| Order delay needed, bad | 625 ms | 600 ms | 300 ms | 550 ms | 275 ms |
-| Order delay needed, worst | 900 ms | 250 ms | 250 ms | 325 ms | 200 ms |
-| Bytes per second per link, typical | 1,635 | 3,398 | 3,361 | 2,952 | 3,014 |
-| Bytes per second per link, worst | 1,582 | 3,645 | 4,699 | 3,704 | 4,709 |
+**FAF retail, `net_MinResendDelay`** (delay after a click needed, ms)
 
-![Native ICE repeats: order delay needed](images/net-measurements/repeats_lag.svg)
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 100 (default) | 250 / 250 | 450 / 725 | 1,425 / 800 | 1,250 / - |
+| 50 | 250 / 250 | 450 / 725 | - / 800 | 1,225 / - |
+| 200 | 325 / 325 | 500 / 825 | 775 / 800 | 1,300 / - |
 
-![Native ICE repeats: bytes on the wire](images/net-measurements/repeats_bytes.svg)
+**FAF retail, `net_ResendDelayBias`** (delay after a click needed, ms)
 
-Repeating only after a loss (`net_GameChannelRepeatHoldMs`) saved at most 11 % of the bytes, none on a LAN (where the ack comes back before the first repeat is due). On the bad and worst networks, which lose often enough to keep repeats on, it came out within 50 ms of always repeating (275 and 200 ms against 300 and 250, within what three seeds can tell apart); on the typical network the loss that turns repeats on is the one that then waits, so it needed more than twice the order delay (125 against 50 ms). The default repeats always. Two repeats are enough while losses come one at a time (typical, worst) but not in runs (bad: 3 % in runs of 2), which is what the later, doubling repeats are for.
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 25 (default) | 250 / 250 | 450 / 725 | 1,425 / 800 | 1,250 / - |
+| 0 | 225 / 225 | 375 / 650 | 1,300 / 750 | 1,225 / - |
+| 50 | 275 / 275 | 500 / 925 | 850 / 925 | 1,325 / - |
 
-![Bytes on the wire per link](images/net-measurements/wire_bytes.svg)
+**FAF retail, `net_AckDelay`** (delay after a click needed, ms)
 
-Native ICE's network code sends more than the 2007 game's packets: on a link that loses nothing it is about 35 % more (1,636 against 1,215 bytes per second on the LAN, the 32-byte header and tag of an encrypted datagram against the shipped 15), and on lossy links the repeats bring it to 1.8 to 3.6 times as much: less than native ICE used before this work on most networks, about as much on the worst one (4,699 against 4,594 bytes per second), and more on the slow uplink (5,821 against 5,332), where the order's own resends add to it. `net_GameChannelRepeats=0` brings it to about 1.6 KB/s at the cost shown in the first column.
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 25 (default) | 250 / 250 | 450 / 725 | 1,425 / 800 | 1,250 / - |
+| 5 | 225 / 225 | 375 / 675 | 700 / 825 | 1,250 / - |
+| 50 | 250 / 275 | 500 / 925 | 1,550 / 800 | 1,325 / - |
 
-### The order delay
+**Our engine + FAF's ICE adapter, `net_FastResendPings`** (delay after a click needed, ms)
 
-The shipped game sends every beat 500 ms before its turn, so every order waits half a second whatever the network. The bench shows what each network needs: from 50 to 300 ms with native ICE's network code, from 50 to over 1,000 ms with the 2007 game's packets. Setting the delay from what the network does is the obvious next gain, and two automatic versions were tried in the two-client games:
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 1.15 (default) | 175 / 200 | 375 / 375 | 700 / 625 | 975 / 1,075 |
+| 1 | 175 / 175 | 450 / 400 | 700 / 625 | 875 / 850 |
+| 1.5 | 225 / 225 | 350 / 400 | 700 / 600 | 1,050 / 1,175 |
+| 2 | 275 / 275 | 350 / 400 | 725 / 625 | 1,425 / 1,300 |
 
-| Version | What a client measured | Typical link: the two clients' delays at the end of the game | Bad link |
+**Our engine + FAF's ICE adapter, `net_FastAckDelay`** (delay after a click needed, ms)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 5 (default) | 175 / 200 | 375 / 375 | 700 / 625 | 975 / 1,075 |
+| 1 | 200 / 200 | 350 / 400 | 675 / 625 | 925 / 1,050 |
+| 15 | 200 / 200 | 625 / 400 | 700 / 625 | 925 / 1,075 |
+
+**Our engine + FAF's ICE adapter, `net_MinResendDelay`** (delay after a click needed, ms)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 100 (default) | 175 / 200 | 375 / 375 | 700 / 625 | 975 / 1,075 |
+| 50 | 200 / 200 | 350 / 375 | 700 / 625 | 975 / 1,075 |
+| 200 | 200 / 200 | 425 / 400 | 725 / 625 | 925 / 1,075 |
+
+**Native ICE, `net_GameChannelRepeats`** (delay after a click needed, ms)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 5 (default) | 125 / 125 | 250 / 300 | 350 / 350 | 300 / 300 |
+| 0 | 225 / 225 | 350 / 575 | 775 / 675 | 1,200 / 1,450 |
+| 1 | 125 / 125 | 325 / 450 | 475 / 525 | 625 / 625 |
+| 2 | 125 / 125 | 300 / 350 | 400 / 425 | 450 / 425 |
+| 3 | 125 / 125 | 275 / 300 | 350 / 350 | 300 / 300 |
+| 8 | 125 / 125 | 300 / 300 | 350 / 350 | 350 / 300 |
+
+**Native ICE, `net_GameChannelRepeatMs`** (delay after a click needed, ms)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 30 (default) | 125 / 125 | 250 / 300 | 350 / 350 | 300 / 300 |
+| 10 | 125 / 125 | 225 / 250 | 275 / 250 | 275 / 275 |
+| 20 | 125 / 125 | 250 / 300 | 250 / 300 | 275 / 275 |
+| 60 | 150 / 150 | 275 / 350 | 350 / 375 | 375 / 400 |
+| 100 | 200 / 200 | 300 / 375 | 450 / 400 | 525 / 525 |
+
+**Client-server, `net_ClientInterpTicks`** (delay after a click, median ms; frozen ms a minute)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 1 (default, adaptive) | 234 / 241; 0 / 0 | 226 / 264; 117 / 153 | 389 / 492; 167 / 236 | 798 / 780; 83 / 317 |
+| 2 | 332 / 341; 0 / 0 | 320 / 324; 0 / 66 | 444 / 493; 260 / 162 | 829 / 780; 117 / 317 |
+| 3 | 432 / 441; 0 / 0 | 420 / 423; 0 / 26 | 533 / 526; 17 / 61 | 798 / 780; 108 / 317 |
+| 5 | 630 / 641; 0 / 0 | 621 / 623; 0 / 6 | 732 / 725; 0 / 4 | 898 / 879; 184 / 273 |
+
+**Client-server, `net_ClientInterpAdaptive`** (delay after a click, median ms; frozen ms a minute)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 153 | 389 / 492; 167 / 236 | 798 / 780; 83 / 317 |
+| 0 | 235 / 241; 0 / 0 | 217 / 223; 75 / 161 | 322 / 325; 695 / 866 | 540 / 479; 1,355 / 2,888 |
+
+**Client-server, `net_ClientExtrapolateBeats`** (delay after a click, median ms; frozen ms a minute)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 2 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 153 | 389 / 492; 167 / 236 | 798 / 780; 83 / 317 |
+| 0 | 237 / 241; 100 / 133 | 235 / 264; 402 / 568 | 418 / 492; 920 / 643 | 838 / 780; 458 / 705 |
+| 1 | 230 / 241; 0 / 11 | 224 / 264; 226 / 386 | 390 / 492; 970 / 494 | 831 / 780; 134 / 510 |
+| 4 | 233 / 241; 0 / 0 | 233 / 264; 0 / 26 | 371 / 492; 17 / 29 | 816 / 780; 33 / 95 |
+
+**Client-server, `net_ClientInterp`** (delay after a click, median ms; frozen ms a minute)
+
+| Value | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 153 | 389 / 492; 167 / 236 | 798 / 780; 83 / 317 |
+| 0 | 154 / 141; 410 / 461 | 150 / 123; 854 / 1,103 | 325 / 225; 2,222 / 2,481 | 669 / 379; 4,020 / 5,228 |
+
+**Client-server, the server's settings** (`cc`: the server's congestion window, `--congestion-control`; `ackdelay`, `minrto`: both channels' acknowledgement delay and least resend timeout in ms; `view`: a view's bytes; delay after a click, median ms; frozen ms a minute)
+
+| Setting | typical | wifi | bad | worst |
+|---|---|---|---|---|
+| defaults (cc 0, ackdelay 10, minrto 50, view 1,000) | 234 / 241; 0 / 0 | 226 / 264; 117 / 153 | 389 / 492; 167 / 236 | 798 / 780; 83 / 317 |
+| cc 1 | 233 / 241; 0 / 0 | 224 / 264; 75 / 153 | 381 / 492; 117 / 236 | 830 / 780; 17 / 317 |
+| ackdelay 2 | 234 / 241; 0 / 0 | 236 / 259; 8 / 147 | 372 / 485; 284 / 216 | 813 / 778; 58 / 262 |
+| ackdelay 25 | 232 / 241; 0 / 0 | 255 / 279; 109 / 184 | 418 / 503; 568 / 247 | 820 / 790; 17 / 279 |
+| minrto 20 | 233 / 241; 0 / 0 | 225 / 264; 0 / 153 | 355 / 492; 435 / 236 | 815 / 780; 117 / 317 |
+| minrto 100 | 232 / 241; 0 / 0 | 227 / 264; 34 / 153 | 387 / 492; 159 / 236 | 798 / 780; 125 / 317 |
+| view 300 | 229 / 241; 0 / 0 | 236 / 266; 117 / 207 | 350 / 481; 335 / 294 | 809 / 774; 150 / 335 |
+| view 3,000 | 237 / 241; 0 / 1 | 230 / 270; 34 / 60 | 522 / 519; 193 / 55 | 913 / 802; 116 / 214 |
+| view 30,000 | 351 / 342; 0 / 0 | 354 / 327; 0 / 3 | 610 / 490; 8 / 53 | 1,238 / 1,047; 755 / 278 |
+
+What the sweeps show:
+
+- **FAF retail's settings move little.** No single shipped setting brings the bad or worst network under the shipped 500 ms; sending at once (`net_SendDelay=0`) gains 25 ms on the typical network. The bad network's bench column jumps between 700 and 1,550 ms from one setting to the next, because one pause in 3 minutes decides it; the model, which plays 100 minutes, stays at 750 to 925 ms.
+- **Native ICE's repeats are what make it fast.** Without them (`net_GameChannelRepeats=0`) the bad network needs 775 ms; with 3 or more, 350 ms. Repeating every 10 or 20 ms instead of 30 lowers that to 250-275 ms on the bad network and 275 ms on the worst; repeating every 60 or 100 ms raises it. Shorter gaps cost bytes: on the bad network 5,804 bytes a second per link at 10 ms and 4,953 at 20 ms, against 3,940 at 30 ms, since more repeats leave before the acknowledgement comes back.
+- **Client-server's display buffer trades delay for freezes, and the adaptive buffer finds the trade on its own.** A fixed buffer of 3 beats freezes nothing on wifi but adds about 200 ms to every click there; switching the adaptive buffer off (`net_ClientInterpAdaptive=0`) freezes 695 ms a minute on the bad network; switching the buffer off entirely (`net_ClientInterp=0`) shows orders 64 to 129 ms sooner and freezes 0.4 to 4 s a minute. More made-up beats (`net_ClientExtrapolateBeats=4`) cut the freezes on the wifi, bad and worst networks (0, 17 and 33 ms a minute against 117, 167 and 83) at no cost in delay; fewer raise them.
+- **The server's own settings matter less than the client's.** Its congestion window, acknowledgement delay and least resend timeout move the bad network's frozen time between 117 and 568 ms a minute in 3-minute cells, where a few freezes decide the figure; only the view's size moves the delay, by the time a large view takes to arrive and the deeper buffer it settles on.
+
+<details><summary>The sweeps as charts (bench solid, model dashed, one line per network)</summary>
+
+![FAF retail: net_SendDelay](images/net-measurements/sweep_retail_net_SendDelay.svg)
+![FAF retail: net_MinResendDelay](images/net-measurements/sweep_retail_net_MinResendDelay.svg)
+![FAF retail: net_ResendDelayBias](images/net-measurements/sweep_retail_net_ResendDelayBias.svg)
+![FAF retail: net_AckDelay](images/net-measurements/sweep_retail_net_AckDelay.svg)
+![Our engine + FAF's ICE adapter: net_FastResendPings](images/net-measurements/sweep_tuned_net_FastResendPings.svg)
+![Our engine + FAF's ICE adapter: net_FastAckDelay](images/net-measurements/sweep_tuned_net_FastAckDelay.svg)
+![Our engine + FAF's ICE adapter: net_MinResendDelay](images/net-measurements/sweep_tuned_net_MinResendDelay.svg)
+![Native ICE: net_GameChannelRepeats](images/net-measurements/sweep_channel_net_GameChannelRepeats.svg)
+![Native ICE: net_GameChannelRepeatMs](images/net-measurements/sweep_channel_net_GameChannelRepeatMs.svg)
+![Client-server: net_ClientInterpTicks](images/net-measurements/sweep_server_net_ClientInterpTicks.svg)
+![Client-server: net_ClientInterpAdaptive](images/net-measurements/sweep_server_net_ClientInterpAdaptive.svg)
+![Client-server: net_ClientExtrapolateBeats](images/net-measurements/sweep_server_net_ClientExtrapolateBeats.svg)
+![Client-server: net_ClientInterp](images/net-measurements/sweep_server_net_ClientInterp.svg)
+![Client-server: congestion window](images/net-measurements/sweep_server_cc.svg)
+![Client-server: acknowledgement delay](images/net-measurements/sweep_server_ackdelay.svg)
+![Client-server: least resend timeout](images/net-measurements/sweep_server_minrto.svg)
+![Client-server: view size](images/net-measurements/sweep_server_view.svg)
+
+</details>
+
+## The model
+
+The model predicts, from a network's numbers and a setup's settings, how long beats and views take, how long the game freezes, and what order delay each setup needs. It is the Rust program in `tools/netmodel`: `netmodel predict` for one case, `netmodel check` against bench runs, and `tools/netcompare/model_check.py` against the lab's games. Each rule below is the engine's own, read from its code; nothing is fitted to a result except the constants in [Constants measured once](#constants-measured-once).
+
+### A link
+
+A datagram from one player to another takes the network's one-way delay $\delta$ and is lost or not.
+
+- **Delay.** On the bench, $\delta \sim U(L-J,\ L+J)$: latency $L$, jitter $\pm J$, in sending order. In the lab, each home connection a datagram crosses adds $\max(0,\ L_h + \sigma_h t)$ with $t$ drawn from the network emulator's own `paretonormal` table, and datagrams may pass each other.
+- **Loss.** Losses come in runs (a Gilbert-Elliott chain, as both the bench and the lab draw them): $p$ is the share of datagrams lost, $b$ the mean length of a run of losses. With $a = 1/b$ and $c = \dfrac{p\,a}{1-p}$,
+
+$$\lambda = 1 - a - c, \qquad \pi(n) = p + (1-p)\,\lambda^{\,n}$$
+
+  where $\pi(n)$ is the chance that a datagram $n$ datagrams after a lost one is lost too ($\pi = p$ when losses are independent, $b = 1$).
+
+### Copies of a message
+
+Every setup sends a message once and again until it is acknowledged; only the timing differs. If copy $k$ leaves $t_k$ after the first ($t_0 = 0$), and copies $k-1$ and $k$ are $n_k$ datagrams apart on the same line, the message is in after
+
+$$D = h + t_K + \delta, \qquad P(K = k) = p \prod_{i=1}^{k-1} \pi(n_i)\,\bigl(1 - \pi(n_k)\bigr), \quad P(K = 0) = 1 - p$$
+
+where $h$ is how long it waits before it leaves. Messages are delivered in order, so one that has arrived waits for those before it, sent 100 ms apart:
+
+$$F_A(x) = \prod_{j \ge 0} F_D(x + 100\,j)$$
+
+**The copies each setup sends** (the names are the engine's console variables):
+
+| Setup | Wait before leaving, $h$ | When the copies leave |
+|---|---|---|
+| FAF retail | `net_SendDelay` (25 ms) | resend $i$ after $R_i = \mathrm{clamp}\bigl(2^{\min(i,3)}(P + 25),\ 100,\ 1000\bigr)$ ms, $P$ the ping: the round trip plus the other side's wait before it acknowledges (`net_AckDelay`, 25 ms) |
+| Our engine + FAF's ICE adapter | 0 (the beat leaves as soon as it is written) | the first resend after $\max(1.15\,P,\ 10)$ ms (`net_FastRetransmit`, `net_FastResendPings`), the rest as above; and once the other side reports 3 later packets in, again on the next acknowledgement a round trip or more after the last send: no later than $\max(t + \mathrm{RTT},\ 300 + \mathrm{RTT} + \alpha) + 25$ ms, $\alpha$ the acknowledgement delay |
+| Native ICE | 0 | repeats after $g, 3g, 7g, 15g, 31g$ while unacknowledged ($g$ = `net_GameChannelRepeatMs`, 30 ms; `net_GameChannelRepeats`, 5); then the channel's loss rules below |
+| Client-server | 0 | the channel's loss rules below |
+
+**The channel's loss rules** (native ICE and client-server, `NetChannel`). A datagram counts as lost, and its data goes again at once, when one sent $k$ later is acknowledged ($k$ starts at 3), or when one after it is acknowledged and it is $e/8$ of a round trip old ($e$ starts at 9), or when it is older than the resend timeout $\mathrm{RTO} = \mathrm{SRTT} + \max(4\,\mathrm{RTTVAR},\ 1) + 25$ ms (at least 50 ms; SRTT and RTTVAR are the smoothed round trip and its spread). The timeout doubles each time it fires, up to 64 times, and starts over at the next acknowledgement of anything new. A datagram counted lost whose acknowledgement comes after all (it was only late) raises $k$ to its distance + 1 (up to 64) or $e$ by one (up to 16); neither comes down. The bench's 10-minute runs end with $k = 3$, $e = 9$ on a link that keeps order and $k = 5$ to $7$, $e = 16$ on one that reorders, as these rules predict.
+
+### Lockstep: FAF retail, our engine + FAF's ICE adapter, native ICE
+
+Each beat runs once every player's beat for it is in. A beat leaves `net_Lag` $= \ell$ ms before its turn; when it arrives later, the game freezes for the difference, and the beats after it leave later by as much. Per beat $k$, with $D_k$ the slowest delivery of beat $k$ over the $n(n-1)$ links and $m = \lceil \ell / 100 \rceil$:
+
+$$I_k = E_{k-m} + 100\,m - \ell, \qquad A_k = \max(I_k + D_k,\ A_{k-1}), \qquad E_k = \max(E_{k-1} + 100,\ A_k)$$
+
+$I_k$ is when the beat leaves, $A_k$ when it is in, $E_k$ when it runs; the game is frozen for $E_k - (E_{k-1} + 100)$. When beats are independent this gives, to first order,
+
+$$\text{frozen per minute} \approx 600\ \mathbb{E}\bigl[(D_{\max} - \ell)^+\bigr], \qquad \text{pauses per 10 minutes} \approx 6000\ P(D_{\max} > \ell + 150)$$
+
+On a link whose losses come in runs they are not independent: one run delays two or three beats together, and the sum counts each as its own freeze (1.6 times too many beats 80 to 900 ms late at 3 % loss in runs of 3, against the bench). So the figures here come from the model played **beat by beat**: every link's datagrams (beats, their copies, acknowledgements) are drawn in time order through its loss chain, a player's links to all others through one chain (its home connection), each beat's arrival is the first copy to get through, held until the beats before it are in, and the recursion above runs over 100 minutes of such beats. Native ICE's datagrams are drawn through the channel's loss rules, the acknowledgements on the way back through the return link's own chain.
+
+**In a whole game, each beat also waits for the acknowledgements.** A player $C$ runs beat $k$ only when it has every other player's beat $k$ *and* has heard from each of them that they have all the others' (`CClientManagerImpl::EveryoneResponsiveSince`, `CClientBase::IsReadyForBeat`, which reads the acknowledgements $C$ itself received; the acknowledgement is a message of its own, sent when a beat arrives, in the same stream). With $w_{AB}(k)$ the delivery of $A$'s beat $k$ to $B$ and $\mathit{ack}_{BC}(k)$ the delivery of $B$'s acknowledgement of it to $C$:
+
+$$D_k^{(C)} = \max\Bigl(\  \max_{A \ne C} w_{AC}(k),\  \  \max_{B \ne C} \bigl[\  \max_{A \ne B} w_{AB}(k) + \mathit{ack}_{BC}(k)\  \bigr]\Bigr)$$
+
+Each player is paced on its own $D^{(C)}$ and the frozen time is the players' mean, as the lab counts it. Each leg has its own send delay and resends, so FAF retail's 25 ms wait and 100 ms least resend come twice. The bench exchanges beats without this round, as its own beat message has none; the lab's games have it, and the model applies it there ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)).
+
+**Native ICE links that libjuice ends.** libjuice asks the other end for consent every 4 to 6 s and ends the link after 30 s without an answer, so after 6 checks in a row fail; a check fails when the request or the answer is lost, $f = 1 - (1-p)^2$. A dropped link freezes everyone until it is back (5 to 12 s in the lab, 8.5 s on average):
+
+$$\text{frozen per minute} = n(n-1)\cdot 12\,(1-f)\,f^6 \cdot 8{,}500 \text{ ms}$$
+
+The bench's links have no consent checks; the lab's do, and there this term is too high under moderate loss and too low under heavy independent loss ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)).
+
+The **order delay needed** is the smallest $\ell$, in steps of 25 ms, that keeps the game frozen under 60 ms a minute with at most one pause in 10 minutes.
+
+### Client-server
+
+The server runs a tick every 100 ms and sends each player that tick's view; the client shows the views behind its display buffer and makes up to 2 beats when a view is late.
+
+- **A view** of $n$ datagrams (its size over 1,168 bytes) gets through whole with probability $(1-p)(1-c)^{n-1}$. When one of its datagrams is lost, the loss run from it is $R$ datagrams long; the server learns of it when the first datagram after the run is acknowledged, $R\,g$ later ($g$ the gap between the server's datagrams to that player), and resends:
+
+$$X_R = \max\bigl(\tfrac98\,\mathrm{RTT},\ R\,g + \mathrm{RTT} + \alpha\bigr), \qquad D_v = \varepsilon + \delta \ \text{ or } \ \varepsilon + X_R + \delta$$
+
+- **The display buffer** follows the last 200 views: $d = \bigl\lceil (Q_{95} - Q_{50})/100 + 0.3 \bigr\rceil$ beats, from 1 to 10 (`net_ClientInterpTicks`, `net_ClientInterpMaxTicks`), $Q$ the views' lateness against the quickest one. It rises past $k - 1$ beats when 10 or more of the 200 views are later than $Q_{50} + 100\,(k - 1.3)$:
+
+$$P(d \ge k) = P\Bigl(\mathrm{Bin}\bigl(200,\ P(A_v - q > Q_{50} + 100\,(k - 1.3))\bigr) \ge 10\Bigr)$$
+
+- **An order on screen** after it was given:
+
+$$O = D_{\text{up}} + W + T_s + q + Q_{50} + 100\,d + F$$
+
+  $D_{\text{up}}$ the order's way to the server (sent at once, resent like a view's datagram), $W \sim U(0, 100)$ the wait for the next tick, $T_s$ the server's time from a tick to its view, $q$ the quickest view, $Q_{50} + 100\,d$ the display's distance behind the views, $F \sim U(0, 16.7)$ the frame.
+
+- **Frozen.** The model draws the views beat by beat (every datagram down through the player's download loss chain, the client's acknowledgements up through the upload's, the channel's loss rules above, the timeout's doubling included) and plays them through the client's own display code (`faf_netbench carrier=display`), so the buffer, the made-up beats and the clock's speed changes are the engine's, not a model of them. Frozen time is counted as the lab counts it: from the moments real beats were shown, after the first 20 s, less the made-up beats' cover (100 ms each).
+- **Bytes.** Down: 10 views a second of $V$ bytes and $n$ datagrams of 60 bytes of headers each, $10\,(V + 60\,n)(1 + p)$; up: an acknowledgement per view and the orders.
+
+### Events
+
+- **A large order** of $B$ bytes on the shipped connection waits for the send rate: about $B / 2{,}048$ s at 2,048 bytes a second, during which every later beat waits behind it (20,486 ms predicted, 20,901 measured, for 44,891 bytes); with our engine's rate it leaves within a beat. On a slow uplink it takes at least $8B / \text{bandwidth}$.
+- **An outage** of $T$ ms freezes lockstep for about $T$ plus the first resend after it; client-server freezes for the outage, then catches up.
+
+| Event | Setup | Model | Bench |
 |---|---|---|---|
-| 1 | the other player's beats, timed from its own sending | 994 and 244 ms | 954 and 309 ms |
-| 2 | the round trip, plus a step up for each pause it saw | 1,000 and 700 ms (the second had been down to 150 ms) | 475 and 1,000 ms |
+| 44,891-byte order | FAF retail | 20,486 ms/min | 20,901 ms/min |
+| 3 s outage | FAF retail | 3,476 ms/min | 3,476 ms/min |
+| 3 s outage | Native ICE | 2,631 ms/min | 2,583 ms/min |
+| 3 s outage | Client-server | 2,790 ms/min | 2,780 ms/min (as displayed) |
+| order on a 256 kbit/s uplink | FAF retail | 20,486 ms/min | 20,922 ms/min |
+| order on a 256 kbit/s uplink | Native ICE | 1,055 ms/min | 1,518 ms/min |
+| order on a 256 kbit/s uplink | Our engine + FAF's ICE adapter | 1,066 ms/min | 3,095 ms/min |
 
-A client's delay has to cover how late its own beats reach the others, and only the others see that. Version 1's timing also holds the difference between the two clients' delays, so each one's change fed the other's. Version 2's pauses are one-sided: the player who waits pauses, and the player whose beats came late carries on, so the one who can't fix it raises its delay and the one who could lowers it. In the first game of version 2 one client counted 11 pauses and climbed to 1,000 ms while the other counted none.
+### Constants measured once
 
-So the delay stays at 500 ms by default. `net_LagAuto` keeps the one input both ends see alike, the round trip: half its 99th percentile plus 100 ms, never over the shipped 500 ms. That suits a good link where both players switch it on. Doing better needs each player to hear how late its beats arrive at the others, through the shared peer announcement (`net_PeerFeatures`), which is off by default so that players on the 2007 game get no extra message.
+| Constant | Value | Where it comes from |
+|---|---|---|
+| $\varepsilon$, every lockstep setup | 1.4 ms | the time a beat spends in the connection's threads, from the bench's `lan` network |
+| $\varepsilon$, client-server | 1.0 ms | the same, the server's link |
+| $T_s$, the server's tick to its view | 5.3 ms | the lab's clean 4-player game, the only lab figure the model takes |
 
+### What the model leaves out
+
+- **The player's resends of a large order on a slow uplink** ([problem 1](#problems-found)): the model counts the order's own wait, not the resends that follow it.
+- **The simulation's own time**: a game whose simulation takes longer than a beat freezes whatever the network does.
+
+## Model against the bench
+
+| Quantity | Cells | Median error (ms) | Median error (%) | Within 25 ms or 10 % |
+|---|---|---|---|---|
+| medians (beat delivery; an order to the screen for client-server) | 375 | 4.1 | 3.9 % | 88 % |
+| 99th percentiles (the same) | 375 | 15.0 | 7.5 % | 68 % |
+| order delay needed | 207 | 25.0 | 5.9 % | 66 % |
+| traffic (datagrams a second per link; KB/s received for client-server) | 375 | 0.7 | 3.2 % | 100 % |
+
+Time frozen, in the cells where either side froze 30 ms a minute or more (lockstep at order delays of 200 and 300 ms; one-off events left out):
+
+| Setup | Cells | Median model / bench | Within 2 times |
+|---|---|---|---|
+| FAF retail | 116 | 1.16 | 97 (84 %) |
+| Our engine + FAF's ICE adapter | 92 | 1.06 | 78 (85 %) |
+| Native ICE | 75 | 1.18 | 53 (71 %) |
+| Client-server | 67 | 1.54 | 35 (52 %) |
+| Client-server, late game | 16 | 1.16 | 11 (69 %) |
+
+![Model against bench: time frozen](images/net-measurements/model_frozen.svg)
+
+![Model against bench: medians](images/net-measurements/model_p50.svg)
+
+![Model against bench: 99th percentiles](images/net-measurements/model_p99.svg)
+
+![Model against bench: order delay needed](images/net-measurements/model_lag_needed.svg)
+
+![Model against bench: traffic](images/net-measurements/model_traffic.svg)
+
+Where the model and the bench part, and why:
+
+- **Order delay needed** (66 % within 25 ms or 10 %): the bench's figure allows one pause in 10 minutes but each cell plays 3 minutes, so a single pause moves it by hundreds of ms (FAF retail on the bad network: 1,375 ms against the model's 750). The ten-minute runs below are the closer check.
+- **Client-server freezes** (median 1.54): most of the spread is from 3-minute cells with a few freezes each; the two settings the model gets systematically wrong are a fixed display buffer of 2 to 5 beats (`net_ClientInterpTicks`, the model up to 2.9 times the bench on the worst network) and the worst network itself (317 against 83 ms a minute at the defaults). Both are open.
+- **FAF retail on wifi** (2 % loss in runs of 3): in 3-minute cells the model needs 675 ms and the bench 400; over 30 minutes the bench needs 775 (below), so the 3-minute figure was short of pauses. Its frozen time there is still 0.47 of the bench's.
+- **A large order on a slow uplink**: the model is 1.4 to 2.9 times low for native ICE and our engine + FAF's ICE adapter, and has nothing for the client-server late game, which [problem 1](#problems-found) explains.
+
+### Ten-minute runs
+
+The 3-minute cells above can't tell one pause in 10 minutes from none, which is what the order delay needed allows. The `long` set plays 3 seeds of 10 minutes on the wifi, bad and worst networks, 30 minutes of play per cell (model / bench):
+
+| Network | Setup | Order delay needed (ms) | Frozen at 500 ms (ms a minute) | Delivery or order on screen, 99 % (ms) |
+|---|---|---|---|---|
+| wifi | FAF retail | 675 / 775 | 96.6 / 203.4 | 303 / 238 |
+| wifi | Our engine + FAF's ICE adapter | 325 / 400 | 0.9 / 9.3 | 209 / 196 |
+| wifi | Native ICE | 250 / 250 | 0.0 / 0.0 | 107 / 117 |
+| wifi | Client-server | | 153 / 200 (with made-up beats) | 518 / 471 |
+| wifi | Client-server, late game | | 6.4 / 4.0 | 555 / 436 |
+| bad | FAF retail | 750 / 950 | 543.7 / 724.6 | 336 / 388 |
+| bad | Our engine + FAF's ICE adapter | 575 / 650 | 199.9 / 309.0 | 292 / 308 |
+| bad | Native ICE | 300 / 300 | 0.6 / 1.4 | 135 / 182 |
+| bad | Client-server | | 236 / 338 | 801 / 765 |
+| bad | Client-server, late game | | 25.7 / 20.1 | 839 / 829 |
+| worst | FAF retail | - / - | 4,814 / 4,657 | 928 / 938 |
+| worst | Our engine + FAF's ICE adapter | 1,025 / 900 | 1,733 / 1,912 | 549 / 562 |
+| worst | Native ICE | 250 / 250 | 0.0 / 0.0 | 215 / 218 |
+| worst | Client-server | | 317 / 220 | 1,175 / 1,327 |
+| worst | Client-server, late game | | 677 / 533 | 1,353 / 1,428 |
+
+- **The order delay needed settles.** FAF retail on the bad network needed 1,375 ms in the 3-minute cells and 950 in 30 minutes, against the model's 750; on wifi 400 in 3 minutes and 775 in 30, against 675. Native ICE's three cells match the model exactly. Every lockstep cell is within 200 ms of the model; where the two differ, the bench needs more in all but one (our engine + FAF's ICE adapter on the worst network, 900 against 1,025).
+- **Freezes agree within 2 times in every cell but one** where either side passes 30 ms a minute, client-server included. The exception is FAF retail on wifi, where the model gives 0.47 of the bench (96.6 against 203.4 ms a minute); the model is also low, within 2 times, for the shipped resend timing on the bad network (0.75) and for client-server on the bad network (0.70).
+
+## Problems found
+
+1. **A large order on a slow uplink makes a client-server player's channel resend it many times over.** On a 256 kbit/s uplink (32 KB/s), a 44,891-byte order takes about 1.4 s to leave. The player's channel counts its datagrams lost when their acknowledgements don't come back within its resend timeout (about 130 ms), though they are only waiting in the uplink's queue, and sends them again, behind the rest. Each resend lengthens the queue, and the player's acknowledgements of the server's views wait behind all of it, so the server stops getting acknowledgements and its views stall. In a late game (views of 10,000 bytes), 7 of 8 one-minute bench runs went this way: the player counted 128 to 609 of its own datagrams lost on a link that lost 0.5 %, resent 131 to 574 KB (3 to 13 times the order), and views arrived up to 3.3 to 13.8 s late, with orders on screen up to 9.4 s after the click (median of the minute); with no loss at all, 3 of 4 runs. The one run in eight that stayed smooth resent nothing. The server's congestion window does not help (6 of 8 runs the same with `cc=1`), since the resends come from the player's side. The model has no term for it: it predicts the order's own 1.5 s wait and nothing after. The same resends are the likely reason the slow-uplink figures of native ICE and our engine + FAF's ICE adapter are 1.4 and 2.9 times the model's.
+2. **Client-server's resend timeout doubles through a run of losses.** When a run of losses outlasts the resend timeout, the resend is lost in the same run, and each further timeout waits twice as long (up to 64 times) until an acknowledgement of something new comes back (`NetChannel.cpp`, the backoff). Recovery times on the bench cluster at 100, 165, 260, 365 and 465 ms. On 10 minutes of 10 % loss in runs of 3 this freezes the picture 356 ms a minute (bench; the model 201), on 6 % in runs of 3, 248 (186).
+3. **After an outage, client-server catches up by running fast.** After 3 s with no connection, the orders given during the outage reach the screen up to 5.5 s after the click (99th percentile of the minute), and the display then runs up to 15 % fast, gaining about 0.115 s a second, until it is back at its usual distance behind the server about 25 s later. Lockstep freezes for the outage and then goes on at its usual pace.
+
+![Client-server after a 3 s outage](images/net-measurements/outage_catchup.svg)
 
 ## Why replays can't tell the difference
 
-A game is lockstep: every client runs the whole simulation, and only orders travel. The game advances in beats of 100 ms; each beat runs once every player's orders for it have arrived. A replay file holds the game's setup and that stream of orders, and playing it back reads the stream from the file (`CReplayClient`); no connection is opened. Everything below changes when and how the orders' bytes travel between players, never what a beat holds, so a replay recorded with these changes plays on any build, and the vault replays play the same as before. The [core set](PR_REPLAY_CHECK.md) and the games' own recordings below were played back to check it.
+A lockstep game runs the whole simulation on every client, and only orders travel. A replay file holds the game's setup and that stream of orders, and playing it back reads the stream from the file (`CReplayClient`); no connection is opened. Everything here changes when and how the orders' bytes travel between players, never what a beat holds, so a replay recorded with any of these settings plays on any build. The order delay (`net_Lag`) decides how far ahead of its turn a beat is sent; the beat an order runs in is still recorded as it happened.
 
-The order delay (`net_Lag`) decides how far ahead of its turn a client sends a beat. Lowering it makes an order run sooner; the beat it runs in is still recorded as it happened.
+## Two-client games
 
-## Terms
+Two of our x64 clients in native mode on one machine, both armies handed to M28AI at its hardest, 8 minutes of play on faf_re_lockstep, the link shaped by mpemu (`shaping: links`) from the start of play. "Before" set the shipped values (`net_FlushBeats=0;net_LagAuto=0;net_GameChannel=0;net_MaxSendRate=2048;net_MaxBacklog=2048;net_FastRetransmit=0`, which is native ICE as it was before this work, carrying the shipped packets); "after" used the defaults. The clients logged every pause (`net_LogShownBeatMs=150`), every late beat (`net_LogBeatWaitMs=150`) and, every 100 beats, how long beats took from being sent to being on screen. Each game's recording was then played back in headless.
 
-| Term | Meaning here |
-|---|---|
-| Beat | One simulation step; 10 a second at normal speed. Each player sends one per beat: its orders for that beat, a checksum and the beat's end. |
-| Order delay (`net_Lag`) | How long before its turn a beat is sent. An order given now runs this much later (plus up to a beat). 500 ms in the shipped game. |
-| Delivery | From a beat leaving one player to the other having all of it. |
-| Stall | Time the game stood still because some player's beat hadn't arrived by its turn. Players see it as the game freezing. |
-| Pause | One stall of 150 ms or more: the stutter a player notices. |
-| 2007 game's packets | `CNetUDPConnection` as in the 2007 game: 497-byte packets, 32 packets in flight, a resend after at least 100 ms, data held 25 ms (`net_SendDelay`) for more to join it, 2,048 bytes per second per player (`net_MaxSendRate`). Players on the 2007 game and the Java ICE adapter use it. |
-| Native ICE, 2026-11-13 build | Native ICE between our builds before this work (#240): the 2007 game's packets, each repeated inside later datagrams of a net channel until acked. |
-| Native ICE's network code | This work (`net_GameChannel`): between our builds in native mode, the stream itself travels on a net channel ([NET_CHANNEL.md](NET_CHANNEL.md)) instead of in shipped packets. |
-| Wire bytes | Bytes on the network including 28 bytes of IP and UDP header per datagram. |
+| Game (played 2026-11-17/18) | Link | Network code | Pauses (client 1 / 2) | Time paused | Beats that waited 150 ms or more for the other player | Beat sent to on screen, median |
+|---|---|---|---|---|---|---|
+| Before, 22:26 | typical | native ICE before this work | 37 / 24 | 6.4 / 4.4 s | 18 / 26 | 506 / 507 ms |
+| After, 00:13 | typical | native ICE | 19 / 21 | 3.3 / 3.7 s | 28 / 27 | 504 / 504 ms |
+| Before, 22:43 | bad | native ICE before this work | 18 / 20 | 3.0 / 3.7 s | 165 / 165 | 506 / 504 ms |
+| After, 00:21 | bad | native ICE | 21 / 16 | 3.7 / 3.0 s | 86 / 128 | 505 / 506 ms |
+
+Pauses and waits leave out the first 100 beats (loading and the first frames). Every game reached beat 4,500 to 4,630 without a desync, and every recording plays back in headless with every checksum matching to its last beat. Two clients and two AI armies on one machine make the simulation itself late now and then, and at the shipped 500 ms order delay both carriers cover these two links, so most of the pauses left are the machine's, not the network's; on the bad link, beats that waited on the other player fell from 165 to 86 and 128 a game.
+
+Three more games checked other kinds of player:
+
+- **Our released x86 build and this one** (2026.11.001-stable, through mpemu's relay on the typical link, M28AI, the shipped connection since neither end runs native links): no desync to beat 4,510.
+- **A player on the retail exe and ours** (the shipped exe, x86, through mpemu's relay on the typical link): the link carried the game, with this side on the new send settings, until the two desynced at beat 1,400. The same game with every send change switched off on this side desynced as well, at beat 1,200, so the desync comes from that exe meeting FAF game version 3841's data, not from how the beats travelled. A third game sent the retail player a 44,891-byte test order at beat 300 at the new rate (`net_TestBurstBeat=300`, `net_TestBurstBytes=44891`): the beats after it arrived 194 to 205 ms after the ones before them, where the shipped rate held them for about 21 s.
+- **An older build of ours and this one** (the playable exe from 2026-11-13, natively on the typical link): both fell back to native ICE as it was before this work, and play went on until a desync at beat 1,800 that the older exe's own log explains (it predates the simulation patches for FAF game version 3841).
+
+## Not done, and why
+
+- **Native ICE with players on another build or through FAF's ICE adapter.** Native ICE needs our engine at both ends of a link; with anyone else a link keeps the shipped packets with our engine's send settings. FAF's games still go through the adapter by default.
+- **Less upload in large games.** Each lockstep player sends every beat to every other player, so upload grows with the player count (seven copies in a 4v4). Sending it once to a relay that copies it on needs a relay in every game, which peer-to-peer play doesn't have; the dedicated server already works that way.
+- **Rejoining after a drop by default.** A player whose game crashed or lost its link can take the seat back (`net_RejoinAccept`), but it stays off by default: on FAF's current development data a rejoin was seen to desync.
+- **Native ICE links that libjuice drops.** libjuice ends a working link when 30 s pass with no answer to its consent checks (one every 4 to 6 s, never resent); under heavy loss on every connection the lab saw this end links that then took 5 to 12 s to come back, and not under the same loss in runs ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#problems-found)).
+- **The order delay set from the network by default.** The bench shows most networks need far less than 500 ms, but the two automatic versions tried pulled the two clients' delays apart (each client sees only how late the other's beats arrive, not its own), so `net_LagAuto` stays a switch for good links. Doing better needs each player to hear how late its beats arrive at the others, through the shared peer announcement (`net_PeerFeatures`), which is off by default.
+- **Compressing the stream with zstd, parity datagrams instead of repeats, sending each datagram on two paths, priority marks (DSCP).** A beat is tens of bytes, so headers and repeats make up the bytes on the wire; each of these would save or gain little for its cost, and none was measured.
+- **IPv6 between players.** Peer-to-peer links stay IPv4; the dedicated server takes IPv6.
 
 ## Method
 
-### Bench: real connections, simulated network
+### The bench: real connections, simulated network
 
-`faf_netbench` (`tests/net/NetBench.cpp`) runs two of the game's real `CNetUDPConnector`s in one process, joined by in-process links that add one-way latency, jitter (uniform, order kept), loss (independent, or in runs of `burst` datagrams on average), an uplink bandwidth and outages. Each player sends a beat every 100 ms as the game's issue thread does: each order its own message (a Poisson count at 120 actions a minute, 1 to 12 unit ids and a target each), then a 20-byte checksum message, then the end of the beat. The other player's connection times each beat's end as its dispatch delivers it. Nothing is flushed early unless the configuration says so, as in a running game, where nothing calls the connector's `Push` (it waits `net_SendDelay`). The timer resolution is 1 ms, as the game sets it. Each run is 60 s of beats; every cell is 3 seeds.
+`faf_netbench` (`tests/net/NetBench.cpp`) runs the game's real network code in one process, joined by in-process links that add one-way latency, jitter (uniform, order kept), loss (independent, or in runs of `burst` datagrams on average), an uplink bandwidth and outages:
 
-`tools/netbench/run.py` runs the profiles and configurations below; `tools/netbench/report.py` makes the tables and charts.
+- **FAF retail and our engine + FAF's ICE adapter** (`carrier=plain`): two of the game's `CNetUDPConnector`s with the setup's settings. Each player sends a beat every 100 ms as the game's issue thread does: each order its own message (a Poisson count at 120 actions a minute, 1 to 12 unit ids and a target each), a 20-byte checksum, then the beat's end; the other player times each beat's end as its dispatch delivers it.
+- **Native ICE** (`carrier=channel`): the same beats on two `NetChannel`s with native ICE's settings.
+- **Client-server** (`carrier=server`): a server `NetChannel` sending views of log-normal size (1,000 or 10,000 bytes on average, as the server's compressed stream carries them) every 100 ms, and a player's `NetChannel` and display code: the client's own buffer, made-up beats and clock decide when each beat is shown. The player sends orders up at the same rate as above. The server's simulation time is left out.
 
-| Profile | One way | Jitter | Loss | Other |
+Each run is 60 s of beats and every cell is 3 seeds, 6 runs at a time, on a home high-performance server (Linux, the Linux release build, in a container held to 8 cores). `tools/netbench/run.py` runs the sets: `base` (the networks below × the four setups and the three send settings), `grid` (the model's check grid: one-way 20, 60 or 120 ms, loss 0 to 10 %, alone or in runs of 3), `sweeps` (the tables above) and `long` (10-minute runs on wifi, bad and worst).
+
+| Network | One way | Jitter | Loss | Other |
 |---|---|---|---|---|
 | lan | 1 ms | ±0.5 ms | 0 | |
 | good | 20 ms | ±3 ms | 0.1 % | |
@@ -146,80 +526,37 @@ The order delay (`net_Lag`) decides how far ahead of its turn a client sends a b
 | wifi | 30 ms | ±25 ms | 2 %, in runs of 3 | |
 | bad | 80 ms | ±30 ms | 3 %, in runs of 2 | |
 | worst | 150 ms | ±50 ms | 5 % | |
-| order-burst | 40 ms | ±10 ms | 0.5 % | one 44,891-byte order at 20 s (the burst #236 modelled from replay 27039808) |
+| order-burst | 40 ms | ±10 ms | 0.5 % | one 44,891-byte order at 20 s (a large order from replay 27039808) |
 | slow-uplink | 40 ms | ±10 ms | 0.5 % | the same order on a 256 kbit/s uplink |
 | outage | 40 ms | ±10 ms | 0.5 % | 3 s with nothing getting through either way, at 30 s |
 
-### From delivery times to stalls
+### From delivery times to freezes
 
-A beat that arrives after its turn stalls the game. The game's issue thread (`CSimDriver::ThreadRun`) sends beat k when beat k − m has run, m = ⌈lag / 100⌉, plus 100 m − lag ms, and beat k runs once every player's beat k is in and 100 ms after beat k − 1. The bench sent beat k at S_k = 100 k and the slowest link delivered it d_k later. A beat a stalled game sends later can't get through before the network let it through (it queues behind the same burst, waits out the same outage), nor sooner than the quickest delivery d_min after it was sent:
-
-```
-I_k = E(k−m) + 100 m − lag          (I_k = 100 k for the first m beats)
-A_k = max(S_k + d_k, I_k + d_min)
-E_k = max(E(k−1) + 100, A_k)
-stall_k = E_k − (E(k−1) + 100)
-```
-
-The stall per minute is the sum of stall_k over the run, per minute of play. "Order delay needed" is the shortest lag, in steps of 25 ms, at which the stall stays under 60 ms a minute (0.1 % of play) with at most one pause in 10 minutes. The same model gives 20,994 ms of stall a minute for the 2007 game's packets in the order-burst profile: one 21-second freeze, as the live game showed in #236 (21.8 s).
-
-### Games
-
-Two of our x64 clients in native mode on one machine, both armies handed to M28AI at its hardest, 8 minutes of play on faf_re_lockstep, the link shaped by mpemu (`shaping: links`) from the start of play. "Before" sets the shipped values (`net_FlushBeats=0;net_LagAuto=0;net_GameChannel=0;net_MaxSendRate=2048;net_MaxBacklog=2048;net_FastRetransmit=0`, so native ICE as before this work); "after" uses the defaults. The clients log every pause (`net_LogShownBeatMs=150`), every late beat (`net_LogBeatWaitMs=150`) and, every 100 beats, how long beats took from being sent to being on screen. Each game's recording was then played back in headless.
-
-| Game (played 2026-11-17/18) | Link | Carrier | Pauses (client 1 / 2) | Time paused | Beats that waited 150 ms or more for the other player | Beat sent to on screen, median |
-|---|---|---|---|---|---|---|
-| Before, 22:26 | typical | native ICE, 2026-11-13 build | 37 / 24 | 6.4 / 4.4 s | 18 / 26 | 506 / 507 ms |
-| After, 00:13 | typical | native ICE, encrypted | 19 / 21 | 3.3 / 3.7 s | 28 / 27 | 504 / 504 ms |
-| Before, 22:43 | bad | native ICE, 2026-11-13 build | 18 / 20 | 3.0 / 3.7 s | 165 / 165 | 506 / 504 ms |
-| After, 00:21 | bad | native ICE, encrypted | 21 / 16 | 3.7 / 3.0 s | 86 / 128 | 505 / 506 ms |
-
-Pauses and waits leave out the first 100 beats (loading and the first frames). The "after" games ran this work's defaults: the order delay at its 500 ms default. Every game reached beat 4,500 to 4,630 without a desync.
-
-These games say less than the bench, and the doc leans on the bench for that reason. Two clients and two cheating M28AI armies on one machine make the simulation itself late now and then, and at the shipped 500 ms delay both carriers cover these two links (the bench gives no stall at 500 ms for either), so most of the pauses left are the machine's, not the network's. What the network does show: on the bad link, beats that waited on the other player fell from 165 to 86 and 128 a game. The time from sending a beat to showing it stays at about 505 ms, because the order delay stays at 500 ms by default.
-
-Two more games checked the other kinds of player:
-
-- **Our released x86 build and this one** (2026.11.001-stable, through mpemu's relay on the typical link, M28AI, the transport as shipped since neither end runs native links): no desync to beat 4,510. This one used the new send defaults; it logged 18 pauses (3.2 s) and 87 beats that waited.
-- **A player on the 2007 game and ours** (the 2007 game's exe, with none of our engine's strings in it, x86, through mpemu's relay on the typical link): the link carried the game, with this side on the new send defaults, until the two desynced at beat 1,400. The same game with every send change switched off on this side (`net_FlushBeats=0`, `net_MaxSendRate=2048`, `net_MaxBacklog=2048`, `net_FastRetransmit=0`) desynced as well, at beat 1,200, so the desync comes from that exe meeting FAF game version 3841's data, not from how the beats travelled. A 2007 game exe carrying FAF's 3841 patches wasn't at hand, and no game between two 2007 game exes on that data was run as a third control. A third game sent the player on the 2007 game a 44,891-byte test order at beat 300 at the new rate (`net_TestBurstBeat=300`, `net_TestBurstBytes=44891` on this side): the beats after it became available 194 to 205 ms after the ones before them, as elsewhere in that game (the longest wait from beat 100 on was 323 ms), where the shipped rate held them for about 21 s.
-- **An older build of ours and this one** (the playable exe from 2026-11-13, from before native ICE's network code, natively on the typical link): both fell back to native ICE as it was before this work and neither encrypted it ("the peer offers no lane key" on the older one, "one side offers the game channel and the other doesn't" on this one), and play went on. The two desynced at beat 1,800, for a reason outside the network: the older exe predates the simulation patches for FAF game version 3841, the data these games ran on, and says so in its log ("FAF game version 3841 is newer than this engine's patches ... may desync").
-
-Every recording of the four games in the table, and of the game against our released x86 build, plays back in headless with every checksum matching to its last beat.
-
-## Not done, and why
-
-- **Native ICE's network code with players on the 2007 game or through the Java ICE adapter.** It needs our engine at both ends of a link; with anyone else a link keeps the shipped packets (with the new send timing). FAF's games still go through the Java adapter by default; native mode (`/nativenet`) is where the channel applies.
-- **Less upload in large games.** Each player sends every beat to every other player, so upload grows with the player count (seven copies in a 4v4). Sending it once to a relay that copies it on would cut that, but it needs a relay in every game, which peer-to-peer play doesn't have; the dedicated server already works that way.
-- **Rejoining after a drop by default.** A player whose game crashed or lost its link can take the seat back (`net_RejoinAccept`), but it stays off by default: on FAF's current development data a rejoin was seen to desync, and that isn't solved.
-- **Faster re-routing when a link dies.** Native links notice a dead connection after 10 s without an answer and then set up a new one; a shorter limit would also cut off players whose connection only stalls for a few seconds. Short drops are what native ICE's network code's resend after silence covers. Under heavy loss (8 % each way on both players' connections) libjuice itself gives up on a working link when its consent checks go unanswered for 30 s, and the link takes 5-12 s to come back: [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#problems-found), problem 2.
-- **A native ICE link that reconnects mid-game.** Each end copies the link's keys when its connection finishes the handshake and keeps them, so a later reconnect (new ICE attempt, new keys) leaves both ends on the same keys and the stream goes on; that was reasoned from the code, not tested. A reconnect that fell between the two ends' handshakes would leave them on different keys.
-- **Compressing native ICE's network code's stream with zstd** instead of the shipped deflate. A beat is tens of bytes, so the datagram headers and the repeats are what the bytes on the wire are made of (on the wire, 2.6 to 3.6 times the payload with the 2007 game's packets and 3.9 to 13.9 times with native ICE's network code, in the bench); a better compressor would save little there. It would matter for large orders, which the rate change already moved out of the way.
-- **Sending each datagram on two paths at once** (direct and through a relay). Native ICE's network code's repeats already make one lost datagram cheap, and the relays FAF runs carry every relayed player's traffic, so doubling it costs them for what the repeats already give.
-- **IPv6 between players.** Peer-to-peer links stay IPv4; the dedicated server takes IPv6 already. Nothing in the measurements here depends on it.
-- **Untested combinations.** No game ran through the Java ICE adapter's own process (it forwards datagrams as they are, and the relayed games above covered the new send timing over a relay); [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md) plays whole 4-player games with the transport such a game carries, the shipped packets and send values over the native links; none ran native ICE's network code with rejoining switched on (`net_RejoinAccept`, off by default) or with the WebRTC data channel (`net_NativeNetWebRtc`, off by default).
-- **The frame clock in games where every player runs this engine** (`wld_FrameClockNetwork`, off by default, [measured](SWITCHES.md#frame-clock-in-network-sessions): with only our builds a heavy fight ran at 9.98 to 9.99 beats a second instead of 9.19 to 9.28, with a player on the 2007 game no reliable gain and a choppier client). Switching it on only when every player runs this engine needs the shared peer announcement (`net_PeerFeatures`, off by default), the one place the engine may ask whether the other players run it; native ICE's network code is not that place.
-- **Marking game datagrams for priority on the network** (DSCP, `IP_TOS`). Home routers mostly ignore or rewrite the mark, and Windows only honours it through its QoS policy, so it would change little for most players; nothing here measured it.
-- **Parity datagrams instead of repeats** (forward error correction over recent datagrams). For a link that loses one datagram now and then it could repair a loss for fewer bytes than repeating each range, but a beat is tens of bytes and the repeats stop at the first ack, so the saving is the headers of a few datagrams, while losses in runs (the wifi and bad profiles) need several parity datagrams anyway. The repeats are simpler and measured; parity is not.
-- **A peer's own order delay.** The order delay could follow how late this player's beats reach the others if they told it, through the shared peer announcement (`net_PeerFeatures`), which is off by default because players on the 2007 game would get the extra message. Without it the delay follows the round trip and the pauses.
+The bench records when each beat (lockstep) or view (client-server) arrived. Lockstep freezes come from those arrival times through the game's pacing, the recursion in [The model](#lockstep-faf-retail-our-engine--fafs-ice-adapter-native-ice), so the bench and the model count them the same way: per minute of beats. Client-server freezes come from the moments the client's display showed a real beat, after the first 20 s, as the lab counts them.
 
 ## Repeating the runs
 
-Everything here ran on one Windows machine (36 logical processors, shared with other work) on 2026-11-17, from branch `feat/net-modern`; the core set ran on a separate Windows build server.
+The bench and model ran on 2026-12-06/07 from branch `feat/netcompare-529`.
 
 ```bash
-# The bench (tests/net/NetBench.cpp); profiles and configurations are the tables in tools/netbench/run.py.
-cmake --build --preset clang-x64-release --target faf_netbench
-python tools/netbench/run.py --bench build/clang-x64-release/tests/faf_netbench.exe --out netbench-runs.jsonl \
-    --configs retail,lane,flush,fast-resend,rate,tuned,lane-tuned,channel --seeds 3 --jobs 6
-python tools/netbench/run.py --bench build/clang-x64-release/tests/faf_netbench.exe --out netbench-runs.jsonl \
-    --configs channel-always,channel-r0,channel-r2,channel-r5-60 --seeds 3 --jobs 6
+# The bench (Linux; on Windows the target is the same).
+cmake --build --preset linux-clang-x64-release --target faf_netbench
+B=build/linux-clang-x64-release/faf_netbench
+for S in base grid sweeps; do
+  python3 tools/netbench/run.py --bench $B --out bench-$S.jsonl --set $S --seeds 3 --jobs 6
+done
+python3 tools/netbench/run.py --bench $B --out bench-long.jsonl --set long --seeds 3 --seconds 600 --jobs 6
+# The model (Rust): its tests, then the prediction for every bench cell.
+(cd tools/netmodel && cargo test --release && cargo build --release)
+python3 -c 'import json,sys; sys.path.insert(0,"tools/netbench"); import run; json.dump(run.PROFILES, open("profiles.json","w"))'
+for S in base grid sweeps; do
+  tools/netmodel/target/release/netmodel check bench-$S.jsonl --profiles profiles.json --out model-$S.json --display $B
+done
 # Tables and charts (the charts above are docs/images/net-measurements/).
-python tools/netbench/report.py netbench-runs.jsonl --configs retail,lane,tuned,channel --charts docs/images/net-measurements
-# One run by hand, e.g. the 2007 game's packets on the 'bad' profile:
-build/clang-x64-release/tests/faf_netbench.exe seconds=60 carrier=plain latency=80 jitter=30 loss=0.03 burst=2 \
-    net_FastRetransmit=0 net_MaxSendRate=2048 net_MaxBacklog=2048
+python3 tools/netbench/fourway.py --model model-base.json model-grid.json model-sweeps.json \
+    --runs bench-base.jsonl bench-grid.jsonl bench-sweeps.jsonl --images docs/images/net-measurements --tables tables.md
+# One prediction by hand, e.g. native ICE on the bad network at the shipped order delay:
+tools/netmodel/target/release/netmodel predict setup=channel latency=80 jitter=30 loss=0.03 burst=2 lag=500 --json
+# One bench run by hand, e.g. the slow uplink in a client-server late game:
+$B seconds=60 carrier=server view=10000 latency=40 jitter=10 loss=0.005 bandwidth=256 burstat=20 burstbytes=44891
 ```
-
-The games are mpemu scenarios (`mode: contract`, `adapter: native`, `shaping: links`, M28AI as in `tools/scenarios/3p-retail-m28-hardest.yaml`) with the console lines under [Games](#games). Each client's recording was then played with `headless --replay <recording> /init init_mpemu_m28.lua /nosound /simworkers 1`, whose exit code 0 means every recorded checksum matched to the end.
-
-Each bench run spends about 4.5 s per connector starting up on this machine before its first beat, outside every measurement. Runs went six at a time, and the machine now and then paused every process at once for about 100 to 150 ms: on the `lan` profile, with no loss at all, all six runs of a batch show one late beat at the same moment in both directions. That puts a floor under the worst-case columns of every configuration alike; the comparisons above rest on the 99th percentile and on the order delay needed, which allows one pause in 10 minutes.
