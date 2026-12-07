@@ -21,6 +21,11 @@ namespace moho
 
   using CDecalHandleListNode = TDatListItem<CDecalHandle, void>;
   using CDecalHandleList = TDatList<CDecalHandle, void>;
+  /// Engine addition (sim_DecalSettledSkip, 64-bit): the decals `CDecalBuffer::CleanupTick` still visits, in the
+  /// order of the handle list.
+  struct SDecalActiveListTag;
+  using CDecalActiveNode = TDatListItem<CDecalHandle, SDecalActiveListTag>;
+  using CDecalActiveList = TDatList<CDecalHandle, SDecalActiveListTag>;
 
   struct SDecalInfo
   {

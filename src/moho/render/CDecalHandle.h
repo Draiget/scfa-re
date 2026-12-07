@@ -104,10 +104,16 @@ namespace moho
 
     [[nodiscard]]
     static const CDecalHandle* FromListNode(const CDecalHandleListNode* node) noexcept;
+#if FAFRE_ARCH_64BIT
+    [[nodiscard]] static CDecalHandle* FromActiveNode(CDecalActiveNode* node) noexcept;
+#endif
 
   public:
     FAF_PACKED_PLACE(CDecalHandleListNode mListNode);     // +0x34
     FAF_PACKED_PLACE(SDecalInfo mInfo);                   // +0x3C
+    /// Engine addition (sim_DecalSettledSkip): linked into `CDecalBuffer::mActiveHead` while the decal's visibility
+    /// can still change; next to the flags the walk reads, so a visit reads one cache line.
+    FAF_PACKED_PLACE(CDecalActiveNode mActiveNode);
     FAF_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
     FAF_PACKED_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
     FAF_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
