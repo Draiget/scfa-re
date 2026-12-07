@@ -63,6 +63,7 @@ namespace moho
     std::atomic<std::int64_t> packets{0};
     std::atomic<std::int64_t> bytes{0};
     std::atomic<std::int64_t> resends{0};
+    std::atomic<std::int64_t> duplicates{0}; // issue #529: net_DuplicateGapMs copies
     std::atomic<std::int64_t> acks{0};
     std::atomic<std::int64_t> pingSamples{0};
     std::atomic<std::int64_t> pingMicrosSum{0};
@@ -77,6 +78,8 @@ namespace moho
   extern int32_t net_NativeNetEncrypt;
   extern int32_t net_NativeNetConsent;
   extern int32_t net_NativeNetAlive;
+  extern int32_t net_DuplicateGapMs;
+  extern int32_t net_DuplicateLossySeconds;
   extern int32_t net_ServerReconnect;
   extern int32_t net_ServerLinkThread;
   extern int32_t net_FastRetransmit;
