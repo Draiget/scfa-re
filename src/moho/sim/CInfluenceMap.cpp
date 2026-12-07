@@ -14,6 +14,7 @@
 #include <typeinfo>
 
 #include "gpg/core/algorithms/MD5.h"
+#include "moho/console/CConCommand.h"
 #include "gpg/core/containers/String.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/command/SSTITarget.h"
@@ -1255,6 +1256,20 @@ namespace moho
    */
   TSimConVar<int> gSimConVar_imap_debug_grid_army(false, "imap_debug_grid_army", -1);
 
+  bool sim_ThreatBlipIndex = true;
+  TConVar<bool> gTConVar_sim_ThreatBlipIndex(
+    "sim_ThreatBlipIndex",
+    "64-bit: a threat map finds a blip's cell and entry in a flat table instead of two tree searches (same sim).",
+    &sim_ThreatBlipIndex
+  );
+  bool sim_ThreatZeroCells = true;
+  TConVar<bool> gTConVar_sim_ThreatZeroCells(
+    "sim_ThreatZeroCells",
+    "64-bit: a threat map update leaves alone the per-army threat rows of a cell that its last update left all zero "
+    "(same sim).",
+    &sim_ThreatZeroCells
+  );
+
   void SThreat::Clear() noexcept
   {
     overallInfluence = 0.0f;
@@ -1591,6 +1606,9 @@ namespace moho
    */
   CInfluenceMap::~CInfluenceMap()
   {
+#if FAFRE_ARCH_64BIT
+    mBlipIndexValid = false;
+#endif
     mMapEntries.clear();
     mBlipCells.clear();
   }
@@ -1635,6 +1653,27 @@ namespace moho
     const RUnitBlueprint* const sourceBlueprint
   )
   {
+#if FAFRE_ARCH_64BIT
+    if (sim_ThreatBlipIndex) {
+      // The same steps as below, with both tree searches answered by the index.
+      const SBlipIndexValue* const known = LookupBlipIndex(blipId);
+      if (!known) {
+        return;
+      }
+      const std::int32_t newCell = VectorToCoords(position);
+      if (known->mCell == newCell && newCell >= 0 && newCell < mTotal) {
+        if (InfluenceMapEntry* const entry = known->mEntry) {
+          entry->threatStrength = 1.0f;
+          entry->decayTicks = 10;
+          entry->lastPosition = position;
+        }
+        return;
+      }
+      RemoveEntry(blipId);
+      InsertEntry(blipId, position, sourceBlueprint);
+      return;
+    }
+#endif
     // 0x00715F4C..0x00715F58: a blip with no cell record is left alone -- the
     // update never inserts. Only `InsertEntry` (from `GenerateNewBlips`) adds
     // one, so an entry that `Update` decayed away stays gone.
@@ -1904,9 +1943,27 @@ namespace moho
       massExtractorCategory = sim->mRules->GetEntityCategory("MASSEXTRACTION");
     }
 
+#if FAFRE_ARCH_64BIT
+    const bool zeroCells = sim_ThreatZeroCells;
+    if (zeroCells && mCellThreatsZero.size() != mMapEntries.size()) {
+      mCellThreatsZero.assign(mMapEntries.size(), 0u);
+    }
+#endif
     for (InfluenceGrid* cell = mMapEntries.begin(); cell != mMapEntries.end(); ++cell) {
       cell->DecayInfluence();
+#if FAFRE_ARCH_64BIT
+      // sim_ThreatZeroCells: rows the last update left zero are still zero (nothing else writes them).
+      std::uint8_t* const rowsZero =
+        zeroCells ? &mCellThreatsZero[static_cast<std::size_t>(cell - mMapEntries.begin())] : nullptr;
+      if (rowsZero == nullptr || *rowsZero == 0u) {
+        cell->ClearPerArmyThreats();
+      }
+      if (rowsZero != nullptr) {
+        *rowsZero = 1u;
+      }
+#else
       cell->ClearPerArmyThreats();
+#endif
 
       for (auto it = cell->entries.begin(); it != cell->entries.end();) {
         InfluenceMapEntry& entry = it->second;
@@ -1968,6 +2025,11 @@ namespace moho
           entry.sourceBlueprint != nullptr
         ) {
           SThreat& armyThreat = cell->threats[static_cast<std::size_t>(sourceArmyIndex)];
+#if FAFRE_ARCH_64BIT
+          if (rowsZero != nullptr) {
+            *rowsZero = 0u; // this row gets a value
+          }
+#endif
           const float strength = entry.threatStrength;
 
           const float antiAir = entry.sourceBlueprint->Defense.AirThreatLevel * strength;
@@ -2028,6 +2090,12 @@ namespace moho
       }
     }
 
+#if FAFRE_ARCH_64BIT
+    if (!zeroCells) {
+      mCellThreatsZero.clear(); // rows were written untracked
+    }
+#endif
+
     if (sim && sim->IsSyncLogOn()) {
       const gpg::MD5Digest digest = sim->mContext.Digest();
       const fa::string checksum = digest.ToString();
@@ -2080,6 +2148,42 @@ namespace moho
     mBlipCells[blipId] = cellIndex;
   }
 
+#if FAFRE_ARCH_64BIT
+  const CInfluenceMap::SBlipIndexValue* CInfluenceMap::LookupBlipIndex(
+    const std::uint32_t blipId
+  )
+  {
+    if (!mBlipIndexValid) {
+      mBlipIndex.Clear();
+      for (const auto& [blip, cell] : mBlipCells) {
+        InfluenceMapEntry* entry = nullptr;
+        if (cell >= 0 && cell < mTotal && static_cast<std::size_t>(cell) < mMapEntries.size()) {
+          entry = mMapEntries[static_cast<std::size_t>(cell)].FindEntry(blip);
+        }
+        (void)mBlipIndex.Insert(blip, SBlipIndexValue{cell, entry});
+      }
+      mBlipIndexValid = true;
+    }
+    return mBlipIndex.Find(blipId);
+  }
+
+  void CInfluenceMap::IndexBlip(
+    const std::uint32_t blipId,
+    const std::int32_t cellIndex,
+    InfluenceMapEntry* const entry
+  )
+  {
+    if (!mBlipIndexValid) {
+      return; // built from the trees on its next use
+    }
+    if (SBlipIndexValue* const known = mBlipIndex.Find(blipId)) {
+      *known = SBlipIndexValue{cellIndex, entry};
+    } else {
+      (void)mBlipIndex.Insert(blipId, SBlipIndexValue{cellIndex, entry});
+    }
+  }
+#endif
+
   void CInfluenceMap::RemoveBlipCell(
     const std::uint32_t blipId
   )
@@ -2088,6 +2192,11 @@ namespace moho
     if (it != mBlipCells.end()) {
       mBlipCells.erase(it);
     }
+#if FAFRE_ARCH_64BIT
+    if (mBlipIndexValid) {
+      mBlipIndex.Erase(blipId);
+    }
+#endif
   }
 
   /**
@@ -2123,9 +2232,13 @@ namespace moho
     entry.decayTicks = 10;
 
     InfluenceGrid& cell = mMapEntries[static_cast<std::size_t>(cellIndex)];
-    cell.entries[blipId] = entry;
+    InfluenceMapEntry& stored = cell.entries[blipId];
+    stored = entry;
 
     UpsertBlipCell(blipId, cellIndex);
+#if FAFRE_ARCH_64BIT
+    IndexBlip(blipId, cellIndex, &stored);
+#endif
   }
 
   /**

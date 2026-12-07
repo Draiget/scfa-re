@@ -3,7 +3,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
+#include "gpg/core/containers/FlatGenerationMap.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
@@ -428,6 +430,16 @@ namespace moho
     [[nodiscard]] const std::int32_t* FindBlipCell(std::uint32_t blipId) const;
     void UpsertBlipCell(std::uint32_t blipId, std::int32_t cellIndex);
     void RemoveBlipCell(std::uint32_t blipId);
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip, and the blip's entry in that cell.
+    struct SBlipIndexValue
+    {
+      std::int32_t mCell = 0;
+      InfluenceMapEntry* mEntry = nullptr; // null when the cell has no entry for the blip
+    };
+    [[nodiscard]] const SBlipIndexValue* LookupBlipIndex(std::uint32_t blipId);
+    void IndexBlip(std::uint32_t blipId, std::int32_t cellIndex, InfluenceMapEntry* entry);
+#endif
 
   public:
     /**
@@ -470,7 +482,24 @@ namespace moho
     std::int32_t mGridSize;                // +0x10
     BlipCellMap mBlipCells;                // +0x14
     fa::vector<InfluenceGrid> mMapEntries; // +0x20
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's entry node, so a
+    /// blip's position update finds its entry without walking two trees. Built from the trees on first use and after
+    /// a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees stay what is saved and
+    /// walked; tree nodes don't move, so the entry pointers hold until the entry is erased, which always drops the
+    /// blip's `mBlipCells` record too.
+    gpg::core::FlatGenerationMap<SBlipIndexValue> mBlipIndex{8};
+    bool mBlipIndexValid = false;
+    /// Engine addition (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update` left all zero; the next
+    /// `Update` need not clear them again. Only `Update` writes those rows; empty after construction or a load.
+    std::vector<std::uint8_t> mCellThreatsZero;
+#endif
   };
+
+  /// Engine addition: see `CInfluenceMap::mBlipIndex` (64-bit).
+  extern bool sim_ThreatBlipIndex;
+  /// Engine addition: see `CInfluenceMap::mCellThreatsZero` (64-bit).
+  extern bool sim_ThreatZeroCells;
 
   FAF_LAYOUT_ASSERT(sizeof(SThreat) == 0x38, "SThreat size must be 0x38");
   FAF_LAYOUT_ASSERT(sizeof(InfluenceMapEntry) == 0x2C, "InfluenceMapEntry size must be 0x2C");
