@@ -267,6 +267,7 @@ namespace faf::remote
       std::vector<float> poseKeys;                    // and this beat's order keys for `poseUnitsNext`
       std::uint32_t poseBeat = 0;                     // its pose lanes so far, the owed units' clock
       std::unordered_map<std::uint32_t, std::vector<wire::SPoseBone>> poseCopy; // `EnablePoseCheck`: what it holds
+      std::unordered_map<std::uint32_t, std::vector<std::uint8_t>> coveredCopy; // plan WP8.5: the bones it plays
       std::uint64_t teamHash = 0;                                               // and on a check's beat its hash
       bool fresh = false;                                                       // `RequestFresh`
       std::uint32_t bytes = 0;                                                  // this beat

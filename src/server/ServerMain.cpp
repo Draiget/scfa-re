@@ -125,6 +125,7 @@ namespace
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--view-compression <level>] "
+    "[--pose-tracks <0|1>] "
     "[--nftables-out <file> "
     "[--nftables-only] "
     "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] "
@@ -1308,6 +1309,10 @@ namespace
       faf::server::SetViewCompressionSwitch(std::atoi(text.c_str()));
     }
     netConfig.viewCompression = faf::server::ViewCompressionSwitch();
+    // Plan WP8.5: `--pose-tracks <0|1>` is `srv_PoseTracks`; the clients play the units' animations themselves.
+    if (ReadOption("--pose-tracks", text)) {
+      faf::remote::SetPoseTracksSwitch(std::atoi(text.c_str()) != 0);
+    }
     const bool awayPauseGiven = ReadOption("--away-pause-seconds", text);
     double awayPauseSeconds = awayPauseGiven ? std::atof(text.c_str()) : 0.0;
     std::string defeatedView; // plan WP13.4

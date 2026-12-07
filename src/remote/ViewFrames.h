@@ -91,6 +91,9 @@ namespace faf::remote
       mSession = &session;
       mSharedRecords.SetSessionTables(&session);
       mSharedStats.SetReadEvery(statsEveryBeats);
+      if (mPosesOn && PoseTracksSwitch()) {
+        mPoses.EnableTracks(session); // plan WP8.5: poses came first (a bench's `--view-tables`)
+      }
     }
     /**
      * Plan WP11.5 (#178), on the sim thread before a beat's frames are encoded: the sim rate and the server's clock
@@ -109,6 +112,9 @@ namespace faf::remote
     {
       mPosesOn = true;
       mPoses.InstallHook(); // #118: the animation step marks the bones it changed
+      if (mSession != nullptr && PoseTracksSwitch()) {
+        mPoses.EnableTracks(*mSession); // plan WP8.5: the clients play the units' animations (names in the session)
+      }
     }
     [[nodiscard]] bool PosesOn() const noexcept
     {

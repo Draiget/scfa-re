@@ -70,7 +70,8 @@ namespace faf::headless
       std::span<const std::uint8_t> own,
       std::span<const std::uint8_t> team,
       std::span<const std::uint8_t> poses,
-      bool hasPoses
+      bool hasPoses,
+      std::vector<std::vector<std::uint8_t>> tables = {}
     );
     /** Lockstep's packet for the focused army (the runner's thread); applies the client's views queued so far. */
     void OnLockstepPacket(const moho::SSyncData& packet);
@@ -144,6 +145,7 @@ namespace faf::headless
       std::vector<std::uint8_t> team;
       std::vector<std::uint8_t> poses;
       bool hasPoses = false;
+      std::vector<std::vector<std::uint8_t>> tables; // the session tables' records sent before this view, in order
     };
 
     /** The army's client, as `CServerViewClient` builds it. */
@@ -218,6 +220,13 @@ namespace faf::headless
       std::uint64_t onScreen = 0;  // unit-beats inside the camera square (`SetCamera`)
       std::uint64_t onScreenOver = 0; // of them, drawn off by more than the limit
       double maxOnScreenError = 0.0;
+      // Plan WP8.5: unit-beats whose limbs move in lockstep (a bone under the pose's world transform moves more than
+      // 0.02 units or 2 degrees between its two poses), and of them those the client holds still (under a tenth of
+      // that): frozen limbs. All units, and inside the camera square.
+      std::uint64_t limbsMoving = 0;
+      std::uint64_t limbsFrozen = 0;
+      std::uint64_t limbsMovingOnScreen = 0;
+      std::uint64_t limbsFrozenOnScreen = 0;
       double maxDrawnError = 0.0;  // drawn bones, world units
       double maxDrawnAngle = 0.0;  // degrees
       double maxLocalError = 0.0;  // bones under the pose's world transform, world units

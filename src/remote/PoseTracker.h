@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "remote/AnimationTracks.h"
 #include "remote/wire/PoseLane.h"
 
 // Engine addition, server mode (plan WP8.1, research/WP8-pose-lane.md): the units' animation poses for a server's
@@ -24,6 +25,11 @@ namespace moho
   class Entity;
   class Unit;
 } // namespace moho
+
+namespace faf::remote::wire
+{
+  class CSessionTableWriters;
+} // namespace faf::remote::wire
 
 namespace faf::remote
 {
@@ -48,6 +54,19 @@ namespace faf::remote
     };
 
     struct SUnit;
+
+    /**
+     * Plan WP8.5: an animation a unit's animation manipulator plays, as every client holding the unit plays it
+     * (`sent`, its `beatsAgo` unused: `originBeat` instead), and what the server keeps to play it the same way.
+     */
+    struct STrack
+    {
+      wire::SPoseTrack sent;
+      std::uint32_t originBeat = 0; // the tracker's beat `sent.time` is the time of
+      SAnimBinding binding;
+      float lastActual = 0.0f; // the manipulator's time last beat, for the step
+      float lastStep = 0.0f;   // the step it took last beat, for the ramp
+    };
 
     /**
      * What the animation hook reads and writes of one unit, during the sim's tick (the pipeline's threads never read
@@ -80,6 +99,14 @@ namespace faf::remote
       bool reset = false;                       // this beat: every client gets it whole (a new unit, or a new skeleton)
       std::uint32_t visited = 0;                // the beat (+1) `ReadAll` last listed it in
       bool dropped = false;                     // left the sim this beat; freed after the beat's read
+      // Plan WP8.5, with `EnableTracks`: the animations its clients play, and a byte per bone they take from them
+      // (its `sent` value is then what they held when it was covered). This beat: whether `tracks` changed, and
+      // the bones whose covered byte flipped (ascending).
+      std::vector<STrack> tracks;
+      std::vector<std::uint8_t> covered;
+      bool tracksChanged = false;
+      bool tracksTimingOnly = false; // with `tracksChanged`: the same tracks, new timing
+      std::vector<std::uint16_t> flips;
     };
 
     /**
@@ -87,6 +114,35 @@ namespace faf::remote
      * the sim thread; reads their poses on the sim's workers with `parallel`.
      */
     void Refresh(std::span<const std::uint32_t> ids, std::span<moho::Entity* const> entities, bool parallel);
+
+    /**
+     * Plan WP8.5 (stage B), before the first beat: the clients play the units' animations themselves. Each beat a
+     * unit's animation manipulators (enabled, every bone on) become its tracks, named in `names` (whose pending
+     * entries go out before the beat's lanes); a bone the tracks' playback gives within the tolerance isn't sent.
+     */
+    void EnableTracks(
+      wire::CSessionTableWriters& names
+    ) noexcept
+    {
+      mNames = &names;
+    }
+    [[nodiscard]] bool TracksOn() const noexcept
+    {
+      return mNames != nullptr;
+    }
+    /** Since the first beat: unit-beats played from tracks, bone-beats covered, track lists sent (changes). */
+    [[nodiscard]] std::uint64_t TotalTrackedUnits() const noexcept
+    {
+      return mTotalTrackedUnits;
+    }
+    [[nodiscard]] std::uint64_t TotalCoveredBones() const noexcept
+    {
+      return mTotalCoveredBones;
+    }
+    [[nodiscard]] std::uint64_t TotalTrackChanges() const noexcept
+    {
+      return mTotalTrackChanges;
+    }
 
     /**
      * One view's lane: the units of `held` (ascending ids its client holds after this beat) with a pose; whole for a
@@ -105,6 +161,8 @@ namespace faf::remote
      * id that isn't a unit this beat. From any thread between `Refresh` calls.
      */
     [[nodiscard]] std::span<const wire::SPoseBone> SentPose(std::uint32_t id) const noexcept;
+    /** Plan WP8.5's check: a unit's covered bones as its clients hold them (empty: none). As `SentPose`. */
+    [[nodiscard]] std::span<const std::uint8_t> SentCovered(std::uint32_t id) const noexcept;
 
     /** Plan WP8.2: a unit whose pose changes a client didn't get, and the beat since when. */
     struct SOwedPose
@@ -163,6 +221,14 @@ namespace faf::remote
     static void TakeMarks(SUnit& unit);
     /** A unit read from the sim: new, or this beat's share of the sweep. */
     static void ReadUnit(SUnit& unit);
+    /** Every bone of `pose` into `unit`, whole (new, or another skeleton). */
+    static void ReadWhole(SUnit& unit, const moho::CAniPose& pose);
+    /** Plan WP8.5: whether `unit` is read with its tracks (it has some, or its actor an animation manipulator). */
+    [[nodiscard]] bool WantsTracks(const SUnit& unit) const noexcept;
+    /** Plan WP8.5: `ReadUnit` with the unit's tracks: every bone read, a covered one sent only when it flips. */
+    void ReadUnitTracks(SUnit& unit, std::uint32_t beat);
+    /** A unit's lane entry: whole, or this beat's changes (false: nothing to send). */
+    [[nodiscard]] bool FillPose(const SUnit& unit, bool whole, wire::SUnitPose& pose) const;
     /** `moho::gAniPoseUpdatedHook`: marks the bones of a known actor's pose that changed. */
     static void OnPoseUpdated(const moho::CAniActor& actor);
     /** A unit leaves the hook's index (sim thread, between ticks). */
@@ -189,6 +255,14 @@ namespace faf::remote
     std::vector<SWork> mWork;
     bool mFirstRead = true;
     std::uint64_t mTotalHookedUnits = 0; // unit-beats whose bones came from the hook's marks
+    wire::CSessionTableWriters* mNames = nullptr; // plan WP8.5: `EnableTracks`
+    std::uint32_t mBeat = 0;                      // the beat of the last `Refresh` (tracks' origins count from it)
+    std::atomic<std::uint64_t> mTrackedUnits{0};
+    std::atomic<std::uint64_t> mCoveredBones{0};
+    std::atomic<std::uint64_t> mTrackChanges{0};
+    std::uint64_t mTotalTrackedUnits = 0;
+    std::uint64_t mTotalCoveredBones = 0;
+    std::uint64_t mTotalTrackChanges = 0;
     std::size_t mChangedBones = 0;
     std::uint64_t mTotalChangedBones = 0;
     std::uint64_t mBeats = 0;

@@ -9,6 +9,7 @@
 set(FAF_REMOTE_SOURCES
   remote/FrameBuilder.cpp
   remote/PoseTracker.cpp
+  remote/AnimationTracks.cpp
   remote/UnderlayPaths.cpp
   remote/ContentTables.cpp
   remote/ContentCheck.cpp
