@@ -343,6 +343,7 @@ namespace moho
           // Game channel: only where this game ends the link itself (native mode), read per link.
           options.gameChannel = mNative && net_GameChannel != 0;
           options.consentFromRequests = mNative && net_NativeNetConsent != 0;
+          options.aliveFromData = mNative && net_NativeNetAlive != 0;
         }
         options.remoteId = id;
         options.offerer = offerer;

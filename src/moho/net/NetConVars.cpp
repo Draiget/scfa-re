@@ -93,6 +93,10 @@ namespace moho
   // In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do
   // (Link.h consentFromRequests); 0 counts only answers, as libjuice is released. Read when a link starts.
   int32_t net_NativeNetConsent = 1;
+  // Issue #529: in native mode, 1 lets any datagram from the peer keep a link alive for the echo watchdog as an echo
+  // answer does (Link.h aliveFromData); 0 counts only echo answers, as FAF's Java ICE adapter does. Read when a link
+  // starts.
+  int32_t net_NativeNetAlive = 1;
   // Issue #529: in a server game, a lost link to the server connects again on its own for up to this many seconds
   // (the server keeps the seat 60 s), and a changed address is noticed after 2 s of silence instead of the link's
   // 10 s timeout; 0 leaves a lost link lost. Read when the session connects.
@@ -273,6 +277,13 @@ namespace moho
       "In native mode, 1 (default): the peer's own ICE consent checks keep a link alive as answers to ours do, so a "
       "lossy but working link is not dropped; 0: only answers count (libjuice as released).",
       &net_NativeNetConsent
+    );
+
+    TConVar<int32_t> gTConVar_net_NativeNetAlive(
+      "net_NativeNetAlive",
+      "In native mode, 1 (default): any datagram from the peer keeps a link alive as an answer to our echo does, so a "
+      "lossy but working link is not dropped after ten echoes in a row are lost; 0: only echo answers count.",
+      &net_NativeNetAlive
     );
 
     TConVar<int32_t> gTConVar_net_ServerReconnect(
