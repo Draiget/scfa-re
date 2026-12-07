@@ -103,6 +103,12 @@ namespace moho
   // answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it. 0: no copies.
   int32_t net_DuplicateGapMs = 0;
   int32_t net_DuplicateLossySeconds = 10;
+  // Issue #529: 1 gives each connection a random handshake nonce (the shipped game leaves it zero) and lets an
+  // established connection ignore a newer CONNECT that carries the nonce it already shook hands with: a late copy of
+  // one the peer sent before its ANSWER arrived, not a peer that started over. The shipped game ends the connection
+  // on it, and while the map loads nothing accepts the new one, so the game never starts. 0: as shipped. Read when a
+  // connection is made (the nonce) and per CONNECT (the check).
+  int32_t net_LateConnectGuard = 1;
   // Issue #529: in a server game, a lost link to the server connects again on its own for up to this many seconds
   // (the server keeps the seat 60 s), and a changed address is noticed after 2 s of silence instead of the link's
   // 10 s timeout; 0 leaves a lost link lost. Read when the session connects.
@@ -306,6 +312,13 @@ namespace moho
       "With net_DuplicateGapMs: copies only while the connection resent a DATA packet in the last this many seconds "
       "(default 10); 0: always.",
       &net_DuplicateLossySeconds
+    );
+
+    TConVar<int32_t> gTConVar_net_LateConnectGuard(
+      "net_LateConnectGuard",
+      "1 (default): each connection has a random handshake nonce, and a connection that is up ignores a late CONNECT "
+      "with the nonce it already shook hands with, instead of ending; 0: zero nonce, any newer CONNECT ends it.",
+      &net_LateConnectGuard
     );
 
     TConVar<int32_t> gTConVar_net_ServerReconnect(

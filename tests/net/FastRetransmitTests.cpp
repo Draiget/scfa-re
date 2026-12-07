@@ -130,6 +130,58 @@ namespace
     }
   };
 
+  // One way of a handshake: `dropAll` loses every datagram; with `holdConnect` the next CONNECT is kept back (and any
+  // after it lost) until Release() delivers it.
+  struct HandshakePipe final : INetPeerTransport
+  {
+    CNetUDPConnector* to = nullptr;
+    std::uint32_t fromAddr = 0;
+    std::uint16_t fromPort = 0;
+    std::atomic<bool> dropAll{false};
+    std::atomic<bool> holdConnect{false};
+    std::atomic<int> connects{0};
+    std::atomic<bool> holding{false};
+    std::mutex mutex;
+    std::vector<unsigned char> held;
+
+    void SendDatagram(
+      const void* data,
+      const std::size_t size
+    ) override
+    {
+      const auto* bytes = static_cast<const unsigned char*>(data);
+      if (size > 0 && bytes[0] == PT_Connect) {
+        connects.fetch_add(1);
+        if (holdConnect.load()) {
+          std::lock_guard lock(mutex);
+          if (held.empty()) {
+            held.assign(bytes, bytes + size);
+            holding = true;
+          }
+          return;
+        }
+      }
+      if (dropAll.load()) {
+        return;
+      }
+      NET_DeliverFromPeerTransport(to, fromAddr, fromPort, data, size);
+    }
+
+    bool Release()
+    {
+      std::vector<unsigned char> bytes;
+      {
+        std::lock_guard lock(mutex);
+        bytes.swap(held);
+      }
+      if (bytes.empty()) {
+        return false;
+      }
+      NET_DeliverFromPeerTransport(to, fromAddr, fromPort, bytes.data(), bytes.size());
+      return true;
+    }
+  };
+
   void Write(
     INetConnection* c,
     const int index
@@ -353,4 +405,118 @@ TEST(
   Check(gated.resendAfterMs >= 90, "gate: the first loss, before any resend, waits for the resend timer");
   Check(gatedCopies >= 5, "gate: after that resend the next DATA packets get copies");
   net_DuplicateGapMs = 0;
+}
+
+namespace
+{
+  struct LateConnectResult
+  {
+    bool held = false;         // a CONNECT of a's was kept back while b answered
+    bool bothUp = false;       // a's first message reached b before that CONNECT
+    bool delivered = false;    // the late CONNECT then reached b
+    bool bUp = false;          // b's connection to a is still up after it
+    bool aliveAfter = false;   // a's next message reached b
+    bool pendingAfter = false; // b made a new pending connection for a
+  };
+
+  // Both sides connect to each other, as the game's peers do. b's datagrams are lost at first, so a keeps sending
+  // CONNECTs while b answers the first; one of them is kept back, b's ANSWER is let through, a comes up and its first
+  // message brings b up, and only then does the kept CONNECT arrive: the late copy that jitter delivers after the DATA
+  // the peer sent a few ms after it (issue #529, a 16 % loss lab game that never started).
+  LateConnectResult RunLateConnect(
+    const bool guard
+  )
+  {
+    net_LateConnectGuard = guard ? 1 : 0;
+    LateConnectResult r;
+    auto* a = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
+    auto* b = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
+    if (a == nullptr || b == nullptr) {
+      return r;
+    }
+    constexpr std::uint32_t kAddrA = 0xC6336401; // 198.51.100.1
+    constexpr std::uint32_t kAddrB = 0xC6336402; // 198.51.100.2
+    auto toB = std::make_shared<HandshakePipe>();
+    toB->to = b;
+    toB->fromAddr = kAddrA;
+    toB->fromPort = 1;
+    auto toA = std::make_shared<HandshakePipe>();
+    toA->to = a;
+    toA->fromAddr = kAddrB;
+    toA->fromPort = 2;
+    toA->dropAll = true;
+    NET_SetPeerTransport(a, kAddrB, 2, toB);
+    NET_SetPeerTransport(b, kAddrA, 1, toA);
+
+    INetConnection* ab = a->Connect(kAddrB, 2);
+    INetConnection* ba = b->Connect(kAddrA, 1);
+    Arrivals atB;
+    ba->PushReceiver(kMessageType, kMessageType + 1, &atB);
+
+    // a's first CONNECT puts b in Answering; wait for a's resend a second later, then keep the next one back.
+    (void)net_test::Pump(a, b, [&] {
+      return toB->connects.load() >= 2;
+    });
+    toB->holdConnect = true;
+    r.held = net_test::Pump(a, b, [&] {
+      return toB->holding.load();
+    });
+    toA->dropAll = false;
+    Write(ab, 0);
+    r.bothUp = net_test::Pump(a, b, [&] {
+      return atB.order.size() >= 1;
+    });
+
+    r.delivered = toB->Release();
+    (void)net_test::Pump(a, b, [&, until = Clock::now() + std::chrono::milliseconds(200)] {
+      return Clock::now() >= until;
+    });
+    {
+      fa::recursive_mutex::scoped_lock lock{b->lock_};
+      r.bUp = static_cast<CNetUDPConnection*>(ba)->GetConnectionState() == kNetStateEstablishing;
+    }
+    Write(ab, 1);
+    r.aliveAfter = net_test::Pump(a, b, [&] {
+      return atB.order.size() >= 2;
+    });
+    u_long pendingAddr = 0;
+    u_short pendingPort = 0;
+    r.pendingAfter = b->FindNextAddress(pendingAddr, pendingPort);
+
+    ba->RemoveReceiver(kMessageType, kMessageType + 1, &atB);
+    (void)net_test::EndConnected(a, ab, b, ba);
+    net_LateConnectGuard = 1;
+    return r;
+  }
+} // namespace
+
+// Issue #529 (net_LateConnectGuard): a late CONNECT of the session a connection is already up with. As shipped (0) it
+// ends the connection and leaves a pending one that nothing accepts once the game loads; with the guard (the default)
+// the connection stays up and carries the next message.
+TEST(
+  Existing_FastRetransmit,
+  LateConnect
+)
+{
+  ASSERT_TRUE(NET_Init()) << "NET_Init failed";
+  net_FastRetransmit = 0;
+  for (const bool guard : {false, true}) {
+    const LateConnectResult r = RunLateConnect(guard);
+    std::println(
+      "  net_LateConnectGuard {}: held {}, up before {}, delivered {}, b up after {}, next message {}, new pending {}",
+      guard ? 1 : 0,
+      r.held,
+      r.bothUp,
+      r.delivered,
+      r.bUp,
+      r.aliveAfter,
+      r.pendingAfter
+    );
+    Check(r.held && r.bothUp && r.delivered, "a CONNECT kept back, both sides up, then the CONNECT delivered");
+    if (guard) {
+      Check(r.bUp && r.aliveAfter && !r.pendingAfter, "guard: b's connection stays up and carries the next message");
+    } else {
+      Check(!r.bUp && !r.aliveAfter && r.pendingAfter, "as shipped: b's connection ends and a pending one is made");
+    }
+  }
 }
