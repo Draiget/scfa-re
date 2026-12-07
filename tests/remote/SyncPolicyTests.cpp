@@ -148,8 +148,30 @@ TEST(
   EXPECT_TRUE(ChatReachesFocus(0, 0, EChatTo::Army, 2, false));
   EXPECT_TRUE(ChatReachesFocus(2, 0, EChatTo::Army, 2, true));
   EXPECT_FALSE(ChatReachesFocus(4, 0, EChatTo::Army, 2, true)); // an ally of both, but not named
-  // Anything else (`'notify'`, no `to`): no player.
+  // Anything else (no `to`, an unknown word): no player.
   EXPECT_FALSE(ChatReachesFocus(0, 0, EChatTo::Other, -1, true));
+}
+
+// A string `to` as `IsLocalRecipient` reads it: 3841's Notify lines (`'notify'`) reach the sender and its allies, as
+// `'allies'` does; anything else no player.
+TEST(
+  SyncPolicy,
+  ChatNotifyLinesReachTheSenderAndAllies
+)
+{
+  using faf::remote::ChatReachesFocus;
+  using faf::remote::ChatToOfText;
+  using faf::remote::EChatTo;
+  EXPECT_EQ(ChatToOfText("all"), EChatTo::All);
+  EXPECT_EQ(ChatToOfText("allies"), EChatTo::Allies);
+  EXPECT_EQ(ChatToOfText("notify"), EChatTo::Allies);
+  EXPECT_EQ(ChatToOfText("Notify"), EChatTo::Other);
+  EXPECT_EQ(ChatToOfText(""), EChatTo::Other);
+  // "Starting T2" from army 2 (0-based) in a 2v2: the sender and its ally get it, the enemies don't.
+  EXPECT_TRUE(ChatReachesFocus(2, 2, ChatToOfText("notify"), -1, false));
+  EXPECT_TRUE(ChatReachesFocus(3, 2, ChatToOfText("notify"), -1, true));
+  EXPECT_FALSE(ChatReachesFocus(0, 2, ChatToOfText("notify"), -1, false));
+  EXPECT_TRUE(ChatReachesFocus(-1, 2, ChatToOfText("notify"), -1, false));
 }
 
 // A policy file in use answers every lookup; the compiled table stays as it is.

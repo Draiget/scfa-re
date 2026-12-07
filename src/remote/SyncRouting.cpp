@@ -1917,8 +1917,7 @@ namespace faf::remote
           EChatTo to = EChatTo::Other;
           std::int32_t toArmy = -1;
           if (toField.IsString()) {
-            const std::string_view text = toField.GetString();
-            to = text == "all" ? EChatTo::All : text == "allies" ? EChatTo::Allies : EChatTo::Other;
+            to = ChatToOfText(toField.GetString());
           } else if (toField.IsNumber()) {
             to = EChatTo::Army;
             toArmy = static_cast<std::int32_t>(toField.GetNumber()) - 1;
