@@ -2746,8 +2746,10 @@ int main(
     );
     const double zero = playAt >= 0.0 ? playAt : views.arrivals.front().localSeconds;
     std::map<std::int32_t, double> arrived;
+    std::map<std::int32_t, double> stamped; // the server's clock in the view's frame (taken after the sim's beat)
     for (const faf::remote::client::SViewArrival& arrival : views.arrivals) {
       arrived.try_emplace(arrival.beat, arrival.localSeconds - zero);
+      stamped.try_emplace(arrival.beat, arrival.serverSeconds);
     }
     std::map<std::int32_t, double> shown;
     for (const faf::remote::client::SBeatShown& beat : shownRun.shown) {
@@ -2756,17 +2758,19 @@ int main(
     if (!options.beatLogPath.empty()) {
       if (std::FILE* const file = std::fopen(options.beatLogPath.c_str(), "w"); file != nullptr) {
         // ready_s (issue #529): when the link had the view whole, before this program's own work on views queued it.
-        std::println(file, "beat,arrived_s,shown_s,ready_s");
+        // server_s: the server's clock when the sim had finished the beat (its own zero, not this program's).
+        std::println(file, "beat,arrived_s,shown_s,ready_s,server_s");
         for (const auto& [beat, at] : arrived) {
           const auto it = shown.find(beat);
           const auto ready = views.readyByBeat.find(beat);
           std::println(
             file,
-            "{},{:.4f},{:.4f},{:.4f}",
+            "{},{:.4f},{:.4f},{:.4f},{:.3f}",
             beat,
             at,
             it != shown.end() ? it->second : -1.0,
-            ready != views.readyByBeat.end() ? ready->second - zero : -1.0
+            ready != views.readyByBeat.end() ? ready->second - zero : -1.0,
+            stamped[beat]
           );
         }
         std::fclose(file);
