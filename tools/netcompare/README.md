@@ -11,6 +11,8 @@ The tools behind [docs/NETWORK_COMPARISON.md](../../docs/NETWORK_COMPARISON.md):
 | `report.py` | One `summary.json` per run folder, with the same figures for both designs, and a Markdown table of them. |
 | `charts.py` | The SVG charts of the comparison from summarized run folders. |
 | `adapter_client.py` | The adapter designs: the FAF client's part for one player, over FAF's ICE adapter's JSON-RPC port, and the FAF server's part (passing ICE candidates between adapters) through the signal folder. |
+| `sniff.py` | With `lab.py --sniff`: every UDP datagram on one interface (the server's, player 1's), with kernel timestamps and the game channel's sequence number. |
+| `holders.py` | From those captures: which datagram completed each late view, when the server sent it against its beat, what was lost in the gap; and how late the server sent views by their place in a 70-beat cycle (the sim's full Lua collection), split into the sim's part and the rest. |
 | `Dockerfile` | The lab's image: the Linux build image plus iproute2, iptables, conntrack, coturn, iperf3, and for the adapter designs a Java 25 runtime, JavaFX 25 and ping. |
 
 ## The network
@@ -61,7 +63,8 @@ python3 tools/netcompare/charts.py runs docs/images/net-comparison
 | `run.json` | lab | every setting of the run, the exit codes |
 | `orders-<uid>.txt` | lab (`schedule.py`) | the player's schedule; both designs get the same file for the same seed |
 | `order-<uid>.csv` | both designs | per order: when it was given, the beat on screen then, the beat it ran in, when it was shown |
-| `beat-<uid>.csv` | both designs | per beat: when it was shown (server: when its view arrived and when the client's display model showed it) |
+| `beat-<uid>.csv` | both designs | per beat: when it was shown (server: when its view arrived, when the link had it whole, when the client's display model showed it, and the server's clock in its frame) |
+| `sniff-srv.csv`, `sniff-p1.csv` | server design, `--sniff` | every UDP datagram at the server and at player 1: time, direction, the other end, size, sequence number |
 | `link-<uid>.csv` | lockstep, adapter | each native link's state, path, RTT and counts, and the player's bytes sent, every second; behind the adapter the game's own round trip per peer and the game datagrams it has sent to the adapter |
 | `probe-<uid>.out`, `server.out` | server design | the test players' rate lines (bytes, RTT, loss) and the server's own log |
 | `player-<uid>.out` | lockstep, adapter | how each link came up, the beats played, desync reports; behind the adapter also the GPGNet exchange and the game datagrams sent to the adapter |
