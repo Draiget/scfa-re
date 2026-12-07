@@ -75,6 +75,7 @@ namespace moho
   extern int32_t net_NativeNetWebRtc;
   extern int32_t net_NativeNetRedundancy;
   extern int32_t net_NativeNetEncrypt;
+  extern int32_t net_NativeNetConsent;
   extern int32_t net_FastRetransmit;
   extern float net_FastResendPings;
   extern int32_t net_FastAckDelay;

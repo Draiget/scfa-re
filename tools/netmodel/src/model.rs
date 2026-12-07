@@ -62,6 +62,8 @@ pub struct Link {
     pub reorder: bool,
     /// The link is a libjuice ICE connection that checks consent (RFC 7675): the lab's native ICE, not the bench.
     pub consent: bool,
+    /// With libjuice's consent_from_requests (net_NativeNetConsent 1): the peer's own checks renew consent too.
+    pub consent_requests: bool,
     /// The game's own beat round (CClientManagerImpl::EveryoneResponsiveSince): a beat runs once every player knows
     /// every other player has every player's beat, from their acks (CLIMSG_Ack) in the same streams; so two legs, the
     /// beat to B and B's ack on to the others. The lab's games; the bench sends beats alone.
@@ -138,6 +140,7 @@ impl Link {
             share: r.get("share").and_then(Value::as_f64).unwrap_or(1.0).max(1.0),
             reorder: r.get("reorder").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             consent: r.get("consent").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            consent_requests: r.get("consentreq").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             ack_round: r.get("ackround").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
         }
     }
@@ -696,9 +699,15 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
 /// lost, f = 1 - (1 - p)^2. Each end starts a run of 6 failures (1 - f) f^6 times per check, 12 checks a minute; a
 /// dropped link freezes everyone until it is up again (5 to 12 s in the lab, 8.5 s on average):
 ///   frozen per minute = n (n - 1) 12 (1 - f) f^6 8,500 ms.
+/// With consent_from_requests (net_NativeNetConsent 1) the peer's own check, one per 4 to 6 s too, renews consent
+/// when it arrives (it crosses once, lost with p), so a period counts as failed only when both fail: f becomes f p.
+/// Seven 12 % lab games without it: 10 failures, all "Consent expired", 1.43 a game against this term's 1.3.
 pub const CONSENT_RECONNECT_MS: f64 = 8500.0;
 pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
-    let f = 1.0 - (1.0 - link.loss).powi(2);
+    let mut f = 1.0 - (1.0 - link.loss).powi(2);
+    if link.consent_requests {
+        f *= link.loss;
+    }
     let checkers = (players * (players - 1)) as f64;
     checkers * 12.0 * (1.0 - f) * f.powi(6) * CONSENT_RECONNECT_MS
 }

@@ -764,6 +764,7 @@ namespace faf::headless
         linkOptions.redundancy = moho::net_NativeNetRedundancy;
         linkOptions.encrypt = moho::net_NativeNetEncrypt != 0;
         linkOptions.gameChannel = moho::net_GameChannel != 0;
+        linkOptions.consentFromRequests = moho::net_NativeNetConsent != 0;
         linkOptions.ufragPrefix = nl::kOurUfragPrefix;
 
         SPeer* const peerRaw = peer.get();
