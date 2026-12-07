@@ -86,7 +86,8 @@ namespace moho
   /**
    * Engine addition (sim_PoseSteadySkip): whether `manipulator`'s update this tick would change nothing (its own
    * fields, its weapon's, its event's waiters) and write into the pose what its last update wrote. Known for the
-   * aim, animation, storage and rotate manipulators; any other type may change. Writes nothing.
+   * aim, animation, storage, rotate, builder arm, slide, slave, foot plant, collision and thrust manipulators; any
+   * other type may change. Writes nothing.
    */
   [[nodiscard]] bool POSE_ManipulatorSteady(const IAniManipulator& manipulator);
 

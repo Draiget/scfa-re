@@ -61,6 +61,31 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteTurn = 1u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above), and in `outSteady` whether it would leave this manipulator as it is. Reads the source bone
+     * from the actor's current pose, which the update reads as the prior pose after the swap. Writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+  private:
+    /// The rotation and signal one update step leaves; `mValid` false where the update returns before any write.
+    struct SSlaveStep
+    {
+      Wm3::Quaternionf mRotation;
+      bool mSignal;
+      bool mValid;
+    };
+
+    /// Engine refactor: the step of `ManipulatorUpdate` (0x00646140) without its stores, the source bone read
+    /// from `sourcePose`.
+    [[nodiscard]] SSlaveStep NextSlaveStep(CAniPose* sourcePose) const;
+
+  public:
     /**
      * Address: 0x00646C40 (FUN_00646C40, gpg::SerSaveLoadHelper<Moho::CSlaveManipulator>::Deserialize thunk target)
      *

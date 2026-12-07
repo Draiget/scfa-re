@@ -20,7 +20,9 @@
 #include "moho/animation/CSlaveManipulator.h"
 #include "moho/animation/CSlideManipulator.h"
 #include "moho/animation/CStorageManipulator.h"
+#include "moho/animation/CThrustManipulator.h"
 #include "moho/animation/IAniManipulator.h"
+#include "moho/collision/CCollisionManipulator.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CEconomy.h"
@@ -382,6 +384,31 @@ namespace moho
     }
   }
 
+  namespace
+  {
+#if SCFA_ARCH_64BIT
+    /// A type whose `EvaluatePoseStep` reports both: steady, and the same writes as the last full update.
+    template <class TManipulator>
+    [[nodiscard]] bool EvaluatesSteady(
+      const IAniManipulator& manipulator
+    )
+    {
+      bool steady = false;
+      const std::uint8_t kind = static_cast<const TManipulator&>(manipulator).EvaluatePoseStep(steady);
+      return steady && kind != IAniManipulator::kPoseWriteUnknown && kind == manipulator.mPoseWriteKind;
+    }
+#endif
+
+    template <class TManipulator>
+    [[nodiscard]] std::uint8_t EvaluatedWriteKind(
+      const IAniManipulator& manipulator
+    )
+    {
+      bool steady = false;
+      return static_cast<const TManipulator&>(manipulator).EvaluatePoseStep(steady);
+    }
+  } // namespace
+
   bool POSE_ManipulatorSteady(
     const IAniManipulator& manipulator
   )
@@ -407,6 +434,24 @@ namespace moho
       const std::uint8_t kind = static_cast<const CRotateManipulator&>(manipulator).EvaluatePoseStep(steady);
       return steady && kind != IAniManipulator::kPoseWriteUnknown && kind == manipulator.mPoseWriteKind;
     }
+    if (type == &typeid(CBuilderArmManipulator)) {
+      return EvaluatesSteady<CBuilderArmManipulator>(manipulator);
+    }
+    if (type == &typeid(CSlideManipulator)) {
+      return EvaluatesSteady<CSlideManipulator>(manipulator);
+    }
+    if (type == &typeid(CFootPlantManipulator)) {
+      return EvaluatesSteady<CFootPlantManipulator>(manipulator);
+    }
+    if (type == &typeid(CCollisionManipulator)) {
+      return EvaluatesSteady<CCollisionManipulator>(manipulator);
+    }
+    if (type == &typeid(CSlaveManipulator)) {
+      return EvaluatesSteady<CSlaveManipulator>(manipulator);
+    }
+    if (type == &typeid(CThrustManipulator)) {
+      return EvaluatesSteady<CThrustManipulator>(manipulator);
+    }
 #else
     (void)manipulator;
 #endif
@@ -429,6 +474,24 @@ namespace moho
     }
     if (type == &typeid(CRotateManipulator)) {
       return static_cast<const CRotateManipulator&>(manipulator).EvaluatePoseStep(steady);
+    }
+    if (type == &typeid(CBuilderArmManipulator)) {
+      return EvaluatedWriteKind<CBuilderArmManipulator>(manipulator);
+    }
+    if (type == &typeid(CSlideManipulator)) {
+      return EvaluatedWriteKind<CSlideManipulator>(manipulator);
+    }
+    if (type == &typeid(CFootPlantManipulator)) {
+      return static_cast<const CFootPlantManipulator&>(manipulator).PoseWriteKind();
+    }
+    if (type == &typeid(CCollisionManipulator)) {
+      return CCollisionManipulator::kPoseWriteNone;
+    }
+    if (type == &typeid(CSlaveManipulator)) {
+      return EvaluatedWriteKind<CSlaveManipulator>(manipulator);
+    }
+    if (type == &typeid(CThrustManipulator)) {
+      return EvaluatedWriteKind<CThrustManipulator>(manipulator);
     }
     if (type == &typeid(CAnimationManipulator)) {
       outKnownAfter = true;

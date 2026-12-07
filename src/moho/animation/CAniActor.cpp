@@ -36,7 +36,8 @@ namespace
   moho::TConVar<bool> gTConVar_sim_PoseSteadySkip(
     "sim_PoseSteadySkip",
     "A unit's pose update is skipped when it would give the same pose as the last one: same world transform and "
-    "every enabled manipulator (aim, animation, storage, rotate) known to change nothing (64-bit; same results).",
+    "every enabled manipulator (aim, animation, storage, rotate, builder arm, slide, slave, foot plant, collision, "
+    "thrust) known to change nothing (64-bit; same results).",
     &sim_PoseSteadySkip
   );
 #endif

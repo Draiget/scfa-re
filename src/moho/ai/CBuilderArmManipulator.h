@@ -95,6 +95,21 @@ namespace moho
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner) const;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type: which watch bones the update
+    /// turns (heading bone first, then pitch bone).
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteHeading = 1u;
+    static constexpr std::uint8_t kPoseWritePitch = 2u;
+    static constexpr std::uint8_t kPoseWriteHeadingPitch = 3u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above, or `kPoseWriteUnknown` with an aim target), and in `outSteady` whether it would leave this
+     * manipulator and its unit's builder as they are. Reads what the update reads (a pose job's inputs inside
+     * one); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
     /**
      * Address: 0x00637510 (FUN_00637510)
      *
@@ -116,6 +131,23 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   private:
+    /// The angle one tracking step stores and the tracking-state bits it returns.
+    struct STrackAxisStep
+    {
+      float mNext;
+      std::uint8_t mResult;
+    };
+
+    /// Engine refactor: `UpdateTrackingAxis` (0x00636220) without its store of the angle.
+    [[nodiscard]] STrackAxisStep NextTrackingAxisStep(
+      const Wm3::Vector3f& targetDirection,
+      const CAniPoseBone* watchBone,
+      float angleCenter,
+      float angleHalfArc,
+      float maxSlew,
+      std::uint8_t trackingModeFlags
+    ) const;
+
     /**
      * Address: 0x00636220 (FUN_00636220, sub_636220)
      *

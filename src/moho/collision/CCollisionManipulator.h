@@ -77,6 +77,16 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` code of this type, which writes no bone.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (`kPoseWriteNone`), and in `outSteady` whether it would leave every watch bone's flags as they are and call
+     * no script. Sim thread only (reads the map and the owner's transform); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
     /**
      * Address: 0x00638020 (FUN_00638020, CreateCollisionDetector Lua path)
      *
@@ -159,6 +169,16 @@ namespace moho
      */
     bool mTerrainCollisionCheckEnabled; // +0x85
     std::uint8_t mReserved86[2]{};      // +0x86
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip), never saved: the world position of each watch bone the last update
+    /// tested (bit i of `mSteadyBoneMask` for watch slot i), with `mSteadyWatchCount` watch slots then.
+    /// `mSteadyValid` is false when that update returned early, called a script, or had more slots than kept here.
+    static constexpr std::uint32_t kSteadyBoneSlots = 8u;
+    Wm3::Vector3f mSteadyBonePos[kSteadyBoneSlots]{};
+    std::uint32_t mSteadyBoneMask = 0u;
+    std::uint32_t mSteadyWatchCount = 0u;
+    bool mSteadyValid = false;
+#endif
   };
 
   /**

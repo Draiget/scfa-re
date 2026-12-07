@@ -590,6 +590,7 @@ namespace moho
     const float heading = ReadRequiredLuaNumber(state, 2);
     manipulator->mHeading = heading;
     manipulator->mPitch = pitch;
+    manipulator->ForgetPoseWrites(); // engine addition (sim_PoseSteadySkip)
     return 0;
   }
 
