@@ -68,6 +68,28 @@ A few more details:
 - **Scale**: x86 runs out of address space at about 60,000 units. x64 was still running at 90,000.
 - **Multiplayer**: retail and our x64 played 30 minutes in one lobby without a desync, with and without sim workers.
 
+## Less memory traffic, second round, 07/12/2026
+
+Master a3d525f54 against the same engine on 2 December and master on 4 December (897d32eb0) in one race (Linux headless, each version on both processor sockets, 4 runs each, every run matching every recorded checksum):
+
+| Replay | 2 December | 4 December | Master a3d525f54 | Faster than 2 December |
+|---|---|---|---|---|
+| 26885749, 12 players, one sim thread | 39.6 steps/s | 43.8 steps/s | 54.4 steps/s | +37.2 % |
+| 26885749, 12 players, `/simworkers 4` | 48.5 steps/s | 60.9 steps/s | 66.6 steps/s | +37.4 % |
+| 26943656, 6 players with M28AI, one sim thread | 57.7 steps/s | 60.2 steps/s | 61.5 steps/s | +6.7 % |
+| 26943656, 6 players with M28AI, `/simworkers 4` | 65.7 steps/s | 67.8 steps/s | 70.4 steps/s | +7.1 % |
+
+Other jobs shared the machine during this race, so the steps per second are lower than in the race below; each row's versions ran at the same times. On the 12-player game with one sim thread the processor's counters show 27 % fewer cycles and 46 % fewer loads that had to wait for main memory than 2 December. Recorded access by access late in that game, 128 thousand accesses per step miss a simulated 32 MB cache, against 170 thousand before this round and 587 thousand on 2 December.
+
+This round makes the data each step writes smaller and keeps what the busy code reads in fewer cache lines:
+
+- An entity whose mesh, underlay, sounds and intel ranges did not change, and that has no attachments, sends a 124-byte record to the screen's data instead of the 272-byte whole one (`sim_SyncEntityDelta`).
+- Intel grids keep a bit per cell next to the cell counts, and the point tests read the bit, an eighth of the memory (`sim_IntelGridBits`).
+- Threat maps find a blip through a flat table and skip clearing rows that are already zero (`sim_ThreatBlipIndex`, `sim_ThreatZeroCells`); decals that every army already sees leave the per-step walk (`sim_DecalSettledSkip`).
+- On 64-bit, a bone's visible and interpolation flags share its first cache line, and a pose's busy fields move ahead of its bone array.
+
+Against the master before them (b054765fa's sim code), two paired tests of the 12-player game on one sim thread gave +5.6 % and +4.7 % more steps per second, with 5 % fewer cycles and 7-8 % fewer cycles waiting for memory. Every switch is in [Switches](SWITCHES.md).
+
 ## Less memory traffic, 07/12/2026
 
 Master b054765fa against the same engine on 2 December (Linux headless, each version on both processor sockets, 4 runs each, every run matching every recorded checksum):
