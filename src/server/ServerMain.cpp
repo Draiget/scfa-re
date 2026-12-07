@@ -83,6 +83,7 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "platform/X87Precision.h"
 #include "remote/net/UdpSocket.h"
@@ -3549,6 +3550,13 @@ int main(
       );
     }
   }
+  // Issue #529: two sim workers by default, as many as the process's CPUs less two allow (none on 2 CPUs, one on 3;
+  // `/simworkers` still decides). The sim's full Lua collection every 70th tick holds that beat's views until it
+  // ends, and the workers share its mark and sweep (`lua_ParallelMark`, `lua_ParallelSweep`, same results): in a
+  // 15-minute 4-player game on 4 CPUs the beat's view left a median 95 ms late without workers and 64 ms with two,
+  // and gaps over 200 ms between a player's views fell from 56-68 to 11-25. A server pinned to 1 or 2 CPUs, as dense
+  // hosting pins lobbies, stays serial.
+  moho::gSimDefaultWorkers = 2;
   // Plan WP9.4: effects only run out their lifetime, no particles or emitter curves, as headless does
   // (`EFFECT_SetLifetimeOnly`, same results): nobody draws the server's particles and none go on the wire.
   // `--full-effects` keeps them (an A/B, or a later WP9 step that needs them).
