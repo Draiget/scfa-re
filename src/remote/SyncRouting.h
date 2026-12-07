@@ -124,7 +124,7 @@ namespace faf::remote
   /** `--sync-policy <file>`, if given: read and put in use. The error if the file can't be used. */
   [[nodiscard]] std::expected<void, std::string> UseSyncPolicyFile(const std::string& path);
 
-  /** A chat message's `to`: `'all'`, `'allies'`, an army number, or anything else (`'notify'`, nil). */
+  /** A chat message's `to`: `'all'`, `'allies'` (or `'notify'`), an army number, or anything else (nil). */
   enum class EChatTo : std::uint8_t
   {
     All,
@@ -133,10 +133,25 @@ namespace faf::remote
     Other,
   };
   /**
-   * Whether game version 3840's `ChatUtils.IsLocalRecipient` (`lua/ChatUtils.lua:30`) lets a message through on a
-   * lockstep client focused on `focus`: an observer (-1) everything; `all` everyone; `allies` the sender and whoever
-   * counts the sender as an ally (`focusAlliedWithSender`); an army the sender and that army (`toArmy`); else nobody.
-   * Armies here are 0-based; the message's `From` and a numeric `to` are Lua's, from 1.
+   * A string `to` as `ChatUtils.IsLocalRecipient` reads it. Game version 3841 relays Notify lines (`to = 'notify'`,
+   * "Starting T2") through `Sync.ChatMessages` and lets them through as `'allies'`; 3840 never writes one there
+   * (`RelayChatMessage` returns on `'notify'`), so reading them as allies changes nothing for it.
+   */
+  [[nodiscard]] constexpr EChatTo ChatToOfText(
+    const std::string_view text
+  ) noexcept
+  {
+    if (text == "all") {
+      return EChatTo::All;
+    }
+    return text == "allies" || text == "notify" ? EChatTo::Allies : EChatTo::Other;
+  }
+  /**
+   * Whether `ChatUtils.IsLocalRecipient` (game version 3840's `lua/ChatUtils.lua:30`, 3841's the same with `'notify'`
+   * read as `'allies'`, see `ChatToOfText`) lets a message through on a lockstep client focused on `focus`: an
+   * observer (-1) everything; `all` everyone; `allies` the sender and whoever counts the sender as an ally
+   * (`focusAlliedWithSender`); an army the sender and that army (`toArmy`); else nobody. Armies here are 0-based; the
+   * message's `From` and a numeric `to` are Lua's, from 1.
    */
   [[nodiscard]] constexpr bool ChatReachesFocus(
     const std::int32_t focus,
