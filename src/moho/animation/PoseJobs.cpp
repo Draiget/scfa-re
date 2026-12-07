@@ -380,6 +380,70 @@ namespace moho
     }
   }
 
+  bool POSE_ManipulatorSteady(
+    const IAniManipulator& manipulator
+  )
+  {
+#if FAFRE_ARCH_64BIT
+    // Descriptor addresses, as in IsOwnPoseManipulator.
+    const std::type_info* const type = &typeid(manipulator);
+    if (type == &typeid(CAimManipulator)) {
+      bool steady = false;
+      const std::uint8_t kind = static_cast<const CAimManipulator&>(manipulator).EvaluatePoseStep(steady);
+      return steady && kind != IAniManipulator::kPoseWriteUnknown && kind == manipulator.mPoseWriteKind;
+    }
+    if (type == &typeid(CAnimationManipulator)) {
+      return static_cast<const CAnimationManipulator&>(manipulator).IsPoseSteady();
+    }
+    if (type == &typeid(CStorageManipulator)) {
+      bool steady = false;
+      const std::uint8_t kind = static_cast<const CStorageManipulator&>(manipulator).EvaluatePoseStep(steady);
+      return steady && kind != IAniManipulator::kPoseWriteUnknown && kind == manipulator.mPoseWriteKind;
+    }
+    if (type == &typeid(CRotateManipulator)) {
+      bool steady = false;
+      const std::uint8_t kind = static_cast<const CRotateManipulator&>(manipulator).EvaluatePoseStep(steady);
+      return steady && kind != IAniManipulator::kPoseWriteUnknown && kind == manipulator.mPoseWriteKind;
+    }
+#else
+    (void)manipulator;
+#endif
+    return false;
+  }
+
+  std::uint8_t POSE_PoseWriteKindBefore(
+    const IAniManipulator& manipulator,
+    bool& outKnownAfter
+  )
+  {
+    outKnownAfter = false;
+    const std::type_info* const type = &typeid(manipulator);
+    bool steady = false;
+    if (type == &typeid(CAimManipulator)) {
+      return static_cast<const CAimManipulator&>(manipulator).EvaluatePoseStep(steady);
+    }
+    if (type == &typeid(CStorageManipulator)) {
+      return static_cast<const CStorageManipulator&>(manipulator).EvaluatePoseStep(steady);
+    }
+    if (type == &typeid(CRotateManipulator)) {
+      return static_cast<const CRotateManipulator&>(manipulator).EvaluatePoseStep(steady);
+    }
+    if (type == &typeid(CAnimationManipulator)) {
+      outKnownAfter = true;
+    }
+    return IAniManipulator::kPoseWriteUnknown;
+  }
+
+  std::uint8_t POSE_PoseWriteKindAfter(
+    const IAniManipulator& manipulator
+  )
+  {
+    if (&typeid(manipulator) == &typeid(CAnimationManipulator)) {
+      return static_cast<const CAnimationManipulator&>(manipulator).PoseWriteKindOfLastUpdate();
+    }
+    return IAniManipulator::kPoseWriteUnknown;
+  }
+
   void POSE_FinishStage()
   {
     if (!CSimJobStream::Get().IsOpen() && sPoseJobs.mJobCount == 0u) {

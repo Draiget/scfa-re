@@ -337,7 +337,42 @@ namespace moho
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner, bool& outTargetSet) const;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteHeadingPitch = 1u;
+    static constexpr std::uint8_t kPoseWritePitchHeading = 2u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above, or `kPoseWriteUnknown`), and in `outSteady` whether it would leave this manipulator and its
+     * weapon as they are. Reads what the update reads (a pose job's inputs inside one); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
   private:
+    /// The angle `CheckTracking` computes: the wanted angle, the slew-limited step, and the angle it stores.
+    struct STrackedAngle
+    {
+      float mDesired;
+      float mStep;
+      float mNext;
+    };
+
+    /// Engine refactor: the arithmetic of `CheckTracking` (0x006309F0) without its store (see the definition).
+    [[nodiscard]] STrackedAngle ComputeTrackedAngle(
+      const Wm3::Vector3f& targetDirection,
+      const CAniPoseBone* watchBone,
+      float minAngleCenter,
+      float maxAngleHalfRange,
+      float maxAngleSlew,
+      std::uint8_t trackingModeFlags
+    ) const;
+
+    /// Engine addition (sim_PoseSteadySkip): see the definitions.
+    [[nodiscard]] bool RotationsMatchAngles() const;
+    [[nodiscard]] bool
+    TrackWouldHold(const Wm3::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool& outShared) const;
+
     /**
      * Address: 0x006317B0 (FUN_006317B0, Moho::CAimManipulator::Aim)
      *

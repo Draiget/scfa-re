@@ -358,6 +358,22 @@ namespace moho
       return true;
     }
 
+    mCur = BlendedOffset(jobInputs);
+
+    ApplyStorageOffsetToWatchedBone(watchedBone, mCur);
+    EventSetSignaled(true);
+    return true;
+  }
+
+  /**
+   * The blend of `ManipulatorUpdate` without its store: `mCur` moved a tenth of the way to the offset the
+   * army's storage ratio asks for. Its own function (engine refactor) so that `EvaluatePoseStep` predicts it
+   * with the same instructions. `mUnit` is set.
+   */
+  Wm3::Vector3f CStorageManipulator::BlendedOffset(
+    const SPoseJobInputs* const jobInputs
+  ) const
+  {
     float storageRatio = 0.0f;
     if (jobInputs != nullptr) {
       if (jobInputs->mHasEconomy) {
@@ -384,13 +400,44 @@ namespace moho
     const float targetY = (mMax.y * inverseRatio) + (mMin.y * storageRatio);
     const float targetZ = (mMax.z * inverseRatio) + (mMin.z * storageRatio);
 
-    mCur.x = (mCur.x * kStoragePreserveFactor) + (targetX * kStorageBlendFactor);
-    mCur.y = (mCur.y * kStoragePreserveFactor) + (targetY * kStorageBlendFactor);
-    mCur.z = (mCur.z * kStoragePreserveFactor) + (targetZ * kStorageBlendFactor);
+    Wm3::Vector3f blended{};
+    blended.x = (mCur.x * kStoragePreserveFactor) + (targetX * kStorageBlendFactor);
+    blended.y = (mCur.y * kStoragePreserveFactor) + (targetY * kStorageBlendFactor);
+    blended.z = (mCur.z * kStoragePreserveFactor) + (targetZ * kStorageBlendFactor);
+    return blended;
+  }
 
-    ApplyStorageOffsetToWatchedBone(watchedBone, mCur);
-    EventSetSignaled(true);
-    return true;
+  /**
+   * Engine addition (sim_PoseSteadySkip), not in the binary. Follows `ManipulatorUpdate`'s branches without
+   * writing anything: nothing is written into the pose without an active first watch bone that resolves; else
+   * `mCur` (blended first unless the unit is gone or being built) is added to that bone, rotated into it, and the
+   * event is signalled. Steady when the blend would leave `mCur` as it is and the event is already signalled with
+   * no waiter to wake.
+   */
+  std::uint8_t CStorageManipulator::EvaluatePoseStep(
+    bool& outSteady
+  ) const
+  {
+    outSteady = false;
+    if (mWatchBones.begin() == mWatchBones.end() || (mWatchBones.begin()->mFlags & kWatchBoneActiveFlag) == 0u) {
+      outSteady = true;
+      return kPoseWriteNone;
+    }
+    if (ResolveWatchedBoneForStorageManipulator(const_cast<CStorageManipulator*>(this)) == nullptr) {
+      outSteady = true;
+      return kPoseWriteNone;
+    }
+
+    const bool signalled = mTriggered && mWaitLinks.mNext == &mWaitLinks;
+    const SPoseJobInputs* const jobInputs = POSE_JobInputsFor(mUnit);
+    if (mUnit == nullptr || (jobInputs != nullptr ? jobInputs->mBeingBuilt : mUnit->IsBeingBuilt())) {
+      outSteady = signalled;
+      return kPoseWriteOffset;
+    }
+
+    const Wm3::Vector3f blended = BlendedOffset(jobInputs);
+    outSteady = signalled && std::memcmp(&blended, &mCur, sizeof(Wm3::Vector3f)) == 0;
+    return kPoseWriteOffset;
   }
 
   /**

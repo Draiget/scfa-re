@@ -237,8 +237,27 @@ namespace moho
     /// Engine addition: `mPose` has the binary lane's bone count. Kept so that asking does not read the pose, which a
     /// worker has just written; every assignment of `mPose` is followed by RememberPoseLane.
     bool mPoseInBinaryLane = false;
+    /// Engine addition (sim_PoseSteadySkip): `mPriorPose` holds the same pose as `mPose` (bones, flags, world
+    /// transform, scale), as the last full update left them.
+    bool mPriorPoseMatches = false;
+    /// Engine addition (sim_PoseSteadySkip): how many enabled manipulators the last full update ran.
+    std::uint8_t mPoseRunCount = 0u;
+    /// Engine addition (sim_PoseSteadySkip): full (not skipped) pose updates so far; each manipulator the last one
+    /// ran holds it in `IAniManipulator::mPoseRunStamp`.
+    std::uint32_t mFullPoseUpdates = 0u;
+    /// Engine addition (sim_PoseSteadySkip): `CAniPose::EditCount` of `mPose` and `mPriorPose` when the last full
+    /// update ended.
+    std::uint32_t mPoseEditStamp = 0u;
+    std::uint32_t mPriorPoseEditStamp = 0u;
+    static constexpr std::uint8_t kPoseRunCountOverflow = 0xFFu;
 #endif
     void RememberPoseLane() noexcept;
+
+  private:
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip): this update would give the pose of the last one (see the definition).
+    [[nodiscard]] bool IsSteadyPoseStep(const VTransform& worldTransform) const;
+#endif
   };
 
   /**

@@ -29,6 +29,16 @@ namespace
     &sim_RecyclePose
   );
 
+#if FAFRE_ARCH_64BIT
+  bool sim_PoseSteadySkip = true;
+  moho::TConVar<bool> gTConVar_sim_PoseSteadySkip(
+    "sim_PoseSteadySkip",
+    "A unit's pose update is skipped when it would give the same pose as the last one: same world transform and "
+    "every enabled manipulator (aim, animation, storage, rotate) known to change nothing (64-bit; same results).",
+    &sim_PoseSteadySkip
+  );
+#endif
+
   bool gKeepClientPoseHandles = true;
 
   constexpr std::uint32_t kWatchBoneEnabledFlag = 0x8000u;
@@ -392,6 +402,9 @@ namespace moho
     archive->ReadPointerShared(&mPose, &nullOwner);
     archive->ReadPointerShared(&mPriorPose, &nullOwner);
     RememberPoseLane();
+#if FAFRE_ARCH_64BIT
+    mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip)
+#endif
     DeserializeManipulatorList(this, archive);
   }
 
@@ -466,6 +479,9 @@ namespace moho
     mPose = pose;
     mPriorPose = priorPose;
     RememberPoseLane();
+#if FAFRE_ARCH_64BIT
+    mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip): new poses
+#endif
   }
 
   void CAniActor::RememberPoseLane() noexcept
@@ -491,6 +507,22 @@ namespace moho
     const VTransform& worldTransform
   )
   {
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_PoseSteadySkip): when this update would give the pose the last one gave, and the prior
+    // pose already holds that pose too, the swap, the copy, the reset and the manipulators would leave every pose,
+    // manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose (each update has to take a
+    // new block from SimBlockLane), nor while a tool's hook watches every update.
+    const bool trackSteady = sim_PoseSteadySkip && !mPoseInBinaryLane;
+    const bool steady = trackSteady && IsSteadyPoseStep(worldTransform);
+    if (steady && mPriorPoseMatches && gAniBoneWriteHook == nullptr && gAniPoseUpdatedHook == nullptr) {
+      return;
+    }
+    if (++mFullPoseUpdates == 0u) {
+      mFullPoseUpdates = 1u; // 0 is the stamp of a manipulator that never ran
+    }
+    std::uint32_t runCount = 0u;
+#endif
+
     // 0x0063AA9C-0x0063AAB5 exchanges both `(px,pi)` pairs with no refcount
     // traffic: last frame's pose becomes the prior pose, and the lane it
     // vacates is about to be overwritten anyway.
@@ -558,8 +590,26 @@ namespace moho
           }
         }
 
+#if FAFRE_ARCH_64BIT
+        // Engine addition (sim_PoseSteadySkip): where it ran and what it writes, before the update (which may
+        // call Lua and delete it); an animation manipulator's writes are known after it, and it calls no Lua.
+        bool writesKnownAfter = false;
+        if (trackSteady) {
+          manipulator->mPoseRunStamp = mFullPoseUpdates;
+          manipulator->mPoseRunIndex = static_cast<std::uint8_t>(runCount < kPoseRunCountOverflow ? runCount : 0u);
+          manipulator->mPoseWriteKind = POSE_PoseWriteKindBefore(*manipulator, writesKnownAfter);
+          ++runCount;
+        }
+#endif
+
         // Result discarded at the call site.
         (void)manipulator->ManipulatorUpdate();
+
+#if FAFRE_ARCH_64BIT
+        if (writesKnownAfter) {
+          manipulator->mPoseWriteKind = POSE_PoseWriteKindAfter(*manipulator);
+        }
+#endif
 
         if (hook != nullptr) {
           int index = 0;
@@ -576,10 +626,80 @@ namespace moho
       }
     }
 
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_PoseSteadySkip): a steady update gave the pose the last one gave, so the prior pose now
+    // holds the same one; what wrote the poses so far is in the stamps.
+    mPoseRunCount = static_cast<std::uint8_t>(runCount < kPoseRunCountOverflow ? runCount : kPoseRunCountOverflow);
+    mPriorPoseMatches = steady;
+    mPoseEditStamp = mPose->EditCount();
+    mPriorPoseEditStamp = mPriorPose->EditCount();
+#endif
+
     if (const AniPoseUpdatedHook updated = gAniPoseUpdatedHook; updated != nullptr) {
       updated(*this);
     }
   }
+
+#if FAFRE_ARCH_64BIT
+  /**
+   * Engine addition (sim_PoseSteadySkip). Whether this update would give exactly the pose the last one gave (bones,
+   * flags, world transform, scale, max offset), and leave every manipulator, and every field of another object
+   * they write, as it is:
+   *  - nothing wrote either pose since the last full update (a script's bone visibility, a warp's world
+   *    transform, ...: `CAniPose::EditCount`);
+   *  - the world transform is the pose's own, bit for bit, so `SetWorldTransform` would keep it;
+   *  - the enabled manipulators are the ones that update ran, in the same order;
+   *  - each would change nothing and write into the pose what it wrote then (`POSE_ManipulatorSteady`).
+   * The rest state each update starts from depends only on the skeleton and the scale, which only new poses
+   * change (AssignPoses), and the visible flags carry over. By induction every manipulator then finds the bones
+   * as it found them last time, and writes them the same.
+   */
+  bool CAniActor::IsSteadyPoseStep(
+    const VTransform& worldTransform
+  ) const
+  {
+    const CAniPose* const pose = mPose.get();
+    const CAniPose* const priorPose = mPriorPose.get();
+    if (
+      pose == nullptr || priorPose == nullptr || mFullPoseUpdates == 0u || mPoseRunCount == kPoseRunCountOverflow ||
+      pose->EditCount() != mPoseEditStamp || priorPose->EditCount() != mPriorPoseEditStamp ||
+      std::memcmp(&pose->mLocalTransform, &worldTransform, sizeof(VTransform)) != 0
+    ) {
+      return false;
+    }
+
+    // First the cheap tests of every manipulator (same ones, same order, a type whose steadiness is known), then
+    // the predictions, so a unit with one changing manipulator costs no prediction.
+    std::uint32_t index = 0u;
+    const auto* const listHead = static_cast<const TDatListItem<IAniManipulator, void>*>(&mManipulatorsByPrecedence);
+    for (const auto* node = listHead->mNext; node != listHead; node = node->mNext) {
+      const IAniManipulator* const manipulator =
+        ListNodeToManipulator(const_cast<TDatListItem<IAniManipulator, void>*>(node));
+      if (manipulator == nullptr || !manipulator->mEnabled) {
+        continue;
+      }
+      if (
+        index >= kPoseRunCountOverflow || manipulator->mPoseRunStamp != mFullPoseUpdates ||
+        manipulator->mPoseRunIndex != index || manipulator->mPoseWriteKind == IAniManipulator::kPoseWriteUnknown
+      ) {
+        return false;
+      }
+      ++index;
+    }
+    if (index != mPoseRunCount) {
+      return false;
+    }
+
+    for (const auto* node = listHead->mNext; node != listHead; node = node->mNext) {
+      const IAniManipulator* const manipulator =
+        ListNodeToManipulator(const_cast<TDatListItem<IAniManipulator, void>*>(node));
+      if (manipulator != nullptr && manipulator->mEnabled && !POSE_ManipulatorSteady(*manipulator)) {
+        return false;
+      }
+    }
+    return true;
+  }
+#endif
 
   AniBoneWriteHook gAniBoneWriteHook = nullptr;
   AniPoseUpdatedHook gAniPoseUpdatedHook = nullptr;

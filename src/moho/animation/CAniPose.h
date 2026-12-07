@@ -409,6 +409,7 @@ namespace moho
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
 #if FAFRE_ARCH_64BIT
       mWrittenBones = kAllBonesWritten;
+      ++mEditCount;
 #endif
     }
 
@@ -420,6 +421,7 @@ namespace moho
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
 #if FAFRE_ARCH_64BIT
       mWrittenBones |= (index >= 0 && index < 64) ? (std::uint64_t{1} << index) : kAllBonesWritten;
+      ++mEditCount;
 #else
       (void)index;
 #endif
@@ -454,8 +456,19 @@ namespace moho
     {
 #if FAFRE_ARCH_64BIT
       mVisibilityToken = 0u;
+      ++mEditCount;
 #endif
     }
+
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip): counts the writes of anything of this pose (a bone's state, the world
+    /// transform): every write path above, `SetWorldTransform`, `UpdateBones` and `StartFromRest`. An actor that
+    /// remembers the count after its update knows whether anything wrote the pose since.
+    [[nodiscard]] std::uint32_t EditCount() const noexcept
+    {
+      return mEditCount;
+    }
+#endif
 
     /**
      * Address: 0x0054B6D0 (FUN_0054B6D0, ?CopyPose@CAniPose@Moho@@QAEXPBV12@_N@Z)
@@ -548,6 +561,8 @@ namespace moho
     /// Any write of a visible flag clears it; StartFromRest copies the previous pose's flags only when the tokens
     /// differ, then takes the previous pose's token (giving it one first).
     mutable std::uint32_t mVisibilityToken = 0u;
+    /// Engine addition (sim_PoseSteadySkip): see `EditCount`. Never saved.
+    std::uint32_t mEditCount = 0u;
     /// Engine addition (sim_PoseDeltaRest): bit i set when bone i's local transform, local-space flag or
     /// interpolation-skip flag may differ from the rest pose (every such write goes through `MarkBoneDirty` or
     /// `NoteBoneWritten`); all bits when unknown. Zero whenever `kBonesAtRest` is set. Never saved.
