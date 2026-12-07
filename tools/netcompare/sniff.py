@@ -26,7 +26,7 @@ def main():
     s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
     s.setsockopt(socket.SOL_SOCKET, SO_TIMESTAMPNS, 1)  # the kernel's time for each frame, not this program's
     with open(out, 'w', buffering=1 << 16) as f:
-        f.write('t,dir,peer,len,tag,seq\n')
+        f.write('t,dir,peer,len,tag,seq,local\n')
         while True:
             frame, anc, _, addr = s.recvmsg(65535, 64)
             t = time.time()
@@ -52,7 +52,8 @@ def main():
             tag = payload[0] if payload else -1
             seq = struct.unpack('<I', payload[2:6])[0] if tag == 0xFC and len(payload) >= 6 else -1
             peer = '%s:%d' % ((dst, dport) if outgoing else (src, sport))
-            f.write('%.6f,%s,%s,%d,%d,%d\n' % (t, 'out' if outgoing else 'in', peer, ulen - 8, tag, seq))
+            local = '%s:%d' % ((src, sport) if outgoing else (dst, dport))  # on a router's wan: its NAT's port
+            f.write('%.6f,%s,%s,%d,%d,%d,%s\n' % (t, 'out' if outgoing else 'in', peer, ulen - 8, tag, seq, local))
 
 
 if __name__ == '__main__':
