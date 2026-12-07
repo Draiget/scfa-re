@@ -67,6 +67,8 @@ namespace faf::headless
     }
     void Install();
     void Uninstall();
+    /** Plan WP5.14: the run is over (ReplayRunner, before its last `FinishViews`): no command records are to come. */
+    using remote::CViewLanes::StopCommandWaits;
     /** `--spy` with `--lua-routing`: every Lua key each view receives is checked (ReplaySyncSpy.h). */
     void EnableLuaSpy() noexcept
     {
