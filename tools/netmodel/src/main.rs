@@ -208,7 +208,7 @@ fn predict(args: &[String]) {
         }
     }
     let (carrier, extra): (&str, Vec<(&str, Value)>) = match setup.as_str() {
-        "retail" => ("plain", vec![("net_FastRetransmit", json!("0")), ("net_MaxSendRate", json!("2048")), ("net_MaxBacklog", json!("2048"))]),
+        "retail" => ("plain", vec![("net_FastRetransmit", json!("0")), ("net_MaxSendRate", json!("2048")), ("net_MaxBacklog", json!("2048")), ("net_DuplicateGapMs", json!("0"))]),
         "tuned" => ("plain", vec![]),
         "channel" => ("channel", vec![]),
         _ => ("server", vec![]),

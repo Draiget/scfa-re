@@ -34,7 +34,7 @@ PROFILES: dict[str, dict] = {
 
 # Engine configurations: the carrier and the console variables each one sets.
 # The shipped game's values, set explicitly: the engine's defaults are the tuned ones now.
-SHIPPED = {"net_FastRetransmit": 0, "net_MaxSendRate": 2048, "net_MaxBacklog": 2048}
+SHIPPED = {"net_FastRetransmit": 0, "net_MaxSendRate": 2048, "net_MaxBacklog": 2048, "net_DuplicateGapMs": 0}
 FAST = {"net_FastRetransmit": 1}
 RATE = {"net_MaxSendRate": 65536, "net_MaxBacklog": 65536}
 CONFIGS: dict[str, dict] = {
