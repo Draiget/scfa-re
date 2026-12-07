@@ -121,10 +121,12 @@ def main():
             if setup == 'channel':
                 args['consent'] = 1  # native ICE runs on libjuice, which checks consent
                 args['echo'] = 1  # and on our netlink, whose offerer drops a link without echo answers for 10 s
-                # The switches a run set with --con-extra; a run without them is taken as built before both (off).
+                # The switches a run set with --con-extra. A run without them took the build's defaults: on (1) in
+                # the lab's builds from COPIES_DEFAULT_SINCE, off in the runs before both changes.
+                on = 1 if run.get('started', 0) >= COPIES_DEFAULT_SINCE else 0
                 con = dict(kv.split('=', 1) for kv in (run.get('con_extra') or '').split(';') if '=' in kv)
-                args['consentreq'] = int(con.get('net_NativeNetConsent', 0))
-                args['alivedata'] = int(con.get('net_NativeNetAlive', 0))
+                args['consentreq'] = int(con.get('net_NativeNetConsent', on))
+                args['alivedata'] = int(con.get('net_NativeNetAlive', on))
         cases.append((tag, setup, args, s))
     lines = []
     for i, (tag, setup, args, _) in enumerate(cases):
