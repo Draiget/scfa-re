@@ -83,6 +83,7 @@ TEST(
         ESyncRoute::ScoreAccum,
         ESyncRoute::NukeLaunch,
         ESyncRoute::Chat,
+        ESyncRoute::ArmyEntries,
         ESyncRoute::Observers}) {
     ESyncRoute parsed = ESyncRoute::Everyone;
     ASSERT_TRUE(faf::remote::ParseSyncRouteName(faf::remote::SyncRouteName(route), parsed));
