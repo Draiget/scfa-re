@@ -75,10 +75,12 @@ namespace faf::remote
   /**
    * The FAF game versions `SyncKeyRoutes` was validated on (plan WPR.5: their Lua's `Sync` keys audited, then the spy
    * over fresh replays of the version). 3835 was the first; 3840 writes its keys and one more, `ChatMessages`
-   * (`ESyncRoute::Chat`), checked on 20 of its replays. On any other version a key the table doesn't know goes to
-   * observers only, so the dedicated server refuses one (plan WPR.32) unless told otherwise.
+   * (`ESyncRoute::Chat`), checked on 20 of its replays. 3841 writes no key 3840 doesn't, with the same routes
+   * (`tools/sync-routing/policy/3841.review.txt`, 27 games), and relays Notify lines through `ChatMessages`
+   * (`ChatToOfText`). On any other version a key the table doesn't know goes to observers only, so the dedicated
+   * server refuses one (plan WPR.32) unless told otherwise.
    */
-  inline constexpr int kSyncPolicyGameVersions[] = {3835, 3840};
+  inline constexpr int kSyncPolicyGameVersions[] = {3835, 3840, 3841};
   [[nodiscard]] constexpr bool SyncPolicyValidatedFor(
     const int gameVersion
   ) noexcept
@@ -90,7 +92,7 @@ namespace faf::remote
     }
     return false;
   }
-  /** "3835, 3840": the validated versions, for messages; with a policy file in use, that file's version. */
+  /** "3835, 3840, 3841": the validated versions, for messages; with a policy file in use, that file's version. */
   [[nodiscard]] std::string SyncPolicyGameVersionsText();
   /** Whether the policy in use (the compiled one, or a policy file's) is for `gameVersion`. */
   [[nodiscard]] bool ActiveSyncPolicyCovers(int gameVersion) noexcept;
