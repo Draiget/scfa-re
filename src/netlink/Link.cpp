@@ -1183,6 +1183,7 @@ namespace faf::netlink
           SetStateLocked(p, LinkState::Connected);
           mNextEcho = now;
           mLastEchoReplyMs = SteadyMs();
+          mLastHeardMs = SteadyMs();
           mNextProbe = now;
         }
       }
@@ -1203,8 +1204,13 @@ namespace faf::netlink
             ++mStats.echoesSent;
           }
         }
-        if (SteadyMs() - mLastEchoReplyMs.load() > kEchoTimeoutMs) {
-          ConnectionLostLocked(p, "no echo answer for 10 s", now);
+        // With aliveFromData, whatever came last from the peer: an echo answer or any other datagram.
+        const std::int64_t heard =
+          mOptions.aliveFromData ? std::max(mLastEchoReplyMs.load(), mLastHeardMs.load()) : mLastEchoReplyMs.load();
+        if (SteadyMs() - heard > kEchoTimeoutMs) {
+          ConnectionLostLocked(
+            p, mOptions.aliveFromData ? "nothing from the peer for 10 s" : "no echo answer for 10 s", now
+          );
         }
       }
 
@@ -1606,6 +1612,8 @@ namespace faf::netlink
     if (size == 0) {
       return;
     }
+    // libjuice hands over only what came from the selected pair's remote address.
+    self->mLastHeardMs = SteadyMs();
     if (data[0] == 'd') {
       self->mDataReceived.fetch_add(1);
       if (self->mCallbacks.onData) {
@@ -1622,6 +1630,9 @@ namespace faf::netlink
         self->mEchoesAnswered.fetch_add(1);
         self->mLastEchoReplyMs = SteadyMs();
       } else {
+        if (self->mOptions.testNoEchoAnswers) {
+          return; // tests only: the echo watchdog's test
+        }
         // Turn around (PeerIceModule:539). Under test shaping the answer is
         // delayed and dropped like every other send, so the offerer's rtt
         // covers both directions.

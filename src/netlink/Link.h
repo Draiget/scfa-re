@@ -116,6 +116,13 @@ namespace faf::netlink
     // the peer's own authenticated checks count as well (libjuice consent_from_requests, local patch), so a lossy
     // but working path is dropped only when both sides' checks fail for 30 s. Off: libjuice as released.
     bool consentFromRequests = false;
+    // Issue #529: the offerer's watchdog ends the link after 10 s without an answer to its echoes (one a second, as
+    // FAF's Java ICE adapter does). With this on, any datagram the peer sends on the link counts as well, so a lossy
+    // link that still carries the game isn't ended because ten echoes in a row lost their request or their answer
+    // (at 16 % loss on each home connection about one in 1,000 seconds). Off: only echo answers count.
+    bool aliveFromData = false;
+    // Tests only: the answerer turns no echo around (its game datagrams still go).
+    bool testNoEchoAnswers = false;
   };
 
   // The prefix faf-netbridge and the engine use.
@@ -288,6 +295,7 @@ namespace faf::netlink
     PathChoice::Mode mPeerMode = PathChoice::Mode::Auto; // the peer's pick, this attempt
     Clock::time_point mNextEcho{};
     std::atomic<std::int64_t> mLastEchoReplyMs{0};
+    std::atomic<std::int64_t> mLastHeardMs{0}; // any datagram from the peer (Options::aliveFromData)
     LinkStats mStats;
     std::atomic<std::uint64_t> mDataReceived{0};
     std::atomic<std::uint64_t> mInvalidReceived{0};

@@ -446,6 +446,10 @@ if(FAF_HEADLESS_LIVE)
     add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
   endif()
   target_link_libraries(headless PRIVATE faf_netlink)
+  # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
+  add_executable(faf_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp")
+  target_link_libraries(faf_netlink_tests PRIVATE faf_netlink faf_codegen gtest)
+  add_test(NAME netlink COMMAND faf_netlink_tests)
   # --live-gpgnet: the player behind an ICE adapter speaks GPGNet with the codec src/online and faf-netbridge use.
   target_sources(headless PRIVATE "${PROJECT_SOURCE_DIR}/src/netbridge/GpgNet.cpp")
   target_compile_definitions(headless PRIVATE FAF_HEADLESS_LIVE=1)
