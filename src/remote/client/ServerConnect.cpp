@@ -21,6 +21,7 @@
 #include "moho/app/WinApp.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/Common.h"
+#include "moho/net/NetConVars.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -321,8 +322,56 @@ namespace faf::remote
           mStallSaid = true;
           gpg::Logf("Server session: the game's thread is busy; the link to the server is kept up meanwhile.");
         }
-        mLink.Pump(now);
+        if (!mLinkThread) { // with its own thread the link moves already, and stops on its own after the cover
+          mLink.Pump(now);
+        }
         TakeArrived();
+        NoteReconnects(now);
+      }
+
+      /** Issue #529: the link reads and acknowledges on its own thread; the game's thread only takes what came. */
+      void StartLinkThread()
+      {
+        const std::scoped_lock lock(mLock);
+        mLinkThread = true;
+        mLink.StartPumpThread([] {
+          return NowUs();
+        }, kStallCoverUs);
+      }
+
+      [[nodiscard]] std::uint32_t Reconnects() const
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.Reconnects();
+      }
+
+      [[nodiscard]] std::optional<SServerLinkView> LinkView() const
+      {
+        const std::scoped_lock lock(mLock);
+        const std::optional<net::ChannelStats> stats = mLink.LiveChannelStats();
+        if (!stats || mLink.State() != net::CClientLink::EState::Connected) {
+          return std::nullopt;
+        }
+        SServerLinkView view;
+        view.rttMs = static_cast<double>(stats->rttSmoothedUs) / 1000.0;
+        view.rttMinMs = static_cast<double>(stats->rttMinUs) / 1000.0;
+        view.lossPercent = stats->lossRecent * 100.0;
+        view.reconnects = mLink.Reconnects();
+        view.queueing = mQueueing;
+        view.queueMs = view.rttMs > view.rttMinMs ? view.rttMs - view.rttMinMs : 0.0;
+        return view;
+      }
+
+      [[nodiscard]] std::uint64_t ReliableSends() const
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.ReliableSends();
+      }
+
+      [[nodiscard]] std::uint64_t ReliableSendsAtLoss() const
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.ReliableSendsAtLoss();
       }
 
       static constexpr int kStallCheckMs = 100;
@@ -339,6 +388,77 @@ namespace faf::remote
         mStallSaid = false;
         mLink.Pump(now);
         TakeArrived();
+        NoteReconnects(now);
+        NoteQueueing(now);
+      }
+
+      // Issue #529: once a second, whether the round trip stays well over its lowest: a queue on the way (a busy home
+      // line fills the router's buffer; in the lab another device's download made the server player's orders take
+      // 689 ms instead of 208 ms with a router that has smart queue management). Said in the log and the panel.
+      void NoteQueueing(
+        const std::uint64_t now
+      )
+      {
+        if (now < mNextQueueCheckUs) {
+          return;
+        }
+        mNextQueueCheckUs = now + 1'000'000u;
+        const std::optional<net::ChannelStats> stats = mLink.LiveChannelStats();
+        if (!stats || stats->rttMinUs == 0u || stats->rttSmoothedUs <= stats->rttMinUs) {
+          mQueueSeconds = 0;
+          return;
+        }
+        const std::uint64_t queueUs = stats->rttSmoothedUs - stats->rttMinUs;
+        const bool over = mQueueing ? queueUs >= kQueueOffUs : queueUs >= kQueueOnUs;
+        mQueueSeconds = over == mQueueing ? 0 : mQueueSeconds + 1;
+        if (mQueueSeconds < kQueueSeconds) {
+          return;
+        }
+        mQueueing = !mQueueing;
+        mQueueSeconds = 0;
+        gpg::Logf(
+          mQueueing
+            ? "Server session: the round trip stays %.0f ms over its lowest (%.0f ms): a queue on the line, "
+              "most often another download or upload filling the home router's buffer"
+            : "Server session: the queue on the line is gone (the round trip is %.0f ms over its lowest, %.0f ms)",
+          static_cast<double>(queueUs) / 1000.0,
+          static_cast<double>(stats->rttMinUs) / 1000.0
+        );
+      }
+
+      // Issue #529: the log says when the link connects again on its own, why, and when it's back or lost for good.
+      void NoteReconnects(
+        const std::uint64_t now
+      )
+      {
+        const net::CClientLink::EState state = mLink.State();
+        if (mLink.Reconnects() != mReconnectsSaid) {
+          mReconnectsSaid = mLink.Reconnects();
+          if (!mReconnecting) {
+            mReconnecting = true;
+            mReconnectFromUs = now;
+          }
+          gpg::Logf(
+            "Server session: %s; connecting again (try %u, up to %d s)",
+            mLink.LastReconnectForAddress() ? "the server answers but the link stays silent: this end's address changed"
+                                            : "the link to the server is lost",
+            static_cast<unsigned>(mReconnectsSaid),
+            static_cast<int>(moho::net_ServerReconnect)
+          );
+        }
+        if (mReconnecting && state == net::CClientLink::EState::Connected) {
+          mReconnecting = false;
+          gpg::Logf(
+            "Server session: back with the server after %.1f s; the next view comes whole",
+            static_cast<double>(now - mReconnectFromUs) / 1e6
+          );
+        } else if (mReconnecting && state != net::CClientLink::EState::Connecting) {
+          mReconnecting = false;
+          gpg::Logf(
+            "Server session: couldn't connect again in %.1f s; the link is lost",
+            static_cast<double>(now - mReconnectFromUs) / 1e6
+          );
+        }
       }
 
       void TakeArrived()
@@ -363,6 +483,18 @@ namespace faf::remote
       std::vector<std::vector<std::uint8_t>> mForGame;
       std::size_t mForGameNext = 0;
       bool mConnectorLive = false;
+      std::uint32_t mReconnectsSaid = 0;
+      // Replayed over the lab's server games, 100 / 50 ms for 5 s marked the busy line (from 15 s, 294 of 308 s) and a
+      // 3-minute RTT episode, and no other player of any condition (the next highest, `worst`, peaked at 92 ms).
+      static constexpr std::uint64_t kQueueOnUs = 100'000;
+      static constexpr std::uint64_t kQueueOffUs = 50'000;
+      static constexpr int kQueueSeconds = 5;
+      std::uint64_t mNextQueueCheckUs = 0;
+      int mQueueSeconds = 0;
+      bool mQueueing = false;
+      bool mLinkThread = false;
+      bool mReconnecting = false;
+      std::uint64_t mReconnectFromUs = 0;
     };
 
     /** One server session: the link, the channel the lobby uses over it, the thread that covers the game's stalls. */
@@ -484,6 +616,13 @@ namespace faf::remote
           (refusal ? " (reason " + std::to_string(static_cast<int>(*refusal)) + ")" : std::string()) + ".";
       }
       gpg::Logf("Server session: connected to %s", endpoint.c_str());
+      // Issue #529: from here on a lost link connects again on its own (the first connect has its own limit).
+      if (moho::net_ServerReconnect > 0) {
+        sSession->link.SetReconnectWindow(static_cast<std::uint64_t>(moho::net_ServerReconnect) * 1'000'000u);
+      }
+      if (moho::net_ServerLinkThread != 0) {
+        sSession->channel.StartLinkThread();
+      }
       sSession->channel.KeepAlive(); // the stall cover counts from the game thread's last pump
       sSession->StartStallCover();
 
@@ -635,6 +774,26 @@ namespace faf::remote
   std::uint64_t ServerSessionQuietUs()
   {
     return sSession != nullptr ? sSession->channel.QuietUs() : 0u;
+  }
+
+  std::uint32_t ServerSessionReconnects()
+  {
+    return sSession != nullptr ? sSession->channel.Reconnects() : 0u;
+  }
+
+  std::optional<SServerLinkView> ServerSessionLinkView()
+  {
+    return sSession != nullptr ? sSession->channel.LinkView() : std::nullopt;
+  }
+
+  std::uint64_t ServerSessionReliableSends()
+  {
+    return sSession != nullptr ? sSession->channel.ReliableSends() : 0u;
+  }
+
+  std::uint64_t ServerSessionReliableSendsAtLoss()
+  {
+    return sSession != nullptr ? sSession->channel.ReliableSendsAtLoss() : 0u;
   }
 
   EServerSessionStart StartServerSessionFromCommandLine(

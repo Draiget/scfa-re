@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -151,6 +152,31 @@ namespace faf::remote
    * link), or 0 outside a session.
    */
   [[nodiscard]] std::uint64_t ServerSessionQuietUs();
+  /** Issue #529: the new sessions with the server started on their own (after a lost link or a changed address). */
+  [[nodiscard]] std::uint32_t ServerSessionReconnects();
+  /**
+   * Issue #529: the reliable messages the link took so far, and how many of them before its last lost channel (no
+   * answer is coming for those that weren't answered yet).
+   */
+  [[nodiscard]] std::uint64_t ServerSessionReliableSends();
+
+  /** Issue #529: the link to the server as the network panel shows it. */
+  struct SServerLinkView
+  {
+    double rttMs = 0.0;    // smoothed round trip
+    double rttMinMs = 0.0; // the lowest seen: the path with empty queues
+    double lossPercent = 0.0;
+    std::uint32_t reconnects = 0;
+    /**
+     * The round trip has stayed well over its lowest (100 ms for 5 s, until under 50 ms for 5 s): a queue on the way,
+     * most often the home router's buffer filled by another download or upload on the same line.
+     */
+    bool queueing = false;
+    double queueMs = 0.0; // the round trip over its lowest, now
+  };
+  /** The link's view, or none outside a connected server session. */
+  [[nodiscard]] std::optional<SServerLinkView> ServerSessionLinkView();
+  [[nodiscard]] std::uint64_t ServerSessionReliableSendsAtLoss();
 
   /**
    * Plan WP2.13, WP12.1: once a server session has its channel, the connector the lobby is made with

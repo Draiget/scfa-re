@@ -249,6 +249,8 @@ namespace faf::remote::client
     // `CommandAnswer` tells later. Each command sent remembers the beat shown then; each answer gives how far ahead
     // of it the command went in, and an issued command's beat is the shown beat plus the largest of the last answers'.
     std::deque<std::int32_t> mSentAtShown; // per command sent, unanswered: the beat shown when it went
+    std::uint32_t mReconnectsSeen = 0;     // issue #529: the server link's reconnects when last looked
+    std::deque<std::uint64_t> mSentAtSend; // issue #529: per entry of mSentAtShown, the link's send count after it
     std::deque<std::int32_t> mRecentLeads; // the last answers' beat minus beat shown at sending
     std::int32_t mIssueLead = kDefaultIssueLead;
     std::uint64_t mAnswersPastEstimate =

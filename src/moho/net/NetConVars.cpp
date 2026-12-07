@@ -93,6 +93,14 @@ namespace moho
   // In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do
   // (Link.h consentFromRequests); 0 counts only answers, as libjuice is released. Read when a link starts.
   int32_t net_NativeNetConsent = 1;
+  // Issue #529: in a server game, a lost link to the server connects again on its own for up to this many seconds
+  // (the server keeps the seat 60 s), and a changed address is noticed after 2 s of silence instead of the link's
+  // 10 s timeout; 0 leaves a lost link lost. Read when the session connects.
+  int32_t net_ServerReconnect = 60;
+  // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
+  // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
+  // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
+  int32_t net_ServerLinkThread = 1;
   // Issue #236, diagnostics: log every beat that became available this many ms
   // or more after the one before it (waiting on a peer's data); 0 logs nothing.
   // Live.
@@ -265,6 +273,20 @@ namespace moho
       "In native mode, 1 (default): the peer's own ICE consent checks keep a link alive as answers to ours do, so a "
       "lossy but working link is not dropped; 0: only answers count (libjuice as released).",
       &net_NativeNetConsent
+    );
+
+    TConVar<int32_t> gTConVar_net_ServerReconnect(
+      "net_ServerReconnect",
+      "In a server game, connect to the server again on its own for up to this many seconds after the link is lost or "
+      "the address changes (default 60, the time the server keeps a seat); 0: a lost link ends the game.",
+      &net_ServerReconnect
+    );
+
+    TConVar<int32_t> gTConVar_net_ServerLinkThread(
+      "net_ServerLinkThread",
+      "In a server game, 1 (default): read the link to the server and acknowledge on a thread of its own, so the "
+      "game's frames don't delay it; 0: only from the game's thread.",
+      &net_ServerLinkThread
     );
 
     TConVar<int32_t> gTConVar_net_NativeNetEncrypt(
