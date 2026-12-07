@@ -237,7 +237,7 @@ namespace
   using UIntInfluenceMapEntryMap = fa::map<std::uint32_t, moho::InfluenceMapEntry>;
   using InfluenceGridVector = fa::vector<moho::InfluenceGrid>;
   using SThreatVector = fa::vector<moho::SThreat>;
-  using InfluenceEntryIterator = UIntInfluenceMapEntryMap::iterator;
+  using InfluenceEntryIterator = decltype(moho::InfluenceGrid::entries)::iterator;
 
   template <class TMap>
   [[nodiscard]] std::size_t CountLegacyMapElements(
@@ -1664,7 +1664,7 @@ namespace moho
       }
       const std::int32_t newCell = VectorToCoords(position);
       if (known->mCell == newCell && newCell >= 0 && newCell < mTotal) {
-        if (InfluenceMapEntry* const entry = known->mEntry) {
+        if (InfluenceMapEntry* const entry = mMapEntries[static_cast<std::size_t>(newCell)].FindEntry(blipId)) {
           entry->threatStrength = 1.0f;
           entry->decayTicks = 10;
           entry->lastPosition = position;
@@ -2158,11 +2158,7 @@ namespace moho
     if (!mBlipIndexValid) {
       mBlipIndex.Clear();
       for (const auto& [blip, cell] : mBlipCells) {
-        InfluenceMapEntry* entry = nullptr;
-        if (cell >= 0 && cell < mTotal && static_cast<std::size_t>(cell) < mMapEntries.size()) {
-          entry = mMapEntries[static_cast<std::size_t>(cell)].FindEntry(blip);
-        }
-        (void)mBlipIndex.Insert(blip, SBlipIndexValue{cell, entry});
+        (void)mBlipIndex.Insert(blip, SBlipIndexValue{cell});
       }
       mBlipIndexValid = true;
     }
@@ -2171,17 +2167,16 @@ namespace moho
 
   void CInfluenceMap::IndexBlip(
     const std::uint32_t blipId,
-    const std::int32_t cellIndex,
-    InfluenceMapEntry* const entry
+    const std::int32_t cellIndex
   )
   {
     if (!mBlipIndexValid) {
-      return; // built from the trees on its next use
+      return; // built from mBlipCells on its next use
     }
     if (SBlipIndexValue* const known = mBlipIndex.Find(blipId)) {
-      *known = SBlipIndexValue{cellIndex, entry};
+      *known = SBlipIndexValue{cellIndex};
     } else {
-      (void)mBlipIndex.Insert(blipId, SBlipIndexValue{cellIndex, entry});
+      (void)mBlipIndex.Insert(blipId, SBlipIndexValue{cellIndex});
     }
   }
 #endif
@@ -2239,7 +2234,7 @@ namespace moho
 
     UpsertBlipCell(blipId, cellIndex);
 #if SCFA_ARCH_64BIT
-    IndexBlip(blipId, cellIndex, &stored);
+    IndexBlip(blipId, cellIndex);
 #endif
   }
 
@@ -2524,7 +2519,20 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+#if SCFA_ARCH_64BIT
+    {
+      // The stream holds the tree form; the cell keeps the same pairs, in the same key order, in its array.
+      UIntInfluenceMapEntryMap loaded;
+      archive->Read(entryMapType, &loaded, owner);
+      entries.clear();
+      entries.reserve(loaded.size());
+      for (const auto& [blipId, entry] : loaded) {
+        entries.push_back_sorted(blipId, entry);
+      }
+    }
+#else
     archive->Read(entryMapType, &entries, owner);
+#endif
 
     gpg::RType* const threatVectorType = gpg::RTypeOf<fa::vector<moho::SThreat>>();
     GPG_ASSERT(threatVectorType != nullptr);
@@ -2566,7 +2574,18 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+#if SCFA_ARCH_64BIT
+    {
+      // Written in the tree form, so the stream is the one the tree wrote.
+      UIntInfluenceMapEntryMap saved;
+      for (const auto& [blipId, entry] : entries) {
+        saved[blipId] = entry;
+      }
+      archive->Write(entryMapType, &saved, owner);
+    }
+#else
     archive->Write(entryMapType, &entries, owner);
+#endif
 
     gpg::RType* const threatVectorType = gpg::RTypeOf<fa::vector<moho::SThreat>>();
     GPG_ASSERT(threatVectorType != nullptr);

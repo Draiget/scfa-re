@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "gpg/core/containers/FlatGenerationMap.h"
+#include "gpg/core/containers/SortedVectorMap.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
@@ -249,7 +250,13 @@ namespace moho
     [[nodiscard]] bool RemoveEntry(std::uint32_t entityId);
 
   public:
+#if SCFA_ARCH_64BIT
+    // Engine change (64-bit): the blips in key order in one array, so the per-update walk and the blip lookups read
+    // consecutive memory instead of a tree node per blip. Saved through the tree form (same stream).
+    gpg::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
+#else
     fa::map<std::uint32_t, InfluenceMapEntry> entries; // +0x00
+#endif
     fa::vector<SThreat> threats;                       // +0x0C
     SThreat threat;                                    // +0x1C
     SThreat decay;                                     // +0x54
@@ -433,14 +440,14 @@ namespace moho
     void UpsertBlipCell(std::uint32_t blipId, std::int32_t cellIndex);
     void RemoveBlipCell(std::uint32_t blipId);
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip, and the blip's entry in that cell.
+    /// Engine addition (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip. The entry itself is found in that
+    /// cell's sorted array: entries move when their cell changes.
     struct SBlipIndexValue
     {
       std::int32_t mCell = 0;
-      InfluenceMapEntry* mEntry = nullptr; // null when the cell has no entry for the blip
     };
     [[nodiscard]] const SBlipIndexValue* LookupBlipIndex(std::uint32_t blipId);
-    void IndexBlip(std::uint32_t blipId, std::int32_t cellIndex, InfluenceMapEntry* entry);
+    void IndexBlip(std::uint32_t blipId, std::int32_t cellIndex);
 #endif
 
   public:
