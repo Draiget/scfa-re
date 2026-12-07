@@ -337,9 +337,9 @@ $$F_A(x) = \prod_{j \ge 0} F_D(x + 100\,j)$$
 
 Each beat runs once every player's beat for it is in. A beat leaves `net_Lag` $= \ell$ ms before its turn; when it arrives later, the game freezes for the difference, and the beats after it leave later by as much. Per beat $k$, with $D_k$ the slowest delivery of beat $k$ over the $n(n-1)$ links and $m = \lceil \ell / 100 \rceil$:
 
-$$I_k = E_{k-m} + 100\,m - \ell, \qquad A_k = \max(I_k + D_k,\ A_{k-1}), \qquad E_k = \max(E_{k-1} + 100,\ A_k)$$
+$$I_k = \minigl\{\,t :\ t \ge E_{j(t)} + 100\,(k - j(t)) - \ell,\ \ k - j(t) \le 20\,igr\}, \qquad A_k = \max(I_k + D_k,\ A_{k-1}), \qquad E_k = \max(E_{k-1} + 100,\ A_k)$$
 
-$I_k$ is when the beat leaves, $A_k$ when it is in, $E_k$ when it runs; the game is frozen for $E_k - (E_{k-1} + 100)$. When beats are independent this gives, to first order,
+$I_k$ is when the beat leaves, $A_k$ when it is in, $E_k$ when it runs, $j(t)$ the last beat run by time $t$; the game is frozen for $E_k - (E_{k-1} + 100)$. On time, beat $k$ leaves when beat $k - m$ runs, $I_k = E_{k-m} + 100\,m - \ell$. While a beat is late the game's issue thread (`CSimDriver::ThreadRun`) goes on issuing as the due times pass, up to two seconds' worth of beats (20) past the last one run. An order given at $t$ goes into the next beat to leave, the $k$ with $I_{k-1} < t \le I_k$, and is on screen when that beat runs, $E_k - t$: 500 to 600 ms on time at $\ell = 500$, and in a game that keeps freezing up to 20 beats out, each as long as the game's beats then are. When beats are independent this gives, to first order,
 
 $$\text{frozen per minute} \approx 600\ \mathbb{E}\bigl[(D_{\max} - \ell)^+\bigr], \qquad \text{pauses per 10 minutes} \approx 6000\ P(D_{\max} > \ell + 150)$$
 
