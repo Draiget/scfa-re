@@ -194,11 +194,11 @@ namespace moho
       const int requiredHeight = (static_cast<int>(texture->mHeight) + (2 * border) + 3) & ~3;
 
       if (!FindRect(allocatedRect, requiredWidth, requiredHeight)) {
-        FAF_PROFILE_COUNT("prim.atlas.full", 1);
+        FAF_PROFILE_COUNT("atlas.full", 1);
         return nullptr;
       }
 
-      FAF_PROFILE_COUNT("prim.atlas.inserted", 1);
+      FAF_PROFILE_COUNT("atlas.inserted", 1);
       AllocateRect(allocatedRect);
 
       TextureAtlasEntry insertedEntry{};
@@ -233,7 +233,7 @@ namespace moho
    */
   void CD3DTextureBatcher::Reset()
   {
-    FAF_PROFILE_COUNT("prim.atlas.resets", 1);
+    FAF_PROFILE_COUNT("atlas.resets", 1);
     std::memset(sAtlasCache, 0, sizeof(sAtlasCache));
     mMap.clear();
     mRects.clear();
@@ -259,14 +259,14 @@ namespace moho
   {
     const std::uint32_t dirtyLane = static_cast<std::uint32_t>(mDirty);
     if (!IsZero(&dirtyLane)) {
-      gpg::gal::CpuProfileScope profileUpload("PrimAtlasUpload");
-      FAF_PROFILE_COUNT(
-        "prim.atlas.uploadpixels", static_cast<std::uint64_t>(mWidth) * static_cast<std::uint64_t>(mHeight)
-      );
+      gpg::gal::CpuProfileScope profileUpload("AtlasUpload");
       std::uint32_t pitch = 0;
       void* lockedBits = nullptr;
 
       if (mDynTexSheet && mDynTexSheet->Lock(&pitch, &lockedBits)) {
+        FAF_PROFILE_COUNT(
+          "atlas.uploadpixels", static_cast<std::uint64_t>(mWidth) * static_cast<std::uint64_t>(mHeight)
+        );
         // Binary 0x00448EF0 memcpy's raw BYTES (FUN_00A89190): the atlas
         // buffer holds one byte per texel (width*height bytes total, sized
         // 0x100000 by the ctor). Fast path copies the whole width*height-byte

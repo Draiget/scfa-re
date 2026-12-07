@@ -2293,9 +2293,9 @@ namespace moho
     const float maxAdvance
   )
   {
+    gpg::gal::CpuProfileScope profileText("FontRender");
     PollModFont();
     Vector3f cursor = origin;
-    gpg::gal::CpuProfileScope profileText("FontRender");
     if (
       (ren_MsdfText || IsModFont()) &&
       RenderMsdfText(*this, text, *primBatcher, origin, xAxis, yAxis, color, maxAdvance, cursor)

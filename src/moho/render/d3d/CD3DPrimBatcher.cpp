@@ -42,6 +42,7 @@ namespace moho
       QueueFull,
       Mode,
       AtlasFull,
+      Matrix,
     };
 
     void ProfileFlushReason(
@@ -60,6 +61,9 @@ namespace moho
         break;
       case FlushReason::AtlasFull:
         FAF_PROFILE_COUNT("prim.flush.atlasfull", 1);
+        break;
+      case FlushReason::Matrix:
+        FAF_PROFILE_COUNT("prim.flush.matrix", 1);
         break;
       }
     }
@@ -269,6 +273,7 @@ namespace moho
     MSDF_FlushPendingText();
     auto* const runtime = this;
     if (!runtime->mVertices.empty()) {
+      ProfileFlushReason(FlushReason::Matrix);
       Flush();
     }
 
@@ -290,6 +295,7 @@ namespace moho
     MSDF_FlushPendingText();
     auto* const runtime = this;
     if (!runtime->mVertices.empty()) {
+      ProfileFlushReason(FlushReason::Matrix);
       Flush();
     }
 
@@ -311,6 +317,7 @@ namespace moho
     MSDF_FlushPendingText();
     auto* const runtime = this;
     if (!runtime->mVertices.empty()) {
+      ProfileFlushReason(FlushReason::Matrix);
       Flush();
     }
 
