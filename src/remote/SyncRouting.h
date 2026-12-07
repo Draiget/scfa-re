@@ -63,6 +63,7 @@ namespace faf::remote
     ScoreAccum,   // everyone, with the view's own `focusArmyIndex` (`lua/sim/score.lua:284`)
     NukeLaunch,   // a list: allies whole, enemies without the location (`DefaultProjectileWeapon.lua:1078`)
     Chat,         // a list of chat messages, each to whom `ChatUtils.IsLocalRecipient` lets it (game version 3840)
+    ArmyEntries,  // a list whose entries name their army (`army`, 1-based): each to that army's views and observers
     Observers,    // nothing for a player: debug data, or written at focus -1 for observers alone
   };
 
@@ -408,6 +409,7 @@ namespace faf::remote
     void RouteScore(moho::Sim& sim, LuaPlus::LuaObject& key, LuaPlus::LuaObject& value);
     void RouteNukes(moho::Sim& sim, LuaPlus::LuaObject& key, LuaPlus::LuaObject& value);
     void RouteChat(moho::Sim& sim, LuaPlus::LuaObject& key, LuaPlus::LuaObject& value);
+    void RouteArmyEntries(LuaPlus::LuaObject& key, std::string_view name, LuaPlus::LuaObject& value);
     void RouteScoreAccum(LuaPlus::LuaObject& key, LuaPlus::LuaObject& value);
     void CloseKey(LuaPlus::LuaObject& key, std::string_view name);
 

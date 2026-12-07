@@ -62,7 +62,7 @@ namespace faf::remote
       {"EndDemo", ESyncRoute::Everyone},
       {"EndGameMovie", ESyncRoute::Everyone},
       {"EnforceRating", ESyncRoute::Everyone},
-      {"EnhanceMessage", ESyncRoute::Observers},
+      {"EnhanceMessage", ESyncRoute::ArmyEntries},
       {"EnhanceRestrict", ESyncRoute::Everyone},
       {"Events", ESyncRoute::Everyone},
       {"FloatingEntityText", ESyncRoute::Everyone},
@@ -806,6 +806,7 @@ namespace faf::remote
       {"ScoreAccum", ESyncRoute::ScoreAccum},
       {"NukeLaunch", ESyncRoute::NukeLaunch},
       {"Chat", ESyncRoute::Chat},
+      {"ArmyEntries", ESyncRoute::ArmyEntries},
       {"Observers", ESyncRoute::Observers},
     };
 
@@ -1996,6 +1997,51 @@ namespace faf::remote
     CloseKey(key, "ScoreAccum");
   }
 
+  void CSyncRouter::RouteArmyEntries(
+    LuaPlus::LuaObject& key,
+    const std::string_view name,
+    LuaPlus::LuaObject& value
+  )
+  {
+    // `Unit:SendNotifyMessage` (`lua/sim/Unit.lua:4976`) writes its message only where the focus is -1 or the unit's
+    // own army, with `army = self.Army`. During play it runs under each view of that army (`OwnerThunk`); a unit made
+    // before the first beat's sync wrote it here at focus -1, before the wrappers were on. Each entry goes to the
+    // views of the army it names and to observers, after the view's own entries' table, numbered on as one list; a
+    // view with no entry gets no key, as a lockstep client of another army writes none.
+    const std::string nameText(name);
+    mScratch.clear();
+    Encode(key, mScratch);
+    for (SPlayerSync& view : mPlayers) {
+      LuaPlus::LuaObject own = view.contextUsed ? view.context[nameText.c_str()] : LuaPlus::LuaObject{};
+      const std::size_t start = view.body.size();
+      view.body.insert(view.body.end(), mScratch.begin(), mScratch.end());
+      view.body.push_back(kTagTableBegin);
+      int next = 1;
+      for (LuaPlus::LuaObject* const part : {&value, &own}) {
+        if (!part->IsTable()) {
+          continue;
+        }
+        const bool shared = part == &value;
+        for (LuaPlus::LuaTableIterator entry(*part, 1); !entry.m_isDone; entry.Next()) {
+          LuaPlus::LuaObject entryValue = entry.GetValue();
+          if (shared && view.army >= 0) {
+            LuaPlus::LuaObject army = entryValue.IsTable() ? entryValue["army"] : LuaPlus::LuaObject{};
+            if (!army.IsNumber() || static_cast<std::int32_t>(army.GetNumber()) != view.army + 1) {
+              continue;
+            }
+          }
+          AppendNumber(view.body, static_cast<float>(next++));
+          Encode(entryValue, view.body);
+        }
+      }
+      if (next == 1) {
+        view.body.resize(start);
+        continue;
+      }
+      view.body.push_back(kTagTableEnd);
+    }
+  }
+
   void CSyncRouter::RouteKey(
     moho::Sim& sim,
     LuaPlus::LuaObject& key,
@@ -2030,6 +2076,9 @@ namespace faf::remote
         return;
       case ESyncRoute::Chat:
         RouteChat(sim, key, value);
+        return;
+      case ESyncRoute::ArmyEntries:
+        RouteArmyEntries(key, name, value);
         return;
       case ESyncRoute::ScoreAccum:
         RouteScoreAccum(key, value);

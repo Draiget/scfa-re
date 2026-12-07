@@ -151,14 +151,14 @@ TEST(
 {
   CViewAudit audit;
   CTable sync;
-  sync.Begin().String("NoSuchKeyInAnyPolicy").Bool(true).String("EnhanceMessage").Bool(true).End();
+  sync.Begin().String("NoSuchKeyInAnyPolicy").Bool(true).String("RecallRequest").Bool(true).End();
   audit.CheckLuaPayload(10u, 0u, 0, sync.Bytes(), Facts());
   EXPECT_EQ(audit.Incidents(EViewAuditIncident::UnroutedKey), 1u);
   EXPECT_EQ(audit.Incidents(EViewAuditIncident::ObserversKey), 1u);
 
   // Written under the view's own focus, an observers' key is that player's (the fan-out writes it per player).
   CViewAudit focused;
-  focused.CheckLuaPayload(10u, 0u, 0, sync.Bytes(), Facts({"EnhanceMessage"}));
+  focused.CheckLuaPayload(10u, 0u, 0, sync.Bytes(), Facts({"RecallRequest"}));
   EXPECT_EQ(focused.Incidents(EViewAuditIncident::ObserversKey), 0u);
 
   // The router's own count of writes it had no route for.
