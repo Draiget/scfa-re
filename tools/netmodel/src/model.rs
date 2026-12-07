@@ -344,7 +344,18 @@ pub struct Server {
     /// Issue #529: ChannelConfig::reorderPersist: after this many datagrams counted lost with none spurious, the
     /// reordering allowance goes back to its start. 0: it only grows (the server before the fix).
     pub reorder_persist: u32,
+    /// Issue #529: the sim's full Lua collection every 70th tick (SimTick.cpp, the shipped cycle) runs before the
+    /// beat's views are taken, so that beat's view leaves this many ms late (`servergc`; the lab's 4-player AI game:
+    /// about 55 ms early on, 105-110 ms from minute 8), and the next one `servergcnext` ms late. 0: no collection.
+    pub gc_ms: f64,
+    pub gc_next_ms: f64,
+    /// `servergcspread`: each collection's delay is lognormal with median `servergc` and this sigma (S2: 0.15 in
+    /// the first 5 minutes, 0.24-0.38 later); 0: always `servergc`. The next beat's scales with it.
+    pub gc_spread: f64,
 }
+
+/// Ticks between the sim's full Lua collections (SimTick.cpp: `mCurTick % 70`).
+pub const GC_EVERY_BEATS: usize = 70;
 
 #[derive(Clone, Debug)]
 pub enum Setup {
@@ -409,6 +420,9 @@ impl Setup {
                     repeat_gap: 30.0,
                     read_block: f("readblock", 0.0),
                     reorder_persist: f("reorderpersist", 0.0) as u32,
+                    gc_ms: f("servergc", 0.0),
+                    gc_next_ms: f("servergcnext", 0.0),
+                    gc_spread: f("servergcspread", 0.0),
                 }))
             }
             _ => None,
@@ -636,6 +650,9 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     repeat_gap: c.gap,
                     read_block: 0.0,
                     reorder_persist: 0,
+                    gc_ms: 0.0, // lockstep: the orders leave from the game's thread, not the sim's
+                    gc_next_ms: 0.0,
+                    gc_spread: 0.0,
                 };
                 let cal = Calib { eps_server: hold, ..calib.clone() };
                 // NETMODEL_SAME_CHAIN=1 (diagnostic): every link draws the same losses, as if one burst hit them all.
@@ -1042,13 +1059,27 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut left = vec![0usize; beats];
     let mut pid_view: Vec<usize> = Vec::new();
     let mut views = 0.0;
+    let mut gc_scale = 1.0;
     for k in 0..beats {
         let z = inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9));
         let n = ((mu + sigma * z).exp() / SERVER_PAYLOAD).ceil().max(1.0) as usize;
         left[k] = n;
         views += n as f64;
+        // One draw per collection (only with a spread), shared by its beat and the next.
+        if k % GC_EVERY_BEATS == 0 && k > 0 && s.gc_ms > 0.0 {
+            gc_scale = if s.gc_spread > 0.0 {
+                (s.gc_spread * inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9))).exp()
+            } else {
+                1.0
+            };
+        }
+        let late = match k % GC_EVERY_BEATS {
+            0 if k > 0 => s.gc_ms * gc_scale,
+            1 if k > 1 => s.gc_next_ms * gc_scale,
+            _ => 0.0,
+        };
         for _ in 0..n {
-            q.push(Ev(k as f64 * BEAT_MS, Kind::Down(pid_view.len())));
+            q.push(Ev(k as f64 * BEAT_MS + late, Kind::Down(pid_view.len())));
             pid_view.push(k);
         }
     }

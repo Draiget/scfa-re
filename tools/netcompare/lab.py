@@ -373,6 +373,13 @@ def main():
     ap.add_argument('--relay', action='store_true', help='lockstep: relayed candidates only')
     ap.add_argument('--probe-cpu-each', action='store_true',
                     help='server: one processor for each test player instead of one for two')
+    ap.add_argument('--server-cpus', type=int, default=2,
+                    help='server design: processors for the server (the test players take the ones after them)')
+    ap.add_argument('--server-workers', type=int, default=1,
+                    help="server design: the server's sim worker threads (/simworkers; the first one given counts, so "
+                         "not through --server-extra)")
+    ap.add_argument('--sniff', action='store_true',
+                    help='server design: every datagram on the interfaces of the server and of player 1 (sniff.py), to see which one held which view')
     ap.add_argument('--server-extra', default='',
                     help='more arguments for the server (server design), commas for spaces: --server-extra=--link-stats,15')
     ap.add_argument('--probe-extra', default='',
@@ -443,16 +450,26 @@ def main():
             json.dump([{'urls': ['stun:%s:3478' % turn, 'turn:%s:3478?transport=udp' % turn],
                         'username': 'lab', 'credential': 'lab'}], f)
         if args.design == 'server':
-            procs.start('server', SRV, cpu_list(cpus, 1, 2),
+            procs.start('server', SRV, cpu_list(cpus, 1, args.server_cpus),
                         '%s/server --match %s --out %s/game --data %s --listen %s:%d --join-seconds 120 '
                         '--timeout %d --stop-beat %d --status-minutes 0.25 %s %s' % (
                             args.bin, args.match, out, args.data, SERVER_IP, SERVER_PORT,
-                            int(args.seconds / 60) + 10, stop_beat, common, args.server_extra.replace(',', ' ')),
+                            int(args.seconds / 60) + 10, stop_beat,
+                            common.replace('/simworkers 1', '/simworkers %d' % args.server_workers),
+                            args.server_extra.replace(',', ' ')),
                         os.path.join(out, 'server.out'))
+            if args.sniff:
+                here = os.path.dirname(os.path.abspath(__file__))
+                procs.start('sniff-srv', SRV, cpu_list(cpus, len(cpus) - 1, 1),
+                            'python3 %s/sniff.py srv %d %s/sniff-srv.csv' % (here, SERVER_PORT, out),
+                            os.path.join(out, 'sniff-srv.out'))
+                procs.start('sniff-p1', 'nc-p1', cpu_list(cpus, len(cpus) - 2, 1),
+                            'python3 %s/sniff.py eth0 %d %s/sniff-p1.csv' % (here, SERVER_PORT, out),
+                            os.path.join(out, 'sniff-p1.out'))
             time.sleep(2)
             for i, uid in enumerate(uids, 1):
                 token = profiles.token(args.match, uid)
-                procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 3 + ((i - 1) if args.probe_cpu_each else (i - 1) // 2), 1),
+                procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 1 + args.server_cpus + ((i - 1) if args.probe_cpu_each else (i - 1) // 2), 1),
                             '%s/faf_server_probe --server %s:%d --uid %d --token %s --seconds %d --beat-ms 100 '
                             '--rate-every 1 --orders %s/orders-%d.txt --order-log %s/order-%d.csv '
                             '--beat-log %s/beat-%d.csv %s' % (
