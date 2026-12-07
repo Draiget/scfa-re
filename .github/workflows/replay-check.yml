@@ -55,6 +55,12 @@ env:
   # I1).
   DEFAULT_PLATFORMS: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
   DEFAULT_FLAGS: '[{"name": "w1", "simworkers": 1, "args": ""}, {"name": "w8", "simworkers": 8, "args": ""}]'
+  # The spy (dedicated-server plan WPR.52): every replay played on linux-x64 with one sim worker also goes through the
+  # view bench with Lua routing and the spy (shard.py --spy-check), which fails a replay whose routed Sync reaches a
+  # player it shouldn't. Routing is the sim's Lua, the same on every build, so one build and flag set checks every
+  # replay; the spy adds about 60 % to those jobs' time (28053636 to beat 6000: 46 s plain, 74 s with it).
+  SPY_PLATFORM: linux-x64
+  SPY_SIMWORKERS: "1"
 
 jobs:
   # The commit to test, and the matrix: every core replay times every build and flag set.
@@ -100,6 +106,16 @@ jobs:
           mkdir -p cache/index &&
           python tools/parity-data/plan.py --corpus tools/parity-data/corpus/$GAME_VERSION.tsv.gz --index cache/index
           --set core --slots 1 --budget-minutes 90 --out plan.json
+      # The Sync routing policy is reviewed per FAF release (plan WPR.5, WPR.52): a game version without its policy
+      # file and review report (tools/sync-routing/policy/<version>.tsv, .review.txt, from policy_gen.py generate on
+      # that version's replays) is one nobody checked the routing of, so the check stops here until it is done.
+      - run: |
+          for f in tools/sync-routing/policy/$GAME_VERSION.tsv tools/sync-routing/policy/$GAME_VERSION.review.txt; do
+            if [ ! -f "$f" ]; then
+              echo "::error::$f is missing: the Sync routing policy of game version $GAME_VERSION was not reviewed (tools/sync-routing/policy_gen.py generate)"
+              exit 1
+            fi
+          done
       - id: matrix
         env:
           PLATFORMS: ${{ inputs.platforms || env.DEFAULT_PLATFORMS }}
@@ -112,13 +128,19 @@ jobs:
           known = {"linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"}
           assert platforms and set(platforms) <= known, "platforms: %s" % platforms
           assert flags and all({"name", "simworkers"} <= set(f) for f in flags), "flags: %s" % flags
+          spy = (os.environ["SPY_PLATFORM"] in platforms and
+                 any(f["simworkers"] == int(os.environ["SPY_SIMWORKERS"]) for f in flags))
           shards = [s["shard"] for s in json.load(open("plan.json"))["shards"]]
           play = [{"platform": p, "flags": f, "shard": s} for p in platforms for f in flags for s in shards]
           print("platforms=" + json.dumps(platforms))
           print("flags=" + json.dumps(flags))
+          print("spy=" + ("on" if spy else "off"))
           print("play=" + json.dumps({"include": play}))
           EOF
       - run: |
+          if [ "${{ steps.matrix.outputs.spy }}" != on ]; then
+            echo "::warning::no spy in this run: it plays on $SPY_PLATFORM with /simworkers $SPY_SIMWORKERS only"
+          fi
           echo "Replay check of ${{ steps.commit.outputs.sha }}: core set, builds ${{ steps.matrix.outputs.platforms }}, flags ${{ steps.matrix.outputs.flags }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
@@ -560,6 +582,7 @@ jobs:
           --pack data/game --replays data/replays --maps data/maps --m28 data/m28 --work work
           --out results --minutes 100 --slots 1 --simworkers ${{ matrix.flags.simworkers }}
           --engine-args "$ENGINE_ARGS" --game-version "$GAME_VERSION"
+          ${{ (matrix.platform == env.SPY_PLATFORM && format('{0}', matrix.flags.simworkers) == env.SPY_SIMWORKERS) && '--spy-check' || '' }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
