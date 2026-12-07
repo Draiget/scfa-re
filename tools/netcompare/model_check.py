@@ -90,8 +90,9 @@ def main():
         s = json.load(open(os.path.join(d, 'summary.json')))
         if (s.get('all') or {}).get('shown_ms', {}).get('p50') is None:
             continue  # a run that measured nothing (a failed start)
-        design = tag.rsplit('-', 1)[-1]
-        if design not in DESIGNS or design == 'sv' and tag.endswith('-s2'):
+        # The setup is the last part of the name that names one: "B-bad-all-ls", and "W-wifi-sv-s1" for a repeat.
+        design = next((p for p in reversed(tag.split('-')) if p in DESIGNS), None)
+        if design is None:
             continue
         link = link_of(run)
         if not link:
