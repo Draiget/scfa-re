@@ -381,7 +381,51 @@ pub struct Server {
     /// the send time once, at the first message). A beat flushes at once (net_FlushBeats), taking whatever waits with
     /// it in one datagram; acknowledgements that leave on the timer leave together, one datagram for all of them.
     pub stream_hold: f64,
+    /// Native ICE with losses in runs: the four lines a link crosses (sender's upload, receiver's download, and back:
+    /// receiver's upload, sender's download), shared with the other links on them; None: one chain per wire.
+    pub lines: Option<[LineLoss; 4]>,
 }
+
+/// One home line's loss in one direction over time, shared by every link that crosses it: netem's Gilbert-Elliott
+/// chain stepped once per `slot_ms` (about the time between two datagrams on that line), so a run of losses on a
+/// player's line hits its links to every other player together, as in the lab. Used where losses come in runs; with
+/// independent losses which datagram shares a line changes nothing.
+#[derive(Clone)]
+pub struct LineLoss {
+    pub slot_ms: f64,
+    pub bad: std::sync::Arc<Vec<bool>>,
+}
+
+impl std::fmt::Debug for LineLoss {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "LineLoss({} slots of {:.1} ms)", self.bad.len(), self.slot_ms)
+    }
+}
+
+impl LineLoss {
+    pub fn new(p: f64, burst: f64, slot_ms: f64, ms: f64, seed: u64) -> LineLoss {
+        let mut rng = Rng::new(seed);
+        let (to_good, to_bad) = (1.0 / burst.max(1.0), p / burst.max(1.0) / (1.0 - p).max(1e-9));
+        let mut bad = rng.unit() < p;
+        let bad: Vec<bool> = (0..(ms / slot_ms).ceil() as usize + 2)
+            .map(|_| {
+                bad = if bad { rng.unit() >= to_good } else { rng.unit() < to_bad };
+                bad
+            })
+            .collect();
+        LineLoss { slot_ms, bad: std::sync::Arc::new(bad) }
+    }
+    pub fn at(&self, t: f64) -> bool {
+        let i = ((t.max(0.0) / self.slot_ms) as usize).min(self.bad.len() - 1);
+        self.bad[i]
+    }
+}
+
+/// Datagrams a second one native ICE link sends in a 4-player game: the beats, the game's acknowledgements, their
+/// routine copies and the channel's own acknowledgements. Measured, not derived: the lab's link counters (link-*.csv
+/// `sent`) gave 101-112 a link, median 105-108, in every sweep game from 8 to 20 % loss and on the bursty networks.
+/// It sets how long a run of losses lasts on a home line (LineLoss), which decides whether it outlasts a 30 ms copy.
+pub const NATIVE_LINK_DATAGRAMS_PER_S: f64 = 106.0;
 
 /// Ticks between the sim's full Lua collections (SimTick.cpp: `mCurTick % 70`).
 pub const GC_EVERY_BEATS: usize = 70;
@@ -454,6 +498,7 @@ impl Setup {
                     gc_next_ms: f("servergcnext", 0.0),
                     stream_acks: 0,
                     stream_hold: 0.0,
+                    lines: None,
                     gc_spread: f("servergcspread", 0.0),
                 }))
             }
@@ -720,7 +765,22 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     };
     // A sender's datagrams to its `share` peers go through one loss chain (its home connection in the lab).
     let per_sender = (link.share.round() as usize).clamp(1, links as usize);
-    let make_wires = |base: u64| -> Vec<Vec<f64>> { match setup {
+    // Where losses come in runs, each player's home line (upload and download) is one loss timeline that every link
+    // through it shares (LineLoss), stepped at the datagrams the line carries: NATIVE_LINK_DATAGRAMS_PER_S for each
+    // of the sender's links.
+    let shared_lines = |base: u64| -> Option<Vec<(LineLoss, LineLoss)>> {
+        if link.burst <= 1.0 || link.homes.len() < 2 || link.share < 1.5 || std::env::var_os("NETMODEL_LINE_CHAINS_OFF").is_some() {
+            return None;
+        }
+        if !matches!(setup, Setup::Channel(..)) {
+            return None;
+        }
+        let ph = 1.0 - (1.0 - link.loss).max(0.0).sqrt();
+        let slot = 1000.0 / (NATIVE_LINK_DATAGRAMS_PER_S * link.share);
+        let ms = beats as f64 * BEAT_MS + 10_000.0;
+        Some((0..players as u64).map(|i| (LineLoss::new(ph, link.burst, slot, ms, base ^ 0x11E0_0000 ^ (2 * i)), LineLoss::new(ph, link.burst, slot, ms, base ^ 0x11E0_0000 ^ (2 * i + 1)))).collect())
+    };
+    let make_wires = |base: u64| -> Vec<Vec<f64>> { let lines_by_player = shared_lines(base); match setup {
         // Native ICE runs on NetChannel: its repeats, loss rules and doubling timeout, as the client-server views.
         Setup::Channel(c, sh) => (0..links as usize)
             .map(|w| {
@@ -749,6 +809,13 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_spread: 0.0,
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
+                    // Wire w = A (n - 1) + j: A's datagrams to its j-th peer B (the numbering of the beat round).
+                    lines: lines_by_player.as_ref().map(|l| {
+                        let n = players as usize;
+                        let (a, j) = (w / (n - 1), w % (n - 1));
+                        let b = if j >= a { j + 1 } else { j };
+                        [l[a].0.clone(), l[b].1.clone(), l[b].0.clone(), l[a].1.clone()]
+                    }),
                     stream_acks: if link.stream_acks {
                         std::env::var("NETMODEL_STREAM_ACKS").ok().and_then(|v| v.parse().ok()).unwrap_or(players.saturating_sub(1))
                     } else {
@@ -1292,7 +1359,10 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                 }
                 let seq = dgs.len();
-                let lost = down_chain.step(&mut rng);
+                let lost = match &s.lines {
+                    Some(l) => l[0].at(t) || l[1].at(t + link.latency / 2.0),
+                    None => down_chain.step(&mut rng),
+                };
                 let mut arrive = f64::INFINITY;
                 if !lost {
                     let mut a = seen(t + calib.eps_server + sample(&ow, &mut rng));
@@ -1325,7 +1395,11 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     newest_in = Some(newest_in.map_or(seq, |n: usize| n.max(seq)));
                 }
                 if let Some(n) = newest_in {
-                    if !up_chain.step(&mut rng) {
+                    let lost = match &s.lines {
+                        Some(l) => l[2].at(t) || l[3].at(t + link.latency / 2.0),
+                        None => up_chain.step(&mut rng),
+                    };
+                    if !lost {
                         q.push(Ev(t + calib.eps_server + sample(&ow, &mut rng), Kind::AckIn(t, n)));
                     }
                 }
