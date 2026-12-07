@@ -23,7 +23,9 @@ Issue #529 asked for this. 172 lab games, run on 2026-12-06 and 07; the lab, the
 
 ## Summary
 
-Each result below is the same game, played with the same orders on the same simulated home connections, once per way of connecting. The network names (`typical`, `wifi`, `bad`, `worst`) describe each player's home connection, and a path between two players crosses two of them; in [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md) the same names describe the whole path, so the figures there under one name are for a network that loses about half as many packets.
+Each result below is the same game, played with the same orders on the same simulated home connections, once per way of connecting. Three of the four ways are **lockstep**: every player's computer runs the whole game and waits for every other player's orders before it moves on (FAF retail, our engine + FAF's ICE adapter, native ICE). In client-server only the server runs the game.
+
+The network names describe one player's home connection (delay one way, how much it varies, packets lost): `typical` 20 ms, ±10 ms, 0.5 %; `wifi` 15 ms, ±25 ms, 2 % in short runs; `bad` 40 ms, ±30 ms, 3 % in short runs; `worst` 75 ms, ±50 ms, 5 % ([The network](#the-network) has every condition). Data between two players crosses both their home connections, so it loses about twice as much as one of them. [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md) uses the same names for the whole way between two players, so its `bad` loses about half as much as this page's.
 
 - **Delay after a click** (from giving an order to seeing it happen on screen, typical value):
   - Client-server: 166 ms with no ping, 225-323 ms with 50-150 ms ping. It grows with your ping to the server.
@@ -34,7 +36,7 @@ Each result below is the same game, played with the same orders on the same simu
   - Lockstep: everyone, because every player's game waits for the slowest player. In FAF retail one terrible connection froze all four players for 5.6 s every minute, with our engine through the adapter 1.8 s; with native ICE nothing.
 - **Freezes:**
   - Native ICE almost never froze: not with unstable ping, packet loss up to 5 %, slow or busy home lines, 2 to 8 players, or a 40-minute game.
-  - Client-server: the server's updates arrive with short gaps, and the game fills them by guessing the next moments, so the picture keeps moving. A visible freeze of 0.3-0.5 s a minute was left only when packets were lost in bursts, as on bad Wi-Fi. Those figures assume the guesses cover the first 200 ms of every gap, which was not checked on a real screen; counting only the server's real updates, the picture stood still 0.5-1.4 s a minute with loss spread out and 1.3-1.8 s a minute with loss in runs.
+  - Client-server: the server's updates arrive with short gaps, and the game fills them by guessing the next moments, so the picture keeps moving. A visible freeze of 0.3-0.5 s a minute was left only when packets were lost in bursts, as on bad Wi-Fi. Those figures assume the guesses hide the first 200 ms of every gap, which was not checked on a real screen; counting only the updates that really came from the server, the picture stood still 0.5-1.4 s a minute with loss spread out and 1.3-1.8 s a minute with loss in runs.
 - **When each one breaks down:**
   - Native ICE: from 8 % packet loss on every connection, connections between players drop and reconnect, and everyone freezes 5-12 s each time. At 16-20 % loss the game runs at half speed.
   - FAF retail: freezes start at 1 % packet loss (0.6 s a minute), 5.2 s a minute at 3 %, 12.7 s at 5 %, and half speed on a terrible connection. Our engine through the same adapter: 0.01, 0.3 and 2.0 s a minute, and 6.2 s on every `bad` connection.
