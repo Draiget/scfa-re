@@ -1720,8 +1720,11 @@ namespace faf::remote
       mScratch.clear();
       Encode(entryValue, mScratch);
       for (std::size_t index = 0; index < mPlayers.size(); ++index) {
-        const bool wanted =
-          route == ESyncRoute::EntityAllies ? Allied(sim, index, owner) : (owner < 0 || mPlayers[index].army == owner);
+        // Focus -1 (a player view after it left every army, plan WP13.6) gets every entity's, as the sim writes them
+        // for an observer (`Unit.lua:101` "Let observers get unit data", `SimSync.lua:107` `me == -1`).
+        const bool wanted = mPlayers[index].army < 0 ||
+          (route == ESyncRoute::EntityAllies ? Allied(sim, index, owner)
+                                             : (owner < 0 || mPlayers[index].army == owner));
         if (!wanted) {
           continue;
         }
@@ -1826,10 +1829,22 @@ namespace faf::remote
         }
         mScratch.push_back(kTagTableEnd);
       }
+      std::vector<std::uint8_t> whole; // with score hidden: the entry as the sim has it (else `mScratch` is that)
       for (std::size_t index = 0; index < mPlayers.size(); ++index) {
         std::vector<std::uint8_t>& out = mPlayers[index].keyBody;
         Encode(entryKey, out);
-        if (!isDefeated && Allied(sim, index, army)) {
+        if (mPlayers[index].army < 0) {
+          // `score.lua:290-291`: focus -1 gets `ArmyScore` whole, defeated armies and a hidden score too. A player view
+          // is there after it left every army (plan WP13.6, `MoveView(view, -1)`), when its `Sync` is focus -1's.
+          if (!hidden) {
+            out.insert(out.end(), mScratch.begin(), mScratch.end());
+          } else {
+            if (whole.empty()) {
+              Encode(entryValue, whole);
+            }
+            out.insert(out.end(), whole.begin(), whole.end());
+          }
+        } else if (!isDefeated && Allied(sim, index, army)) {
           out.insert(out.end(), mScratch.begin(), mScratch.end());
         } else {
           out.push_back(kTagTableBegin);
@@ -1862,7 +1877,8 @@ namespace faf::remote
       for (std::size_t index = 0; index < mPlayers.size(); ++index) {
         std::vector<std::uint8_t>& out = mPlayers[index].keyBody;
         Encode(entryKey, out);
-        if (Allied(sim, index, launcher)) {
+        // `DefaultProjectileWeapon.lua:1107` `isObsOrAlly`: focus -1 gets the launch with its target, as an ally does.
+        if (mPlayers[index].army < 0 || Allied(sim, index, launcher)) {
           out.insert(out.end(), mScratch.begin(), mScratch.end());
         } else {
           out.push_back(kTagTableBegin);
