@@ -1600,6 +1600,66 @@ namespace
 // displaces the lib's copies at link time.
 // ---------------------------------------------------------------------------
 
+namespace
+{
+  /**
+   * Engine addition (#534), not in the binary: the first failed Lua allocation of the process logs
+   * what the heap held, so a report from a live game shows which VM and which block sizes filled it.
+   * Later failures stay quiet: once the heap is full every VM fails, many times a frame.
+   */
+  void ReportFirstAllocationFailure(
+    const lua_State* const state,
+    const lu_mem size
+  )
+  {
+    static std::atomic_flag reported = ATOMIC_FLAG_INIT;
+    if (reported.test_and_set(std::memory_order_relaxed)) {
+      return;
+    }
+    const global_State* const globalState = (state != nullptr) ? state->l_G : nullptr;
+    gpg::Warnf(
+      "Lua allocation of %llu bytes failed; this VM counts %llu bytes in x86 sizes, next collection at %llu",
+      static_cast<unsigned long long>(size),
+      static_cast<unsigned long long>((globalState != nullptr) ? globalState->nblocks : 0u),
+      static_cast<unsigned long long>((globalState != nullptr) ? globalState->GCthreshold : 0u)
+    );
+#if INTPTR_MAX != INT32_MAX
+    const lua::ArenaUsage usage = lua::ArenaReadUsage();
+    constexpr double kMiB = 1024.0 * 1024.0;
+    gpg::Warnf(
+      "Lua heap: reserved %.1f MiB, committed %.1f MiB, small-block spans %.1f MiB (%.1f MiB of it free on the "
+      "shared lists), free large runs %.1f MiB in %zu",
+      static_cast<double>(usage.reservedBytes) / kMiB,
+      static_cast<double>(usage.committedBytes) / kMiB,
+      static_cast<double>(usage.smallSpanBytes) / kMiB,
+      static_cast<double>(usage.smallFreeBytes) / kMiB,
+      static_cast<double>(usage.freeRunBytes) / kMiB,
+      usage.freeRuns
+    );
+    // The size classes holding the most spans: spans never leave the class they were carved for.
+    // The order only sorts these log lines; nothing in the simulation reads it.
+    std::array<std::uint32_t, lua::ArenaUsage::kClasses> order{};
+    for (std::uint32_t index = 0; index < order.size(); ++index) {
+      order[index] = index;
+    }
+    constexpr std::size_t kShown = 6;
+    std::partial_sort(order.begin(), order.begin() + kShown, order.end(), [&usage](const auto a, const auto b) {
+      return usage.classSpans[a] > usage.classSpans[b];
+    });
+    constexpr double kSpanMiB = 64.0 / 1024.0;
+    for (std::size_t rank = 0; rank < kShown && usage.classSpans[order[rank]] != 0u; ++rank) {
+      const std::uint32_t sizeClass = order[rank];
+      gpg::Warnf(
+        "Lua heap: %u-byte blocks hold %.1f MiB of spans, %.1f MiB of it free on the shared lists",
+        usage.classBytes[sizeClass],
+        static_cast<double>(usage.classSpans[sizeClass]) * kSpanMiB,
+        static_cast<double>(usage.classFreeBlocks[sizeClass]) * usage.classBytes[sizeClass] / kMiB
+      );
+    }
+#endif
+  }
+} // namespace
+
 // luaM_realloc, f_luaopen and lua_open all raise lua_MemError on allocation
 // failure, exactly as the binary does through _CxxThrowException. The project
 // compiles with /EHc, under which the compiler assumes an extern "C" function
@@ -1734,6 +1794,7 @@ void* luaM_realloc(
     );
 
     if (result == nullptr) {
+      ReportFirstAllocationFailure(state, size);
       throw lua_MemError(lua::lua_Error(state, LUA_ERRMEM, "out of memory"));
     }
   }

@@ -71,6 +71,8 @@ namespace lua
   /** What the range holds, for memory diagnostics. */
   struct ArenaUsage
   {
+    /** The address range reserved at start (2 GB, less in a crowded process). */
+    std::size_t reservedBytes = 0;
     std::size_t committedBytes = 0;
     /** Spans handed out so far, the range's high-water mark. */
     std::size_t spanBytes = 0;

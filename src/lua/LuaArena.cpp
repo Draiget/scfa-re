@@ -661,6 +661,7 @@ namespace lua
     ArenaUsage usage;
     {
       std::lock_guard<std::mutex> guard(gSpanLock);
+      usage.reservedBytes = gReserveBytes;
       usage.committedBytes = gCommittedBytes;
       usage.spanBytes = gNextSpan * kSpanBytes;
       static_assert(ArenaUsage::kClasses == kClassCount);
