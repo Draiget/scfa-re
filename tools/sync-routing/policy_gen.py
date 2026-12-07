@@ -584,6 +584,9 @@ def wrapped_functions(cpp_path):
     for name in sorted(set(re.findall(r'GetGlobal\("(\w+)"\)|\)\["(OnPostLoad)"\]', text)) - {("", "")}):
         name = name[0] or name[1]
         out.setdefault(name, "run per view by the router (%s)" % name)
+    # Functions of lua/sim/Recall.lua the router looks up and runs under each view itself (`RunRecallStatus`).
+    for name in re.findall(r'mRecall\w+ = recall\["(\w+)"\];', text):
+        out.setdefault(name, "run per view by the router (RunRecallStatus)")
     return out
 
 
