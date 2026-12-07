@@ -304,6 +304,9 @@ pub struct Shipped {
     pub mult: f64,
     pub rate: f64,
     pub backlog: f64,
+    /// Issue #529 (B2): each datagram sent once more this many ms after its first send, which a peer on any build
+    /// drops as a repeat by its sequence number; 0: not at all (`net_DuplicateGapMs`, the model's name).
+    pub dup_gap: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -389,6 +392,7 @@ impl Setup {
             mult: convar(r, "net_ResendPingMultiplier", 1.0),
             rate: convar(r, "net_MaxSendRate", 65536.0),
             backlog: convar(r, "net_MaxBacklog", 65536.0),
+            dup_gap: convar(r, "net_DuplicateGapMs", 0.0),
         };
         match carrier {
             "plain" => Some(Setup::Shipped(shipped)),
@@ -456,8 +460,15 @@ pub fn shipped_copies(link: &Link, s: &Shipped) -> Copies {
         t = next;
         at.push(t);
     }
-    // A beat and an ack each way per beat.
-    Copies { at, per_ms: 2.0 / BEAT_MS }
+    // B2: the duplicate leaves whatever the acks say, before any could come back.
+    let mut per_ms = 2.0 / BEAT_MS;
+    if s.dup_gap > 0.0 {
+        at.push(s.dup_gap);
+        at.sort_by(|a, b| a.total_cmp(b));
+        per_ms *= 2.0;
+    }
+    // A beat and an ack each way per beat (twice with the duplicate).
+    Copies { at, per_ms }
 }
 
 impl Channel {
@@ -714,7 +725,12 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     out.lag_needed_paced = lag_needed(&out.by_lag_paced);
     out.copies = copies_sent(link, &copies, ack);
     // The copies that leave before the first one's ack is back (the repeats of native ICE; one for the others).
-    let routine: Vec<f64> = copies.at.iter().cloned().filter(|&t| t == 0.0 || (matches!(setup, Setup::Channel(..)) && t < link.rtt() + ack)).collect();
+    // B2's duplicate on the shipped path is routine too.
+    let dup = match setup {
+        Setup::Shipped(s) if s.dup_gap > 0.0 => s.dup_gap,
+        _ => -1.0,
+    };
+    let routine: Vec<f64> = copies.at.iter().cloned().filter(|&t| t == 0.0 || t == dup || (matches!(setup, Setup::Channel(..)) && t < link.rtt() + ack)).collect();
     out.datagrams_per_s = datagrams_per_s(link, &routine, hold, ack) + 10.0 * (out.copies - routine.len() as f64).max(0.0);
     if let Some(ev) = event {
         out.stall_event_ms = Some(lockstep_event(link, setup, &copies, hold, ev, 500.0));
@@ -1570,7 +1586,7 @@ mod tests {
     #[test]
     fn shipped_resend_schedule() {
         let link = Link { latency: 40.0, ..Default::default() };
-        let s = Shipped { send_delay: 25.0, flush: false, fast: false, fast_pings: 1.15, fast_ack: 5.0, ack_delay: 25.0, min_resend: 100.0, max_resend: 1000.0, bias: 25.0, mult: 1.0, rate: 2048.0, backlog: 2048.0 };
+        let s = Shipped { send_delay: 25.0, flush: false, fast: false, fast_pings: 1.15, fast_ack: 5.0, ack_delay: 25.0, min_resend: 100.0, max_resend: 1000.0, bias: 25.0, mult: 1.0, rate: 2048.0, backlog: 2048.0, dup_gap: 0.0 };
         let c = shipped_copies(&link, &s);
         // ping = 80 + 20 (the peer's beat leaves 60 ms after ours arrives... the ack's 25 ms first? 100 - 40 = 60 > 25)
         // so ping = 105, base = 130: resends at 130, +260, +520, +1000.
