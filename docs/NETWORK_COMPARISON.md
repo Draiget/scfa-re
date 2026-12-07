@@ -453,6 +453,23 @@ The match files (`tools/netcompare/matches.py`) are Seton's Clutch with 2, 4 or 
 - **Client-server:** `server --match` on the server's address and one test player (`faf_server_probe`) per seat in that player's home. The test player decodes every view as a client does and checks it against the server's checksums.
 - **Native ICE:** one `headless --live-match` per seat in that player's home. It builds the launch from the same match file as every player of a lobby does (`BuildLaunchInfo`), links every other player over the native links, and plays from beat 1 at the game's own pace (`--pace 100`, one beat per 100 ms as a live session takes them). The links carry native ICE's own network code (`net_GameChannel`, on by default).
 - **FAF retail and our engine + FAF's ICE adapter:** in each player's home, FAF's ICE adapter as released (`faf-ice-adapter-3.3.16.jar`, unchanged), started as FAF's client starts it (`IceAdapterImpl.buildCommand`: the same Java options, `--id`, `--game-id`, `--login`, `--rpc-port` and `--gpgnet-port`) with three differences: no `--access-token` or `--icebreaker-base-url`, because the lab hands the adapter its STUN/TURN server with `setIceServers`, as FAF's client does, instead of from FAF's servers; `--lobby-port` set, so the firewall counters can name the game's port; and a telemetry address that refuses at once, as the lab has no internet) and one `headless` that talks to it as the shipped game does (GPGNet: lobby, join, connect, launch, `--live-gpgnet`). The part of FAF's client and server that the adapter needs (its JSON-RPC calls, the ICE messages between players) is `tools/netcompare/adapter_client.py`, with the lab's STUN/TURN server. The game's datagrams went through the adapter: in the 10-minute game at round trip 100 ms, player 1's firewall counters show 55,913 datagrams from the game to the adapter and none from the game's own port to the internet (`adapter-net-1-end.txt` in the run's folder). FAF retail uses the shipped send settings (`net_FlushBeats=0`, `net_FastRetransmit=0`, `net_MaxSendRate=2048`, `net_MaxBacklog=2048`); our engine + FAF's ICE adapter its defaults.
+
+  **Which adapter version.** FAF's client downloads the newest adapter release when it needs one (it asks GitHub for the latest release of FAForever/java-ice-adapter). The games above ran 3.3.16; while they ran, 3.4.1 came out (5 December 2026), and its 3.4.0 changed how game data is sent. Ten of the games were played again with 3.4.1, the same way (frozen ms a minute, median / 99th percentile order to screen in ms, beats a second):
+
+  | Game | 3.3.16 | 3.4.1 |
+  |---|---|---|
+  | RTT 50, FAF retail | 0, 550 / 595, 10.00 | 0, 550 / 595, 10.00 |
+  | RTT 50, our engine + FAF's ICE adapter | 0, 545 / 596, 10.00 | 0, 554 / 595, 10.00 |
+  | 3 % loss, FAF retail | 5,242, 592 / 1,261, 9.11 | 6,198, 586 / 1,429, 8.95 |
+  | 3 % loss, our engine + FAF's ICE adapter | 286, 549 / 619, 9.94 | 266, 549 / 662, 9.95 |
+  | 5 % loss, FAF retail | 12,710, 742 / 2,145, 7.86 | 13,275, 755 / 2,235, 7.76 |
+  | 5 % loss, our engine + FAF's ICE adapter | 1,980, 561 / 1,936, 9.65 | 1,891, 563 / 855, 9.66 |
+  | `bad`, FAF retail | 12,184, 677 / 1,933, 7.94 | 11,102, 764 / 1,765, 8.12 |
+  | `bad`, our engine + FAF's ICE adapter | 6,210, 627 / 940, 8.93 | 5,760, 594 / 976, 9.01 |
+  | `worst`, FAF retail | 28,158, 1,684 / 4,416, 5.29 | 28,216, 1,655 / 5,025, 5.28 |
+  | `worst`, our engine + FAF's ICE adapter | 24,243, 1,237 / 2,062, 5.93 | 24,315, 1,227 / 2,110, 5.92 |
+
+  In time frozen the largest difference is FAF retail at 3 % loss, 18 % more with 3.4.1; every other pair is within 10 %, in both directions, and the order of the setups is the same in every condition. The slowest orders move more from game to game (our engine at 5 % loss: 99th percentile 1,936 ms with 3.3.16, 855 with 3.4.1), as a few long freezes decide them. Each condition is one game per version, so how much of that is the version and how much one game against another is not known (the same 3 % FAF retail game with the shipped packets sent straight over the native links froze 5,011 ms a minute, 4 % below the 3.3.16 game). The conclusions above hold for the adapter FAF players download today.
 - **FAF retail's packets without the adapter's process** (the earlier games, kept where the adapter games don't cover a run): the native links carrying the shipped packets and send settings (`net_GameChannel=0`, `net_NativeNetRedundancy=0` and the shipped values above). Where both ran, they froze alike (Test A, Test B).
 
 `net_Lag` stays at the shipped 500 ms: FAF's `lua/userInit.lua` blocks it in the console, so 500 ms is what players get. The other switches are at their defaults.
