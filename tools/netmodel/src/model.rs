@@ -64,6 +64,11 @@ pub struct Link {
     pub consent: bool,
     /// With libjuice's consent_from_requests (net_NativeNetConsent 1): the peer's own checks renew consent too.
     pub consent_requests: bool,
+    /// Our netlink's echo watchdog (Link.cpp, as FAF's Java adapter): the offerer of each link drops it after 10 s
+    /// without an echo answer; the lab's native ICE. With `alive_data` any datagram from the peer counts.
+    pub echo: bool,
+    /// net_NativeNetAlive 1: any datagram from the peer keeps the link alive for the echo watchdog.
+    pub alive_data: bool,
     /// The game's own beat round (CClientManagerImpl::EveryoneResponsiveSince): a beat runs once every player knows
     /// every other player has every player's beat, from their acks (CLIMSG_Ack) in the same streams; so two legs, the
     /// beat to B and B's ack on to the others. The lab's games; the bench sends beats alone.
@@ -141,6 +146,8 @@ impl Link {
             reorder: r.get("reorder").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             consent: r.get("consent").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             consent_requests: r.get("consentreq").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            echo: r.get("echo").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
+            alive_data: r.get("alivedata").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             ack_round: r.get("ackround").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
         }
     }
@@ -615,7 +622,8 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     let stream = d.hol(BEAT_MS);
     let links = players * (players - 1);
     let dmax = d.max_iid(links);
-    let consent = if link.consent { consent_drop_ms_per_min(link, players) } else { 0.0 };
+    let consent = if link.consent { consent_drop_ms_per_min(link, players) } else { 0.0 }
+        + if link.echo { echo_drop_ms_per_min(link, players) } else { 0.0 };
     let mut out = LockstepPrediction {
         hold,
         p50: d.quantile(0.5),
@@ -756,6 +764,23 @@ pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     }
     let checkers = (players * (players - 1)) as f64;
     checkers * 12.0 * (1.0 - f) * f.powi(6) * CONSENT_RECONNECT_MS
+}
+
+/// Our netlink's echo watchdog (Link.cpp): the offerer of each link sends an echo every second and drops the link when
+/// no answer came for 10 s. An answer arrives a second after the one before it, so the link drops when 9 echo round
+/// trips in a row fail, f = 1 - (1 - p)^2 each: (1 - f) f^9 runs a second, on n (n - 1) / 2 links. A drop costs less
+/// than a consent drop (the link is offered again at once): 9 drops in 4 lab games at 16 % loss on every home
+/// connection with consent on froze the game 2.5 s each (drop_cost.py), and 13 "no echo answer" lines in 5 games
+/// against this term's 0.36 a minute (f 0.50; the lab's count fits f 0.54, 17 % a crossing: f^9 magnifies any error
+/// in p). With alive_data (net_NativeNetAlive 1) the game's own datagrams, about 20 a second, answer too: no drops.
+pub const ECHO_RECONNECT_MS: f64 = 2500.0;
+pub fn echo_drop_ms_per_min(link: &Link, players: u32) -> f64 {
+    if link.alive_data {
+        return 0.0;
+    }
+    let f = 1.0 - (1.0 - link.loss).powi(2);
+    let links = (players * (players - 1) / 2) as f64;
+    links * 60.0 * (1.0 - f) * f.powi(9) * ECHO_RECONNECT_MS
 }
 
 /// Share of values in [e0, e1), [e1, e2), ..., [e_last, inf).
@@ -1642,6 +1667,20 @@ mod tests {
         let per_min = s / (delays.len() as f64 * BEAT_MS / 60_000.0);
         let formula = 600.0 * d.excess(300.0);
         assert!((per_min - formula).abs() / formula < 0.05, "recursion {} formula {}", per_min, formula);
+    }
+
+    #[test]
+    fn echo_watchdog_drops_at_heavy_loss_only_without_alive_data() {
+        // 16 % on every home connection: a crossing loses 1 - 0.84^2; 4 players, 6 links.
+        let p = 1.0 - 0.84f64.powi(2);
+        let mut link = Link::from_run(&serde_json::json!({"loss": p, "echo": 1}));
+        let per_min = echo_drop_ms_per_min(&link, 4) / ECHO_RECONNECT_MS;
+        assert!((per_min - 0.362).abs() < 0.005, "{}", per_min);
+        link.loss = 1.0 - 0.95f64.powi(2); // 5 %: about one drop in 220 hours
+        assert!(echo_drop_ms_per_min(&link, 4) / ECHO_RECONNECT_MS < 1e-3);
+        link.loss = p;
+        link.alive_data = true;
+        assert_eq!(echo_drop_ms_per_min(&link, 4), 0.0);
     }
 
     #[test]

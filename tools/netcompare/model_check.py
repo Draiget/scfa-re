@@ -112,6 +112,11 @@ def main():
             args = dict(link['lockstep'], players=players, ackround=1)
             if setup == 'channel':
                 args['consent'] = 1  # native ICE runs on libjuice, which checks consent
+                args['echo'] = 1  # and on our netlink, whose offerer drops a link without echo answers for 10 s
+                # The switches a run set with --con-extra; a run without them is taken as built before both (off).
+                con = dict(kv.split('=', 1) for kv in (run.get('con_extra') or '').split(';') if '=' in kv)
+                args['consentreq'] = int(con.get('net_NativeNetConsent', 0))
+                args['alivedata'] = int(con.get('net_NativeNetAlive', 0))
         cases.append((tag, setup, args, s))
     lines = []
     for i, (tag, setup, args, _) in enumerate(cases):
