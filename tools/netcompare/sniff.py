@@ -4,7 +4,7 @@ namespace of the machine, so two captures line up), direction, the other end, si
 datagrams (first byte 0xFC) the sequence number in their plain header (remote/net/Datagram.h: bytes 2-5, little
 endian). Issue #529: to see which datagram held up which view in a lab game.
 
-    sniff.py <interface> <port> <out.csv>
+    sniff.py <interface> <port, 0 for every UDP port> <out.csv>
 
 Runs until killed. Standard library only (an AF_PACKET socket; needs CAP_NET_RAW, as in the lab's namespaces)."""
 import signal
@@ -46,7 +46,7 @@ def main():
             src = socket.inet_ntoa(frame[ip + 12:ip + 16])
             dst = socket.inet_ntoa(frame[ip + 16:ip + 20])
             sport, dport, ulen = struct.unpack('!HHH', frame[udp:udp + 6])
-            if port not in (sport, dport):
+            if port and port not in (sport, dport):
                 continue
             payload = frame[udp + 8:udp + ulen]
             tag = payload[0] if payload else -1
