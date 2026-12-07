@@ -308,6 +308,20 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteLegs = 1u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above, or `kPoseWriteUnknown` without a goal unit), and in `outSteady` whether its writes would be
+     * those of its last update. Sim thread only (reads the height field and the raised platform); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+    /// Engine addition (sim_PoseSteadySkip): the write code alone (`EvaluatePoseStep` without the ground test).
+    [[nodiscard]] std::uint8_t PoseWriteKind() const;
+
     /**
      * Address: 0x0063A460 (FUN_0063A460, Moho::CFootPlantManipulator::MemberDeserialize)
      * Address: 0x0063A290 (FUN_0063A290, the linker-emitted `jmp` bridge to
@@ -342,6 +356,14 @@ namespace moho
     SCFA_RETAIL_PLACE(std::uint8_t mPad95_97[0x3]{}); // +0x95
     SCFA_RETAIL_PLACE(float mMaxFootFall);            // +0x98
     SCFA_RETAIL_PLACE(float mHalfLegSpan);            // +0x9C
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip), never saved: the foot bone's position the last update solved from
+    /// (its composite before this manipulator's writes) and the ground height it sampled there (height field plus
+    /// the raised platform's distance); `mSteadyValid` false until an update with a live goal unit ran.
+    Wm3::Vector3f mSteadyFootPos{};
+    float mSteadyGround = 0.0f;
+    bool mSteadyValid = false;
+#endif
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CFootPlantManipulator, mGoalUnit) == 0x80,

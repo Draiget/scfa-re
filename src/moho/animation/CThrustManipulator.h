@@ -122,6 +122,27 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteTurn = 1u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above, or `kPoseWriteUnknown`), and in `outSteady` whether it would leave this manipulator as it is.
+     * Sim thread only (reads the unit's motion and transform); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+  private:
+    /// Engine refactor: the turn of `ManipulatorUpdate` (0x0064A800) without its stores, from the thrust bone's
+    /// world position and the watched bone's composite orientation as the update reads them from the pose.
+    [[nodiscard]] Wm3::Quaternionf NextThrustOrientation(
+      const Unit& unit,
+      const Wm3::Vector3f& boneWorldPos,
+      const Wm3::Quaternionf& compositeOrient
+    ) const;
+
+  public:
     /**
      * Address: 0x0064B6E0 (FUN_0064B6E0, Moho::CThrustManipulator::MemberDeserialize)
      *
@@ -216,6 +237,14 @@ namespace moho
     SCFA_RETAIL_PLACE(Wm3::Vector3f mRestDirection); // +0xCC
     /// The delta rotation applied to the watched bone last tick.
     SCFA_RETAIL_PLACE(Wm3::Quaternionf mOrientation); // +0xD8
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip), never saved: what the last update read from the pose -- the thrust
+    /// bone's world position and the watched bone's composite orientation; `mSteadyValid` false when it returned
+    /// before reading them.
+    Wm3::Vector3f mSteadyBoneWorldPos{};
+    Wm3::Quaternionf mSteadyCompositeOrient{};
+    bool mSteadyValid = false;
+#endif
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(CThrustManipulator, mUnit) == 0x80, "CThrustManipulator::mUnit offset must be 0x80");

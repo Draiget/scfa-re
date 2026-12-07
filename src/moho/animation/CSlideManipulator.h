@@ -64,6 +64,30 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteOffset = 1u;
+    static constexpr std::uint8_t kPoseWriteOffsetNoInterp = 2u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above), and in `outSteady` whether it would leave this manipulator as it is. Writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+  private:
+    /// The position, speed and signal one update step leaves.
+    struct SSlideStep
+    {
+      Wm3::Vector3f mPosition;
+      float mSpeed;
+      bool mSignal;
+    };
+
+    /// Engine refactor: the step of `ManipulatorUpdate` (0x00647300) without its stores.
+    [[nodiscard]] SSlideStep NextSlideStep() const;
+
+  public:
     /**
      * Address: 0x00647620 (FUN_00647620)
      *
