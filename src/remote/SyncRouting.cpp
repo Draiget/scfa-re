@@ -1521,7 +1521,11 @@ namespace faf::remote
       if (player.army < 0) {
         continue;
       }
-      // `SyncRecallStatusThread` (`lua/sim/Recall.lua:471`): the status, and when to look again.
+      // `SyncRecallStatusThread` (`lua/sim/Recall.lua:471`): the status, and when to look again. Its
+      // `WaitTicks(math.max(1, cooldown))` yields the count, which the thread step keeps as the count less one
+      // (`RunThreadUserFrameStep`, 0x004091F0: `mPendingFrames = result - 1`, then one less each tick before it runs),
+      // so the thread looks again max(1, cooldown - 1) ticks later: a beat before the cooldown ends, and once more
+      // when it has.
       SViewScope scope(*this, sim, static_cast<std::int32_t>(view));
       const int top = lua_gettop(state);
       try {
@@ -1530,7 +1534,7 @@ namespace faf::remote
         lua_call(state, 1, 2);
         if (lua_isnumber(state, -1)) {
           player.recallStatusTick =
-            tick + std::max<std::int64_t>(1, static_cast<std::int64_t>(lua_tonumber(state, -1)));
+            tick + std::max<std::int64_t>(1, static_cast<std::int64_t>(lua_tonumber(state, -1)) - 1);
         }
         mRecallCannot.PushStack(state);
         lua_pushvalue(state, top + 1);
