@@ -29,6 +29,7 @@
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTITarget.h"
 #include "lua/LuaObject.h"
+#include "remote/AnimationTracks.h"
 #include "remote/FrameWindow.h"
 #include "remote/InboundIds.h"
 #include "remote/SeatRoster.h"
@@ -3073,6 +3074,33 @@ namespace
     lane[1].bones = {step, moved};
     lane[2].id = 0x00200001u;
     lane[2].whole = true; // no bones: the client drops its poses
+    // Plan WP8.5: a whole unit with its tracks and covered bones, and a change with new tracks and flipped bones.
+    SUnitPose& played = lane.emplace_back();
+    played.id = 0x00200004u;
+    played.whole = true;
+    played.bones = {SPoseBone{}, SPoseBone{}, moved}; // covered bones have no value on the wire: default here
+    played.hasTracks = true;
+    played.tracks = {
+      SPoseTrack{7u, true, false, 0.25f, 0.1f, 0.0f, 3u}, SPoseTrack{9u, false, true, 1.5f, -0.05f, 0.03125f, 0u}
+    };
+    for (SPoseTrack& track : played.tracks) {
+      QuantizeTrackTiming(track); // as the server keeps them: the wire's steps
+    }
+    played.covered = {0u, 1u};
+    SUnitPose& flipped = lane.emplace_back();
+    flipped.id = 0x00200009u;
+    flipped.indices = {4u};
+    flipped.bones = {step};
+    flipped.hasTracks = true; // an empty list: the client stops playing
+    flipped.covered = {1u, 4u};
+    SUnitPose& retimed = lane.emplace_back(); // the same tracks, new timing
+    retimed.id = 0x0020000Au;
+    retimed.hasTracks = true;
+    retimed.timingOnly = true;
+    retimed.tracks = {SPoseTrack{0u, false, false, 2.5f, 0.125f, -0.0625f, 1u}};
+    SUnitPose& flipsOnly = lane.emplace_back();
+    flipsOnly.id = 0x0020000Bu;
+    flipsOnly.covered = {2u};
     BitWriter writer;
     EXPECT_TRUE(EncodePoseLane(lane, writer));
     const std::vector<std::uint8_t> bytes = Bytes(writer);
@@ -3084,6 +3112,23 @@ namespace
       std::vector<SUnitPose> partial;
       EXPECT_FALSE(DecodePoseLane(cut, partial)); // the last byte holds a bit of the lane
     }
+    SUnitPose orphanTracks; // tracks without the bit that says they replace the client's: refused
+    orphanTracks.id = 1u;
+    orphanTracks.tracks = {SPoseTrack{}};
+    BitWriter orphan;
+    EXPECT_FALSE(EncodePoseLane(std::vector<SUnitPose>{orphanTracks}, orphan));
+    // The playback clock both sides keep: steps from the origin, wrapped when looping, held at the ends otherwise.
+    EXPECT_TRUE(std::fabs(faf::remote::TrackTimeAt(0.25f, 0.1f, 0.0f, 3u, true, 1.0f) - 0.55f) < 1.0e-6f);
+    EXPECT_TRUE(std::fabs(faf::remote::TrackTimeAt(0.95f, 0.1f, 0.0f, 1u, true, 1.0f) - 0.05f) < 1.0e-6f);
+    EXPECT_TRUE(std::fabs(faf::remote::TrackTimeAt(0.05f, -0.1f, 0.0f, 1u, true, 1.0f) - 0.95f) < 1.0e-6f);
+    EXPECT_TRUE(faf::remote::TrackTimeAt(0.95f, 0.1f, 0.0f, 5u, false, 1.0f) == 1.0f);
+    EXPECT_TRUE(faf::remote::TrackTimeAt(0.05f, -0.1f, 0.0f, 5u, false, 1.0f) == 0.0f);
+    EXPECT_TRUE(faf::remote::TrackTimeAt(0.5f, 0.1f, 0.0f, 4u, true, 0.0f) == 0.0f);
+    // A ramp: beats 1..3 step 0.1 + 0.01k, so 0.3 + 0.06; past kTrackRampBeats the step stays at its last.
+    EXPECT_TRUE(std::fabs(faf::remote::TrackTimeAt(0.0f, 0.1f, 0.01f, 3u, false, 9.0f) - 0.36f) < 1.0e-5f);
+    EXPECT_TRUE(
+      std::fabs(faf::remote::TrackTimeAt(0.0f, 0.1f, 0.01f, 12u, false, 9.0f) - (1.2f + 0.55f + 0.2f)) < 1.0e-5f
+    );
     std::vector<SUnitPose> unordered = {lane[1], lane[0]};
     BitWriter rejected;
     EXPECT_FALSE(EncodePoseLane(unordered, rejected));

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <mutex>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -273,6 +274,8 @@ namespace faf::headless
     std::unique_ptr<server::CEffectOpRecorder> mEffectRecorder;
     std::unique_ptr<CReplayEffectDump> mEffectDump; // `EnableEffectDump`
     std::unique_ptr<CReplayPoseDump> mPoseDump;     // `EnablePoseDump`
+    std::mutex mPoseDumpTablesLock;
+    std::vector<std::vector<std::uint8_t>> mPoseDumpTables; // plan WP8.5: session records for the dump's next view
     moho::RRuleGameRules* mRules = nullptr;         // the sim's, from the first beat (the pose dump's client)
     // Plan WP8.4, with poses: each view's pose lane bytes, one entry per beat, by army (each written by its view's
     // own job only).

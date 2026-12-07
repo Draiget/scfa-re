@@ -43,6 +43,7 @@
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
 #if FAF_SERVER_MODE
+#include "remote/AnimationTracks.h"
 #include "remote/SyncRouting.h"
 #include "remote/ViewAudit.h"
 #endif
@@ -223,7 +224,8 @@ namespace
       "targets a server's view wouldn't have held\n  --pose-budget-kbps <n>    with --seats-listen or --view-bench: "
       "each view's pose lane within n KB/s, as the\n                            server's (plan WP8.2)\n  --pose-check  "
       "            with --seats-listen: each view's pose lane applied to a copy of its client's poses,\n               "
-      "             every unit it isn't owed compared with the server's (plan WP8.2)\n  --oracle-check            the "
+      "             every unit it isn't owed compared with the server's (plan WP8.2)\n  --pose-tracks <0|1>       "
+      "with --seats-listen or --view-bench: as the server's (plan WP8.5, default 1)\n  --oracle-check            the "
       "visibility oracle for the --focus army against what the sim publishes,\n                            every "
       "entity and beat (server-mode build)\n  --oracle-digests <file>  with --oracle-check: per beat, the oracle's "
       "answers for every army (unfocused)\n                            or for the focus army, one digest line each\n  "
@@ -457,6 +459,12 @@ int HEADLESS_Main(
   options.seats = moho::CFG_GetArgOption("--seats", 0, nullptr);
   (void)ReadOption("--seats-listen", options.seatsListen);
   (void)ReadIntOption("--pose-budget-kbps", options.poseBudgetKbps, bad);
+  {
+    int poseTracks = 1;
+    if (ReadIntOption("--pose-tracks", poseTracks, bad)) {
+      faf::remote::SetPoseTracksSwitch(poseTracks != 0); // plan WP8.5, as the server's
+    }
+  }
   options.poseCheck = moho::CFG_GetArgOption("--pose-check", 0, nullptr);
   options.targetAudit = moho::CFG_GetArgOption("--target-audit", 0, nullptr);
   options.oracleCheck = moho::CFG_GetArgOption("--oracle-check", 0, nullptr);

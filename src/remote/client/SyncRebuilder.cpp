@@ -28,7 +28,10 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
+#include "remote/AnimationTracks.h"
 #include "remote/FrameBuilder.h"
+#include "moho/animation/CAniSkel.h"
+#include "moho/resource/RScaResource.h"
 #include "legacy/thread/Mutex.h"
 
 // Engine addition, server mode: see SyncRebuilder.h.
@@ -353,10 +356,88 @@ namespace faf::remote::client
     }
   }
 
+  std::shared_ptr<const SAnimBinding> CSyncRebuilder::Binding(
+    const std::uint32_t name,
+    const moho::CAniSkel& skeleton
+  )
+  {
+    const auto key = std::make_pair(static_cast<const void*>(&skeleton), name);
+    if (const auto found = mBindings.find(key); found != mBindings.end()) {
+      return found->second;
+    }
+    const std::string* const path = mSession != nullptr ? mSession->Names().Find(name) : nullptr;
+    if (path == nullptr) {
+      ++mStats.unknownTableIds;
+      return nullptr; // not kept: the name may come with a later record
+    }
+    auto binding = std::make_shared<SAnimBinding>(BindAnimation(moho::GetScaResource(path->c_str()), skeleton));
+    mStats.poseTracksUnplayable += binding->Plays() ? 0u : 1u;
+    mBindings.emplace(key, binding);
+    return binding;
+  }
+
+  void CSyncRebuilder::TakePlayback(
+    SHeldEntity& held,
+    const wire::SUnitPose& bones,
+    const std::uint32_t beat,
+    const std::size_t boneCount
+  )
+  {
+    // Plan WP8.5 (PoseLane.h): whole, the tracks and covered bones as they are; else the tracks when they came and
+    // the flags that flip.
+    const std::shared_ptr<const moho::CAniSkel> skeleton = held.pose ? held.pose->GetSkeleton() : nullptr;
+    if (!bones.whole && bones.hasTracks && bones.timingOnly) {
+      // The same tracks, new timing.
+      if (bones.tracks.size() != held.poseTracks.size()) {
+        ++mStats.poseBonesBad;
+      }
+      for (std::size_t i = 0; i < bones.tracks.size() && i < held.poseTracks.size(); ++i) {
+        SHeldEntity::STrack& track = held.poseTracks[i];
+        track.sent.time = bones.tracks[i].time;
+        track.sent.step = bones.tracks[i].step;
+        track.sent.ramp = bones.tracks[i].ramp;
+        track.originBeat = beat - bones.tracks[i].beatsAgo;
+      }
+      mStats.poseTrackLists += 1u;
+    } else if (bones.whole || bones.hasTracks) {
+      held.poseTracks.clear();
+      for (const wire::SPoseTrack& sent : bones.tracks) {
+        SHeldEntity::STrack& track = held.poseTracks.emplace_back();
+        track.sent = sent;
+        track.originBeat = beat - sent.beatsAgo;
+        track.binding = skeleton ? Binding(sent.name, *skeleton) : nullptr;
+      }
+      mStats.poseTrackLists += 1u;
+    }
+    if (bones.whole) {
+      held.poseCovered.assign(boneCount, 0u);
+      for (const std::uint16_t index : bones.covered) {
+        if (index < boneCount) {
+          held.poseCovered[index] = 1u;
+        } else {
+          ++mStats.poseBonesBad;
+        }
+      }
+    } else if (!bones.covered.empty()) {
+      if (held.poseCovered.size() != boneCount) {
+        held.poseCovered.assign(boneCount, 0u);
+      }
+      for (const std::uint16_t index : bones.covered) {
+        if (index < boneCount) {
+          held.poseCovered[index] ^= 1u;
+        } else {
+          ++mStats.poseBonesBad;
+        }
+      }
+    }
+    held.posePlaying = std::find(held.poseCovered.begin(), held.poseCovered.end(), 1u) != held.poseCovered.end();
+  }
+
   void CSyncRebuilder::UpdatePoses(
     const wire::SEntityRecord& record,
     SHeldEntity& held,
     const wire::SUnitPose* const bones,
+    const std::uint32_t beat,
     moho::SSTIUnitVariableData& data
   )
   {
@@ -371,6 +452,9 @@ namespace faf::remote::client
       held.poseSkeleton = nullptr;
       held.poseBones.clear();
       held.poseMoving = false;
+      held.poseTracks.clear();
+      held.poseCovered.clear();
+      held.posePlaying = false;
       data.mSharedPose.reset();
       data.mPriorSharedPose.reset();
       return;
@@ -384,6 +468,9 @@ namespace faf::remote::client
       held.pose.reset(new moho::CAniPose(skeleton, scale));
       held.poseSkeleton = skeleton.get();
       held.poseBones.clear();
+      held.poseTracks.clear();
+      held.poseCovered.clear();
+      held.posePlaying = false;
       ++mStats.posesMade;
     }
     // Plan WP8.4: a pose carries the unit's world transform, and the mesh draws every bone through it (the skinning
@@ -393,41 +480,34 @@ namespace faf::remote::client
     // each beat while the unit's transforms glide.
     const bool moved = !SameTransform(held.data.mCurTransform, held.data.mLastTransform);
     std::shared_ptr<moho::CAniPose> prior = held.pose;
-    if (bones == nullptr && moved) {
+    thread_local std::vector<std::uint8_t> wasCovered;
+    wasCovered.assign(held.poseCovered.begin(), held.poseCovered.end());
+    if (bones != nullptr) {
+      TakePlayback(held, *bones, beat, held.pose->mBones.size());
+    }
+    if (bones == nullptr && moved && !held.posePlaying) {
       held.pose.reset(new moho::CAniPose(*held.pose)); // the same bones, a beat on
       held.poseMoving = true;
-    } else if (bones != nullptr) {
+    } else if (bones != nullptr || held.posePlaying) {
       // A new current pose, as `CAniActor` steps: a copy of the last one with the lane's bones over it.
       std::shared_ptr<moho::CAniPose> next(new moho::CAniPose(*held.pose));
       moho::CAniPoseBone* const first = next->mBones.begin();
       const std::size_t count = next->mBones.size();
-      if (bones->whole) {
-        if (bones->bones.size() != count) {
+      static const wire::SUnitPose kNoBones{};
+      const wire::SUnitPose* const lane = bones != nullptr ? bones : &kNoBones;
+      if (lane->whole) {
+        if (lane->bones.size() != count) {
           ++mStats.poseBonesBad;
         }
-        held.poseBones = bones->bones;
+        held.poseBones = lane->bones;
       } else if (held.poseBones.size() != count) {
-        ++mStats.poseBonesBad; // differences against values this client never got: wait for a whole one
+        if (bones != nullptr) {
+          ++mStats.poseBonesBad; // differences against values this client never got: wait for a whole one
+        }
         held.poseBones.clear();
       }
-      for (std::size_t i = 0; i < bones->bones.size() && held.poseBones.size() == count; ++i) {
-        const std::size_t index = bones->whole ? i : bones->indices[i];
-        if (index >= count) {
-          ++mStats.poseBonesBad;
-          continue;
-        }
-        wire::SPoseBone& value = held.poseBones[index];
-        if (!bones->whole) {
-          const wire::SPoseBone& step = bones->bones[i];
-          for (std::size_t c = 0; c < 3; ++c) {
-            value.position[c] += step.position[c];
-          }
-          for (std::size_t c = 0; c < 4; ++c) {
-            value.rotation[c] += step.rotation[c];
-          }
-          value.visible = step.visible;
-          value.skipInterp = step.skipInterp;
-        }
+      const auto writeValue = [&](const std::size_t index) {
+        const wire::SPoseBone& value = held.poseBones[index];
         float position[3];
         float rotation[4];
         wire::DequantizeBone(value, position, rotation);
@@ -442,7 +522,83 @@ namespace faf::remote::client
         first[index].SetLocalTransform(local);
         first[index].mVisible = value.visible ? 1u : 0u;
         first[index].mSkipNextInterp = value.skipInterp ? 1u : 0u;
+      };
+      for (std::size_t i = 0; i < lane->bones.size() && held.poseBones.size() == count; ++i) {
+        const std::size_t index = lane->whole ? i : lane->indices[i];
+        if (index >= count) {
+          ++mStats.poseBonesBad;
+          continue;
+        }
+        wire::SPoseBone& value = held.poseBones[index];
+        if (!lane->whole) {
+          const wire::SPoseBone& step = lane->bones[i];
+          for (std::size_t c = 0; c < 3; ++c) {
+            value.position[c] += step.position[c];
+          }
+          for (std::size_t c = 0; c < 4; ++c) {
+            value.rotation[c] += step.rotation[c];
+          }
+          value.visible = step.visible;
+          value.skipInterp = step.skipInterp;
+        }
+        writeValue(index);
         ++mStats.poseBonesApplied;
+      }
+      // Plan WP8.5: a bone the client played last beat and no longer does takes the value it holds; a covered bone
+      // its own playback at this beat.
+      if (held.poseBones.size() == count) {
+        for (std::size_t index = 0; index < count && index < wasCovered.size(); ++index) {
+          const bool covered = index < held.poseCovered.size() && held.poseCovered[index] != 0u;
+          if (wasCovered[index] != 0u && !covered && !lane->whole) {
+            writeValue(index);
+          }
+        }
+      }
+      if (held.posePlaying && held.poseCovered.size() == count) {
+        if (const std::shared_ptr<const moho::CAniSkel> skeletonNow = next->GetSkeleton(); skeletonNow) {
+          thread_local std::vector<SPlayedTrack> played;
+          thread_local std::vector<moho::VTransform> playedBones;
+          thread_local std::vector<std::uint8_t> written;
+          played.clear();
+          for (const SHeldEntity::STrack& track : held.poseTracks) {
+            if (track.binding == nullptr) {
+              continue;
+            }
+            played.push_back(
+              {track.binding.get(),
+               track.sent.looping,
+               track.sent.overwrite,
+               TrackTimeAt(
+                 track.sent.time,
+                 track.sent.step,
+                 track.sent.ramp,
+                 beat - track.originBeat,
+                 track.sent.looping,
+                 track.binding->duration
+               )}
+            );
+          }
+          playedBones.resize(count);
+          written.assign(count, 0u);
+          PlayTracks(*skeletonNow, next->mScale, played, playedBones, written);
+          for (std::size_t index = 0; index < count; ++index) {
+            if (held.poseCovered[index] == 0u) {
+              continue;
+            }
+            // Its playback, drawn visible and interpolated; held as the server holds it (quantised), the value a
+            // difference starts from when it stops being covered.
+            const moho::VTransform& local = playedBones[index];
+            first[index].SetLocalTransform(local);
+            first[index].mVisible = 1u;
+            first[index].mSkipNextInterp = 0u;
+            const float position[3] = {local.pos_.x, local.pos_.y, local.pos_.z};
+            const float rotation[4] = {local.orient_.x, local.orient_.y, local.orient_.z, local.orient_.w};
+            if (index < held.poseBones.size()) {
+              held.poseBones[index] = wire::QuantizeBone(position, rotation, true, false);
+            }
+            ++mStats.poseBonesPlayed;
+          }
+        }
       }
       next->ForgetKnownState();
       held.pose = std::move(next);
@@ -1102,7 +1258,7 @@ namespace faf::remote::client
           mStats.unitDataMismatches +=
             SameUnitData(data, sim) && entry.mReconFlags == packetIt->second->mReconFlags ? 0u : 1u;
         } else if (mNoSim) {
-          UpdatePoses(record, held, bones, data);
+          UpdatePoses(record, held, bones, frame.beat, data);
         }
         *held.unit = data;
         ++mStats.unitUpdates;

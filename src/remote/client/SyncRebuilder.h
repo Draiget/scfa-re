@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <span>
 #include <unordered_map>
@@ -12,6 +13,7 @@
 #include "moho/entity/SSTIEntityVariableData.h"
 #include "moho/unit/core/Unit.h"
 #include "remote/wire/EntityFrame.h"
+#include "remote/AnimationTracks.h"
 #include "remote/wire/PoseLane.h"
 #include "remote/wire/SessionTables.h"
 
@@ -89,6 +91,9 @@ namespace faf::remote::client
     std::uint64_t posesMade = 0;            // with `SetNoSim`: client poses made (a new unit or skeleton)
     std::uint64_t poseBeats = 0;            // units given a new pose from the lane's bones
     std::uint64_t poseBonesApplied = 0;
+    std::uint64_t poseBonesPlayed = 0;       // plan WP8.5: bones taken from the client's own playback
+    std::uint64_t poseTrackLists = 0;        // plan WP8.5: track lists taken from the lane
+    std::uint64_t poseTracksUnplayable = 0;  // plan WP8.5: animations this client couldn't load or play
     std::uint64_t poseBonesBad = 0;          // an index past the skeleton's bones, or a whole pose of another size
     std::uint64_t posesWithoutMesh = 0;      // lane bones for a unit with no skeleton yet
     std::uint64_t unitDataMismatches = 0;    // client-built unit data versus the packet's, poses aside
@@ -171,6 +176,17 @@ namespace faf::remote::client
       std::vector<wire::SPoseBone> poseBones; // the lane's values as this client holds them (differences add to them)
       const void* poseSkeleton = nullptr;
       bool poseMoving = false;
+      // Plan WP8.5: the animations it plays itself (each with its origin in this client's beats) and a byte per bone
+      // taken from them instead of `poseBones`.
+      struct STrack
+      {
+        wire::SPoseTrack sent;
+        std::uint32_t originBeat = 0;
+        std::shared_ptr<const SAnimBinding> binding;
+      };
+      std::vector<STrack> poseTracks;
+      std::vector<std::uint8_t> poseCovered;
+      bool posePlaying = false; // some bone covered: a new pose every beat
     };
 
     /** Plan WP8.3: `held`'s poses for this beat from the lane's `bones` (null: none came), into `data`. */
@@ -178,8 +194,13 @@ namespace faf::remote::client
       const wire::SEntityRecord& record,
       SHeldEntity& held,
       const wire::SUnitPose* bones,
+      std::uint32_t beat,
       moho::SSTIUnitVariableData& data
     );
+    /** Plan WP8.5: a lane unit's playback into `held` (tracks, covered bones), at the frame's `beat`. */
+    void TakePlayback(SHeldEntity& held, const wire::SUnitPose& bones, std::uint32_t beat, std::size_t boneCount);
+    /** Plan WP8.5: the animation the session name `name` names, bound to `skeleton` (kept for later beats). */
+    [[nodiscard]] std::shared_ptr<const SAnimBinding> Binding(std::uint32_t name, const moho::CAniSkel& skeleton);
 
     /** A frame's unit detail into a unit's data, with the client's own blueprints and names. */
     void UnpackUnitDetail(const wire::SUnitDetail& detail, moho::SSTIUnitVariableData& data);
@@ -311,6 +332,8 @@ namespace faf::remote::client
     std::vector<moho::RMeshBlueprint*> mMeshes;
     std::vector<SMeshResource> mMeshResources;
     wire::CSessionTableReaders* mSession = nullptr;          // takes the terrain edits
+    // Plan WP8.5: animations bound to skeletons, by skeleton and session name.
+    std::map<std::pair<const void*, std::uint32_t>, std::shared_ptr<const SAnimBinding>> mBindings;
     bool mNoSim = false;                                     // `SetNoSim`
     const std::vector<wire::SUnitPose>* mPoseLane = nullptr; // `SetPoseLane`
     moho::RRuleGameRules* mRules = nullptr;

@@ -166,10 +166,12 @@ namespace faf::headless
     const std::span<const std::uint8_t> own,
     const std::span<const std::uint8_t> team,
     const std::span<const std::uint8_t> poses,
-    const bool hasPoses
+    const bool hasPoses,
+    std::vector<std::vector<std::uint8_t>> tables
   )
   {
     SQueuedView view;
+    view.tables = std::move(tables);
     view.beat = beat;
     view.own.assign(own.begin(), own.end());
     view.team.assign(team.begin(), team.end());
@@ -217,6 +219,13 @@ namespace faf::headless
     SClient& client = *mClient;
     ++client.views;
     client.poseBytes += view.poses.size();
+    for (const std::vector<std::uint8_t>& record : view.tables) {
+      // Plan WP8.5: the names the pose lane's tracks use come in the session tables' records, as a client's do.
+      remote::wire::BitReader tablesReader(record);
+      if (!client.tables->Read(tablesReader)) {
+        ++client.lanesBad;
+      }
+    }
 
     // `CServerViewClient::Apply`: the pose lane, then the frames.
     moho::SSyncData packet{};
@@ -469,6 +478,28 @@ namespace faf::headless
       maxDrawnDeg = std::max(maxDrawnDeg, drawnDeg);
       maxLocal = std::max(maxLocal, localError);
       t.maxLocalAngle = std::max(t.maxLocalAngle, localDeg);
+      // Plan WP8.5: how far the limbs move between the two poses (the world transforms taken out), each runtime.
+      const auto limbMotion = [](const SDrawnUnit& unit, double& degrees) {
+        double distance = 0.0;
+        degrees = 0.0;
+        for (std::size_t i = 0; i < unit.bones && unit.bones + i < unit.local.size(); ++i) {
+          distance = std::max(distance, Distance(unit.local[i].pos, unit.local[unit.bones + i].pos));
+          degrees = std::max(degrees, Degrees(unit.local[i].rot, unit.local[unit.bones + i].rot));
+        }
+        return distance;
+      };
+      double lockstepDegrees = 0.0;
+      double clientDegrees = 0.0;
+      const double lockstepMotion = limbMotion(s, lockstepDegrees);
+      const double clientMotion = limbMotion(c, clientDegrees);
+      const bool limbsMove = lockstepMotion > 0.02 || lockstepDegrees > 2.0;
+      const bool limbsFrozen = limbsMove && clientMotion < 0.002 && clientDegrees < 0.2;
+      const bool onScreenNow = mCameraHalf > 0.0f && std::fabs(c.cur.pos_.x - mCameraX) <= mCameraHalf &&
+        std::fabs(c.cur.pos_.z - mCameraZ) <= mCameraHalf;
+      t.limbsMoving += limbsMove ? 1u : 0u;
+      t.limbsFrozen += limbsFrozen ? 1u : 0u;
+      t.limbsMovingOnScreen += limbsMove && onScreenNow ? 1u : 0u;
+      t.limbsFrozenOnScreen += limbsFrozen && onScreenNow ? 1u : 0u;
       static constexpr double kBuckets[7] = {0.001, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0};
       std::size_t bucket = 0;
       while (bucket < 7u && drawnError >= kBuckets[bucket]) {
@@ -702,6 +733,17 @@ namespace faf::headless
     for (const std::string& sample : mVisibleSamples) {
       text += "    visible: " + sample + "\n";
     }
+    std::snprintf(
+      line,
+      sizeof(line),
+      "  limbs moving in lockstep: %llu unit-beats, the client's still in %llu (frozen limbs); inside the camera "
+      "square %llu, frozen %llu\n",
+      static_cast<unsigned long long>(t.limbsMoving),
+      static_cast<unsigned long long>(t.limbsFrozen),
+      static_cast<unsigned long long>(t.limbsMovingOnScreen),
+      static_cast<unsigned long long>(t.limbsFrozenOnScreen)
+    );
+    text += line;
     if (mCameraHalf > 0.0f) {
       std::snprintf(
         line,
