@@ -388,7 +388,7 @@ Those games ran before the lab's ARP holds were found (see [The network](#the-ne
 | Native ICE | 15 | 15 of 15 | 3 of 10 | 1.35 |
 | Client-server | 6 | 6 of 6 | - | - |
 
-Native ICE's frozen time at 16-20 % loss now comes from a few dropped links a game: a 3-minute game holds 0 to 2, so single games scatter around the model (16 % loss with libjuice's own rule: 5.5, 11.7 and 12.2 s a minute against 6.4), while the order on screen is right in every game.
+Native ICE's frozen time misses for two reasons. Where links drop, a 3-minute game holds a few drops, so single games scatter around the model: with libjuice's own rule about 7 a game (5.5, 11.7 and 12.2 s a minute against 6.4), without `net_NativeNetAlive` 0 to 2. Where none dropped in the sweep at 16 and 20 % loss, the model stays 2 to 4 times below the lab: 19 and 187 ms a minute against 74 and 419. The order on screen is right in every game.
 
 **Most of these games are not a test of the model.** The model's three changes for lockstep (below) were made while looking at the games run before them, so the agreement on those games is a fit, not a prediction. The last change to the model's predictions (each player paced on its own acknowledgements) was committed before 20 adapter games were played: the one-connection networks, the cut, heavy orders and the loss sweep from 8 %. 9 of them, and 2 repeats of the client-server `wifi` game, have the same connection in every home, as the model check needs. Of the other 11, 10 have one different home or an event, which the check doesn't model, and one is the FAF retail game at 20 % loss (below). On those 11 checked games:
 
