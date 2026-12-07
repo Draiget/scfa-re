@@ -2,7 +2,7 @@
 
 The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit, and simulates a 12-player game **1.8 times as fast** with 4 sim worker threads (1.3 times on one thread), measured 06/12/2026.
 
-*Snapshots: 06/12/2026, master d3df22526 (chart and first table); 05/12/2026, master 7dd1131fc (second table); 10/11/2026, master f0e20932b (the rest).*
+*Snapshots: 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (chart and first table); 05/12/2026, master 7dd1131fc (second table); 10/11/2026, master f0e20932b (the rest).*
 
 ## Against retail, 06/12/2026
 
@@ -67,6 +67,28 @@ A few more details:
 - **Memory**: we use 0.8–1.2 GB more than retail at peak (1.3–2.3 GB against 0.6–1.1 GB private), because of 64-bit pointers and the D3D12 backend.
 - **Scale**: x86 runs out of address space at about 60,000 units. x64 was still running at 90,000.
 - **Multiplayer**: retail and our x64 played 30 minutes in one lobby without a desync, with and without sim workers.
+
+## Less memory traffic, 07/12/2026
+
+Master b054765fa against the same engine on 2 December (Linux headless, each version on both processor sockets, 4 runs each, every run matching every recorded checksum):
+
+| Replay | 2 December | Master b054765fa | Faster |
+|---|---|---|---|
+| 26885749, 12 players, one sim thread | 46.7 steps/s | 65.2 steps/s | +39.8 % |
+| 26885749, 12 players, `/simworkers 4` | 54.0 steps/s | 73.6 steps/s | +36.3 % |
+| 26943656, 6 players with M28AI, one sim thread | 66.1 steps/s | 73.2 steps/s | +10.8 % |
+| 26943656, 6 players with M28AI, `/simworkers 4` | 73.6 steps/s | 77.6 steps/s | +5.4 % |
+
+On the 12-player game with one sim thread the processor's own counters show 28 % fewer cycles and 55 % fewer loads that had to wait for main memory. Recorded access by access late in that game, a step now reads or writes 30.2 MB instead of 46.5 MB, and 170 thousand of its accesses miss a simulated 32 MB cache, against 587 thousand on 2 December.
+
+The last changes of this work, on 07/12/2026, skip work whose result does not change:
+
+- A unit or radar contact whose name, orders, weapons and attributes did not change sends a short record to the screen's data each step instead of a whole copy (`sim_SyncUnitDelta`).
+- A new pose puts back to rest only the bones written since its last rest (`sim_PoseDeltaRest`).
+- Units that did not move skip their intel handles until one is due (`sim_IntelSettledSkip`); radar contacts rewrite their copied flags only when they change (`sim_BlipRefreshShadow`); three hint bytes let per-step unit checks skip a cache line (`sim_HotHints`).
+- Beams step on their effect records in headless and on the server too (`sim_EffectStepsBeamsLifetimeOnly`).
+
+Against the master before them (d3df22526), two paired tests of the 12-player game on one sim thread gave +11.4 % and +12.4 % for the first four, and +6.7 % and +5.7 % for the last two on top. Every switch is in [Switches](SWITCHES.md).
 
 ## Where the speed comes from
 
