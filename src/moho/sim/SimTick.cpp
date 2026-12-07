@@ -4,6 +4,17 @@
 #include "moho/core/PartSlab.h"
 #include "moho/render/lights/SimLights.h"
 
+namespace moho
+{
+  bool sim_DirtyWalkPrefetch = true;
+  TConVar<bool> gTConVar_sim_DirtyWalkPrefetch(
+    "sim_DirtyWalkPrefetch",
+    "The walks over the dirty entities (coordinates, sync) ask for the next entities' lines while the current one is "
+    "handled (same walks, same sim, same packet).",
+    &sim_DirtyWalkPrefetch
+  );
+} // namespace moho
+
 namespace
 {
 
@@ -151,21 +162,31 @@ namespace
     for (auto* entity : sim.mCoordEntities.owners()) {
       sEntities.push_back(entity);
     }
+    constexpr std::size_t kAhead = 4u; // sim_DirtyWalkPrefetch
+    const bool prefetch = sim_DirtyWalkPrefetch;
     if (sEntities.size() < kMinParallelEntities) {
-      for (Entity* const entity : sEntities) {
-        AdvanceCoords(entity);
+      for (std::size_t index = 0; index < sEntities.size(); ++index) {
+        if (prefetch && index + kAhead < sEntities.size() && sEntities[index + kAhead] != nullptr) {
+          sEntities[index + kAhead]->PrefetchCoords();
+        }
+        AdvanceCoords(sEntities[index]);
       }
       return true;
     }
 
     sRelinks.resize(sEntities.size());
-    CSimWorkerPool::Get().ParallelFor(sEntities.size(), kGrain, [](const std::size_t begin, const std::size_t end) {
+    CSimWorkerPool::Get().ParallelFor(
+      sEntities.size(), kGrain, [prefetch](const std::size_t begin, const std::size_t end) {
       for (std::size_t index = begin; index < end; ++index) {
+        if (prefetch && index + kAhead < end && sEntities[index + kAhead] != nullptr) {
+          sEntities[index + kAhead]->PrefetchCoords();
+        }
         if (sEntities[index] != nullptr) {
           sEntities[index]->AdvanceCoordsOwn(sRelinks[index]);
         }
       }
-    });
+    }
+    );
     for (std::size_t index = 0; index < sEntities.size(); ++index) {
       if (sEntities[index] != nullptr) {
         sEntities[index]->AdvanceCoordsShared(sRelinks[index]);
@@ -299,6 +320,23 @@ namespace
 
     if (sEngineStatSyncEntityCount != nullptr) {
       (void)sEngineStatSyncEntityCount->SetInt(&syncedEntityCount);
+    }
+  }
+} // namespace
+
+namespace
+{
+  /// sim_DirtyWalkPrefetch: a linked list is read one link at a time, so the next entity's link and its first line
+  /// (the type table the calls go through) are fetched while this one is synced, not one after the other.
+  template <class TIterator>
+  void PrefetchDirtyEntity(
+    const TIterator& next,
+    const TIterator& end
+  ) noexcept
+  {
+    if (moho::sim_DirtyWalkPrefetch && next != end) {
+      __builtin_prefetch(next.pos);
+      __builtin_prefetch(*next);
     }
   }
 } // namespace
@@ -543,7 +581,11 @@ void Sim::Sync(
         }
       }
     } else {
-      for (Entity* const entity : mCoordEntities.owners()) {
+      const auto dirtyList = mCoordEntities.owners();
+      for (auto it = dirtyList.begin(); it != dirtyList.end();) {
+        Entity* const entity = *it;
+        ++it;
+        PrefetchDirtyEntity(it, dirtyList.end());
         if (entity != nullptr) {
           Unit* const unit = entity->IsUnit();
           if (unit != nullptr) {
@@ -646,6 +688,7 @@ void Sim::Sync(
     for (auto it = dirtyEntities.begin(); it != dirtyEntities.end();) {
       Entity* const entity = *it;
       ++it;
+      PrefetchDirtyEntity(it, dirtyEntities.end());
       if (entity != nullptr) {
 #if FAF_SERVER_MODE
         if (observer != nullptr) {
@@ -1588,8 +1631,17 @@ void Sim::AdvanceBeat(
     {
       FAF_PROFILE_ZONE_NAMED("Sim::AdvanceCoords");
       if (!AdvanceCoordsParallel(*this)) {
-        for (auto* entity : mCoordEntities.owners()) {
-          AdvanceCoords(entity);
+        const auto coordList = mCoordEntities.owners();
+        for (auto it = coordList.begin(); it != coordList.end(); ++it) {
+          if (sim_DirtyWalkPrefetch) {
+            auto next = it;
+            ++next;
+            if (next != coordList.end()) {
+              __builtin_prefetch(next.pos);
+              (*next)->PrefetchCoords();
+            }
+          }
+          AdvanceCoords(*it);
         }
       }
     }

@@ -313,6 +313,11 @@ namespace moho
 
 namespace
 {
+  // sim_BlipRefreshPrefetch: how many blips ahead the walk asks for a blip's own lines, and for its unit's (which
+  // needs the blip's source link in cache already).
+  constexpr std::size_t kBlipRefreshFar = 8u;
+  constexpr std::size_t kBlipRefreshNear = 4u;
+
   /**
    * Engine addition (`sim_ParallelBlipRefresh`): the walk of `Sim::RefreshBlips` on the sim workers. A refresh reads
    * its source unit and writes its blip; the ones that reach further run here, in walk order. One that calls
@@ -338,7 +343,14 @@ namespace
       }
       sReach.resize(sBlips.size());
       CSimWorkerPool::Get().ParallelFor(sBlips.size(), kGrain, [](const std::size_t begin, const std::size_t end) {
+        const bool prefetch = sim_BlipRefreshPrefetch;
         for (std::size_t i = begin; i < end; ++i) {
+          if (prefetch && i + kBlipRefreshFar < end) {
+            static_cast<const ReconBlip*>(sBlips[i + kBlipRefreshFar].second)->PrefetchRefresh();
+          }
+          if (prefetch && i + kBlipRefreshNear < end) {
+            static_cast<const ReconBlip*>(sBlips[i + kBlipRefreshNear].second)->PrefetchRefreshSource();
+          }
           sReach[i] = static_cast<ReconBlip*>(sBlips[i].second)->RefreshReach();
         }
       });
@@ -389,12 +401,21 @@ void Sim::RefreshBlips()
       RefreshBlipsParallel(*flat, walk);
       return;
     }
-    flat->Walk([&walk](Entity* const entity) {
+    const auto visit = [&walk](Entity* const entity) {
       ReconBlip* const blip = static_cast<ReconBlip*>(entity);
       blip->Refresh();
       walk.push_back(blip);
       return true;
-    });
+    };
+    if (sim_BlipRefreshPrefetch) {
+      flat->WalkPeek(kBlipRefreshFar, kBlipRefreshNear, visit, [](const Entity* const entity) {
+        static_cast<const ReconBlip*>(entity)->PrefetchRefresh();
+      }, [](const Entity* const entity) {
+        static_cast<const ReconBlip*>(entity)->PrefetchRefreshSource();
+      });
+    } else {
+      flat->Walk(visit);
+    }
     return;
   }
   for (auto it = entities.lower_bound(kReconBlipFamilyBeginId); it != blipsEnd; ++it) {

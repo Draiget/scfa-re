@@ -319,7 +319,10 @@ namespace moho
 #if FAFRE_ARCH_64BIT
   /// Engine addition (ReconBlip.cpp): Refresh rewrites the unit-data flag copies only when one changed.
   extern bool sim_BlipRefreshShadow;
+  extern bool sim_BlipHotFlags;
 #endif
+  /// Engine addition (ReconBlip.cpp): the refresh walk asks for the next blips' lines ahead.
+  extern bool sim_BlipRefreshPrefetch;
 
   class ReconBlip final : public Entity, public InstanceCounter<ReconBlip>
   {
@@ -560,6 +563,11 @@ namespace moho
     };
     [[nodiscard]] ERefreshReach RefreshReach() const;
     [[nodiscard]] bool IsFake() const noexcept;
+    /// Engine addition (sim_BlipRefreshPrefetch): asks for the lines Refresh reads first in this blip.
+    void PrefetchRefresh() const noexcept;
+    /// Engine addition (sim_BlipRefreshPrefetch): asks for the source unit's lines Refresh reads, and this blip's
+    /// transform it writes (the source link itself should be in cache: PrefetchRefresh, a few blips earlier).
+    void PrefetchRefreshSource() const noexcept;
     /** The army's recon block, const when the blip is: one body for both (engine addition). */
     template <class Self>
     [[nodiscard]] auto GetPerArmyReconInfo(
@@ -626,6 +634,12 @@ namespace moho
     /// Engine addition (sim_BlipRefreshShadow): bit 0 set: bits 1-3 hold the busy, reclaimable and capturable values
     /// Refresh last wrote into mUnitVarDat (nothing else writes them).
     std::uint8_t mRefreshShadow = 0u;
+    /// Engine addition (sim_BlipHotFlags): a copy of mUnitConstDat.mFake beside the source link, which every reader
+    /// of the flag has just read (written where the flag is: the constructor and a load).
+    std::uint8_t mFakeHot = 0u;
+    /// Engine addition (sim_BlipHotFlags): 1 while mUnitVarDat.mCustomName is known to be empty (UpdateBlip wrote it
+    /// so; nothing else writes it but a load, which clears this).
+    std::uint8_t mNameKnownEmpty = 0u;
 #endif
     // Engine change (64-bit): the jam offset and the stale flag next to the source, as every step's Refresh reads
     // the offset (platform/FieldOrder.h).

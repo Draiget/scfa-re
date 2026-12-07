@@ -358,6 +358,7 @@ namespace moho
   CAniActor::~CAniActor()
   {
     POSE_WaitFor(this); // engine addition (sim_ParallelPose): a queued update must not outlive us
+    UnwatchPoses();     // engine addition (sim_PoseEditWatch): poses others hold must not point here
 
     auto* const listHead = static_cast<TDatListItem<IAniManipulator, void>*>(&mManipulatorsByPrecedence);
     while (listHead->mNext != listHead) {
@@ -476,11 +477,59 @@ namespace moho
     const std::shared_ptr<CAniPose>& priorPose
   ) noexcept
   {
+    UnwatchPoses(); // engine addition (sim_PoseEditWatch)
     mPose = pose;
     mPriorPose = priorPose;
     RememberPoseLane();
 #if FAFRE_ARCH_64BIT
     mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip): new poses
+#endif
+  }
+
+#if FAFRE_ARCH_64BIT
+  bool sim_PoseEditWatch = true;
+  TConVar<bool> gTConVar_sim_PoseEditWatch(
+    "sim_PoseEditWatch",
+    "64-bit, with sim_PoseSteadySkip: an actor watches its two poses through one byte of its own that every counted "
+    "write of either sets, so its steady test reads neither pose (same sim).",
+    &sim_PoseEditWatch
+  );
+#endif
+
+  void CAniActor::WatchPoses() noexcept
+  {
+#if FAFRE_ARCH_64BIT
+    CAniPose* const pose = mPose.get();
+    CAniPose* const priorPose = mPriorPose.get();
+    mPoseWatched = false;
+    mPoseEdited = 1u;
+    if (!sim_PoseEditWatch || pose == nullptr || priorPose == nullptr || pose == priorPose) {
+      return;
+    }
+    const auto watchedByOther = [this](const CAniPose* const p) {
+      return p->mEditWatch != nullptr && p->mEditWatch != &mPoseEdited;
+    };
+    if (watchedByOther(pose) || watchedByOther(priorPose)) {
+      return; // poses shared with another actor: the counters decide
+    }
+    pose->mEditWatch = &mPoseEdited;
+    priorPose->mEditWatch = &mPoseEdited;
+    mSteadyWorld = pose->mLocalTransform;
+    mPoseEdited = 0u;
+    mPoseWatched = true;
+#endif
+  }
+
+  void CAniActor::UnwatchPoses() noexcept
+  {
+#if FAFRE_ARCH_64BIT
+    for (CAniPose* const pose : {mPose.get(), mPriorPose.get()}) {
+      if (pose != nullptr && pose->mEditWatch == &mPoseEdited) {
+        pose->mEditWatch = nullptr;
+      }
+    }
+    mPoseWatched = false;
+    mPoseEdited = 1u;
 #endif
   }
 
@@ -523,6 +572,9 @@ namespace moho
     std::uint32_t runCount = 0u;
 #endif
 
+#if FAFRE_ARCH_64BIT
+    UnwatchPoses(); // engine addition (sim_PoseEditWatch): a pose may be released below; the end watches again
+#endif
     // 0x0063AA9C-0x0063AAB5 exchanges both `(px,pi)` pairs with no refcount
     // traffic: last frame's pose becomes the prior pose, and the lane it
     // vacates is about to be overwritten anyway.
@@ -633,6 +685,7 @@ namespace moho
     mPriorPoseMatches = steady;
     mPoseEditStamp = mPose->EditCount();
     mPriorPoseEditStamp = mPriorPose->EditCount();
+    WatchPoses(); // engine addition (sim_PoseEditWatch)
 #endif
 
     if (const AniPoseUpdatedHook updated = gAniPoseUpdatedHook; updated != nullptr) {
@@ -660,8 +713,16 @@ namespace moho
   {
     const CAniPose* const pose = mPose.get();
     const CAniPose* const priorPose = mPriorPose.get();
-    if (
-      pose == nullptr || priorPose == nullptr || mFullPoseUpdates == 0u || mPoseRunCount == kPoseRunCountOverflow ||
+    if (pose == nullptr || priorPose == nullptr || mFullPoseUpdates == 0u || mPoseRunCount == kPoseRunCountOverflow) {
+      return false;
+    }
+    if (mPoseWatched && sim_PoseEditWatch) {
+      // sim_PoseEditWatch: no write reached either pose since the watch began, so the pose's world transform is still
+      // the one kept here; neither pose is read.
+      if (mPoseEdited != 0u || std::memcmp(&mSteadyWorld, &worldTransform, sizeof(VTransform)) != 0) {
+        return false;
+      }
+    } else if (
       pose->EditCount() != mPoseEditStamp || priorPose->EditCount() != mPriorPoseEditStamp ||
       std::memcmp(&pose->mLocalTransform, &worldTransform, sizeof(VTransform)) != 0
     ) {
@@ -741,7 +802,14 @@ namespace moho
     }
     const auto* node = head->mNext;
     if (stage == 1) {
+#if FAFRE_ARCH_64BIT
+      // sim_PoseEditWatch: a pose that was steady and is still unwritten is likely not read this step.
+      if (!(mPoseWatched && mPoseEdited == 0u && mPriorPoseMatches && sim_PoseEditWatch)) {
+        __builtin_prefetch(mPose.get());
+      }
+#else
       __builtin_prefetch(mPose.get());
+#endif
       if (node != head) {
         __builtin_prefetch(node);
         __builtin_prefetch(ListNodeToManipulator(const_cast<TDatListItem<IAniManipulator, void>*>(node)));

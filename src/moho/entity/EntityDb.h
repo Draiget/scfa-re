@@ -246,6 +246,36 @@ namespace moho
       }
     }
 
+    /**
+     * Walk, and before each visit hands `peekFar` and `peekNear` the entities `farAhead` and `nearAhead` places
+     * further on (listed ones: an erase takes an entity out of the list at once).
+     */
+    template <class TVisit, class TPeekFar, class TPeekNear>
+    void WalkPeek(
+      const std::size_t farAhead,
+      const std::size_t nearAhead,
+      TVisit&& visit,
+      TPeekFar&& peekFar,
+      TPeekNear&& peekNear
+    ) const
+    {
+      std::size_t i = 0u;
+      while (i < mEntries.size()) {
+        if (i + farAhead < mEntries.size()) {
+          peekFar(mEntries[i + farAhead].mEntity);
+        }
+        if (i + nearAhead < mEntries.size()) {
+          peekNear(mEntries[i + nearAhead].mEntity);
+        }
+        const std::uint32_t id = mEntries[i].mId;
+        const std::uint32_t version = mVersion;
+        if (!visit(mEntries[i].mEntity)) {
+          return;
+        }
+        i = version == mVersion ? i + 1u : PlaceAfter(id);
+      }
+    }
+
     /// Appends the entries behind id `id`, in id order.
     void CollectAfter(
       const std::uint32_t id,

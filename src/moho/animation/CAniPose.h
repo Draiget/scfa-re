@@ -409,7 +409,7 @@ namespace moho
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
 #if FAFRE_ARCH_64BIT
       mWrittenBones = kAllBonesWritten;
-      ++mEditCount;
+      NoteEdited();
 #endif
     }
 
@@ -421,7 +421,7 @@ namespace moho
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
 #if FAFRE_ARCH_64BIT
       mWrittenBones |= (index >= 0 && index < 64) ? (std::uint64_t{1} << index) : kAllBonesWritten;
-      ++mEditCount;
+      NoteEdited();
 #else
       (void)index;
 #endif
@@ -456,7 +456,7 @@ namespace moho
     {
 #if FAFRE_ARCH_64BIT
       mVisibilityToken = 0u;
-      ++mEditCount;
+      NoteEdited();
 #endif
     }
 
@@ -467,6 +467,16 @@ namespace moho
     [[nodiscard]] std::uint32_t EditCount() const noexcept
     {
       return mEditCount;
+    }
+
+    /// Engine addition (sim_PoseSteadySkip, sim_PoseEditWatch): one more write of this pose, told to the watching
+    /// actor.
+    void NoteEdited() noexcept
+    {
+      ++mEditCount;
+      if (mEditWatch != nullptr) {
+        *mEditWatch = 1u;
+      }
     }
 #endif
 
@@ -563,6 +573,9 @@ namespace moho
     mutable std::uint32_t mVisibilityToken = 0u;
     /// Engine addition (sim_PoseSteadySkip): see `EditCount`. Never saved.
     std::uint32_t mEditCount = 0u;
+    /// Engine addition (sim_PoseEditWatch): the byte of the one actor watching this pose (CAniActor::WatchPoses), set
+    /// to 1 by every write `mEditCount` counts; null when no actor watches. Never copied, never saved.
+    std::uint8_t* mEditWatch = nullptr;
     /// Engine addition (sim_PoseDeltaRest): bit i set when bone i's local transform, local-space flag or
     /// interpolation-skip flag may differ from the rest pose (every such write goes through `MarkBoneDirty` or
     /// `NoteBoneWritten`); all bits when unknown. Zero whenever `kBonesAtRest` is set. Never saved.
