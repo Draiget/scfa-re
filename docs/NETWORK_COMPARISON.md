@@ -2,8 +2,8 @@
 
 The same game played four ways, on the same simulated networks, with the same orders, measured the same way:
 
-- **FAF retail**: the shipped game through FAF's ICE adapter, as FAF players play today. The adapter (FAF's Java program, run here as it ships) finds a path between each pair of players and forwards the game's packets; the game sends them with its shipped settings and plays in lockstep: every player runs the whole game and waits for every other player's orders.
-- **Our engine + FAF's ICE adapter**: our engine in the same kind of game, through the same adapter, with our engine's send settings (a beat leaves as soon as it is written, a lost packet is resent after about a round trip, 65,536 bytes a second). It plays with anyone.
+- **FAF retail**: the shipped game's network behaviour through FAF's ICE adapter. The adapter (FAF's Java program, unchanged) finds a path between each pair of players and forwards the game's packets; the game plays in lockstep: every player runs the whole game and waits for every other player's orders. The lab's players are Linux builds of our engine, so the retail exe itself did not run: FAF retail here is our engine's rebuilt network code with the shipped send settings, and it keeps one addition of ours, a short check of the order stream in each acknowledgement (`net_CheckOrderStreams`, on by default). It stands for the shipped game as far as that rebuilt code behaves like it.
+- **Our engine + FAF's ICE adapter**: our engine in the same kind of game, through the same adapter, with our engine's send settings (a beat leaves as soon as it is written, a lost packet is resent after about a round trip, 65,536 bytes a second). It is meant to play with players on any build; in the lab every player of a game used the same setup, so a mixed game through the adapter was not run here (two-player games with a released build and with the retail exe, not through the adapter, are in [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md#two-client-games)).
 - **Native ICE**: the players connect straight to each other with our own ICE links (libjuice) and play in lockstep over our own network code (`net_GameChannel`), which needs every player on this engine.
 - **Client-server**: every player connects to our dedicated server, which runs the game and sends each player what it sees. A *server player* below is a player in such a game.
 
@@ -17,9 +17,13 @@ Issue #529 asked for this. 172 lab games, run on 2026-12-06 and 07; the lab, the
 
 **Does our engine help through FAF's ICE adapter?** Yes, a lot up to a bad connection, and with players on any build: at 1 % loss 14 ms a minute frozen against FAF retail's 604, at 5 % 2.0 s against 12.7 s, on every `bad` connection 6.2 s against 12.2 s. On the `worst` connections it froze 24.2 s a minute against 28.2 s; only native ICE (1.8 s) holds up there.
 
+**Which column is what FAF players have today?** FAF retail: the shipped game through FAF's ICE adapter. That is FAF's choice, not a limit of the other columns. Native ICE needs no change to FAF's lobby server, and the FAF client change that starts it has been open since 16 November 2026 ([FAForever/downlords-faf-client#3599](https://github.com/FAForever/downlords-faf-client/pull/3599); the review's points were answered on 23 November, and nothing has been reviewed since). FAF's developers decline to adopt this engine on principle, and with it they keep the network behaviour of the FAF retail column: freezes from 1 % packet loss, and all four players frozen by one player's `worst` connection. So a comparison against "what FAF players have today" measures that choice, not what is available: native ICE and the rest of this engine's network work are there to use now. Against FAF retail, client-server's lead under loss is much larger than against native ICE (at 3 % loss FAF retail stood still 5.2 s a minute, client-server's real views 0.8 s and native ICE 0).
+
+**Does lockstep stall less because its network code is more robust?** Partly it buys that with delay. Lockstep holds every order for 500 ms (`net_Lag`), so a beat may arrive up to 500 ms late without anyone seeing it; the server client's view buffer holds about 100 ms. Client-server takes the shorter delay and pays with short gaps between views; a larger view buffer would move it towards lockstep's trade. The two were not compared at the same amount of buffering ([Not done](#not-done)). A busy home line shows the trade most: with another device filling a router that has no smart queue management (SQM), the server player's orders took 689 ms at the median, while native ICE's 500 ms absorbed the same queue (554 ms); a router with SQM brought the server player back to 208 ms ([Slow and busy lines](#slow-and-busy-lines)).
+
 ## Summary
 
-Each result below is the same game, played with the same orders on the same simulated home connections, once per way of connecting.
+Each result below is the same game, played with the same orders on the same simulated home connections, once per way of connecting. The network names (`typical`, `wifi`, `bad`, `worst`) describe each player's home connection, and a path between two players crosses two of them; in [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md) the same names describe the whole path, so the figures there under one name are for a network that loses about half as many packets.
 
 - **Delay after a click** (from giving an order to seeing it happen on screen, typical value):
   - Client-server: 166 ms with no ping, 225-323 ms with 50-150 ms ping. It grows with your ping to the server.
@@ -30,7 +34,7 @@ Each result below is the same game, played with the same orders on the same simu
   - Lockstep: everyone, because every player's game waits for the slowest player. In FAF retail one terrible connection froze all four players for 5.6 s every minute, with our engine through the adapter 1.8 s; with native ICE nothing.
 - **Freezes:**
   - Native ICE almost never froze: not with unstable ping, packet loss up to 5 %, slow or busy home lines, 2 to 8 players, or a 40-minute game.
-  - Client-server: the server's updates arrive with short gaps, and the game fills them by guessing the next moments, so the picture keeps moving. A visible freeze of 0.3-0.5 s a minute was left only when packets were lost in bursts, as on bad Wi-Fi.
+  - Client-server: the server's updates arrive with short gaps, and the game fills them by guessing the next moments, so the picture keeps moving. A visible freeze of 0.3-0.5 s a minute was left only when packets were lost in bursts, as on bad Wi-Fi. Those figures assume the guesses cover the first 200 ms of every gap, which was not checked on a real screen; counting only the server's real updates, the picture stood still 0.5-1.4 s a minute with loss spread out and 1.3-1.8 s a minute with loss in runs.
 - **When each one breaks down:**
   - Native ICE: from 8 % packet loss on every connection, connections between players drop and reconnect, and everyone freezes 5-12 s each time. At 16-20 % loss the game runs at half speed.
   - FAF retail: freezes start at 1 % packet loss (0.6 s a minute), 5.2 s a minute at 3 %, 12.7 s at 5 %, and half speed on a terrible connection. Our engine through the same adapter: 0.01, 0.3 and 2.0 s a minute, and 6.2 s on every `bad` connection.
@@ -288,18 +292,95 @@ The server played 40:00 of game time in 40:01 of real time (`server.out`), but *
 
 Round trip 100 ms with jitter, 10 minutes. A server player receives the views of the game and sends its orders, about 1 KB/s whatever the game. A native ICE player sends every beat to every other player and receives as much, so its traffic grows with the number of players: 5 KB/s with 2, 23 with 4 and 67 with 8, native ICE's repeats included. The server player's download grows with the game instead (20-24 KB/s in these 10-minute games, 101 KB/s in the last 5 minutes of the 40-minute game).
 
+## What a player would notice
+
+The tables above give each figure on its own: delay after a click, time stood still, pauses. The setups trade them against each other (client-server: a shorter delay and short gaps; lockstep: half a second of delay and no gaps until loss), so no one figure says which a player would prefer. Research on perceived quality combines such figures into one score. ITU-T G.1072 ([Opinion model predicting gaming quality of experience for cloud gaming services](https://www.itu.int/rec/T-REC-G.1072), 2020) is one such model, for cloud gaming. Its inputs are a video stream's settings (H.264 bitrate, resolution, frame rate) with network delay and loss, so its formulas don't fit a game whose picture stops when a beat is late; its approach does: impairments from what the player sees, combined into one score from 1 to 5.
+
+What the score here takes from that research:
+
+- **Stalls are counted, not only added up.** Several short stalls hurt more than one long stall of the same total, and quality falls roughly exponentially as impairments add up (the IQX hypothesis: Fiedler, Hoßfeld and Tran-Gia, "A generic quantitative relationship between quality of experience and quality of service", IEEE Network, 2010). Each stall of 150 ms or more costs a fixed part, and every second stood still a part for its length.
+- **The worst minute weighs as much as all the others together.** People judge an experience by its worst moment and its end (the peak-end rule: Kahneman, Fredrickson, Schreiber and Redelmeier, "When more pain is preferred to less: adding a better end", Psychological Science, 1993).
+- **A changing delay is shown apart from a steady one.** Each minute's median order delay is set against the mean of the three minutes before it; the largest change in a game is in the last column. The delay itself stays out of the score: players adapt to a steady delay, and how much it costs in this game is for a calibration with players to settle.
+
+$$Q_m = 1 + 4\,e^{-(0.1\,n_m + 0.2\,t_m)}, \qquad Q = \tfrac{1}{2}\Bigl(\overline{Q_m} + \min_m Q_m\Bigr)$$
+
+$n_m$ is the number of stalls of 150 ms or more in minute $m$, $t_m$ the seconds stood still in it (every gap past a beat's 100 ms, as in the tables above). A minute without a stall scores 5; ten stalls, or five seconds stood still, alone bring a minute to 2.5. **The weights 0.1 and 0.2 were not fitted to any player's rating**: the score ranks the setups by the ideas above, it is not an opinion score. Client-server's figures in brackets count only what is left after the client's two made-up beats (200 ms) cover the start of each gap, their best case ([Problems found](#problems-found), 5); the figures before the brackets count the real views. `tools/netcompare/quality.py` scores each player per wall-clock minute from 20 s on; "lowest player" is the worst of the four.
+
+| Condition | Setup | Score, mean / lowest player | Stalls a minute | Worst minute stood still (s) | Order to screen, median (ms) | Minutes from / to (ms) | Largest change (ms) |
+|---|---|---|---|---|---|---|---|
+| RTT 100 ms, jitter | FAF retail | 5.00 / 5.00 | 0.0 | 0.0 | 548 | 501-578 | 60 |
+| RTT 100 ms, jitter | Our engine + FAF's ICE adapter | 5.00 / 5.00 | 0.0 | 0.0 | 544 | 514-580 | 41 |
+| RTT 100 ms, jitter | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 545 | 523-580 | 40 |
+| RTT 100 ms, jitter | Client-server | 4.84 / 4.83 (5.00 / 5.00) | 0.0 (0.0) | 0.3 (0.0) | 268 | 236-314 | 43 |
+| 1 % loss | FAF retail | 3.94 / 3.81 | 0.9 | 1.1 | 547 | 514-584 | 55 |
+| 1 % loss | Our engine + FAF's ICE adapter | 4.90 / 4.72 | 0.0 | 0.2 | 545 | 513-584 | 35 |
+| 1 % loss | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 549 | 506-585 | 59 |
+| 1 % loss | Client-server | 3.58 / 3.32 (4.97 / 4.95) | 0.6 (0.0) | 2.5 (0.1) | 276 | 241-431 | 125 |
+| 3 % loss | FAF retail | 1.38 / 1.36 | 11.1 | 6.4 | 594 | 529-753 | 132 |
+| 3 % loss | Our engine + FAF's ICE adapter | 4.49 / 4.44 | 0.3 | 0.5 | 549 | 517-587 | 56 |
+| 3 % loss | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 548 | 509-594 | 58 |
+| 3 % loss | Client-server | 3.82 / 3.74 (4.99 / 4.97) | 0.5 (0.0) | 2.2 (0.1) | 361 | 256-426 | 103 |
+| 5 % loss | FAF retail | 1.02 / 1.02 | 25.6 | 15.0 | 711 | 570-1208 | 501 |
+| 5 % loss | Our engine + FAF's ICE adapter | 2.56 / 2.50 | 2.8 | 5.0 | 559 | 523-770 | 198 |
+| 5 % loss | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 544 | 508-584 | 44 |
+| 5 % loss | Client-server | 4.27 / 4.21 (4.98 / 4.97) | 0.3 (0.0) | 1.2 (0.1) | 391 | 358-516 | 125 |
+| 8 % loss | FAF retail | 1.00 / 1.00 | 33.2 | 24.4 | 1134 | 753-2567 | 1466 |
+| 8 % loss | Our engine + FAF's ICE adapter | 1.31 / 1.27 | 13.2 | 6.4 | 633 | 570-672 | 62 |
+| 8 % loss | Native ICE | 2.23 / 2.21 | 1.0 | 12.4 | 570 | 514-2811 | 2245 |
+| 8 % loss | Client-server | 4.56 / 4.28 (5.00 / 5.00) | 0.2 (0.0) | 0.6 (0.0) | 378 | 345-436 | 55 |
+| 12 % loss | FAF retail | 1.00 / 1.00 | 33.9 | 32.7 | 2558 | 1771-3398 | 1136 |
+| 12 % loss | Our engine + FAF's ICE adapter | 1.01 / 1.01 | 35.0 | 13.9 | 746 | 513-1214 | 492 |
+| 12 % loss | Native ICE | 1.58 / 1.57 | 3.2 | 12.7 | 567 | 513-1020 | 459 |
+| 12 % loss | Client-server | 3.78 / 3.54 (4.79 / 4.60) | 1.6 (0.2) | 1.2 (0.2) | 435 | 403-504 | 81 |
+| 8 % loss in runs | Native ICE | 4.98 / 4.94 | 0.0 | 0.1 | 544 | 514-559 | 36 |
+| 8 % loss in runs | Client-server | 2.69 / 2.30 (4.50 / 3.96) | 4.6 (0.5) | 2.9 (0.8) | 444 | 374-492 | 97 |
+| `wifi` | FAF retail | 3.68 / 3.58 | 1.8 | 1.1 | 550 | 514-585 | 46 |
+| `wifi` | Our engine + FAF's ICE adapter | 5.00 / 5.00 | 0.0 | 0.0 | 549 | 527-570 | 32 |
+| `wifi` | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 554 | 526-583 | 33 |
+| `wifi` | Client-server | 3.93 / 3.65 (4.69 / 4.54) | 1.3 (0.2) | 1.0 (0.4) | 199 | 180-272 | 76 |
+| `bad` | FAF retail | 1.02 / 1.02 | 27.1 | 13.1 | 710 | 560-934 | 245 |
+| `bad` | Our engine + FAF's ICE adapter | 1.26 / 1.24 | 13.3 | 7.1 | 616 | 540-706 | 95 |
+| `bad` | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 546 | 528-569 | 27 |
+| `bad` | Client-server | 4.14 / 3.90 (4.95 / 4.93) | 0.7 (0.0) | 1.2 (0.1) | 350 | 297-373 | 40 |
+| `worst` | FAF retail | 1.00 / 1.00 | 44.3 | 30.0 | 1614 | 1231-2017 | 539 |
+| `worst` | Our engine + FAF's ICE adapter | 1.00 / 1.00 | 59.8 | 25.5 | 1226 | 856-1678 | 557 |
+| `worst` | Native ICE | 3.40 / 3.31 | 1.2 | 2.1 | 565 | 532-645 | 85 |
+| `worst` | Client-server | 4.19 / 3.87 (4.98 / 4.97) | 0.8 (0.0) | 0.9 (0.1) | 527 | 439-641 | 126 |
+| `worst` on one connection | FAF retail | 1.27 / 1.25 | 14.0 | 6.6 | 587 | 499-890 | 306 |
+| `worst` on one connection | Our engine + FAF's ICE adapter | 2.80 / 2.65 | 3.1 | 2.3 | 566 | 523-598 | 59 |
+| `worst` on one connection | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 554 | 529-595 | 39 |
+| `worst` on one connection | Client-server | 4.73 / 3.93 (4.99 / 4.96) | 0.3 (0.0) | 0.9 (0.1) | 179 | 153-587 | 75 |
+| RTT episode (3 minutes) | Native ICE | 5.00 / 5.00 | 0.0 | 0.0 | 543 | 531-570 | 24 |
+| RTT episode (3 minutes) | Client-server | 4.62 / 3.47 (4.98 / 4.90) | 0.5 (0.0) | 1.4 (0.2) | 167 | 138-542 | 283 |
+| busy line, router with SQM | Client-server | 4.98 / 4.95 (5.00 / 5.00) | 0.0 (0.0) | 0.1 (0.0) | 182 | 136-222 | 44 |
+| busy line | Native ICE | 4.96 / 4.96 | 0.0 | 0.1 | 540 | 524-574 | 37 |
+| busy line | Client-server | 4.84 / 4.36 (4.99 / 4.97) | 0.1 (0.0) | 0.5 (0.1) | 178 | 154-722 | 58 |
+| 40-minute game, `typical` | Native ICE | 4.98 / 4.96 | 0.0 | 0.1 | 549 | 513-584 | 41 |
+| 40-minute game, `typical` | Client-server | 3.97 / 3.76 (4.95 / 4.95) | 0.3 (0.0) | 1.8 (0.1) | 236 | 171-265 | 47 |
+
+- **With a clean connection** all four setups score 4.8 to 5.0.
+- **FAF retail falls first.** 3.94 at 1 % loss, 1.38 at 3 % (11 stalls a minute), about 1 from 5 % on and on `bad` and `worst`. Our engine through the same adapter holds 4.90 at 1 % and 4.49 at 3 %, then 2.56 at 5 % and about 1.3 on `bad` and at 8 %.
+- **Native ICE scores 5.00 up to 5 % loss, on `bad`, with one `worst` connection, on the busy line and through the RTT episode**, and falls where its links drop: 3.40 on `worst` everywhere, 2.23 at 8 % and 1.58 at 12 %, where one minute stood still 12-13 s.
+- **Client-server's real views score 3.6 to 4.6 under loss**, with 0.2 to 1.6 stalls a minute, and 4.5 to 5.0 with the made-up beats. It scores lower at 1 % loss (3.58) than at 8 % (4.56), because its view buffer grows with loss. Loss in runs is its weak spot: 2.69 on real views and 4.50 with made-up beats at 8 %, where native ICE scored 4.98. In the 40-minute game its real views scored 3.97 against native ICE's 4.98.
+- **Steadiness.** As long as it doesn't freeze, lockstep's minute-to-minute delay moves by 24 to 60 ms. Client-server's follows the network: up to 283 ms during the RTT episode, 125 ms at 1 % and 5 % loss; on the busy line one player's minutes reached 722 ms while the others stayed near 160.
+
 ## The model against the lab
 
 The model of [NETWORK_MEASUREMENTS.md](NETWORK_MEASUREMENTS.md#the-model) predicts each lab game from its network: the delay of each home connection and the core, the lab's own jitter table, the loss and how it comes (one at a time or in runs), how many players, and whether datagrams may pass each other. `tools/netcompare/model_check.py` turns each game's `run.json` into the model's inputs, runs `netmodel predict` and sets the prediction against the game's summary; `tools/netcompare/model_charts.py` draws the two charts. The only figure taken from the lab is the server's time from a tick to its view (5.3 ms, from the clean 4-player game).
 
 | Setup | Order on screen, median: games within 2 times | Median model / lab | Time frozen: games within 2 times | Median model / lab |
 |---|---|---|---|---|
-| FAF retail | 26 of 28 | 1.00 | 12 of 12 | 0.90 |
-| Our engine + FAF's ICE adapter | 12 of 12 | 1.01 | 3 of 3 | 1.10 |
+| FAF retail | 28 of 32 | 1.00 | 15 of 15 | 0.98 |
+| Our engine + FAF's ICE adapter | 16 of 18 | 1.00 | 8 of 8 | 1.12 |
 | Native ICE | 34 of 36 | 1.00 | 1 of 10 | 2.48 |
-| Client-server | 36 of 36 | 0.97 | 2 of 12 | 0.48 |
+| Client-server | 42 of 42 | 0.98 | 2 of 14 | 0.43 |
 
 Frozen time counts the games where the model or the lab reached 30 ms a minute; below that a game holds one short freeze or none.
+
+**Most of these games are not a test of the model.** The model's three changes for lockstep (below) were made while looking at the games run before them, so the agreement on those games is a fit, not a prediction. The last change to the model's predictions (each player paced on its own acknowledgements) was committed before 18 adapter games started: the one-connection networks, the cut, heavy orders and the loss sweep from 8 %. 9 of them, and 2 repeats of the client-server `wifi` game, have the same connection in every home, as the model check needs; the other 9 have one different home or an event, which the check doesn't model. On those 11 games:
+
+- **Time frozen:** within 2 times in all 7 adapter games where either side reached 30 ms a minute (model / lab 0.97 to 1.37; FAF retail at 8, 12 and 16 % loss 27.1 / 22.4, 41.4 / 30.3 and 48.7 / 36.7 s a minute; our engine + FAF's ICE adapter at 8 to 20 % 7.0 / 5.9, 15.0 / 13.5, 22.1 / 22.8 and 27.8 / 24.8 s a minute). The client-server `wifi` repeats missed as the first `wifi` game did: 8-9 against 38-42 ms a minute.
+- **Order on screen, median:** right with heavy orders (550 / 549-550 ms) and in the `wifi` repeats (217-218 / 209-219 ms), too low wherever the game fell behind the clock: FAF retail 590-852 against 1,109-3,840 ms at 8 to 16 % loss, our engine + FAF's ICE adapter 553-612 against 637-1,340 ms at 8 to 20 % (see below). The FAF retail game at 20 % loss, played on its second try, is not in the check.
 
 ![Model against the lab: order on screen](images/net-comparison/lab_model_order.svg)
 
@@ -331,13 +412,18 @@ Where the model still misses, and what is known:
 
 ## Not done
 
+- **Every condition through FAF's ICE adapter.** The two adapter setups ran Test A, the Test B networks on every connection and on one, the loss sweep from 8 %, heavy orders and the connection cuts, one game each (the first FAF retail game at 20 % loss never started and was played again). The address change, the 3-minute delay spike, the slow, busy and mobile lines, 2 and 8 players and the 40-minute game ran with FAF retail's packets sent straight over the native links instead, or not at all for the adapter setups. The address change is where the adapter's own reconnect (ice4j running ICE again) would differ from libjuice's, and it was not run through the adapter.
 - **FAF's ICE adapter on the real internet and against FAF's own servers.** The adapter ran here as it ships, with the lab's STUN/TURN server in place of FAF's and without FAF's client around it; its handling of a player who leaves, and its keepalives over hours, were not tested. Where native ICE links dropped under heavy loss ([Problems found](#problems-found), 2), that is libjuice's consent check, so it describes the native links, not the adapter.
 - **The real internet.** Every figure here is from the lab. [SERVER_NETWORK_MEASUREMENTS.md](SERVER_NETWORK_MEASUREMENTS.md) has server games over one real internet path; native ICE games over the real internet were not measured the same way.
 - **Real game clients.** Neither the test player nor the native ICE player draws; a Windows client's frame time comes on top of both designs' figures alike. The end points differ slightly: the server figure goes through the client's display model, which takes beats on 60 fps frames, and the native ICE figure ends when the beat reaches the session, without that rounding (up to 17 ms).
 - **A real client's clock.** The native ICE player takes one beat every 100 ms and does not make up a late one (`--pace 100`), and kept 9.99-10.00 beats a second wherever the network allowed. A real client with the default clock ran 103.9 ms a beat in an idle 2-player game (issue #287), which would add about 20 ms to native ICE's figures here (5 beats of `net_Lag` in about 520 ms) and run the game about 4 % slow.
 - **Repeats of each run.** Each condition was played once (seed 1). Three conditions ran twice. 5 % loss with RTT 100 in Test A (10 minutes) and in the loss sweep (3 minutes): the server's median order 392 and 377 ms and its gaps 500 and 476 ms a minute, native ICE's median 545 and 549 ms and 0 both times. The server at 1 % and 3 % loss again with another order schedule (seed 2): median 285 against 283 ms and 365 against 362 ms, gaps 1,134 against 1,233 and 755 against 834 ms a minute (7-9 against 8-11 with made-up beats). Run-to-run spread beyond that was not measured.
 - **Rejoining.** Native ICE's rejoin (`net_RejoinAccept`) is off by default and was off here; client-server's player has no reconnect (problem 1).
-- **Orders inside bursts measured on their own**, **uneven delay each way**, and **router rules by port or a priority mark (DSCP)**: the runs cover bursts of orders (the schedules and the `heavy` run), equal delay each way and a router that shares its queue fairly (SQM), not these.
+- **Uneven delay each way** and **router rules by port or a priority mark (DSCP)**: the runs cover equal delay each way and a router that shares its queue fairly (SQM), not these. (Orders inside bursts are measured: Test A's table of orders inside bursts against the rest.)
+- **A score fitted to players.** The score under [What a player would notice](#what-a-player-would-notice) uses weights nobody fitted. Fitting them needs ratings from real players: a 1-5 rating after each game from a group of testers, paired with that game's network log, would be enough for its few weights. Players who leave a game during network trouble, which FAF's replays and logs already hold, would be the strongest signal; neither was collected.
+- **The same buffering on both sides.** Client-server's view buffer (about 100 ms, growing with late views) and lockstep's `net_Lag` (500 ms) were each run at their defaults. A server client with a larger view buffer, or lockstep with a smaller `net_Lag`, was not run against the other.
+- **Long games under loss.** The 40-minute game ran on `typical` connections only. Loss, `wifi` and `bad` ran 3 to 10 minutes, while real games run 20 to 40 minutes (issue #529), and the server's real views paused more as the game grew ([Problems found](#problems-found), 6). A full-length game under loss, and an 8-player game with AIs so its views are busy, were not run.
+- **What the player feels on the real client.** Click to visible change on the Windows client in each mode (input handling, frame time, the view buffer on real frames) was not measured, nor the view buffer's depth over time: it grows at once when views come late, up to `net_ClientInterpMaxTicks` (10 beats, 1 s), and shrinks one beat per 10 s, so after a jitter spike a server player can play with more delay for a while. The order delay after an RTT episode or a spike ends is in the RTT episode row (largest change 283 ms), but the depth itself was not logged.
 - **A distant relay.** The lab's TURN server sits at the core with no delay of its own, so a relayed link took no detour; a real relay adds path length, most in layouts like `nearfar` and `spread`.
 - **The real client after a cut.** That a server player stays out after a 10 s cut or an address change was run with the test player and read from the game client's code (it builds the same link with the same 10 s limit and never calls `Reconnect`); the game client itself was not run through a cut.
 - **Slow lines on every connection.** The slow, mobile and busy lines ran on player 1's connection only, and the bench's 256 kbit/s uplink not at all; with every player on a slow uplink, native ICE's upload, which grows with the player count, would meet the limit first.

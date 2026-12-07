@@ -24,7 +24,7 @@ The document has three parts, and they must not be mixed up:
 
 **Problems found:** a server listening on all addresses on a machine with two addresses answered from the wrong one and no player could join; the replay test mode sent uncompressed streams (fixed in `5b039f406`); a 2-CPU server can't run a late 8-player game at full speed (61 s behind over 40 minutes); twice, one player's connection had an RTT of 140-287 ms for three to five minutes while the others on the same connection stayed near 60 ms (cause unknown; a third run had none).
 
-**The server's side of a link** (bench, 10-minute simulated runs): the server counts about one resend per loss (12.2-12.7 % counted lost at 10 % loss, 1.9-2.0 KB/s resent); runs of losses double its resend timeout and push the 99th percentile of late views from 154-161 to 357-411 ms at the same loss; on a link that reorders it raises its thresholds as its rules say. A player's slow uplink can stall the server's views to that player for seconds (problem 6).
+**The server's side of a connection** (Part 3: 10-minute runs over simulated connections): the server resends about one packet for each one lost (at 10 % loss it counted 12.2-12.7 % of its packets lost and resent 1.9-2.0 KB a second). When packets are lost several in a row, its wait before resending doubles each time, so the slowest 1 % of its updates arrived 357-411 ms late instead of 154-161 ms at the same loss. Where packets arrive out of order, it first mistakes late packets for lost ones, then learns to wait longer, as its rules intend. A player with a slow upload who sends one large order can stall the server's updates to that player for seconds (problem 6).
 
 ## Terms
 
