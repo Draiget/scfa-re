@@ -514,9 +514,6 @@ namespace moho
     MsdfAtlasPage sMsdfGamePage;
     MsdfAtlasPage sMsdfModPage;
 
-    // FAF_GPU_PROFILE: the glyph quads of the last string RenderMsdfText drew.
-    std::uint32_t sProfileMsdfGlyphs = 0U;
-
     [[nodiscard]] const SMsdfGlyph* FindMsdfGlyph(
       const SMsdfFontAtlas& atlas,
       const std::uint32_t codepoint
@@ -871,7 +868,7 @@ namespace moho
         effect->mCurrentTechnique = previousTechnique;
         primBatcher.SetTextureBinding(previousTexture);
       }
-      sProfileMsdfGlyphs = profileDrawn;
+      FAF_PROFILE_COUNT("ui.font.msdfglyphs", profileDrawn);
       outCursor = cursor;
       return true;
     }
@@ -2303,7 +2300,6 @@ namespace moho
       (ren_MsdfText || IsModFont()) &&
       RenderMsdfText(*this, text, *primBatcher, origin, xAxis, yAxis, color, maxAdvance, cursor)
     ) {
-      FAF_PROFILE_COUNT("ui.font.msdfglyphs", sProfileMsdfGlyphs);
       return cursor;
     }
 
