@@ -227,7 +227,7 @@ fn predict(args: &[String]) {
     let as_json = args.iter().any(|a| a == "--json");
     if let (Some(n), Setup::Server(s)) = (flag(args, "--views"), Setup::from_run(&run).unwrap()) {
         // The views beat by beat as simulate_views draws them: "<beat> <tick ms> <arrival ms>".
-        for (k, a) in model::simulate_views(&link, &s, &calib, n.parse().unwrap(), 0x5eed).iter().enumerate() {
+        for (k, a) in model::simulate_views(&link, &s, &calib, n.parse().unwrap(), flag(args, "--seed").map_or(0x5eed, |v| v.parse().expect("--seed"))).iter().enumerate() {
             println!("{} {:.3} {:.3}", k, k as f64 * model::BEAT_MS, a);
         }
         return;

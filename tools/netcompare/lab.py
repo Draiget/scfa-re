@@ -373,6 +373,10 @@ def main():
     ap.add_argument('--relay', action='store_true', help='lockstep: relayed candidates only')
     ap.add_argument('--probe-cpu-each', action='store_true',
                     help='server: one processor for each test player instead of one for two')
+    ap.add_argument('--server-extra', default='',
+                    help='more arguments for the server (server design), commas for spaces: --server-extra=--link-stats,15')
+    ap.add_argument('--probe-extra', default='',
+                    help='more arguments for every faf_server_probe (server design), commas for spaces: --probe-extra=--reconnect,0')
     ap.add_argument('--con-extra', default='',
                     help='lockstep designs: console variables added to the players /con, e.g. net_DebugLevel=2')
     ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
@@ -441,9 +445,9 @@ def main():
         if args.design == 'server':
             procs.start('server', SRV, cpu_list(cpus, 1, 2),
                         '%s/server --match %s --out %s/game --data %s --listen %s:%d --join-seconds 120 '
-                        '--timeout %d --stop-beat %d --status-minutes 0.25 %s' % (
+                        '--timeout %d --stop-beat %d --status-minutes 0.25 %s %s' % (
                             args.bin, args.match, out, args.data, SERVER_IP, SERVER_PORT,
-                            int(args.seconds / 60) + 10, stop_beat, common),
+                            int(args.seconds / 60) + 10, stop_beat, common, args.server_extra.replace(',', ' ')),
                         os.path.join(out, 'server.out'))
             time.sleep(2)
             for i, uid in enumerate(uids, 1):
@@ -451,9 +455,9 @@ def main():
                 procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 3 + ((i - 1) if args.probe_cpu_each else (i - 1) // 2), 1),
                             '%s/faf_server_probe --server %s:%d --uid %d --token %s --seconds %d --beat-ms 100 '
                             '--rate-every 1 --orders %s/orders-%d.txt --order-log %s/order-%d.csv '
-                            '--beat-log %s/beat-%d.csv' % (
+                            '--beat-log %s/beat-%d.csv %s' % (
                                 args.bin, SERVER_IP, SERVER_PORT, uid, token, int(args.seconds) + 150,
-                                out, uid, out, uid, out, uid),
+                                out, uid, out, uid, out, uid, args.probe_extra.replace(',', ' ')),
                             os.path.join(out, 'probe-%d.out' % uid))
         elif adapter:
             start_adapter_design(args, out, uids, cpus, procs, ice, stop_beat, init, common)
