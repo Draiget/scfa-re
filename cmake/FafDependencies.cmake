@@ -542,7 +542,8 @@ faf_dependency_patches(WildMagic3p8 submodule
 faf_dependency_patches(zlib-1.2.3 submodule
   zlib_1_2_3_faf_required.patch)
 faf_dependency_patches(libjuice download
-  libjuice_1_7_4_faf_turn_release.patch)
+  libjuice_1_7_4_faf_turn_release.patch
+  libjuice_1_7_4_faf_consent_requests.patch)
 faf_dependency_patches(libdatachannel download
   libdatachannel_0_24_6_faf_algorithm_include.patch)
 faf_dependency_patches(SDL3 download

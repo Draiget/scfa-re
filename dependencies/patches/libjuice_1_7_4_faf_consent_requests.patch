@@ -1,0 +1,39 @@
+diff -ruN a/include/juice/juice.h b/include/juice/juice.h
+--- a/include/juice/juice.h	2026-12-07 11:18:54.308536700 +0500
++++ b/include/juice/juice.h	2026-12-07 11:18:54.311065700 +0500
+@@ -116,6 +116,11 @@
+ 
+ 	void *user_ptr;
+ 
++	// When true, an authenticated STUN Binding request from the peer on a succeeded pair renews that pair's
++	// consent as an answer to our own check does. Consent then expires only after 30 s with neither our checks
++	// answered nor any of the peer's checks arriving. Off by default (RFC 7675 counts only answers).
++	bool consent_from_requests;
++
+ } juice_config_t;
+ 
+ JUICE_EXPORT juice_agent_t *juice_create(const juice_config_t *config);
+diff -ruN a/src/agent.c b/src/agent.c
+--- a/src/agent.c	2026-12-07 11:18:54.309540900 +0500
++++ b/src/agent.c	2026-12-07 11:18:54.312066200 +0500
+@@ -98,6 +98,7 @@
+ 	bool alloc_failed = false;
+ 	agent->ice_tcp_mode = JUICE_ICE_TCP_MODE_NONE;
+ 	agent->config.concurrency_mode = config->concurrency_mode;
++	agent->config.consent_from_requests = config->consent_from_requests;
+ 	agent->config.stun_server_host = alloc_string_copy(config->stun_server_host, &alloc_failed);
+ 	agent->config.stun_server_port = config->stun_server_port;
+ 	agent->config.bind_address = alloc_string_copy(config->bind_address, &alloc_failed);
+@@ -1546,6 +1547,12 @@
+ 			JLOG_ERROR("Failed to send STUN Binding response");
+ 			return -1;
+ 		}
++		// faf-re: the peer's own authenticated check shows it is still there and still wants this pair's
++		// traffic, so with consent_from_requests it renews consent as an answer to our check does. On a lossy
++		// path a working link is then dropped only when both our checks and the peer's fail for 30 s, not
++		// when our five or six checks in a row lose their request or answer.
++		if (agent->config.consent_from_requests && pair->state == ICE_CANDIDATE_PAIR_STATE_SUCCEEDED)
++			pair->consent_expiry = current_timestamp() + CONSENT_TIMEOUT;
+ 		// Triggered check
+ 		// RFC 8445: If the state of that pair is Succeeded, nothing further is done. If the state
+ 		// of that pair is In-Progress, [...] the agent MUST [...] trigger a new connectivity check

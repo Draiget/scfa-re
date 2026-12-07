@@ -829,6 +829,7 @@ namespace faf::netlink
 
     juice_config_t config{};
     config.concurrency_mode = JUICE_CONCURRENCY_MODE_POLL;
+    config.consent_from_requests = mOptions.consentFromRequests;
     config.stun_server_host = mIn->stunHost.empty() ? nullptr : mIn->stunHost.c_str();
     config.stun_server_port = stunPort;
     config.turn_servers = mIn->turnServers.empty() ? nullptr : mIn->turnServers.data();

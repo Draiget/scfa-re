@@ -90,6 +90,9 @@ namespace moho
   // too, with keys agreed per connection; 0 leaves it plain. Read when a link
   // starts.
   int32_t net_NativeNetEncrypt = 1;
+  // In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do
+  // (Link.h consentFromRequests); 0 counts only answers, as libjuice is released. Read when a link starts.
+  int32_t net_NativeNetConsent = 1;
   // Issue #236, diagnostics: log every beat that became available this many ms
   // or more after the one before it (waiting on a peer's data); 0 logs nothing.
   // Live.
@@ -255,6 +258,13 @@ namespace moho
       "In native mode, repeat each game datagram to peers running our build up to this many times until acked (default "
       "2); 0 sends them plainly.",
       &net_NativeNetRedundancy
+    );
+
+    TConVar<int32_t> gTConVar_net_NativeNetConsent(
+      "net_NativeNetConsent",
+      "In native mode, 1 (default): the peer's own ICE consent checks keep a link alive as answers to ours do, so a "
+      "lossy but working link is not dropped; 0: only answers count (libjuice as released).",
+      &net_NativeNetConsent
     );
 
     TConVar<int32_t> gTConVar_net_NativeNetEncrypt(

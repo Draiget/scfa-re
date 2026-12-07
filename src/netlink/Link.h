@@ -112,6 +112,10 @@ namespace faf::netlink
     // the lane would have had. Only where the game itself ends the link (native mode), never for a bridge relaying a
     // retail game.
     bool gameChannel = false;
+    // libjuice consent (RFC 7675): the link ends after 30 s without an answer to its consent checks. With this on,
+    // the peer's own authenticated checks count as well (libjuice consent_from_requests, local patch), so a lossy
+    // but working path is dropped only when both sides' checks fail for 30 s. Off: libjuice as released.
+    bool consentFromRequests = false;
   };
 
   // The prefix faf-netbridge and the engine use.
