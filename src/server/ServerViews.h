@@ -138,6 +138,11 @@ namespace faf::server
     }
     /** What the views have been made of so far, for the console. */
     [[nodiscard]] std::string LaneReport() const;
+    /**
+     * Issue #190, from any thread: player `uid`'s view gets the game's score history at the next beat's sync
+     * (`CSyncRouter::SendScoreHistory`), for the score screen of a player the server is about to let go.
+     */
+    void SendScoreHistory(std::int32_t uid);
 
   protected:
     /** Last beat's views are over, so the id maps are quiet: the players' commands go in, and whoever left loses their
@@ -164,6 +169,8 @@ namespace faf::server
     CServerNet& mNet;
     std::map<std::size_t, std::int32_t> mPlayers;
     std::vector<std::size_t> mLuaResyncs; // plan WP14.1: returning players' views, for the next `OnLuaRouterBeat`
+    std::mutex mScoreLock;
+    std::vector<std::int32_t> mScoreHistories; // issue #190: players owed the score history (`SendScoreHistory`)
     std::uint32_t mViewMask = 0u;
     std::uint64_t mFailures = 0;
     std::atomic<std::uint64_t> mFrameBytes{0};

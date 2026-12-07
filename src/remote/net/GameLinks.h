@@ -447,6 +447,13 @@ namespace faf::remote::net
     {
       return mChannel ? &mChannel->Stats() : nullptr;
     }
+    /** Issue #190: how long nothing has come from the server, keepalives included (0 before the handshake ends). */
+    [[nodiscard]] std::uint64_t SinceLastReceivedUs(
+      const std::uint64_t nowUs
+    ) const noexcept
+    {
+      return mChannel ? mChannel->SinceLastReceivedUs(nowUs) : 0u;
+    }
 
   private:
     std::int32_t mUid;

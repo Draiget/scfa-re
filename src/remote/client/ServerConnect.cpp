@@ -287,6 +287,13 @@ namespace faf::remote
         (void)mLink.SendReliable(message.data(), message.size());
       }
 
+      /** Issue #190: how long nothing has come from the server, keepalives included. */
+      [[nodiscard]] std::uint64_t QuietUs() const
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.SinceLastReceivedUs(NowUs());
+      }
+
       /** The link moves (keepalives, acknowledgements); what arrives waits in order for its taker. */
       void KeepAlive()
       {
@@ -623,6 +630,11 @@ namespace faf::remote
   bool ServerSessionUp()
   {
     return sSession != nullptr && sSession->channel.Up();
+  }
+
+  std::uint64_t ServerSessionQuietUs()
+  {
+    return sSession != nullptr ? sSession->channel.QuietUs() : 0u;
   }
 
   EServerSessionStart StartServerSessionFromCommandLine(

@@ -146,6 +146,8 @@ namespace faf::remote::client
   private:
     /** One message from the server for the session. */
     void Take(const std::vector<std::uint8_t>& message);
+    /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
+    void NoteServerQuiet();
     /** The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). */
     void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua);
     /** Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. */
@@ -237,6 +239,8 @@ namespace faf::remote::client
     std::int32_t mLastBeat = -1;
     std::int32_t mServerBeat = -1;
     bool mShutDown = false;
+    bool mServerQuietSaid = false; // issue #190: this stretch of the server's silence was told to the UI
+    bool mGameLeft = false;        // issue #190: the player ended their game (`SessionEndGame`, the score screen)
     std::uint64_t mViewsTaken = 0;
     std::uint64_t mViewsBad = 0;
     std::uint64_t mCommandsSent = 0;

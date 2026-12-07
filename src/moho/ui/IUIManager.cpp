@@ -440,6 +440,31 @@ bool moho::UI_UpdateDisconnectDialogCallback()
 }
 
 /**
+ * Engine addition (issue #190): see the header.
+ */
+void moho::UI_NoteServerGameQuiet(
+  const bool quiet
+)
+{
+  CUIManager* const manager = g_UIManager;
+  LuaPlus::LuaState* const state = manager != nullptr ? manager->mLuaState : nullptr;
+  if (state == nullptr) {
+    return;
+  }
+  try {
+    const LuaPlus::LuaObject uiMainModule = SCR_Import(state, "/lua/ui/uimain.lua");
+    const LuaPlus::LuaObject callback = uiMainModule["OnServerGameQuiet"];
+    if (!callback.IsFunction()) {
+      return;
+    }
+    LuaPlus::LuaFunction<void> function(callback);
+    function(quiet);
+  } catch (const fa::runtime_error& error) {
+    gpg::Warnf("Error running '/lua/ui/uimain.lua:OnServerGameQuiet': %s", error.what());
+  }
+}
+
+/**
  * Address: 0x0083DDA0 (FUN_0083DDA0, ?UI_GetCommandMode@Moho@@YA?AUUICommandModeData@1@XZ)
  *
  * IDA signature:

@@ -146,6 +146,11 @@ namespace faf::remote
   [[nodiscard]] std::int32_t ServerSessionUid();
   /** The channel to the server is connected or reconnecting. */
   [[nodiscard]] bool ServerSessionUp();
+  /**
+   * Issue #190: how long nothing has come from the server, keepalives included (they go every 250 ms on an idle
+   * link), or 0 outside a session.
+   */
+  [[nodiscard]] std::uint64_t ServerSessionQuietUs();
 
   /**
    * Plan WP2.13, WP12.1: once a server session has its channel, the connector the lobby is made with

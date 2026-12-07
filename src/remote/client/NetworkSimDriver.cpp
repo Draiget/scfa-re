@@ -29,6 +29,7 @@
 #include "moho/sim/SimDriver.h"
 #include "remote/ArmyRecords.h"
 #include "moho/net/IClientMgrUIInterface.h"
+#include "moho/ui/IUIManager.h"
 #include "remote/SeatRoster.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/Datagram.h"
@@ -1006,7 +1007,13 @@ namespace faf::remote::client
     return static_cast<moho::CmdId>((mLastBeat < 0 ? 0 : mLastBeat) + mIssueLead);
   }
 
-  void CNetworkSimDriver::DisconnectClients() {}
+  void CNetworkSimDriver::DisconnectClients()
+  {
+    // `SessionEndGame` (the score screen): a lockstep client closes its peers here. Issue #190: the server's silence
+    // stops being the other players' quiet time, so the Connectivity dialog doesn't open over the score screen.
+    mGameLeft = true;
+    mClientManager.SetServerQuietMs(0.0f);
+  }
 
   void CNetworkSimDriver::ShutDown()
   {
@@ -1028,6 +1035,37 @@ namespace faf::remote::client
     std::vector<std::uint8_t> message;
     while (TakeServerGameMessage(message)) {
       Take(message);
+    }
+    NoteServerQuiet();
+  }
+
+  void CNetworkSimDriver::NoteServerQuiet()
+  {
+    // Issue #190: the server's keepalives come every 250 ms on an idle link, so a second without a datagram is the
+    // server gone quiet; every other player then reports that as their quiet time, as lockstep peers do when they
+    // stop (FAF's Connectivity dialog opens past 5 s). Past 3 s the UI is told once, and again when the server is back:
+    // a player whose score the server sent (their game is over: a defeat with `DefeatedPlayerView = "disconnect"`, or
+    // the game's end) gets the score screen; one with no other player connected, whom that dialog wouldn't show, a
+    // message.
+    constexpr std::uint64_t kQuietUs = 1'000'000;
+    constexpr std::uint64_t kQuietToldUs = 3'000'000;
+    const std::uint64_t quietUs = mShutDown || mGameLeft ? 0u : ServerSessionQuietUs();
+    mClientManager.SetServerQuietMs(quietUs >= kQuietUs ? static_cast<float>(quietUs / 1000u) : 0.0f);
+    if (quietUs < kQuietUs) {
+      if (std::exchange(mServerQuietSaid, false) && !mGameLeft) {
+        gpg::Logf("Server session: the game server is heard from again.");
+        moho::UI_NoteServerGameQuiet(false);
+      }
+      return;
+    }
+    if (quietUs >= kQuietToldUs && !mServerQuietSaid) {
+      mServerQuietSaid = true;
+      gpg::Logf(
+        "Server session: nothing from the game server for %.1f s (%s).",
+        static_cast<double>(quietUs) / 1e6,
+        ServerSessionUp() ? "the link waits" : "the link is lost"
+      );
+      moho::UI_NoteServerGameQuiet(true);
     }
   }
 

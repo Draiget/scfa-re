@@ -288,6 +288,13 @@ namespace moho
    */
   [[nodiscard]] bool UI_UpdateDisconnectDialogCallback();
 
+  /**
+   * Engine addition (issue #190): in a game on a game server, the server has sent nothing for a while (`quiet`), or
+   * is heard from again after that. Calls `/lua/ui/uimain.lua:OnServerGameQuiet(quiet)` when the UI has one (the
+   * engine's hook of uimain.lua defines it).
+   */
+  void UI_NoteServerGameQuiet(bool quiet);
+
   /// Engine addition (issue #275): the screen of a client started with /rejoin, before it has a session.
   [[nodiscard]] bool UI_StartRejoinScreen();
 

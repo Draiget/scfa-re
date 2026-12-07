@@ -831,6 +831,21 @@ namespace faf::server
     std::sort(roster.entries.begin(), roster.entries.end(), [](const auto& a, const auto& b) {
       return a.index < b.index;
     });
+    // Issue #190: a seat out of the game (it left, or the server let it go) is ejected by every seat still in it. When
+    // a lockstep peer's connection ends, each client ejects it and tells the others (`CClientBase::Process`,
+    // `LOBMSG_ConnLost*`), so FAF's Connectivity dialog, open for a client that isn't connected while its `ejectedBy`
+    // differs from the clients still connected, doesn't open for a player who left.
+    std::vector<std::uint8_t> stillIn;
+    for (const remote::wire::SRosterEntry& entry : roster.entries) {
+      if (entry.connected) {
+        stillIn.push_back(entry.index);
+      }
+    }
+    for (remote::wire::SRosterEntry& entry : roster.entries) {
+      if (!entry.connected) {
+        entry.ejectedBy = stillIn;
+      }
+    }
     return roster;
   }
 

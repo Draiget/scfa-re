@@ -602,6 +602,27 @@ namespace faf::server
       }
     }
     mLuaResyncs.clear();
+    std::vector<std::int32_t> scoreHistories;
+    {
+      const std::scoped_lock lock(mScoreLock);
+      scoreHistories.swap(mScoreHistories);
+    }
+    for (const std::int32_t uid : scoreHistories) {
+      for (const auto& [view, player] : mPlayers) {
+        if (player == uid && view < router.ViewCount()) {
+          router.SendScoreHistory(view);
+          gpg::Logf("views: uid %d gets the game's score history (army index %zu)", uid, view);
+        }
+      }
+    }
+  }
+
+  void CServerViews::SendScoreHistory(
+    const std::int32_t uid
+  )
+  {
+    const std::scoped_lock lock(mScoreLock);
+    mScoreHistories.push_back(uid);
   }
 
   void CServerViews::OnLuaRouterMade(

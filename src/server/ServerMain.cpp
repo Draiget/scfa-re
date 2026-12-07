@@ -136,6 +136,8 @@ namespace
   // banner and the commander's explosion (`AIBrain.OnDefeat`, `lua/aibrain.lua`, waits 10 s before it hands the army
   // over).
   constexpr double kDefeatedLeaveSeconds = 10.0;
+  // Issue #190: from the score history sent to such a player to their link's end, time for it to arrive.
+  constexpr double kDefeatedScoreSeconds = 1.0;
   // `net_Lag` is 500 ms in a lockstep game, time for every player's beats to arrive. Here it's only the
   // sim's head start on the next beat, and a player's command waits for all of it.
   constexpr float kDefaultLeadMs = 150.0f;
@@ -2401,6 +2403,7 @@ namespace
     std::set<std::size_t> defeatedArmies;                         // plan WP13.7: defeats seen
     std::set<std::size_t> focusFreed;                             // plan WP11.1: defeated players free to focus
     std::vector<std::pair<double, std::int32_t>> defeatedLeaving; // and when each such player goes
+    std::vector<std::pair<double, std::int32_t>> defeatedScored;  // issue #190: sent their score, going after a second
     if (net) {
       // Plan WP2.6, WP1.4: what each player's report is compared with: the server's own rules, before any player has
       // the launch to load them from.
@@ -3028,7 +3031,22 @@ namespace
       if (net && !defeatedLeaving.empty()) {
         // Plan WP13.7: out of the match as a player who leaves is (the seat's eject); no view after this.
         const double now = SecondsSince(playStart);
+        // Issue #190: first the score history for their score screen, as a lockstep player who leaves gets it from
+        // their own sim, then a second for it to arrive before the link goes.
         std::erase_if(defeatedLeaving, [&](const std::pair<double, std::int32_t>& leaving) {
+          if (now < leaving.first) {
+            return false;
+          }
+          if (views) {
+            views->SendScoreHistory(leaving.second);
+          }
+          defeatedScored.emplace_back(now + kDefeatedScoreSeconds, leaving.second);
+          return true;
+        });
+      }
+      if (net && !defeatedScored.empty()) {
+        const double now = SecondsSince(playStart);
+        std::erase_if(defeatedScored, [&](const std::pair<double, std::int32_t>& leaving) {
           if (now < leaving.first) {
             return false;
           }

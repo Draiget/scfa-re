@@ -308,6 +308,13 @@ namespace faf::remote
     void MoveView(std::size_t view, std::int32_t army);
     /** At the next beat's sync, `view` is sent what a client needs after reconnecting. */
     void RequestResync(std::size_t view);
+    /**
+     * Issue #190: at the next beat's sync, `view` is also sent `ScoreAccum`, the sim's score history
+     * (`lua/sim/score.lua` `scoreData`) with the view's own `focusArmyIndex`, as the game's end sends it to everyone.
+     * A lockstep player who leaves gets it from their own sim, which `CMDST_EndGame` ends; a player whose game the
+     * server ends (a defeat with `DefeatedPlayerView = "disconnect"`) gets it this way, for the score screen.
+     */
+    void SendScoreHistory(std::size_t view);
     /** The view whose focus is set now, or -1. */
     [[nodiscard]] std::int32_t CurrentView() const noexcept
     {
@@ -412,6 +419,7 @@ namespace faf::remote
     std::vector<const void*> mOwnedThreadFunctions;            // what such a thread starts with
     std::vector<std::pair<std::size_t, std::int32_t>> mMoves;  // view, army: at the next sync
     std::vector<std::size_t> mResyncs;
+    std::vector<std::size_t> mScoreHistories; // views owed the score history at the next sync (`SendScoreHistory`)
     LuaPlus::LuaObject mRecallCooldown; // `ArmyRecallRequestCooldown`, unwrapped
     LuaPlus::LuaObject mRecallCannot;   // `SyncCannotRequestRecall`, unwrapped
     LuaPlus::LuaObject mRecallResync;   // `ResyncRecallVoting`, wrapped

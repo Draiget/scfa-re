@@ -113,6 +113,25 @@ namespace faf::remote::client
     }
     /** The roster client of a session client index, or null. */
     [[nodiscard]] CRosterClient* RosterClient(int index) const noexcept;
+    /**
+     * Issue #190: how long the server has sent nothing, in milliseconds (0 while it talks). Every other client still
+     * connected reports at least that as its quiet time, so the game's Connectivity dialog opens as it does when
+     * lockstep peers go quiet, and closes when the server talks again.
+     */
+    void SetServerQuietMs(
+      const float ms
+    ) noexcept
+    {
+      mServerQuietMs = ms;
+    }
+    [[nodiscard]] float ServerQuietMs() const noexcept
+    {
+      return mServerQuietMs;
+    }
+    [[nodiscard]] int LocalIndex() const noexcept
+    {
+      return mLocalIndex;
+    }
 
     moho::IClient* CreateLocalClient(const char* name, int idx, int32_t ownerId, unsigned int sourceId) override;
     moho::IClient* CreateNetClient(
@@ -158,6 +177,7 @@ namespace faf::remote::client
     bool mHaveServerSimRate = false;
     int mServerSimRate = 0;
     int mLocalIndex = -1;
+    float mServerQuietMs = 0.0f;                         // on the game's thread, as the roster
     std::vector<std::unique_ptr<CRosterClient>> mRoster; // by client index; null where none
   };
 
