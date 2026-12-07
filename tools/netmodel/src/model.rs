@@ -697,12 +697,14 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
 /// libjuice's consent checks (RFC 7675): every 4 to 6 s each end of each link asks the other, and drops the connection
 /// after 30 s without an answer, so after 6 checks in a row fail. A check fails when the request or the answer is
 /// lost, f = 1 - (1 - p)^2. Each end starts a run of 6 failures (1 - f) f^6 times per check, 12 checks a minute; a
-/// dropped link freezes everyone until it is up again (5 to 12 s in the lab, 8.5 s on average):
-///   frozen per minute = n (n - 1) 12 (1 - f) f^6 8,500 ms.
+/// dropped link freezes everyone until it is up again: 46 drops in lab games at 8, 12, 16 and 20 % loss were down
+/// 11.3 s and froze the game 12.5 s on average (11.3 to 14.2 s by loss level; tmp drop_cost.py over the link logs):
+///   frozen per minute = n (n - 1) 12 (1 - f) f^6 12,500 ms.
 /// With consent_from_requests (net_NativeNetConsent 1) the peer's own check, one per 4 to 6 s too, renews consent
 /// when it arrives (it crosses once, lost with p), so a period counts as failed only when both fail: f becomes f p.
-/// Seven 12 % lab games without it: 10 failures, all "Consent expired", 1.43 a game against this term's 1.3.
-pub const CONSENT_RECONNECT_MS: f64 = 8500.0;
+/// Seven 12 % lab games without it: 10 failures, all "Consent expired", 1.43 a game against this term's 1.3. Five
+/// more without it: 8 drops (0.46 a minute, the term 0.35); with it, none in five games.
+pub const CONSENT_RECONNECT_MS: f64 = 12500.0;
 pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     let mut f = 1.0 - (1.0 - link.loss).powi(2);
     if link.consent_requests {
