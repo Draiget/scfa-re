@@ -1393,6 +1393,10 @@ namespace faf::headless
       if (options.luaRouting && !options.tearDown) {
         driver->ShutDown();
       }
+      // Plan WP5.14: the run is over, so no beat's command records are still to come. A game that ended between a
+      // beat's views and that beat's records left each view's job waiting the full 30 s for them, counted as failures
+      // (2 in 28073687, a 2-army game; 6 in 28034007, 6 armies).
+      viewBench->StopCommandWaits();
       (void)viewBench->FinishViews();
       result.viewBenchSummary = viewBench->Summary();
       if (const std::string audit = viewBench->FinishViewAudit(); !audit.empty()) {
