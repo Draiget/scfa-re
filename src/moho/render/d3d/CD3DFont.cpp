@@ -868,7 +868,7 @@ namespace moho
         effect->mCurrentTechnique = previousTechnique;
         primBatcher.SetTextureBinding(previousTexture);
       }
-      FAF_PROFILE_COUNT("ui.font.msdfglyphs", profileDrawn);
+      FAF_PROFILE_COUNT("font.msdfglyphs", profileDrawn);
       outCursor = cursor;
       return true;
     }
@@ -1902,8 +1902,8 @@ namespace moho
     }
 
     // FAF_GPU_PROFILE: a glyph built now, from the persistent cache or rasterised through GDI.
-    gpg::gal::CpuProfileScope profileBuild("UiGlyphBuild");
-    FAF_PROFILE_COUNT("ui.font.glyphbuilds", 1);
+    gpg::gal::CpuProfileScope profileBuild("FontGlyphBuild");
+    FAF_PROFILE_COUNT("font.glyphbuilds", 1);
 
     // Engine addition (ren_GlyphCache): the glyph an earlier launch rasterized; the session's first
     // one is rasterized below as well and compared.
@@ -2295,7 +2295,7 @@ namespace moho
   {
     PollModFont();
     Vector3f cursor = origin;
-    gpg::gal::CpuProfileScope profileText("UiFontRender");
+    gpg::gal::CpuProfileScope profileText("FontRender");
     if (
       (ren_MsdfText || IsModFont()) &&
       RenderMsdfText(*this, text, *primBatcher, origin, xAxis, yAxis, color, maxAdvance, cursor)
