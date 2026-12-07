@@ -390,6 +390,17 @@ Those games ran before the lab's ARP holds were found (see [The network](#the-ne
 
 Native ICE's frozen time misses for two reasons. Where links drop, a 3-minute game holds a few drops, so single games scatter around the model: with libjuice's own rule about 7 a game (5.5, 11.7 and 12.2 s a minute against 6.4), without `net_NativeNetAlive` 0 to 2. Where none dropped, at 16 and 20 % loss, the model now comes within 2 times of the lab in six of seven games: 37 ms a minute against 17-74 in four games at 16 %, 310 against 280-419 in three at 20 % (19 and 187 before the acknowledgements below). With losses in runs (the `b8` and `b12` networks: 8 and 12 % on every home connection in runs of 4) it gives 2.9 and 28 ms a minute against the lab's 2.9 and 85; drawn as one loss chain per link, as before, it gave 47 and 274 (below). The order on screen is right in every game. Without the run-ahead the order on screen was right in 0 of 4 FAF retail games and 5 of 10 of our engine through the adapter (590-1,128 ms against 1,364-6,135 for FAF retail), and frozen time came out at 0.78 and 0.93 of the lab. The client-server miss is one of the 16 % repeats: 384 against 533 ms.
 
+**The same changes on games they were not made from.** The model's three changes since that table (the issue thread's run-ahead, the acknowledgements in native ICE's streams, the shared home lines) came from the 39 games above. On the 138 earlier games, checked the same way before and after them:
+
+| Setup | Games | Order on screen within 25 %, before / after | Frozen within 2 times, before / after | Lab / model, before / after |
+|---|---|---|---|---|
+| FAF retail | 37 | 28 / 37 | 19 of 19 / 19 of 19 | 1.02 / 1.30 |
+| Our engine + FAF's ICE adapter | 23 | 18 / 23 | 12 of 12 / 12 of 12 | 0.88 / 1.09 |
+| Native ICE | 36 | 34 / 34 | 0 of 8 / 1 of 7 | 2.52 / 2.24 |
+| Client-server | 42 | 39 / 39 | - | - |
+
+The order on screen comes right in every adapter game; frozen time stays within 2 times in all of them, the model now a little low for FAF retail. Native ICE's misses are the loss sweep run with the lab's ARP holds in it (above), whose freezes were mostly the lab's; client-server is unchanged, as none of the three changes touches it.
+
 **Most of these games are not a test of the model.** The model's three changes for lockstep (below) were made while looking at the games run before them, so the agreement on those games is a fit, not a prediction. The last change to the model's predictions (each player paced on its own acknowledgements) was committed before 20 adapter games were played: the one-connection networks, the cut, heavy orders and the loss sweep from 8 %. 9 of them, and 2 repeats of the client-server `wifi` game, have the same connection in every home, as the model check needs. Of the other 11, 10 have one different home or an event, which the check doesn't model, and one is the FAF retail game at 20 % loss (below). On those 11 checked games:
 
 - **Time frozen:** within 2 times in all 7 adapter games where either side reached 30 ms a minute (model / lab 0.97 to 1.37; FAF retail at 8, 12 and 16 % loss 27.1 / 22.4, 41.4 / 30.3 and 48.7 / 36.7 s a minute; our engine + FAF's ICE adapter at 8 to 20 % 7.0 / 5.9, 15.0 / 13.5, 22.1 / 22.8 and 27.8 / 24.8 s a minute). The client-server `wifi` repeats missed as the first `wifi` game did: 8-9 against 38-42 ms a minute.
