@@ -501,6 +501,10 @@ def main():
                     procs.start('sniff-p%d' % i, 'nc-p%d' % i, cpu_list(cpus, 0, 1),
                                 'python3 %s/sniff.py eth0 0 %s/sniff-p%d.csv' % (here, out, uid),
                                 os.path.join(out, 'sniff-p%d.out' % uid))
+                    # And the router's internet side, after its NAT: the outside ports a flow leaves and arrives on.
+                    procs.start('sniff-r%d' % i, 'nc-r%d' % i, cpu_list(cpus, 0, 1),
+                                'python3 %s/sniff.py wan 0 %s/sniff-r%d.csv' % (here, out, uid),
+                                os.path.join(out, 'sniff-r%d.out' % uid))
             for i, uid in enumerate(uids, 1):
                 relay = ' --live-relay' if args.relay else ''
                 procs.start('player%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 1 + (i - 1) * per, per),
