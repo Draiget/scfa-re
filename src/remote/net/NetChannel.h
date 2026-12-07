@@ -92,6 +92,13 @@ namespace faf::remote::net
     std::uint64_t keepaliveIntervalUs = 250'000;
     std::uint64_t timeoutUs = 10'000'000;
     std::uint32_t lossThreshold = 3;
+    /**
+     * Issue #529: after this many datagrams counted lost with none of them found spurious since, the reordering
+     * allowance (which each spurious loss raises) goes back to its start, as RFC 8985 6.2 does after 16 loss
+     * recoveries. Without it one reordered burst (a game's first whole view through a jittery path) raised it to its
+     * most for good, and every later loss waited for the time rule or the timeout. 0: it only grows.
+     */
+    std::uint32_t reorderPersist = 16;
     std::uint64_t initialRttUs = 100'000;
     std::uint64_t minRtoUs = 50'000;
     std::uint64_t maxRtoUs = 2'000'000;
@@ -154,6 +161,8 @@ namespace faf::remote::net
     /** The reordering allowance now: datagrams, and eighths of an RTT. */
     std::uint32_t reorderThreshold = 0;
     std::uint32_t reorderTimeEighths = 9;
+    /** Issue #529: times the allowance went back to its start (`ChannelConfig::reorderPersist`). */
+    std::uint64_t reorderResets = 0;
 
     /** Redundant lane: messages sent, repeats sent, messages that ran out of
      * repeats before an ack, and on the receiving side repeats dropped. */
@@ -335,6 +344,7 @@ namespace faf::remote::net
     std::uint32_t mNextSequence = 1;
     std::deque<SentDatagram> mSent; // ack-eliciting datagrams not yet acked, by sequence
     std::uint32_t mLargestAcked = 0;
+    std::uint32_t mLossesSinceSpurious = 0; // issue #529: datagrams counted lost since the last spurious one
     std::uint32_t mBackoff = 0; // retransmission timeouts in a row
     // Plan WP10.7 (`ChannelConfig::congestionControl`): the window, the slow-start threshold, and when the last cut
     // was made (a loss of a datagram sent before it makes no second cut).

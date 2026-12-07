@@ -143,6 +143,7 @@ namespace faf::server
     , mLinks([&config] {
       remote::net::ChannelConfig channel;
       channel.congestionControl = config.congestionControl; // plan WP10.7
+      channel.reorderPersist = config.reorderPersist;       // issue #529
       return channel;
     }())
   {
@@ -643,6 +644,7 @@ namespace faf::server
   )
   {
     WatchLobbyPresence(nowUs);
+    LogLinkStats(nowUs);
 
     // Plan WP17.2: the organiser's ejects and allowlist changes, and the seats as the control API reports them.
     std::vector<std::pair<std::int32_t, std::string>> ejects;
@@ -941,6 +943,49 @@ namespace faf::server
       mPresence.push_back(SPresence{uid, false, true});
     }
     Say(seat.name + " is out of the game: " + why);
+  }
+
+  void CServerNet::LogLinkStats(
+    const std::uint64_t nowUs
+  )
+  {
+    if (mConfig.linkStatsSeconds <= 0.0) {
+      return;
+    }
+    if (mNextLinkStatsUs == 0u) {
+      mNextLinkStatsUs = nowUs + static_cast<std::uint64_t>(mConfig.linkStatsSeconds * 1e6);
+      return;
+    }
+    if (nowUs < mNextLinkStatsUs) {
+      return;
+    }
+    mNextLinkStatsUs = nowUs + static_cast<std::uint64_t>(mConfig.linkStatsSeconds * 1e6);
+    for (const auto& [uid, seat] : mSeats) {
+      const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid);
+      if (stats == nullptr) {
+        continue;
+      }
+      char line[400];
+      std::snprintf(
+        line,
+        sizeof(line),
+        "link %d: rtt %.1f var %.1f min %.1f ms, sent %llu lost %llu (spurious %llu), reorder allowance %u datagrams "
+        "%u/8 rtt (reset %llu times), timeouts %llu backoff %u",
+        uid,
+        static_cast<double>(stats->rttSmoothedUs) / 1000.0,
+        static_cast<double>(stats->rttVarUs) / 1000.0,
+        static_cast<double>(stats->rttMinUs) / 1000.0,
+        static_cast<unsigned long long>(stats->datagramsSent),
+        static_cast<unsigned long long>(stats->datagramsLost),
+        static_cast<unsigned long long>(stats->spuriousLosses),
+        static_cast<unsigned>(stats->reorderThreshold),
+        static_cast<unsigned>(stats->reorderTimeEighths),
+        static_cast<unsigned long long>(stats->reorderResets),
+        static_cast<unsigned long long>(stats->rtoTimeouts),
+        static_cast<unsigned>(stats->rtoBackoff)
+      );
+      Say(line);
+    }
   }
 
   void CServerNet::Say(
