@@ -337,6 +337,13 @@ pub struct Server {
     /// it is unacked. 0 for the server's player links.
     pub repeats: u32,
     pub repeat_gap: f64,
+    /// Issue #529: after each view the client doesn't read its socket for this long (it decodes the view on the
+    /// thread that reads; the lab's test player 15 ms early in a game, 60-80 ms later); what arrives meanwhile is seen,
+    /// and acknowledged, when it ends. 0: read at once (the link's own thread, `net_ServerLinkThread`).
+    pub read_block: f64,
+    /// Issue #529: ChannelConfig::reorderPersist: after this many datagrams counted lost with none spurious, the
+    /// reordering allowance goes back to its start. 0: it only grows (the server before the fix).
+    pub reorder_persist: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -400,6 +407,8 @@ impl Setup {
                     down_rate: r.get("downrate").and_then(Value::as_f64),
                     repeats: 0,
                     repeat_gap: 30.0,
+                    read_block: f("readblock", 0.0),
+                    reorder_persist: f("reorderpersist", 0.0) as u32,
                 }))
             }
             _ => None,
@@ -625,6 +634,8 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     down_rate: Some(10.0 + 10.0 + (link.share - 1.0).max(0.0) * per_link),
                     repeats: c.repeats,
                     repeat_gap: c.gap,
+                    read_block: 0.0,
+                    reorder_persist: 0,
                 };
                 let cal = Calib { eps_server: hold, ..calib.clone() };
                 // NETMODEL_SAME_CHAIN=1 (diagnostic): every link draws the same losses, as if one burst hit them all.
@@ -928,6 +939,20 @@ pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new
 /// whose ack comes after all raises thr to its distance + 1 (up to 64) or e by one (up to 16), and neither comes down.
 /// A lost datagram goes again at once. A view is in when all its datagrams are, and handed on in order. Returns each
 /// view's arrival in ms.
+/// ChannelConfig::reorderPersist in the simulation: one more datagram counted lost; enough of them with none spurious
+/// put the reordering allowance back to its start. `PERSIST` is read from the thread's server settings.
+fn note_lost_with(persist: u32, start_eighths: f64, since: &mut u32, eighths: &mut f64, thr: &mut usize) {
+    if persist == 0 {
+        return;
+    }
+    *since += 1;
+    if *since >= persist {
+        *since = 0;
+        *eighths = start_eighths;
+        *thr = 3;
+    }
+}
+
 pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed: u64) -> Vec<f64> {
     use std::cmp::Ordering;
     use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
@@ -995,8 +1020,20 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     };
     let _ = &ow_dist;
     let rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(s.min_rto); // ChannelConfig::minRtoUs (--minrto)
-    let mut eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
+    let start_eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
+    let mut eighths = start_eighths;
     let mut thr = 3usize;
+    let mut lost_since_spurious = 0u32; // reorder_persist
+    // The client reads its socket except for `read_block` ms after each view, which lands about a one-way delay after
+    // its beat: what arrives in the block is seen at its end.
+    let block_phase = rtt / 2.0 + calib.eps_server;
+    let seen = |a: f64| -> f64 {
+        if s.read_block <= 0.0 {
+            return a;
+        }
+        let start = ((a - block_phase) / BEAT_MS).floor() * BEAT_MS + block_phase;
+        if a < start + s.read_block { start + s.read_block } else { a }
+    };
     // The timeout doubles each time it fires (up to 6 times) and starts over when an ack takes anything off.
     let mut backoff = 0u32;
     let sigma = s.spread.max(0.0);
@@ -1056,7 +1093,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 let lost = down_chain.step(&mut rng);
                 let mut arrive = f64::INFINITY;
                 if !lost {
-                    let mut a = t + calib.eps_server + sample(&ow, &mut rng);
+                    let mut a = seen(t + calib.eps_server + sample(&ow, &mut rng));
                     if !link.reorder {
                         a = a.max(last_arrival);
                         last_arrival = a;
@@ -1111,6 +1148,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     counted.range(..=la).filter(|(&q2, _)| dgs[q2].arrive <= u).map(|(&q2, &(by_time, d))| (q2, by_time, d)).collect();
                 for (q2, by_time, d) in spurious {
                     counted.remove(&q2);
+                    lost_since_spurious = 0;
                     if by_time {
                         eighths = (eighths + 1.0).min(16.0);
                     } else {
@@ -1126,6 +1164,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         q.push(Ev(t.max(dgs[q2].sent + 1.125 * rtt), Kind::Down(dgs[q2].pid)));
                     } else if d >= thr {
                         unresolved.remove(&q2);
+                        note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(q2, (false, d));
                         q.push(Ev(t, Kind::Down(dgs[q2].pid)));
                     } else if checking.insert(q2) {
@@ -1146,6 +1185,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 if unresolved.contains(&seq) && largest_acked.is_some_and(|l| l > seq) {
                     if t >= dgs[seq].sent + eighths / 8.0 * rtt - 1e-9 {
                         unresolved.remove(&seq);
+                        note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(seq, (true, 0));
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                     } else if checking.insert(seq) {
@@ -1168,12 +1208,14 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         q.push(Ev(due, Kind::Timeout(seq))); // the timeout grew since it was set
                     } else {
                         unresolved.remove(&seq);
+                        note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(seq, (true, 0));
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                         // Everything else as old goes in the same pass; the pass raises the backoff once.
                         let old: Vec<usize> = unresolved.iter().copied().filter(|&o| t - dgs[o].sent >= due - dgs[seq].sent - 1e-9).collect();
                         for o in old {
                             unresolved.remove(&o);
+                            note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                             counted.insert(o, (true, 0));
                             q.push(Ev(t, Kind::Down(dgs[o].pid)));
                         }

@@ -249,6 +249,8 @@ namespace
     double forgeAt = -1.0;
     double vanishAt = -1.0;
     double vanishFor = 0.0; // 0: for good
+    double reconnect = 60.0; // issue #529: a lost link connects again for this long, as the game client's; 0: off
+    bool linkThread = false; // issue #529: the link reads and acknowledges on a thread of its own, as the game client's
     double leaveAt = -1.0;
     double rateEvery = 0.0; // > 0: every this many seconds, the view bytes of that interval as KB/s (plan WPR.7)
     double orderAt = -1.0;
@@ -381,6 +383,10 @@ namespace
         out.noDecode = true;
         continue;
       }
+      if (name == "--link-thread") {
+        out.linkThread = true;
+        continue;
+      }
       if (name == "--no-view-compression") {
         out.noViewCompression = true; // plan WP10.13: as a client from before it
         continue;
@@ -472,6 +478,9 @@ namespace
         out.vanishAt = Argument(value);
       } else if (name == "--vanish-for") {
         out.vanishFor = Argument(value);
+      } else if (name == "--reconnect") {
+        out.reconnect = Argument(value);
+
       } else if (name == "--leave-at") {
         out.leaveAt = Argument(value);
       } else if (name == "--rate-every") {
@@ -659,6 +668,8 @@ namespace
   /** What the player's game would do with its views, as far as a frame goes. */
   struct SViews
   {
+    double readyNow = -1.0;                     // issue #529: when the link had the message being taken whole
+    std::map<std::int32_t, double> readyByBeat; // and for each view, when it was ready (seconds since start)
     faf::remote::wire::SFrameCodec codec;
     faf::remote::CClientFrameWindow window;
     faf::remote::CClientFrameWindow teamWindow;
@@ -1051,6 +1062,9 @@ namespace
           static_cast<unsigned long long>(teamSize)
         );
       }
+      if (ok && out.recordArrivals && out.readyNow >= 0.0) {
+        out.readyByBeat.try_emplace(static_cast<std::int32_t>(beat), out.readyNow);
+      }
       if (ok && out.recordArrivals) {
         // Plan WP10.9: when the view came, and how far a made-up beat would have been off for each moving entity.
         out.arrivals.push_back(
@@ -1414,7 +1428,9 @@ int main(
   if (!ReadOptions(argc, argv, options)) {
     std::println(
       "usage: faf_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
-      "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--leave-at <s>] "
+      "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
+      "[--link-thread] "
+      "[--leave-at <s>] "
       "[--rate-every <s>] [--order-at <s> [--order-every <s>]] [--attack-blip-at <s>] [--forge-id-at <s>] "
       "[--attack-hidden-at <s> --hidden-id <id>] [--fuzz-at <s> [--fuzz-count <n>]] [--flood-at <s>] "
       "[--break-alliance-at <s> --break-with <army>] [--save-views <file>] [--no-view-compression] [--damage-at <s>] "
@@ -1459,12 +1475,23 @@ int main(
   }
   CClientLink link(options.uid, MakeToken(options.token), server);
   link.SetCompressionOffer(!options.noViewCompression);
+  if (options.reconnect > 0.0) {
+    link.SetReconnectWindow(static_cast<std::uint64_t>(options.reconnect * 1e6));
+  }
+  std::uint32_t reconnectsSeen = 0;
   if (auto opened = link.Open(); !opened) {
     std::println("probe {}: {}", options.uid, opened.error());
     return 3;
   }
 
   const auto start = std::chrono::steady_clock::now();
+  if (options.linkThread) {
+    link.StartPumpThread([start] {
+      return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count()
+      );
+    });
+  }
   bool joined = false;
   bool refused = false;
   bool vanished = false;
@@ -1485,6 +1512,9 @@ int main(
   // Left to the process's end to close.
   std::FILE* const saved = options.saveViews.empty() ? nullptr : std::fopen(options.saveViews.c_str(), "wb");
   std::deque<const char*> asked; // what each answer will be about, in order
+  // Issue #529: the link's send count after each of those; a lost channel's leave no answer to wait for.
+  std::deque<std::uint64_t> askedAt;
+  std::uint64_t ordersLostWithChannel = 0;
   // Issue #529 (`--orders`): the schedule, the orders given from it and those still waiting for the server's answer.
   const std::vector<SScheduled> schedule =
     options.ordersPath.empty() ? std::vector<SScheduled>{} : ReadSchedule(options.ordersPath);
@@ -1545,6 +1575,11 @@ int main(
   std::uint64_t rateFromWireIn = 0;
   std::uint64_t rateFromWireOut = 0;
   double rateNextAt = options.rateEvery;
+  // Issue #529: the longest time between two reads of the socket in each interval, and how often it passed 20 ms:
+  // while this thread decodes a view the link isn't read, so acknowledgements wait and the round trip looks longer.
+  std::uint64_t lastPumpUs = 0;
+  std::uint64_t pumpGapMaxUs = 0;
+  std::uint64_t pumpGapsOver20 = 0;
   for (;;) {
     const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     if (elapsed >= options.seconds) {
@@ -1555,9 +1590,9 @@ int main(
     // needs is set by them). Counted from the first view, as the final KB/s is.
     if (options.rateEvery > 0.0 && elapsed >= rateNextAt) {
       const double span = elapsed - rateFromAt;
-      const faf::remote::net::ChannelStats* const channel = link.LiveChannelStats();
-      const std::uint64_t wireIn = channel != nullptr ? channel->bytesReceived : 0u;
-      const std::uint64_t wireOut = channel != nullptr ? channel->bytesSent : 0u;
+      const std::optional<faf::remote::net::ChannelStats> channel = link.LiveChannelStats();
+      const std::uint64_t wireIn = channel.has_value() ? channel->bytesReceived : 0u;
+      const std::uint64_t wireOut = channel.has_value() ? channel->bytesSent : 0u;
       const auto wireRate = [span](const std::uint64_t now, const std::uint64_t from) {
         return span > 0.0 && now >= from ? static_cast<double>(now - from) / 1024.0 / span : 0.0;
       };
@@ -1573,20 +1608,30 @@ int main(
         span > 0.0 && views.views > 0 ? static_cast<double>(views.bytes - rateFromBytes) / 1024.0 / span : 0.0,
         wireRate(wireIn, rateFromWireIn),
         wireRate(wireOut, rateFromWireOut),
-        channel != nullptr ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
-        channel != nullptr ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
-        channel != nullptr ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
-        channel != nullptr ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
-        channel != nullptr ? channel->lossRecent * 100.0 : -1.0,
-        static_cast<unsigned long long>(channel != nullptr ? channel->datagramsReceived : 0u),
-        static_cast<unsigned long long>(channel != nullptr ? channel->inboundMissing : 0u),
-        static_cast<unsigned long long>(channel != nullptr ? channel->inboundReordered : 0u)
+        channel.has_value() ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
+        channel.has_value() ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
+        channel.has_value() ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
+        channel.has_value() ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
+        channel.has_value() ? channel->lossRecent * 100.0 : -1.0,
+        static_cast<unsigned long long>(channel.has_value() ? channel->datagramsReceived : 0u),
+        static_cast<unsigned long long>(channel.has_value() ? channel->inboundMissing : 0u),
+        static_cast<unsigned long long>(channel.has_value() ? channel->inboundReordered : 0u)
       );
       rateFromAt = elapsed;
       rateFromBytes = views.bytes;
       rateFromWireIn = wireIn;
       rateFromWireOut = wireOut;
       rateNextAt = elapsed + options.rateEvery;
+      std::println(
+        "probe {}: link reads {:.0f}-{:.0f} s: longest gap {:.1f} ms, {} over 20 ms",
+        options.uid,
+        rateFromAt - options.rateEvery,
+        rateFromAt,
+        static_cast<double>(pumpGapMaxUs) / 1000.0,
+        static_cast<unsigned long long>(pumpGapsOver20)
+      );
+      pumpGapMaxUs = 0;
+      pumpGapsOver20 = 0;
     }
 
     if (Due(returnAt, elapsed)) {
@@ -1600,7 +1645,36 @@ int main(
       continue;
     }
 
+    if (lastPumpUs != 0u) {
+      const std::uint64_t gapUs = nowUs - lastPumpUs;
+      pumpGapMaxUs = std::max(pumpGapMaxUs, gapUs);
+      pumpGapsOver20 += gapUs > 20'000u ? 1u : 0u;
+    }
+    lastPumpUs = nowUs;
     link.Pump(nowUs);
+    if (link.Reconnects() != reconnectsSeen) {
+      reconnectsSeen = link.Reconnects();
+      joined = false;
+      // What went on the lost channel and isn't answered yet won't be: its answers are not waited for.
+      const std::uint64_t atLoss = link.ReliableSendsAtLoss();
+      while (!askedAt.empty() && askedAt.front() <= atLoss) {
+        if (
+          asked.front() != nullptr && std::strcmp(asked.front(), "scheduled order") == 0 && !scheduledWaiting.empty()
+        ) {
+          scheduledWaiting.pop_front();
+          ++ordersLostWithChannel;
+        }
+        asked.pop_front();
+        askedAt.pop_front();
+      }
+      std::println(
+        "probe {}: {:.1f} s: {}; connecting again",
+        options.uid,
+        elapsed,
+        link.LastReconnectForAddress() ? "the server answers but the link stays silent (address changed)"
+                                       : "the link is lost"
+      );
+    }
 
     if (link.State() == CClientLink::EState::Refused) {
       std::println(
@@ -1996,6 +2070,7 @@ int main(
           const char* const what = asked.empty() ? nullptr : asked.front();
           if (!asked.empty()) {
             asked.pop_front();
+            askedAt.pop_front();
           }
           if (what != nullptr && std::strcmp(what, "scheduled order") == 0) {
             if (!scheduledWaiting.empty()) {
@@ -2110,6 +2185,7 @@ int main(
         std::fwrite(message.data(), 1, message.size(), saved);
         std::fflush(saved); // a probe is often stopped by a signal
       }
+      views.readyNow = static_cast<double>(link.ReadyAtUs()) / 1e6;
       TakeView(views, message, elapsed);
       // A view takes a while to decode, and the link mustn't go quiet meanwhile.
       link.Pump(
@@ -2278,6 +2354,7 @@ int main(
             )
           );
           asked.push_back("scheduled order");
+          askedAt.push_back(link.ReliableSends());
           scheduledWaiting.push_back(scheduledOrders.size());
           SScheduledOrder order;
           order.givenAt = elapsed - playAt;
@@ -2320,6 +2397,7 @@ int main(
           )
         );
         asked.push_back("order");
+        askedAt.push_back(link.ReliableSends());
         ++ordersSent;
         if (repeat) {
           nextOrderAt = elapsed + options.orderEvery;
@@ -2360,6 +2438,7 @@ int main(
           )
         );
         asked.push_back("attack on a blip");
+        askedAt.push_back(link.ReliableSends());
         std::println(
           "probe {}: {:.1f} s: ordered unit 0x{:08x} to attack blip 0x{:08x}, as this view numbers it, at view beat {}",
           options.uid,
@@ -2387,6 +2466,7 @@ int main(
           )
         );
         asked.push_back("attack on a blip it was never shown");
+        askedAt.push_back(link.ReliableSends());
         std::println(
           "probe {}: {:.1f} s: ordered an attack on blip 0x{:08x}, which its view never had",
           options.uid,
@@ -2411,6 +2491,7 @@ int main(
           )
         );
         asked.push_back("attack on a unit it can't see");
+        askedAt.push_back(link.ReliableSends());
         std::println(
           "probe {}: {:.1f} s: ordered unit 0x{:08x} to attack unit 0x{:08x}, which its view {}, at view beat {}",
           options.uid,
@@ -2432,6 +2513,7 @@ int main(
         byte = static_cast<std::uint8_t>(fuzzRandom());
       }
       asked.push_back(nullptr);
+      askedAt.push_back(link.ReliableSends());
       SendCommand(link, static_cast<std::uint8_t>(kFuzzOps[fuzzRandom() % std::size(kFuzzOps)]), payload);
     }
     if (Due(options.floodAt, elapsed)) {
@@ -2477,7 +2559,7 @@ int main(
   );
   {
     // Plan WP10.13: what came compressed (`--no-view-compression`: nothing was offered).
-    const CClientLink::SCompressionStats& compression = link.CompressionStats();
+    const CClientLink::SCompressionStats compression = link.CompressionStats();
     std::println(
       "probe {}: compression: {}, {} messages came compressed, {} bytes from {} ({:.1f} %), {} failed, decoder {} KB",
       options.uid,
@@ -2673,10 +2755,19 @@ int main(
     }
     if (!options.beatLogPath.empty()) {
       if (std::FILE* const file = std::fopen(options.beatLogPath.c_str(), "w"); file != nullptr) {
-        std::println(file, "beat,arrived_s,shown_s");
+        // ready_s (issue #529): when the link had the view whole, before this program's own work on views queued it.
+        std::println(file, "beat,arrived_s,shown_s,ready_s");
         for (const auto& [beat, at] : arrived) {
           const auto it = shown.find(beat);
-          std::println(file, "{},{:.4f},{:.4f}", beat, at, it != shown.end() ? it->second : -1.0);
+          const auto ready = views.readyByBeat.find(beat);
+          std::println(
+            file,
+            "{},{:.4f},{:.4f},{:.4f}",
+            beat,
+            at,
+            it != shown.end() ? it->second : -1.0,
+            ready != views.readyByBeat.end() ? ready->second - zero : -1.0
+          );
         }
         std::fclose(file);
       }
@@ -2723,7 +2814,7 @@ int main(
       "probe {}: scheduled orders: {} given, {} answered, {} due with no unit",
       options.uid,
       scheduledOrders.size(),
-      scheduledOrders.size() - scheduledWaiting.size(),
+      scheduledOrders.size() - scheduledWaiting.size() - ordersLostWithChannel,
       scheduledSkipped
     );
   }
