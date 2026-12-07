@@ -5,13 +5,17 @@
 #include <unordered_map>
 #include <vector>
 
+#include "moho/misc/WeakPtr.h"
+
 namespace moho
 {
+  class Entity;
   class IEffect;
   class IEffectManager;
 
   extern bool sim_EffectSteps;
   extern bool sim_EffectStepsAttached;
+  extern bool sim_EffectStepsTarget;
 
   /**
    * Engine addition (`sim_EffectSteps`, 64-bit): the active effects of the sim's effect manager as one dense array of
@@ -52,8 +56,11 @@ namespace moho
       std::uint8_t mOwned = 0u; // mLife / mLifetime are newer than the effect's
       std::uint8_t mFlags = 0u; // kEmitIfVisible, kPosSettled, kBeamAttached
       std::uint8_t mPad = 0u;
+      // sim_EffectStepsTarget: the entity an attached emitter or a following beam is on, a copy of the effect's own
+      // attachment link (both are cleared when the entity goes), so a record step reads no part of the effect.
+      WeakPtr<Entity> mTarget{};
     };
-    static_assert(sizeof(SStep) == 24u || sizeof(void*) == 4u, "SStep is 24 bytes on 64-bit");
+    static_assert(sizeof(SStep) == 40u || sizeof(void*) == 4u, "SStep is 40 bytes on 64-bit");
 
     static constexpr std::uint8_t kEmitIfVisible = 1u; // EFFECT_EMITIFVISIBLE > 0
     static constexpr std::uint8_t kPosSettled = 2u; // the every-third-step position refresh already gave mPos its value
@@ -97,6 +104,8 @@ namespace moho
     bool mWalking = false;
 
   private:
+    void ReadKind(SStep& step, std::uint32_t curTick) noexcept;
+
     std::vector<SStep> mSteps;
     // Only looked up by effect, never walked: its order reaches nothing (the walk order is mSteps').
     std::unordered_map<const IEffect*, std::uint32_t> mIndex;

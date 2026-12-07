@@ -841,6 +841,9 @@ ReconBlip::ReconBlip(
     mVarDat.mLayerMask = sourceUnit->mVarDat.mLayerMask;
   }
   mUnitConstDat.mFake = static_cast<std::uint8_t>(fake ? 1u : 0u);
+#if FAFRE_ARCH_64BIT
+  mFakeHot = mUnitConstDat.mFake; // sim_BlipHotFlags
+#endif
 
   const std::size_t armyCount = (sim && sim->mArmiesList.begin())
     ? static_cast<std::size_t>(sim->mArmiesList.end() - sim->mArmiesList.begin())
@@ -1046,7 +1049,15 @@ void ReconBlip::Refresh()
   // recovery omitted this, so blips never picked up the unit's strategic icon.
   SetStrategicUnderlay(sourceUnit->GetStrategicUnderlay());
 #if FAF_SERVER_MODE
-  faf::remote::CopyUnderlayPath(static_cast<std::uint32_t>(sourceUnit->id_), static_cast<std::uint32_t>(id_));
+  // sim_BlipHotFlags: the copy does nothing without paths; asked first, the two ids (a line each) are not read.
+#if FAFRE_ARCH_64BIT
+  const bool copyPath = !sim_BlipHotFlags || faf::remote::HasUnderlayPaths();
+#else
+  const bool copyPath = true;
+#endif
+  if (copyPath) {
+    faf::remote::CopyUnderlayPath(static_cast<std::uint32_t>(sourceUnit->id_), static_cast<std::uint32_t>(id_));
+  }
 #endif
 
   // The blip mirrors the source unit's sync payload: +0x0A is `mIsBusy`
@@ -1117,6 +1128,25 @@ moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
 );
 #endif
 
+#if FAFRE_ARCH_64BIT
+bool moho::sim_BlipHotFlags = true;
+moho::TConVar<bool> gTConVar_sim_BlipHotFlags(
+  "sim_BlipHotFlags",
+  "64-bit: a recon blip keeps its fake flag and whether its unit name is empty beside its source link, so the recon "
+  "checks read no further line for them; and the per-step refresh skips the server's underlay path copy (two ids) "
+  "when there are no paths (same sim).",
+  &moho::sim_BlipHotFlags
+);
+#endif
+
+bool moho::sim_BlipRefreshPrefetch = true;
+moho::TConVar<bool> gTConVar_sim_BlipRefreshPrefetch(
+  "sim_BlipRefreshPrefetch",
+  "The per-step refresh of the recon blips asks for the next blips' and their units' lines while the current one is "
+  "refreshed (same sim).",
+  &moho::sim_BlipRefreshPrefetch
+);
+
 ReconBlip::ERefreshReach ReconBlip::RefreshReach() const
 {
   const Unit* const sourceUnit = GetSourceUnit();
@@ -1167,6 +1197,8 @@ void ReconBlip::SetReconFlags(
 void ReconBlip::RebuildKnownByArmies() noexcept
 {
 #if FAFRE_ARCH_64BIT
+  mFakeHot = mUnitConstDat.mFake; // sim_BlipHotFlags: the loaded flag
+  mNameKnownEmpty = 0u;
   mKnownByArmies = 0u;
   mReconSynced = 0u;
   mSumValid = 0u;
@@ -1259,7 +1291,28 @@ EReconFlags ReconBlip::GetFlags(
 
 bool ReconBlip::IsFake() const noexcept
 {
+#if FAFRE_ARCH_64BIT
+  return (sim_BlipHotFlags ? mFakeHot : mUnitConstDat.mFake) != 0u;
+#else
   return mUnitConstDat.mFake != 0u;
+#endif
+}
+
+void ReconBlip::PrefetchRefresh() const noexcept
+{
+  __builtin_prefetch(&mCreator);
+  __builtin_prefetch(&mJamOffset);
+}
+
+void ReconBlip::PrefetchRefreshSource() const noexcept
+{
+  if (const Unit* const sourceUnit = mCreator.GetObjectPtr(); sourceUnit != nullptr) {
+    __builtin_prefetch(&sourceUnit->DestroyQueuedFlag);
+    __builtin_prefetch(&sourceUnit->mPendingTransform);
+    __builtin_prefetch(&sourceUnit->mVarDat.mCurTransform);
+    __builtin_prefetch(&sourceUnit->mVarDat.mCurImpactValue);
+  }
+  __builtin_prefetch(&mPendingTransform, 1);
 }
 
 /**

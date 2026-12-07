@@ -1409,6 +1409,14 @@ namespace moho
     void AdvanceCoordsOwn(CollisionShapeBase::DeferredRelink& relink);
     void AdvanceCoordsShared(const CollisionShapeBase::DeferredRelink& relink);
 
+    /// Engine addition (sim_DirtyWalkPrefetch): asks for the lines AdvanceCoords reads first.
+    void PrefetchCoords() const noexcept
+    {
+      __builtin_prefetch(&mVarDat.mCurTransform);
+      __builtin_prefetch(&mPendingTransform);
+      __builtin_prefetch(&mPositionHistory);
+    }
+
     /**
      * Address: 0x00678370 (FUN_00678370)
      *

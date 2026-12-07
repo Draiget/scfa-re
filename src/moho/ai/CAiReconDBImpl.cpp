@@ -1633,14 +1633,21 @@ void CAiReconDBImpl::UpdateBlip(
   if ((newFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u && sourceUnit) {
     const std::string customName = sourceUnit->GetCustomName();
 #if FAFRE_ARCH_64BIT
-    if (
-      blip->mUnitVarDat.mCustomName.size() != customName.size() ||
-      std::string_view(blip->mUnitVarDat.mCustomName.c_str(), blip->mUnitVarDat.mCustomName.size()) != customName
-    ) {
-      blip->mSyncColdSent = 0u; // sim_SyncUnitDelta
+    // sim_BlipHotFlags: an empty name over a name known to be empty changes nothing, and the blip's name (a line of
+    // its own) is not read.
+    if (!sim_BlipHotFlags || !customName.empty() || blip->mNameKnownEmpty == 0u) {
+      if (
+        blip->mUnitVarDat.mCustomName.size() != customName.size() ||
+        std::string_view(blip->mUnitVarDat.mCustomName.c_str(), blip->mUnitVarDat.mCustomName.size()) != customName
+      ) {
+        blip->mSyncColdSent = 0u; // sim_SyncUnitDelta
+      }
+      blip->mUnitVarDat.mCustomName.assign(customName.c_str(), customName.size());
+      blip->mNameKnownEmpty = static_cast<std::uint8_t>(customName.empty() ? 1u : 0u);
     }
-#endif
+#else
     blip->mUnitVarDat.mCustomName.assign(customName.c_str(), customName.size());
+#endif
     newFlags |= static_cast<std::uint32_t>(RECON_LOSEver);
     if (blip->IsFake()) {
       newFlags |= static_cast<std::uint32_t>(RECON_KnownFake);

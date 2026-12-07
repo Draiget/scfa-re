@@ -9,6 +9,7 @@
 #include "gpg/core/reflection/Reflection.h"
 #include "gpg/core/utils/SharedPtrUtils.h"
 #include "moho/containers/TDatList.h"
+#include "moho/render/camera/VTransform.h"
 
 namespace gpg
 {
@@ -249,8 +250,18 @@ namespace moho
     /// update ended.
     std::uint32_t mPoseEditStamp = 0u;
     std::uint32_t mPriorPoseEditStamp = 0u;
+    /// Engine addition (sim_PoseEditWatch): 0 while neither pose was written since the last full update began to
+    /// watch them (`mPoseWatched`); any counted write of either sets it.
+    std::uint8_t mPoseEdited = 1u;
+    /// Engine addition (sim_PoseEditWatch): both poses' `mEditWatch` point at `mPoseEdited`.
+    bool mPoseWatched = false;
+    /// Engine addition (sim_PoseEditWatch): `mPose`'s world transform when the watch began.
+    VTransform mSteadyWorld{};
     static constexpr std::uint8_t kPoseRunCountOverflow = 0xFFu;
 #endif
+    /// Engine addition (sim_PoseEditWatch): watch both poses (when no other actor watches either); drop the watch.
+    void WatchPoses() noexcept;
+    void UnwatchPoses() noexcept;
     void RememberPoseLane() noexcept;
 
   private:

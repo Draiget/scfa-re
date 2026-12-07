@@ -32,6 +32,41 @@ namespace moho
     &sim_EffectStepsAttached
   );
 
+  bool sim_EffectStepsTarget = true;
+  TConVar<bool> gTConVar_sim_EffectStepsTarget(
+    "sim_EffectStepsTarget",
+    "64-bit, with sim_EffectStepsAttached: the record of an emitter on an entity or a beam following one keeps its own "
+    "link to the entity, so its step on the record reads the entity but not the effect (same effects).",
+    &sim_EffectStepsTarget
+  );
+
+  namespace
+  {
+    /// The record's own link to the effect's attachment entity (main thread only, as every weak link).
+    void SetStepTarget(
+      CEffectSteps::SStep& step,
+      const IEffect* const effect
+    ) noexcept
+    {
+      if (effect != nullptr && sim_EffectStepsTarget) {
+        step.mTarget = static_cast<const CEffectImpl*>(effect)->mEntityInfo.TargetWeakLink();
+      } else if (step.mTarget.ownerLinkSlot != nullptr) {
+        step.mTarget.UnlinkFromOwnerChain();
+      }
+    }
+
+    /// The entity a record step tests: the record's own link, or the effect's when the switch was off at its read.
+    [[nodiscard]] const Entity* StepTarget(
+      const CEffectSteps::SStep& step
+    ) noexcept
+    {
+      if (step.mTarget.ownerLinkSlot != nullptr) {
+        return step.mTarget.GetObjectPtr();
+      }
+      return static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
+    }
+  } // namespace
+
   namespace
   {
     struct SOwner
@@ -113,6 +148,7 @@ namespace moho
     TakeBack(step);
     step.mEffect = nullptr;
     step.mKind = kUnread;
+    SetStepTarget(step, nullptr);
     ++mEmpty;
     mIndex.erase(found);
   }
@@ -188,6 +224,17 @@ namespace moho
   }
 
   void CEffectSteps::Read(
+    SStep& step,
+    const std::uint32_t curTick
+  ) noexcept
+  {
+    ReadKind(step, curTick);
+    // A record that steps on its entity keeps its own link to it; the others hold none.
+    const bool onEntity = step.mKind == kEmitterAttached || step.mKind == kBeamFollow;
+    SetStepTarget(step, onEntity ? step.mEffect : nullptr);
+  }
+
+  void CEffectSteps::ReadKind(
     SStep& step,
     const std::uint32_t curTick
   ) noexcept
@@ -318,7 +365,7 @@ namespace moho
         }
       }
       // ProcessLifetime's attachment test (CEffectFollow): no entity, or one being destroyed, ends the emitter.
-      const Entity* const entity = static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
+      const Entity* const entity = StepTarget(step);
       if (entity == nullptr || entity->DestroyQueuedFlag != 0u) {
         return false;
       }
@@ -333,7 +380,7 @@ namespace moho
       // CEfxBeam::Update's tests: an invalid source ends the beam, and a source that does not update beams makes it
       // no longer new. Otherwise it only writes the endpoints, which nothing reads until a camera draws the beam, and
       // its next full step writes them again from the entities.
-      Entity* const entity = static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
+      Entity* const entity = const_cast<Entity*>(StepTarget(step)); // the type tests are non-const virtuals
       if (entity == nullptr || entity->DestroyQueuedFlag != 0u) {
         return false;
       }

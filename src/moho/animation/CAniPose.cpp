@@ -778,7 +778,7 @@ namespace moho
     const std::int32_t destinationBoneCount = static_cast<std::int32_t>(destinationEnd - destinationBegin);
     const float scale = mScale;
 #if FAFRE_ARCH_64BIT
-    ++mEditCount; // engine addition (sim_PoseSteadySkip)
+    NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
     if (destinationBoneCount <= static_cast<std::int32_t>(skeleton->mBones.size())) {
       mKnownState |= kBonesAtRest;
@@ -864,7 +864,7 @@ namespace moho
     }
 
 #if FAFRE_ARCH_64BIT
-    ++mEditCount; // engine addition (sim_PoseSteadySkip)
+    NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
     // What `SetWorldTransform` leaves after `OverwritePose` gave this pose the previous one's transform.
     const VTransform world =
@@ -1058,7 +1058,7 @@ namespace moho
 
     mLocalTransform = transform;
 #if FAFRE_ARCH_64BIT
-    ++mEditCount; // engine addition (sim_PoseSteadySkip)
+    NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
 
     CAniPoseBone* const bonesBegin = mBones.begin();
