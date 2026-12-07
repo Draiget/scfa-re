@@ -80,6 +80,7 @@ namespace moho
   extern int32_t net_NativeNetAlive;
   extern int32_t net_DuplicateGapMs;
   extern int32_t net_DuplicateLossySeconds;
+  extern int32_t net_LateConnectGuard;
   extern int32_t net_ServerReconnect;
   extern int32_t net_ServerLinkThread;
   extern int32_t net_FastRetransmit;

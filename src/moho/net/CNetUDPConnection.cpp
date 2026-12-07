@@ -9,6 +9,7 @@
 #include <exception>
 #include <limits>
 #include <mutex>
+#include <random>
 #include <unordered_map>
 #include <vector>
 
@@ -335,6 +336,16 @@ CNetUDPConnection::CNetUDPConnection(
   // Init small scratch buffers
   std::memset(mNonceA, 0, sizeof(mNonceA));
   std::memset(mNonceB, 0, sizeof(mNonceB));
+  // Engine addition (net_LateConnectGuard, issue #529): a nonce of our own, so the peer's late CONNECT can be told
+  // from a new one (ProcessConnect). A shipped peer only echoes it back in its ANSWER. Only the handshake reads these
+  // bytes; they never reach the sim.
+  if (net_LateConnectGuard != 0) {
+    std::random_device random;
+    for (std::size_t i = 0; i < sizeof(mNonceA); i += sizeof(std::uint32_t)) {
+      const std::uint32_t word = random();
+      std::memcpy(mNonceA + i, &word, sizeof(word));
+    }
+  }
   mReserved494 = 0;
   mHandshakeTime = 0;
   mNextSerialNumber = 1;
@@ -544,6 +555,31 @@ bool CNetUDPConnection::ProcessConnect(
     if (net_DebugLevel) {
       gpg::Logf(
         "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring obsolete CONNECT",
+        mConnector->GetLocalPort(),
+        ToString().c_str()
+      );
+    }
+    return true;
+  }
+
+  // Engine addition (net_LateConnectGuard, issue #529): a connection that is up and gets a newer CONNECT with the
+  // nonce it already shook hands with sees a copy the peer sent while it was still connecting, overtaken on the way
+  // by the DATA the peer sent once our ANSWER arrived. The peer is up too; the shipped code below would end this
+  // connection, and while the map loads nothing accepts the pending one the connector then makes for the peer.
+  if (
+    net_LateConnectGuard != 0 && (mState == kNetStateEstablishing || mState == kNetStateTimedOut) &&
+    std::any_of(
+      std::begin(mNonceB),
+      std::end(mNonceB),
+      [](const char c) {
+    return c != 0;
+  }
+    ) &&
+    std::memcmp(pConnect.senderNonce, mNonceB, sizeof(mNonceB)) == 0
+  ) {
+    if (net_DebugLevel) {
+      gpg::Logf(
+        "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring late CONNECT of this session",
         mConnector->GetLocalPort(),
         ToString().c_str()
       );
