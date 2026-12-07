@@ -371,11 +371,16 @@ pub struct Server {
     pub gc_spread: f64,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
-    /// other client). This many per beat, each sent when one other player's previous beat reaches the sender: a
+    /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
     /// one-way delay after that beat left, plus the channel's repeat schedule for each copy lost on the way. A beat is
-    /// handed on only after every message sent before it, so a lost acknowledgement holds the beat behind it.
+    /// handed on only after every message sent before it, so a lost acknowledgement holds the beat behind it; one that
+    /// waits for the send delay when the next beat leaves goes in the beat's own datagram (`stream_hold`).
     /// 0: none (client-server; the earlier lockstep model).
     pub stream_acks: u32,
+    /// How long a written message waits for others before it leaves (net_SendDelay; CNetUDPConnection::Write sets
+    /// the send time once, at the first message). A beat flushes at once (net_FlushBeats), taking whatever waits with
+    /// it in one datagram; acknowledgements that leave on the timer leave together, one datagram for all of them.
+    pub stream_hold: f64,
 }
 
 /// Ticks between the sim's full Lua collections (SimTick.cpp: `mCurTick % 70`).
@@ -448,6 +453,7 @@ impl Setup {
                     gc_ms: f("servergc", 0.0),
                     gc_next_ms: f("servergcnext", 0.0),
                     stream_acks: 0,
+                    stream_hold: 0.0,
                     gc_spread: f("servergcspread", 0.0),
                 }))
             }
@@ -716,7 +722,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     let per_sender = (link.share.round() as usize).clamp(1, links as usize);
     let make_wires = |base: u64| -> Vec<Vec<f64>> { match setup {
         // Native ICE runs on NetChannel: its repeats, loss rules and doubling timeout, as the client-server views.
-        Setup::Channel(c, _) => (0..links as usize)
+        Setup::Channel(c, sh) => (0..links as usize)
             .map(|w| {
                 let routine = 1 + c.at_before(link.rtt() + ack);
                 let per_link = 10.0 * (routine as f64 + 1.0); // a beat, its repeats before the ack, an ack a beat
@@ -742,6 +748,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_next_ms: 0.0,
                     gc_spread: 0.0,
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
+                    stream_hold: sh.send_delay,
                     stream_acks: if link.stream_acks {
                         std::env::var("NETMODEL_STREAM_ACKS").ok().and_then(|v| v.parse().ok()).unwrap_or(players.saturating_sub(1))
                     } else {
@@ -1189,6 +1196,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut pid_view: Vec<usize> = Vec::new();
     let mut views = 0.0;
     let mut gc_scale = 1.0;
+    let mut ack_times: Vec<f64> = Vec::new();
     for k in 0..beats {
         let z = inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9));
         let n = ((mu + sigma * z).exp() / SERVER_PAYLOAD).ceil().max(1.0) as usize;
@@ -1220,14 +1228,30 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 lost += 1;
             }
             let wait = if lost == 0 { 0.0 } else { s.repeat_gap * (f64::from(1u32 << lost) - 1.0) };
-            let t = k as f64 * BEAT_MS + calib.eps_server + sample(&ow, &mut rng) + wait;
-            let v = ((t / BEAT_MS).ceil() as usize).max(k + 1);
-            if v < beats {
-                q.push(Ev(t, Kind::Down(pid_view.len())));
-                pid_view.push(v);
-                left[v] += 1;
-                views += 1.0;
-            }
+            ack_times.push(k as f64 * BEAT_MS + calib.eps_server + sample(&ow, &mut rng) + wait);
+        }
+    }
+    // The acknowledgements as they leave: the first one waiting starts the send delay; a beat before it is up takes
+    // all that wait into its own datagram; otherwise they leave together when it is up, ahead of the next beat.
+    ack_times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let mut i = 0;
+    while i < ack_times.len() {
+        let first = ack_times[i];
+        let due = first + s.stream_hold;
+        let beat = (first / BEAT_MS).ceil() * BEAT_MS;
+        let leave = if beat <= due { beat } else { due };
+        while i < ack_times.len() && ack_times[i] <= leave {
+            i += 1;
+        }
+        if beat <= due {
+            continue; // in the beat's datagram
+        }
+        let v = (leave / BEAT_MS).ceil() as usize;
+        if v < beats {
+            q.push(Ev(leave, Kind::Down(pid_view.len())));
+            pid_view.push(v);
+            left[v] += 1;
+            views += 1.0;
         }
     }
     // Each payload's earliest arrival over all its copies (on a reordering link a later copy can come first).
@@ -1814,8 +1838,8 @@ mod tests {
         assert_eq!((clean_off, clean_on), (0.0, 0.0));
         let (off, bands_off) = frozen(0.36, false);
         let (on, bands_on) = frozen(0.36, true);
-        assert!(on > 1.5 * off, "{} {}", on, off);
-        assert!(bands_on[0] > bands_off[0] + 0.1, "{:?} {:?}", bands_on, bands_off); // more beats 80-200 ms late
+        assert!(on > 1.2 * off, "{} {}", on, off); // 79 against 57 ms a minute when written
+        assert!(bands_on[0] > bands_off[0] + 0.03, "{:?} {:?}", bands_on, bands_off); // more beats 80-200 ms late
     }
 
     #[test]
