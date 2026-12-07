@@ -120,6 +120,8 @@ void Unit::PrepareSyncWalk(
   result.mRequestRefreshUI = mVarDat.mRequestRefreshUI;
 #if FAFRE_ARCH_64BIT
   result.mUnitHot = mSyncColdSent != 0u && SyncUnitDeltaForPacket(); // mDidRefresh is false here
+  // sim_SyncEntityDelta: no attachments in this lane; the whole-record flag is set when queued.
+  result.mEntityHot = result.mUnitHot && mEntityColdSent != 0u && SyncEntityDeltaForPacket();
 #endif
   result.mEntityId = id_;
   result.mUnitData = &varData;

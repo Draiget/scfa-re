@@ -975,6 +975,9 @@ namespace moho
     if (archive == nullptr) {
       return;
     }
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta: the loaded record goes out whole first
+#endif
 
     const gpg::RRef owner{};
 
@@ -1967,6 +1970,9 @@ namespace moho
   {
     static_cast<void>(allowExplicitPlaceholder);
 
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     if (meshResId.name.empty()) {
       mVarDat.mScmResource.reset();
       mVarDat.mMeshBlueprint = nullptr;
@@ -2577,6 +2583,9 @@ namespace moho
     createParams.mTickCreated = static_cast<std::uint32_t>(mTickCreated);
     (void)QueueCreateEntityParams(syncData, createParams);
     mInterfaceCreated = 1u;
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta: a new client entity gets a whole record first
+#endif
   }
 
   /**
@@ -2626,18 +2635,44 @@ namespace moho
     SSyncData* const syncData
   )
   {
+    SyncEntityRecord(syncData, true);
+  }
+
+  void Entity::SyncEntityRecord(
+    SSyncData* const syncData,
+    const bool mayBeShort
+  )
+  {
     constexpr std::uint32_t kInvalidEntityId = ToRaw(EEntityIdSentinel::Invalid);
 
     Entity* const parent = mAttachInfo.GetAttachTargetEntity();
     mVarDat.mAttachmentParentRef = parent ? parent->id_ : kInvalidEntityId;
 
-    mVarDat.mAuxValueVector.resize(
-      mAttachedEntities.size(), SSTIEntityAttachInfo{std::bit_cast<std::int32_t>(kInvalidEntityId)}
-    );
-    for (std::size_t i = 0; i < mAttachedEntities.size(); ++i) {
-      Entity* const child = mAttachedEntities[i];
-      mVarDat.mAuxValueVector[i].mAttachedEntityId = std::bit_cast<std::int32_t>(child ? child->id_ : kInvalidEntityId);
+    // sim_SyncEntityDelta: no children and no ids to clear leaves the id list as it is.
+    if (!sim_SyncEntityDelta || !mAttachedEntities.empty() || !mVarDat.mAuxValueVector.empty()) {
+      mVarDat.mAuxValueVector.resize(
+        mAttachedEntities.size(), SSTIEntityAttachInfo{std::bit_cast<std::int32_t>(kInvalidEntityId)}
+      );
+      for (std::size_t i = 0; i < mAttachedEntities.size(); ++i) {
+        Entity* const child = mAttachedEntities[i];
+        mVarDat.mAuxValueVector[i].mAttachedEntityId =
+          std::bit_cast<std::int32_t>(child ? child->id_ : kInvalidEntityId);
+      }
     }
+#if FAFRE_ARCH_64BIT
+    // sim_SyncEntityDelta: nothing the short record leaves out has changed since the last whole one.
+    if (syncData != nullptr && SyncEntityDeltaForPacket()) {
+      const bool noIds = mAttachedEntities.empty();
+      if (mayBeShort && noIds && mEntityColdSent != 0u) {
+        QueueEntityHotUpdate(syncData, id_, mVarDat, mVarDat.mRequestRefreshUI);
+        return;
+      }
+      mEntityColdSent = (mayBeShort && noIds) ? 1u : 0u;
+      if (mEntityColdSent != 0u) {
+        CheckSyncEntityDelta(id_, mVarDat, true);
+      }
+    }
+#endif
     // The whole block goes to the client verbatim. It is a plain member now, so
     // this is an ordinary argument rather than the `(char*)this + 0x78` cast the
     // flattened spelling forced.
@@ -3377,6 +3412,9 @@ namespace moho
     const RResId& underlayId
   )
   {
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     if (underlayId.name.empty()) {
       mVarDat.mUnderlayTexture.reset();
 #if FAF_SERVER_MODE
@@ -3423,6 +3461,9 @@ namespace moho
       return;
     }
 
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     mVarDat.mUnderlayTexture = underlayTexture;
   }
 

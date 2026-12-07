@@ -1964,6 +1964,12 @@ namespace moho
         LookupEntityId(entityUpdate.mEntityId)->UpdateEntityData(entityUpdate.mVariableData);
       }
     }
+#if FAFRE_ARCH_64BIT
+    // sim_SyncEntityDelta: short records, over the entity's last whole one.
+    for (const SEntityHotUpdateEntry& hotUpdate : beat.mEntityHotUpdates) {
+      LookupEntityId(hotUpdate.mEntityId)->UpdateEntityHotData(hotUpdate.mData);
+    }
+#endif
 
     // Erase means "the sim is done with this entity but the client may still be
     // animating it": drop it from the id map and park it in the orphan set.

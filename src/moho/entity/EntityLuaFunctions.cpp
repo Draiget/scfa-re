@@ -1831,6 +1831,9 @@ namespace moho
       rumbleSound = *func_GetCObj_CSndParams(rumbleObject);
     }
 
+#if FAFRE_ARCH_64BIT
+    entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     entity->mVarDat.mAmbientSound = ambientSound;
     entity->mVarDat.mRumbleSound = rumbleSound;
     return 0;

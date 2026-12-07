@@ -3100,6 +3100,9 @@ int moho::cfunc_EntityEnableIntelL(
     }
   }
 
+#if FAFRE_ARCH_64BIT
+  entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
   entity->mVarDat.mIntelAttributes.SetEnabled(IntelAttributeLane(intelType), true);
   RequeueEntityCoordUpdate(*entity);
   return 0;
@@ -3186,6 +3189,9 @@ int moho::cfunc_EntityDisableIntelL(
     }
   }
 
+#if FAFRE_ARCH_64BIT
+  entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
   entity->mVarDat.mIntelAttributes.SetEnabled(IntelAttributeLane(intelType), false);
   RequeueEntityCoordUpdate(*entity);
   return 0;
@@ -3273,6 +3279,9 @@ int moho::cfunc_EntitySetIntelRadiusL(
   }
 
   if (IsIntelAttributeLane(intelType)) {
+#if FAFRE_ARCH_64BIT
+    entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     entity->mVarDat.mIntelAttributes.SetIntelRadius(IntelAttributeLane(intelType), newRadius);
   }
 
@@ -3472,6 +3481,9 @@ int moho::cfunc_EntityInitIntelL(
   }
 
   if (IsIntelAttributeLane(intelType)) {
+#if FAFRE_ARCH_64BIT
+    entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     entity->mVarDat.mIntelAttributes.SetIntelRadius(IntelAttributeLane(intelType), static_cast<int>(radius));
   }
 

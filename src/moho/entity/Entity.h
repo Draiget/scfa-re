@@ -1249,6 +1249,10 @@ namespace moho
     /** Address: 0x0067A290 (FUN_0067A290), VFTable SLOT: 36 */
     virtual void SyncInterface(SSyncData*);
 
+    /// The body of `Entity::SyncInterface`. `mayBeShort` false (recon blips, whose record the caller overwrites
+    /// from recon data) always queues the whole record (sim_SyncEntityDelta).
+    void SyncEntityRecord(SSyncData* syncData, bool mayBeShort);
+
     /** Address: 0x00678A70 (FUN_00678A70), VFTable SLOT: 37 */
     virtual void UpdateVisibility();
 
@@ -1476,6 +1480,13 @@ namespace moho
     std::uint8_t mShootersHint = 0u;  // mShooters may hold entries
     std::uint8_t mGuardedByHint = 0u; // units: GuardedByList may hold entries
     std::uint8_t mAttrFlagsHint = 0u; // units: bit 0 valid, bit 1 reclaimable, bit 2 capturable (atomic_ref access)
+    /// Engine addition (sim_SyncEntityDelta): 1 once a whole entity record with no attachment ids went out and none
+    /// of the members a short record leaves out (mesh, underlay, sounds, intel attributes) has been written since.
+    std::uint8_t mEntityColdSent = 0u;
+    void NoteEntityColdChanged() noexcept
+    {
+      mEntityColdSent = 0u;
+    }
 #endif
     FAF_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
     FAF_PACKED_PLACE(VTransform mPendingTransform);     // 0x0150

@@ -130,6 +130,10 @@ namespace moho
      * Applies replicated variable snapshot data to the user-entity.
      */
     virtual void UpdateEntityData(const SSTIEntityVariableData& variableData);
+#if FAFRE_ARCH_64BIT
+    /// sim_SyncEntityDelta: the whole record this short one stands for (the copy with `payload` over it), applied.
+    void UpdateEntityHotData(const SSTIEntityHotData& payload);
+#endif
 
     /**
      * Engine addition, not recovered from the binary: `UpdateEntityData` in three steps, so the

@@ -37,6 +37,21 @@ namespace moho
   /// Appends `entityId`'s short record, from `data`.
   void QueueUnitHotUpdate(SSyncData* syncData, EntId entityId, const SSTIUnitVariableData& data);
 
+  /// Engine addition (sim_SyncEntityDelta, 64-bit): an entity whose mesh, underlay, sounds and intel attributes
+  /// are unchanged since its last whole record, and that has no attachment ids, sends a short entity record.
+  extern bool sim_SyncEntityDelta;
+  void SetSyncEntityDeltaForPacket(bool allowed) noexcept;
+  [[nodiscard]] bool SyncEntityDeltaForPacket() noexcept;
+  /// sim_SyncUnitDeltaCheck: remember an entity's whole record (`whole`), or compare a short one against it.
+  void CheckSyncEntityDelta(EntId entityId, const SSTIEntityVariableData& data, bool whole);
+  /// Appends `entityId`'s short entity record, from `data`, with `requestRefreshUI` (taken before Sync clears it).
+  void QueueEntityHotUpdate(
+    SSyncData* syncData,
+    EntId entityId,
+    const SSTIEntityVariableData& data,
+    std::uint8_t requestRefreshUI
+  );
+
   /// Engine addition (`sim_ParallelSyncWalk`): what a worker found out about one entity of the sync walk.
   struct SSyncWalkResult
   {
@@ -48,7 +63,8 @@ namespace moho
     };
     EKind mKind = EKind::Serial;
     std::uint8_t mRequestRefreshUI = 0;
-    bool mUnitHot = false; // sim_SyncUnitDelta: the unit's record is a short one
+    bool mUnitHot = false;   // sim_SyncUnitDelta: the unit's record is a short one
+    bool mEntityHot = false; // sim_SyncEntityDelta: with mUnitHot, its entity record is a short one too
     EntId mEntityId = 0;
     const SSTIUnitVariableData* mUnitData = nullptr;
     const SSTIEntityVariableData* mEntityData = nullptr;

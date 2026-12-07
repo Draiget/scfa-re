@@ -228,6 +228,16 @@ namespace moho
   );
   FAF_RUNTIME_LAYOUT_ASSERT(sizeof(SEntityVariableUpdateEntry) == 0xD8, "SEntityVariableUpdateEntry size must be 0xD8");
 
+#if FAFRE_ARCH_64BIT
+  /// Engine addition (sim_SyncEntityDelta, 64-bit): one record of `SSyncData::mEntityHotUpdates`, 124 bytes where a
+  /// whole `SEntityVariableUpdateEntry` is 272.
+  struct SEntityHotUpdateEntry
+  {
+    EntId mEntityId = 0;
+    SSTIEntityHotData mData;
+  };
+#endif
+
   /**
    * How many elements the last beat's packet carried in each of its five
    * large lanes (IDA `struct_SyncSizes`). `Sim` keeps one (`mSyncSizes`,
@@ -318,6 +328,9 @@ namespace moho
     /// Engine addition (sim_SyncUnitDelta): unit records that carry only what changes from beat to beat
     /// (SUnitHotUpdateEntry, Unit.h); the client applies them after mUnitUpdates.
     fa::vector<SUnitHotUpdateEntry> mUnitHotUpdates;
+    /// Engine addition (sim_SyncEntityDelta): entity records that leave out the members that change rarely
+    /// (SEntityHotUpdateEntry); the client applies them after mEntityUpdates.
+    fa::vector<SEntityHotUpdateEntry> mEntityHotUpdates;
 #endif
 
     /**
