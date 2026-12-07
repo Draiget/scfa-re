@@ -71,6 +71,11 @@ namespace faf::remote::client
 
   float CRosterClient::GetStatusMetricB()
   {
+    // Issue #190: a silent server is every other player still in the game gone quiet. Not one who left: FAF's
+    // Connectivity dialog opens for any client quiet past 5 s, connected or not.
+    if (mEntry.connected && static_cast<int>(mEntry.index) != mOwner.LocalIndex()) {
+      return std::max(mEntry.quiet, mOwner.ServerQuietMs());
+    }
     return mEntry.quiet;
   }
 

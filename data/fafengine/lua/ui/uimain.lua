@@ -194,3 +194,44 @@ if not DiskGetFileInfo('/lua/ui/game/replay_timeline.lua') then
         end
     end
 end
+
+-- Issue #190: in a game on a game server, the engine calls this with true once the server has sent nothing for 3 s,
+-- and with false when it is heard from again. A server sends a player's score history (Sync.ScoreAccum) when that
+-- player's game is over: their defeat in a game whose defeated players leave, or the game's end. Then the score screen
+-- opens, as it does for a lockstep player who leaves after their defeat. Otherwise the game's Connectivity dialog shows
+-- the other players going quiet; with no other player connected it has nobody to show, so a message says it.
+if not rawget(getfenv(1), 'OnServerGameQuiet') then
+    local quietDialog = false
+    function OnServerGameQuiet(quiet)
+        if not quiet then
+            if quietDialog then
+                quietDialog:Destroy()
+                quietDialog = false
+            end
+            return
+        end
+        local data = import('/lua/ui/dialogs/hotstats.lua').scoreData
+        local score = import('/lua/ui/dialogs/score.lua')
+        if score.scoreScreenActive then
+            return
+        end
+        if data and data.interval and data.current and data.history then
+            local army = GetArmiesTable().armiesTable[GetFocusArmy()]
+            LOG('Server game: the server has gone quiet after sending the score; opening the score screen')
+            score.CreateDialog(army ~= nil and not army.outOfGame)
+            return
+        end
+        for _, client in GetSessionClients() do
+            if client.connected and not client['local'] then
+                return
+            end
+        end
+        if not quietDialog then
+            LOG('Server game: the server has gone quiet and no other player is connected; telling the player')
+            quietDialog = import('/lua/ui/uiutil.lua').QuickDialog(GetFrame(0),
+                "<LOC server_game_0001>No answer from the game server. The game goes on when it answers again.",
+                "<LOC _Exit>Exit", function() quietDialog = false ExitGame() end,
+                nil, nil, nil, nil, true, nil)
+        end
+    end
+end

@@ -1112,6 +1112,13 @@ namespace faf::remote
     mResyncs.push_back(view);
   }
 
+  void CSyncRouter::SendScoreHistory(
+    const std::size_t view
+  )
+  {
+    mScoreHistories.push_back(view);
+  }
+
   void CSyncRouter::SetFocusFromLua(
     const std::int32_t army
   )
@@ -2089,6 +2096,40 @@ namespace faf::remote
         }
       }
     }
+
+    // Issue #190: the score history for the views owed it (`SendScoreHistory`), unless the beat's table sends it to
+    // everyone. `import` keeps the module under its lower-case path (`lua/system/import.lua`).
+    LuaPlus::LuaObject scoreData;
+    if (!mScoreHistories.empty() && !(syncTable.IsTable() && !syncTable["ScoreAccum"].IsNil())) {
+      LuaPlus::LuaObject modules = sim.mLuaState->GetGlobals()["__modules"];
+      if (modules.IsTable() && modules["/lua/sim/score.lua"].IsTable()) {
+        scoreData = modules["/lua/sim/score.lua"]["scoreData"];
+      }
+      if (!scoreData.IsTable()) {
+        gpg::Warnf("sync routing: the game has no score history (/lua/sim/score.lua scoreData) to send");
+      }
+    }
+    for (const std::size_t index : mScoreHistories) {
+      if (index >= mPlayers.size() || !scoreData.IsTable()) {
+        continue;
+      }
+      std::vector<std::uint8_t>& out = mPlayers[index].body;
+      AppendString(out, "ScoreAccum");
+      out.push_back(kTagTableBegin);
+      for (LuaPlus::LuaTableIterator entry(scoreData, 1); !entry.m_isDone; entry.Next()) {
+        LuaPlus::LuaObject entryKey = entry.GetKey();
+        if (entryKey.IsString() && std::strcmp(entryKey.GetString(), "focusArmyIndex") == 0) {
+          continue;
+        }
+        LuaPlus::LuaObject entryValue = entry.GetValue();
+        Encode(entryKey, out);
+        Encode(entryValue, out);
+      }
+      AppendString(out, "focusArmyIndex");
+      AppendNumber(out, static_cast<float>(mPlayers[index].army < 0 ? -1 : mPlayers[index].army + 1));
+      out.push_back(kTagTableEnd);
+    }
+    mScoreHistories.clear();
 
     // What only a view's own table holds, and the beat's table of each view.
     for (SPlayerSync& view : mPlayers) {
