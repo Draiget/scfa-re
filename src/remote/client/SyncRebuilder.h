@@ -160,6 +160,7 @@ namespace faf::remote::client
     struct SHeldEntity
     {
       bool live = false; // in the session's id map (not orphaned)
+      bool seen = false; // made live from a frame, so `data` holds its last state (an orphan made unseen has none)
       moho::SSTIEntityVariableData data{};
       std::shared_ptr<moho::Stats<moho::StatItem>> stats;   // a unit's stats tree (the client's own)
       std::unique_ptr<moho::SSTIUnitVariableData> unit;     // a unit's data as last given to the session
@@ -245,8 +246,9 @@ namespace faf::remote::client
       bool removed = false; // the last frame removed it (`orRemoved`)
     };
     /**
-     * An entity live in the frame shown; with `orRemoved` (and `KeepRemoved`) also one the last frame removed, as it
-     * was then. False for any other. The view stays valid until the next frame is applied.
+     * An entity live in the frame shown; with `orRemoved` also one the shown frame keeps as an orphan (a prop in its
+     * destroy pass: a reclaimed tree or wreck) and, with `KeepRemoved`, one the last frame removed, each as the client
+     * last held it (`removed` set). False for any other. The view stays valid until the next frame is applied.
      */
     [[nodiscard]] bool FindHeld(std::uint32_t id, bool orRemoved, SHeldView& out) const;
     /**

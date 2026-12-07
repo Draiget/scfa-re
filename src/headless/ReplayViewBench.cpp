@@ -862,7 +862,8 @@ namespace faf::headless
           "\n  effects client %zu: entities as the client's ids %llu, held under none %llu; applied %llu (created "
           "%llu, "
           "replacing %llu, setters %llu, lights %llu, destroyed by script %llu), ended %llu, dropped with their entity "
-          "%llu, at a whole view %llu; skipped: entity not held %llu, unknown effect %llu, name not sent %llu",
+          "%llu, at a whole view %llu; skipped: entity not held %llu, unknown effect %llu, name not sent %llu, "
+          "blueprint or entity state not held %llu",
           army,
           static_cast<unsigned long long>(view.route.Translated()),
           static_cast<unsigned long long>(view.route.Untranslated()),
@@ -877,7 +878,8 @@ namespace faf::headless
           static_cast<unsigned long long>(applied.droppedWhole),
           skipped(EEffectSkip::EntityNotHeld),
           skipped(EEffectSkip::UnknownEffect),
-          skipped(EEffectSkip::UnknownName)
+          skipped(EEffectSkip::UnknownName),
+          skipped(EEffectSkip::UnknownBlueprint)
         );
         summary += text;
         std::snprintf(

@@ -804,6 +804,7 @@ namespace faf::remote::client
       SHeldEntity& held = mHeld[record.id];
       held = SHeldEntity{};
       held.live = true;
+      held.seen = true;
       if (record.isUnit) {
         // The unit's constants from the frame and a stats tree of the client's own, filled from
         // the frame's stats (below). `Stats<StatItem>` keeps the binary's non-virtual destructor
@@ -1183,6 +1184,20 @@ namespace faf::remote::client
       out.pose = it->second.pose;
       out.isUnit = record->isUnit;
       return true;
+    }
+    if (orRemoved) {
+      // A prop in its destroy pass stays in the frame as an orphan (the server keeps a reclaimed tree's or wreck's
+      // record, `CViewPackets::ViewsKeeping`) instead of leaving it, so it never reaches `mRemoved`; an effect placed
+      // at it in that beat (`reclaim_02_emit.bp` at the reclaimed prop) reads its last state, as at a removed one.
+      if (const auto it = mHeld.find(id); it != mHeld.end() && !it->second.live && it->second.seen) {
+        if (const wire::SEntityRecord* const record = ShownRecord(id); record != nullptr && IsOrphaned(*record)) {
+          out.data = &it->second.data;
+          out.blueprint = record->blueprint < mBlueprints.size() ? mBlueprints[record->blueprint] : nullptr;
+          out.isUnit = record->isUnit;
+          out.removed = true;
+          return true;
+        }
+      }
     }
     if (orRemoved) {
       if (const auto it = mRemoved.find(id); it != mRemoved.end()) {
