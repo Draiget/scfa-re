@@ -86,6 +86,9 @@ namespace moho
   FAF_LAYOUT_ASSERT(sizeof(SDelayedSubVizInfo) == 0x14, "SDelayedSubVizInfo size must be 0x14");
   FAF_LAYOUT_ASSERT(sizeof(fa::vector<SDelayedSubVizInfo>) == 0x10, "fa::vector<SDelayedSubVizInfo> size must be 0x10");
 
+  /// Engine addition (64-bit): the intel point tests read a bit per cell instead of the cell byte (same result).
+  extern bool sim_IntelGridBits;
+
   class CIntelGrid
   {
   public:
@@ -165,6 +168,11 @@ namespace moho
         return false;
       }
 
+#if FAFRE_ARCH_64BIT
+      if (sim_IntelGridBits) {
+        return CellBit(ux, uz);
+      }
+#endif
       return mGrid[uz * mWidth + ux] != 0;
     }
 
@@ -288,6 +296,23 @@ namespace moho
     std::uint32_t mHeight;                      // +0x0C
     fa::vector<SDelayedSubVizInfo> mUpdateList; // +0x10
     std::uint32_t mGridSize;                    // +0x20
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_IntelGridBits): bit x of row z is `mGrid[z * mWidth + x] != 0`, rows of `mBitWords`
+    /// 64-bit words. `Raster`, the only writer of the cells after construction, keeps it. The point tests read it:
+    /// an eighth of the bytes, so the grids the recon probes hit stay in the processor cache.
+    std::unique_ptr<std::uint64_t[]> mBits;
+    std::uint32_t mBitWords = 0;
+
+    [[nodiscard]] bool CellBit(
+      const std::uint32_t x,
+      const std::uint32_t z
+    ) const noexcept
+    {
+      return ((mBits[static_cast<std::size_t>(z) * mBitWords + (x >> 6u)] >> (x & 63u)) & 1u) != 0u;
+    }
+    /// Sets the bits of row `z`, columns [first, last), from the cells.
+    void RefreshBits(std::uint32_t z, std::uint32_t first, std::uint32_t last) noexcept;
+#endif
   };
 
   /**
