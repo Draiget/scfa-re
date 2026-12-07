@@ -1505,3 +1505,64 @@ TEST(
 {
   TestFuzz();
 }
+
+namespace
+{
+  // Issue #529: a reordered burst raises the reordering allowance; later losses on a path that no longer reorders bring
+  // it back to its start (ChannelConfig::reorderPersist), and with reorderPersist 0 it stays raised.
+  ChannelStats ReorderThenLose(
+    const std::uint32_t persist
+  )
+  {
+    ChannelConfig config;
+    config.reorderPersist = persist;
+    LinkConfig link;
+    link.latencyUs = 20'000;
+    link.jitterUs = 30'000;
+    Pair pair(config, link, 77);
+    // A jittery phase: bursts of messages, reordered by up to 30 ms each.
+    std::mt19937_64 sizes(5);
+    for (int burst = 0; burst < 20; ++burst) {
+      for (int i = 0; i < 12; ++i) {
+        const Bytes message = RandomBytes(sizes, 900);
+        EXPECT_TRUE(pair.a.SendReliable(message.data(), message.size()));
+      }
+      for (int ms = 0; ms < 100; ++ms) {
+        pair.Step();
+        Bytes drop;
+        while (pair.b.TakeReliable(drop)) {}
+      }
+    }
+    const std::uint32_t raised = pair.a.Stats().reorderThreshold;
+    EXPECT_GT(raised, config.lossThreshold) << "the jittery bursts raise the allowance";
+    // Then a path that loses but keeps order.
+    pair.link.jitterUs = 0;
+    pair.link.loss = 0.1;
+    for (int burst = 0; burst < 60; ++burst) {
+      for (int i = 0; i < 12; ++i) {
+        const Bytes message = RandomBytes(sizes, 900);
+        EXPECT_TRUE(pair.a.SendReliable(message.data(), message.size()));
+      }
+      for (int ms = 0; ms < 100; ++ms) {
+        pair.Step();
+        Bytes drop;
+        while (pair.b.TakeReliable(drop)) {}
+      }
+    }
+    return pair.a.Stats();
+  }
+} // namespace
+
+TEST(
+  Existing_NetChannel,
+  ReorderAllowanceComesBack
+)
+{
+  const ChannelStats reset = ReorderThenLose(16);
+  EXPECT_GE(reset.reorderResets, 1u);
+  EXPECT_EQ(reset.reorderThreshold, ChannelConfig{}.lossThreshold);
+  EXPECT_EQ(reset.reorderTimeEighths, 9u);
+  const ChannelStats kept = ReorderThenLose(0);
+  EXPECT_EQ(kept.reorderResets, 0u);
+  EXPECT_GT(kept.reorderThreshold, ChannelConfig{}.lossThreshold);
+}

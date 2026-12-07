@@ -66,6 +66,13 @@ namespace faf::server
      * that. 0: only the channel's timeout.
      */
     double lobbyAwaySeconds = 6.0;
+    /**
+     * Issue #529 (`--link-stats <s>`): every this many seconds, a line per player with its channel's round trip, loss
+     * detection (reordering allowance, losses that turned out not to be) and timeouts. 0: none.
+     */
+    double linkStatsSeconds = 0.0;
+    /** Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`. */
+    std::uint32_t reorderPersist = remote::net::ChannelConfig{}.reorderPersist;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ELobbyControl lobbyControl = ELobbyControl::Organiser;
     /**
@@ -376,6 +383,7 @@ namespace faf::server
     void NoteJudged(std::int32_t uid, const SSeat& seat);
     void Tick(std::uint64_t nowUs);
     void Remove(std::int32_t uid, SSeat& seat, const std::string& why);
+    void LogLinkStats(std::uint64_t nowUs);
     void Say(std::string line);
     void SendViews();
     void SendLobby();
@@ -401,6 +409,7 @@ namespace faf::server
     std::int32_t mBeatSent = -1;
     std::uint64_t mStartUs = 0;
     std::uint64_t mNowUs = 0;
+    std::uint64_t mNextLinkStatsUs = 0; // issue #529, `--link-stats`
     bool mJoinWaitOver = false;
     std::vector<std::int32_t> mGone;     // under mNewsLock
     std::vector<std::int32_t> mReturned; // likewise

@@ -123,7 +123,7 @@ namespace
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
-    "[--view-audit] [--congestion-control] [--view-compression <level>] "
+    "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--view-compression <level>] "
     "[--nftables-out <file> "
     "[--nftables-only] "
     "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] "
@@ -1296,6 +1296,12 @@ namespace
     }
     netConfig.congestionControl =
       moho::CFG_GetArgOption("--congestion-control", 0, nullptr); // plan WP10.7, off by default
+    if (ReadOption("--reorder-persist", text)) {
+      netConfig.reorderPersist = static_cast<std::uint32_t>(std::atoi(text.c_str())); // issue #529
+    }
+    if (ReadOption("--link-stats", text)) {
+      netConfig.linkStatsSeconds = std::atof(text.c_str()); // issue #529
+    }
     // Plan WP10.13: `--view-compression <level>` is `srv_ViewCompression`; each player's stream at that zstd level.
     if (ReadOption("--view-compression", text)) {
       faf::server::SetViewCompressionSwitch(std::atoi(text.c_str()));

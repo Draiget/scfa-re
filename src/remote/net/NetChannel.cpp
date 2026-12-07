@@ -13,6 +13,7 @@ namespace faf::remote::net
     constexpr std::uint32_t kAckAfterUnanswered = 4;
     constexpr std::uint32_t kMaxReorderThreshold = 64;
     constexpr std::uint32_t kMaxReorderTimeEighths = 16;
+    constexpr std::uint32_t kReorderTimeEighths = 9; // the start: ChannelStats::reorderTimeEighths
     // Redundant messages kept for repeats at most; older ones are given up.
     constexpr std::size_t kMaxLaneMessages = 512;
     // Consecutive timeouts double the retransmission timeout up to 2^this.
@@ -467,6 +468,7 @@ namespace faf::remote::net
         mSender.OnAcked(it->reliable);
         LaneAcked(it->redundant);
         ++mStats.spuriousLosses;
+        mLossesSinceSpurious = 0;
         --mStats.datagramsLost;
         ++mStats.datagramsAcked;
         if (it->lostByTime) {
@@ -778,6 +780,15 @@ namespace faf::remote::net
       sent.lost = true;
       mSender.OnLost(sent.reliable);
       ++mStats.datagramsLost;
+      // Issue #529: enough losses with none spurious: the path doesn't reorder that much (any more).
+      if (mConfig.reorderPersist != 0 && ++mLossesSinceSpurious >= mConfig.reorderPersist) {
+        mLossesSinceSpurious = 0;
+        if (mStats.reorderThreshold != mConfig.lossThreshold || mStats.reorderTimeEighths != kReorderTimeEighths) {
+          mStats.reorderThreshold = mConfig.lossThreshold;
+          mStats.reorderTimeEighths = kReorderTimeEighths;
+          ++mStats.reorderResets;
+        }
+      }
     }
     if (mConfig.congestionControl) {
       // Plan WP10.7: AIMD on the reliable bytes (RFC 5681). Grow by what was acked: the whole of it below the
