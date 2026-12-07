@@ -61,6 +61,10 @@ def read_csv(path):
     with open(path) as f:
         header = f.readline().strip().split(',')
         for line in f:
+            if not line.endswith('\n'):
+                # A last line the player didn't finish writing before it was stopped ("1586,25"): it parses, but as a
+                # wrong time, and one such time made a player's 270 s of play look like 5 s.
+                break
             parts = line.strip().split(',')
             if len(parts) != len(header):
                 continue
