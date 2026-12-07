@@ -297,7 +297,9 @@ def start_adapter_design(args, out, uids, cpus, procs, ice, stop_beat, init, com
     ns(TURN, 'iptables -t nat -A PREROUTING -p udp --dport 19302 -j REDIRECT --to-ports 3478')
     names = human_names(args.match)
     players_arg = ','.join('%d:%s' % (u, names.get(u, 'p%d' % u)) for u in uids)
-    con = ' /con ' + shlex.quote(SHIPPED_CON) if args.design == 'adapter-shipped' else ''
+    # --con-extra after the shipped values, so a test can change one of them too.
+    con_vars = ';'.join(v for v in (SHIPPED_CON if args.design == 'adapter-shipped' else '', args.con_extra) if v)
+    con = ' /con ' + shlex.quote(con_vars) if con_vars else ''
     jars = [args.adapter_jar] + sorted(os.path.join(args.javafx_dir, f) for f in os.listdir(args.javafx_dir)
                                        if f.startswith('javafx-') and f.endswith('.jar'))
     # A processor each for the games (as many as fit), the adapters share what is left, coturn and the clients' part
