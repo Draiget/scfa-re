@@ -399,7 +399,7 @@ impl Setup {
             mult: convar(r, "net_ResendPingMultiplier", 1.0),
             rate: convar(r, "net_MaxSendRate", 65536.0),
             backlog: convar(r, "net_MaxBacklog", 65536.0),
-            dup_gap: convar(r, "net_DuplicateGapMs", 0.0),
+            dup_gap: convar(r, "net_DuplicateGapMs", 20.0),
         };
         match carrier {
             "plain" => Some(Setup::Shipped(shipped)),
@@ -467,9 +467,11 @@ pub fn shipped_copies(link: &Link, s: &Shipped) -> Copies {
         t = next;
         at.push(t);
     }
-    // B2: the duplicate leaves whatever the acks say, before any could come back.
+    // B2: the duplicate leaves whatever the acks say, before any could come back. The engine sends copies only while
+    // the connection has resent something in the last net_DuplicateLossySeconds (10 s): on a lossy link nearly always
+    // (a game resends every second or so at 1 % loss), on a clean one never.
     let mut per_ms = 2.0 / BEAT_MS;
-    if s.dup_gap > 0.0 {
+    if s.dup_gap > 0.0 && link.loss > 0.0 {
         at.push(s.dup_gap);
         at.sort_by(|a, b| a.total_cmp(b));
         per_ms *= 2.0;

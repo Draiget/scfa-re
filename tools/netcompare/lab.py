@@ -234,7 +234,7 @@ ADAPTER_GPGNET_PORT = 7237
 ADAPTER_LOBBY_PORT = 7238  # the game port the adapter names in CreateLobby (it picks a free one when not given)
 ICE_PORTS = '6112:7112'  # the adapter's ICE sockets (PeerIceModule: 6112 + up to 1000)
 SHIPPED_CON = ('net_GameChannel=0;net_NativeNetRedundancy=0;net_FlushBeats=0;net_FastRetransmit=0;'
-               'net_MaxSendRate=2048;net_MaxBacklog=2048')
+               'net_MaxSendRate=2048;net_MaxBacklog=2048;net_DuplicateGapMs=0')
 
 
 def human_names(match):
@@ -488,7 +488,7 @@ def main():
                 # The shipped transport inside the links, with the shipped send values: what FAF's Java adapter
                 # carries between players today (it forwards the game's datagrams unchanged).
                 con = ' /con ' + shlex.quote('net_GameChannel=0;net_NativeNetRedundancy=0;net_FlushBeats=0;'
-                                             'net_FastRetransmit=0;net_MaxSendRate=2048;net_MaxBacklog=2048' +
+                                             'net_FastRetransmit=0;net_MaxSendRate=2048;net_MaxBacklog=2048;net_DuplicateGapMs=0' +
                                              (';' + args.con_extra if args.con_extra else ''))
             elif args.con_extra:
                 con = ' /con ' + shlex.quote(args.con_extra)

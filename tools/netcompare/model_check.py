@@ -22,6 +22,8 @@ import shlex
 import subprocess
 import sys
 
+# Lab builds from this time (the binary of 2026-12-07 ~17:23 UTC) send DATA copies by default (net_DuplicateGapMs 20).
+COPIES_DEFAULT_SINCE = 1796664188
 DESIGNS = {'sv': 'server', 'ls': 'channel', 'lx': 'retail', 'ja': 'retail', 'jo': 'tuned'}
 
 
@@ -110,6 +112,12 @@ def main():
         else:
             # The game's beat round: a beat runs once every player has every player's ack of every beat.
             args = dict(link['lockstep'], players=players, ackround=1)
+            if setup == 'tuned':
+                # Our engine sends DATA copies by default since COPIES_DEFAULT_SINCE (the lab's build of that time);
+                # a run before it had none unless it named net_DuplicateGapMs.
+                con = dict(kv.split('=', 1) for kv in (run.get('con_extra') or '').split(';') if '=' in kv)
+                default = 20 if run.get('started', 0) >= COPIES_DEFAULT_SINCE else 0
+                args['net_DuplicateGapMs'] = int(con.get('net_DuplicateGapMs', default))
             if setup == 'channel':
                 args['consent'] = 1  # native ICE runs on libjuice, which checks consent
                 args['echo'] = 1  # and on our netlink, whose offerer drops a link without echo answers for 10 s

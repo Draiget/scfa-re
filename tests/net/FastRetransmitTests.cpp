@@ -312,6 +312,7 @@ TEST(
 )
 {
   ASSERT_TRUE(NET_Init()) << "NET_Init failed";
+  net_DuplicateGapMs = 0; // copies (default 20) would count as the lost packet's resend
   auto median = [](const int intervalMs, const int count, const bool fast, const char* label) {
     double resends[3];
     for (double& w : resends) {
@@ -337,6 +338,7 @@ TEST(
 )
 {
   ASSERT_TRUE(NET_Init()) << "NET_Init failed";
+  net_DuplicateGapMs = 0; // copies (default 20) would count as the lost packet's resend
   auto median = [](const int intervalMs, const int count, const bool fast, const char* label) {
     double resends[3];
     for (double& w : resends) {

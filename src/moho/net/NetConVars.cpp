@@ -101,7 +101,9 @@ namespace moho
   // new DATA packet goes once more this many ms after its first send while the connection has had to resend
   // something in the last net_DuplicateLossySeconds (0: always). The copy has the first send's sequence and serial and
   // answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it. 0: no copies.
-  int32_t net_DuplicateGapMs = 0;
+  // Default 20: in lab games through FAF's ICE adapter at 5 % loss on every home connection the time frozen a minute
+  // fell from 1.8 s to 0.06 s, for 76 % more bytes sent; a link that resends nothing sends no copies.
+  int32_t net_DuplicateGapMs = 20;
   int32_t net_DuplicateLossySeconds = 10;
   // Issue #529: 1 gives each connection a random handshake nonce (the shipped game leaves it zero) and lets an
   // established connection ignore a newer CONNECT that carries the nonce it already shook hands with: a late copy of
@@ -302,7 +304,7 @@ namespace moho
       "net_DuplicateGapMs",
       "On a connection that sends DATA packets itself (through an ICE adapter or plain UDP): each new DATA packet goes "
       "once more this many ms after its first send, while the connection has resent something lately "
-      "(net_DuplicateLossySeconds). The copy keeps its sequence, so any peer drops it as a repeat. 0 (default): no "
+      "(net_DuplicateLossySeconds). The copy keeps its sequence, so any peer drops it as a repeat. Default 20; 0: no "
       "copies.",
       &net_DuplicateGapMs
     );
