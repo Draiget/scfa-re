@@ -751,14 +751,16 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
 /// libjuice's consent checks (RFC 7675): every 4 to 6 s each end of each link asks the other, and drops the connection
 /// after 30 s without an answer, so after 6 checks in a row fail. A check fails when the request or the answer is
 /// lost, f = 1 - (1 - p)^2. Each end starts a run of 6 failures (1 - f) f^6 times per check, 12 checks a minute; a
-/// dropped link freezes everyone until it is up again: 46 drops in lab games at 8, 12, 16 and 20 % loss were down
-/// 11.3 s and froze the game 12.5 s on average (11.3 to 14.2 s by loss level; tmp drop_cost.py over the link logs):
-///   frozen per minute = n (n - 1) 12 (1 - f) f^6 12,500 ms.
+/// dropped link freezes everyone until it is up again: 21 drops in three lab games at 16 % loss on every home
+/// connection were down 5.5 s and froze the game 6.2 s each (drop_cost.py over the link logs; the lab with fixed
+/// neighbour entries; the 12.5 s measured before included the lab's ARP holds):
+///   frozen per minute = n (n - 1) 12 (1 - f) f^6 6,200 ms.
+/// Those three games froze 9.8 s a minute; this term says 7.1.
 /// With consent_from_requests (net_NativeNetConsent 1) the peer's own check, one per 4 to 6 s too, renews consent
 /// when it arrives (it crosses once, lost with p), so a period counts as failed only when both fail: f becomes f p.
 /// Seven 12 % lab games without it: 10 failures, all "Consent expired", 1.43 a game against this term's 1.3. Five
 /// more without it: 8 drops (0.46 a minute, the term 0.35); with it, none in five games.
-pub const CONSENT_RECONNECT_MS: f64 = 12500.0;
+pub const CONSENT_RECONNECT_MS: f64 = 6200.0;
 pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     let mut f = 1.0 - (1.0 - link.loss).powi(2);
     if link.consent_requests {
@@ -771,11 +773,11 @@ pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
 /// Our netlink's echo watchdog (Link.cpp): the offerer of each link sends an echo every second and drops the link when
 /// no answer came for 10 s. An answer arrives a second after the one before it, so the link drops when 9 echo round
 /// trips in a row fail, f = 1 - (1 - p)^2 each: (1 - f) f^9 runs a second, on n (n - 1) / 2 links. A drop costs less
-/// than a consent drop (the link is offered again at once): 9 drops in 4 lab games at 16 % loss on every home
-/// connection with consent on froze the game 2.5 s each (drop_cost.py), and 13 "no echo answer" lines in 5 games
-/// against this term's 0.36 a minute (f 0.50; the lab's count fits f 0.54, 17 % a crossing: f^9 magnifies any error
-/// in p). With alive_data (net_NativeNetAlive 1) the game's own datagrams, about 20 a second, answer too: no drops.
-pub const ECHO_RECONNECT_MS: f64 = 2500.0;
+/// than a consent drop (the link is offered again at once): three lab games at 16 % loss on every home connection,
+/// consent on, alive_data off, had 3 "no echo answer" drops in 9 minutes (0.33 a minute against this term's 0.36),
+/// and the two the link logs show froze the game 1.4 s each (drop_cost.py; fixed neighbour entries). With alive_data
+/// (net_NativeNetAlive 1) the game's own datagrams, about 20 a second, answer too: no drop in three games.
+pub const ECHO_RECONNECT_MS: f64 = 1400.0;
 pub fn echo_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     if link.alive_data {
         return 0.0;
