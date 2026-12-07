@@ -381,7 +381,7 @@ def main():
                     help="server design: the server's sim worker threads (/simworkers; the first one given counts, so "
                          "not through --server-extra)")
     ap.add_argument('--sniff', action='store_true',
-                    help='server design: every datagram on the interfaces of the server and of player 1 (sniff.py), to see which one held which view')
+                    help='server design: every datagram on the interfaces of the server and of player 1 (sniff.py), to see which one held which view; lockstep design: every UDP datagram on the interface of each player')
     ap.add_argument('--server-extra', default='',
                     help='more arguments for the server (server design), commas for spaces: --server-extra=--link-stats,15')
     ap.add_argument('--probe-extra', default='',
@@ -493,6 +493,14 @@ def main():
             elif args.con_extra:
                 con = ' /con ' + shlex.quote(args.con_extra)
             per = max(1, (len(cpus) - 1) // len(uids))
+            if args.sniff:
+                # Every UDP datagram on each player's own interface (inside its home router), to tell a path that
+                # loses everything for seconds from a receiver that drops what arrives.
+                here = os.path.dirname(os.path.abspath(__file__))
+                for i, uid in enumerate(uids, 1):
+                    procs.start('sniff-p%d' % i, 'nc-p%d' % i, cpu_list(cpus, 0, 1),
+                                'python3 %s/sniff.py eth0 0 %s/sniff-p%d.csv' % (here, out, uid),
+                                os.path.join(out, 'sniff-p%d.out' % uid))
             for i, uid in enumerate(uids, 1):
                 relay = ' --live-relay' if args.relay else ''
                 procs.start('player%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 1 + (i - 1) * per, per),
