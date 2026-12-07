@@ -247,10 +247,15 @@ fn predict(args: &[String]) {
             let players = run.get("players").and_then(Value::as_f64).unwrap_or(2.0) as u32;
             let p = model::lockstep(&link, &st, players, &calib, Event::from_run(&run, &link).as_ref());
             let stall = measure::at_lag(&p.by_lag, lag);
-            // An order waits U(0, 100) for its beat to leave, then the order delay, and the game's stalls on top.
+            // The game's pacing beat by beat with the issue thread running ahead while it waits (model::pace_ahead):
+            // its frozen time and the order on screen. The earlier figures stay beside them: the pacing without the
+            // run-ahead ("stall_issue_m") and the order formula lag + 50 + stall / 600 ("order_p50_formula").
+            let order = p.order_by_lag.iter().find(|(l, _, _)| (*l - lag).abs() < 0.1).copied().unwrap_or((lag, f64::NAN, f64::NAN));
             println!("{}", json!({"kind": "lockstep", "lag": lag, "p50": r1(p.p50), "p99": r1(p.stream_p99),
-                "stall": r1(stall), "stall_paced": r1(measure::at_lag(&p.by_lag_paced, lag)),
-                "order_p50": r1(lag + 50.0 + stall / 600.0), "lag_needed": opt(p.lag_needed),
+                "stall": r1(stall), "stall_paced": r1(measure::at_lag(&p.by_lag_ahead, lag)),
+                "stall_issue_m": r1(measure::at_lag(&p.by_lag_paced, lag)),
+                "order_p50": r1(order.1), "order_p99": r1(order.2),
+                "order_p50_formula": r1(lag + 50.0 + stall / 600.0), "lag_needed": opt(p.lag_needed),
                 "datagrams_per_s": r1(p.datagrams_per_s), "event_stall": opt(p.stall_event_ms)}));
         }
         st => {

@@ -6,6 +6,8 @@ use serde_json::Value;
 
 pub const BEAT_MS: f64 = 100.0;
 pub const PAUSE_MS: f64 = 150.0;
+/// How far the issue thread runs past the last beat run while it waits (SimDriver.cpp: 2000 ms of beats, at most 99).
+pub const AHEAD_BEATS: usize = 20;
 /// The bench report's lags: 50 to 1500 ms in steps of 25.
 /// The quantiles a cell's distributions are reported at: 1 % to 99 % in steps of 1, then 99.5 and 99.9.
 pub fn qs() -> Vec<f64> {
@@ -559,6 +561,55 @@ pub fn pace(delays: &[f64], lag: f64) -> (f64, usize) {
     (stall, pauses)
 }
 
+/// The issue thread's whole rule (CSimDriver::ThreadRun 0x0073BDF0, SimDriver.cpp): with j the last beat run, beat k
+/// is due at E_j + 100 (k - j) - lag, and while j stands still (a stall) the thread keeps issuing as the due times
+/// pass, up to `ahead` beats past j (two seconds' worth, 20 at the normal rate). So
+///   I_k = the first t with t >= E_j(t) + 100 (k - j(t)) - lag and k - j(t) <= ahead, j(t) the last beat run by t;
+/// A_k and E_k as in `pace`. An order given at t goes into the next beat to be issued, k with I_(k-1) < t <= I_k, and
+/// is on screen when that beat runs: E_k - t. In a stalled game orders land up to `ahead` beats out, each beat as long
+/// as the game's beats are then. `pace` is this rule with the stall's issuing left out (I_k = E_(k-m) + 100 m - lag).
+/// Returns (total stall ms, pauses of 150 ms or more, order delays sampled every 25 ms of the run).
+pub fn pace_ahead(delays: &[f64], lag: f64, ahead: usize) -> (f64, usize, Vec<f64>) {
+    let n = delays.len();
+    let m = ((lag / BEAT_MS).ceil() as usize).max(1);
+    let mut e: Vec<f64> = Vec::with_capacity(n);
+    let mut issue: Vec<f64> = Vec::with_capacity(n);
+    let (mut stall, mut pauses, mut a_prev) = (0.0, 0usize, 0.0f64);
+    let mut orders = Vec::with_capacity(n * 4);
+    let mut grid = 12.5f64;
+    for (k, &d) in delays.iter().enumerate() {
+        let ik = if k < m {
+            k as f64 * BEAT_MS
+        } else {
+            // The earliest last-run beat j whose window [E_j, E_(j+1)) holds the due time; a later j only moves it on.
+            let mut t = f64::NAN;
+            for j in k.saturating_sub(ahead)..k {
+                let due = (e[j] + BEAT_MS * (k - j) as f64 - lag).max(e[j]);
+                if j + 1 >= k || due < e[j + 1] {
+                    t = due;
+                    break;
+                }
+            }
+            t.max(issue[k - 1])
+        };
+        issue.push(ik);
+        let arrival = (ik + d).max(a_prev);
+        a_prev = arrival;
+        let due = if k > 0 { e[k - 1] + BEAT_MS } else { lag };
+        let ek = due.max(arrival);
+        stall += ek - due;
+        if ek - due >= PAUSE_MS {
+            pauses += 1;
+        }
+        e.push(ek);
+        while grid <= ik {
+            orders.push(ek - grid);
+            grid += 25.0;
+        }
+    }
+    (stall, pauses, orders)
+}
+
 /// The earlier bench report's pacing (report.py `pace` before #529): every beat's delay counted from the moment the
 /// bench sent it, S_k = 100 k, and a beat a stalled game sends later no sooner than the quickest delivery after it,
 /// A_k = max(S_k + d_k, I_k + d_min). Right for an outage or a large order, which hold the network until a moment
@@ -592,6 +643,9 @@ pub struct LockstepPrediction {
     pub by_lag: Vec<(f64, f64, f64)>,
     /// The same through the pacing recursion on delays drawn from the model.
     pub by_lag_paced: Vec<(f64, f64, f64)>,
+    /// `pace_ahead`: (lag, stall ms/min, pauses per 10 min) and (lag, order on screen p50, p99 in ms).
+    pub by_lag_ahead: Vec<(f64, f64, f64)>,
+    pub order_by_lag: Vec<(f64, f64, f64)>,
     pub lag_needed: Option<f64>,
     pub lag_needed_paced: Option<f64>,
     pub copies: f64,
@@ -730,6 +784,17 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
         }
         let m = observers.len() as f64;
         out.by_lag_paced.push((lag, s / m / minutes + consent, p / m * 10.0 / minutes));
+        let (mut s, mut p, mut orders) = (0.0, 0.0, Vec::new());
+        for d in &observers {
+            let (si, pi, oi) = pace_ahead(d, lag, AHEAD_BEATS);
+            s += si;
+            p += pi as f64;
+            orders.extend(oi);
+        }
+        out.by_lag_ahead.push((lag, s / m / minutes + consent, p / m * 10.0 / minutes));
+        orders.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let at = |q: f64| orders.get(((orders.len() as f64 - 1.0) * q).round() as usize).copied().unwrap_or(f64::NAN);
+        out.order_by_lag.push((lag, at(0.5), at(0.99)));
     }
     out.lag_needed = lag_needed(&out.by_lag);
     out.lag_needed_paced = lag_needed(&out.by_lag_paced);
@@ -1695,5 +1760,25 @@ mod tests {
         late[500] = 340.0; // one beat 240 ms past a 100 ms lag
         let (s, p) = pace(&late, 100.0);
         assert!((s - 240.0).abs() < 1e-9 && p == 1, "{} {}", s, p);
+    }
+
+    #[test]
+    fn issue_thread_runs_ahead_while_a_beat_is_late() {
+        // On time: the same as `pace`, and an order is on screen 500-600 ms after it was given at a 500 ms lag.
+        let d = vec![40.0; 2000];
+        let (s, p, mut o) = pace_ahead(&d, 500.0, AHEAD_BEATS);
+        assert_eq!((s, p), (0.0, 0));
+        o.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let med = o[o.len() / 2];
+        assert!((med - 550.0).abs() <= 25.0, "{}", med);
+        // One beat 3 s late: the thread issues the next beats while it waits, 20 past the last one run and no more,
+        // so the orders given during the wait come out up to about 2.5 s later than on time.
+        let mut late = d.clone();
+        late[1000] = 3040.0;
+        let (s2, _, o2) = pace_ahead(&late, 500.0, AHEAD_BEATS);
+        let (s1, _) = pace(&late, 500.0);
+        assert!((s2 - s1).abs() < 1e-9, "{} {}", s2, s1); // one late beat: the same stall either way
+        let worst = o2.iter().cloned().fold(0.0, f64::max);
+        assert!(worst > 3000.0 && worst < 3600.0, "{}", worst);
     }
 }
