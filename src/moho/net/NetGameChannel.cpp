@@ -10,6 +10,7 @@
 #include "remote/net/NetChannel.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -41,6 +42,7 @@ namespace moho
 
       rn::NetChannel channel;
       std::uint64_t datagramsSent = 0;
+      std::uint32_t loggedBackoff = 0; // net_DebugLevel >= 2: the last resend backoff logged
     };
 
     // Keyed by connection. Every use but the destructor's holds the connector lock; the destructor may run on the
@@ -194,6 +196,21 @@ namespace moho
       }
     }
     const rn::ChannelStats& stats = channel.Stats();
+    if (net_DebugLevel >= 2 && stats.rtoBackoff != gc->loggedBackoff) {
+      // Engine addition (issue #529 follow-up): resend timeouts in a row on this connection, on the wall clock
+      // every process on the machine shares, to set against BEATIN/ACKIN lines when the game stands still.
+      const double wallMs =
+        std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
+      gpg::Debugf(
+        "CHANRTO %s backoff %u timeouts %llu rto %llu at %.3f",
+        ToString().c_str(),
+        stats.rtoBackoff,
+        static_cast<unsigned long long>(stats.rtoTimeouts),
+        static_cast<unsigned long long>(stats.rtoUs),
+        wallMs
+      );
+      gc->loggedBackoff = stats.rtoBackoff;
+    }
     if (stats.rttSamples > 0) {
       mPingTime = static_cast<float>(stats.rttSmoothedUs) / 1000.0f;
     }

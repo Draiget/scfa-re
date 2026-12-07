@@ -182,6 +182,9 @@ namespace faf::remote::net
     std::uint64_t rttMinUs = 0;
     std::uint64_t rttSamples = 0;
     std::uint64_t rtoUs = 0;
+    /** Resend timeouts in a row now (each doubles the timeout, up to 6), and timeouts in all. */
+    std::uint32_t rtoBackoff = 0;
+    std::uint64_t rtoTimeouts = 0;
     /** Plan WP10.7: the congestion window now (bytes; 0 without congestion control) and its cuts. */
     std::uint64_t congestionWindow = 0;
     std::uint64_t congestionCuts = 0;

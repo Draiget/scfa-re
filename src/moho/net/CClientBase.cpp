@@ -376,6 +376,15 @@ void CClientBase::Process(
       const int32_t previousAck = mLatestAckReceived[ackClientIndex];
       if (ackBeat > previousAck) {
         mLatestAckReceived[ackClientIndex] = ackBeat;
+        if (net_DebugLevel >= 2) {
+          // Engine addition (issue #529 follow-up): client mIndex has client ackClientIndex's beats up to ackBeat,
+          // on the shared wall clock (BEATIN above): a beat waits for these too (IsReadyForBeat).
+          const double wallMs =
+            std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
+          gpg::Debugf(
+            "ACKIN client %d acks client %d beat %d at %.3f", mIndex, static_cast<int>(ackClientIndex), ackBeat, wallMs
+          );
+        }
       } else {
         gpg::Logf(
           "CClientBase::Process(): ignoring out of sequence ACK from client %d for %d (beat=%d, prevack=%d)",

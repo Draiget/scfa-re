@@ -362,6 +362,7 @@ namespace faf::remote::net
         }
       }
       mBackoff = 0;
+      mStats.rtoBackoff = 0;
       DropSettled(nowUs);
     }
 
@@ -420,6 +421,7 @@ namespace faf::remote::net
     mLargestAcked = std::max(mLargestAcked, header.ack);
     if (acked) {
       mBackoff = 0;
+      mStats.rtoBackoff = 0;
     }
     DropSettled(nowUs);
   }
@@ -578,8 +580,12 @@ namespace faf::remote::net
         timedOut = true;
       }
     }
-    if (timedOut && mBackoff < kMaxBackoff) {
-      ++mBackoff;
+    if (timedOut) {
+      ++mStats.rtoTimeouts;
+      if (mBackoff < kMaxBackoff) {
+        ++mBackoff;
+      }
+      mStats.rtoBackoff = mBackoff;
     }
     DropSettled(nowUs);
   }
