@@ -867,6 +867,16 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
     } else {
         vec![(0..beats).map(|k| wires.iter().map(|w| w[k]).fold(0.0, f64::max)).collect()]
     };
+    // NETMODEL_READY_TAIL=1 (diagnostic): the share of players' beats whose slowest path (beat and acknowledgements)
+    // passes 400, 450 and 500 ms, and the mean wait past 500 of those, to set against the lab's beat logs.
+    if std::env::var_os("NETMODEL_READY_TAIL").is_some() {
+        let all: Vec<f64> = observers.iter().flatten().copied().collect();
+        let n = all.len().max(1) as f64;
+        let share = |x: f64| 100.0 * all.iter().filter(|&&d| d > x).count() as f64 / n;
+        let over: Vec<f64> = all.iter().filter(|&&d| d > 500.0).map(|d| d - 500.0).collect();
+        eprintln!("ready tail: >400 {:.3}% >450 {:.3}% >500 {:.3}%, mean past 500 {:.0} ms", share(400.0), share(450.0), share(500.0),
+            over.iter().sum::<f64>() / over.len().max(1) as f64);
+    }
     let minutes = beats as f64 * BEAT_MS / 60_000.0;
     for lag in lags() {
         let (mut s, mut p) = (0.0, 0.0);
