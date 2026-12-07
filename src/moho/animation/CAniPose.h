@@ -1,6 +1,7 @@
 #pragma once
 
 #include <new>
+#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -135,14 +136,18 @@ namespace moho
     VTransform mCompositeTransform; // +0x00
     std::uint8_t mCompositeDirty;   // +0x1C
     std::uint8_t mCompositeIsLocal; // +0x1D
-    std::uint8_t pad_1E_1F[0x02]{};
-    VTransform mLocalTransform;   // +0x20
-    std::int32_t mIdx;            // +0x3C
-    CAniPose* mPose;              // +0x40
-    CAniPoseBone* mParent;        // +0x44
-    std::uint8_t mVisible;        // +0x48
-    std::uint8_t mSkipNextInterp; // +0x49
-    std::uint8_t pad_4A_4B[0x02]{};
+    // Engine change (64-bit): the two flags the per-step reset and visibility copies write sit next to the two above,
+    // in the padding, so those writes stay in the bone's first 64 bytes (and the bone is 80 bytes, not 88).
+    FAF_PACKED_PLACE(std::uint8_t mVisible);
+    FAF_PACKED_PLACE(std::uint8_t mSkipNextInterp);
+    FAF_RETAIL_PLACE(std::uint8_t pad_1E_1F[0x02]{});
+    VTransform mLocalTransform;                     // +0x20
+    std::int32_t mIdx;                              // +0x3C
+    CAniPose* mPose;                                // +0x40
+    CAniPoseBone* mParent;                          // +0x44
+    FAF_RETAIL_PLACE(std::uint8_t mVisible);        // +0x48
+    FAF_RETAIL_PLACE(std::uint8_t mSkipNextInterp); // +0x49
+    FAF_RETAIL_PLACE(std::uint8_t pad_4A_4B[0x02]{});
   };
 
   struct CAniPoseBoneArray
@@ -533,12 +538,12 @@ namespace moho
     std::shared_ptr<const CAniSkel> mSkeleton;   // +0x00
     float mScale;                                // +0x08
     VTransform mLocalTransform;                  // +0x0C
-    CAniPoseBoneArray mBones;                    // +0x28
-    std::uint8_t pad_84_87[0x04]{};
-    float mMaxOffset; // +0x88
-    /// Engine addition (sim_PoseRestStart), in the binary's padding: what is known about the bones. Never saved.
-    std::uint8_t mKnownState = 0u;
 #if FAFRE_ARCH_64BIT
+    // Engine change (64-bit): these four ahead of the bone array, whose inline bone slot pushed them two cache
+    // lines further; every pose step reads or writes them.
+    float mMaxOffset;
+    /// Engine addition (sim_PoseRestStart): what is known about the bones. Never saved.
+    std::uint8_t mKnownState = 0u;
     /// Engine addition (sim_PoseVisibilityToken): poses with the same nonzero token hold the same bone visible flags.
     /// Any write of a visible flag clears it; StartFromRest copies the previous pose's flags only when the tokens
     /// differ, then takes the previous pose's token (giving it one first).
@@ -547,8 +552,15 @@ namespace moho
     /// interpolation-skip flag may differ from the rest pose (every such write goes through `MarkBoneDirty` or
     /// `NoteBoneWritten`); all bits when unknown. Zero whenever `kBonesAtRest` is set. Never saved.
     std::uint64_t mWrittenBones = kAllBonesWritten;
-#endif
+    CAniPoseBoneArray mBones;
+#else
+    CAniPoseBoneArray mBones; // +0x28
+    std::uint8_t pad_84_87[0x04]{};
+    float mMaxOffset; // +0x88
+    /// Engine addition (sim_PoseRestStart), in the binary's padding: what is known about the bones. Never saved.
+    std::uint8_t mKnownState = 0u;
     std::uint8_t pad_8D_8F[0x03]{};
+#endif
 
 #if FAFRE_ARCH_64BIT
     static constexpr std::uint64_t kAllBonesWritten = ~std::uint64_t{0};

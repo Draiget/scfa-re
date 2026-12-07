@@ -235,15 +235,17 @@ namespace moho
     , mIdx(copy.mIdx)
     , mPose(copy.mPose)
     , mParent(copy.mParent)
-    , mVisible(copy.mVisible)
-    , mSkipNextInterp(copy.mSkipNextInterp)
   {
     // The flag is loaded first (above) so a composite published by another thread is copied whole.
     mCompositeTransform = copy.mCompositeTransform;
+    mVisible = copy.mVisible;
+    mSkipNextInterp = copy.mSkipNextInterp;
+#if !FAFRE_ARCH_64BIT
     pad_1E_1F[0] = copy.pad_1E_1F[0];
     pad_1E_1F[1] = copy.pad_1E_1F[1];
     pad_4A_4B[0] = copy.pad_4A_4B[0];
     pad_4A_4B[1] = copy.pad_4A_4B[1];
+#endif
   }
 
   /**
@@ -263,16 +265,20 @@ namespace moho
     mCompositeDirty = LoadCopyableCompositeState(copy);
     mCompositeTransform = copy.mCompositeTransform;
     mCompositeIsLocal = copy.mCompositeIsLocal;
+#if !FAFRE_ARCH_64BIT
     pad_1E_1F[0] = copy.pad_1E_1F[0];
     pad_1E_1F[1] = copy.pad_1E_1F[1];
+#endif
     mLocalTransform = copy.mLocalTransform;
     mIdx = copy.mIdx;
     mPose = copy.mPose;
     mParent = copy.mParent;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
+#if !FAFRE_ARCH_64BIT
     pad_4A_4B[0] = copy.pad_4A_4B[0];
     pad_4A_4B[1] = copy.pad_4A_4B[1];
+#endif
     return *this;
   }
 
@@ -524,8 +530,13 @@ namespace moho
     : mSkeleton(skeleton)
     , mScale(scale)
     , mLocalTransform(MakeIdentityPoseTransform())
+#if FAFRE_ARCH_64BIT
+    , mMaxOffset(gpg::nInf)
+    , mBones()
+#else
     , mBones()
     , mMaxOffset(gpg::nInf)
+#endif
   {
     InitializePoseBonesInlineStorage(*this);
 
@@ -606,8 +617,13 @@ namespace moho
     : mSkeleton()
     , mScale(0.0f)
     , mLocalTransform(MakeIdentityPoseTransform())
+#if FAFRE_ARCH_64BIT
+    , mMaxOffset(0.0f)
+    , mBones()
+#else
     , mBones()
     , mMaxOffset(0.0f)
+#endif
   {
     InitializePoseBonesInlineStorage(*this);
     OverwritePose(copy);
