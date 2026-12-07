@@ -90,6 +90,8 @@ This round makes the data each step writes smaller and keeps what the busy code 
 
 Against the master before them (b054765fa's sim code), two paired tests of the 12-player game on one sim thread gave +5.6 % and +4.7 % more steps per second, with 5 % fewer cycles and 7-8 % fewer cycles waiting for memory. Every switch is in [Switches](SWITCHES.md).
 
+Then f869ec6bb: in the 12-player game 44 % of unit pose updates gave the pose of the step before. Aim, animation, storage and rotate controllers now test whether their update would change anything, and when all of a unit's controllers would not and the unit did not move, its pose update is skipped (`sim_PoseSteadySkip`; a pose written between steps, for example by a script hiding a bone, is always updated in full). Every pose came out identical with the switch on and off over the whole 12-player replay. Two paired tests against a3d525f54 gave +4.8 % and +1.9 % more steps per second with 1.7 % fewer instructions, and the accesses missing a simulated 32 MB cache late in that game went from 128 thousand to 110 thousand per step.
+
 ## Less memory traffic, 07/12/2026
 
 Master b054765fa against the same engine on 2 December (Linux headless, each version on both processor sockets, 4 runs each, every run matching every recorded checksum):
