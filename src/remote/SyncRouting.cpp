@@ -307,10 +307,12 @@ namespace faf::remote
     int RecallResyncThunk(lua_State* state);
 
     /**
-     * What has no name to go by, as a call from C or a metamethod: a category set's `+`, `-` and `*`,
-     * which make a new set, and `ResyncRecallVoting`'s wrapper, a call of this file's own.
+     * Known by what it is, not by a name: a category set's `+`, `-` and `*`, which make a new set, and
+     * `ResyncRecallVoting`'s wrapper, a call of this file's own. A metamethod or a call from C has no name, and game
+     * version 3841's `lua/system/categories.lua` caches the set operators and calls the C ones through locals named
+     * `add`, `sub` and `mul`, so the name says nothing about them either way.
      */
-    [[nodiscard]] bool IsKnownNameless(
+    [[nodiscard]] bool IsKnownFunction(
       lua_State* const state,
       lua_Debug* const debug
     )
@@ -329,8 +331,7 @@ namespace faf::remote
     {
       if (
         lua_getinfo(state, "Sn", debug) != 0 && debug->what != nullptr && std::strcmp(debug->what, "C") == 0 &&
-        !ReadsOnly(debug->name) && !(debug->name == nullptr && IsKnownNameless(state, debug)) &&
-        sActiveRouter != nullptr
+        !ReadsOnly(debug->name) && !IsKnownFunction(state, debug) && sActiveRouter != nullptr
       ) {
         sActiveRouter->NoteFanOutViolation(debug->name != nullptr ? debug->name : "?");
       }
