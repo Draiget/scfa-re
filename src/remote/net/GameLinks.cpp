@@ -491,14 +491,57 @@ namespace faf::remote::net
     , mHandshake(std::make_unique<CClientHandshake>(uid, token))
   {}
 
+  CClientLink::~CClientLink()
+  {
+    StopPumpThread();
+  }
+
   std::expected<void, std::string> CClientLink::Open(
     const SEndpoint& local
   )
   {
+    const std::scoped_lock lock(mLock);
     return mSocket.Open(local);
   }
 
+  void CClientLink::StartPumpThread(
+    std::function<std::uint64_t()> now,
+    const std::uint64_t ownerSilenceUs
+  )
+  {
+    if (mPumpThread.joinable()) {
+      return;
+    }
+    mStopPump.store(false);
+    mPumpThread = std::thread([this, now = std::move(now), ownerSilenceUs] {
+      while (!mStopPump.load(std::memory_order_relaxed)) {
+        mSocket.Wait(1);
+        const std::uint64_t nowUs = now();
+        const std::scoped_lock lock(mLock);
+        // A caller that stopped pumping (a hung game) is let go after the given time, as the server should see it.
+        if (ownerSilenceUs != 0u && mOwnerPumpUs != 0u && nowUs - mOwnerPumpUs > ownerSilenceUs) {
+          continue;
+        }
+        PumpLocked(nowUs);
+      }
+    });
+  }
+
+  void CClientLink::StopPumpThread()
+  {
+    mStopPump.store(true);
+    if (mPumpThread.joinable()) {
+      mPumpThread.join();
+    }
+  }
+
   void CClientLink::Reconnect()
+  {
+    const std::scoped_lock lock(mLock);
+    ReconnectLocked();
+  }
+
+  void CClientLink::ReconnectLocked()
   {
     mHandshake = std::make_unique<CClientHandshake>(mUid, mToken);
     mChannel.reset();
@@ -507,12 +550,45 @@ namespace faf::remote::net
     mState = EState::Connecting;
     mRefusal.reset();
     mNextSendUs = 0;
+    mNextProbeUs = 0;
+    mAnsweredAtUs = 0;
+  }
+
+  void CClientLink::LoseChannel(
+    const std::uint64_t nowUs,
+    const bool forAddress
+  )
+  {
+    if (mReconnectWindowUs == 0u || mGaveUp) {
+      mState = EState::Lost;
+      return;
+    }
+    if (mReconnectSinceUs == 0u) {
+      mReconnectSinceUs = std::max<std::uint64_t>(nowUs, 1u);
+    }
+    ++mReconnects;
+    mLastReconnectForAddress = forAddress;
+    mReliableSendsAtLoss = mReliableSends;
+    ReconnectLocked();
   }
 
   void CClientLink::Pump(
     const std::uint64_t nowUs
   )
   {
+    const std::scoped_lock lock(mLock);
+    mOwnerPumpUs = std::max<std::uint64_t>(nowUs, 1u);
+    PumpLocked(nowUs);
+  }
+
+  void CClientLink::PumpLocked(
+    const std::uint64_t askedUs
+  )
+  {
+    // With the pump thread, a caller's time may be from before the thread's last pass (read before a long decode):
+    // the channel's clock never goes back, or a silence would look as long as the clock is big.
+    const std::uint64_t nowUs = std::max(askedUs, mLastPumpUs);
+    mLastPumpUs = nowUs;
     std::array<std::uint8_t, kReceiveBuffer> buffer{};
     SEndpoint from;
     for (int count = 0; count < kMaxDatagramsPerPump; ++count) {
@@ -526,11 +602,21 @@ namespace faf::remote::net
       }
       if (buffer[0] == kDatagramTag) {
         if (mChannel) {
-          (void)mChannel->Receive(buffer.data(), size, nowUs);
+          const ReceiveResult result = mChannel->Receive(buffer.data(), size, nowUs);
+          if (result == ReceiveResult::Accepted || result == ReceiveResult::Duplicate) {
+            mLastHeardUs = std::max<std::uint64_t>(nowUs, 1u);
+          }
         }
         continue;
       }
       if (mState != EState::Connecting) {
+        // Issue #529: the server's answer to this end's cookie request while its channel is silent (below).
+        if (
+          mState == EState::Connected && mNextProbeUs != 0u && mAnsweredAtUs == 0u &&
+          HandshakeTypeOf(buffer.data(), size) == EHandshakeType::Challenge
+        ) {
+          mAnsweredAtUs = std::max<std::uint64_t>(nowUs, 1u);
+        }
         continue;
       }
       const std::optional<EHandshakeType> type = HandshakeTypeOf(buffer.data(), size);
@@ -558,11 +644,42 @@ namespace faf::remote::net
               mDecompressor = std::move(decompressor);
             }
           }
+          // Issue #529: back; what was sent while away goes out in its order.
+          mReconnectSinceUs = 0;
+          for (const std::vector<std::uint8_t>& held : mHeld) {
+            (void)mChannel->SendReliable(held.data(), held.size());
+          }
+          mHeld.clear();
         }
       } else if (type == EHandshakeType::Reject && size == kRejectSize) {
         mRefusal = static_cast<EHandshakeRefusal>(buffer[2]);
         mState = EState::Refused;
+        mHeld.clear();
       }
+    }
+
+    // Issue #529: a silent channel asks the server for a cookie. The server answering while the channel stays silent
+    // past the grace means it can reach this end's new address but sends the channel to the old one.
+    if (mState == EState::Connected && mReconnectWindowUs != 0u && mChannel) {
+      if (mChannel->SinceLastReceivedUs(nowUs) < kProbeSilenceUs) {
+        mNextProbeUs = 0;
+        mAnsweredAtUs = 0;
+      } else if (mAnsweredAtUs != 0u) {
+        if (nowUs - mAnsweredAtUs >= kProbeGraceUs) {
+          LoseChannel(nowUs, true);
+        }
+      } else if (nowUs >= mNextProbeUs) {
+        const std::vector<std::uint8_t> hello = WriteHello();
+        (void)mSocket.SendTo(hello.data(), hello.size(), mServer);
+        mNextProbeUs = nowUs + kRetryUs;
+      }
+    }
+
+    // The window from the loss passed without a new session: lost for good, as without one.
+    if (mState == EState::Connecting && mReconnectSinceUs != 0u && nowUs - mReconnectSinceUs >= mReconnectWindowUs) {
+      mGaveUp = true;
+      mHeld.clear();
+      mState = EState::Lost;
     }
 
     if (mState == EState::Connecting && nowUs >= mNextSendUs) {
@@ -587,8 +704,38 @@ namespace faf::remote::net
         mState == EState::Connected &&
         (mChannel->State() == ChannelState::TimedOut || mChannel->State() == ChannelState::Failed)
       ) {
-        mState = EState::Lost;
+        LoseChannel(nowUs, false);
       }
+    }
+    DrainLocked(nowUs);
+  }
+
+  void CClientLink::DrainLocked(
+    const std::uint64_t nowUs
+  )
+  {
+    std::vector<std::uint8_t> out;
+    while (mChannel && mChannel->TakeReliable(out)) {
+      if (!out.empty() && out[0] == std::to_underlying(ESeatMessage::Compressed)) {
+        // Plan WP10.13: the stream hands the pieces out in the order they were compressed, so each decodes now.
+        if (
+          !mDecompressor || !mDecompressor->Decompress(out.data(), out.size(), mChannelConfig.maxMessageSize, mPacked)
+        ) {
+          // Nothing after it can be read: the link is lost, and a new channel starts both streams again.
+          ++mCompression.failures;
+          mChannel.reset();
+          mDecompressor.reset();
+          LoseChannel(nowUs, false);
+          return;
+        }
+        ++mCompression.messages;
+        mCompression.compressedBytes += out.size();
+        mCompression.messageBytes += mPacked.size();
+        mCompression.decompressorBytes = mDecompressor->MemoryBytes();
+        out.swap(mPacked);
+      }
+      mReady.emplace_back(std::move(out), nowUs);
+      out = {};
     }
   }
 
@@ -597,13 +744,27 @@ namespace faf::remote::net
     const std::size_t size
   )
   {
-    return mChannel && mChannel->SendReliable(data, size);
+    const std::scoped_lock lock(mLock);
+    if (mChannel) {
+      const bool sent = mChannel->SendReliable(data, size);
+      mReliableSends += sent ? 1u : 0u;
+      return sent;
+    }
+    // Issue #529: a new session is under way; this goes out once it's up.
+    if (mReconnectSinceUs != 0u && mState == EState::Connecting && mHeld.size() < kMostHeld) {
+      const auto* const bytes = static_cast<const std::uint8_t*>(data);
+      mHeld.emplace_back(bytes, bytes + size);
+      ++mReliableSends;
+      return true;
+    }
+    return false;
   }
 
   bool CClientLink::TakeUnreliable(
     std::vector<std::uint8_t>& out
   )
   {
+    const std::scoped_lock lock(mLock);
     return mChannel && mChannel->TakeUnreliable(out);
   }
 
@@ -611,27 +772,14 @@ namespace faf::remote::net
     std::vector<std::uint8_t>& out
   )
   {
-    if (!mChannel || !mChannel->TakeReliable(out)) {
+    const std::scoped_lock lock(mLock);
+    DrainLocked(mLastPumpUs); // what a caller that doesn't pump first would find too
+    if (mReady.empty()) {
       return false;
     }
-    if (out.empty() || out[0] != std::to_underlying(ESeatMessage::Compressed)) {
-      return true;
-    }
-    // Plan WP10.13: the stream hands the pieces out in the order they were compressed, so each decodes now.
-    if (mDecompressor && mDecompressor->Decompress(out.data(), out.size(), mChannelConfig.maxMessageSize, mPacked)) {
-      ++mCompression.messages;
-      mCompression.compressedBytes += out.size();
-      mCompression.messageBytes += mPacked.size();
-      mCompression.decompressorBytes = mDecompressor->MemoryBytes();
-      out.swap(mPacked);
-      return true;
-    }
-    // Nothing after it can be read: the link is lost, and a new channel starts both streams again.
-    ++mCompression.failures;
-    mChannel.reset();
-    mDecompressor.reset();
-    mState = EState::Lost;
-    out.clear();
-    return false;
+    out = std::move(mReady.front().first);
+    mLastReadyUs = mReady.front().second;
+    mReady.pop_front();
+    return true;
   }
 } // namespace faf::remote::net

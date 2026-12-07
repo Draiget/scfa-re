@@ -780,6 +780,9 @@ namespace faf::remote::client
       }
       const std::int32_t shownAtSending = mSentAtShown.front();
       mSentAtShown.pop_front();
+      if (!mSentAtSend.empty()) {
+        mSentAtSend.pop_front();
+      }
       if (answer != 0u) {
         return; // refused or dropped: no beat
       }
@@ -998,6 +1001,7 @@ namespace faf::remote::client
     if (SendServerGameMessage(frame)) {
       ++mCommandsSent;
       mSentAtShown.push_back(mLastBeat < 0 ? 0 : mLastBeat); // answered in this order (CommandAnswer)
+      mSentAtSend.push_back(ServerSessionReliableSends());
     }
   }
 
@@ -1033,6 +1037,15 @@ namespace faf::remote::client
   void CNetworkSimDriver::Dispatch()
   {
     std::vector<std::uint8_t> message;
+    // Issue #529: commands sent on a lost channel and not answered yet get no answer: they leave the pairing.
+    if (const std::uint32_t reconnects = ServerSessionReconnects(); reconnects != mReconnectsSeen) {
+      mReconnectsSeen = reconnects;
+      const std::uint64_t atLoss = ServerSessionReliableSendsAtLoss();
+      while (!mSentAtSend.empty() && mSentAtSend.front() <= atLoss) {
+        mSentAtSend.pop_front();
+        mSentAtShown.pop_front();
+      }
+    }
     while (TakeServerGameMessage(message)) {
       Take(message);
     }

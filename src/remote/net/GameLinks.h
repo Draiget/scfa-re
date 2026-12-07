@@ -1,14 +1,18 @@
 #pragma once
 
 #include <array>
+#include <atomic>
+#include <deque>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -388,6 +392,9 @@ namespace faf::remote::net
     static constexpr std::uint64_t kRetryUs = 250'000u;
 
     CClientLink(std::int32_t uid, const Token& token, const SEndpoint& server, const ChannelConfig& channel = {});
+    ~CClientLink();
+    CClientLink(const CClientLink&) = delete;
+    CClientLink& operator=(const CClientLink&) = delete;
 
     /** The client's socket, on every address (the default) or on `local`'s address, its port the system's. */
 
@@ -396,6 +403,17 @@ namespace faf::remote::net
     void Reconnect();
 
     void Pump(std::uint64_t nowUs);
+
+    /**
+     * Issue #529: the link reads its socket, acknowledges and resends on a thread of its own as well, so what arrives
+     * isn't left waiting while the caller's thread is busy (a game frame, a big view's decoding): late
+     * acknowledgements made the server's round trip, and so each resend's wait, grow with the game. `now` is the
+     * clock the caller's `Pump` uses. With `ownerSilenceUs` set, the thread stops moving the link once the caller
+     * hasn't called `Pump` for that long, so a hung game still goes quiet. Every method may be called meanwhile.
+     */
+    void StartPumpThread(std::function<std::uint64_t()> now, std::uint64_t ownerSilenceUs = 0);
+    void StopPumpThread();
+
     void Wait(
       int milliseconds
     ) noexcept
@@ -403,12 +421,14 @@ namespace faf::remote::net
       mSocket.Wait(milliseconds);
     }
 
-    [[nodiscard]] EState State() const noexcept
+    [[nodiscard]] EState State() const
     {
+      const std::scoped_lock lock(mLock);
       return mState;
     }
-    [[nodiscard]] std::optional<EHandshakeRefusal> Refusal() const noexcept
+    [[nodiscard]] std::optional<EHandshakeRefusal> Refusal() const
     {
+      const std::scoped_lock lock(mLock);
       return mRefusal;
     }
 
@@ -416,6 +436,15 @@ namespace faf::remote::net
     bool TakeUnreliable(std::vector<std::uint8_t>& out);
     /** The next message, a `Compressed` one decoded (plan WP10.13). A message that doesn't decode loses the link. */
     bool TakeReliable(std::vector<std::uint8_t>& out);
+    /**
+     * Issue #529: when the message `TakeReliable` gave last was whole and decoded, on the `Pump` clock: each pass
+     * (the pump thread's too) takes what the channel completed, so this is when it arrived, not when it was taken.
+     */
+    [[nodiscard]] std::uint64_t ReadyAtUs() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mLastReadyUs;
+    }
 
     /**
      * Plan WP10.13: offer the server compression on each new channel (StreamCompression.h); on by default. Off, the
@@ -423,8 +452,9 @@ namespace faf::remote::net
      */
     void SetCompressionOffer(
       const bool offer
-    ) noexcept
+    )
     {
+      const std::scoped_lock lock(mLock);
       mOfferCompression = offer;
     }
 
@@ -437,25 +467,92 @@ namespace faf::remote::net
       std::uint64_t failures = 0;        // didn't decode (each lost the link)
       std::uint64_t decompressorBytes = 0;
     };
-    [[nodiscard]] const SCompressionStats& CompressionStats() const noexcept
+    [[nodiscard]] SCompressionStats CompressionStats() const
     {
+      const std::scoped_lock lock(mLock);
       return mCompression;
     }
 
-    /** The live channel's statistics (RTT, losses, bytes), or null before the handshake ends. */
-    [[nodiscard]] const ChannelStats* LiveChannelStats() const noexcept
+    /** The live channel's statistics (RTT, losses, bytes), or none before the handshake ends. */
+    [[nodiscard]] std::optional<ChannelStats> LiveChannelStats() const
     {
-      return mChannel ? &mChannel->Stats() : nullptr;
+      const std::scoped_lock lock(mLock);
+      return mChannel ? std::optional<ChannelStats>(mChannel->Stats()) : std::nullopt;
     }
-    /** Issue #190: how long nothing has come from the server, keepalives included (0 before the handshake ends). */
+    /**
+     * Issue #190: how long nothing has come from the server, keepalives included (0 before the first datagram). It
+     * counts across channels (issue #529): while a new session starts after a lost one, the server is still quiet.
+     */
     [[nodiscard]] std::uint64_t SinceLastReceivedUs(
       const std::uint64_t nowUs
-    ) const noexcept
+    ) const
     {
-      return mChannel ? mChannel->SinceLastReceivedUs(nowUs) : 0u;
+      const std::scoped_lock lock(mLock);
+      return mLastHeardUs != 0u && nowUs > mLastHeardUs ? nowUs - mLastHeardUs : 0u;
     }
 
+    /**
+     * Issue #529: a lost channel starts a new session on its own, for up to `windowUs` from the loss (the server keeps
+     * a seat 60 s), and what is sent meanwhile waits for it. While the channel is silent for `kProbeSilenceUs`, the
+     * link also asks the server for a cookie: an answer while the channel stays silent means the server sends the
+     * channel to an address this end no longer has (a router restart, a mobile handover), and a new session starts
+     * then instead of after the channel's timeout. 0: off, a lost channel stays lost.
+     */
+    void SetReconnectWindow(
+      const std::uint64_t windowUs
+    )
+    {
+      const std::scoped_lock lock(mLock);
+      mReconnectWindowUs = windowUs;
+    }
+
+    /** The new sessions started on their own so far. */
+    [[nodiscard]] std::uint32_t Reconnects() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mReconnects;
+    }
+
+    /** The last one's cause: the server answered while the channel was silent (true), or the channel was lost. */
+    [[nodiscard]] bool LastReconnectForAddress() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mLastReconnectForAddress;
+    }
+
+    /**
+     * The reliable messages taken so far (sent or held), and how many of them were taken before the last lost channel:
+     * those got no answer they didn't get already, as the channel they went on is gone.
+     */
+    [[nodiscard]] std::uint64_t ReliableSends() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mReliableSends;
+    }
+    [[nodiscard]] std::uint64_t ReliableSendsAtLoss() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mReliableSendsAtLoss;
+    }
+
+    /** When the new session under way began after a loss, 0 when none is. */
+    [[nodiscard]] std::uint64_t ReconnectingSinceUs() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mReconnectSinceUs;
+    }
+
+    static constexpr std::uint64_t kProbeSilenceUs = 2'000'000u;
+    /** How long the channel must stay silent after the server's answer: what it sends in the meantime says it's up. */
+    static constexpr std::uint64_t kProbeGraceUs = 500'000u;
+    static constexpr std::size_t kMostHeld = 4096u;
+
   private:
+    void ReconnectLocked();
+    void PumpLocked(std::uint64_t nowUs);
+    void DrainLocked(std::uint64_t nowUs);
+    void LoseChannel(std::uint64_t nowUs, bool forAddress);
+
     std::int32_t mUid;
     Token mToken;
     SEndpoint mServer;
@@ -472,5 +569,24 @@ namespace faf::remote::net
     std::unique_ptr<CStreamDecompressor> mDecompressor; // the live channel's, once offered
     std::vector<std::uint8_t> mPacked;
     SCompressionStats mCompression;
+    std::uint64_t mReconnectWindowUs = 0;
+    std::uint64_t mReconnectSinceUs = 0; // the loss the new session follows; 0: none under way
+    std::uint32_t mReconnects = 0;
+    bool mLastReconnectForAddress = false;
+    bool mGaveUp = false;            // the window passed: lost for good
+    std::uint64_t mNextProbeUs = 0;  // the next cookie request while silent; 0: not asking
+    std::uint64_t mAnsweredAtUs = 0; // when the server answered one, 0: not yet
+    std::uint64_t mLastPumpUs = 0;
+    std::vector<std::vector<std::uint8_t>> mHeld; // sent while a new session starts
+    std::uint64_t mReliableSends = 0;
+    std::deque<std::pair<std::vector<std::uint8_t>, std::uint64_t>> mReady; // whole and decoded, with when
+    std::uint64_t mLastReadyUs = 0;
+    std::uint64_t mLastHeardUs = 0; // the last datagram a channel took from the server, 0: none yet
+    std::uint64_t mReliableSendsAtLoss = 0;
+    // Issue #529: every member above is the lock's; the pump thread takes it for each pass.
+    mutable std::mutex mLock;
+    std::thread mPumpThread;
+    std::atomic<bool> mStopPump{false};
+    std::uint64_t mOwnerPumpUs = 0; // the caller's last `Pump`, on the `now` clock
   };
 } // namespace faf::remote::net

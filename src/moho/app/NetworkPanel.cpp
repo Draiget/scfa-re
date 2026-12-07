@@ -25,6 +25,7 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
+#include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
 
 namespace moho
@@ -335,6 +336,32 @@ namespace moho
         static_cast<double>(total) / 1048576.0
       );
       b.Text(text, kHeading);
+      // Issue #529: the link itself, and a busy line said in plain words with its cure.
+      if (const auto link = faf::remote::ServerSessionLinkView()) {
+        b.NewLine();
+        std::snprintf(
+          text,
+          sizeof(text),
+          "  link: round trip %.0f ms (lowest %.0f), loss %.1f%%, reconnected %u times",
+          link->rttMs,
+          link->rttMinMs,
+          link->lossPercent,
+          static_cast<unsigned>(link->reconnects)
+        );
+        b.Text(text, kDim);
+        if (link->queueing) {
+          b.NewLine();
+          std::snprintf(
+            text,
+            sizeof(text),
+            "  The round trip is %.0f ms over its lowest: a queue on the way, most often another download at home.",
+            link->queueMs
+          );
+          b.Text(text, kBad);
+          b.NewLine();
+          b.Text("  If so, a router with smart queue management (SQM: fq_codel or cake) removes the wait.", kBad);
+        }
+      }
       b.NewLine();
       std::snprintf(text, sizeof(text), "  %-10s %10s %10s %7s", "lane", "KB/s", "MB", "share");
       b.Text(text, kDim);
