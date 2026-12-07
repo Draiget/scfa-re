@@ -123,7 +123,7 @@ def shape(nsname, dev, cond, part='all'):
             dev, kbit, max(1600, kbit * 1000 // 8 // 100), queue_ms))
 
 
-def build(players, layout, nat, cond_for):
+def build(players, layout, nat, cond_for, arp=False):
     teardown()
     for name in [CORE, SRV, TURN]:
         sh('ip netns add %s' % name, quiet=True)
@@ -200,6 +200,20 @@ def build(players, layout, nat, cond_for):
         else:
             shape(r, 'wan', up)  # upload
             shape(CORE, 'c-r%d' % i, down)  # download
+    if not arp:
+        # The routers, the server and the relay share one segment whose lines lose datagrams, ARP's included. A
+        # neighbour entry that goes stale is checked again by ARP, which crosses two lossy lines each way; at 16 %
+        # loss all its tries can fail, and Linux then holds that one destination's datagrams for seconds and drops
+        # most of them (lab captures: one flow silent 2-4 s, then a burst of the 100 or so it kept). On the internet
+        # a home router's only neighbour is its provider's gateway, over no such line. So every host here knows every
+        # other's address for good.
+        hosts = [(SRV, 'srv', SERVER_IP), (TURN, 'turn', TURN_IP)] + [
+            ('nc-r%d' % i, 'wan', '198.51.100.%d' % (100 + i)) for i in range(1, players + 1)]
+        macs = {name: ns(name, 'cat /sys/class/net/%s/address' % dev).strip() for name, dev, _ in hosts}
+        for name, dev, _ in hosts:
+            for other, _, ip in hosts:
+                if other != name:
+                    ns(name, 'ip neigh replace %s lladdr %s dev %s nud permanent' % (ip, macs[other], dev))
 
 
 class Procs:
@@ -367,6 +381,9 @@ def main():
     ap.add_argument('--scope', choices=['one', 'all'], default='all')
     ap.add_argument('--layout', default='equal25', help='a name from profiles.LAYOUTS')
     ap.add_argument('--nat', choices=['cone', 'symmetric'], default='cone')
+    ap.add_argument('--arp', action='store_true',
+                    help='hosts on the lossy segment learn each other by ARP (the lab before 2026-12-07); default: fixed '
+                         'neighbour entries, as a home router has no lossy line to its neighbours')
     ap.add_argument('--orders', default='typical', help='schedule profile (tools/netcompare/schedule.py)')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--seconds', type=float, default=600.0, help='length of play')
@@ -417,7 +434,7 @@ def main():
     with open(os.path.join(out, 'run.json'), 'w') as f:
         json.dump(run, f, indent=1)
 
-    build(len(uids), layout, args.nat, cond_for)
+    build(len(uids), layout, args.nat, cond_for, args.arp)
     procs = Procs()
     schedule = os.path.join(HERE, 'schedule.py')
     try:
