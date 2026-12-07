@@ -8,6 +8,7 @@ namespace moho
 {
   class CAimManipulator;
   class CAniActor;
+  class IAniManipulator;
   class Unit;
 
   /**
@@ -79,4 +80,19 @@ namespace moho
 
   /// End of task stage A: finishes every queued pose update and releases the workers.
   void POSE_FinishStage();
+
+  /**
+   * Engine addition (sim_PoseSteadySkip): whether `manipulator`'s update this tick would change nothing (its own
+   * fields, its weapon's, its event's waiters) and write into the pose what its last update wrote. Known for the
+   * aim, animation, storage and rotate manipulators; any other type may change. Writes nothing.
+   */
+  [[nodiscard]] bool POSE_ManipulatorSteady(const IAniManipulator& manipulator);
+
+  /**
+   * Engine addition (sim_PoseSteadySkip): what the update about to run writes into the pose (the type's own
+   * `mPoseWriteKind` code, `kPoseWriteUnknown` when not known). `outKnownAfter`: it is known only after the update,
+   * from `POSE_PoseWriteKindAfter` (the animation manipulator's, whose update never deletes it).
+   */
+  [[nodiscard]] std::uint8_t POSE_PoseWriteKindBefore(const IAniManipulator& manipulator, bool& outKnownAfter);
+  [[nodiscard]] std::uint8_t POSE_PoseWriteKindAfter(const IAniManipulator& manipulator);
 } // namespace moho

@@ -179,6 +179,18 @@ namespace moho
 
     void InitializeBoneMask(std::uint32_t boneCount);
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteKeys = 1u;
+
+    /// Engine addition (sim_PoseSteadySkip): whether the update that just ran blended keys into the pose.
+    [[nodiscard]] std::uint8_t PoseWriteKindOfLastUpdate() const;
+#if FAFRE_ARCH_64BIT
+    /// Engine addition (sim_PoseSteadySkip): this tick's update would change nothing and blend the keys of the last
+    /// one (see the definition). Writes nothing.
+    [[nodiscard]] bool IsPoseSteady() const;
+#endif
+
   public:
     static gpg::RType* sType;
 

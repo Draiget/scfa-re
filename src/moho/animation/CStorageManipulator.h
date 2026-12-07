@@ -17,6 +17,7 @@ namespace gpg
 namespace moho
 {
   class Unit;
+  struct SPoseJobInputs;
 
   /**
    * Keeps one watched bone offset between two configured extremes in step with
@@ -106,6 +107,22 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteOffset = 1u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above), and in `outSteady` whether it would leave this manipulator as it is. Reads what the update
+     * reads (a pose job's inputs inside one); writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+  private:
+    /// Engine refactor: the blend of `ManipulatorUpdate` (0x00649260) without its store.
+    [[nodiscard]] Wm3::Vector3f BlendedOffset(const SPoseJobInputs* jobInputs) const;
+
+  public:
     /**
      * Address: 0x00649DB0 (FUN_00649DB0, Moho::CStorageManipulator::MemberDeserialize)
      *

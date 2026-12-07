@@ -66,6 +66,30 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    static constexpr std::uint8_t kPoseWriteNone = 0u;
+    static constexpr std::uint8_t kPoseWriteTurn = 1u;
+
+    /**
+     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
+     * (a code above, or `kPoseWriteUnknown`), and in `outSteady` whether it would leave this manipulator as it is.
+     * Writes nothing.
+     */
+    [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
+
+  private:
+    /// The speed, angle and signal one update step leaves.
+    struct SRotateStep
+    {
+      float mAngle;
+      float mSpeed;
+      bool mSignal;
+    };
+
+    /// Engine refactor: the step of `ManipulatorUpdate` (0x00643860) without its stores.
+    [[nodiscard]] SRotateStep NextRotateStep() const;
+
+  public:
     /**
      * Address: 0x00643CF0 (FUN_00643CF0, Moho::CRotateManipulator::SetCurrentAngle)
      *

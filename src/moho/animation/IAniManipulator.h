@@ -182,6 +182,17 @@ namespace moho
      */
     [[nodiscard]] static gpg::RType* GetPointerType();
 
+    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` of a manipulator whose bone writes are not known.
+    static constexpr std::uint8_t kPoseWriteUnknown = 0xFFu;
+
+    /// Engine addition (sim_PoseSteadySkip): a setter changed what the next update writes into the pose.
+    void ForgetPoseWrites() noexcept
+    {
+#if FAFRE_ARCH_64BIT
+      mPoseWriteKind = kPoseWriteUnknown;
+#endif
+    }
+
     /**
      * Every field below had a matching one-line accessor emitted out of line by
      * MSVC, and the whole set was recovered as free functions over an
@@ -197,7 +208,15 @@ namespace moho
      */
     FAF_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
     FAF_PACKED_PLACE(bool mEnabled);                                       // +0x4C
-    FAF_PACKED_PLACE(std::uint8_t mEnabledPad[3]{});                       // +0x4D
+#if FAFRE_ARCH_64BIT
+    // Engine addition (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this manipulator's place
+    // among the enabled ones in its actor's last full pose update (`CAniActor::mFullPoseUpdates` then, and the
+    // index), and what that update wrote into the pose (a type's own code, kPoseWriteUnknown when not known).
+    std::uint8_t mPoseRunIndex = 0u;
+    std::uint8_t mPoseWriteKind = kPoseWriteUnknown;
+    std::uint8_t mEnabledPad[1]{};
+    std::uint32_t mPoseRunStamp = 0u;
+#endif
     FAF_PACKED_PLACE(CAniActor* mOwnerActor);                              // +0x50
     FAF_PACKED_PLACE(gpg::fastvector_n<SAniManipBinding, 2> mWatchBones);  // +0x60
     FAF_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
@@ -797,6 +816,12 @@ namespace moho
   FAF_LAYOUT_ASSERT(offsetof(IAniManipulator, mUnknown5C) == 0x5C, "IAniManipulator::mUnknown5C offset must be 0x5C");
   FAF_LAYOUT_ASSERT(offsetof(IAniManipulator, mWatchBones) == 0x60, "IAniManipulator::mWatchBones offset must be 0x60");
   FAF_LAYOUT_ASSERT(sizeof(IAniManipulator) == 0x80, "IAniManipulator size must be 0x80");
+#if FAFRE_ARCH_64BIT
+  static_assert(
+    offsetof(IAniManipulator, mOwnerActor) == offsetof(IAniManipulator, mEnabled) + 8u,
+    "sim_PoseSteadySkip's fields stay in the padding behind mEnabled"
+  );
+#endif
   FAF_LAYOUT_ASSERT(sizeof(IAniManipulatorSerializer) == 0x14, "IAniManipulatorSerializer size must be 0x14");
   FAF_LAYOUT_ASSERT(sizeof(IAniManipulatorTypeInfo) == 0x64, "IAniManipulatorTypeInfo size must be 0x64");
 
