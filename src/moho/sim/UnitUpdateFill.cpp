@@ -386,6 +386,31 @@ namespace moho
     return sSyncUnitDeltaForPacket;
   }
 
+  bool sim_SyncEntityDelta = true;
+  TConVar<bool> gTConVar_sim_SyncEntityDelta(
+    "sim_SyncEntityDelta",
+    "An entity whose mesh, underlay, sounds and intel attributes did not change since its last whole sync record, "
+    "and that has no attachments, sends only the rest (same client state, 64-bit).",
+    &sim_SyncEntityDelta
+  );
+
+  namespace
+  {
+    bool sSyncEntityDeltaForPacket = false;
+  }
+
+  void SetSyncEntityDeltaForPacket(
+    const bool allowed
+  ) noexcept
+  {
+    sSyncEntityDeltaForPacket = allowed;
+  }
+
+  bool SyncEntityDeltaForPacket() noexcept
+  {
+    return sSyncEntityDeltaForPacket;
+  }
+
 #if FAFRE_ARCH_64BIT
   namespace
   {
@@ -555,7 +580,122 @@ namespace moho
     entry.mData.CaptureFrom(data);
     CheckSyncUnitDelta(entityId, data, false);
   }
+
+  namespace
+  {
+    template <class T>
+    [[nodiscard]] bool SameOwner(
+      const std::shared_ptr<T>& a,
+      const std::shared_ptr<T>& b
+    ) noexcept
+    {
+      return a.get() == b.get() && !a.owner_before(b) && !b.owner_before(a);
+    }
+
+    /// The first member a short entity record leaves out that differs between `a` (last whole) and `b` (now).
+    [[nodiscard]] const char* FirstEntityColdDifference(
+      const SSTIEntityVariableData& a,
+      const SSTIEntityVariableData& b
+    )
+    {
+      if (!SameOwner(a.mScmResource, b.mScmResource) || a.mMeshBlueprint != b.mMeshBlueprint) {
+        return "mesh";
+      }
+      if (!SameOwner(a.mUnderlayTexture, b.mUnderlayTexture)) {
+        return "underlay";
+      }
+      if (a.mAmbientSound != b.mAmbientSound || a.mRumbleSound != b.mRumbleSound) {
+        return "sounds";
+      }
+      if (std::memcmp(&a.mIntelAttributes, &b.mIntelAttributes, sizeof(a.mIntelAttributes)) != 0) {
+        return "intel attributes";
+      }
+      if (a.mAuxValueVector.size() != b.mAuxValueVector.size()) {
+        return "attachment ids";
+      }
+      for (std::size_t i = 0; i < a.mAuxValueVector.size(); ++i) {
+        if (a.mAuxValueVector[i].mAttachedEntityId != b.mAuxValueVector[i].mAttachedEntityId) {
+          return "attachment ids";
+        }
+      }
+      return nullptr;
+    }
+
+    std::unordered_map<EntId, SSTIEntityVariableData>& LastWholeEntityRecords()
+    {
+      static std::unordered_map<EntId, SSTIEntityVariableData> sRecords;
+      return sRecords;
+    }
+    std::uint64_t sEntityDeltaChecked = 0;
+    std::uint64_t sEntityDeltaMismatches = 0;
+  } // namespace
+
+  void CheckSyncEntityDelta(
+    const EntId entityId,
+    const SSTIEntityVariableData& data,
+    const bool whole
+  )
+  {
+    if (!sim_SyncUnitDeltaCheck) {
+      return;
+    }
+    auto& records = LastWholeEntityRecords();
+    if (whole) {
+      records.insert_or_assign(entityId, data);
+      return;
+    }
+    ++sEntityDeltaChecked;
+    const auto found = records.find(entityId);
+    const char* const difference =
+      found == records.end() ? "no whole record" : FirstEntityColdDifference(found->second, data);
+    if (difference != nullptr) {
+      ++sEntityDeltaMismatches;
+      if (sEntityDeltaMismatches <= 200u) {
+        gpg::Warnf(
+          "SYNCDELTA mismatch: entity 0x%08x %s (%llu of %llu short entity records)",
+          static_cast<unsigned>(entityId),
+          difference,
+          static_cast<unsigned long long>(sEntityDeltaMismatches),
+          static_cast<unsigned long long>(sEntityDeltaChecked)
+        );
+      }
+    }
+    if ((sEntityDeltaChecked & 0xFFFFFu) == 0u) {
+      gpg::Logf(
+        "SYNCDELTA checked %llu short entity records, %llu mismatches",
+        static_cast<unsigned long long>(sEntityDeltaChecked),
+        static_cast<unsigned long long>(sEntityDeltaMismatches)
+      );
+    }
+  }
+
+  void QueueEntityHotUpdate(
+    SSyncData* const syncData,
+    const EntId entityId,
+    const SSTIEntityVariableData& data,
+    const std::uint8_t requestRefreshUI
+  )
+  {
+    SEntityHotUpdateEntry& entry = syncData->mEntityHotUpdates.emplace_back();
+    entry.mEntityId = entityId;
+    entry.mData.CaptureFrom(data);
+    entry.mData.mRequestRefreshUI = requestRefreshUI;
+    CheckSyncEntityDelta(entityId, data, false);
+  }
 #else
+  void CheckSyncEntityDelta(
+    const EntId,
+    const SSTIEntityVariableData&,
+    const bool
+  )
+  {}
+  void QueueEntityHotUpdate(
+    SSyncData* const,
+    const EntId,
+    const SSTIEntityVariableData&,
+    const std::uint8_t
+  )
+  {}
   void CheckSyncUnitDelta(
     const EntId,
     const SSTIUnitVariableData&,

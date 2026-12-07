@@ -499,6 +499,9 @@ Unit::Unit(
   mVarDat.mHealth = params.mComplete != 0 ? blueprint.Defense.Health : 1.0f;
   mVarDat.mFractionComplete = static_cast<float>(params.mComplete);
   mVarDat.mIsBeingBuilt = 0;
+#if FAFRE_ARCH_64BIT
+  NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
   mVarDat.mIntelAttributes.Initialize(&blueprint);
 
   VarDat().mCreator = params.mLinkSourceUnit != nullptr ? params.mLinkSourceUnit->id_ : kNoCreatorEntityId;

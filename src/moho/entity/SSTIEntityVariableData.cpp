@@ -765,6 +765,60 @@ namespace moho
     return (mLayerMask & kUserEntityUnderwaterLayerMaskBits) != 0u;
   }
 
+#if FAFRE_ARCH_64BIT
+  void SSTIEntityHotData::CaptureFrom(
+    const SSTIEntityVariableData& data
+  ) noexcept
+  {
+    mCurTransform = data.mCurTransform;
+    mLastTransform = data.mLastTransform;
+    mScale = data.mScale;
+    mHealth = data.mHealth;
+    mMaxHealth = data.mMaxHealth;
+    mCurImpactValue = data.mCurImpactValue;
+    mFractionComplete = data.mFractionComplete;
+    mAttachmentParentRef = data.mAttachmentParentRef;
+    mScrollBeatStart = data.mScrollBeatStart;
+    mScrollBeatEnd = data.mScrollBeatEnd;
+    mLayerMask = data.mLayerMask;
+    mVisibilityMode = data.mVisibilityMode;
+    mIsBeingBuilt = data.mIsBeingBuilt;
+    mIsDead = data.mIsDead;
+    mRequestRefreshUI = data.mRequestRefreshUI;
+    mVisibilityHidden = data.mVisibilityHidden;
+    mUsingAltFootprint = data.mUsingAltFootprint;
+    mUsingAltFootprintSecondary = data.mUsingAltFootprintSecondary;
+    mPad00A6[0] = data.pad_00A6_00A7[0];
+    mPad00A6[1] = data.pad_00A6_00A7[1];
+  }
+
+  void SSTIEntityHotData::ApplyTo(
+    SSTIEntityVariableData& data
+  ) const noexcept
+  {
+    data.mCurTransform = mCurTransform;
+    data.mLastTransform = mLastTransform;
+    data.mScale = mScale;
+    data.mHealth = mHealth;
+    data.mMaxHealth = mMaxHealth;
+    data.mCurImpactValue = mCurImpactValue;
+    data.mFractionComplete = mFractionComplete;
+    data.mAttachmentParentRef = mAttachmentParentRef;
+    data.mScrollBeatStart = mScrollBeatStart;
+    data.mScrollBeatEnd = mScrollBeatEnd;
+    data.mLayerMask = mLayerMask;
+    data.mVisibilityMode = mVisibilityMode;
+    data.mIsBeingBuilt = mIsBeingBuilt;
+    data.mIsDead = mIsDead;
+    data.mRequestRefreshUI = mRequestRefreshUI;
+    data.mVisibilityHidden = mVisibilityHidden;
+    data.mUsingAltFootprint = mUsingAltFootprint;
+    data.mUsingAltFootprintSecondary = mUsingAltFootprintSecondary;
+    data.pad_00A6_00A7[0] = mPad00A6[0];
+    data.pad_00A6_00A7[1] = mPad00A6[1];
+  }
+#endif
+
   /**
    * Address: 0x005581D0 (FUN_005581D0, preregister_SSTIEntityAttachInfoTypeInfo)
    *

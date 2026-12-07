@@ -828,6 +828,9 @@ ReconBlip::ReconBlip(
     if (sourceUnit) {
       // Address: 0x005BDDB0 (FUN_005BDDB0 -- a `boost::shared_ptr<RScmResource>` copy of the source entity's mesh,
       // retaining its count; formerly `CopyEntityMeshSharedRetained` here, which had no callers.)
+#if FAFRE_ARCH_64BIT
+      NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
       mVarDat.mScmResource = sourceUnit->mVarDat.mScmResource;
       mVarDat.mMeshBlueprint = sourceUnit->mVarDat.mMeshBlueprint;
     }
@@ -1318,6 +1321,9 @@ void ReconBlip::SyncInterface(
     // 0x005BF01F are both Entity::IntelAttributes.
     const std::uint32_t creatorVisionRange =
       static_cast<Entity*>(creator)->mVarDat.mIntelAttributes.GetRange(ENTATTR_Vision);
+#if FAFRE_ARCH_64BIT
+    NoteEntityColdChanged(); // sim_SyncEntityDelta
+#endif
     mVarDat.mIntelAttributes.SetIntelRadius(ENTATTR_Vision, static_cast<int>(creatorVisionRange));
   }
 
@@ -1381,7 +1387,8 @@ void ReconBlip::SyncInterfaceTail(
   SPerArmyReconInfo& reconInfo
 )
 {
-  Entity::SyncInterface(syncData);
+  // sim_SyncEntityDelta: whole, as the recon data below is written over it.
+  Entity::SyncEntityRecord(syncData, false);
 
   // Only an active real contact in current line of sight publishes creator scroll.
   // Jammer contacts may be visible while their creator is not; keep their endpoints.

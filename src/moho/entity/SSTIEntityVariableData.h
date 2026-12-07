@@ -223,6 +223,40 @@ namespace moho
     EntityAttributes mIntelAttributes;                    // 0xB0
   };
 
+#if FAFRE_ARCH_64BIT
+  /**
+   * Engine addition (sim_SyncEntityDelta, 64-bit): every member of `SSTIEntityVariableData` that its assignment
+   * copies, except the seven that change only through the paths that clear `Entity::mEntityColdSent`: the mesh and
+   * its blueprint, the underlay texture, the attachment ids, the two sounds and the intel attributes. A record made
+   * of the client's copy with these applied over it is the record a whole one would have been.
+   */
+  struct SSTIEntityHotData
+  {
+    VTransform mCurTransform;
+    VTransform mLastTransform;
+    Wm3::Vec3f mScale;
+    float mHealth = 0.0f;
+    float mMaxHealth = 0.0f;
+    float mCurImpactValue = 0.0f;
+    float mFractionComplete = 0.0f;
+    std::uint32_t mAttachmentParentRef = 0;
+    Wm3::Vector2f mScrollBeatStart;
+    Wm3::Vector2f mScrollBeatEnd;
+    ELayer mLayerMask{};
+    EUserEntityVisibilityMode mVisibilityMode{};
+    std::uint8_t mIsBeingBuilt = 0;
+    std::uint8_t mIsDead = 0;
+    std::uint8_t mRequestRefreshUI = 0;
+    std::uint8_t mVisibilityHidden = 0;
+    std::uint8_t mUsingAltFootprint = 0;
+    std::uint8_t mUsingAltFootprintSecondary = 0;
+    std::uint8_t mPad00A6[2]{};
+
+    void CaptureFrom(const SSTIEntityVariableData& data) noexcept;
+    void ApplyTo(SSTIEntityVariableData& data) const noexcept;
+  };
+#endif
+
   /**
    * VFTABLE: 0x00E17F70
    * COL:  0x00E6C994

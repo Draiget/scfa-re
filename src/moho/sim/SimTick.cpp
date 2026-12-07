@@ -222,7 +222,8 @@ namespace
   };
   std::vector<SSyncWalkItem> sSyncWalk;
 #if FAFRE_ARCH_64BIT
-  std::size_t sLastHotUpdates = 0; // sim_SyncUnitDelta: short records in the last packet
+  std::size_t sLastHotUpdates = 0;       // sim_SyncUnitDelta: short records in the last packet
+  std::size_t sLastEntityHotUpdates = 0; // sim_SyncEntityDelta: short entity records in the last packet
 #endif
 
   /**
@@ -500,18 +501,25 @@ void Sim::Sync(
   {
     // sim_SyncUnitDelta: short unit records only for the game's own session, and not on a focus change, which
     // republishes every unit.
-    bool deltaAllowed = sim_SyncUnitDelta && !SyncUnitDeltaBlocked() && !focusArmyChanged;
+    // sim_SyncEntityDelta uses the same gate: the game's own session reads short entity records too.
+    bool shortAllowed = !SyncUnitDeltaBlocked() && !focusArmyChanged;
 #if FAF_SERVER_MODE
     {
       const std::lock_guard<std::mutex> deltaLock(sSyncObserverLock);
-      deltaAllowed = deltaAllowed && sSyncObserver == nullptr;
+      shortAllowed = shortAllowed && sSyncObserver == nullptr;
     }
 #endif
+    const bool deltaAllowed = sim_SyncUnitDelta && shortAllowed;
+    const bool entityDeltaAllowed = sim_SyncEntityDelta && shortAllowed;
     SetSyncUnitDeltaForPacket(deltaAllowed);
+    SetSyncEntityDeltaForPacket(entityDeltaAllowed);
     // Room for as many short records as the last packet had (as `ReserveSizes` does for the whole ones), so the
     // list never grows by copying its records mid-walk.
     if (deltaAllowed && outSyncData != nullptr) {
       outSyncData->mUnitHotUpdates.reserve(sLastHotUpdates + sLastHotUpdates / 8u + 16u);
+    }
+    if (entityDeltaAllowed && outSyncData != nullptr) {
+      outSyncData->mEntityHotUpdates.reserve(sLastEntityHotUpdates + sLastEntityHotUpdates / 8u + 16u);
     }
   }
 #endif
@@ -589,8 +597,20 @@ void Sim::Sync(
       case SSyncWalkResult::EKind::Records:
 #if FAFRE_ARCH_64BIT
         if (item.mResult.mUnitHot) {
+          if (item.mResult.mEntityHot) {
+            // sim_SyncEntityDelta: both records short, written now (they are small).
+            QueueEntityHotUpdate(
+              outSyncData, item.mResult.mEntityId, *item.mResult.mEntityData, item.mResult.mRequestRefreshUI
+            );
+            QueueUnitHotUpdate(outSyncData, item.mResult.mEntityId, item.mUnit->VarDat());
+            break;
+          }
           // sim_SyncUnitDelta: the entity record as for a whole one, the short unit record now (it is small).
           if (QueueSyncWalkEntityRecord(outSyncData, item.mResult)) {
+            if (SyncEntityDeltaForPacket()) {
+              item.mEntity->mEntityColdSent = 1u;
+              CheckSyncEntityDelta(item.mResult.mEntityId, *item.mResult.mEntityData, true);
+            }
             QueueUnitHotUpdate(outSyncData, item.mResult.mEntityId, item.mUnit->VarDat());
             break;
           }
@@ -604,6 +624,12 @@ void Sim::Sync(
         }
 #endif
         if (QueueSyncWalkRecords(outSyncData, item.mResult)) {
+#if FAFRE_ARCH_64BIT
+          if (SyncEntityDeltaForPacket()) {
+            item.mEntity->mEntityColdSent = 1u;
+            CheckSyncEntityDelta(item.mResult.mEntityId, *item.mResult.mEntityData, true);
+          }
+#endif
           break;
         }
         item.mUnit->mVarDat.mRequestRefreshUI = item.mResult.mRequestRefreshUI; // no room: as without the workers
@@ -640,6 +666,7 @@ void Sim::Sync(
 #if FAFRE_ARCH_64BIT
   if (outSyncData != nullptr) {
     sLastHotUpdates = outSyncData->mUnitHotUpdates.size();
+    sLastEntityHotUpdates = outSyncData->mEntityHotUpdates.size();
   }
 #endif
   StoreSyncEntityCountStat(syncedEntityCount);
