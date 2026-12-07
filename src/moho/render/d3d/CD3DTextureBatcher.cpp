@@ -233,7 +233,9 @@ namespace moho
    */
   void CD3DTextureBatcher::Reset()
   {
-    FAF_PROFILE_COUNT("atlas.resets", 1);
+    if (!mMap.empty()) {
+      FAF_PROFILE_COUNT("atlas.resets", 1); // an atlas with images starts over; the constructor's reset isn't one
+    }
     std::memset(sAtlasCache, 0, sizeof(sAtlasCache));
     mMap.clear();
     mRects.clear();
@@ -259,7 +261,7 @@ namespace moho
   {
     const std::uint32_t dirtyLane = static_cast<std::uint32_t>(mDirty);
     if (!IsZero(&dirtyLane)) {
-      gpg::gal::CpuProfileScope profileUpload("AtlasUpload");
+      gpg::gal::CpuProfileScope profileUpload("AtlasUpload"); // the lock and the copy; a failed lock is timed too
       std::uint32_t pitch = 0;
       void* lockedBits = nullptr;
 
