@@ -37,6 +37,8 @@
 #include <gtest/gtest.h>
 #include <atomic>
 #include <chrono>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -147,6 +149,8 @@ namespace
     int resends = 0;
     double resendAfterMs = -1; // from the loss to the sender's first resend of that packet
     double longestWaitMs = 0;
+    float pingAB = 0.0f; // each side's ping of the other at the end
+    float pingBA = 0.0f;
   };
 
   // A sends `count` messages to B, one every `intervalMs`; the first new
@@ -220,6 +224,8 @@ namespace
     }
     r.dropped = toB->dropped.load() == 1;
     r.resends = toB->resent.load();
+    r.pingAB = ab->GetPing();
+    r.pingBA = ba->GetPing();
     if (r.resends > 0) {
       r.resendAfterMs = std::chrono::duration<double, std::milli>(toB->resentAt - toB->lostAt).count();
     }
@@ -296,4 +302,55 @@ TEST(
   Check(gameOff >= 90, "game rate, switch off: resent by the timer (100 ms)");
   Check(gameOn >= 0 && gameOn + 20 <= gameOff, "game rate, switch on: resent at least 20 ms sooner");
   net_FastRetransmit = 0;
+}
+
+// Issue #529 (net_DuplicateGapMs): at the game's rate, the lost packet's copy 20 ms after its first send repairs the
+// loss before any resend timer; every message still arrives once and in order (the copy of a packet that did arrive
+// is dropped as a repeat), and the copies, answering nothing, leave both sides' ping as it was. Then the default gate:
+// no copy before the connection has resent something, copies after it.
+TEST(
+  Existing_FastRetransmit,
+  Duplicates
+)
+{
+  ASSERT_TRUE(NET_Init()) << "NET_Init failed";
+  net_FastRetransmit = 0;
+  net_DuplicateGapMs = 0;
+  const Result plain = RunRetransmit(66, 40, false);
+  Report("no copies", plain);
+
+  net_DuplicateGapMs = 20;
+  net_DuplicateLossySeconds = 0; // always
+  const std::int64_t copiesBefore = gNetTraffic.duplicates.load();
+  const Result copied = RunRetransmit(66, 40, false);
+  const std::int64_t copies = gNetTraffic.duplicates.load() - copiesBefore;
+  Report("a copy 20 ms after each DATA packet", copied);
+  std::println(
+    "  copies {}; ping a->b {:.1f} / {:.1f} ms, b->a {:.1f} / {:.1f} ms (without / with copies)",
+    static_cast<long long>(copies),
+    plain.pingAB,
+    copied.pingAB,
+    plain.pingBA,
+    copied.pingBA
+  );
+  Check(copies >= 30, "copies: about one for each DATA packet");
+  Check(
+    copied.resendAfterMs >= 15 && copied.resendAfterMs <= 45,
+    "copies: the lost packet's copy leaves about 20 ms after it"
+  );
+  Check(copied.longestWaitMs + 40 <= plain.longestWaitMs, "copies: the longest wait is at least 40 ms shorter");
+  Check(
+    std::abs(copied.pingAB - plain.pingAB) <= 10.0f && std::abs(copied.pingBA - plain.pingBA) <= 10.0f,
+    "copies: both sides' ping within 10 ms of the run without copies"
+  );
+
+  net_DuplicateLossySeconds = 10; // the default: only after a resend
+  const std::int64_t gatedBefore = gNetTraffic.duplicates.load();
+  const Result gated = RunRetransmit(66, 40, false);
+  const std::int64_t gatedCopies = gNetTraffic.duplicates.load() - gatedBefore;
+  Report("copies after a resend only", gated);
+  std::println("  gated copies {}", static_cast<long long>(gatedCopies));
+  Check(gated.resendAfterMs >= 90, "gate: the first loss, before any resend, waits for the resend timer");
+  Check(gatedCopies >= 5, "gate: after that resend the next DATA packets get copies");
+  net_DuplicateGapMs = 0;
 }

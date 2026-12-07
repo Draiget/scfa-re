@@ -1074,10 +1074,11 @@ namespace faf::headless
     if (live.adapter) {
       // What crossed the adapter from this player: every game datagram goes to the adapter's local ports.
       std::println(
-        "LIVE: game datagrams sent to the adapter: {} ({} bytes, {} resends, {} acks)",
+        "LIVE: game datagrams sent to the adapter: {} ({} bytes, {} resends, {} copies, {} acks)",
         moho::gNetTraffic.packets.load(),
         moho::gNetTraffic.bytes.load(),
         moho::gNetTraffic.resends.load(),
+        moho::gNetTraffic.duplicates.load(),
         moho::gNetTraffic.acks.load()
       );
       for (const SAdapterPeer& peer : live.adapterPeers) {

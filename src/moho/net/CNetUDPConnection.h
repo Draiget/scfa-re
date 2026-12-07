@@ -321,6 +321,14 @@ namespace moho
     void ProcessGameChannelDatagram(const std::uint8_t* data, std::size_t size);
 
   private:
+    /**
+     * Engine addition, issue #529 (net_DuplicateGapMs): the copy of a DATA packet still waiting for its ack, with its
+     * first send's serial and answering nothing, without touching its resend timer or count. Kept in a table beside
+     * the connection, whose layout stays the binary's. Caller holds the connector lock.
+     */
+    void SendDuplicate(SNetPacket* packet, std::int64_t nowUs);
+    /** net_DuplicateGapMs: the copies that are due go out; ms to the next one, -1 for none. */
+    int SendDueDuplicates(std::int64_t nowUs);
     /** Game channel: starts it when the transport offers it; whether the stream now goes on it. */
     bool StartGameChannel();
     /** Game channel: SendData's established state; the next wake in ms. */

@@ -97,6 +97,12 @@ namespace moho
   // answer does (Link.h aliveFromData); 0 counts only echo answers, as FAF's Java ICE adapter does. Read when a link
   // starts.
   int32_t net_NativeNetAlive = 1;
+  // Issue #529 (B2): on a connection that carries DATA packets itself (through FAF's ICE adapter, or plain UDP), each
+  // new DATA packet goes once more this many ms after its first send while the connection has had to resend
+  // something in the last net_DuplicateLossySeconds (0: always). The copy has the first send's sequence and serial and
+  // answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it. 0: no copies.
+  int32_t net_DuplicateGapMs = 0;
+  int32_t net_DuplicateLossySeconds = 10;
   // Issue #529: in a server game, a lost link to the server connects again on its own for up to this many seconds
   // (the server keeps the seat 60 s), and a changed address is noticed after 2 s of silence instead of the link's
   // 10 s timeout; 0 leaves a lost link lost. Read when the session connects.
@@ -284,6 +290,22 @@ namespace moho
       "In native mode, 1 (default): any datagram from the peer keeps a link alive as an answer to our echo does, so a "
       "lossy but working link is not dropped after ten echoes in a row are lost; 0: only echo answers count.",
       &net_NativeNetAlive
+    );
+
+    TConVar<int32_t> gTConVar_net_DuplicateGapMs(
+      "net_DuplicateGapMs",
+      "On a connection that sends DATA packets itself (through an ICE adapter or plain UDP): each new DATA packet goes "
+      "once more this many ms after its first send, while the connection has resent something lately "
+      "(net_DuplicateLossySeconds). The copy keeps its sequence, so any peer drops it as a repeat. 0 (default): no "
+      "copies.",
+      &net_DuplicateGapMs
+    );
+
+    TConVar<int32_t> gTConVar_net_DuplicateLossySeconds(
+      "net_DuplicateLossySeconds",
+      "With net_DuplicateGapMs: copies only while the connection resent a DATA packet in the last this many seconds "
+      "(default 10); 0: always.",
+      &net_DuplicateLossySeconds
     );
 
     TConVar<int32_t> gTConVar_net_ServerReconnect(
