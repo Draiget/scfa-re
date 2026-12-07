@@ -24,6 +24,8 @@ Lab, 4 players on native ICE, 12 % loss on every home connection, five seeds eac
 
 With the replay guard (a repeated transaction id renews nothing), seven more games at 12 % loss with the option on: no link drop; frozen 0 to 1.9 s a minute, within the spread the loss gives.
 
+The games above ran in a lab whose routers lost ARP on the lossy lines and then held one destination's datagrams for seconds, which froze native ICE on its own. Played again without that, at 16 % loss and 5 ms jitter on every home connection, three seeds each: with 0, 25 "Lost connectivity" lines, 21 dropped links and 9,784 ms a minute frozen on average (5,477 to 12,159); with 1, no dropped link and 24 ms a minute (17 to 28).
+
 ## Replayed checks
 
 libjuice answers a request it has seen before (only responses are matched to its own transaction ids), so without the guard a check captured on the path and sent again would keep consent alive after the peer had gone. libjuice gives every consent check a new random transaction id (RFC 7675 5.1 requires it), so only retransmissions and replays repeat one, and the peer's own checks still count. RFC 7675 section 8 considers only off-path attackers, who cannot make an authenticated request either. The guard stops a plain replay, not an attacker who cycles through many captured checks.
