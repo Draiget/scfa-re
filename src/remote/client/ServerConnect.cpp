@@ -508,9 +508,17 @@ namespace scfa::remote
         const net::SEndpoint& server
       )
         : uid(uid)
-        , link(uid, token, server)
+        , link(uid, token, server, LinkChannelConfig())
         , channel(link)
       {}
+
+      /** The player's channel to the server: the congestion window by `net_ServerLinkCongestion` (issue #529). */
+      [[nodiscard]] static net::ChannelConfig LinkChannelConfig()
+      {
+        net::ChannelConfig config;
+        config.congestionControl = moho::net_ServerLinkCongestion != 0;
+        return config;
+      }
 
       SServerSession(const SServerSession&) = delete;
       SServerSession& operator=(const SServerSession&) = delete;

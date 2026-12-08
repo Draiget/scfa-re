@@ -91,6 +91,9 @@ SWEEPS = [
     ("server", "ackdelay", (2, 25)),
     ("server", "minrto", (20, 100)),
     ("server", "view", (300, 3000, 30000)),
+    # The congestion window on the player's own channel (the game client has none): early and late in a game.
+    ("server", "clientcc", (1,)),
+    ("server-late", "clientcc", (1,)),
 ]
 for _base, _var, _values in SWEEPS:
     for _v in _values:

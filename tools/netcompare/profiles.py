@@ -41,6 +41,9 @@ PROFILES = {
     # Bandwidth: low-end lines, each with a router buffer of the size such lines ship with.
     'dsl': {'delay': 15.0, 'jitter': 3.0, 'up': {'kbit': 768, 'queue_ms': 400}, 'down': {'kbit': 6000, 'queue_ms': 300}},
     'slow2m': {'delay': 15.0, 'jitter': 3.0, 'up': {'kbit': 512, 'queue_ms': 300}, 'down': {'kbit': 2000, 'queue_ms': 300}},
+    # Issue #529: the bench's slow uplink (256 kbit/s), with a router queue long enough to hold a flood of orders.
+    'slow256': {'delay': 20.0, 'jitter': 10.0, 'loss': 0.005, 'up': {'kbit': 256, 'queue_ms': 2000},
+                'down': {'kbit': 4000, 'queue_ms': 300}},
     'mobile': {'delay': 35.0, 'jitter': 15.0, 'loss': 0.005, 'up': {'kbit': 2000, 'queue_ms': 500},
                'down': {'kbit': 8000, 'queue_ms': 500}},
     # Someone else on the same line downloads as fast as it goes: the router's queue fills (bufferbloat).
