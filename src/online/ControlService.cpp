@@ -27,6 +27,7 @@ namespace scfa::online
       lobby.map = node.String("map");
     }
     lobby.stale = node.Bool("stale");
+    lobby.minConnectionKBps = static_cast<int>(node.Number("min_connection_kbps"));
     if (const JsonNode* const seats = node.Get("seats"); seats != nullptr && seats->kind == JsonNode::Kind::Array) {
       for (const JsonNode& item : seats->items) {
         ServerSeat seat;

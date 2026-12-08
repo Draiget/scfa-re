@@ -260,6 +260,10 @@ func TestLobbyViewsOpsAndStop(t *testing.T) {
 	if o := view(uidOutsider); o["you"] != nil || joins(o) != 0 || strings.Contains(mustJSON(o), "secret") || strings.Contains(mustJSON(o), "watch1") {
 		t.Fatalf("an outsider sees: %v", o)
 	}
+	// The connection each player needs is shown to everyone, so a player can tell before joining.
+	if o := view(uidOutsider); o["min_connection_kbps"] != float64(165) || strings.Contains(mustJSON(o), "server_upload_kbps") {
+		t.Fatalf("an outsider sees the connection needed as: %v", o["min_connection_kbps"])
+	}
 	if t2 := view(uidTO); joins(t2) != 2 || t2["host_record"] == nil || t2["can_operate"] != true || t2["origin"] != "organised" || t2["tournament"] != "cup" {
 		t.Fatalf("the organiser sees: %v", t2)
 	}
