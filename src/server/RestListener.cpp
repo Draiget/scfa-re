@@ -371,7 +371,8 @@ namespace scfa::server
         }
         break;
       }
-      if (!connection.handled) {
+      // Nothing past the largest request is kept: the headers' and the body's limits refuse it anyway.
+      if (!connection.handled && connection.in.size() < kMaxHeaderBytes + 4u + kMaxBodyBytes) {
         connection.in.append(buffer, static_cast<std::size_t>(got));
       }
     }
@@ -379,7 +380,8 @@ namespace scfa::server
       return; // one request a connection; an event stream reads nothing more
     }
     const std::size_t headerEnd = connection.in.find("\r\n\r\n");
-    if (headerEnd == std::string::npos) {
+    // Headers past the limit are refused also when they came whole in one read.
+    if (headerEnd == std::string::npos || headerEnd + 4u > kMaxHeaderBytes) {
       if (connection.in.size() > kMaxHeaderBytes) {
         connection.handled = true;
         Respond(connection, 413, "{\"ok\":false,\"error\":\"headers too large\"}");

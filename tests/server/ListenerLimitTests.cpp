@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
-// The server's TCP listeners on the loopback address: the observer requests that wait for the organiser
-// (server/ObserverListener.h, plan WP17.9).
+// The server's TCP listeners on the loopback address: the REST API's header limit (server/RestListener.h) and the
+// observer requests that wait for the organiser (server/ObserverListener.h, plan WP17.9).
 #include <gtest/gtest.h>
 
 #include <arpa/inet.h>
@@ -19,11 +19,15 @@
 #include <vector>
 
 #include "remote/net/UdpSocket.h"
+#include "server/ControlListener.h"
 #include "server/ObserverListener.h"
 #include "server/ReplayLog.h"
+#include "server/RestListener.h"
 
 namespace
 {
+  constexpr const char* kToken = "listener-test-admin-token";
+
   std::uint64_t NowUs()
   {
     return static_cast<std::uint64_t>(
@@ -82,6 +86,31 @@ namespace
     }
   }
 
+  /** Polls the REST listener until the client has an answer (or 3 s pass); the answer and the requests handed out. */
+  std::string Exchange(
+    scfa::server::CRestListener& rest,
+    const int client,
+    std::vector<scfa::server::SControlRequest>& requests
+  )
+  {
+    std::string answer;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    while (std::chrono::steady_clock::now() < deadline) {
+      rest.Poll(requests, NowUs());
+      if (!requests.empty()) {
+        break;
+      }
+      char buffer[4096];
+      const ssize_t got = ::recv(client, buffer, sizeof(buffer), 0);
+      if (got > 0) {
+        answer.append(buffer, static_cast<std::size_t>(got));
+      } else if (got == 0) {
+        break;
+      }
+    }
+    return answer;
+  }
+
   /** Waits up to 3 s for `done`. */
   bool Within3s(
     const std::function<bool()>& done
@@ -97,6 +126,40 @@ namespace
     return done();
   }
 } // namespace
+
+TEST(
+  RestListener,
+  RefusesHeadersPastTheLimitAlsoWhenTheyComeWhole
+)
+{
+  scfa::server::CRestListener rest;
+  const int port = OpenOnSomePort(27390, [&rest](const scfa::remote::net::SEndpoint& at) {
+    return rest.Open(at, kToken, "").has_value();
+  });
+  ASSERT_GT(port, 0);
+  const std::string auth = std::string("Authorization: Bearer ") + kToken + "\r\n";
+
+  // 9 KB of headers with their blank line, sent at once: refused, not handed out as a request.
+  const int big = Connect(port);
+  ASSERT_GE(big, 0);
+  SendAll(big, "GET /api/v1/status HTTP/1.1\r\nHost: x\r\n" + auth + "X-Pad: " + std::string(9000, 'a') + "\r\n\r\n");
+  std::vector<scfa::server::SControlRequest> requests;
+  const std::string answer = Exchange(rest, big, requests);
+  ::close(big);
+  EXPECT_TRUE(requests.empty());
+  EXPECT_NE(answer.find(" 413 "), std::string::npos) << answer;
+  EXPECT_NE(answer.find("headers too large"), std::string::npos) << answer;
+
+  // A request under the limit still becomes the status op.
+  const int small = Connect(port);
+  ASSERT_GE(small, 0);
+  SendAll(small, "GET /api/v1/status HTTP/1.1\r\nHost: x\r\n" + auth + "X-Pad: " + std::string(6000, 'a') + "\r\n\r\n");
+  requests.clear();
+  (void)Exchange(rest, small, requests);
+  ::close(small);
+  ASSERT_EQ(requests.size(), 1u);
+  EXPECT_EQ(requests[0].op, "status");
+}
 
 TEST(
   ObserverListener,
