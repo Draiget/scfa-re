@@ -96,16 +96,16 @@ set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
-add_subdirectory("${FAF_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
+add_subdirectory("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
 
 # Dear ImGui with its SDL3 backends, for the developer windows (src/platform/sdl/ToolWindow.cpp).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${CMAKE_BINARY_DIR}/deps/imgui")
 
 # FAudio, static, over that SDL3 (its CMakeLists takes SDL3_INCLUDE_DIRS and SDL3_LIBRARIES).
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(SDL3_INCLUDE_DIRS "${FAF_DEPENDENCIES_DIR}/SDL3/include")
+set(SDL3_INCLUDE_DIRS "${SCFA_DEPENDENCIES_DIR}/SDL3/include")
 set(SDL3_LIBRARIES SDL3-static)
-add_subdirectory("${FAF_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
+add_subdirectory("${SCFA_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
 # FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's and
 # Wild Magic's do on Windows (cmake/ScfaWarnings.cmake).
 target_compile_options(FAudio-static PRIVATE -w)
@@ -133,17 +133,17 @@ list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOver
 add_library(scfa_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
 target_include_directories(scfa_client_dxc PRIVATE
   "${PROJECT_SOURCE_DIR}/src"
-  "${FAF_DEPENDENCIES_DIR}/dxc-linux/include")
+  "${SCFA_DEPENDENCIES_DIR}/dxc-linux/include")
 target_compile_options(scfa_client_dxc PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=SCFA_PLATFORM_ -Werror=undef-prefix)
 
 # MSDF text (moho/render/font, issue #306): FreeType and msdfgen, built as Windows builds them
-# (their recipes take FAF_LINUX already).
+# (their recipes take SCFA_LINUX already).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${CMAKE_BINARY_DIR}/deps/freetype")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${CMAKE_BINARY_DIR}/deps/msdfgen")
 
 # The in-engine peer links (src/netlink, issue #233) on libjuice and libdatachannel, built as
-# Windows builds them (their recipes take FAF_LINUX).
+# Windows builds them (their recipes take SCFA_LINUX).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${CMAKE_BINARY_DIR}/deps/libjuice")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${CMAKE_BINARY_DIR}/deps/libdatachannel")
 add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
@@ -153,12 +153,12 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlin
 # (src/platform/posix/sal). DirectXTex brings DirectX-Headers' Win32 adapter, which can't meet the
 # POSIX <Windows.h>, so ImageCodecDirectXTex.cpp (the engine's side of it) and stb, which reads and
 # writes PNG, BMP and JPG there in WIC's place, are built apart too.
-set(_scfa_dxtex "${FAF_DEPENDENCIES_DIR}/DirectXTex/DirectXTex")
-set(_scfa_dx_headers "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include")
+set(_scfa_dxtex "${SCFA_DEPENDENCIES_DIR}/DirectXTex/DirectXTex")
+set(_scfa_dx_headers "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include")
 set(_scfa_imaging_includes
   "${PROJECT_SOURCE_DIR}/src/platform/posix/sal"
   "${_scfa_dxtex}"
-  "${FAF_DEPENDENCIES_DIR}/DirectXMath/Inc"
+  "${SCFA_DEPENDENCIES_DIR}/DirectXMath/Inc"
   "${_scfa_dx_headers}"
   "${_scfa_dx_headers}/directx"
   "${_scfa_dx_headers}/wsl/stubs")
@@ -190,7 +190,7 @@ target_include_directories(scfa_client_imaging PRIVATE
   "${PROJECT_SOURCE_DIR}/src/platform/posix/winadapter"
   "${PROJECT_SOURCE_DIR}/src")
 # A pinned header-only library: its own warnings (sprintf, deprecated on macOS) stay out of the log.
-target_include_directories(scfa_client_imaging SYSTEM PRIVATE "${FAF_DEPENDENCIES_DIR}/stb")
+target_include_directories(scfa_client_imaging SYSTEM PRIVATE "${SCFA_DEPENDENCIES_DIR}/stb")
 target_link_libraries(scfa_client_imaging PUBLIC scfa_directxtex_linux)
 target_compile_options(scfa_client_imaging PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=SCFA_PLATFORM_ -Werror=undef-prefix)
@@ -200,7 +200,7 @@ target_compile_options(scfa_client_imaging PRIVATE -pthread -Wall "SHELL:-includ
 add_executable(scfa_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/BlockCompression.cpp")
 target_include_directories(scfa_block_compression_tests PRIVATE
-  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
@@ -211,7 +211,7 @@ add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 # autodetection, so no library of the build machine is picked up.
 include(ExternalProject)
 include(ProcessorCount)
-set(_scfa_ffmpeg "${FAF_DEPENDENCIES_DIR}/ffmpeg")
+set(_scfa_ffmpeg "${SCFA_DEPENDENCIES_DIR}/ffmpeg")
 if(NOT EXISTS "${_scfa_ffmpeg}/configure")
   message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} (git submodule update --init dependencies/ffmpeg)")
 endif()
@@ -283,7 +283,7 @@ target_link_libraries(scfa_ffmpeg INTERFACE m)
 # (tests/vulkan): header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_frame_failure_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/FrameFailureTests.cpp")
 target_include_directories(scfa_vulkan_frame_failure_tests PRIVATE
-  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
@@ -307,14 +307,14 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings Wm3Headers zlib1
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_ffmpeg scfa_netlink)
 target_include_directories(scfa_client_objs PRIVATE
-  "${FAF_DEPENDENCIES_DIR}/vulkan/include"
-  "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+  "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
+  "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
 target_include_directories(scfa_vulkan_limits_tests PRIVATE
-  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_limits_tests PRIVATE gtest_main)
 add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 
@@ -355,19 +355,19 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
   # DxcGlue.cpp loads it from beside the executable.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
   ExternalProject_Add(scfa_dxc_build
-    SOURCE_DIR "${FAF_DEPENDENCIES_DIR}/dxc-source"
+    SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
     BINARY_DIR "${_scfa_dxc_prefix}/build"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
     CMAKE_ARGS
-      -C "${FAF_DEPENDENCIES_DIR}/dxc-source/cmake/caches/PredefinedParams.cmake"
+      -C "${SCFA_DEPENDENCIES_DIR}/dxc-source/cmake/caches/PredefinedParams.cmake"
       -DCMAKE_BUILD_TYPE=Release
       "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}" "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
       "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
       "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
-      "-DDXC_SPIRV_HEADERS_DIR=${FAF_DEPENDENCIES_DIR}/dxc-spirv-headers"
-      "-DDXC_SPIRV_TOOLS_DIR=${FAF_DEPENDENCIES_DIR}/dxc-spirv-tools"
-      "-DDIRECTX_HEADER_INCLUDE_DIR=${FAF_DEPENDENCIES_DIR}/dxc-directx-headers/include"
+      "-DDXC_SPIRV_HEADERS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers"
+      "-DDXC_SPIRV_TOOLS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools"
+      "-DDIRECTX_HEADER_INCLUDE_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers/include"
       -DLLVM_ENABLE_ASSERTIONS=OFF -DSPIRV_BUILD_TESTS=OFF -DSPIRV_SKIP_TESTS=ON -DHLSL_INCLUDE_TESTS=OFF
       -DLLVM_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_TESTS=OFF
       # DXC is a pinned dependency: its own warnings stay out of the build log, as FFmpeg's do.
@@ -379,7 +379,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
   # Vulkan on macOS: MoltenVK next to the executable (gpg/gal/backends/vulkan/VulkanLoader.cpp), and DXC.
   add_custom_command(TARGET scfa_client POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "${FAF_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"
+      "${SCFA_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"
       "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib"
       "$<TARGET_FILE_DIR:scfa_client>"
     VERBATIM)
@@ -389,6 +389,6 @@ endif()
 # header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_swapchain_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/SwapChainTests.cpp")
 target_include_directories(scfa_vulkan_swapchain_tests PRIVATE
-  "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_swapchain_tests PRIVATE gtest_main)
 add_test(NAME vulkan_swap_chain COMMAND scfa_vulkan_swapchain_tests)

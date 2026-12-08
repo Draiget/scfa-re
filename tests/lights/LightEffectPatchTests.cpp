@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the effect source patch (src/moho/render/lights/LightEffectPatch): it must refuse text it does not
-// recognise and leave it untouched, and, when FAF_STOCK_FX_DIR names a folder with FAF's stock mesh.fx and terrain.fx
+// recognise and leave it untouched, and, when SCFA_STOCK_FX_DIR names a folder with FAF's stock mesh.fx and terrain.fx
 // (extract them from effects.nx2; the files are not part of this repository), patch both completely and consistently.
 // Called from main() in LightCollectorTests.cpp.
 
@@ -92,7 +92,7 @@ namespace
   {
     std::string original;
     if (!ReadFile(dir + "/mesh.fx", original)) {
-      std::printf("skipped: no mesh.fx in FAF_STOCK_FX_DIR\n");
+      std::printf("skipped: no mesh.fx in SCFA_STOCK_FX_DIR\n");
       return;
     }
     std::string text = original;
@@ -138,7 +138,7 @@ namespace
   {
     std::string original;
     if (!ReadFile(dir + "/terrain.fx", original)) {
-      std::printf("skipped: no terrain.fx in FAF_STOCK_FX_DIR\n");
+      std::printf("skipped: no terrain.fx in SCFA_STOCK_FX_DIR\n");
       return;
     }
     std::string text = original;
@@ -178,7 +178,7 @@ namespace
   {
     std::string original;
     if (!ReadFile(dir + "/water2.fx", original)) {
-      std::printf("skipped: no water2.fx in FAF_STOCK_FX_DIR\n");
+      std::printf("skipped: no water2.fx in SCFA_STOCK_FX_DIR\n");
       return;
     }
     std::string text = original;
@@ -214,7 +214,7 @@ int RunPatchTests(
     TestStockTerrain(dir);
     TestStockWater(dir);
   } else {
-    std::printf("effect patch: FAF_STOCK_FX_DIR not set, stock-file tests skipped\n");
+    std::printf("effect patch: SCFA_STOCK_FX_DIR not set, stock-file tests skipped\n");
   }
   checks += gPatchChecks;
   return gPatchFailures;

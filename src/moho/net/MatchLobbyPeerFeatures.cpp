@@ -267,7 +267,7 @@ CMatchLobbyPeerFeatures::CMatchLobbyPeerFeatures(
   const CMatchLobby& lobby
 )
   : mLobby(lobby)
-  , mFlowField(FAF_FlowFieldWanted())
+  , mFlowField(SCFA_FlowFieldWanted())
 {
   LoadKey();
   if (mFlowField) {

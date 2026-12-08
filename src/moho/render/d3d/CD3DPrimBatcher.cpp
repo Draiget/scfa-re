@@ -37,7 +37,7 @@ namespace moho
 {
   namespace
   {
-    // FAF_GPU_PROFILE: why a prim batcher flush was requested (the rest are explicit Flush() calls).
+    // SCFA_GPU_PROFILE: why a prim batcher flush was requested (the rest are explicit Flush() calls).
     enum class FlushReason : std::uint8_t
     {
       Texture,
@@ -820,7 +820,7 @@ namespace moho
       return;
     }
 
-    // FAF_GPU_PROFILE: this flush's time and what it uploads; flushes by reason are counted where they are requested.
+    // SCFA_GPU_PROFILE: this flush's time and what it uploads; flushes by reason are counted where they are requested.
     // The prim batcher draws the world's overlays as well as the interface, so these aren't UI-only. Vertices, not
     // quads: a line batch has 2 indices per primitive, a quad batch 6.
     gpg::gal::CpuProfileScope profileFlush("PrimFlush");

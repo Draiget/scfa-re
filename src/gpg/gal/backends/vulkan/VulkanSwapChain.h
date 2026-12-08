@@ -17,7 +17,7 @@ namespace gpg::gal::vulkan
   /**
    * B8G8R8A8_UNORM, the engine's back buffer format, else R8G8B8A8_UNORM, in sRGB's nonlinear colour space:
    * the back buffer target stays B8G8R8A8 to the engine, and copies and readbacks put the channels in order
-   * (OtherChannelOrder). Without `bgra` (FAF_GAL_NO_BGRA) B8G8R8A8 is left out, and only R8G8B8A8 will do.
+   * (OtherChannelOrder). Without `bgra` (SCFA_GAL_NO_BGRA) B8G8R8A8 is left out, and only R8G8B8A8 will do.
    * VK_FORMAT_UNDEFINED when the surface has neither that will do. A surface that lists no format, which
    * Vulkan does not allow, is taken to have B8G8R8A8_UNORM.
    */

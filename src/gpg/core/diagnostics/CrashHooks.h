@@ -17,7 +17,7 @@ namespace gpg::diag
   {
     /**
      * `/heapcheck`: turn on periodic CRT heap validation. The validation
-     * interval is still selected through FAF_HEAPCHECK_EVERY (1/16/128/1024,
+     * interval is still selected through SCFA_HEAPCHECK_EVERY (1/16/128/1024,
      * default 1024).
      */
     bool enableHeapCheck = false;

@@ -25,7 +25,7 @@ namespace gpg::gal::backend
    *  - the guard band after the locked bytes is checked on unlock, and a write
    *    into it is logged and the band re-armed.
    *
-   * With FAF_GAL_LOCK_BREAK=1 either event also breaks into the debugger, which
+   * With SCFA_GAL_LOCK_BREAK=1 either event also breaks into the debugger, which
    * then shows the engine code that did it.
    */
   class LockShadow

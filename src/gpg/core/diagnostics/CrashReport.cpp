@@ -976,7 +976,7 @@ namespace gpg::diag
     _EXCEPTION_POINTERS* const exceptionInfo
   )
   {
-    // FAF_MINIDUMP=0 disables; anything else (including unset) leaves the
+    // SCFA_MINIDUMP=0 disables; anything else (including unset) leaves the
     // dump on. Default-on per operator decision.
     char overrideValue[8]{};
     const DWORD overrideLen = ::GetEnvironmentVariableA(SCFA_ENV("MINIDUMP"), overrideValue, sizeof(overrideValue));
@@ -1042,8 +1042,8 @@ namespace gpg::diag
   {
     struct SDumpOnErrorConfig
     {
-      int budget = 0;         // FAF_DUMP_ON_SIM_LUA_ERROR: dumps left to write
-      char ignore[1024] = {}; // FAF_DUMP_ON_SIM_LUA_ERROR_IGNORE: ';'-separated substrings
+      int budget = 0;         // SCFA_DUMP_ON_SIM_LUA_ERROR: dumps left to write
+      char ignore[1024] = {}; // SCFA_DUMP_ON_SIM_LUA_ERROR_IGNORE: ';'-separated substrings
     };
     static SDumpOnErrorConfig sConfig = [] {
       SDumpOnErrorConfig config{};
@@ -1118,6 +1118,6 @@ namespace gpg::diag
     const BOOL written =
       ::MiniDumpWriteDump(::GetCurrentProcess(), ::GetCurrentProcessId(), file, type, nullptr, nullptr, nullptr);
     (void)::CloseHandle(file);
-    gpg::Warnf("FAF_DUMP_ON_SIM_LUA_ERROR: %s %s", written != FALSE ? "wrote" : "failed to write", path);
+    gpg::Warnf("SCFA_DUMP_ON_SIM_LUA_ERROR: %s %s", written != FALSE ? "wrote" : "failed to write", path);
   }
 } // namespace gpg::diag

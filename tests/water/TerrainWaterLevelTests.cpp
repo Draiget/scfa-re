@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the terrain water level map (src/moho/terrain/water/WaterLevelTexel.h, TerrainWaterLevelPatch): the
 // packing of a block's level and abyss, the depth formula the shader mirrors (zero above the water, the pixel's own
-// height), the patch refusing text it does not recognise, and, when FAF_STOCK_FX_DIR names a folder with FAF's stock
+// height), the patch refusing text it does not recognise, and, when SCFA_STOCK_FX_DIR names a folder with FAF's stock
 // terrain.fx, the patch of the real file: every read of the depth replaced, the helper before its first use, braces
 // balanced, no stacking.
 
@@ -175,7 +175,7 @@ namespace
   {
     std::string original;
     if (!ReadFile(dir + "/terrain.fx", original)) {
-      GTEST_SKIP() << "no terrain.fx in FAF_STOCK_FX_DIR";
+      GTEST_SKIP() << "no terrain.fx in SCFA_STOCK_FX_DIR";
     }
     std::string text = original;
     const TerrainWaterLevelPatchResult r = PatchTerrainWaterLevels(text);
@@ -237,7 +237,7 @@ TEST(
 {
   const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (dir == nullptr || *dir == '\0') {
-    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock terrain.fx checks are skipped";
+    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock terrain.fx checks are skipped";
   }
   TestStock(dir);
 }

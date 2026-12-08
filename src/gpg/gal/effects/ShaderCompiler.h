@@ -7,7 +7,7 @@
 // DXC front end of the universal effect layer: compiles the HLSL that
 // ModernHlsl generates to DXIL (Direct3D 12) or SPIR-V (Vulkan).
 // dxcompiler.dll and dxil.dll (the DXIL signer) are loaded at run time from
-// the executable's directory, or from the directory in FAF_DXC_DIR; see
+// the executable's directory, or from the directory in SCFA_DXC_DIR; see
 // docs/RENDERER_BACKENDS.md.
 
 #include <cstdint>

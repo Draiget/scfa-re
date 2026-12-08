@@ -2369,12 +2369,12 @@ namespace
     }
     // `WLD_DoLoading`: the game version (and with it the engine patches) is fixed before the replay
     // names it and before the driver creates the sim.
-    moho::FAF_BeginSession(false, moho::FAF_SessionScenarioText(*sessionInfo));
+    moho::SCFA_BeginSession(false, moho::SCFA_SessionScenarioText(*sessionInfo));
     // Plan WP15.1: a match for one FAF release is played on that release's game data, or not at all. The players' data
     // is the content check's (WP2.6).
-    if (matchRules.gameVersion && *matchRules.gameVersion != moho::FAF_GetSessionGameVersion()) {
+    if (matchRules.gameVersion && *matchRules.gameVersion != moho::SCFA_GetSessionGameVersion()) {
       end.error = "the match is for FAF game version " + std::to_string(*matchRules.gameVersion) +
-        ", and this server's game data is version " + std::to_string(moho::FAF_GetSessionGameVersion());
+        ", and this server's game data is version " + std::to_string(moho::SCFA_GetSessionGameVersion());
       Say("Can't host: %s", end.error.c_str());
       WriteResult(resultPath, end);
       return kExitBadInput;
@@ -2399,7 +2399,9 @@ namespace
         scfa::remote::SyncPolicyGameVersionsText().c_str()
       );
     }
-    if (const int dataVersion = moho::FAF_GetSessionGameVersion(); !scfa::remote::ActiveSyncPolicyCovers(dataVersion)) {
+    if (
+      const int dataVersion = moho::SCFA_GetSessionGameVersion(); !scfa::remote::ActiveSyncPolicyCovers(dataVersion)
+    ) {
       if (!moho::CFG_GetArgOption("--unvalidated-policy", 0, nullptr)) {
         end.error = "the game data is FAF game version " + std::to_string(dataVersion) +
           ", and the Sync routing policy is validated on " + scfa::remote::SyncPolicyGameVersionsText() +

@@ -275,7 +275,7 @@ namespace gpg::gal::effects
       }
     }
 
-    // Diagnostics: FAF_GAL_D3D10_ALPHA_BLEND=1 keeps the state packs' alpha blend.
+    // Diagnostics: SCFA_GAL_D3D10_ALPHA_BLEND=1 keeps the state packs' alpha blend.
     [[nodiscard]] bool UseDirect3D9AlphaBlend() noexcept
     {
       static const bool keepPacks = [] {

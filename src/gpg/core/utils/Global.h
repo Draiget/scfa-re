@@ -110,7 +110,7 @@ namespace gpg
 #if SCFA_ARCH_64BIT
   /**
    * x64 port (not in the binary): logs the image base (and whether it is below
-   * 4 GB), then what `FAF_HIGHMEM=1` reserved below 4 GB before the CRT
+   * 4 GB), then what `SCFA_HIGHMEM=1` reserved below 4 GB before the CRT
    * started, or why it was skipped.
    */
   void LogHighMemoryReservation();

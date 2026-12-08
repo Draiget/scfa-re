@@ -4,7 +4,7 @@
 # is the release archive, pinned by SHA256 in cmake/ScfaDependencies.cmake. The Linux client
 # builds the same tree with its audio, for FAudio (cmake/ScfaPosixClient.cmake).
 
-set(_sdl "${FAF_DEPENDENCIES_DIR}/SDL3")
+set(_sdl "${SCFA_DEPENDENCIES_DIR}/SDL3")
 if(NOT EXISTS "${_sdl}/CMakeLists.txt")
   message(FATAL_ERROR "SDL3 sources not found in ${_sdl} (configure with SCFA_FETCH_DEPENDENCIES=ON)")
 endif()

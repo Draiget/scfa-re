@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(Threads REQUIRED)
 get_filename_component(SCFA_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(FAF_GTEST_DIR "${SCFA_SOURCE_ROOT}/dependencies/googletest" CACHE PATH "Official GoogleTest source")
+set(SCFA_GTEST_DIR "${SCFA_SOURCE_ROOT}/dependencies/googletest" CACHE PATH "Official GoogleTest source")
 set(SCFA_GTEST_LIBRARY_DIR "" CACHE PATH "Optional prebuilt matching libgtest and libgtest_main directory")
 option(SCFA_PARTICLE_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
@@ -16,12 +16,12 @@ if(SCFA_GTEST_LIBRARY_DIR)
     add_library(${name} STATIC IMPORTED)
     set_target_properties(${name} PROPERTIES
       IMPORTED_LOCATION "${SCFA_GTEST_LIBRARY_DIR}/lib${name}.a"
-      INTERFACE_INCLUDE_DIRECTORIES "${FAF_GTEST_DIR}/googletest/include")
+      INTERFACE_INCLUDE_DIRECTORIES "${SCFA_GTEST_DIR}/googletest/include")
   endforeach()
 else()
   set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-  add_subdirectory("${FAF_GTEST_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/googletest" EXCLUDE_FROM_ALL)
+  add_subdirectory("${SCFA_GTEST_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/googletest" EXCLUDE_FROM_ALL)
 endif()
 
 set(wm_root "${SCFA_SOURCE_ROOT}/dependencies/WildMagic3p8/Foundation")

@@ -226,7 +226,7 @@ namespace moho
         summary.intervalGpuMilliseconds
       );
     } else {
-      AppendLine(text, "  render profile: off (set FAF_GPU_PROFILE=<frames> for render CPU and GPU times)");
+      AppendLine(text, "  render profile: off (set SCFA_GPU_PROFILE=<frames> for render CPU and GPU times)");
     }
 
     PROCESS_MEMORY_COUNTERS_EX process{};

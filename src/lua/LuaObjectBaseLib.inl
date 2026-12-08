@@ -1663,7 +1663,7 @@ namespace moho
   TConVar<bool> gTConVar_lua_ArenaHugePages(
     "lua_ArenaHugePages",
     "Linux x64: commit the Lua heap in 2 MB steps advised for transparent huge pages (next commits; "
-    "FAF_LUA_HUGEPAGES=0 at start).",
+    "SCFA_LUA_HUGEPAGES=0 at start).",
     &lua::gArenaHugePages
   );
 

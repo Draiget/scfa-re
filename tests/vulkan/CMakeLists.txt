@@ -2,7 +2,7 @@
 add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL LimitsTests.cpp)
 target_include_directories(scfa_vulkan_limits_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_limits_tests PRIVATE gtest_main)
 set_target_properties(scfa_vulkan_limits_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
@@ -14,7 +14,7 @@ add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL
   ${CMAKE_CURRENT_LIST_DIR}/../../src/gpg/gal/backends/vulkan/VulkanMemoryAllocator.cpp)
 target_include_directories(scfa_vulkan_allocator_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_allocator_tests PRIVATE gtest_main)
 if(WIN32)
   target_compile_definitions(scfa_vulkan_allocator_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -30,7 +30,7 @@ set_tests_properties(vulkan_allocator PROPERTIES LABELS "Vulkan" TIMEOUT 120)
 add_executable(scfa_vulkan_frame_failure_tests EXCLUDE_FROM_ALL FrameFailureTests.cpp)
 target_include_directories(scfa_vulkan_frame_failure_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 set_target_properties(scfa_vulkan_frame_failure_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
@@ -40,7 +40,7 @@ set_tests_properties(vulkan_frame_failure PROPERTIES LABELS "Vulkan" TIMEOUT 120
 add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL AttachmentBarrierTests.cpp)
 target_include_directories(scfa_vulkan_attachment_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
 set_target_properties(scfa_vulkan_attachment_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_attachment_barriers COMMAND scfa_vulkan_attachment_tests)
@@ -50,7 +50,7 @@ set_tests_properties(vulkan_attachment_barriers PROPERTIES LABELS "Vulkan" TIMEO
 add_executable(scfa_vulkan_swapchain_tests EXCLUDE_FROM_ALL SwapChainTests.cpp)
 target_include_directories(scfa_vulkan_swapchain_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_swapchain_tests PRIVATE gtest_main)
 set_target_properties(scfa_vulkan_swapchain_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_swap_chain COMMAND scfa_vulkan_swapchain_tests)
@@ -60,7 +60,7 @@ set_tests_properties(vulkan_swap_chain PROPERTIES LABELS "Vulkan" TIMEOUT 120)
 add_executable(scfa_vulkan_cache_tests EXCLUDE_FROM_ALL PipelineCacheFileTests.cpp)
 target_include_directories(scfa_vulkan_cache_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
-  ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+  ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_vulkan_cache_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_vulkan_cache_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_pipeline_cache COMMAND scfa_vulkan_cache_tests)

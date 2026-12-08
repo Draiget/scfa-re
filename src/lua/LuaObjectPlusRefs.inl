@@ -802,7 +802,7 @@ namespace
       round.rootObjects = rootObjects;
       rootObjects = nullptr;
 
-      GcDetailLaps lap; // FAF_LUAGC_TIMING only
+      GcDetailLaps lap; // SCFA_LUAGC_TIMING only
       pool.ParallelFor(round.workers.size(), 1u, [&round](const std::size_t begin, const std::size_t end) {
         for (std::size_t index = begin; index < end; ++index) {
           if (index == 0u && round.rootObjects != nullptr) {
@@ -1317,7 +1317,7 @@ namespace
       return starts;
     }
 
-    /// FAF_LUAGC_TIMING detail of one parallel sweep.
+    /// SCFA_LUAGC_TIMING detail of one parallel sweep.
     void ReportSweep(
       lua::GcTimer& timer,
       const std::vector<Chunk>& chunks,
@@ -1383,7 +1383,7 @@ namespace
         return false;
       }
       const stringtable& strings = g->strt;
-      lua::GcTimer* const timer = lua::GcTimer::Current(); // FAF_LUAGC_TIMING only
+      lua::GcTimer* const timer = lua::GcTimer::Current(); // SCFA_LUAGC_TIMING only
       const long long classifyStart = timer != nullptr ? lua::GcTimer::Now() : 0;
       try {
         pool.ParallelFor(used, 1u, [&chunks, &strings](const std::size_t begin, const std::size_t end) {
@@ -1804,12 +1804,12 @@ void* luaM_realloc(
   if (state != nullptr) {
     state->l_G->nblocks -= accountedOldSize;
     state->l_G->nblocks += accountedSize;
-    // FAF instrumentation (FAF_GPU_PROFILE), not in the binary: the UI state's allocations.
+    // FAF instrumentation (SCFA_GPU_PROFILE), not in the binary: the UI state's allocations.
     if (state->l_G == lua::gProfiledAllocations.state && size > oldsize) {
       lua::gProfiledAllocations.blocks += block == nullptr ? 1U : 0U;
       lua::gProfiledAllocations.bytes += size - oldsize;
     }
-    // x64 port test mode (plan 4.1a), not in the binary: FAF_LUAGC_LOG.
+    // x64 port test mode (plan 4.1a), not in the binary: SCFA_LUAGC_LOG.
     lua::GcEventLogCountRealloc(state->l_G);
   }
 

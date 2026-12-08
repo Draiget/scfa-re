@@ -169,7 +169,7 @@ namespace gpg::gal
     ) override;
 
     /**
-     * Diagnostics: with FAF_GAL_TRACE_START / FAF_GAL_TRACE_FRAMES set, the
+     * Diagnostics: with SCFA_GAL_TRACE_START / SCFA_GAL_TRACE_FRAMES set, the
      * calls of that many frames from that frame on go to the log.
      */
     [[nodiscard]] bool Tracing() const noexcept
@@ -177,7 +177,7 @@ namespace gpg::gal
       return mTracing;
     }
     void Trace(const char* format, ...);
-    /** Diagnostics: writes the bound colour target to FAF_GAL_DUMP_DIR. */
+    /** Diagnostics: writes the bound colour target to SCFA_GAL_DUMP_DIR. */
     void DumpBoundTarget(const char* label);
 
     /** The vertex shader of the pass just applied (EffectTechniqueD3D11::BeginPass). */

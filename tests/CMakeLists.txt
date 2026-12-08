@@ -197,7 +197,7 @@ set_tests_properties(scripted_decal_placement PROPERTIES LABELS "Render")
 add_executable(scfa_image_codec_tests EXCLUDE_FROM_ALL image_codec/ImageCodecTests.cpp
   image_codec/BlockCompressionTests.cpp image_codec/BlockCompressionCodecTests.cpp
   image_codec/BlockCompressionWarpTests.cpp)
-target_include_directories(scfa_image_codec_tests PRIVATE ${FAF_DEPENDENCIES_DIR}/vulkan/include)
+target_include_directories(scfa_image_codec_tests PRIVATE ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_image_codec_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME image_codec COMMAND scfa_image_codec_tests)
@@ -222,7 +222,7 @@ set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
 # The x86 build's recorded differences from the x64 golden (the file's header
 # gives the reason).
-set(_scfa_sim_math_known "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/known_windows-${FAF_TARGET_ARCH}.txt")
+set(_scfa_sim_math_known "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/known_windows-${SCFA_TARGET_ARCH}.txt")
 target_compile_definitions(scfa_sim_math_tests PRIVATE
   SCFA_SIM_MATH_GOLDEN="${_scfa_sim_math_golden}"
 )
@@ -253,7 +253,7 @@ add_test(NAME replay_scan COMMAND scfa_replay_scan_tests)
 set_tests_properties(replay_scan PROPERTIES LABELS "Existing")
 
 # Recorded games played back by headless with every checksum compared (tests/replay); skipped
-# without FAF_REPLAY_DATA. Games take minutes, hence the timeout.
+# without SCFA_REPLAY_DATA. Games take minutes, hence the timeout.
 add_executable(scfa_replay_playback_tests EXCLUDE_FROM_ALL replay/ReplayPlaybackTests.cpp)
 target_link_libraries(scfa_replay_playback_tests PRIVATE gtest_main)
 # No engine library, so no force-included platform/PlatformDefines.h: the test includes it from src.
@@ -284,7 +284,7 @@ target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_engine gtest_main)
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
 target_compile_definitions(scfa_fa_lua_tests PRIVATE
-  "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
+  "SCFA_FA_LUA_ARCHIVE=\"${SCFA_FA_LUA_ARCHIVE}\"" "SCFA_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
 set_target_properties(scfa_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
 add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
@@ -461,7 +461,7 @@ set_target_properties(existing_tests PROPERTIES FOLDER "Tests/Existing")
 
 add_subdirectory(vulkan)
 
-# Water effect source patches (src/moho/terrain/water/WaterEffectPatch, WaterReflectionPatch): pure C++, compiled on its own. FAF_STOCK_FX_DIR (the folder with FAF's
+# Water effect source patches (src/moho/terrain/water/WaterEffectPatch, WaterReflectionPatch): pure C++, compiled on its own. SCFA_STOCK_FX_DIR (the folder with FAF's
 # stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
@@ -476,7 +476,7 @@ target_link_libraries(scfa_water_tests PRIVATE gtest_main)
 add_test(NAME water_effect_patch COMMAND scfa_water_tests)
 
 # Rivers, render side (src/moho/terrain/water/RiverFlow.h, RiverFlowPatch.cpp; docs/projects/RIVERS.md): the speed, the white water, the flow texture's texels, the two
-# phases of the scrolled normals and the water2.fx patch. Pure C++. FAF_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
+# phases of the scrolled normals and the water2.fx patch. Pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_river_flow_tests
 add_executable(scfa_river_flow_tests EXCLUDE_FROM_ALL water/RiverFlowTests.cpp
@@ -490,7 +490,7 @@ add_test(NAME river_flow COMMAND scfa_river_flow_tests)
 set_tests_properties(river_flow PROPERTIES LABELS "Render")
 
 # Banks of the water bodies (src/moho/terrain/water/WaterBanks.h, WaterBankGrowth.cpp, WaterBankPatch.cpp; docs/WATER_SIMULATION.md, "Banks"): the growth of a river's water over the
-# pits beside it and the water2.fx patch of the cut-out mask. Pure C++. FAF_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
+# pits beside it and the water2.fx patch of the cut-out mask. Pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_bank_tests
 add_executable(scfa_water_bank_tests EXCLUDE_FROM_ALL water/WaterBankTests.cpp
@@ -520,7 +520,7 @@ target_compile_features(scfa_light_tests PRIVATE cxx_std_20)
 
 add_test(NAME dynamic_lights COMMAND scfa_light_tests)
 
-# Shadow filter effect patch (src/moho/render/shadow): pure text in, text out. With FAF_STOCK_FX_DIR set it patches FAF's stock effects.
+# Shadow filter effect patch (src/moho/render/shadow): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock effects.
 #
 #   cmake --build --preset clang-x64-release --target scfa_shadow_tests
 add_executable(scfa_shadow_tests EXCLUDE_FROM_ALL shadow/ShadowEffectPatchTests.cpp
@@ -544,7 +544,7 @@ endif()
 add_test(NAME ambient_occlusion COMMAND scfa_ao_tests)
 
 # The terrain's water level map and the terrain.fx patch that computes the tint under water bodies per pixel
-# (src/moho/terrain/water/WaterLevelTexel.h, TerrainWaterLevelPatch): pure C++. FAF_STOCK_FX_DIR (the folder with FAF's stock terrain.fx)
+# (src/moho/terrain/water/WaterLevelTexel.h, TerrainWaterLevelPatch): pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock terrain.fx)
 # switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_terrain_water_tests
@@ -845,7 +845,7 @@ add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_t
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
 # Engine addition: the particle.fx source patch of the low-resolution and soft particles (src/moho/particles/ParticleEffectPatch): pure text,
-# no engine objects. FAF_STOCK_FX_DIR (a folder with FAF's particle.fx) switches on the check of the real file.
+# no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's particle.fx) switches on the check of the real file.
 add_executable(scfa_particle_tests EXCLUDE_FROM_ALL particles/ParticleEffectPatchTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
 target_include_directories(scfa_particle_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

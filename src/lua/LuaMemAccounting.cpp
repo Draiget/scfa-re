@@ -23,7 +23,7 @@ namespace
     lu_mem x86Size;
   };
 
-  /// Found by running replay 26935800 with FAF_LUAGC_LOG=1 on x64 (every
+  /// Found by running replay 26935800 with SCFA_LUAGC_LOG=1 on x64 (every
   /// value type reaching luaS_newudata/luaS_newudata2); sizes are each
   /// type's x86 size assert.
   constexpr LuaX86PayloadEntry kLuaX86Payloads[] = {
@@ -51,7 +51,7 @@ namespace
     }
 
     // Unknown value type: account this build's size and say so once, so a
-    // FAF_LUAGC_LOG comparison that drifts points at the missing entry.
+    // SCFA_LUAGC_LOG comparison that drifts points at the missing entry.
     // Never destroyed: a Lua state that outlives this set (one destroyed at
     // exit, after the set, since the set is made on first use mid-game)
     // still frees its userdata through here.

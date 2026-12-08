@@ -141,10 +141,10 @@ do
     end
 end
 
---- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (FAF_ONLINE_AUTOTEST, set only by
+--- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by
 --- that test) ticks the host's ready box and presses Launch here, as a player would (FAF's TryLaunch wants every human
 --- ready, the host too); nothing else calls it. True when it pressed.
---- Test hook (FAF_SERVER_TEST_LOBBY): this player's Ready ticked in their slot. 'pressed' when it ticked it now,
+--- Test hook (SCFA_SERVER_TEST_LOBBY): this player's Ready ticked in their slot. 'pressed' when it ticked it now,
 --- 'ready' when it already was, false without a slot of theirs.
 function ScfaTestReady()
     if not (GUI and GUI.slots and gameInfo) then

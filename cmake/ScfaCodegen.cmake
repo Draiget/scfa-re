@@ -87,7 +87,7 @@ set(_scfa_no_builtin "")
 foreach(_fn IN LISTS _scfa_libm_calls)
   list(APPEND _scfa_no_builtin "/clang:-fno-builtin-${_fn}" "/clang:-fno-builtin-${_fn}f" "/clang:-fno-builtin-${_fn}l")
 endforeach()
-if(FAF_TARGET_ARCH STREQUAL "x86")
+if(SCFA_TARGET_ARCH STREQUAL "x86")
   list(APPEND _scfa_no_builtin /clang:-fno-builtin-sqrt /clang:-fno-builtin-sqrtf /clang:-fno-builtin-sqrtl)
 endif()
 
@@ -104,7 +104,7 @@ set(_scfa_codegen_options
   /Gy
   # "overriding -ffp-model=precise with -ffp-contract=off": intended, see above.
   -Wno-overriding-option)
-if(FAF_TARGET_ARCH STREQUAL "x86")
+if(SCFA_TARGET_ARCH STREQUAL "x86")
   # MSVC's x86 default; spelled out so clang cannot pick another baseline.
   list(APPEND _scfa_codegen_options /arch:SSE2)
 endif()

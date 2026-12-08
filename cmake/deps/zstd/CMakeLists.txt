@@ -4,7 +4,7 @@
 # of sources builds for every target. SCFA_ZSTD_DIR is for a tree that can't write to its
 # dependencies folder.
 
-set(SCFA_ZSTD_DIR "${FAF_DEPENDENCIES_DIR}/zstd" CACHE PATH "Where the zstd release is unpacked")
+set(SCFA_ZSTD_DIR "${SCFA_DEPENDENCIES_DIR}/zstd" CACHE PATH "Where the zstd release is unpacked")
 if(NOT EXISTS "${SCFA_ZSTD_DIR}/lib/zstd.h")
   message(FATAL_ERROR "Dependencies: zstd not found in ${SCFA_ZSTD_DIR}")
 endif()

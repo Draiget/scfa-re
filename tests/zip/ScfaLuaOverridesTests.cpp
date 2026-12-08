@@ -6,7 +6,7 @@
 //
 // Each ScfaLuaOverrides test writes a stand-in FAF archive and a scfa-lua.nx2 (stored zip entries)
 // to a folder of its own, mounts the first like an init file does and applies the second.
-// ScfaLuaArchive reads the archive the build made (FAF_FA_LUA_ARCHIVE) with the engine's zip reader,
+// ScfaLuaArchive reads the archive the build made (SCFA_FA_LUA_ARCHIVE) with the engine's zip reader,
 // which skips entries it can't read, so a packer the engine can't read fails here, not in a game.
 //
 // usage: scfa_fa_lua_tests
@@ -304,11 +304,11 @@ TEST(
 {
   // The engine opens archives by their canonical path (FWaitHandleSet: lowercase, backslashes).
   fa::string archivePath{};
-  gpg::STR_CanonizeFilename(&archivePath, FAF_FA_LUA_ARCHIVE);
+  gpg::STR_CanonizeFilename(&archivePath, SCFA_FA_LUA_ARCHIVE);
   const moho::CZipFile zip(archivePath.c_str());
   ASSERT_FALSE(zip.mEntries.empty()) << archivePath.c_str() << " has no entries the engine can read";
   const auto readSource = [](const std::string& entry) {
-    std::ifstream in(std::filesystem::path(FAF_FA_LUA_SOURCE) / entry, std::ios::binary);
+    std::ifstream in(std::filesystem::path(SCFA_FA_LUA_SOURCE) / entry, std::ios::binary);
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   };
   const auto readEntry = [&zip](const std::string& entry) -> std::string {

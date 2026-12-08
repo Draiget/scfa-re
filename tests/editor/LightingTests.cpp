@@ -96,7 +96,7 @@ namespace
     const std::string folderText = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_MAPS"));
     const char* const folder = folderText.empty() ? nullptr : folderText.c_str();
     if (folder == nullptr) {
-      GTEST_SKIP() << "FAF_RETAIL_MAPS is not set";
+      GTEST_SKIP() << "SCFA_RETAIL_MAPS is not set";
     }
     int maps = 0;
     for (const auto& map : std::filesystem::directory_iterator(folder)) {

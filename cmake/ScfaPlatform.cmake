@@ -6,7 +6,7 @@
 #   SCFA_PLATFORM_ANDROID  (Android, which is Linux to the others, as to the C macros)
 #   SCFA_ARCH_X86  SCFA_ARCH_X64  SCFA_ARCH_ARM64  SCFA_ARCH_64BIT  SCFA_ARCH_X87
 #   SCFA_PLATFORM_MACOS_ARM64
-#   FAF_TARGET_ARCH         x86, x64 or arm64: the name in file and folder names (headless_x64, ...)
+#   SCFA_TARGET_ARCH         x86, x64 or arm64: the name in file and folder names (headless_x64, ...)
 #
 # Included right after project(), which reads the toolchain file that sets the target.
 
@@ -45,13 +45,13 @@ endif()
 string(TOLOWER "${_scfa_processor}" _scfa_processor)
 if(_scfa_processor MATCHES "^(arm64|aarch64)$")
   set(SCFA_ARCH_ARM64 ON)
-  set(FAF_TARGET_ARCH arm64)
+  set(SCFA_TARGET_ARCH arm64)
 elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
   set(SCFA_ARCH_X86 ON)
-  set(FAF_TARGET_ARCH x86)
+  set(SCFA_TARGET_ARCH x86)
 elseif(_scfa_processor MATCHES "^(x86_64|amd64)$")
   set(SCFA_ARCH_X64 ON)
-  set(FAF_TARGET_ARCH x64)
+  set(SCFA_TARGET_ARCH x64)
 else()
   message(FATAL_ERROR "cmake/ScfaPlatform.cmake: unsupported processor '${_scfa_processor}' "
                       "(one architecture per build; CMAKE_OSX_ARCHITECTURES names exactly one on macOS)")

@@ -1229,7 +1229,7 @@ TEST(
 {
   SlabAlloc alloc;
   if (!alloc.slabs_on()) {
-    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or FAF_TREESLABS=0)";
+    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
   std::uint64_t* const head = alloc.allocate(1);
   EXPECT_EQ(alloc.total_slabs(), 0u) << "an empty tree's head must not take a slab";
@@ -1248,7 +1248,7 @@ TEST(
 {
   SlabAlloc alloc;
   if (!alloc.slabs_on()) {
-    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or FAF_TREESLABS=0)";
+    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
   std::vector<std::uint64_t*> nodes;
   nodes.push_back(alloc.allocate(1)); // head, from the heap
@@ -1304,7 +1304,7 @@ TEST(
 {
   SlabAlloc alloc;
   if (!alloc.slabs_on()) {
-    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or FAF_TREESLABS=0)";
+    GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
   std::uint64_t* const head = alloc.allocate(1);
   std::uint64_t* const node = alloc.allocate(1);

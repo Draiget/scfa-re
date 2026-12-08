@@ -584,7 +584,7 @@ TEST(
   FastScanAndRegexScanAgree
 )
 {
-  // ren_EffectFastScan replaced std::regex scans; FAF_FX_SCAN_VERIFY compares the two at run time.
+  // ren_EffectFastScan replaced std::regex scans; SCFA_FX_SCAN_VERIFY compares the two at run time.
   const bool fast = gpg::gal::d3d11::gEffectFastScan;
   const char* const original = "technique Link { pass P0 { AlphaTestEnable = true; AlphaFunc = Less; AlphaRef = 3; } }";
   for (const char* const source : {kCast, kMixed}) {

@@ -17,7 +17,7 @@ namespace moho::water
   void SetTerrainWaterLevelsPatched(bool patched);
   [[nodiscard]] bool TerrainWaterLevelsPatched();
 
-  // True when the environment variable FAF_NO_RENDER_ADDITIONS is 1: the effect loader then leaves terrain.fx alone.
+  // True when the environment variable SCFA_NO_RENDER_ADDITIONS is 1: the effect loader then leaves terrain.fx alone.
   [[nodiscard]] bool TerrainWaterLevelsAdditionsDisabled();
 
   // True while the effect loader should patch terrain.fx: the map being drawn has water bodies (and

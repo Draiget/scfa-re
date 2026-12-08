@@ -340,7 +340,7 @@ namespace scfa::headless
   {
     auto live = std::make_unique<SLive>();
     live->options = options;
-    // FAF_JUICE_LOG=debug|info: libjuice's own log (stdout) at that level, to see why ICE drops a link.
+    // SCFA_JUICE_LOG=debug|info: libjuice's own log (stdout) at that level, to see why ICE drops a link.
     if (const char* level = std::getenv(SCFA_ENV("JUICE_LOG")); level != nullptr) {
       const std::string_view name(level);
       juice_set_log_level(

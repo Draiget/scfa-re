@@ -4,7 +4,7 @@
 // S4): the speed of a river from the height gradient and the depth, the white water, the flow of a block from the
 // levels around it, the packing of the flow texture's texels, the two phases of the scrolled normals (nothing pops),
 // the corners of a river block's mesh, and the source patch of water2.fx (it must refuse text it does not recognise and
-// leave it untouched; with FAF_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely,
+// leave it untouched; with SCFA_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely,
 // once, and also the text the wave simulation patch makes of it). Pure C++, no engine objects.
 
 #include <vector>
@@ -470,7 +470,7 @@ TEST(
 {
   const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr || *directory == '\0') {
-    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
+    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }
   TestStockEffect(directory);
 }

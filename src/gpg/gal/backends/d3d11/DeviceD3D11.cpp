@@ -594,7 +594,7 @@ namespace gpg::gal
         gpg::Logf("D3D11: %s: %s", sourceName, note.c_str());
       }
       translated = std::move(result.source);
-      // Diagnostics: FAF_EFFECT_DUMP_DIR=dir writes the text handed to D3DCompile (as the D3D12 and Vulkan layers do
+      // Diagnostics: SCFA_EFFECT_DUMP_DIR=dir writes the text handed to D3DCompile (as the D3D12 and Vulkan layers do
       // for theirs).
       if (
         const char* const dumpDirectory = std::getenv(SCFA_ENV("EFFECT_DUMP_DIR"));
@@ -859,10 +859,10 @@ namespace gpg::gal
     mCurThreadId = static_cast<int>(::GetCurrentThreadId());
     mLog.clear();
 
-    // Diagnostics: FAF_GAL_FAIL_SETUP=1 makes device creation fail, to exercise
+    // Diagnostics: SCFA_GAL_FAIL_SETUP=1 makes device creation fail, to exercise
     // the fallback to Direct3D 9 in CScApp::CreateDevice.
     if (const char* const fail = std::getenv(SCFA_ENV("GAL_FAIL_SETUP")); fail != nullptr && fail[0] == '1') {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "device creation failed on request (FAF_GAL_FAIL_SETUP)");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "device creation failed on request (SCFA_GAL_FAIL_SETUP)");
     }
 
     CheckHresult("DeviceD3D11.cpp", __LINE__, mFactory.Create());
@@ -1989,14 +1989,14 @@ namespace gpg::gal
 
   void DeviceD3D11::DumpBackBufferIfDue()
   {
-    // Diagnostics: with FAF_GAL_DUMP_DIR set, head 0's back buffer is written
-    // there as a PNG every FAF_GAL_DUMP_SECONDS (default 10) seconds. It shows
+    // Diagnostics: with SCFA_GAL_DUMP_DIR set, head 0's back buffer is written
+    // there as a PNG every SCFA_GAL_DUMP_SECONDS (default 10) seconds. It shows
     // what the device drew, independent of how the window is composited.
     static const char* const directory = std::getenv(SCFA_ENV("GAL_DUMP_DIR"));
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty()) {
       return;
     }
-    // FAF_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
+    // SCFA_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
     // by the second.
     static const long intervalMs = [] {
       const char* const milliseconds = std::getenv(SCFA_ENV("GAL_DUMP_MS"));

@@ -316,7 +316,7 @@ namespace
    * main loop's finite MsgWaitForMultipleObjectsEx timeout up to the ~15.6 ms
    * system tick and sc_FrameTimeClamp (10 ms) cannot hold. Once per process,
    * as the middleware's init-level guard made it. `/hrtimer 0` or
-   * FAF_HRTIMER=0 keeps the system tick.
+   * SCFA_HRTIMER=0 keeps the system tick.
    */
   void RaiseTimerResolution()
   {

@@ -54,7 +54,7 @@ namespace moho
       "target and composite it onto the scene, which cuts the blend and fill cost of big explosions. 0 off, 1 half "
       "resolution, 2 quarter "
       "resolution. The default is 1; Options, Video has the same setting. Direct3D 11, 12 and Vulkan only. The "
-      "environment variable FAF_PARTICLE_LOWRES overrides it.",
+      "environment variable SCFA_PARTICLE_LOWRES overrides it.",
       &ren_ParticleLowRes
     );
 
@@ -99,7 +99,7 @@ namespace moho
       "instead of showing a hard cut line, "
       "by the distance between the particle and the scene depth behind it. 0 off, 1 low (narrow fade), 2 high (wide "
       "fade). The default is 1; Options, "
-      "Video has the same setting. Direct3D 11, 12 and Vulkan only. The environment variable FAF_SOFT_PARTICLES "
+      "Video has the same setting. Direct3D 11, 12 and Vulkan only. The environment variable SCFA_SOFT_PARTICLES "
       "overrides it.",
       &ren_SoftParticles
     );
@@ -107,7 +107,7 @@ namespace moho
     TConVar<float> gTConVar_ren_SoftParticleScale(
       "ren_SoftParticleScale",
       "Multiplies the soft-edge distance of the ren_SoftParticles level (1 = the level's own distance in world units; "
-      "FAF_SOFT_PARTICLE_SCALE overrides it).",
+      "SCFA_SOFT_PARTICLE_SCALE overrides it).",
       &ren_SoftParticleScale
     );
 
@@ -158,7 +158,7 @@ namespace moho
       "1.44, "
       "2560x1440 3.7, 3840x2160 8.3). Below that the fill of the biggest explosion costs less than the extra passes on "
       "the cards measured (RX 7900 XTX). 0 = no such condition; the environment variable "
-      "FAF_PARTICLE_LOWRES_MINVIEWPORT overrides it.",
+      "SCFA_PARTICLE_LOWRES_MINVIEWPORT overrides it.",
       &ren_ParticleLowResMinViewport
     );
 
@@ -282,9 +282,9 @@ namespace moho
       std::uint32_t sceneHeight = 0U;
       LargeQuadGate gate; // scale: projection scale times half the viewport: a quad of half size s at depth d is
                           // 2*s*scale/d pixels wide
-      std::optional<gpg::gal::RenderProfileScope> accumScope; // FAF_GPU_PROFILE: the accumulation draws of a run
+      std::optional<gpg::gal::RenderProfileScope> accumScope; // SCFA_GPU_PROFILE: the accumulation draws of a run
       std::uint32_t runs = 0U;
-      // FAF_PARTICLE_LOWRES_DEBUG: what this call found and took (large quads' pixels by the estimate, composite
+      // SCFA_PARTICLE_LOWRES_DEBUG: what this call found and took (large quads' pixels by the estimate, composite
       // rectangles).
       float callLargePixels = 0.0f;
       float callRectPixels = 0.0f;
@@ -328,7 +328,7 @@ namespace moho
 
     // Muzzle flashes (small, short-lived billboards) are pulled toward the camera by this fraction of their half size,
     // so the barrel they sit in does not cut them in half and the soft-particle fade does not take them where they
-    // touch the unit. FAF_FLASH_PULL overrides it (0: off).
+    // touch the unit. SCFA_FLASH_PULL overrides it (0: off).
     [[nodiscard]] float FlashPull()
     {
       static const float pull = [] {
@@ -404,7 +404,7 @@ namespace moho
     }
 
     // Whether the particle effect should have the patch now: the soft particles are on, or the low-resolution path is
-    // on and the viewport can take it. FAF_NO_RENDER_ADDITIONS=1 and /noparticlelowres leave the effect alone.
+    // on and the viewport can take it. SCFA_NO_RENDER_ADDITIONS=1 and /noparticlelowres leave the effect alone.
     [[nodiscard]] bool PatchWantedNow()
     {
       static const bool noLowRes =
@@ -1056,7 +1056,7 @@ namespace moho
       SetMode(state, 0);
     }
 
-    // FAF_PARTICLE_LOWRES_DEBUG: describes one bucket with large quads now and then.
+    // SCFA_PARTICLE_LOWRES_DEBUG: describes one bucket with large quads now and then.
     static void NoteBucket(
       const SParticleRenderBucket& bucket,
       const LargeQuadStats& stats

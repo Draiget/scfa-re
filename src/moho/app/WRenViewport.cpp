@@ -1835,10 +1835,10 @@ namespace
   // 2026-09-03 (range-category refresh, lazy terrain finalize, clutter
   // refresh). All three had never executed in any prior session, so all three
   // are newly-live recovered code running on the render thread during the
-  // loading screen. Setting FAF_NO_RENDER_ADDITIONS=1 skips exactly those
+  // loading screen. Setting SCFA_NO_RENDER_ADDITIONS=1 skips exactly those
   // three and nothing else, which separates "one of today's blocks corrupts
   // the heap" from "the corruption predates them" in a single run.
-  // TEMPORARY: FAF_NO_SHADOWS=1 drops the shadow context and the shadow pass
+  // TEMPORARY: SCFA_NO_SHADOWS=1 drops the shadow context and the shadow pass
   // (black-wedge triage).
   [[nodiscard]] bool ShadowsDisabledByEnv() noexcept
   {
@@ -1847,7 +1847,7 @@ namespace
       char value[8] = {};
       return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_SHADOWS")) == 0 && length != 0u && value[0] == '1';
     }();
-    // Runtime toggle: "<FAF_TOGGLE_DIR>\noshadow.on" while it exists.
+    // Runtime toggle: "<SCFA_TOGGLE_DIR>\noshadow.on" while it exists.
     static char sToggleDir[512] = {};
     static bool sToggleDirResolved = false;
     if (!sToggleDirResolved) {
@@ -2126,7 +2126,7 @@ void moho::WRenViewport::RenderWorldView(
   // read like a sheet comparison). `UpdateCurrent` retires regions the camera
   // has left, `GenerateNew` fills in the ones it has entered; both take the
   // view camera and both live at `viewport + 0x808`.
-  // TEMPORARY: FAF_NO_CLUTTER=1 skips only this block (black-sliver triage).
+  // TEMPORARY: SCFA_NO_CLUTTER=1 skips only this block (black-sliver triage).
   static const bool sClutterDisabled = [] {
     std::size_t length = 0u;
     char value[8] = {};
@@ -3219,7 +3219,7 @@ void moho::WRenViewport::RenderReflections()
     0
   );
 
-  // TEMPORARY: FAF_NO_REFLECTION=1 skips the mirrored mesh pass (black-wedge
+  // TEMPORARY: SCFA_NO_REFLECTION=1 skips the mirrored mesh pass (black-wedge
   // triage). Also report, once, whether the reflection target actually exists:
   // a null target here would leave the back buffer bound and paint the
   // mirrored meshes straight onto the scene.

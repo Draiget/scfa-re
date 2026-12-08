@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the water level table of the light field (src/moho/render/lights/LightWaterLevels.h): the 16-bit
 // packing, the block order, the lookup the field's shader mirrors (a lake never takes the level of the sea beside it),
-// the share of a light path under water for two levels, and, with FAF_STOCK_FX_DIR set, that the patched terrain
+// the share of a light path under water for two levels, and, with SCFA_STOCK_FX_DIR set, that the patched terrain
 // effect takes the level of the sun-under-water dimming from the field. Called from main() in LightCollectorTests.cpp.
 
 #include <cmath>
@@ -195,7 +195,7 @@ namespace
   {
     std::string text;
     if (!ReadFile(dir + "/terrain.fx", text)) {
-      std::printf("water levels: no terrain.fx in FAF_STOCK_FX_DIR, patch check skipped\n");
+      std::printf("water levels: no terrain.fx in SCFA_STOCK_FX_DIR, patch check skipped\n");
       return;
     }
     const EffectPatchResult r = PatchTerrainEffect(text);

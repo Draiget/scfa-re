@@ -8,7 +8,7 @@
 #   NO_SERVER      the built-in STUN/TURN server is left out (tests use
 #                  tools/turnsrv)
 
-set(_juice_src "${FAF_DEPENDENCIES_DIR}/libjuice")
+set(_juice_src "${SCFA_DEPENDENCIES_DIR}/libjuice")
 if(NOT EXISTS "${_juice_src}/src/agent.c")
   message(FATAL_ERROR "libjuice sources not found in ${_juice_src} (cmake -P cmake/ScfaDependencies.cmake)")
 endif()

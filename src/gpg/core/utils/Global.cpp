@@ -300,7 +300,7 @@ namespace
   // `malloc_0`/`free_0`/`msize`, so bypassing those three keeps allocation and
   // release on the same heap.
 
-  // FAF_HIGHMEM=1 (x64 port test mode). With a large-address-aware image,
+  // SCFA_HIGHMEM=1 (x64 port test mode). With a large-address-aware image,
   // every free region below 4 GB is reserved from the TLS callback, before
   // the CRT starts, and the engine's system heap is a private heap created
   // afterwards. Every later allocation, thread stack and DLL then lands
@@ -389,7 +389,7 @@ namespace
     gHighMemoryReservation.active = true;
   }
 
-  /// The heap the x64 allocator path draws from: the FAF_HIGHMEM private heap
+  /// The heap the x64 allocator path draws from: the SCFA_HIGHMEM private heap
   /// when that mode is active, the process heap otherwise.
   [[nodiscard]] HANDLE EngineSystemHeap() noexcept
   {
@@ -446,7 +446,7 @@ namespace
    * through per-thread free lists without a lock; whole batches pass through a per-class global
    * list under a lock. Whether a pointer is pooled is a range check, so blocks from the heap
    * (larger ones, or any allocated before the pool started) are freed where they came from.
-   * Pooled memory is kept for reuse, never returned to the system. `FAF_SMALLPOOL=0` turns the
+   * Pooled memory is kept for reuse, never returned to the system. `SCFA_SMALLPOOL=0` turns the
    * pool off, for comparisons.
    */
   namespace small_pool
@@ -539,7 +539,7 @@ namespace
     GlobalClassLists gGlobal[kClassCount];
     constinit thread_local ThreadLists tLists{};
 
-    /// `/smallpool 0` on the command line (read here, before anything else runs) or FAF_SMALLPOOL=0.
+    /// `/smallpool 0` on the command line (read here, before anything else runs) or SCFA_SMALLPOOL=0.
     /// An AddressSanitizer build (SCFA_ASAN) never pools: ASan can't see inside the pool's blocks.
     [[nodiscard]] bool TurnedOff() noexcept
     {
@@ -567,7 +567,7 @@ namespace
       return *cursor == L'0';
     }
 
-    /// Linux: the range is committed in 2 MB steps advised for huge pages, unless FAF_SMALLPOOL_HUGEPAGES=0. A
+    /// Linux: the range is committed in 2 MB steps advised for huge pages, unless SCFA_SMALLPOOL_HUGEPAGES=0. A
     /// 1 MB step got small pages: the kernel gives a huge one only where all 2 MB of it may be used.
     [[nodiscard]] bool HugePagesWanted() noexcept
     {
@@ -591,7 +591,7 @@ namespace
       if (TurnedOff()) {
         return TRUE;
       }
-      // Top-down keeps the range above 4 GB, like everything else in FAF_HIGHMEM mode.
+      // Top-down keeps the range above 4 GB, like everything else in SCFA_HIGHMEM mode.
       const std::size_t alignment = HugePagesWanted() ? kHugePageBytes : 1u;
       void* const base =
         ::VirtualAlloc(nullptr, kReserveBytes + alignment - 1u, MEM_RESERVE | MEM_TOP_DOWN, PAGE_NOACCESS);
@@ -1401,7 +1401,7 @@ namespace
     (void)reserved;
 
 #if SCFA_ARCH_64BIT
-    // Not in the binary: the x64 FAF_HIGHMEM test mode has to run before
+    // Not in the binary: the x64 SCFA_HIGHMEM test mode has to run before
     // the CRT allocates anything, and this callback is the first code the
     // loader runs in the image.
     if (reason == DLL_PROCESS_ATTACH) {
@@ -1864,12 +1864,12 @@ void gpg::LogHighMemoryReservation()
     (reinterpret_cast<std::uintptr_t>(imageBase) < 0x100000000ull) ? "below" : "above"
   );
   gpg::Logf(
-    "mem: small-block pool %s (blocks up to %u bytes; /smallpool 0 or FAF_SMALLPOOL=0 turns it off)",
+    "mem: small-block pool %s (blocks up to %u bytes; /smallpool 0 or SCFA_SMALLPOOL=0 turns it off)",
     small_pool::Enabled() ? "on" : "off",
     static_cast<unsigned int>(small_pool::kMaxPooledBytes)
   );
   gpg::Logf(
-    "mem: tree node slabs %s (32 nodes per tree; /treeslabs 0 or FAF_TREESLABS=0 turns them off)",
+    "mem: tree node slabs %s (32 nodes per tree; /treeslabs 0 or SCFA_TREESLABS=0 turns them off)",
     fa::TreeSlabsEnabled() ? "on" : "off"
   );
 
@@ -1878,12 +1878,12 @@ void gpg::LogHighMemoryReservation()
   }
   if (!gHighMemoryReservation.active) {
     gpg::Warnf(
-      "FAF_HIGHMEM: skipped, the image is not large-address-aware (configure with -DSCFA_X64_LARGE_ADDRESS=heap|full)"
+      "SCFA_HIGHMEM: skipped, the image is not large-address-aware (configure with -DSCFA_X64_LARGE_ADDRESS=heap|full)"
     );
     return;
   }
   gpg::Logf(
-    "FAF_HIGHMEM: reserved %llu MB below 4 GB in %u regions; engine heap %p",
+    "SCFA_HIGHMEM: reserved %llu MB below 4 GB in %u regions; engine heap %p",
     static_cast<unsigned long long>(gHighMemoryReservation.reservedBytes >> 20),
     static_cast<unsigned int>(gHighMemoryReservation.reservedRegions),
     static_cast<void*>(gHighMemoryReservation.engineHeap)

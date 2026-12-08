@@ -238,7 +238,7 @@ namespace
     }
   }
 
-  // Debug only (FAF_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
+  // Debug only (SCFA_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
   // high-resolution mask. The map is cut into 64-texel tiles; each tile is one of four patterns, so there are hard
   // edges between them and detail down to a single texel: vertical one-texel stripes (blue channel), horizontal
   // one-texel stripes (green), a four-texel checker (red), a one-texel diagonal hatch (blue). `variant` 1 (the second
@@ -4252,7 +4252,7 @@ namespace moho
     SavedMaskExtent(AsDynamicSheet(mStrata.mStratumMask0), saved0Width, saved0Height);
     SavedMaskExtent(AsDynamicSheet(mStrata.mStratumMask1), saved1Width, saved1Height);
 
-    // FAF_STRATUM_MASK_TEST=1 fills the loaded masks with a fine test pattern before they are copied: the resolution
+    // SCFA_STRATUM_MASK_TEST=1 fills the loaded masks with a fine test pattern before they are copied: the resolution
     // the copy keeps is then visible on any map.
     if (
       const char* const testSwitch = std::getenv(SCFA_ENV("STRATUM_MASK_TEST"));

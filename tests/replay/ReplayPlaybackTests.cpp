@@ -3,12 +3,12 @@
 // Recorded games played back by headless, every recorded checksum compared (docs/PR_REPLAY_CHECK.md):
 // the simulation as a whole under test. Needs the game data, so it is skipped without it:
 //
-//   FAF_REPLAY_DATA   folder with replays/vault_<id>.scfareplay and faf/bin/<init>
-//   FAF_REPLAY_INIT   the init file under faf/bin (default init_replay.lua)
-//   FAF_REPLAY_IDS    replays to play, separated by commas (default 26930624, a 2-player core replay);
+//   SCFA_REPLAY_DATA   folder with replays/vault_<id>.scfareplay and faf/bin/<init>
+//   SCFA_REPLAY_INIT   the init file under faf/bin (default init_replay.lua)
+//   SCFA_REPLAY_IDS    replays to play, separated by commas (default 26930624, a 2-player core replay);
 //                     `id:init` plays one with its own init file under faf/bin (M28AI replays need one)
-//   FAF_REPLAY_SEEK   the beats the keyframe test moves to on the first replay (default 3000,900,6000)
-//   FAF_REPLAY_REJOIN the rejoin rehearsal on the first replay, `source:army:beat` (default 0:0:1500)
+//   SCFA_REPLAY_SEEK   the beats the keyframe test moves to on the first replay (default 3000,900,6000)
+//   SCFA_REPLAY_REJOIN the rejoin rehearsal on the first replay, `source:army:beat` (default 0:0:1500)
 //
 // A SCFA_COVERAGE build's headless writes its own counters (LLVM_PROFILE_FILE), so these games count in
 // tools/coverage/report.sh.
@@ -150,7 +150,7 @@ namespace
     std::filesystem::path init;
   };
 
-  /** The replays FAF_REPLAY_IDS names, with their init files; empty without FAF_REPLAY_DATA. */
+  /** The replays SCFA_REPLAY_IDS names, with their init files; empty without SCFA_REPLAY_DATA. */
   std::vector<SReplay> Replays()
   {
     std::vector<SReplay> replays;
@@ -215,7 +215,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   for (const SReplay& replay : replays) {
     SCOPED_TRACE("replay " + replay.id);
@@ -224,7 +224,7 @@ TEST(
 }
 
 // The replay viewer's rewind (docs/REPLAY_VIEWER.md): the first replay played with a keyframe every 300 beats and
-// moved through FAF_REPLAY_SEEK (default 3000,900,6000: a jump back, then forward past several keyframes). Each
+// moved through SCFA_REPLAY_SEEK (default 3000,900,6000: a jump back, then forward past several keyframes). Each
 // move restarts from a keyframe, and the recorded checksums after it still have to match.
 TEST(
   ReplayPlayback,
@@ -233,7 +233,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -265,7 +265,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -274,7 +274,7 @@ TEST(
   for (std::string item; std::getline(stream, item, ':');) {
     plan.push_back(item);
   }
-  ASSERT_EQ(plan.size(), 3u) << "FAF_REPLAY_REJOIN is source:army:beat";
+  ASSERT_EQ(plan.size(), 3u) << "SCFA_REPLAY_REJOIN is source:army:beat";
   const SRun run = PlayReplay(
     replay,
     "ctest_rejoin_" + replay.id,
@@ -295,7 +295,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   SReplay zoo = replays.front();
   SCOPED_TRACE("replay " + zoo.id);
@@ -371,7 +371,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -407,7 +407,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -460,7 +460,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -497,7 +497,7 @@ namespace
   {
     const std::vector<SReplay> replays = Replays();
     if (replays.empty()) {
-      GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+      GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
     }
     const SReplay& replay = replays.front();
     SCOPED_TRACE("replay " + replay.id);
@@ -524,7 +524,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   const SRun run = Play(
@@ -643,7 +643,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
@@ -721,7 +721,7 @@ TEST(
 {
   const std::vector<SReplay> replays = Replays();
   if (replays.empty()) {
-    GTEST_SKIP() << "set FAF_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
+    GTEST_SKIP() << "set SCFA_REPLAY_DATA to a folder with replays/ and faf/bin/ (see the file's header)";
   }
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);

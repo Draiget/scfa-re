@@ -134,7 +134,7 @@ EmitterBlueprint {
   {
     const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
-      GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set (a folder of the game's effects/emitters/*.bp)";
+      GTEST_SKIP() << "SCFA_RETAIL_EMITTERS is not set (a folder of the game's effects/emitters/*.bp)";
     }
     int emitters = 0;
     int others = 0;
@@ -286,7 +286,7 @@ EmitterBlueprint {
   {
     const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
-      GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set";
+      GTEST_SKIP() << "SCFA_RETAIL_EMITTERS is not set";
     }
     int beams = 0;
     int trails = 0;

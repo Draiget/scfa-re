@@ -167,7 +167,7 @@ namespace scfa::probe
     if (auto loaded = scfa::headless::LoadSessionScenario(sessionInfo, gameData); !loaded) {
       return loaded;
     }
-    moho::FAF_BeginSession(false);
+    moho::SCFA_BeginSession(false);
     mState->sessionState.reset(gameData.mState);
     mState->rules.reset(gameData.mGameRules);
     mState->map.reset(gameData.mWldMap);

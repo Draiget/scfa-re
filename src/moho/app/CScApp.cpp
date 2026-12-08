@@ -1287,7 +1287,7 @@ namespace
   // Engine addition, debugging aid: tags the frame sampler's stack dump (FrameSampler.h).
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
     "dbg_FrameSamplerPhase",
-    "With FAF_FRAME_SAMPLER and FAF_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
+    "With SCFA_FRAME_SAMPLER and SCFA_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
     "call "
     "stack and written to <dump>.<phase>.folded when it changes.",
     &gpg::diag::dbg_FrameSamplerPhase
@@ -1537,7 +1537,7 @@ void CScApp::Main()
     curTime.Reset();
   }
 
-  gpg::diag::FrameSamplerMark(); // debugging aid, off unless FAF_FRAME_SAMPLER is set
+  gpg::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
   // Engine addition (wld_FrameClock): the clock may follow real time, in network sessions only with
   // wld_FrameClockNetwork. With wld_FrameClockOpening it then drops the session's opening frames (its
   // long first frame of play) from the window once its first tick is on screen; the median ignores

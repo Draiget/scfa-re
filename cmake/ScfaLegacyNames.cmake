@@ -10,6 +10,7 @@ set(_scfa_legacy_options
   CALL_HASH_BUILD
   CONFIG
   COVERAGE
+  DEPENDENCIES_DIR
   DEPENDENCIES_ONLY
   DIRECTXTEX_DIR
   DXSDK_DIR
@@ -20,10 +21,13 @@ set(_scfa_legacy_options
   FETCH_DEPENDENCIES
   FLOWFIELD_PATHING
   FONTFUZZ_SANITIZE
+  FREETYPE_DIR
+  GTEST_DIR
   GTEST_LIBRARY_DIR
   HEADLESS_LIVE
   LINUX_CLIENT
   LUA_ARENA_SANITIZER
+  MSDFGEN_DIR
   NATIVE_DIALECT
   OUT
   OUTPUT_NAME
@@ -63,3 +67,9 @@ foreach(_name IN LISTS _scfa_legacy_options)
   endif()
 endforeach()
 unset(_scfa_legacy_options)
+# Folders a tree that can't write to its dependencies folder names in the environment: the old spelling counts too.
+foreach(_name FREETYPE_DIR GTEST_DIR MSDFGEN_DIR)
+  if(NOT DEFINED ENV{SCFA_${_name}} AND DEFINED ENV{FAF_${_name}})
+    set(ENV{SCFA_${_name}} "$ENV{FAF_${_name}}")
+  endif()
+endforeach()

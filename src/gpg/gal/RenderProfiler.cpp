@@ -67,7 +67,7 @@ namespace gpg::gal
       if (!sWarned) {
         sWarned = true;
         gpg::Warnf(
-          "FAF_GPU_PROFILE: more than %u regions; '%s' is added to '%s'",
+          "SCFA_GPU_PROFILE: more than %u regions; '%s' is added to '%s'",
           kMaxRegions,
           name,
           mRegions[kMaxRegions - 1U].name
@@ -94,7 +94,7 @@ namespace gpg::gal
       if (!sWarned) {
         sWarned = true;
         gpg::Warnf(
-          "FAF_GPU_PROFILE: more than %u counters; '%s' is added to '%s'",
+          "SCFA_GPU_PROFILE: more than %u counters; '%s' is added to '%s'",
           kMaxCounters,
           name,
           mCounters[kMaxCounters - 1U].name

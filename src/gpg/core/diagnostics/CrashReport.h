@@ -84,7 +84,7 @@ namespace gpg::diag
 
   /**
    * Writes `<exe dir>\faf_crash.dmp` via MiniDumpWriteDump. On by default;
-   * set FAF_MINIDUMP=0 to disable. (Operator decision 2026-10-13: the dump
+   * set SCFA_MINIDUMP=0 to disable. (Operator decision 2026-10-13: the dump
    * is what answers the questions the text report cannot.)
    */
   bool WriteCrashMinidump(_EXCEPTION_POINTERS* exceptionInfo);
@@ -92,8 +92,8 @@ namespace gpg::diag
   /**
    * Engine addition, debugging aid (default off): a sim Lua script error was just logged.
    *
-   * With `FAF_DUMP_ON_SIM_LUA_ERROR=<n>` (n >= 1) the first n errors whose text contains none
-   * of the `;`-separated substrings in `FAF_DUMP_ON_SIM_LUA_ERROR_IGNORE` each write a
+   * With `SCFA_DUMP_ON_SIM_LUA_ERROR=<n>` (n >= 1) the first n errors whose text contains none
+   * of the `;`-separated substrings in `SCFA_DUMP_ON_SIM_LUA_ERROR_IGNORE` each write a
    * full-memory minidump `<exe dir>\faf_luaerr_<time>_<k>.dmp` and the error text (with its
    * traceback) beside it as `.txt`; the run then continues. The heap at the moment a corrupted
    * object first surfaces in Lua is usually the best evidence of what corrupted it. Without the

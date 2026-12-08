@@ -182,7 +182,7 @@ crazyrushOneMexes = {}
       << dropped;
   }
 
-  // The real FAF Map Editor file, when its folder is given (FAF_DUALGAP_DIR: dualgap_adaptive.v0014).
+  // The real FAF Map Editor file, when its folder is given (SCFA_DUALGAP_DIR: dualgap_adaptive.v0014).
   TEST(
     AdaptiveTables,
     DualGapsGeneratedFileChangesOneLine
@@ -190,7 +190,7 @@ crazyrushOneMexes = {}
   {
     const std::string dir = scfa::editor::test::EnvText(SCFA_ENV("DUALGAP_DIR"));
     if (dir.empty()) {
-      GTEST_SKIP() << "FAF_DUALGAP_DIR is not set";
+      GTEST_SKIP() << "SCFA_DUALGAP_DIR is not set";
     }
     std::ifstream in(dir + "/DualGap_Adaptive_tables.lua", std::ios::binary);
     std::stringstream read;

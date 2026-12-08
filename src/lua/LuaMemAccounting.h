@@ -32,7 +32,7 @@ namespace gpg
 namespace lua
 {
   /**
-   * FAF instrumentation (FAF_GPU_PROFILE), not in the binary: new blocks and grown
+   * FAF instrumentation (SCFA_GPU_PROFILE), not in the binary: new blocks and grown
    * bytes of one chosen Lua state (the UI's), counted in luaM_realloc on that state's
    * thread. `state` stays null unless the profiler is on, so without it the allocator
    * pays one pointer compare.

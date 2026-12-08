@@ -576,7 +576,7 @@ namespace moho
     [[nodiscard]] bool UsesFootprintWord()
     {
       return gSimExactArchive.load(std::memory_order_relaxed) ||
-        FAF_GetSessionGameVersion() >= kFafGameVersionFootprintWord;
+        SCFA_GetSessionGameVersion() >= kFafGameVersionFootprintWord;
     }
   } // namespace
 

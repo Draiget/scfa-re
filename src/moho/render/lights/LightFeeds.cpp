@@ -276,7 +276,7 @@ namespace moho::lights
 
     if (ren_DynLightsLog > 0 && ++gLogCounter >= ren_DynLightsLog) {
       gLogCounter = 0;
-      // FAF_DYNLIGHT_DUMP=1 (diagnostics): one line per light of the frame, for tools that group the lights by place
+      // SCFA_DYNLIGHT_DUMP=1 (diagnostics): one line per light of the frame, for tools that group the lights by place
       // (tests/featab)
       static const bool dumpAll = [] {
         const char* const value = std::getenv(SCFA_ENV("DYNLIGHT_DUMP"));

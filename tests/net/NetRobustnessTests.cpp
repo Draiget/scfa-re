@@ -1613,19 +1613,19 @@ namespace
     const std::string deployed = "local GameType = \"FAF\"  -- The use of `'` instead of `\"` is **intentional**\n"
                                  "local Commit = \"2ae081b063aba82df3c679780f0ba8460e06a63e\"\n\n"
                                  "local Version = \"3835\"\n---@alias PATCH \"3835\"\n---@alias VERSION \"1.5.3835\"\n";
-    EXPECT_EQ(FAF_ParseLuaVersionFile(deployed), 3835);
-    EXPECT_EQ(FAF_ParseLuaVersionFile("local Version='3839'"), 3839);
-    EXPECT_EQ(FAF_ParseLuaVersionFile("local Version = \"38x9\""), 0);
-    EXPECT_EQ(FAF_ParseLuaVersionFile("local VersionText = \"3839\""), 0);
-    EXPECT_EQ(FAF_ParseLuaVersionFile("---@alias VERSION \"1.5.3839\""), 0);
-    EXPECT_EQ(FAF_ParseLuaVersionFile(""), 0);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile(deployed), 3835);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile("local Version='3839'"), 3839);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile("local Version = \"38x9\""), 0);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile("local VersionText = \"3839\""), 0);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile("---@alias VERSION \"1.5.3839\""), 0);
+    EXPECT_EQ(SCFA_ParseLuaVersionFile(""), 0);
 
     // Read from the mounted game data; without the file the session gets FAF's oldest patches.
     MountedFolder folder;
-    EXPECT_EQ(FAF_GetGameDataVersion(), kFafGameVersionOldestSupported);
+    EXPECT_EQ(SCFA_GetGameDataVersion(), kFafGameVersionOldestSupported);
     MountedFolder::WriteText(folder.root / "game" / "lua" / "version.lua", deployed + "local Version = \"9999\"\n");
     DISK_InvalidateFileLookups();
-    EXPECT_EQ(FAF_GetGameDataVersion(), 3835);
+    EXPECT_EQ(SCFA_GetGameDataVersion(), 3835);
   }
 
   // Engine addition (experimental flow-field pathing): a launch's serialized ScenarioInfo says whether the game
@@ -1652,13 +1652,13 @@ namespace
       return std::string(text.c_str(), text.size());
     };
 
-    EXPECT_FALSE(FAF_LaunchHasFlowField(scenarioText(0)));
-    EXPECT_TRUE(FAF_LaunchHasFlowField(scenarioText(1)));
-    EXPECT_FALSE(FAF_LaunchHasFlowField(scenarioText(2)));
-    EXPECT_FALSE(FAF_LaunchHasFlowField(scenarioText(3)));
-    EXPECT_FALSE(FAF_LaunchHasFlowField(""));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(scenarioText(0)));
+    EXPECT_TRUE(SCFA_LaunchHasFlowField(scenarioText(1)));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(scenarioText(2)));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(scenarioText(3)));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(""));
     // The key's bytes outside Options (a map named after it) turn nothing on.
-    EXPECT_FALSE(FAF_LaunchHasFlowField(std::string("garbage ") + kFafFlowFieldOption + " garbage"));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(std::string("garbage ") + kFafFlowFieldOption + " garbage"));
   }
 
   void TestLuaCompiledChunksRefused()
@@ -1756,13 +1756,13 @@ namespace
   // FAF game version is refused before loading, naming both versions; a replay file is not refused for it.
   void TestLiveStreamOtherGameDataRefused()
   {
-    EXPECT_TRUE(FAF_IsLiveReplayStream("gpgnet://127.0.0.1:27051/watch-token"));
-    EXPECT_TRUE(FAF_IsLiveReplayStream("GPGNet://host/x"));
-    EXPECT_FALSE(FAF_IsLiveReplayStream("gpgnet:"));
-    EXPECT_FALSE(FAF_IsLiveReplayStream("C:\\replays\\game.scfareplay"));
-    EXPECT_FALSE(FAF_IsLiveReplayStream(""));
-    EXPECT_TRUE(FAF_LiveStreamDataMismatch(3841, 3841).empty());
-    const std::string mismatch = FAF_LiveStreamDataMismatch(3835, 3841);
+    EXPECT_TRUE(SCFA_IsLiveReplayStream("gpgnet://127.0.0.1:27051/watch-token"));
+    EXPECT_TRUE(SCFA_IsLiveReplayStream("GPGNet://host/x"));
+    EXPECT_FALSE(SCFA_IsLiveReplayStream("gpgnet:"));
+    EXPECT_FALSE(SCFA_IsLiveReplayStream("C:\\replays\\game.scfareplay"));
+    EXPECT_FALSE(SCFA_IsLiveReplayStream(""));
+    EXPECT_TRUE(SCFA_LiveStreamDataMismatch(3841, 3841).empty());
+    const std::string mismatch = SCFA_LiveStreamDataMismatch(3835, 3841);
     EXPECT_NE(mismatch.find("version 3835"), std::string::npos);
     EXPECT_NE(mismatch.find("version 3841"), std::string::npos);
 
@@ -1802,7 +1802,7 @@ namespace
 
     // Mounted data without lua/version.lua is the oldest version, 3835.
     MountedFolder folder;
-    ASSERT_EQ(FAF_GetGameDataVersion(), 3835);
+    ASSERT_EQ(SCFA_GetGameDataVersion(), 3835);
     const std::string newer = header("Supreme Commander v1.50.3841");
     const std::string same = header("Supreme Commander v1.50.3835");
     const std::string live = refusal(newer, "gpgnet://127.0.0.1:27051/watch-token");
@@ -1816,7 +1816,7 @@ namespace
     CON_Execute("rep_PlayAnyVersion true");
     EXPECT_TRUE(refusedForData(refusal(newer, "gpgnet://127.0.0.1:27051/watch-token")));
     CON_Execute("rep_PlayAnyVersion false");
-    FAF_SetReplayGameVersion(0);
+    SCFA_SetReplayGameVersion(0);
   }
 
 } // namespace

@@ -303,7 +303,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return;
     }
     const auto count = static_cast<std::uint32_t>(mPending.size());
-    // FAF_GPU_PROFILE: one instanced draw and its quads.
+    // SCFA_GPU_PROFILE: one instanced draw and its quads.
     gpg::gal::CpuProfileScope profileFlush("MsdfFlush");
     SCFA_PROFILE_COUNT("msdf.quads", count);
     if (mNextQuad + count > kBufferQuads) {

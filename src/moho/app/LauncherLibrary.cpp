@@ -757,7 +757,7 @@ namespace
     return test != nullptr && test[0] != '\0' && url.rfind(test, 0) == 0;
   }
 
-  /** FAF's website for its news: the chosen server's, or FAF_ONLINE_NEWS (a test hook, unset for players). */
+  /** FAF's website for its news: the chosen server's, or SCFA_ONLINE_NEWS (a test hook, unset for players). */
   std::string NewsBase()
   {
     const char* const test = std::getenv(SCFA_ENV("ONLINE_NEWS"));
@@ -1166,7 +1166,7 @@ namespace
   /**
    * id = FafLibrary_Events(): FAF's community events catalogue (the FAF Rust client's published calendar.json:
    * events = {{id, title, summary, category, origin, host, startsAt, endsAt, allDay, recurrence, recursUntil, links}},
-   * submitUrl), as the job's data. FAF_EVENTS_CATALOGUE_URL replaces the address, as in that client.
+   * submitUrl), as the job's data. SCFA_EVENTS_CATALOGUE_URL replaces the address, as in that client.
    */
   int EventsBody(
     lua_State* const L

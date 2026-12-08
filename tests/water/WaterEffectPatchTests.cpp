@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the water2.fx source patch (src/moho/terrain/water/WaterEffectPatch): it must refuse text it does not
-// recognise and leave it untouched, and, when FAF_STOCK_FX_DIR names a folder with FAF's stock water2.fx (extract it
+// recognise and leave it untouched, and, when SCFA_STOCK_FX_DIR names a folder with FAF's stock water2.fx (extract it
 // from effects.nx2; the file is not part of this repository), patch it completely and consistently: both lookups
 // replaced, the helpers declared before the pixel shader, the braces balanced, and a second patch of the patched text
 // refused (it must not stack).
@@ -336,7 +336,7 @@ TEST(
 {
   const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr || *directory == '\0') {
-    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
+    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }
   TestStockEffect(directory);
 }

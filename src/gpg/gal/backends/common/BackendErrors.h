@@ -16,7 +16,7 @@ namespace gpg::gal::backend
   [[noreturn]] void ThrowHresult(const char* file, int line, HRESULT result);
 
   /**
-   * Diagnostics: true when FAF_GAL_FAIL_SETUP asks the backend named `name`
+   * Diagnostics: true when SCFA_GAL_FAIL_SETUP asks the backend named `name`
    * ("d3d12", "vulkan") to fail its device creation - the value `1` (every
    * backend) or a list naming it ("d3d12,vulkan"). Exercises the renderer
    * fallback in CScApp::CreateDevice.
@@ -30,7 +30,7 @@ namespace gpg::gal::backend
    * (CD3DPrimBatcher::SetToViewport) and full-screen passes carry D3D9's
    * half-pixel offset - so without the shift every UI quad lands half a texel
    * off and linear filtering pulls in the neighbouring font glyph. 0.5, or 0
-   * with the diagnostic FAF_GAL_D3D10_PIXEL_CENTRES=1.
+   * with the diagnostic SCFA_GAL_D3D10_PIXEL_CENTRES=1.
    */
   [[nodiscard]] float Direct3D9PixelCentreShift() noexcept;
 
@@ -41,7 +41,7 @@ namespace gpg::gal::backend
    * nothing. A pass that sets no cull mode draws with the begin state: the
    * low and medium fidelity water passes are such passes, and their map-sized
    * quad faces away from the camera, so with culling the water vanished.
-   * False, or true with the diagnostic FAF_GAL_D3D10_CULL=1.
+   * False, or true with the diagnostic SCFA_GAL_D3D10_CULL=1.
    */
   [[nodiscard]] bool Direct3D10TechniqueCull() noexcept;
 

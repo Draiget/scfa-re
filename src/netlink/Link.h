@@ -262,7 +262,7 @@ namespace scfa::netlink
     std::string RemoteDescriptionLocked(const CandidatesMessage& remote, Clock::time_point now) const;
     void Run(Pending& p);
     void Log(Pending& out, std::string text);
-    // Through the test shaping when it is on (FAF_NETLINK_TEST_SHAPING), else
+    // Through the test shaping when it is on (SCFA_NETLINK_TEST_SHAPING), else
     // straight out.
     bool SendFramed(const char* framed, std::size_t size);
     bool SendFramedNow(const char* framed, std::size_t size);

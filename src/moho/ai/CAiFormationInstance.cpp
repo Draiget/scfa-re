@@ -4081,7 +4081,7 @@ namespace moho
 
         // Engine addition, flow-field pathing (NavRangeStop.h): a formation whose units mostly reached their
         // slots for a few seconds counts as arrived, so a crowd stops instead of circling slots it cannot all take.
-        if (!inFormation && FAF_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
+        if (!inFormation && SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
           int checked = 0;
           int nearCount = 0;
           bool refueling = false;

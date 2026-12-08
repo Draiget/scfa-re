@@ -30,8 +30,8 @@ target_link_libraries(scfa_gal_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_gal_tests PROPERTIES FOLDER "Tests/Gal")
 add_custom_command(TARGET scfa_gal_tests POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-          "${FAF_DEPENDENCIES_DIR}/dxc/bin/${FAF_TARGET_ARCH}/dxcompiler.dll"
-          "${FAF_DEPENDENCIES_DIR}/dxc/bin/${FAF_TARGET_ARCH}/dxil.dll"
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
           "$<TARGET_FILE_DIR:scfa_gal_tests>"
   VERBATIM)
 add_test(NAME gal COMMAND scfa_gal_tests)

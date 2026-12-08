@@ -774,7 +774,7 @@ struct faf_tess_factors
 #ifndef SCFA_TESS_TOPOLOGY
 #define SCFA_TESS_TOPOLOGY "triangle_cw"
 #endif
-#if defined(FAF_VERTEX_STAGE) || defined(FAF_HULL_STAGE) || defined(FAF_DOMAIN_STAGE)
+#if defined(SCFA_VERTEX_STAGE) || defined(SCFA_HULL_STAGE) || defined(SCFA_DOMAIN_STAGE)
 // Vertex shaders have no derivatives: Direct3D 9 sampled mip 0 (hull and domain
 // shaders have none either).
 float4 tex2D(faf_sampler s, float2 uv) { return s.t2.SampleLevel(s.s, uv, 0); }
@@ -832,7 +832,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
 #define pow(x, y) (pow(abs(x), (y)) * (((x) < 0 && frac((y) * 0.5) == 0.5) ? -1 : 1))
 )hlsl";
 
-    // Diagnostics: FAF_GAL_D3D10_MATH=1 keeps Shader Model 4 sqrt/rsqrt.
+    // Diagnostics: SCFA_GAL_D3D10_MATH=1 keeps Shader Model 4 sqrt/rsqrt.
     [[nodiscard]] bool UseDirect3D9Math() noexcept
     {
       static const bool keepModern = [] {
@@ -842,7 +842,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
       return !keepModern;
     }
 
-    // Diagnostics: FAF_GAL_NAN_CHECK=1 draws NaN or infinite pixel colours in magenta.
+    // Diagnostics: SCFA_GAL_NAN_CHECK=1 draws NaN or infinite pixel colours in magenta.
     [[nodiscard]] bool NanCheckRequested() noexcept
     {
       static const bool requested = [] {

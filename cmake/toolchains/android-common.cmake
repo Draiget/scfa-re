@@ -10,31 +10,33 @@
 # (cmake/ScfaPlatform.cmake, from the NDK's CMAKE_SYSTEM_NAME) selects what
 # differs there (bionic, the ABI, tests that cannot run on the build host).
 #
-#   FAF_ANDROID_NDK                 NDK root. Default: the pinned release
+#   SCFA_ANDROID_NDK                 NDK root. Default: the pinned release
 #                                   (android-pins.cmake) under the SDK in
 #                                   $ANDROID_HOME, $ANDROID_SDK_ROOT or Android
 #                                   Studio's default location, else
 #                                   $ANDROID_NDK_ROOT or $ANDROID_NDK_HOME (which
 #                                   often name another release, e.g. on CI
 #                                   runners).
-#   FAF_ANDROID_ALLOW_UNPINNED_NDK  ON: accept an NDK release other than the
+#   SCFA_ANDROID_ALLOW_UNPINNED_NDK  ON: accept an NDK release other than the
 #                                   pinned one.
 #
 # Code generation (what the simulation's results depend on) is in
 # cmake/ScfaCodegen.cmake, shared with the other toolchains. Here: the NDK, the
 # ABI, the API level and the C++ library (libc++, linked statically).
 
-if(NOT DEFINED FAF_ANDROID_ABI)
+include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
+
+if(NOT DEFINED SCFA_ANDROID_ABI)
   message(FATAL_ERROR "Include android-arm64.cmake or android-x64.cmake, not android-common.cmake.")
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/android-pins.cmake")
 
 # try_compile projects re-read this file; pass the settings on.
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES FAF_ANDROID_ABI FAF_ANDROID_NDK FAF_ANDROID_ALLOW_UNPINNED_NDK)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES SCFA_ANDROID_ABI SCFA_ANDROID_NDK SCFA_ANDROID_ALLOW_UNPINNED_NDK)
 
 # --- NDK ----------------------------------------------------------------------------------
-if(NOT FAF_ANDROID_NDK)
+if(NOT SCFA_ANDROID_NDK)
   set(_scfa_sdk_roots "")
   foreach(_scfa_var IN ITEMS ANDROID_HOME ANDROID_SDK_ROOT)
     if(DEFINED ENV{${_scfa_var}})
@@ -49,44 +51,44 @@ if(NOT FAF_ANDROID_NDK)
     list(APPEND _scfa_sdk_roots "$ENV{HOME}/Library/Android/sdk" "$ENV{HOME}/Android/Sdk")
   endif()
   foreach(_scfa_sdk IN LISTS _scfa_sdk_roots)
-    if(EXISTS "${_scfa_sdk}/ndk/${FAF_ANDROID_PINNED_NDK_REVISION}/build/cmake/android.toolchain.cmake")
-      set(FAF_ANDROID_NDK "${_scfa_sdk}/ndk/${FAF_ANDROID_PINNED_NDK_REVISION}")
+    if(EXISTS "${_scfa_sdk}/ndk/${SCFA_ANDROID_PINNED_NDK_REVISION}/build/cmake/android.toolchain.cmake")
+      set(SCFA_ANDROID_NDK "${_scfa_sdk}/ndk/${SCFA_ANDROID_PINNED_NDK_REVISION}")
       break()
     endif()
   endforeach()
 endif()
-if(NOT FAF_ANDROID_NDK)
+if(NOT SCFA_ANDROID_NDK)
   foreach(_scfa_var IN ITEMS ANDROID_NDK_ROOT ANDROID_NDK_HOME)
     if(DEFINED ENV{${_scfa_var}} AND EXISTS "$ENV{${_scfa_var}}/build/cmake/android.toolchain.cmake")
-      set(FAF_ANDROID_NDK "$ENV{${_scfa_var}}")
+      set(SCFA_ANDROID_NDK "$ENV{${_scfa_var}}")
       break()
     endif()
   endforeach()
 endif()
-file(TO_CMAKE_PATH "${FAF_ANDROID_NDK}" FAF_ANDROID_NDK)
-set(FAF_ANDROID_NDK "${FAF_ANDROID_NDK}" CACHE PATH "Android NDK root")
-option(FAF_ANDROID_ALLOW_UNPINNED_NDK "Accept an NDK release other than the pinned one" OFF)
+file(TO_CMAKE_PATH "${SCFA_ANDROID_NDK}" SCFA_ANDROID_NDK)
+set(SCFA_ANDROID_NDK "${SCFA_ANDROID_NDK}" CACHE PATH "Android NDK root")
+option(SCFA_ANDROID_ALLOW_UNPINNED_NDK "Accept an NDK release other than the pinned one" OFF)
 
-if(NOT EXISTS "${FAF_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
-  message(FATAL_ERROR "Android NDK ${FAF_ANDROID_PINNED_NDK_REVISION} not found: set FAF_ANDROID_NDK, "
-                      "ANDROID_NDK_ROOT or ANDROID_HOME (`sdkmanager \"ndk;${FAF_ANDROID_PINNED_NDK_REVISION}\"` installs it).")
+if(NOT EXISTS "${SCFA_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
+  message(FATAL_ERROR "Android NDK ${SCFA_ANDROID_PINNED_NDK_REVISION} not found: set SCFA_ANDROID_NDK, "
+                      "ANDROID_NDK_ROOT or ANDROID_HOME (`sdkmanager \"ndk;${SCFA_ANDROID_PINNED_NDK_REVISION}\"` installs it).")
 endif()
 
 # --- Pin ----------------------------------------------------------------------------------
-file(STRINGS "${FAF_ANDROID_NDK}/source.properties" _scfa_ndk_revision REGEX "^Pkg\\.Revision")
+file(STRINGS "${SCFA_ANDROID_NDK}/source.properties" _scfa_ndk_revision REGEX "^Pkg\\.Revision")
 string(REGEX REPLACE "^Pkg\\.Revision *= *" "" _scfa_ndk_revision "${_scfa_ndk_revision}")
-if(NOT _scfa_ndk_revision STREQUAL FAF_ANDROID_PINNED_NDK_REVISION)
-  if(FAF_ANDROID_ALLOW_UNPINNED_NDK)
-    message(WARNING "Unpinned Android NDK ${_scfa_ndk_revision} (pinned ${FAF_ANDROID_PINNED_NDK_REVISION}).")
+if(NOT _scfa_ndk_revision STREQUAL SCFA_ANDROID_PINNED_NDK_REVISION)
+  if(SCFA_ANDROID_ALLOW_UNPINNED_NDK)
+    message(WARNING "Unpinned Android NDK ${_scfa_ndk_revision} (pinned ${SCFA_ANDROID_PINNED_NDK_REVISION}).")
   else()
     message(FATAL_ERROR "Android NDK ${_scfa_ndk_revision} differs from cmake/toolchains/android-pins.cmake "
-                        "(${FAF_ANDROID_PINNED_NDK_REVISION}): install the pinned release or set "
-                        "FAF_ANDROID_ALLOW_UNPINNED_NDK=ON.")
+                        "(${SCFA_ANDROID_PINNED_NDK_REVISION}): install the pinned release or set "
+                        "SCFA_ANDROID_ALLOW_UNPINNED_NDK=ON.")
   endif()
 endif()
 
 # --- The NDK's toolchain ------------------------------------------------------------------
-set(ANDROID_ABI "${FAF_ANDROID_ABI}")
-set(ANDROID_PLATFORM "android-${FAF_ANDROID_API_LEVEL}")
+set(ANDROID_ABI "${SCFA_ANDROID_ABI}")
+set(ANDROID_PLATFORM "android-${SCFA_ANDROID_API_LEVEL}")
 set(ANDROID_STL c++_static)
-include("${FAF_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
+include("${SCFA_ANDROID_NDK}/build/cmake/android.toolchain.cmake")

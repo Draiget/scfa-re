@@ -600,14 +600,14 @@ namespace scfa::remote
     )
     {
       sSession = std::make_unique<SServerSession>(request.uid, net::MakeToken(request.token), server);
-      // FAF_SERVER_LOCAL_ADDRESS (a test hook, unset for players): the client's socket on that one address (IPv4, or
+      // SCFA_SERVER_LOCAL_ADDRESS (a test hook, unset for players): the client's socket on that one address (IPv4, or
       // IPv6 in brackets) instead of every address, for a test machine that drops what any-address sockets send.
       net::SEndpoint local;
       if (
         const char* const address = std::getenv(SCFA_ENV("SERVER_LOCAL_ADDRESS")); address != nullptr && *address != 0
       ) {
         if (!net::ParseEndpoint(std::string(address) + ":1", local)) { // the parser wants a port; the system picks one
-          return std::string("FAF_SERVER_LOCAL_ADDRESS isn't an address: ") + address;
+          return std::string("SCFA_SERVER_LOCAL_ADDRESS isn't an address: ") + address;
         }
         local.port = 0;
       }

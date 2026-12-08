@@ -114,7 +114,7 @@ namespace
     std::filesystem::remove_all(maps, code);
   }
 
-  // A real vault archive (FAF's are written with data descriptors): FAF_VAULT_ZIP names one, its folder the file name.
+  // A real vault archive (FAF's are written with data descriptors): SCFA_VAULT_ZIP names one, its folder the file name.
   TEST(
     Vault,
     RealVaultArchiveInstalls
@@ -123,7 +123,7 @@ namespace
     const std::string fileText = scfa::editor::test::EnvText(SCFA_ENV("VAULT_ZIP"));
     const char* const file = fileText.empty() ? nullptr : fileText.c_str();
     if (file == nullptr) {
-      GTEST_SKIP() << "FAF_VAULT_ZIP is not set";
+      GTEST_SKIP() << "SCFA_VAULT_ZIP is not set";
     }
     std::ifstream in(file, std::ios::binary);
     std::stringstream bytes;

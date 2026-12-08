@@ -115,7 +115,7 @@ namespace moho
     if (luaState == nullptr) {
       return;
     }
-    // FAF instrumentation (FAF_GPU_PROFILE): a selection change's UI script, per call, with its allocations.
+    // FAF instrumentation (SCFA_GPU_PROFILE): a selection change's UI script, per call, with its allocations.
     const gpg::gal::CpuProfileScope profileSelection("UiSelection");
     const lua::ProfiledAllocationsSince selectionAllocations;
 
