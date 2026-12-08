@@ -399,6 +399,11 @@ pub struct Server {
     /// of its own, which the player acknowledges: 0.97 for the game server (lab link lines, C-131), 0 for a bench row
     /// run with `beatmsg=none` and for the lockstep links, which have no such message.
     pub beat: f64,
+    /// `ackonly=r` (a second): on a link with the beat message, the server's ack-only datagrams, which the player does
+    /// not acknowledge: 3.15 a second in the lab (939-954 in 300 s per player, C-131); a bench row gives its own count.
+    /// With the beat, these and the beats are the link's other datagrams: what the measured rate holds beyond them is
+    /// resends, which the model makes itself (C-139).
+    pub ack_only: f64,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
     /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
@@ -555,6 +560,18 @@ impl Setup {
                         Some(_) => 1.0,
                         None if r.get("partitions").is_some() => 0.0,
                         None => f("beat", 0.97),
+                    },
+                    // A bench row's own ack-only count (its server channel's, or sent - acked - lost before it was printed).
+                    ack_only: match r.get("serverChannel") {
+                        Some(c) => {
+                            let g = |k: &str| c.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+                            let secs = f("seconds", 60.0).max(1.0);
+                            match c.get("ackOnlySent").and_then(Value::as_f64) {
+                                Some(n) => n / secs,
+                                None => (g("datagramsSent") - g("datagramsAcked") - g("datagramsLost")).max(0.0) / secs,
+                            }
+                        }
+                        None => f("ackonly", 3.15),
                     },
                     view_list: r
                         .get("viewlist")
@@ -872,6 +889,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     view_list: Vec::new(),
                     timeout_copy: 0.0,
                     beat: 0.0, // the beats are the stream's own; no separate message
+                    ack_only: 0.0,
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
                     foreign_rate: (link.share - 1.0).max(0.0) * per_link,
@@ -1461,7 +1479,9 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     // the tick: unreliable only, no reliable data, acknowledged by the player. Lab link lines (`--link-stats`) of two
     // 5-minute games: 2,892-2,917 of 8,715-8,962 datagrams a player, out of about 3,000 ticks (C-131). Its ack shows
     // the server a view lost at the tick's end sooner: on the bench's real channel it cut frozen time 83 -> 9 ms a
-    // minute on the lab's lossy link (C-133). The rest of the link's other datagrams spread over the run as before.
+    // minute on the lab's lossy link (C-133). With the beat, the rest of the link's other datagrams are the server's
+    // ack-only ones (`ack_only` a second, spread over the run), which the player doesn't acknowledge; without it (the
+    // lockstep links, bench rows before the beat) they spread over the run from the measured rate as before.
     // `beat` is the share of ticks that send it; NETMODEL_EXTRA_BEAT=<share> overrides it on a link that has it.
     let extra_beat: f64 = if s.beat > 0.0 {
         std::env::var("NETMODEL_EXTRA_BEAT").ok().and_then(|v| v.parse().ok()).unwrap_or(s.beat)
@@ -1474,7 +1494,16 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 q.push(Ev(at, Kind::Down(usize::MAX)));
             }
         }
-        (extra - extra_beat * 1000.0 / BEAT_MS).max(0.0)
+        // NETMODEL_ACKED_FILLER=1 (diagnostic): the rest from the measured rate, acknowledged, as before C-139.
+        if std::env::var_os("NETMODEL_ACKED_FILLER").is_some() {
+            (extra - extra_beat * 1000.0 / BEAT_MS).max(0.0)
+        } else {
+            let n = (s.ack_only * total_s).round() as usize;
+            for i in 0..n {
+                q.push(Ev((i as f64 + 0.5) * 1000.0 / s.ack_only.max(1e-9), Kind::Down(usize::MAX - 1)));
+            }
+            0.0
+        }
     } else {
         extra
     };
@@ -1534,6 +1563,8 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         }
         match kind {
             Kind::Down(pid) => {
+                // usize::MAX - 1: an ack-only datagram of the server's (on the loss chain, never acknowledged).
+                let (pid, no_ack) = if pid == usize::MAX - 1 { (usize::MAX, true) } else { (pid, false) };
                 if pid != usize::MAX {
                     if pid_acked[pid] {
                         continue; // acked through another copy meanwhile: nothing to send
@@ -1558,15 +1589,19 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         last_arrival = a;
                     }
                     arrive = a;
-                    arrived.push(std::cmp::Reverse((key(a), seq)));
+                    if !no_ack {
+                        arrived.push(std::cmp::Reverse((key(a), seq)));
+                    }
                     if pid != usize::MAX && a < pid_first[pid] {
                         pid_first[pid] = a;
                     }
-                    if a > ack_due {
+                    // An ack-only datagram asks for no acknowledgement (NetChannel::Receive arms one only without
+                    // kFlagAckOnly), at once or later; its sequence still leaves a gap until it is in.
+                    if !no_ack && a > ack_due {
                         ack_due = a + s.ack_delay;
                         q.push(Ev(ack_due, Kind::AckSend));
                     }
-                    if ack_at_once {
+                    if ack_at_once && !no_ack {
                         if seq > 0 && dgs[seq - 1].arrive > a && out_of_turn.insert(seq) {
                             q.push(Ev(a, Kind::AckSend));
                         }
@@ -1577,7 +1612,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         }
                     }
                 }
-                if ack_at_once {
+                if ack_at_once && !no_ack {
                     on_way.push_back((seq, arrive));
                     while on_way.len() > 256 || on_way.front().is_some_and(|&(_, ae)| ae.is_finite() && ae < t) {
                         let (e, _) = on_way.pop_front().unwrap();
