@@ -1280,6 +1280,9 @@ namespace moho
     }
 
     archive->ReadFloat(&mMaxOffset);
+#if FAFRE_ARCH_64BIT
+    mEditWatch = nullptr; // no actor watches a pose being loaded (sim_PoseEditWatch); the raw storage held anything
+#endif
     ForgetKnownState();
 
     // Engine addition (replay keyframes): see SIM_NoteKeyframeBlock.
