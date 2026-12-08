@@ -156,6 +156,12 @@ namespace scfa::remote::net
      * `CClientLink::TakeReliable` hands out the message it holds.
      */
     Compressed = 22,
+    /**
+     * Server to player, reliable (issue #538), after the game's last view: the server closes the game's link for good
+     * (the game is over or stopped), with why, as text, to the message's end. The player's game doesn't connect again
+     * when the link goes. A client that doesn't know it ignores it, as any unknown kind.
+     */
+    Closing = 23,
   };
 
   /** What became of a player's command. */

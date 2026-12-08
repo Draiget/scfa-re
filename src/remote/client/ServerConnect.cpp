@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <span>
+#include <string>
 #include <string_view>
 #include <thread>
 #include <utility>
@@ -468,6 +469,11 @@ namespace scfa::remote
         while (mLink.TakeReliable(mMessage)) {
           if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Lobby)) {
             mInbox.Push(std::move(mMessage));
+          } else if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Closing)) {
+            // Issue #538: the server closes the game's link for good, so its going isn't a lost link to win back.
+            const std::string reason(mMessage.begin() + 1, mMessage.end());
+            gpg::Logf("Server session: the server closes the game's link: %s", reason.c_str());
+            mLink.SetReconnectWindow(0u);
           } else {
             mForGame.push_back(std::move(mMessage)); // the game's session takes these (plan WP11)
           }

@@ -1429,6 +1429,7 @@ namespace scfa::server
     case remote::net::ESeatMessage::CommandAnswer:
     case remote::net::ESeatMessage::ViewCheck:
     case remote::net::ESeatMessage::Compressed:
+    case remote::net::ESeatMessage::Closing:
       break; // the server's own to send
     case remote::net::ESeatMessage::CompressOffer:
       break; // the links take it (plan WP10.13); none reaches here
