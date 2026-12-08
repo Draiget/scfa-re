@@ -50,8 +50,9 @@ def link_of(run):
         # to every other player, so the loss chain moves (players - 1) times as fast.
         'lockstep': {'latency': 2 * home, 'sigma': sigma, 'homes': 2, 'loss': 1 - (1 - p) ** 2, 'burst': burst,
                      'share': max(1, players - 1), 'reorder': 1},
-        'server': {'latency': home + lay['server'], 'sigma': sigma, 'homes': 1, 'loss': p, 'burst': burst,
-                   'reorder': 1},
+        # The server's own line has no jitter: netem's floor at 0 ms applies to the home connection's share alone.
+        'server': {'latency': home + lay['server'], 'fixed': lay['server'], 'sigma': sigma, 'homes': 1, 'loss': p,
+                   'burst': burst, 'reorder': 1},
     }
 
 
