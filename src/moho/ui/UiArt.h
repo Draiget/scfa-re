@@ -18,7 +18,7 @@
 namespace moho::uiart
 {
   /** Paths under this prefix are images kept in memory (RegisterImage), not files. */
-  inline constexpr std::string_view kMemoryPrefix = "/fafengine-mem/";
+  inline constexpr std::string_view kMemoryPrefix = "/scfa-mem/";
 
   struct Rgba
   {

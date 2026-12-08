@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition: updates of this engine from its GitHub releases, and the game files of other FAF game versions for
-// replays. Engine side of the launcher's update notice (data/fafengine/modules/lua/ui/launcher/updates.lua) and of
+// replays. Engine side of the launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) and of
 // its Replays page (replays.lua).
 //
 // Updates: the launcher reads the release list (FafLibrary_Releases) and hands the newest release it wants to

@@ -105,7 +105,7 @@ Setup checks that FAF's client and Forged Alliance are installed, that there's r
 <summary><b>Install by hand</b></summary>
 
 1. Download `faf-engine-<version>-x64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest).
-2. Unzip it into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder), keeping the `fafengine` folder as it is.
+2. Unzip it into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder), keeping the `scfa` folder as it is.
 3. Start it from that folder:
 
    ```
@@ -196,7 +196,7 @@ cd scfa-re
 .\build.ps1
 ```
 
-This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `fafengine\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the `main_x64.exe` you play with. Use `-Name` to keep that exe.
+This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `scfa\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the `main_x64.exe` you play with. Use `-Name` to keep that exe.
 
 | Command | Result |
 |---|---|
@@ -275,7 +275,7 @@ The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): star
 | Path | What |
 |---|---|
 | `src/` | The engine (`moho`, `gpg`, `legacy`, `lua`, `platform`, ...); source list `src/sources.cmake` |
-| `data/fafengine/` | Engine-owned Lua hooks copied next to the exe (for example the Graphics API option) |
+| `data/scfa/` | Engine-owned Lua hooks copied next to the exe (for example the Graphics API option) |
 | `tools/` | Go multiplayer test harness (`mpemu`) and checkers; see [tools/README.md](tools/README.md) |
 | `scripts/` | Sampling profiler, benchmark and replay helpers (`perf/`), shader and texture checks (`effects/`), and the hang stack dumper (`stackdump.cpp`) |
 | `docs/` | [Performance](docs/PERFORMANCE.md), [Simulation bottlenecks](docs/RESEARCH_PERF_BOTTLENECKS.md), [Switches](docs/SWITCHES.md), [Retail replay parity](docs/RETAIL_REPLAY_PARITY.md), [PR replay check](docs/PR_REPLAY_CHECK.md), [Renderer backends](docs/RENDERER_BACKENDS.md), [SFD compatibility](docs/FAF_SFD_COMPATIBILITY.md), [Desync diagnostics](docs/DESYNC_DIAGNOSTICS.md), [Replay viewer](docs/REPLAY_VIEWER.md) |

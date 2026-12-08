@@ -338,12 +338,12 @@ target_sources(faf_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.
 # headless links faf_sim alone.
 target_link_libraries(faf_client PRIVATE faf_sim faf_client_objs faf_client_dxc faf_client_imaging faf_directxtex_linux)
 target_link_options(faf_client PRIVATE ${FAF_LINK_ALL_ERRORS})
-# The engine's own Lua hooks and effects, which the engine mounts from the `fafengine` folder next to
-# the executable at /fafengine, replaced on every build as the Windows build does (src/CMakeLists.txt).
+# The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
+# the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET faf_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:faf_client>/fafengine"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/fafengine"
-          "$<TARGET_FILE_DIR:faf_client>/fafengine"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:faf_client>/scfa"
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
+          "$<TARGET_FILE_DIR:faf_client>/scfa"
   VERBATIM)
 # faf-re-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")

@@ -21,7 +21,7 @@ Options > Video has an entry for the reflections and one for the caustics (shown
 Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr2`); a source a patch does not recognise is left without it, and a patched
 source the backend rejects falls back to the shipped effect.
 
-The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/fafengine/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions and the strength of its caustics from `ren_WaterCaustics` (`PatchWaterDetailReflections`); the thickness and sheen switches act on FAF's water only. A detailed water that does not compile with these additions is built without them. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.
+The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/scfa/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions and the strength of its caustics from `ren_WaterCaustics` (`PatchWaterDetailReflections`); the thickness and sheen switches act on FAF's water only. A detailed water that does not compile with these additions is built without them. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.
 
 ## What each part does
 

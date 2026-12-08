@@ -3476,7 +3476,7 @@ void moho::ONLINE_Frame()
       nextTry = now + std::chrono::seconds(2);
       if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
         (void)moho::SCR_LuaDoString(
-          "local launcher = __modules and __modules['/fafengine/modules/lua/ui/launcher/launcher.lua'] "
+          "local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
           "if launcher and launcher.TestWalk then launcher.TestWalk() end",
           state
         );
@@ -3714,7 +3714,7 @@ void moho::ONLINE_Frame()
         LogLine("a match is ready while the launcher's battle runs; ending the battle first");
         if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
           (void)moho::SCR_LuaDoString(
-            "local ok, battle = pcall(import, '/fafengine/modules/lua/ui/launcher/battle.lua') "
+            "local ok, battle = pcall(import, '/scfa/modules/lua/ui/launcher/battle.lua') "
             "if ok and battle.EndForMatch then battle.EndForMatch() end",
             state
           );
@@ -3741,7 +3741,7 @@ void moho::ONLINE_Frame()
         s.autotestSince = now;
         if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
           (void)moho::SCR_LuaDoString(
-            "local launcher = __modules and __modules['/fafengine/modules/lua/ui/launcher/launcher.lua'] "
+            "local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
             "if launcher and launcher.TestJoin then launcher.TestJoin() end",
             state
           );
@@ -3758,7 +3758,7 @@ void moho::ONLINE_Frame()
         const bool live = target != nullptr && target->GetState() == ControlServiceClient::State::Live;
         if (LuaPlus::LuaState* const state = moho::USER_GetLuaState(); state != nullptr && live) {
           (void)moho::SCR_LuaDoString(
-            ("local launcher = __modules and __modules['/fafengine/modules/lua/ui/launcher/launcher.lua'] "
+            ("local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
              "if launcher and launcher.TestServerHost then launcher.TestServerHost('" +
              s.autotestMap + "') end")
               .c_str(),
@@ -3780,7 +3780,7 @@ void moho::ONLINE_Frame()
       s.autotestStep = 2;
       s.autotestSince = now;
     } else if (s.autotestStep == 2 && s.autotestGame && now - s.autotestSince > std::chrono::seconds(8)) {
-      // A game: the host presses Launch in FAF's lobby (the engine's lobby hook, data/fafengine).
+      // A game: the host presses Launch in FAF's lobby (the engine's lobby hook, data/scfa).
       LogLine("autotest: pressing Launch in FAF's lobby");
       if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
         (void)moho::SCR_LuaDoString(
@@ -3826,7 +3826,7 @@ void moho::ONLINE_Frame()
       LogLine("autotest: back in the launcher; starting a single-player session (the unit preview)");
       if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
         (void)moho::SCR_LuaDoString(
-          "local launcher = __modules and __modules['/fafengine/modules/lua/ui/launcher/launcher.lua'] "
+          "local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
           "if launcher and launcher.TestPreviewNow then launcher.TestPreviewNow() end",
           state
         );

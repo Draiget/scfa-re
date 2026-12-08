@@ -950,7 +950,7 @@ namespace moho
 
       // Engine addition (issue #275): only while this client takes its seat back.
       // Once it is on its way back it isn't reported as quiet, so FAF's Connectivity
-      // dialog doesn't open and auto-eject it; /fafengine's hook of that dialog shows
+      // dialog doesn't open and auto-eject it; /scfa's hook of that dialog shows
       // a panel with the stage instead.
       {
         std::scoped_lock rejoinLock(clientManager->mLock);

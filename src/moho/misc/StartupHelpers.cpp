@@ -723,8 +723,8 @@ namespace
   /**
    * FAF addition, not in the shipped binary: the engine's own Lua.
    *
-   * `fafengine` next to the executable (data/fafengine in the repository) is
-   * mounted at /fafengine and registered as a hook directory, so each script
+   * `scfa` next to the executable (data/scfa in the repository) is
+   * mounted at /scfa and registered as a hook directory, so each script
    * in it is appended to the gamedata script of the same path - today
    * lua/options/options.lua, which adds the Graphics API option. The engine
    * does this itself rather than through the init file because the init
@@ -766,15 +766,15 @@ namespace
     if (executableDirectory.empty()) {
       return;
     }
-    const std::filesystem::path folder = executableDirectory / L"fafengine";
+    const std::filesystem::path folder = executableDirectory / L"scfa";
     std::error_code error;
     if (!std::filesystem::is_directory(folder, error)) {
       return;
     }
     const fa::string folderUtf8 = gpg::STR_WideToUtf8(folder.wstring().c_str());
-    mountPoints.push_back(moho::SVFSMountPoint(folderUtf8.c_str(), "/fafengine"));
-    moho::SCR_AddHookDirectory("/fafengine");
-    gpg::Logf("engine hooks: %s mounted at /fafengine", folderUtf8.c_str());
+    mountPoints.push_back(moho::SVFSMountPoint(folderUtf8.c_str(), "/scfa"));
+    moho::SCR_AddHookDirectory("/scfa");
+    gpg::Logf("engine hooks: %s mounted at /scfa", folderUtf8.c_str());
   }
 
   /**

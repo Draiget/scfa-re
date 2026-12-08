@@ -308,7 +308,7 @@ namespace
     if (state == nullptr || !moho::UI_GetManager()->SetNewLuaState(state)) {
       throw std::runtime_error("UI_GetManager()->SetNewLuaState() failed.");
     }
-    // Plan WP17.6: the lobby screen's hook (data/fafengine/lua/ui/lobby/lobby.lua) reads who runs this lobby, and
+    // Plan WP17.6: the lobby screen's hook (data/scfa/lua/ui/lobby/lobby.lua) reads who runs this lobby, and
     // (WP2.14) that a game server starts the match, so a launch may be refused.
     state->GetGlobals().SetBoolean("ServerLobbySession", true);
     if ((signal.flags & faf::remote::net::kLobbySignalOrganised) != 0) {

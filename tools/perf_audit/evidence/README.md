@@ -7,8 +7,8 @@ Windows, PowerShell 7, Python 3 with Pillow. Nothing here is part of the engine.
 
 ## Set-up
 
-* A run folder per build, `C:/ProgramData/FAForever/bin_x64_ev/<name>/` (`ev.exe`, `dxcompiler.dll`, `dxil.dll`, `fafengine/`):
-  `stage.ps1 -Name pr02 -Tree <worktree>` copies `build/clang-x64-release/src/main_x64.exe` and `data/fafengine` of a tree there and
+* A run folder per build, `C:/ProgramData/FAForever/bin_x64_ev/<name>/` (`ev.exe`, `dxcompiler.dll`, `dxil.dll`, `scfa/`):
+  `stage.ps1 -Name pr02 -Tree <worktree>` copies `build/clang-x64-release/src/main_x64.exe` and `data/scfa` of a tree there and
   appends the two test hooks (`simhook.lua` to `simInit.lua`, a UI hook to `gamemain.lua`). A baseline build is staged the same way
   from a master build.
 * The replays as `<id>.scfareplay` in `FAF_REPLAYS` (see `docs/PR_REPLAY_CHECK.md`); replay 28041625 needs M28AI v328: an init file

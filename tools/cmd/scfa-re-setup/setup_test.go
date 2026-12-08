@@ -107,7 +107,7 @@ func TestGlibcCheck(t *testing.T) {
 }
 
 func TestCleanEntry(t *testing.T) {
-	good := map[string]string{"./": "", "./a/b.lua": "a/b.lua", `fafengine\lua\x.lua`: "fafengine/lua/x.lua", "dir/": "dir"}
+	good := map[string]string{"./": "", "./a/b.lua": "a/b.lua", `scfa\lua\x.lua`: "scfa/lua/x.lua", "dir/": "dir"}
 	for in, want := range good {
 		if got, err := cleanEntry(in); err != nil || got != want {
 			t.Errorf("%q: got %q, %v; want %q", in, got, err, want)
@@ -199,16 +199,16 @@ func readAll(t *testing.T, root string) map[string]string {
 func TestExtractZip(t *testing.T) {
 	dir := t.TempDir()
 	z := filepath.Join(dir, "p.zip")
-	makeZip(t, z, []entry{{name: "fafengine/lua/", dir: true}, {name: "fafengine/lua/a.lua", body: "A"}, {name: `fafengine\b.fx`, body: "B"}, {name: "main_x64.exe", body: "EXE"}})
+	makeZip(t, z, []entry{{name: "scfa/lua/", dir: true}, {name: "scfa/lua/a.lua", body: "A"}, {name: `scfa\b.fx`, body: "B"}, {name: "main_x64.exe", body: "EXE"}})
 	dest := filepath.Join(dir, "out")
 	files, err := extractZip(z, dest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"fafengine/b.fx", "fafengine/lua/a.lua", "main_x64.exe"}; !reflect.DeepEqual(files, want) {
+	if want := []string{"scfa/b.fx", "scfa/lua/a.lua", "main_x64.exe"}; !reflect.DeepEqual(files, want) {
 		t.Errorf("files %q, want %q", files, want)
 	}
-	if got := readAll(t, dest); got["fafengine/b.fx"] != "B" || got["main_x64.exe"] != "EXE" {
+	if got := readAll(t, dest); got["scfa/b.fx"] != "B" || got["main_x64.exe"] != "EXE" {
 		t.Errorf("contents %v", got)
 	}
 
@@ -225,13 +225,13 @@ func TestExtractZip(t *testing.T) {
 func TestExtractTarGz(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "p.tar.gz")
-	makeTarGz(t, p, []entry{{name: "./", dir: true}, {name: "./ForgedAlliance", body: "ELF", exec: true}, {name: "./fafengine/", dir: true}, {name: "./fafengine/x.lua", body: "X"}})
+	makeTarGz(t, p, []entry{{name: "./", dir: true}, {name: "./ForgedAlliance", body: "ELF", exec: true}, {name: "./scfa/", dir: true}, {name: "./scfa/x.lua", body: "X"}})
 	dest := filepath.Join(dir, "out")
 	files, err := extractTarGz(p, dest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"ForgedAlliance", "fafengine/x.lua"}; !reflect.DeepEqual(files, want) {
+	if want := []string{"ForgedAlliance", "scfa/x.lua"}; !reflect.DeepEqual(files, want) {
 		t.Errorf("files %q, want %q", files, want)
 	}
 	if runtime.GOOS != "windows" {
@@ -287,7 +287,7 @@ func TestInstallUpdateUninstall(t *testing.T) {
 	src := t.TempDir()
 
 	v1 := filepath.Join(src, "faf-engine-1.0-x64.zip")
-	makeZip(t, v1, []entry{{name: "main_x64.exe", body: "v1"}, {name: "fafengine/old.lua", body: "old"}, {name: "fafengine/keep.lua", body: "k1"}})
+	makeZip(t, v1, []entry{{name: "main_x64.exe", body: "v1"}, {name: "scfa/old.lua", body: "old"}, {name: "scfa/keep.lua", body: "k1"}})
 	writeSums(t, src, filepath.Base(v1))
 	p, err := localPackage(s, v1)
 	if err != nil {
@@ -300,7 +300,7 @@ func TestInstallUpdateUninstall(t *testing.T) {
 	os.WriteFile(filepath.Join(s.installDir, "mine.txt"), []byte("mine"), 0o644)
 
 	v2 := filepath.Join(src, "faf-engine-2.0-x64.zip")
-	makeZip(t, v2, []entry{{name: "main_x64.exe", body: "v2"}, {name: "fafengine/keep.lua", body: "k2"}})
+	makeZip(t, v2, []entry{{name: "main_x64.exe", body: "v2"}, {name: "scfa/keep.lua", body: "k2"}})
 	writeSums(t, src, filepath.Base(v1), filepath.Base(v2))
 	if p, err = localPackage(s, v2); err != nil {
 		t.Fatal(err)
@@ -314,7 +314,7 @@ func TestInstallUpdateUninstall(t *testing.T) {
 		t.Fatalf("manifest %+v", m)
 	}
 	delete(got, manifestName)
-	want := map[string]string{"main_x64.exe": "v2", "fafengine/keep.lua": "k2", "mine.txt": "mine"}
+	want := map[string]string{"main_x64.exe": "v2", "scfa/keep.lua": "k2", "mine.txt": "mine"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("after the update: %v, want %v", got, want)
 	}
@@ -332,16 +332,16 @@ func TestInstallUpdateUninstall(t *testing.T) {
 func TestOriginalsKeptAndRestored(t *testing.T) {
 	s := fakeSystem(t, "-x86.zip", "main.exe")
 	o := options{noShortcut: true, yes: true}
-	os.MkdirAll(filepath.Join(s.installDir, "fafengine"), 0o755)
+	os.MkdirAll(filepath.Join(s.installDir, "scfa"), 0o755)
 	os.WriteFile(filepath.Join(s.installDir, "main.exe"), []byte("original main"), 0o644)
-	os.WriteFile(filepath.Join(s.installDir, "fafengine", "x.lua"), []byte("original x"), 0o644)
+	os.WriteFile(filepath.Join(s.installDir, "scfa", "x.lua"), []byte("original x"), 0o644)
 	os.WriteFile(filepath.Join(s.installDir, "ForgedAlliance.exe"), []byte("FAF"), 0o644)
 	before := readAll(t, s.installDir)
 
 	src := t.TempDir()
 	for i, body := range []string{"v1", "v2"} {
 		pkg := filepath.Join(src, "faf-engine-"+body+"-x86.zip")
-		makeZip(t, pkg, []entry{{name: "main.exe", body: body}, {name: "fafengine/x.lua", body: body}, {name: "dxil.dll", body: body}})
+		makeZip(t, pkg, []entry{{name: "main.exe", body: body}, {name: "scfa/x.lua", body: body}, {name: "dxil.dll", body: body}})
 		os.Remove(filepath.Join(src, sumsName))
 		p, err := localPackage(s, pkg)
 		if err != nil {
@@ -352,7 +352,7 @@ func TestOriginalsKeptAndRestored(t *testing.T) {
 		}
 	}
 	m, _ := readManifest(s.installDir)
-	if want := []string{"fafengine/x.lua", "main.exe"}; m == nil || !reflect.DeepEqual(m.Originals, want) {
+	if want := []string{"scfa/x.lua", "main.exe"}; m == nil || !reflect.DeepEqual(m.Originals, want) {
 		t.Fatalf("originals %+v, want %q", m, want)
 	}
 	if data, _ := os.ReadFile(filepath.Join(s.installDir, "main.exe")); string(data) != "v2" {

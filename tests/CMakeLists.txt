@@ -469,7 +469,7 @@ add_executable(faf_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
 target_include_directories(faf_water_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_compile_definitions(faf_water_tests PRIVATE FAF_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/fafengine/effects/water_hd.fx")
+target_compile_definitions(faf_water_tests PRIVATE FAF_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_compile_features(faf_water_tests PRIVATE cxx_std_20)
 target_link_libraries(faf_water_tests PRIVATE gtest_main)
 
@@ -483,7 +483,7 @@ add_executable(faf_river_flow_tests EXCLUDE_FROM_ALL water/RiverFlowTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(faf_river_flow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(faf_river_flow_tests PRIVATE cxx_std_20)
-target_compile_definitions(faf_river_flow_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/fafengine/effects/water_hd.fx")
+target_compile_definitions(faf_river_flow_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_link_libraries(faf_river_flow_tests PRIVATE gtest_main)
 set_target_properties(faf_river_flow_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME river_flow COMMAND faf_river_flow_tests)
@@ -499,7 +499,7 @@ add_executable(faf_water_bank_tests EXCLUDE_FROM_ALL water/WaterBankTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(faf_water_bank_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(faf_water_bank_tests PRIVATE cxx_std_20)
-target_compile_definitions(faf_water_bank_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/fafengine/effects/water_hd.fx")
+target_compile_definitions(faf_water_bank_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_link_libraries(faf_water_bank_tests PRIVATE gtest_main)
 set_target_properties(faf_water_bank_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_banks COMMAND faf_water_bank_tests)
