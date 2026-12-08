@@ -1214,7 +1214,7 @@ pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new
 
 thread_local! {
     // Diagnostic counts of the last simulate_views: datagrams counted lost by distance, by time, by the timeout; sent.
-    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 8]> = const { std::cell::RefCell::new([0; 8]) };
+    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 10]> = const { std::cell::RefCell::new([0; 10]) };
     // The wire's resend timeout and time rule (ms) summed over its round-trip samples, and their count: what the
     // channel's timers stood at on average, for the order's way up (order_up).
     pub static WIRE_TIMERS: std::cell::Cell<(f64, f64, u64)> = const { std::cell::Cell::new((0.0, 0.0, 0)) };
@@ -1291,7 +1291,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         pid: usize,
         arrive: f64, // INFINITY: lost
     }
-    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 8]);
+    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 10]);
     let mut rng = Rng::new(seed);
     let ow_dist = link.one_way_dist();
     let ow = ow_dist.cdf();
@@ -1323,6 +1323,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     // NETMODEL_FIXED_RTT=1 (diagnostic): the round trip and its spread from the link's delays, as before 2026-12-08.
     let live_rtt = std::env::var_os("NETMODEL_FIXED_RTT").is_none();
     let rtt_from_lost = std::env::var_os("NETMODEL_RTT_LOST").is_some();
+    let timeout_as_time = std::env::var_os("NETMODEL_TIMEOUT_AS_TIME").is_some();
     let (mut srtt, mut svar, mut latest_rtt, mut samples) = (rtt, rttvar, rtt, 0u64);
     let time_rule_rtt = |srtt: f64, latest: f64| if live_rtt { srtt.max(latest) } else { rtt };
     let start_eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
@@ -1482,7 +1483,19 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut on_way: VecDeque<(usize, f64)> = VecDeque::new(); // recent datagrams (seq, arrival), for the late rule
     let mut out_of_turn: BTreeSet<usize> = BTreeSet::new();
     let key = |x: f64| (x * 1000.0).max(0.0) as u64;
+    // NETMODEL_CHANLOG=<file> (diagnostic): the wire's channel state every 10 ms, as the bench's chanlog= writes the
+    // server channel's: time, sent, lost, spurious, timeouts (counts so far), backoff, allowance, eighths, rto, srtt.
+    let mut chan_log = std::env::var("NETMODEL_CHANLOG").ok().and_then(|f| std::fs::File::create(f).ok());
+    let mut chan_log_at = 0.0f64;
     while let Some(Ev(t, kind)) = q.pop() {
+        if let Some(f) = chan_log.as_mut() {
+            if t >= chan_log_at {
+                use std::io::Write;
+                let c = LOSS_COUNTS.with(|c| *c.borrow());
+                let _ = writeln!(f, "{:.1} {} {} {} {} {} {} {} {:.1} {:.1}", t, c[3], c[0] + c[1] + c[2], c[4], c[5], backoff, thr, eighths, rto, srtt);
+                chan_log_at = t + 10.0;
+            }
+        }
         match kind {
             Kind::Down(pid) => {
                 if pid != usize::MAX {
@@ -1670,6 +1683,9 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             }
             Kind::Repeat(pid, j) => {
                 if !pid_acked[pid] {
+                    if j == u32::MAX - 1 {
+                        LOSS_COUNTS.with(|c| c.borrow_mut()[8] += 1); // a timeout copy sent
+                    }
                     q.push(Ev(t, Kind::Down(pid)));
                     if j < u32::MAX - 1 && j + 1 < s.repeats {
                         q.push(Ev(t + s.repeat_gap * f64::from(1u32 << (j + 1)), Kind::Repeat(pid, j + 1)));
@@ -1684,7 +1700,13 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     } else {
                         unresolved.remove(&seq);
                         note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
-                        counted.insert(seq, (true, 0));
+                        // Counted lost by the timeout: when it proves spurious the channel moves neither its time rule
+                        // nor its allowance (NetChannel::AckDown grows them only for losses by time or by distance);
+                        // (false, 0) leaves both as they are. Counting it as by time pushed the time rule to its
+                        // maximum on a link that reorders (15-16 eighths against the bench's 11-12), above the timeout,
+                        // so the model found its losses by timeout and copied them (C-127).
+                        // NETMODEL_TIMEOUT_AS_TIME=1 (diagnostic): the old rule.
+                        counted.insert(seq, (timeout_as_time, 0));
                         LOSS_COUNTS.with(|c| c.borrow_mut()[2] += 1);
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                         // Everything else as old goes in the same pass; the pass raises the backoff once.
@@ -1692,7 +1714,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         for &o in &old {
                             unresolved.remove(&o);
                             note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
-                            counted.insert(o, (true, 0));
+                            counted.insert(o, (timeout_as_time, 0));
                             LOSS_COUNTS.with(|c| c.borrow_mut()[2] += 1);
                             q.push(Ev(t, Kind::Down(dgs[o].pid)));
                         }
@@ -1706,6 +1728,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                             pids.sort_unstable();
                             pids.dedup();
                             for pid in pids {
+                                LOSS_COUNTS.with(|c| c.borrow_mut()[9] += 1); // a view resent by the timeout, copy queued
                                 q.push(Ev(t + g, Kind::Repeat(pid, u32::MAX - 1)));
                             }
                         }
@@ -1735,6 +1758,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 c[4] as f64 * per, c[5] as f64 * per, c[6] as f64 * per, c[7] as f64 * per
             );
             eprintln!("wire end: srtt {:.1} var {:.1} rto {:.1} (live samples {})", srtt, svar, rto, samples);
+            eprintln!("timeout copies per 3 minutes: queued {:.0}, sent {:.0}", c[9] as f64 * per, c[8] as f64 * per);
         });
     }
     let mut prev = 0.0f64;
