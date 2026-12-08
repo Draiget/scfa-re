@@ -968,17 +968,22 @@ namespace scfa::server
       if (stats == nullptr) {
         continue;
       }
-      char line[400];
+      char line[512];
       std::snprintf(
         line,
         sizeof(line),
-        "link %d: rtt %.1f var %.1f min %.1f ms, sent %llu lost %llu (spurious %llu), reorder allowance %u datagrams "
+        "link %d: rtt %.1f var %.1f min %.1f ms, sent %llu (reliable %llu, unreliable only %llu, ack only %llu, "
+        "keepalive %llu) lost %llu (spurious %llu), reorder allowance %u datagrams "
         "%u/8 rtt (reset %llu times), timeouts %llu backoff %u, resent %llu copied %llu bytes",
         uid,
         static_cast<double>(stats->rttSmoothedUs) / 1000.0,
         static_cast<double>(stats->rttVarUs) / 1000.0,
         static_cast<double>(stats->rttMinUs) / 1000.0,
         static_cast<unsigned long long>(stats->datagramsSent),
+        static_cast<unsigned long long>(stats->reliableDatagramsSent),
+        static_cast<unsigned long long>(stats->unreliableOnlySent),
+        static_cast<unsigned long long>(stats->ackOnlySent),
+        static_cast<unsigned long long>(stats->keepalivesSent),
         static_cast<unsigned long long>(stats->datagramsLost),
         static_cast<unsigned long long>(stats->spuriousLosses),
         static_cast<unsigned>(stats->reorderThreshold),

@@ -153,6 +153,10 @@ namespace scfa::remote::net
     std::uint64_t bytesSent = 0;
     std::uint64_t ackOnlySent = 0;
     std::uint64_t keepalivesSent = 0;
+    /** Issue #529: datagrams carrying reliable stream bytes (new, resent, repeated or copied), and those carrying
+     * only unreliable messages. With ackOnlySent and keepalivesSent they say what a link's datagrams are. */
+    std::uint64_t reliableDatagramsSent = 0;
+    std::uint64_t unreliableOnlySent = 0;
     std::uint64_t datagramsReceived = 0;
     std::uint64_t bytesReceived = 0;
     std::uint64_t duplicatesDropped = 0;
