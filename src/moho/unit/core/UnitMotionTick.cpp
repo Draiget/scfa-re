@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+#include <atomic>
 #include "moho/unit/core/UnitPrivate2.h"
 #include <utility>
 
@@ -69,6 +70,16 @@ namespace
  * The task dispatcher reaches Entity::TaskTick (0x00679C40), whose final
  * virtual call dispatches here through the Entity subobject's slot 20.
  */
+#if SCFA_ARCH_64BIT
+bool sim_BusyAttachHint = true;
+moho::TConVar<bool> gTConVar_sim_BusyAttachHint(
+  "sim_BusyAttachHint",
+  "64-bit, with sim_TaskTickHint: a unit's motion tick reads its attachment only when the entity's hint says it may be "
+  "attached, and writes its busy flag only when it changes (same results).",
+  &sim_BusyAttachHint
+);
+#endif
+
 bool sim_PoseLoadEarly = true;
 moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
   "sim_PoseLoadEarly",
@@ -129,7 +140,21 @@ int Unit::MotionTick()
     POSE_UpdateManipulators(*this); // AniActor->UpdateManipulators(mPendingTransform), or queued (sim_ParallelPose)
   }
 
+#if SCFA_ARCH_64BIT
+  // Engine addition (sim_BusyAttachHint): the attachment is read only when the entity's hint says it may have a target
+  // (sim_TaskTickHint keeps the bit: set after every attach, cleared only where the target was seen empty), and the
+  // flag is written only when it changes, so an unattached unit leaves both lines alone.
+  {
+    const bool mayBeAttached = !sim_BusyAttachHint || !sim_TaskTickHint ||
+      (std::atomic_ref<std::uint8_t>(mShootersHint).load(std::memory_order_relaxed) & kHintAttached) != 0u;
+    const bool busy = mayBeAttached && mAttachInfo.HasAttachTarget();
+    if (!sim_BusyAttachHint || mUnitVarDat.mIsBusy != busy) {
+      mUnitVarDat.mIsBusy = busy;
+    }
+  }
+#else
   mUnitVarDat.mIsBusy = mAttachInfo.HasAttachTarget();
+#endif
 
   if (!mVarDat.mIsBeingBuilt) {
     if (mVarDat.mMaxHealth > mVarDat.mHealth && std::as_const(*this).GetAttributes().regenRate > 0.0f) {
