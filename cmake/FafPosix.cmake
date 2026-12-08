@@ -584,7 +584,9 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   # The launcher's paths (issue #522), which read the engine's own through the shim.
   "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
+  # FAF game files staged by the launcher, put in place at the next start.
+  "${PROJECT_SOURCE_DIR}/tests/online/GameFilesUpdateTests.cpp")
 target_link_libraries(scfa_win32_shim_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_win32_shim_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME win32_shim_handles COMMAND scfa_win32_shim_tests)

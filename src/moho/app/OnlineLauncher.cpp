@@ -77,7 +77,10 @@ namespace
     return (home.empty() ? std::filesystem::path(".") : home) / ".local" / "share" / "faf-re" / "online";
   }
 
-  /** FAF's faf-uid program: FAF_UID, else next to the game, else the official client's copy (Windows). */
+  /**
+   * FAF's faf-uid program: FAF_UID, else in the working folder or next to the exe (where setup puts it), else the
+   * official client's copy (Windows).
+   */
   std::string UidProgram()
   {
     if (const std::filesystem::path set = moho::PathFromEnv("FAF_UID"); !set.empty()) {
@@ -91,6 +94,13 @@ namespace
     std::error_code ignored;
     if (const auto here = std::filesystem::current_path(ignored) / name; std::filesystem::exists(here, ignored)) {
       return moho::PathToUtf8(here);
+    }
+    // Next to the exe, where setup puts FAF's release of it, also when the game was started from another folder.
+    if (const auto program = platform::process::CurrentProgram()) {
+      const auto beside = moho::PathFromUtf8(*program).parent_path() / name;
+      if (std::filesystem::exists(beside, ignored)) {
+        return moho::PathToUtf8(beside);
+      }
     }
 #if FAFRE_PLATFORM_WINDOWS
     if (const std::filesystem::path programs = moho::PathFromEnv("ProgramFiles"); !programs.empty()) {

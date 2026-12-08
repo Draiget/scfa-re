@@ -1873,12 +1873,15 @@ function Launcher:HostRequest(request)
         return true
     end
     local status = FafOnline_Status()
-    if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
+    -- Another featured mod's files, or FAF's newer game files staged for the next start (updates.lua): the game
+    -- starts again on them first.
+    local staged = self.updates and self.updates.stagedGameVersion
+    if (request.mod and request.mod ~= '' and request.mod ~= status.loadedMod) or staged then
         local action = { kind = 'host' }
         for key, value in request do
             action[key] = value
         end
-        return self:RestartOn(request.mod, action)
+        return self:RestartOn((request.mod and request.mod ~= '') and request.mod or status.loadedMod, action)
     end
     local ok, why = FafOnline_Host(request)
     if not ok then
@@ -2016,6 +2019,11 @@ function Launcher:Resume(status)
     if not resume then
         return
     end
+    -- A restart only to put new FAF game files in place (updates.lua RestartForGameFiles) has nothing left to do.
+    if resume.kind == 'gamefiles' then
+        self.resume = false
+        return
+    end
     if GetSystemTimeSeconds() - self.resumeSince > 300 then
         self.resume = false
         self.lastError = 'Gave up waiting for the FAF lobby to ' .. (resume.kind == 'join' and 'join the game.' or
@@ -2096,13 +2104,13 @@ function Launcher:Join(game, password)
     end
     local ok, why
     local status = FafOnline_Status()
-    if game.source ~= 'server' and game.featuredMod and game.featuredMod ~= '' and
-        game.featuredMod ~= status.loadedMod then
-        ok, why = self:RestartOn(game.featuredMod,
-            { kind = 'join', uid = game.uid, password = password or '', mod = game.featuredMod })
+    local staged = self.updates and self.updates.stagedGameVersion
+    local mod = (game.featuredMod and game.featuredMod ~= '') and game.featuredMod or status.loadedMod
+    if game.source ~= 'server' and mod and mod ~= '' and (mod ~= status.loadedMod or staged) then
+        ok, why = self:RestartOn(mod, { kind = 'join', uid = game.uid, password = password or '', mod = mod })
         if not ok then
             self.lastError = why
-            LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on ' .. game.featuredMod .. ' refused: ' .. tostring(why))
+            LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on ' .. mod .. ' refused: ' .. tostring(why))
             self:Refresh()
         end
         return

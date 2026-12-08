@@ -13,6 +13,8 @@
 --
 -- The FAF game version FAF plays (/lua/version.lua) is checked against the versions this build's replay checks
 -- covered and the engine patches it carries (GetEngineInfo): a version it wasn't tested on shows as a notice.
+--
+-- FAF's game files themselves stay at FAF's latest version without FAF's client (Updates:PollGameFiles).
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
@@ -289,7 +291,76 @@ function Updates:RestartNow()
     ExitApplication()
 end
 
+--- FAF's game files: once signed in, and again every hour, the files the game runs on are checked against FAF's
+--- latest (FafGameFiles_Update); what changed downloads into a staging folder and goes into place at the next start
+--- (src/moho/misc/GameFilesUpdate.h), as FAF's client does before a game. Until then `stagedGameVersion` is set, and
+--- hosting or joining starts the game again first (launcher.lua HostRequest, Join).
+function Updates:PollGameFiles()
+    if not rawget(_G, 'FafGameFiles_Update') then
+        return
+    end
+    if self.gameFilesChecking then
+        local state = FafGameFiles_UpdateState()
+        if state.state == 'working' then
+            return
+        end
+        self.gameFilesChecking = false
+        self.nextGameFilesCheck = GetSystemTimeSeconds() + kRecheckSeconds
+        local result = tostring(state.result or '')
+        if state.state ~= 'ready' then
+            LOG('LAUNCHER: game files: the check failed: ' .. tostring(state.message))
+            return
+        end
+        local _, _, staged = string.find(result, '^staged (%d+)')
+        -- This start already tried to put them in place and couldn't (a file in use): a restart wouldn't either, so
+        -- hosting and joining go on with the files there are, and the player hears why.
+        if staged and state.applyRefused and state.applyRefused ~= '' then
+            if not self.applyRefusedShown then
+                self.applyRefusedShown = true
+                WARN('LAUNCHER: game files: ' .. state.applyRefused)
+                self:Notify('FAF game version ' .. staged .. ' not installed',
+                    'A game file is in use (another game or FAF\'s client). Close it and start the game again.', nil)
+            end
+            return
+        end
+        if staged and self.stagedGameVersion ~= tonumber(staged) then
+            self.stagedGameVersion = tonumber(staged)
+            LOG('LAUNCHER: game files: FAF game version ' .. staged .. ' staged for the next start')
+            self:Notify('FAF game version ' .. staged .. ' downloaded',
+                'It is used from the next start. Click to restart now.', function() self:RestartForGameFiles() end)
+        end
+        return
+    end
+    if self.nextGameFilesCheck and GetSystemTimeSeconds() < self.nextGameFilesCheck then
+        return
+    end
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    if status.signIn ~= 'signedin' then
+        return
+    end
+    local started, why = FafGameFiles_Update()
+    if started then
+        self.gameFilesChecking = true
+    else
+        -- On a replay's own files, or a start without FAF's init file: nothing to keep current this session.
+        LOG('LAUNCHER: game files: no check: ' .. tostring(why))
+        self.nextGameFilesCheck = GetSystemTimeSeconds() + 1e9
+    end
+end
+
+--- Starts the game again on the featured mod it runs, so the staged game files go into place; `action` is what the
+--- new start does (a host or join request), nothing by default.
+function Updates:RestartForGameFiles(action)
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    local mod = status.loadedMod
+    if not mod or mod == '' then
+        return false, 'This start runs on no FAF featured mod.'
+    end
+    return self.launcher:RestartOn(mod, action or { kind = 'gamefiles' })
+end
+
 function Updates:Poll()
+    self:PollGameFiles()
     if not self.job then
         self:PollStaging()
         if self.nextCheck and GetSystemTimeSeconds() >= self.nextCheck then

@@ -194,6 +194,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/XFileError.cpp
   moho/misc/TimeBar.cpp
   moho/misc/TimeBarRender.cpp
+  moho/misc/GameFilesUpdate.cpp
   moho/misc/StartupHelpers.cpp
   moho/misc/FafLuaOverrides.cpp
   moho/app/StartupClientHelpers.cpp

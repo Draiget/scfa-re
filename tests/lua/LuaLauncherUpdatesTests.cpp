@@ -3,6 +3,7 @@
 // The launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) without the launcher: which
 // releases a build is offered, and whether it installs them by itself or only shows the download page (issue #525).
 
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -222,5 +223,113 @@ namespace
     // The launcher made again after a match.
     Run("updates = Create(launcher) updates:Offer(Signed('2026.11.018')) updates:PollStaging()");
     EXPECT_EQ(Str("return updates.staging"), "2026.11.017");
+  }
+
+  // FAF's game files (updates.lua PollGameFiles): checked once signed in; staged ones are offered as a restart, and
+  // a start whose apply was refused doesn't send the player round again.
+  class LuaLauncherGameFiles : public LuaLauncherUpdates
+  {
+  protected:
+    void SetUp() override
+    {
+      LuaLauncherUpdates::SetUp();
+      Run(R"(
+        status = { signIn = 'signedin', loadedMod = 'faf' }
+        function FafOnline_Status() return status end
+        checks = 0
+        function FafGameFiles_Update() checks = checks + 1 return true, '' end
+        files = { state = 'working' }
+        function FafGameFiles_UpdateState() return files end
+        restarts = {}
+        function launcher:RestartOn(mod, action) table.insert(restarts, mod .. ' ' .. action.kind) return true end
+        updates = Create(launcher))");
+    }
+  };
+
+  TEST_F(
+    LuaLauncherGameFiles,
+    NoCheckBeforeSignIn
+  )
+  {
+    Run("status.signIn = 'signedout' updates:PollGameFiles() updates:PollGameFiles()");
+    EXPECT_EQ(Num("return checks"), 0.0);
+    Run("status.signIn = 'signedin' updates:PollGameFiles() updates:PollGameFiles()");
+    EXPECT_EQ(Num("return checks"), 1.0); // one check runs; polls follow it
+  }
+
+  TEST_F(
+    LuaLauncherGameFiles,
+    StagedFilesAreOfferedAsARestart
+  )
+  {
+    Run(R"(
+      updates:PollGameFiles()
+      files = { state = 'ready', result = 'staged 3842', applyRefused = '' }
+      updates:PollGameFiles()
+      updates:PollGameFiles())");
+    EXPECT_EQ(Num("return updates.stagedGameVersion"), 3842.0);
+    EXPECT_EQ(Num("return table.getn(notes)"), 1.0);
+    EXPECT_EQ(Str("return notes[1]"), "FAF game version 3842 downloaded");
+    Run("updates:RestartForGameFiles()");
+    EXPECT_EQ(Str("return restarts[1]"), "faf gamefiles");
+    EXPECT_EQ(Num("return checks"), 1.0); // the next check is an hour away
+  }
+
+  TEST_F(
+    LuaLauncherGameFiles,
+    CurrentFilesChangeNothing
+  )
+  {
+    Run("updates:PollGameFiles() files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles()");
+    EXPECT_TRUE(Bool("return updates.stagedGameVersion == nil"));
+    EXPECT_EQ(Num("return table.getn(notes)"), 0.0);
+  }
+
+  TEST_F(
+    LuaLauncherGameFiles,
+    ARefusedApplyDoesNotRestartAgain
+  )
+  {
+    Run(R"(
+      updates:PollGameFiles()
+      files = { state = 'ready', result = 'staged 3842', applyRefused = 'lua.nx2 can not be replaced' }
+      updates:PollGameFiles())");
+    EXPECT_TRUE(Bool("return updates.stagedGameVersion == nil"));
+    EXPECT_EQ(Str("return notes[1]"), "FAF game version 3842 not installed");
+    EXPECT_EQ(Num("return table.getn(restarts)"), 0.0);
+  }
+
+  TEST_F(
+    LuaLauncherGameFiles,
+    AStartWithoutFafFilesStopsChecking
+  )
+  {
+    Run(R"(
+      function FafGameFiles_Update() checks = checks + 1 return false, "the game runs on a replay's own game files" end
+      updates:PollGameFiles()
+      updates:PollGameFiles())");
+    EXPECT_EQ(Num("return checks"), 1.0);
+  }
+  // Every launcher file compiles in the game's Lua: one that doesn't takes the whole launcher with it.
+  class LuaLauncherFiles : public faf_lua_tests::LuaFixture
+  {};
+
+  TEST_F(
+    LuaLauncherFiles,
+    EveryLauncherFileCompiles
+  )
+  {
+    int files = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(SCFA_LAUNCHER_LUA_DIR)) {
+      if (entry.path().extension() != ".lua") {
+        continue;
+      }
+      std::ifstream in(entry.path(), std::ios::binary);
+      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      std::string message;
+      EXPECT_EQ(Load(source, &message), 0) << entry.path().filename().string() << ": " << message;
+      ++files;
+    }
+    EXPECT_GT(files, 20);
   }
 } // namespace
