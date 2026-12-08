@@ -130,6 +130,7 @@ namespace
     std::string out;
     std::string arrivals;
     std::string arrivalsOut; // carrier=server: each beat's tick and view arrival, in the arrivals= format
+    std::string chanLog;     // carrier=server: the server channel's counters every 10 ms
     std::vector<std::pair<std::string, std::string>> convars;
   };
 
@@ -612,6 +613,8 @@ namespace
         o.arrivals = v;
       else if (k == "arrivalsout")
         o.arrivalsOut = v;
+      else if (k == "chanlog")
+        o.chanLog = v;
       else if (k.rfind("net_", 0) == 0) {
         if (!SetConVar(k, v)) {
           std::fprintf(stderr, "unknown console variable %s\n", k.c_str());
@@ -751,6 +754,9 @@ namespace
 
     std::vector<double> tickAt(static_cast<std::size_t>(beats), -1);
     std::vector<double> viewAt(static_cast<std::size_t>(beats), -1);
+    // Issue #529: the server channel's counters through the run, to see what it did around a late view.
+    std::FILE* chanLog = o.chanLog.empty() ? nullptr : std::fopen(o.chanLog.c_str(), "w");
+    double chanLogAt = 0;
     std::vector<std::uint64_t> viewBytes(static_cast<std::size_t>(beats), 0);
     std::size_t nextOrder = 0;
     std::vector<std::size_t> pending;
@@ -858,6 +864,26 @@ namespace
       for (const auto& d : out) {
         down.Send(d.data(), d.size(), 0);
       }
+      if (chanLog != nullptr && now >= chanLogAt) {
+        const rn::ChannelStats& st = server.Stats();
+        std::fprintf(
+          chanLog,
+          "%.1f %llu %llu %llu %llu %u %u %u %.1f %.1f %llu %llu\n",
+          now - start,
+          static_cast<unsigned long long>(st.datagramsSent),
+          static_cast<unsigned long long>(st.datagramsLost),
+          static_cast<unsigned long long>(st.spuriousLosses),
+          static_cast<unsigned long long>(st.rtoTimeouts),
+          static_cast<unsigned>(st.rtoBackoff),
+          static_cast<unsigned>(st.reorderThreshold),
+          static_cast<unsigned>(st.reorderTimeEighths),
+          static_cast<double>(st.rtoUs) / 1000.0,
+          static_cast<double>(st.rttSmoothedUs) / 1000.0,
+          static_cast<unsigned long long>(st.reliableBytesResent),
+          static_cast<unsigned long long>(st.reliableBytesCopied)
+        );
+        chanLogAt = now + 10.0;
+      }
       out.clear();
       client.Poll(nowUs, out);
       for (const auto& d : out) {
@@ -871,6 +897,9 @@ namespace
       std::this_thread::sleep_for(std::chrono::microseconds(500));
     }
 
+    if (chanLog != nullptr) {
+      std::fclose(chanLog);
+    }
     // The client's display over the arrivals: when each real view started being shown.
     std::vector<rc::SViewArrival> arrivals;
     for (int b = 0; b < beats; ++b) {
