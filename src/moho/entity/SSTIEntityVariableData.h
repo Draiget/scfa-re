@@ -170,48 +170,63 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    // Engine change (64-bit): the members read most, first (platform/FieldOrder.h).
+    // Engine change (64-bit, platform/FieldOrder.h): every member the short sync record reads (SSTIEntityHotData) in
+    // the first 152 bytes. In a unit they then end at the unit's cache line 6, which the field x phase recording
+    // (109-mfp) showed only the sync step reading, for the scroll lanes and the attachment-id list: with those moved
+    // in front, a step's sync of an unattached entity leaves that line alone.
     SCFA_PACKED_PLACE(ELayer mLayerMask);
     SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
     SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
-    SCFA_PACKED_PLACE(VTransform mCurTransform);  // 0x24
-    SCFA_PACKED_PLACE(VTransform mLastTransform); // 0x40
     SCFA_PACKED_PLACE(std::uint8_t mVisibilityHidden);
-    SCFA_PACKED_PLACE(std::uint32_t mAttachmentParentRef);                 // 0x64
-    SCFA_PACKED_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture); // 0xA8
+    SCFA_PACKED_PLACE(VTransform mCurTransform);
+    SCFA_PACKED_PLACE(VTransform mLastTransform);
+    SCFA_PACKED_PLACE(std::uint32_t mAttachmentParentRef);
+    SCFA_PACKED_PLACE(float mHealth);
+    SCFA_PACKED_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture);
     SCFA_PACKED_PLACE(const RMeshBlueprint* mMeshBlueprint);
+    SCFA_PACKED_PLACE(float mMaxHealth);
+    SCFA_PACKED_PLACE(std::uint8_t mIsBeingBuilt);
+    SCFA_PACKED_PLACE(std::uint8_t mIsDead);
+    SCFA_PACKED_PLACE(std::uint8_t mRequestRefreshUI);
+    SCFA_PACKED_PLACE(std::uint8_t mDestroyedByKill);
+    SCFA_PACKED_PLACE(float mFractionComplete);
+    SCFA_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
+    SCFA_PACKED_PLACE(float mCurImpactValue);
+    SCFA_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
+    SCFA_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
+    SCFA_PACKED_PLACE(Wm3::Vec3f mScale);
+    SCFA_PACKED_PLACE(Wm3::Vector2f mScrollBeatStart);
+    SCFA_PACKED_PLACE(Wm3::Vector2f mScrollBeatEnd);
+    SCFA_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
+    SCFA_PACKED_PLACE(gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector);
+    SCFA_PACKED_PLACE(CSndParams* mAmbientSound);
+    SCFA_PACKED_PLACE(CSndParams* mRumbleSound);
     SCFA_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource); // 0x00
     SCFA_RETAIL_PLACE(const RMeshBlueprint* mMeshBlueprint);       // 0x08
     SCFA_RETAIL_PLACE(Wm3::Vec3f mScale);                          // 0x0C
-    float mHealth;                                // 0x18
-    float mMaxHealth;                             // 0x1C
-    std::uint8_t mIsBeingBuilt;                   // 0x20
-    std::uint8_t mIsDead;                         // 0x21
-    std::uint8_t mRequestRefreshUI;               // 0x22
+    SCFA_RETAIL_PLACE(float mHealth);                              // 0x18
+    SCFA_RETAIL_PLACE(float mMaxHealth);                           // 0x1C
+    SCFA_RETAIL_PLACE(std::uint8_t mIsBeingBuilt);                 // 0x20
+    SCFA_RETAIL_PLACE(std::uint8_t mIsDead);                       // 0x21
+    SCFA_RETAIL_PLACE(std::uint8_t mRequestRefreshUI);             // 0x22
     /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
-    std::uint8_t mDestroyedByKill; // 0x23
-    SCFA_PACKED_PLACE(float mFractionComplete);
-    SCFA_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    SCFA_RETAIL_PLACE(VTransform mCurTransform);  // 0x24
-    SCFA_RETAIL_PLACE(VTransform mLastTransform); // 0x40
-    float mCurImpactValue;                     // 0x5C
-    SCFA_RETAIL_PLACE(float mFractionComplete); // 0x60
-    SCFA_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
-    SCFA_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
-    SCFA_RETAIL_PLACE(std::uint32_t mAttachmentParentRef); // 0x64
-    SCFA_PACKED_PLACE(Wm3::Vec3f mScale);
-    SCFA_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
-    gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector; // 0x68, one inline attachment id
+    SCFA_RETAIL_PLACE(std::uint8_t mDestroyedByKill);                              // 0x23
+    SCFA_RETAIL_PLACE(VTransform mCurTransform);                                   // 0x24
+    SCFA_RETAIL_PLACE(VTransform mLastTransform);                                  // 0x40
+    SCFA_RETAIL_PLACE(float mCurImpactValue);                                      // 0x5C
+    SCFA_RETAIL_PLACE(float mFractionComplete);                                    // 0x60
+    SCFA_RETAIL_PLACE(std::uint32_t mAttachmentParentRef);                         // 0x64
+    SCFA_RETAIL_PLACE(gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector); // 0x68, one inline attachment id
     /**
      * Texture-scroll UV at the start and at the end of the beat.
      * `UserEntity::GetInterpolatedScroll` renders
      * `start + (end - start) * alpha`, which is why every `Entity` mutator
      * shifts the end lane into the start lane before writing a new end.
      */
-    Wm3::Vector2f mScrollBeatStart; // 0x80
-    Wm3::Vector2f mScrollBeatEnd;   // 0x88
-    CSndParams* mAmbientSound;      // 0x90
-    CSndParams* mRumbleSound;       // 0x94
+    SCFA_RETAIL_PLACE(Wm3::Vector2f mScrollBeatStart); // 0x80
+    SCFA_RETAIL_PLACE(Wm3::Vector2f mScrollBeatEnd);   // 0x88
+    SCFA_RETAIL_PLACE(CSndParams* mAmbientSound);      // 0x90
+    SCFA_RETAIL_PLACE(CSndParams* mRumbleSound);       // 0x94
     // FUN_00558760 names this lane as "mNotVisibility"; semantics are still
     // being refined but this is a visibility-suppression byte.
     SCFA_RETAIL_PLACE(std::uint8_t mVisibilityHidden); // 0x98
@@ -224,6 +239,11 @@ namespace moho
     SCFA_RETAIL_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture); // 0xA8
     EntityAttributes mIntelAttributes;                    // 0xB0
   };
+
+#if SCFA_ARCH_64BIT
+  // The short record's members end at byte 152 (see the 64-bit order above).
+  static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(Wm3::Vector2f) == 152);
+#endif
 
 #if SCFA_ARCH_64BIT
   /**
