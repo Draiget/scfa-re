@@ -197,7 +197,9 @@ namespace
   {
     const std::uint64_t fileSize = stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginEnd, 0);
     (void)stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginBegin, 0);
-    if (fileSize < 128U || fileSize > 0x7FFFFFFFULL) {
+    // The whole file stays in memory for the session; a 32-bit process takes at most 512 MB of it.
+    constexpr std::uint64_t kMaxFileBytes = sizeof(void*) == 4 ? (512ULL << 20) : 0x7FFFFFFFULL;
+    if (fileSize < 128U || fileSize > kMaxFileBytes) {
       gpg::Warnf("MapFormat: the map file has an unusable size (%u bytes)", static_cast<unsigned>(fileSize));
       return false;
     }
@@ -208,9 +210,16 @@ namespace
     }
     TickLoadingProgress(loadControl);
 
+    moho::mapformat::LoadOptions options;
+    if constexpr (sizeof(void*) == 4) {
+      // A 32-bit process: what one map may decode stays well inside the address space, so a hostile map fails here
+      // and not in the next allocation of another thread. A 4096-cell grid's largest chunks need far less.
+      options.limits.maxChunkRaw = 512ULL << 20;
+      options.limits.maxTotalRaw = 1ULL << 30;
+    }
     extended = std::make_shared<moho::mapformat::ExtendedMap>();
     std::string problem;
-    if (!moho::mapformat::LoadExtendedMap(std::move(fileBytes), moho::mapformat::LoadOptions(), *extended, problem)) {
+    if (!moho::mapformat::LoadExtendedMap(std::move(fileBytes), options, *extended, problem)) {
       gpg::Warnf("MapFormat: cannot load this map: %s", problem.c_str());
       return false;
     }
