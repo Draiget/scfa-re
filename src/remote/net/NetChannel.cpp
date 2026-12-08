@@ -699,6 +699,11 @@ namespace scfa::remote::net
       if (payload.size() == dataStart) {
         break;
       }
+      if (!reliable.empty()) {
+        ++mStats.reliableDatagramsSent;
+      } else if (lane.empty() && writer.Size() > dataStart) {
+        ++mStats.unreliableOnlySent;
+      }
       Emit(0, payload, std::move(reliable), std::move(lane), nowUs, out);
       ++produced;
       if (!fresh) {
