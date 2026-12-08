@@ -18,12 +18,13 @@
 > [!IMPORTANT]
 > **The engine is developed here, and only here. Players are welcome to every release.**
 >
-> - **The rebuild.** About a year of work, close to all of it by one person (about 98 % of the commits), with help from the contributors credited [below](#credits). It started from IDA exports of the original binary made by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others. Today it plays real games bit for bit like the original exe, and [faster](#performance).
-> - **Copies.** No license is granted for copies or forks of this code ([LEGAL.md](LEGAL.md)). The official release binaries are free to use, unmodified.
-> - **How the engine starts.** Only from inside itself: its own launcher signs in, lists the online games next to our servers' games and joins either. Outside launchers no longer start it.
+> **Why it left FAF.** The rebuild is about a year of work: 5,735 of its first 5,843 commits (98 %) are mine, and it started from IDA exports of the original binary by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others. I offered it to Forged Alliance Forever for free and did the integration work in FAF's own projects, including five fixes to its game code. Two were merged on 1 December ([fa#7414](https://github.com/FAForever/fa/pull/7414), [fa#7418](https://github.com/FAForever/fa/pull/7418)); three are still open ([fa#7415](https://github.com/FAForever/fa/pull/7415), [fa#7416](https://github.com/FAForever/fa/pull/7416), [fa#7417](https://github.com/FAForever/fa/pull/7417)).
+>
+> **How FAF now "owns" it.** Instead, FAF kept a copy of its own, [FAForever/faf-re](https://github.com/FAForever/faf-re). On 7 December it took this repository's master as of that day, added three commits that point its CI and releases at its own branches, and rewrote the code owners file: every change to the engine now needs approval from three FAF maintainers instead of the person who wrote it ([df238d7](https://github.com/FAForever/faf-re/commit/df238d75122426af86971c1492e82be9a0451b0b)). Nobody here was asked. Work offered to be shared was taken to be owned.
+>
+> **What that means.** No license is granted for that copy or any other ([LEGAL.md](LEGAL.md)): it gets no releases, reviews or support from here. FAF's players are still welcome to the official release binaries, unmodified. The engine starts only from its own launcher, which signs in to FAF and joins the same games, so nobody's player base is split.
 >
 > - This repository and its releases are the only official source.
-> - I don't make releases for forks, review their changes or answer for their builds.
 > - Bug reports go to the GitHub issues here, with a replay or a log.
 
 The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as readable, buildable C++23 so it can be maintained instead of staying frozen in a binary. The rebuild is complete: every engine function the game uses is source now, with FAF's own fixes to the exe ported, so the engine is ready to play on. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, builds for x86 and x64, and the x64 build simulates a 12-player game 1.8 times as fast as retail.
