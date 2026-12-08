@@ -146,6 +146,15 @@ fn check(args: &[String]) {
         runs.extend(text.lines().filter(|l| !l.trim().is_empty()).filter_map(|l| serde_json::from_str(l).ok()));
         i += 1;
     }
+    // --reorder-persist <n>: the channel's reordering reset for rows that don't name one (ChannelConfig::reorderPersist;
+    // 0 for a bench built before 2026-12-07, whose channel had none).
+    if let Some(n) = flag(args, "--reorder-persist").and_then(|v| v.parse::<f64>().ok()) {
+        for r in runs.iter_mut() {
+            if let Some(o) = r.as_object_mut() {
+                o.entry("reorderpersist").or_insert(json!(n));
+            }
+        }
+    }
     let mut cells: BTreeMap<(String, String), Vec<&Value>> = BTreeMap::new();
     for r in &runs {
         let key = (r["profile"].as_str().unwrap_or("?").to_string(), r["config"].as_str().unwrap_or("?").to_string());
