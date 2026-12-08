@@ -18,7 +18,9 @@ namespace
   using namespace moho;
 
   /// A helper whose command type is `commandType` (the field `ResolveHelperCommandType` reads, with no local events).
-  [[nodiscard]] UserCommandIssueHelper* NewHelper(const EUnitCommandType commandType)
+  [[nodiscard]] UserCommandIssueHelper* NewHelper(
+    const EUnitCommandType commandType
+  )
   {
     auto* const helper = new UserCommandIssueHelper(SSTICommandConstantData{}, 0, 0);
     helper->mVariableData.mCmdType = commandType;
@@ -26,13 +28,19 @@ namespace
   }
 
   /// An Add edit for `helper`. An index with 0xFF in its top byte appends the helper without a session lookup.
-  [[nodiscard]] UserManagerHelperEntry AddEdit(const CmdId commandId, UserCommandIssueHelper* const helper)
+  [[nodiscard]] UserManagerHelperEntry AddEdit(
+    const CmdId commandId,
+    UserCommandIssueHelper* const helper
+  )
   {
     return UserManagerHelperEntry(commandId, EUserQueueEdit::Add, helper, static_cast<CmdId>(0xFF000000u));
   }
 } // namespace
 
-TEST(UserCommandQueueEdits, ForgetNullsOnlyTheEntriesNamingTheHelper)
+TEST(
+  UserCommandQueueEdits,
+  ForgetNullsOnlyTheEntriesNamingTheHelper
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const forgotten = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
@@ -56,7 +64,10 @@ TEST(UserCommandQueueEdits, ForgetNullsOnlyTheEntriesNamingTheHelper)
   delete other;
 }
 
-TEST(UserCommandQueueEdits, ForgetWithoutANamingEntryChangesNothing)
+TEST(
+  UserCommandQueueEdits,
+  ForgetWithoutANamingEntryChangesNothing
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const queued = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
@@ -73,7 +84,10 @@ TEST(UserCommandQueueEdits, ForgetWithoutANamingEntryChangesNothing)
   delete absent;
 }
 
-TEST(UserCommandQueueEdits, ForgetOnNullQueueIsNoOp)
+TEST(
+  UserCommandQueueEdits,
+  ForgetOnNullQueueIsNoOp
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const helper = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
@@ -88,7 +102,10 @@ TEST(UserCommandQueueEdits, ForgetOnNullQueueIsNoOp)
   delete helper;
 }
 
-TEST(UserCommandQueueEdits, QueueViewAfterForgetHoldsOnlyTheLiveHelper)
+TEST(
+  UserCommandQueueEdits,
+  QueueViewAfterForgetHoldsOnlyTheLiveHelper
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const released = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
@@ -112,7 +129,10 @@ TEST(UserCommandQueueEdits, QueueViewAfterForgetHoldsOnlyTheLiveHelper)
   delete live;
 }
 
-TEST(UserCommandQueueUniform, SkipsReleasedLinkAndMatchesOneCommandType)
+TEST(
+  UserCommandQueueUniform,
+  SkipsReleasedLinkAndMatchesOneCommandType
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const first = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
@@ -131,7 +151,10 @@ TEST(UserCommandQueueUniform, SkipsReleasedLinkAndMatchesOneCommandType)
   delete second;
 }
 
-TEST(UserCommandQueueUniform, OtherCommandTypeInQueueIsNotUniform)
+TEST(
+  UserCommandQueueUniform,
+  OtherCommandTypeInQueueIsNotUniform
+)
 {
   UserCommandQueue queue(nullptr);
   UserCommandIssueHelper* const move = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
