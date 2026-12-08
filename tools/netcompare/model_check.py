@@ -14,6 +14,9 @@ connection different, uneven layouts, events, bandwidth limits or a real-adapter
 """
 
 import argparse
+import statistics
+import glob
+import csv
 import json
 import math
 import re
@@ -63,6 +66,39 @@ def server_rate(d, run):
     return sum(counts) / len(counts) / run['seconds'] if counts else None
 
 
+def server_gc(d):
+    """The server's full Lua collection, every 70th beat, from the game's own beat logs: how late that beat's view
+    and the next one left, past the five beats before (server_s, the server's send time; arrived_s in games before it
+    was logged, where the network adds its own spread), each collection after the first 20 s in order: the model
+    replays them (servergclist), the least over the players for each. It is the server's CPU time, not the network: an input to the model like the server's
+    tick time, measured per game because it grows with play (40-60 ms early, 90-230 ms after 8 minutes) and differs
+    between games."""
+    files = sorted(glob.glob(os.path.join(d, 'beat-*.csv')))
+    if not files:
+        return None
+    per = {}
+    for f in files:
+        rows = list(csv.DictReader(open(f)))
+        col = 'server_s' if rows and 'server_s' in rows[0] else 'arrived_s'
+        x = {}
+        for r in rows:
+            try:
+                v = float(r[col])
+            except (TypeError, ValueError):
+                continue
+            if v > 0:
+                x[int(r['beat'])] = v - int(r['beat']) * 0.1
+        for k in x:
+            if k >= 200 and k % 70 == 0 and all(k - j in x for j in range(1, 6)) and all(k + j in x for j in range(4)):
+                base = statistics.median(x[k - j] for j in range(1, 6))
+                per.setdefault(k, []).append([(x[k + j] - base) * 1000.0 for j in range(4)])
+    if len(per) < 3:
+        return None
+    # The collection's beat and the three after it (the large ones hold up to three more).
+    # The least over the players: a collection holds every player's view alike, a lost datagram only one player's.
+    return [[max(min(v[j] for v in per[k]), 0.0) for j in range(4)] for k in sorted(per)]
+
+
 def run_script(shell, lines, jobs=6):
     """The lines run `jobs` at a time where the shell is, their outputs printed back in order. The script goes on the
     shell's stdin as bytes: text mode on Windows would end each line with CR."""
@@ -83,6 +119,11 @@ def main():
     ap.add_argument('--netem-table', default='/usr/lib/x86_64-linux-gnu/tc/paretonormal.dist',
                     help="netem's paretonormal table where netmodel runs (iproute2's tc/paretonormal.dist)")
     ap.add_argument('--out')
+    ap.add_argument('--server-gc', action='store_true',
+                    help='replay the collections of each client-server game (servergclist, from its beat logs). Off by '
+                         'default: it explains the 150 ms game without loss, whose every freeze falls on one, but '
+                         'raises the lossy games 1.3-1.6 times, where the freezes of the lab fall on collections no more '
+                         'often than by chance')
     ap.add_argument('--display', help='faf_netbench where netmodel runs: client-server freezes from the client display code '
                     'over the views the model draws beat by beat')
     ap.add_argument('--server-tick', type=float, default=None,
@@ -114,6 +155,9 @@ def main():
             rate = server_rate(d, run)
             if rate:
                 args['downrate'] = round(rate, 1)
+            gc = server_gc(d) if a.server_gc else None
+            if gc:
+                args['servergclist'] = ','.join(':'.join('%.0f' % v for v in g) for g in gc)
         else:
             # The game's beat round: a beat runs once every player has every player's ack of every beat.
             args = dict(link['lockstep'], players=players, ackround=1)

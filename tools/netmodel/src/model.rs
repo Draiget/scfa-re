@@ -374,6 +374,9 @@ pub struct Server {
     /// `servergcspread`: each collection's delay is lognormal with median `servergc` and this sigma (S2: 0.15 in
     /// the first 5 minutes, 0.24-0.38 later); 0: always `servergc`. The next beat's scales with it.
     pub gc_spread: f64,
+    /// `servergclist=a:b:c:d,...`: a game's own collections in order, how late each one's beat and the beats after
+    /// it left (ms), replayed in turn and over again; in place of `servergc`, `servergcnext` and `servergcspread`.
+    pub gc_list: Vec<Vec<f64>>,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
     /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
@@ -512,6 +515,16 @@ impl Setup {
                     foreign_rate: 0.0,
                     lines: None,
                     gc_spread: f("servergcspread", 0.0),
+                    gc_list: r
+                        .get("servergclist")
+                        .and_then(Value::as_str)
+                        .map(|t| {
+                            t.split(',')
+                                .map(|p| p.split(':').filter_map(|v| v.trim().parse().ok()).collect::<Vec<f64>>())
+                                .filter(|v| !v.is_empty())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
                 }))
             }
             _ => None,
@@ -819,6 +832,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_ms: 0.0, // lockstep: the orders leave from the game's thread, not the sim's
                     gc_next_ms: 0.0,
                     gc_spread: 0.0,
+                    gc_list: Vec::new(),
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
                     foreign_rate: (link.share - 1.0).max(0.0) * per_link,
@@ -1310,10 +1324,21 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 1.0
             };
         }
-        let late = match k % GC_EVERY_BEATS {
-            0 if k > 0 => s.gc_ms * gc_scale,
-            1 if k > 1 => s.gc_next_ms * gc_scale,
-            _ => 0.0,
+        let late = if !s.gc_list.is_empty() {
+            // Beat k is j beats after collection n (the first at beat 70).
+            let j = k % GC_EVERY_BEATS;
+            let n = k / GC_EVERY_BEATS;
+            if n >= 1 {
+                s.gc_list[(n - 1) % s.gc_list.len()].get(j).copied().unwrap_or(0.0)
+            } else {
+                0.0
+            }
+        } else {
+            match k % GC_EVERY_BEATS {
+                0 if k > 0 => s.gc_ms * gc_scale,
+                1 if k > 1 => s.gc_next_ms * gc_scale,
+                _ => 0.0,
+            }
         };
         for _ in 0..n {
             q.push(Ev(k as f64 * BEAT_MS + late, Kind::Down(pid_view.len())));
