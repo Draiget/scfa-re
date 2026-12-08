@@ -34,6 +34,11 @@
 //   cc=0 ackdelay=10 minrto=50 (carrier=server: the server's congestion window (--congestion-control), the channels'
 //   ack delay and least resend timeout in ms) clientcc=0 (carrier=server: the same window on the player's channel)
 //   tcopy=20 (carrier=server: the server's timeout copies in ms, --timeout-copy-ms, its default; 0 none)
+//   beatmsg=after|before|none (carrier=server: the server's unreliable beat message each tick, in a datagram of its own
+//   after the view as the server sends it; it is acknowledged, so a view lost at a tick's end is found sooner)
+//   table=<file> (netem's delay table, e.g. tc/paretonormal.dist: jitter as netem draws it, reordering on)
+//   arrivalsout=<file> chanlog=<file> (carrier=server: each beat's tick and arrival; the server channel's counters
+//   every 10 ms)
 //   net_ClientInterp=1 net_ClientInterpAdaptive=1 net_ClientInterpTicks=1 net_ClientInterpMaxTicks=10
 //   net_ClientExtrapolateBeats=2 (carrier=server: the client's display buffer, as its console variables)
 //   flush=0 (1: the sender flushes its connections as soon as a beat is written, instead of waiting for net_SendDelay)
@@ -114,6 +119,10 @@ namespace
     double burst = 1;
     double bandwidthKbps = 0;
     bool reorder = false;
+    // `table=<file>`: netem's delay table (iproute2's tc/*.dist, values in eighths of a thousand of a standard
+    // deviation): jitter is drawn as netem draws it, latency + jitter * t never below 0, and datagrams may pass each
+    // other (as netem without a rate), for the lab's links. Empty: the even spread +- jitter.
+    std::vector<double> table;
     std::vector<std::pair<double, double>> partitions; // start, length (s from the workload's start)
     double apm = 120;
     double burstAtS = -1;
@@ -131,6 +140,10 @@ namespace
     std::string arrivals;
     std::string arrivalsOut; // carrier=server: each beat's tick and view arrival, in the arrivals= format
     std::string chanLog;     // carrier=server: the server channel's counters every 10 ms
+    // carrier=server: the server's beat message each tick (ServerNet's ESeatMessage::Beat, unreliable, a datagram of
+    // its own as the lab's link lines count them): 0 none, 1 before the tick's view, 2 after it (the server's order:
+    // views are queued in the sim's sync, the beat when the loop takes the beat's packet).
+    int beatMessage = 2;
     std::vector<std::pair<std::string, std::string>> convars;
   };
 
@@ -212,7 +225,12 @@ namespace
       }
       double delay = mOpt.latencyMs;
       if (mOpt.jitterMs > 0) {
-        delay += std::uniform_real_distribution<double>(-mOpt.jitterMs, mOpt.jitterMs)(mRng);
+        if (!mOpt.table.empty()) {
+          const auto i = std::uniform_int_distribution<std::size_t>(0, mOpt.table.size() - 1)(mRng);
+          delay += mOpt.jitterMs * mOpt.table[i];
+        } else {
+          delay += std::uniform_real_distribution<double>(-mOpt.jitterMs, mOpt.jitterMs)(mRng);
+        }
       }
       double at = departure + std::max(0.0, delay);
       if (!mOpt.reorder) {
@@ -570,7 +588,23 @@ namespace
         o.burst = std::stod(v);
       else if (k == "bandwidth")
         o.bandwidthKbps = std::stod(v);
-      else if (k == "reorder")
+      else if (k == "table") {
+        std::ifstream f(v);
+        if (!f) {
+          std::fprintf(stderr, "cannot read %s\n", v.c_str());
+          return false;
+        }
+        std::string line;
+        while (std::getline(f, line)) {
+          line = line.substr(0, line.find('#'));
+          std::istringstream words(line);
+          long value = 0;
+          while (words >> value) {
+            o.table.push_back(static_cast<double>(value) / 8192.0);
+          }
+        }
+        o.reorder = true;
+      } else if (k == "reorder")
         o.reorder = v != "0";
       else if (k == "partition") {
         const auto colon = v.find(':');
@@ -615,6 +649,8 @@ namespace
         o.arrivalsOut = v;
       else if (k == "chanlog")
         o.chanLog = v;
+      else if (k == "beatmsg")
+        o.beatMessage = v == "none" ? 0 : v == "before" ? 1 : 2;
       else if (k.rfind("net_", 0) == 0) {
         if (!SetConVar(k, v)) {
           std::fprintf(stderr, "unknown console variable %s\n", k.c_str());
@@ -784,6 +820,9 @@ namespace
       for (const auto& d : due) {
         (void)client.Receive(d.data(), d.size(), nowUs);
       }
+      while (client.TakeUnreliable(m)) {
+        // beatmsg=: the beat messages, read and dropped
+      }
       while (server.TakeReliable(m)) {
         if (!m.empty() && m[0] == kOrder && m.size() >= 5) {
           std::uint32_t id = 0;
@@ -846,6 +885,21 @@ namespace
           orders[id].beat = nextTick;
         }
         pending.clear();
+        // beatmsg=: the beat message in a datagram of its own, before or after the view's.
+        const auto flushServer = [&] {
+          out.clear();
+          server.Poll(nowUs, out);
+          for (const auto& d : out) {
+            down.Send(d.data(), d.size(), 0);
+          }
+        };
+        const std::uint8_t beatMessage[3] = {
+          0xB7, static_cast<std::uint8_t>(0x80 | (nextTick & 0x7F)), static_cast<std::uint8_t>((nextTick >> 7) & 0x7F)
+        };
+        if (o.beatMessage == 1) {
+          (void)server.SendUnreliable(beatMessage, sizeof(beatMessage));
+          flushServer();
+        }
         const auto size = static_cast<std::size_t>(std::max(8.0, std::round(viewSize(viewRng))));
         m.assign(size, 0);
         m[0] = kView;
@@ -857,6 +911,10 @@ namespace
         downPayload += m.size();
         viewBytes[nextTick] = m.size();
         tickAt[nextTick] = now;
+        if (o.beatMessage == 2) {
+          flushServer();
+          (void)server.SendUnreliable(beatMessage, sizeof(beatMessage));
+        }
         ++nextTick;
       }
       out.clear();
@@ -868,7 +926,7 @@ namespace
         const rn::ChannelStats& st = server.Stats();
         std::fprintf(
           chanLog,
-          "%.1f %llu %llu %llu %llu %u %u %u %.1f %.1f %llu %llu\n",
+          "%.1f %llu %llu %llu %llu %u %u %u %.1f %.1f %llu %llu %llu %llu %llu %llu\n",
           now - start,
           static_cast<unsigned long long>(st.datagramsSent),
           static_cast<unsigned long long>(st.datagramsLost),
@@ -880,7 +938,11 @@ namespace
           static_cast<double>(st.rtoUs) / 1000.0,
           static_cast<double>(st.rttSmoothedUs) / 1000.0,
           static_cast<unsigned long long>(st.reliableBytesResent),
-          static_cast<unsigned long long>(st.reliableBytesCopied)
+          static_cast<unsigned long long>(st.reliableBytesCopied),
+          static_cast<unsigned long long>(st.reliableDatagramsSent),
+          static_cast<unsigned long long>(st.unreliableOnlySent),
+          static_cast<unsigned long long>(st.ackOnlySent),
+          static_cast<unsigned long long>(st.keepalivesSent)
         );
         chanLogAt = now + 10.0;
       }
