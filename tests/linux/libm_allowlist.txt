@@ -61,3 +61,8 @@ cosf gpg::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
 sinf gpg::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
 cosf moho::RDebugWeapons::Tick(moho::Sim*)
 sinf moho::RDebugWeapons::Tick(moho::Sim*)
+
+# mapformat/ClassicExport: the yaw of the terrain decals an Extended or Full3D map's DECL chunk
+# exports into the Classic bytes. Only the renderer reads terrain decals (the headless terrain
+# loader skips them, sim/WldTerrainResHeadless.cpp), so nothing it computes reaches the sim.
+atan2f moho::mapformat::ExportClassic(moho::mapformat::ExtendedMap const&, moho::mapformat::ClassicExportOptions const&, moho::mapformat::ClassicExportResult&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
