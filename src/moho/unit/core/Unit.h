@@ -2061,6 +2061,13 @@ namespace moho
     SCFA_PACKED_PLACE(IFormationInstance* GuardFormation);
     SCFA_PACKED_PLACE(bool ConsumptionActive);
     SCFA_PACKED_PLACE(bool ProductionActive);
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_PoseLaneMirror): `AniActor->mPoseInBinaryLane`, kept beside `AniActor` (padding before
+    /// ResourceConsumed) so the sync and the recon refresh decide whether to hold client pose handles without reading
+    /// the actor. Only a new actor, SetPoses and a load change the actor's value (a pose update copies the pose it
+    /// replaces), and each of them calls NotePoseLane.
+    bool mPoseInBinaryLane = false;
+#endif
     SCFA_PACKED_PLACE(float ResourceConsumed);
     SCFA_PACKED_PLACE(bool mIsNotPod);
     SCFA_PACKED_PLACE(bool mIsEngineer);
@@ -2204,6 +2211,10 @@ namespace moho
     char pad_0694[0x14];                               // 0x0694
 #if SCFA_ARCH_64BIT
   public:
+    /// Engine addition (sim_PoseLaneMirror): copies `AniActor->mPoseInBinaryLane` (false without an actor).
+    void NotePoseLane() noexcept;
+    /// `POSE_HoldClientHandles(*AniActor)` (AniActor not null) from the unit's own copy of the actor's lane flag.
+    [[nodiscard]] bool HoldsClientPoseHandles() const noexcept;
     void NoteSyncColdChanged() noexcept
     {
       mSyncColdSent = 0;
