@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the shadow filter effect patch (src/moho/render/shadow/ShadowEffectPatch): it must refuse text it does
 // not recognise and leave it untouched, and, when FAF_STOCK_FX_DIR names a folder with FAF's stock mesh.fx and
 // terrain.fx (extract them from effects.nx2; the files are not part of this repository), patch both completely,
