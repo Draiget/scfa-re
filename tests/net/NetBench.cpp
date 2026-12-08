@@ -1015,7 +1015,7 @@ namespace
        << ",\"burstat\":" << o.burstAtS << ",\"burstbytes\":" << o.burstBytes << ",\"view\":" << o.viewBytes
        << ",\"viewspread\":" << o.viewSpread << ",\"cc\":" << (o.congestionControl ? 1 : 0)
        << ",\"clientcc\":" << (o.clientCongestionControl ? 1 : 0) << ",\"tcopy\":" << o.timeoutCopyMs
-       << ",\"ackdelay\":" << o.ackDelayMs << ",\"minrto\":" << o.minRtoMs
+       << ",\"beatmsg\":" << o.beatMessage << ",\"ackdelay\":" << o.ackDelayMs << ",\"minrto\":" << o.minRtoMs
        << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0) << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0)
        << ",\"floor\":" << o.interp.floorBeats << ",\"max\":" << o.interp.maxBeats
        << ",\"synth\":" << o.interp.synthBeats << "},\"partitions\":[";
