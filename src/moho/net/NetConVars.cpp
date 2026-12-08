@@ -117,6 +117,12 @@ namespace moho
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
   int32_t net_ServerLinkThread = 1;
+  // Issue #529: in a server game, 1 puts a congestion window on the player's own channel to the server, as the server
+  // has on its side (`--congestion-control`). Without it, a large order on a slow uplink waits in the uplink's queue
+  // past the resend timeout, the channel sends it again behind itself, and the acknowledgements of the server's views
+  // wait behind all of it (bench, 256 kbit/s uplink, a 44,891-byte order late in a game: views up to 3.3-13.8 s late in
+  // 7 of 8 runs without, at most 1.4 s with). 0: no window, as before. Read when the session connects.
+  int32_t net_ServerLinkCongestion = 1;
   // Issue #236, diagnostics: log every beat that became available this many ms
   // or more after the one before it (waiting on a peer's data); 0 logs nothing.
   // Live.
@@ -341,6 +347,13 @@ namespace moho
       "In a server game, 1 (default): read the link to the server and acknowledge on a thread of its own, so the "
       "game's frames don't delay it; 0: only from the game's thread.",
       &net_ServerLinkThread
+    );
+
+    TConVar<int32_t> gTConVar_net_ServerLinkCongestion(
+      "net_ServerLinkCongestion",
+      "In a server game, 1 (default): a congestion window on this player's channel to the server, so a large order on "
+      "a slow uplink is not sent again while it still waits to leave; 0: none.",
+      &net_ServerLinkCongestion
     );
 
     TConVar<int32_t> gTConVar_net_NativeNetEncrypt(

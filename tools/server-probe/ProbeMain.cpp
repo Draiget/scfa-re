@@ -253,6 +253,7 @@ namespace
     double vanishFor = 0.0; // 0: for good
     double reconnect = 60.0; // issue #529: a lost link connects again for this long, as the game client's; 0: off
     bool linkThread = false; // issue #529: the link reads and acknowledges on a thread of its own, as the game client's
+    bool congestionControl = true; // issue #529: a congestion window on the player's channel, as the game client's
     double leaveAt = -1.0;
     double rateEvery = 0.0; // > 0: every this many seconds, the view bytes of that interval as KB/s (plan WPR.7)
     double orderAt = -1.0;
@@ -388,6 +389,10 @@ namespace
       }
       if (name == "--link-thread") {
         out.linkThread = true;
+        continue;
+      }
+      if (name == "--no-congestion-control") {
+        out.congestionControl = false;
         continue;
       }
       if (name == "--no-view-compression") {
@@ -1432,7 +1437,7 @@ int main(
     std::println(
       "usage: faf_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
       "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
-      "[--link-thread] "
+      "[--link-thread] [--no-congestion-control] "
       "[--leave-at <s>] "
       "[--rate-every <s>] [--order-at <s> [--order-every <s>]] [--attack-blip-at <s>] [--forge-id-at <s>] "
       "[--attack-hidden-at <s> --hidden-id <id>] [--fuzz-at <s> [--fuzz-count <n>]] [--flood-at <s>] "
@@ -1476,7 +1481,9 @@ int main(
     }
     server = path.PlayerSide();
   }
-  CClientLink link(options.uid, MakeToken(options.token), server);
+  ChannelConfig channelConfig;
+  channelConfig.congestionControl = options.congestionControl;
+  CClientLink link(options.uid, MakeToken(options.token), server, channelConfig);
   link.SetCompressionOffer(!options.noViewCompression);
   if (options.reconnect > 0.0) {
     link.SetReconnectWindow(static_cast<std::uint64_t>(options.reconnect * 1e6));

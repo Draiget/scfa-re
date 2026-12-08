@@ -87,6 +87,7 @@ namespace moho
   extern int32_t net_LateConnectGuard;
   extern int32_t net_ServerReconnect;
   extern int32_t net_ServerLinkThread;
+  extern int32_t net_ServerLinkCongestion;
   extern int32_t net_FastRetransmit;
   extern float net_FastResendPings;
   extern int32_t net_FastAckDelay;
