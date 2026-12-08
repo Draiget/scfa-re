@@ -205,6 +205,7 @@ namespace
     double longestWaitMs = 0;
     float pingAB = 0.0f; // each side's ping of the other at the end
     float pingBA = 0.0f;
+    std::int64_t pingSamples = 0; // ping samples both sides took during the run
   };
 
   // A sends `count` messages to B, one every `intervalMs`; the first new
@@ -219,6 +220,7 @@ namespace
   {
     net_FastRetransmit = fast ? 1 : 0;
     Result r;
+    const std::int64_t samplesBefore = gNetTraffic.pingSamples.load();
     auto* a = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
     auto* b = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
     if (a == nullptr || b == nullptr) {
@@ -280,6 +282,7 @@ namespace
     r.resends = toB->resent.load();
     r.pingAB = ab->GetPing();
     r.pingBA = ba->GetPing();
+    r.pingSamples = gNetTraffic.pingSamples.load() - samplesBefore;
     if (r.resends > 0) {
       r.resendAfterMs = std::chrono::duration<double, std::milli>(toB->resentAt - toB->lostAt).count();
     }
@@ -362,7 +365,9 @@ TEST(
 
 // Issue #529 (net_DuplicateGapMs): at the game's rate, the lost packet's copy 20 ms after its first send repairs the
 // loss before any resend timer; every message still arrives once and in order (the copy of a packet that did arrive
-// is dropped as a repeat), and the copies, answering nothing, leave both sides' ping as it was. Then the default gate:
+// is dropped as a repeat), and the copies answer nothing: they add no ping samples and leave A's ping as it was. B's
+// ping is not compared: B sends little but acknowledgements, so it takes a few samples, each timed to A's next DATA
+// packet, which leaves at once or about 24 ms later (0.1 or 24 ms, by the run's phase alone). Then the default gate:
 // no copy before the connection has resent something, copies after it.
 TEST(
   Existing_FastRetransmit,
@@ -382,12 +387,14 @@ TEST(
   const std::int64_t copies = gNetTraffic.duplicates.load() - copiesBefore;
   Report("a copy 20 ms after each DATA packet", copied);
   std::println(
-    "  copies {}; ping a->b {:.1f} / {:.1f} ms, b->a {:.1f} / {:.1f} ms (without / with copies)",
+    "  copies {}; ping a->b {:.1f} / {:.1f} ms, b->a {:.1f} / {:.1f} ms, samples {} / {} (without / with copies)",
     static_cast<long long>(copies),
     plain.pingAB,
     copied.pingAB,
     plain.pingBA,
-    copied.pingBA
+    copied.pingBA,
+    static_cast<long long>(plain.pingSamples),
+    static_cast<long long>(copied.pingSamples)
   );
   Check(copies >= 30, "copies: about one for each DATA packet");
   Check(
@@ -396,9 +403,10 @@ TEST(
   );
   Check(copied.longestWaitMs + 40 <= plain.longestWaitMs, "copies: the longest wait is at least 40 ms shorter");
   Check(
-    std::abs(copied.pingAB - plain.pingAB) <= 10.0f && std::abs(copied.pingBA - plain.pingBA) <= 10.0f,
-    "copies: both sides' ping within 10 ms of the run without copies"
+    copied.pingSamples <= plain.pingSamples + copies / 4,
+    "copies: no ping samples from the copies (at most a quarter as many more as there were copies)"
   );
+  Check(std::abs(copied.pingAB - plain.pingAB) <= 10.0f, "copies: A's ping within 10 ms of the run without copies");
 
   net_DuplicateLossySeconds = 10; // the default: only after a resend
   const std::int64_t gatedBefore = gNetTraffic.duplicates.load();
