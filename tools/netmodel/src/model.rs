@@ -1215,6 +1215,9 @@ pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new
 thread_local! {
     // Diagnostic counts of the last simulate_views: datagrams counted lost by distance, by time, by the timeout; sent.
     pub static LOSS_COUNTS: std::cell::RefCell<[usize; 8]> = const { std::cell::RefCell::new([0; 8]) };
+    // The wire's resend timeout and time rule (ms) summed over its round-trip samples, and their count: what the
+    // channel's timers stood at on average, for the order's way up (order_up).
+    pub static WIRE_TIMERS: std::cell::Cell<(f64, f64, u64)> = const { std::cell::Cell::new((0.0, 0.0, 0)) };
 }
 
 /// The server's views beat by beat, the model's own assumptions drawn in time order: tick k's view leaves at 100 k
@@ -1580,6 +1583,11 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     latest_rtt = adjusted;
                     samples += 1;
                     rto = (srtt + (4.0 * svar).max(1.0) + 25.0).clamp(s.min_rto, 2000.0);
+                    let rule = eighths / 8.0 * time_rule_rtt(srtt, latest_rtt);
+                    WIRE_TIMERS.with(|w| {
+                        let (a, b, n) = w.get();
+                        w.set((a + rto, b + rule, n + 1));
+                    });
                 }
                 largest_acked = Some(largest_acked.map_or(newest, |l| l.max(newest)));
                 let la = largest_acked.unwrap();
@@ -1941,11 +1949,33 @@ fn view_delay(link: &Link, s: &Server, calib: &Calib) -> (Dist, Vec<(f64, f64, D
 
 /// An order's way up: sent at once, D = eps + delta; a lost one (probability p) comes back after the recovery, the
 /// client's next datagram leaving u ~ U(0, g) later and the ones after it g apart, g = 1000 / (the client's rate).
-fn order_up(link: &Link, s: &Server, calib: &Calib) -> Dist {
+/// With `timers` (the channel's mean resend timeout and time rule, from the views' wire: the link is the same both
+/// ways) one that is only late goes again too: the server acknowledges the client's next datagram at once (it comes
+/// out of turn), the client counts the order lost by time once that acknowledgement is in and the time rule has passed,
+/// or at the timeout, and the copy takes a trip of its own, D = eps + min(X, min(RTO, max(rule, u + R)) + Y), X and Y
+/// one-way draws and R a round trip. On a link with 120 ms of jitter one draw in 37 is more than 300 ms late; the lab's
+/// orders reached the screen 540-732 ms at the 99th percentile where the order sent once gave 782.
+fn order_up(link: &Link, s: &Server, calib: &Calib, timers: Option<(f64, f64)>) -> Dist {
     let ow = link.one_way_dist();
     let p = link.loss;
     let mut d = Dist::empty();
-    d.add_shifted(&ow, calib.eps_server, 1.0 - p);
+    match timers {
+        Some((rto, rule)) => {
+            let cdf = ow.cdf();
+            let gap = 1000.0 / calib.client_up;
+            let mut rng = Rng::new(0x0de5);
+            let n = 200_000;
+            for _ in 0..n {
+                let x = sample(&cdf, &mut rng);
+                let u = rng.unit() * gap;
+                let r = sample(&cdf, &mut rng) + sample(&cdf, &mut rng) + 2.0 * calib.eps_server;
+                let y = sample(&cdf, &mut rng);
+                let t = rto.min(rule.max(u + r));
+                d.add_point(calib.eps_server + x.min(t + y), (1.0 - p) / n as f64);
+            }
+        }
+        None => d.add_shifted(&ow, calib.eps_server, 1.0 - p),
+    }
     let gap = 1000.0 / calib.client_up;
     let steps = 20;
     for j in 0..steps {
@@ -1997,7 +2027,7 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
     }
     let depth: f64 = depth_p.iter().enumerate().map(|(k, p)| k as f64 * p).sum();
     let synth = if s.interp { s.synth } else { 0 };
-    let up = order_up(link, s, calib);
+    let up = order_up(link, s, calib, None);
     let base = up.convolve(&Dist::uniform(0.0, BEAT_MS)).convolve(&Dist::uniform(0.0, 1000.0 / 60.0));
     let mut o = Dist::empty();
     let (mut stall_real, mut stall) = (0.0, 0.0);
@@ -2039,6 +2069,7 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
         ..Default::default()
     };
     if let Some(bench) = DISPLAY_BENCH.get() {
+        WIRE_TIMERS.with(|w| w.set((0.0, 0.0, 0)));
         if let Some((sim, delays)) = display_sim(bench, link, s, calib) {
             out.sim = Some(sim);
             // The order on screen from the display itself: the way up, the wait for the next tick and the frame (base),
@@ -2052,6 +2083,15 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
                 for x in &delays {
                     d.add_point(*x, w);
                 }
+                // The way up with a late order's copy, the channel's timers as the views' wire had them on average.
+                // NETMODEL_UP_ONCE=1 (diagnostic): an order goes again only when lost, as before.
+                let (rto_sum, rule_sum, n) = WIRE_TIMERS.with(|w| w.get());
+                let base = if n > 0 && std::env::var_os("NETMODEL_UP_ONCE").is_none() {
+                    let up = order_up(link, s, calib, Some((rto_sum / n as f64, rule_sum / n as f64)));
+                    up.convolve(&Dist::uniform(0.0, BEAT_MS)).convolve(&Dist::uniform(0.0, 1000.0 / 60.0))
+                } else {
+                    base.clone()
+                };
                 let o = base.convolve(&d).shift(calib.server_tick_ms);
                 out.order_p50 = o.quantile(0.5);
                 out.order_p99 = o.quantile(0.99);
