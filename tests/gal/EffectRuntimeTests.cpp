@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // gpg/gal/effects/EffectRuntime.h: the effect objects of the Direct3D 12 and Vulkan backends, up to
 // the point where a pass needs the device (BeginTechnique asks the device; compiling is in
 // ShaderCompilerTests.cpp). The program is built from the shared kDrawEffect; what each call must

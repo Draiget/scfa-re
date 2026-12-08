@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Recorded games played back by headless, every recorded checksum compared (docs/PR_REPLAY_CHECK.md):
 // the simulation as a whole under test. Needs the game data, so it is skipped without it:
 //

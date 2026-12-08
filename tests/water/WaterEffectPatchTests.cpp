@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Host test of the water2.fx source patch (src/moho/terrain/water/WaterEffectPatch): it must refuse text it does not
 // recognise and leave it untouched, and, when FAF_STOCK_FX_DIR names a folder with FAF's stock water2.fx (extract it
 // from effects.nx2; the file is not part of this repository), patch it completely and consistently: both lookups

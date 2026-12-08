@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Part of LuaObject.cpp, included there: interned strings, pattern helpers and tables (lstring, ltable).
 
 /**

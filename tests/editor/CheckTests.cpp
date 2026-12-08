@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's Check (src/editor/tools/EdChecks.cpp): start positions and resources off the playable area, under
 // water, without a symmetric partner, or overlapping.
 

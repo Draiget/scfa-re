@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition, server mode (plan WP10.9, WPR.14): the server-mode client's interpolation buffer
 // (src/remote/client/InterpBuffer.h), its beat synthesis (BeatSynthesis.h) and the display model both run under
 // (DisplayModel.h), on scripted view arrivals: steady, jittery, bursts behind a lost datagram, a lone late view, a cut.

@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (in-game launcher, WP5b): the UI Lua's read of the game's own peer links (NETLINK_GetSnapshot, the
 // network panel's source), so the lobby screen can show each player's link: direct or relayed, its state and its
 // round trip. Read only; the links stay the netlink module's.

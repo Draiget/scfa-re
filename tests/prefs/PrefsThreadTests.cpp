@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (#247): the user preferences from several threads at once.
 //
 // The preferences live in a Lua state of their own (CUserPrefs), and the game uses them from two

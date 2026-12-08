@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The network layer's bookkeeping that needs no socket, from moho/net/Common.h: the names of packet types and
 // connection states, the 4096-slot ring of send and receive stamps the bandwidth graph reads, the bandwidth series
 // built from it, and the decoder of one launcher link command argument.

@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Sim targets on engine objects: retail builds the object with its own
 // constructor (its allocator redirected to the harness heap, main.cpp
 // kRetailHeapEntries), runs the function and frees the object; ours does the

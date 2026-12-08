@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The crash report writer without a crash: Windows (src/gpg/core/diagnostics/CrashReport.cpp) writes a report from
 // a made-up access violation beside this test program (<exe dir>\faf_crash_<time>.txt, mirrored to
 // faf_crash_latest.txt), with one registered section before the thread stacks and one after, then the minidump;

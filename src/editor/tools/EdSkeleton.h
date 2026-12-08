@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
 // The map skeleton generator (FAF Studio's skeleton.lua, TERRAIN_GEN_DESIGN.md stage T6): from the start positions and

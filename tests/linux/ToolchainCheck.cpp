@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (dedicated-server plan WPL.2): checks that the Linux, macOS and Android
 // toolchains build code the way the engine's simulation needs, and prints the facts later work
 // depends on (data model, default floating-point environment).

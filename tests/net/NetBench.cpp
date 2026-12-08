@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // faf_netbench: how long the game's beat messages take between players over an impaired network, for each way the
 // engine can carry them. Not a pass/fail test: it writes one JSON object of raw numbers, and
 // tools/netbench/report.py turns many of them into the tables and charts of docs/NETWORK_MEASUREMENTS.md.

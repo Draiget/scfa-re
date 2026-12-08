@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // WriteArchive / ReadArchive (binary and text), the object and pointer framing in ArchiveSerialization.cpp,
 // and the ArchiveToken enum type. The expected bytes are built here from the format the recovered bodies
 // document: each scalar at its width, little-endian (BinaryWriteArchive 0x009057C0-0x00905A80); a string as a

@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The start screen, "Home" (design §8 Files): EdShell's members that draw it, in the mockup's look (home.css).
 
 #include <algorithm>

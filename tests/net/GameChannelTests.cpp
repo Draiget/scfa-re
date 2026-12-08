@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The game channel (net_GameChannel, src/moho/net/NetGameChannel.h): two real CNetUDPConnectors in this process,
 // joined by peer transports that offer the channel and lose a share of what they carry. After the shipped handshake
 // both connections carry their stream on the channel; every message written arrives once, intact and in order, and

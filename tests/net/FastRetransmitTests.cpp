@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // net_FastRetransmit (issue #237): how long a lost DATA packet keeps the
 // receiver waiting, with the switch off and on.
 //

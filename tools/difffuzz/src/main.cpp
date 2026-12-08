@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // difffuzz - differential fuzzing of pure leaf functions: the retail
 // ForgedAlliance.exe (mapped, never run) against the recovered C++ compiled
 // from src. No replay, no engine startup. See ..\README.md.

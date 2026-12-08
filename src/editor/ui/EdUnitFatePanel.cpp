@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The Properties panel's unit: which group holds it, what becomes of it in a game (a unit, a wreck, only when the
 // map's script creates its group, or never), its wreck's value, and the switch that makes it a wreck from the start.
 

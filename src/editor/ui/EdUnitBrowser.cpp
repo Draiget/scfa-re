@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The Units tool's unit browser (design §7 Units, like the game's build menu): EdTools' member.
 
 #include <algorithm>

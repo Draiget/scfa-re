@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The sixth comparison with FAF Studio (brush target): several masks imported by their names, the heightmap import's
 // options (a raw file's layout, invert, the sea level, the export's .json), the OBJ import's options.
 

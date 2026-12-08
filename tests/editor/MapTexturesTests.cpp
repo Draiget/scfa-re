@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Map-wide textures (src/editor/tools/EdMapTextures.cpp, FAF Studio's maptextures.lua): where each kind goes for a
 // shader, the water depth, and the packed channels made from heights through the field library's ops.
 

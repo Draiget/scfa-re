@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (dedicated-server plan WPL.4, WPR.11): CWldTerrainRes, the terrain
 // resource the client loads, draws and edits (sky, lighting, strata, water, normal maps,
 // decals), and the map preview's save, moved unchanged out of moho/sim/CWldMap.cpp. The
