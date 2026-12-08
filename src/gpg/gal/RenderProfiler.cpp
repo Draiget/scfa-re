@@ -61,6 +61,17 @@ namespace gpg::gal
       }
     }
     if (mRegionCount == kMaxRegions) {
+      // A name past the limit shares the last slot, so its numbers mix with that region's: said once.
+      static bool sWarned = false;
+      if (!sWarned) {
+        sWarned = true;
+        gpg::Warnf(
+          "FAF_GPU_PROFILE: more than %u regions; '%s' is added to '%s'",
+          kMaxRegions,
+          name,
+          mRegions[kMaxRegions - 1U].name
+        );
+      }
       return kMaxRegions - 1U;
     }
     mRegions[mRegionCount].name = name;
@@ -77,6 +88,17 @@ namespace gpg::gal
       }
     }
     if (mCounterCount == kMaxCounters) {
+      // As for regions: a name past the limit adds to the last counter, said once.
+      static bool sWarned = false;
+      if (!sWarned) {
+        sWarned = true;
+        gpg::Warnf(
+          "FAF_GPU_PROFILE: more than %u counters; '%s' is added to '%s'",
+          kMaxCounters,
+          name,
+          mCounters[kMaxCounters - 1U].name
+        );
+      }
       return kMaxCounters - 1U;
     }
     mCounters[mCounterCount].name = name;

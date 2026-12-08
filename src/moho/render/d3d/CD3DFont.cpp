@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "CD3DFont.h"
+#include "gpg/gal/RenderProfiler.h"
 
 #include <array>
 #include <algorithm>
@@ -788,6 +789,7 @@ namespace moho
         primBatcher.SetTexture(std::static_pointer_cast<ID3DTextureSheet>(sheet));
       }
 
+      std::uint32_t profileDrawn = 0U; // FAF_GPU_PROFILE: glyph quads this string adds
       const float inverseWidth = 1.0f / static_cast<float>(kMsdfPageWidth);
       const float inverseHeight = 1.0f / static_cast<float>(kMsdfPageHeight);
       const auto corner = [&](const Vector3f& pen, const float x, const float y) {
@@ -807,6 +809,7 @@ namespace moho
         const float glyphPageY = static_cast<float>(fromFallback ? fallbackPageY : pageY);
         const SMsdfGlyph& glyph = *found;
         if (glyph.mAtlasRight > glyph.mAtlasLeft) {
+          ++profileDrawn;
           const Vector3f topLeft = corner(cursor, glyph.mPlaneLeft, glyph.mPlaneTop);
           const Vector3f bottomRight = corner(cursor, glyph.mPlaneRight, glyph.mPlaneBottom);
           const float u0 = (glyph.mAtlasLeft + glyphPageX) * inverseWidth;
@@ -867,6 +870,7 @@ namespace moho
         effect->mCurrentTechnique = previousTechnique;
         primBatcher.SetTextureBinding(previousTexture);
       }
+      FAF_PROFILE_COUNT("font.msdfglyphs", profileDrawn);
       outCursor = cursor;
       return true;
     }
@@ -1899,6 +1903,10 @@ namespace moho
       return charInfo;
     }
 
+    // FAF_GPU_PROFILE: a glyph built now, from the persistent cache or rasterised through GDI.
+    gpg::gal::CpuProfileScope profileBuild("FontGlyphBuild");
+    FAF_PROFILE_COUNT("font.glyphbuilds", 1);
+
     // Engine addition (ren_GlyphCache): the glyph an earlier launch rasterized; the session's first
     // one is rasterized below as well and compared.
     std::uint64_t glyphKey = 0;
@@ -2287,6 +2295,7 @@ namespace moho
     const float maxAdvance
   )
   {
+    gpg::gal::CpuProfileScope profileText("FontRender");
     PollModFont();
     Vector3f cursor = origin;
     if (
