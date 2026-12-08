@@ -5727,7 +5727,7 @@ namespace scfa::editor
         for (const std::string& line : mLog.Tail(400)) {
           out << line << "\n";
         }
-        // The newest crash report the engine wrote beside the exe (faf_crash_<date>_<time>.txt).
+        // The newest crash report the engine wrote beside the exe (scfa_crash_<date>_<time>.txt).
         std::filesystem::path newest;
         std::filesystem::file_time_type newestTime{};
         std::error_code ignored;
@@ -5736,7 +5736,7 @@ namespace scfa::editor
         for (const auto& item :
              std::filesystem::directory_iterator(std::filesystem::path(exe).parent_path(), ignored)) {
           const std::string name = item.path().filename().string();
-          if (name.starts_with("faf_crash_") && item.path().extension() == ".txt") {
+          if (name.starts_with("scfa_crash_") && item.path().extension() == ".txt") {
             const auto written = item.last_write_time(ignored);
             if (newest.empty() || written > newestTime) {
               newest = item.path();

@@ -26,7 +26,7 @@
 .EXAMPLE
   .\build.ps1 -NoBuild              # copy the last build only
 .EXAMPLE
-  .\build.ps1 -Editor               # build and copy only the map editor, FafEditor_x64.exe, to bin_x64
+  .\build.ps1 -Editor               # build and copy only the map editor, ScfaEditor_x64.exe, to bin_x64
 #>
 [CmdletBinding()]
 param(
@@ -72,7 +72,7 @@ param(
   # Parallel compile jobs (default: CMake's choice, one per logical CPU).
   [int]$Jobs,
 
-  # Build and copy only the map editor (FafEditor_x64.exe / FafEditor.exe, src/editor) into the
+  # Build and copy only the map editor (ScfaEditor_x64.exe / ScfaEditor.exe, src/editor) into the
   # run folder, with its .pdb; the game's exe and headless stay as they are.
   [switch]$Editor
 )
@@ -83,7 +83,7 @@ $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
 
 $targets = @{
-  x64 = @{ Preset = "clang-x64-$($Configuration.ToLower())"; Exe = 'main_x64'; Headless = 'headless_x64'; Editor = 'FafEditor_x64'; RunDir = 'bin_x64' }
+  x64 = @{ Preset = "clang-x64-$($Configuration.ToLower())"; Exe = 'main_x64'; Headless = 'headless_x64'; Editor = 'ScfaEditor_x64'; RunDir = 'bin_x64' }
   x86 = @{ Preset = "clang-x86-$($Configuration.ToLower())"; Exe = 'main';     Headless = 'headless';     Editor = 'FafEditor';     RunDir = 'bin' }
 }
 $archs = if ($Arch -eq 'both') { @('x64', 'x86') } else { @($Arch) }

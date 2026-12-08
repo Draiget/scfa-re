@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (issue #522): FAF's and the game's own folders as the launcher finds them on POSIX, where the
-// engine's own paths keep Windows' backslashes and faf-launch starts the game with an init file outside FAF's data
+// engine's own paths keep Windows' backslashes and scfa-launch starts the game with an init file outside FAF's data
 // folder.
 
 #include <gtest/gtest.h>
@@ -96,7 +96,7 @@ TEST_F(
   FafLaunchsInitFolderLeadsToFafsDataFolder
 )
 {
-  // faf-launch: ~/.local/share/faf-re/init/bin/init_faf.lua, and gamedata a link into the client's data folder, which
+  // scfa-launch: ~/.local/share/faf-re/init/bin/init_faf.lua, and gamedata a link into the client's data folder, which
   // a player may have moved out of ~/.faforever.
   const fs::path data = mHome / "games/fafdata";
   Touch(data / "gamedata/lua.nx2");

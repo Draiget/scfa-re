@@ -94,7 +94,7 @@ std::vector<std::filesystem::path> moho::FafDataFolders(
     const std::filesystem::path data = std::filesystem::absolute(initFile, error).parent_path().parent_path();
     add(data);
 #if FAFRE_PLATFORM_POSIX
-    // Only the link faf-launch made: FAF's own gamedata may be a link to somewhere else in turn.
+    // Only the link scfa-launch made: FAF's own gamedata may be a link to somewhere else in turn.
     if (const std::filesystem::path link = std::filesystem::read_symlink(data / "gamedata", error); !error) {
       add((data / link).lexically_normal().parent_path());
     }

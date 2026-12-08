@@ -89,8 +89,8 @@ namespace scfa::editor
     EXPECT_TRUE(FindInitFile(candidates, [](const std::filesystem::path&) {
       return false;
     }).empty());
-    EXPECT_TRUE(HasInitArgument({"FafEditor.exe", "/INIT", "x.lua"}));
-    EXPECT_FALSE(HasInitArgument({"FafEditor.exe", "/log", "init.txt"}));
+    EXPECT_TRUE(HasInitArgument({"ScfaEditor.exe", "/INIT", "x.lua"}));
+    EXPECT_FALSE(HasInitArgument({"ScfaEditor.exe", "/log", "init.txt"}));
   }
 
   TEST(

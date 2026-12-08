@@ -111,7 +111,7 @@ namespace gpg::diag
       (void)::strcpy_s(outDir, bytes, exePath);
     }
 
-    // `<exe dir>\faf_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed
+    // `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed
     // assertion's report (the game goes on after one, so the crash after it
     // keeps it), and the dump beside it with the same stem.
     void NameReport(
@@ -126,7 +126,7 @@ namespace gpg::diag
         (void)::sprintf_s(
           path,
           bytes,
-          "%sfaf_crash_%04u%02u%02u_%02u%02u%02u%s%s",
+          "%sscfa_crash_%04u%02u%02u_%02u%02u%02u%s%s",
           exeDir,
           now.wYear,
           now.wMonth,
@@ -170,7 +170,7 @@ namespace gpg::diag
       sResolved = true;
       char exeDir[MAX_PATH * 2] = {};
       ResolveExeDir(exeDir, sizeof(exeDir));
-      (void)::sprintf_s(sPath, sizeof(sPath), "%sfaf_crash_latest.txt", exeDir);
+      (void)::sprintf_s(sPath, sizeof(sPath), "%sscfa_crash_latest.txt", exeDir);
     }
     return sPath;
   }
@@ -755,7 +755,7 @@ namespace gpg::diag
       char exeDir[MAX_PATH * 2] = {};
       ResolveExeDir(exeDir, sizeof(exeDir));
       char pattern[MAX_PATH * 2] = {};
-      (void)::sprintf_s(pattern, sizeof(pattern), "%sfaf_crash_*.txt", exeDir);
+      (void)::sprintf_s(pattern, sizeof(pattern), "%sscfa_crash_*.txt", exeDir);
 
       // Fixed buffers: a pathological directory listing beyond this is cut.
       const char* names[64] = {};

@@ -1,4 +1,4 @@
-# The map editor (.plans/map-editor): FafEditor_x64.exe (x64) / FafEditor.exe (x86).
+# The map editor (.plans/map-editor): ScfaEditor_x64.exe (x64) / ScfaEditor.exe (x86).
 #
 # A program of its own on the engine's objects. It links faf_engine as the engine tests do,
 # so every engine object is linked in the same order as faf_main's; the game's WinMain is
@@ -22,9 +22,9 @@ list(APPEND FAF_EDITOR_SOURCES "${_faf_editor_data_files}")
 
 add_executable(faf_editor WIN32 ${FAF_EDITOR_SOURCES})
 if(FAF_TARGET_ARCH STREQUAL "x64")
-  set_target_properties(faf_editor PROPERTIES OUTPUT_NAME FafEditor_x64)
+  set_target_properties(faf_editor PROPERTIES OUTPUT_NAME ScfaEditor_x64)
 else()
-  set_target_properties(faf_editor PROPERTIES OUTPUT_NAME FafEditor)
+  set_target_properties(faf_editor PROPERTIES OUTPUT_NAME ScfaEditor)
 endif()
 target_link_libraries(faf_editor PRIVATE faf_engine faf_imgui faf_online)
 # /memtrace names the call sites of what a play leaves behind (EdMemTrace.cpp).

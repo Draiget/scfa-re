@@ -31,8 +31,8 @@ namespace moho
   /**
    * FAF's client's data folders (replays, gamedata, bin below them), each once: those whose bin folder one of the init
    * files is in (ONLINE_InitFiles), and the client's default, %ProgramData%\FAForever on Windows and ~/.faforever
-   * elsewhere. On POSIX also the ones the init files' gamedata links into: faf-launch starts the game with an init file
-   * in a folder of its own.
+   * elsewhere. On POSIX also the ones the init files' gamedata links into: scfa-launch starts the game with an init
+   * file in a folder of its own.
    */
   [[nodiscard]] std::vector<std::filesystem::path> FafDataFolders(const std::vector<std::filesystem::path>& initFiles);
 } // namespace moho

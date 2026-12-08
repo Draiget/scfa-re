@@ -46,10 +46,10 @@ namespace gpg::diag
     const char* reason = nullptr;
   };
 
-  /** Report file path: `<exe dir>\faf_crash_YYYYMMDD_HHMMSS.txt` (per crash). */
+  /** Report file path: `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt` (per crash). */
   const char* CrashReportPath();
 
-  /** Stable copy of the newest report: `<exe dir>\faf_crash_latest.txt`. */
+  /** Stable copy of the newest report: `<exe dir>\scfa_crash_latest.txt`. */
   const char* CrashLatestReportPath();
 
   /** Minidump path: this run's report stem with `.dmp` (mirrored to latest). */

@@ -117,30 +117,30 @@ func launchArgs(s *system) string {
 // WScript.Shell (Go has no .lnk writer); the values travel in the environment, so nothing needs quoting.
 func createShortcuts(s *system) ([]string, error) {
 	os.MkdirAll(filepath.Join(s.fafData, "logs"), 0o755)
-	name := "Forged Alliance (faf-re).lnk"
+	name := "Forged Alliance (scfa-re).lnk"
 	if s.arch == "x86" {
-		name = "Forged Alliance (faf-re x86).lnk"
+		name = "Forged Alliance (scfa-re x86).lnk"
 	}
 	const script = `$ErrorActionPreference = 'Stop'
 $ws = New-Object -ComObject WScript.Shell
 foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
   if (-not $dir) { continue }
-  $p = Join-Path $dir $env:FAFRE_LNK
+  $p = Join-Path $dir $env:SCFA_LNK
   $l = $ws.CreateShortcut($p)
-  $l.TargetPath = $env:FAFRE_TARGET
-  $l.Arguments = $env:FAFRE_ARGS
-  $l.WorkingDirectory = $env:FAFRE_DIR
-  $l.IconLocation = $env:FAFRE_TARGET + ',0'
+  $l.TargetPath = $env:SCFA_TARGET
+  $l.Arguments = $env:SCFA_ARGS
+  $l.WorkingDirectory = $env:SCFA_DIR
+  $l.IconLocation = $env:SCFA_TARGET + ',0'
   $l.Description = 'The rebuilt Forged Alliance engine'
   $l.Save()
   Write-Output $p
 }`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
 	cmd.Env = append(os.Environ(),
-		"FAFRE_LNK="+name,
-		"FAFRE_TARGET="+filepath.Join(s.installDir, s.exeName),
-		"FAFRE_ARGS="+launchArgs(s),
-		"FAFRE_DIR="+s.installDir)
+		"SCFA_LNK="+name,
+		"SCFA_TARGET="+filepath.Join(s.installDir, s.exeName),
+		"SCFA_ARGS="+launchArgs(s),
+		"SCFA_DIR="+s.installDir)
 	out, err := cmd.Output()
 	if err != nil {
 		var ee *exec.ExitError
@@ -160,9 +160,9 @@ foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFo
 }
 
 func afterInstall(s *system) {
-	fmt.Println("Start it with the \"Forged Alliance (faf-re)\" shortcut, or from that folder with:")
+	fmt.Println("Start it with the \"Forged Alliance (scfa-re)\" shortcut, or from that folder with:")
 	fmt.Printf("  %s %s\n", s.exeName, launchArgs(s))
-	fmt.Println("If the game crashes, it writes faf_crash_<date>.txt next to the exe; please attach it, with the")
+	fmt.Println("If the game crashes, it writes scfa_crash_<date>.txt next to the exe; please attach it, with the")
 	fmt.Println("log, to an issue at https://github.com/Draiget/scfa-re/issues.")
 }
 

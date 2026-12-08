@@ -22,9 +22,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # A package's name says which build it holds; the updater takes the one for its own system.
 PACKAGES = (
-    (re.compile(r"^faf-engine-.+-x64\.zip$"), "windows-x64"),
-    (re.compile(r"^faf-engine-.+-x86\.zip$"), "windows-x86"),
-    (re.compile(r"^faf-engine-.+-linux-x64\.tar\.gz$"), "linux-x64"),
+    (re.compile(r"^scfa-engine-.+-x64\.zip$"), "windows-x64"),
+    (re.compile(r"^scfa-engine-.+-x86\.zip$"), "windows-x86"),
+    (re.compile(r"^scfa-engine-.+-linux-x64\.tar\.gz$"), "linux-x64"),
 )
 SETUPS = {"scfa-re-setup.exe": "windows", "scfa-re-setup-linux": "linux"}
 

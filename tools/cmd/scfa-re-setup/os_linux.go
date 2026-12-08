@@ -52,7 +52,7 @@ func newSystem(o options) (*system, error) {
 		exeName: "ForgedAlliance", assetSuffix: "-linux-x64.tar.gz"}, nil
 }
 
-// launchArgs are faf-launch's arguments: only a FAF data folder given to setup, as faf-launch finds
+// launchArgs are scfa-launch's arguments: only a FAF data folder given to setup, as scfa-launch finds
 // the default one by itself at every start (and follows the client when it moves).
 func launchArgs(s *system) []string {
 	if s.fafDataSet {
@@ -62,7 +62,7 @@ func launchArgs(s *system) []string {
 }
 
 // fafDataFromPrefs reads the data folder FAF's client uses ("baseDataDirectory" in client.prefs),
-// as faf-launch does; the client may write it relative to the home folder.
+// as scfa-launch does; the client may write it relative to the home folder.
 func fafDataFromPrefs(home string) string {
 	data, err := os.ReadFile(filepath.Join(home, ".faforever", "client.prefs"))
 	if err != nil {
@@ -189,7 +189,7 @@ func engineRunning(exe string) (bool, error) {
 	return false, nil
 }
 
-// createShortcuts adds a menu entry that starts faf-launch, which finds the game's files at each start.
+// createShortcuts adds a menu entry that starts scfa-launch, which finds the game's files at each start.
 func createShortcuts(s *system) ([]string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -203,12 +203,12 @@ func createShortcuts(s *system) ([]string, error) {
 	if err := os.MkdirAll(apps, 0o755); err != nil {
 		return nil, err
 	}
-	entry := filepath.Join(apps, "faf-re.desktop")
-	cmdline := desktopQuote(filepath.Join(s.installDir, "faf-launch"))
+	entry := filepath.Join(apps, "scfa-re.desktop")
+	cmdline := desktopQuote(filepath.Join(s.installDir, "scfa-launch"))
 	for _, a := range launchArgs(s) {
 		cmdline += " " + desktopQuote(a)
 	}
-	text := "[Desktop Entry]\nType=Application\nName=Forged Alliance (faf-re)\n" +
+	text := "[Desktop Entry]\nType=Application\nName=Forged Alliance (scfa-re)\n" +
 		"Comment=The rebuilt Forged Alliance engine\n" +
 		"Exec=" + cmdline + "\n" +
 		"Path=" + s.installDir + "\nTerminal=false\nCategories=Game;StrategyGame;\n"
@@ -225,17 +225,17 @@ func desktopQuote(p string) string {
 }
 
 func afterInstall(s *system) {
-	launch := filepath.Join(s.installDir, "faf-launch")
+	launch := filepath.Join(s.installDir, "scfa-launch")
 	out, err := exec.Command(launch, append([]string{"--show"}, launchArgs(s)...)...).CombinedOutput()
-	fmt.Println("\nWhat faf-launch finds:")
+	fmt.Println("\nWhat scfa-launch finds:")
 	for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
 		fmt.Println("  " + line)
 	}
 	if err != nil {
-		fmt.Printf("faf-launch --show failed (%v); the game won't start until what it names is fixed.\n", err)
+		fmt.Printf("scfa-launch --show failed (%v); the game won't start until what it names is fixed.\n", err)
 		return
 	}
-	fmt.Printf("\nStart it from the menu (\"Forged Alliance (faf-re)\") or with:\n  %s\n",
+	fmt.Printf("\nStart it from the menu (\"Forged Alliance (scfa-re)\") or with:\n  %s\n",
 		strings.Join(append([]string{launch}, launchArgs(s)...), " "))
 	fmt.Println("If the game crashes, please attach its crash report and log to an issue at")
 	fmt.Println("https://github.com/Draiget/scfa-re/issues.")

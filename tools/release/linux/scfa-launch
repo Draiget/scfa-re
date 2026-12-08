@@ -4,7 +4,7 @@
 # Julian Cooper's faf-re fork, tools/linux-build/package/faf-launch). A FAF client that starts the
 # engine itself passes its own /init and does not need this.
 #
-#   ./faf-launch [--fa DIR] [--faf-data DIR] [--vault DIR] [--show] [--] [game switches...]
+#   ./scfa-launch [--fa DIR] [--faf-data DIR] [--vault DIR] [--show] [--] [game switches...]
 #
 # What the game needs, and where this looks for it (the first that is given or found wins):
 #
@@ -19,7 +19,7 @@
 # It puts FAF's init files (faf's and the other featured mods') next to a fa_path.lua naming those folders, in
 # ${XDG_DATA_HOME:-~/.local/share}/faf-re/init/ (FAF's own fa_path.lua is left alone: its client
 # rewrites it for every game), and starts `ForgedAlliance /init .../bin/init_faf.lua` with the
-# remaining arguments, e.g. `./faf-launch /windowed 1920 1080` or `./faf-launch /replay my.scfareplay`.
+# remaining arguments, e.g. `./scfa-launch /windowed 1920 1080` or `./scfa-launch /replay my.scfareplay`.
 # init_faf.lua reads fa_path.lua one folder up, mounts ../gamedata/*.nx2 and the install's gamedata
 # and fonts; with /init given the engine needs no SupComDataPath.lua.
 # --show prints what it found and exits.
@@ -62,7 +62,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -x "$program" ] || die "the game is missing: $program" "Unpack the whole download and start faf-launch from it."
+[ -x "$program" ] || die "the game is missing: $program" "Unpack the whole download and start scfa-launch from it."
 
 # A value from a Lua `name = "value"` line (FAF's fa_path.lua).
 lua_value() {
@@ -167,7 +167,7 @@ mkdir -p "$init/bin" || die "cannot create $init"
 cp -f "$faf_data"/bin/init_*.lua "$init/bin/"
 lua_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
 {
-  echo "-- Written by faf-launch for each start; FAF's own is $faf_path_lua"
+  echo "-- Written by scfa-launch for each start; FAF's own is $faf_path_lua"
   echo "fa_path = $(lua_string "$fa")"
   [ -n "$vault" ] && echo "custom_vault_path = $(lua_string "$vault")"
   # The rest of FAF's (GameType, GameVersion, ...), which init_faf.lua may read.
@@ -177,7 +177,7 @@ lua_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
 } > "$init/fa_path.lua.new"
 mv -f "$init/fa_path.lua.new" "$init/fa_path.lua"
 if [ -e "$init/gamedata" ] && [ ! -L "$init/gamedata" ]; then
-  die "$init/gamedata is not the link faf-launch makes; move it away"
+  die "$init/gamedata is not the link scfa-launch makes; move it away"
 fi
 ln -sfn "$faf_data/gamedata" "$init/gamedata"
 # Co-op's movies and voices, which its init file mounts from beside the bin folder.
