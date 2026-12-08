@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // The map editor's sky files (src/editor/doc/EdSkybox.cpp): FAForeverMapEditor's `.scmskybox`, read and written.
 
 #include "editor/doc/EdSkybox.h"
