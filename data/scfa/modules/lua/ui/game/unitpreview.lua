@@ -33,7 +33,7 @@ function OnScene(scene)
     rings = scene.rings or {}
     local view = import('/lua/ui/game/worldview.lua').viewLeft
     if view and rawget(view, 'AddShape') or (view and view.AddShape) then
-        view:AddShape(ringShape, 'fafre_preview_rings')
+        view:AddShape(ringShape, 'scfa_preview_rings')
     end
     LOG('UNIT PREVIEW: ' .. table.getn(rings) .. ' range rings')
 end

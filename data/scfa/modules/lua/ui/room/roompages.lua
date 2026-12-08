@@ -5,7 +5,7 @@
 -- - Mods: the mods on this computer, the game's (sim) mods and the player's interface (UI) mods. The host picks the
 --   game's mods, each player their own UI mods; a game mod someone in the lobby doesn't have can't be picked, as in
 --   FAF's mod manager. Apply hands the choice to FAF's lobby (OnModsChanged), which sends it to everyone.
--- Both reach FAF's lobby only through FafReLobbyApi (lobby.lua's hook).
+-- Both reach FAF's lobby only through ScfaLobbyApi (lobby.lua's hook).
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group

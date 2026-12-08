@@ -6,8 +6,8 @@
 -- The list is read again every hour while the launcher is open.
 --
 -- With "Update automatically" on (Options, on by default) and a release build installed by setup or by hand, the
--- newest release downloads by itself (FafUpdate_Start: its release.json signature, then the package and setup, each
--- checked) and installs when the game closes, or at once with Restart now (FafUpdate_Install; the engine side is
+-- newest release downloads by itself (ScfaUpdate_Start: its release.json signature, then the package and setup, each
+-- checked) and installs when the game closes, or at once with Restart now (ScfaUpdate_Install; the engine side is
 -- src/moho/app/LauncherUpdates.cpp). A development build, a release without a signed release.json, or the option
 -- off: the notice and the download page only.
 --
@@ -22,8 +22,8 @@ local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
-local kSeenKey = 'fafre_whatsnew_seen' -- the newest version whose notes the player has seen
-local kAutoKey = 'fafre_auto_update' -- Options: a new release downloads and installs by itself (default on)
+local kSeenKey = 'scfa_whatsnew_seen' -- the newest version whose notes the player has seen
+local kAutoKey = 'scfa_auto_update' -- Options: a new release downloads and installs by itself (default on)
 local kRecheckSeconds = 3600
 
 --- Whether a new release downloads and installs by itself: the option, on unless turned off.
@@ -157,7 +157,7 @@ function Updates:Notify(title, text, action)
     end
 end
 
---- How a downloaded release fits the FAF game version FAF plays (FafUpdate_State's versions from its release.json):
+--- How a downloaded release fits the FAF game version FAF plays (ScfaUpdate_State's versions from its release.json):
 --- '' when it was tested on it, else one sentence saying how far it is from it.
 function ReleaseFit(state, faf)
     if not state or not faf then
@@ -182,7 +182,7 @@ end
 --- The newest release: downloaded and installed by itself when it can be, else the notice with the download page.
 function Updates:Offer(newest)
     local running = self:Running()
-    local system = rawget(_G, 'FafUpdate_System') and FafUpdate_System()
+    local system = rawget(_G, 'ScfaUpdate_System') and ScfaUpdate_System()
     if not AutoUpdate() then
         self.autoWhy = 'Automatic updates are off (Options).'
     elseif not system then
@@ -204,12 +204,12 @@ function Updates:Offer(newest)
         end
         return
     end
-    local state = FafUpdate_State()
+    local state = ScfaUpdate_State()
     if state.key == newest.tag_name and (state.state == 'working' or state.state == 'ready') then
         self.staging = newest.tag_name -- the launcher was made again after a match; the download goes on
         return
     end
-    if FafUpdate_Start(newest) then
+    if ScfaUpdate_Start(newest) then
         if self.failNoted ~= newest.tag_name then
             self.failNoted = nil
         end
@@ -226,17 +226,17 @@ end
 
 --- The download under way: once it's ready, setup is started to install it when the game closes.
 function Updates:PollStaging()
-    if not self.staging or not rawget(_G, 'FafUpdate_State') then
+    if not self.staging or not rawget(_G, 'ScfaUpdate_State') then
         return
     end
-    local state = FafUpdate_State()
+    local state = ScfaUpdate_State()
     if state.key ~= self.staging then
         return
     end
     self.stageState = state
     -- nil until setup was started, false when it didn't start: said once, not tried again on every poll.
     if state.state == 'ready' and self.armed == nil then
-        local ok, why = FafUpdate_Install(false)
+        local ok, why = ScfaUpdate_Install(false)
         self.armed = ok and 'exit' or false
         if ok then
             LOG('LAUNCHER: updates: ' .. self.staging .. ' installs when the game closes')
@@ -245,8 +245,8 @@ function Updates:PollStaging()
                 (self.fit ~= '' and self.fit or ' tested on it'))
             self:Notify(self.staging .. ' is ready', 'It installs when you close the game. Click to restart now.' ..
                 self.fit, function() self:RestartNow() end)
-            -- /fafre_update_restart_test: Restart now, as a click on the notice.
-            if HasCommandLineArg('/fafre_update_restart_test') then
+            -- /scfa_update_restart_test: Restart now, as a click on the notice.
+            if HasCommandLineArg('/scfa_update_restart_test') then
                 self:RestartNow()
             end
         else
@@ -270,7 +270,7 @@ function Updates:RestartNow()
         self:Open()
         return
     end
-    local ok, why = FafUpdate_Install(true)
+    local ok, why = ScfaUpdate_Install(true)
     if not ok then
         self:Notify('Can\'t restart', tostring(why), nil)
         return
@@ -423,8 +423,8 @@ function Updates:StartChecks()
         return
     end
     startChecked = true
-    if rawget(_G, 'FafUpdate_LastResult') then
-        local result = FafUpdate_LastResult()
+    if rawget(_G, 'ScfaUpdate_LastResult') then
+        local result = ScfaUpdate_LastResult()
         if result and not result.ok then
             self:Notify('The update to ' .. tostring(result.tag) .. ' failed',
                 tostring(result.message) .. '. The game you run is as it was.', function() self:Open() end)
@@ -441,8 +441,8 @@ function Updates:StartChecks()
         LOG('LAUNCHER: updates: ' .. note)
         -- As a notice once per FAF game version and build: the same one each start would only be noise.
         local key = tostring(faf) .. ' ' .. tostring(info and info.Version)
-        if Prefs.GetFromCurrentProfile('fafre_version_note') ~= key then
-            Prefs.SetToCurrentProfile('fafre_version_note', key)
+        if Prefs.GetFromCurrentProfile('scfa_version_note') ~= key then
+            Prefs.SetToCurrentProfile('scfa_version_note', key)
             self:Notify('Game version ' .. tostring(faf) .. ' not tested', note, function() self:Open() end)
         end
     end

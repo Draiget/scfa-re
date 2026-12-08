@@ -5,10 +5,10 @@
 // its Replays page (replays.lua).
 //
 // Updates: the launcher reads the release list (FafLibrary_Releases) and hands the newest release it wants to
-// FafUpdate_Start. A thread fetches the release's release.json and release.json.sig, checks the signature against the
+// ScfaUpdate_Start. A thread fetches the release's release.json and release.json.sig, checks the signature against the
 // key compiled into the exe (moho/app/ReleaseSigning.h), then downloads the package for this build and that release's
 // scfa-re-setup into a staging folder next to the exe (.scfa-re-update/<tag>/), each checked against release.json's
-// SHA-256. Nothing installed changes while the game runs: FafUpdate_Install starts the staged setup, which waits for
+// SHA-256. Nothing installed changes while the game runs: ScfaUpdate_Install starts the staged setup, which waits for
 // this process to end, swaps the files with its undo (tools/cmd/scfa-re-setup) and, when the player chose Restart,
 // starts the game again.
 //
@@ -508,7 +508,7 @@ namespace
     return found != assets.end() ? &*found : nullptr;
   }
 
-  /** The download and checks of one release into its staging folder (FafUpdate_Start's thread). */
+  /** The download and checks of one release into its staging folder (ScfaUpdate_Start's thread). */
   std::expected<std::string, std::string> StageRelease(
     Task& task,
     const std::string& tag,
@@ -539,7 +539,7 @@ namespace
     if (!manifest || manifest->String("tag") != tag || manifest->Number("schema") != 1.0) {
       return std::unexpected(tag + "'s release.json is for another release, or of another kind");
     }
-    // The FAF game versions it says, for the launcher's notice (FafUpdate_State).
+    // The FAF game versions it says, for the launcher's notice (ScfaUpdate_State).
     if (const JsonNode* const versions = manifest->Get("faf_game_versions"); versions != nullptr) {
       std::lock_guard<std::mutex> guard(task.lock);
       const std::pair<const char*, std::vector<int>*> lists[] = {
@@ -597,7 +597,7 @@ namespace
     return moho::PathToUtf8(stage);
   }
 
-  /** info = FafUpdate_System(): this build's package, its folder, and whether it can install a release by itself. */
+  /** info = ScfaUpdate_System(): this build's package, its folder, and whether it can install a release by itself. */
   int SystemBody(
     lua_State* const L
   )
@@ -614,9 +614,9 @@ namespace
   bool gSetupStarted = false; ///< setup waits for the game to end, to install the staged release
 
   /**
-   * started = FafUpdate_Start(release): downloads and checks `release` (GitHub's release: tag_name and assets, each
+   * started = ScfaUpdate_Start(release): downloads and checks `release` (GitHub's release: tag_name and assets, each
    * with name and browser_download_url) into the staging folder. False while one runs, when setup
-   * waits to install another already, or when this build can't install (FafUpdate_System().why).
+   * waits to install another already, or when this build can't install (ScfaUpdate_System().why).
    */
   int StartBody(
     lua_State* const L
@@ -655,7 +655,8 @@ namespace
     return 1;
   }
 
-  /** state = FafUpdate_State(): {state = idle|working|ready|failed, step, message, key = tag, result, received, total}.
+  /** state = ScfaUpdate_State(): {state = idle|working|ready|failed, step, message, key = tag, result, received,
+   * total}.
    */
   int StateBody(
     lua_State* const L
@@ -666,7 +667,7 @@ namespace
   }
 
   /**
-   * ok, why = FafUpdate_Install(restart): starts the staged release's setup, which waits for this game to end, then
+   * ok, why = ScfaUpdate_Install(restart): starts the staged release's setup, which waits for this game to end, then
    * installs it (its own undo puts the old files back if a step fails). With `restart` it then starts the game
    * again with the same switches; the launcher quits right after. Called again with restart after an install set
    * up for the game's end, it only asks for the restart.
@@ -702,7 +703,7 @@ namespace
         const std::string name = Lower(current[i]);
         if (name == "/replay" || name == "/replayid") {
           ++i;
-        } else if (name != "/fafre_resume") {
+        } else if (name != "/scfa_resume") {
           args.push_back(JsonString(current[i]));
         }
       }
@@ -759,7 +760,7 @@ namespace
   }
 
   /**
-   * result|nil = FafUpdate_LastResult(): what the last install by setup came to ({tag, ok, message}), once: the file
+   * result|nil = ScfaUpdate_LastResult(): what the last install by setup came to ({tag, ok, message}), once: the file
    * goes. Staging folders of releases no newer than this build go with it, as nothing will install them.
    */
   int LastResultBody(
@@ -1155,44 +1156,44 @@ namespace
   {
     static moho::CScrLuaBinder system(
       moho::SCR_UserLuaInitSet(),
-      "FafUpdate_System",
+      "ScfaUpdate_System",
       &Binding<&SystemBody>,
       nullptr,
       "<global>",
-      "table FafUpdate_System() - this build's package, its folder, canInstall and why not."
+      "table ScfaUpdate_System() - this build's package, its folder, canInstall and why not."
     );
     static moho::CScrLuaBinder start(
       moho::SCR_UserLuaInitSet(),
-      "FafUpdate_Start",
+      "ScfaUpdate_Start",
       &Binding<&StartBody>,
       nullptr,
       "<global>",
-      "bool FafUpdate_Start(release) - downloads and checks a GitHub release for install (FafUpdate_State)."
+      "bool ScfaUpdate_Start(release) - downloads and checks a GitHub release for install (ScfaUpdate_State)."
     );
     static moho::CScrLuaBinder state(
       moho::SCR_UserLuaInitSet(),
-      "FafUpdate_State",
+      "ScfaUpdate_State",
       &Binding<&StateBody>,
       nullptr,
       "<global>",
-      "table FafUpdate_State() - the update download: state, step, message, key (tag), received, total."
+      "table ScfaUpdate_State() - the update download: state, step, message, key (tag), received, total."
     );
     static moho::CScrLuaBinder install(
       moho::SCR_UserLuaInitSet(),
-      "FafUpdate_Install",
+      "ScfaUpdate_Install",
       &Binding<&InstallBody>,
       nullptr,
       "<global>",
-      "bool, string FafUpdate_Install(restart) - installs the staged release once the game ends; restart: start the "
+      "bool, string ScfaUpdate_Install(restart) - installs the staged release once the game ends; restart: start the "
       "game again after (quit this one)."
     );
     static moho::CScrLuaBinder lastResult(
       moho::SCR_UserLuaInitSet(),
-      "FafUpdate_LastResult",
+      "ScfaUpdate_LastResult",
       &Binding<&LastResultBody>,
       nullptr,
       "<global>",
-      "table FafUpdate_LastResult() - the last install by setup ({tag, ok, message}) once, or nil."
+      "table ScfaUpdate_LastResult() - the last install by setup ({tag, ok, message}) once, or nil."
     );
     static moho::CScrLuaBinder prepare(
       moho::SCR_UserLuaInitSet(),

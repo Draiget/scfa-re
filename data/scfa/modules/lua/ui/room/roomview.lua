@@ -5,7 +5,7 @@
 -- host's authority, and its own screen stays built underneath. Every change made here goes through what FAF's own
 -- controls run (their OnClick and OnCheck handlers, DoSlotBehavior, SetGameOption, the map dialog's steps), and every
 -- permission is read from FAF's own controls (enabled or not), so both screens always agree. The hook appended to
--- FAF's lobby.lua (/scfa/lua/ui/lobby/lobby.lua) hands over FafReLobbyApi and creates this after CreateUI; if
+-- FAF's lobby.lua (/scfa/lua/ui/lobby/lobby.lua) hands over ScfaLobbyApi and creates this after CreateUI; if
 -- building it fails, FAF's screen is what shows. "Classic view" switches to FAF's screen and back.
 
 local UIUtil = import('/lua/ui/uiutil.lua')
@@ -44,7 +44,7 @@ end
 
 --- A player's own name colour (aarrggbb), when the engine has proven one for them in this lobby.
 local function NameStyle(id)
-    local style = id ~= nil and rawget(_G, 'FafNet_PeerStyle') and FafNet_PeerStyle(tostring(id)) or nil
+    local style = id ~= nil and rawget(_G, 'ScfaNet_PeerStyle') and ScfaNet_PeerStyle(tostring(id)) or nil
     return style and ('ff' .. style) or nil
 end
 local Scale = Theme.Scale
@@ -98,13 +98,13 @@ local function MatchGame()
     return nil
 end
 
---- Whether our lobby screen shows: on, unless the player turned it off (options key fafre_lobby = false). An
+--- Whether our lobby screen shows: on, unless the player turned it off (options key scfa_lobby = false). An
 --- organiser's read-only lobby on a game server keeps FAF's locked screen.
 function Wanted()
     if rawget(_G, 'ServerLobbyControl') == 'organiser' then
         return false
     end
-    return Prefs.GetOption('fafre_lobby') ~= false
+    return Prefs.GetOption('scfa_lobby') ~= false
 end
 
 local current = false
@@ -463,7 +463,7 @@ end
 local LobbyView = {}
 LobbyView.__index = LobbyView
 
---- A player's link as the game's own links (FafNet_Links) or the lobby (FAF's peer status) know it: text, colour.
+--- A player's link as the game's own links (ScfaNet_Links) or the lobby (FAF's peer status) know it: text, colour.
 function LobbyView:LinkOf(player)
     local links = self.links
     if links and links.peers then
@@ -657,7 +657,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     local player = self.api.GameInfo().PlayerOptions[slot]
     local friendId = CanFriend(self.api, player) and tostring(player.OwnerID) or nil
     if friendId then
-        table.insert(items, { IsFriend(friendId) and 'Remove from friends' or 'Add to friends', key = 'fafre_friend',
+        table.insert(items, { IsFriend(friendId) and 'Remove from friends' or 'Add to friends', key = 'scfa_friend',
             color = C.good })
     end
     if table.getn(items) == 0 then
@@ -666,7 +666,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     local api = self.api
     local view = self
     Widgets.Dropdown(anchor, items, function(item)
-        if item.key == 'fafre_friend' then
+        if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
                 view:AddChat(nil, 'Friends: ' .. tostring(why))
@@ -1352,7 +1352,7 @@ function LobbyView:Build()
     self.waiting.Right:Set(rightCol.Right)
     self.waiting.Bottom:Set(function() return actions.Top() - Scale(8) end)
 
-    -- Options: a heading with "only changed" (on by default, fafre_lobby_only_changed) and FAF's full dialog.
+    -- Options: a heading with "only changed" (on by default, scfa_lobby_only_changed) and FAF's full dialog.
     local optionsCaption = Theme.Caption(rightCol, 'Game options', C.accent)
     optionsCaption.Left:Set(rightCol.Left)
     optionsCaption.Top:Set(function() return mods.Bottom() + Scale(16) end)
@@ -1369,10 +1369,10 @@ function LobbyView:Build()
     self.advanced.Top:Set(function() return optionsCaption.Top() - Scale(7) end)
     -- On unless the player turned it off here (a key of its own: FAF's LobbyHideDefaultOptions is often 'false' from
     -- FAF's own lobby), and written to disk at once, so a game that doesn't end normally keeps the choice too.
-    self.onlyChanged = Prefs.GetFromCurrentProfile('fafre_lobby_only_changed') ~= false
+    self.onlyChanged = Prefs.GetFromCurrentProfile('scfa_lobby_only_changed') ~= false
     local onlyChanged = Theme.Checkbox(rightCol, 'Only changed', function(box)
         view.onlyChanged = box.on
-        Prefs.SetToCurrentProfile('fafre_lobby_only_changed', box.on and true or false)
+        Prefs.SetToCurrentProfile('scfa_lobby_only_changed', box.on and true or false)
         if rawget(_G, 'SavePreferences') then
             SavePreferences()
         end
@@ -1473,7 +1473,7 @@ end
 
 function LobbyView:SetClassic(classic)
     self.classic = classic
-    Prefs.SetToCurrentProfile('fafre_lobby_classic', classic)
+    Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
     Theme.SetVisible(self.backButton, classic)
     if not classic then
@@ -1678,7 +1678,7 @@ function LobbyView:Refresh()
         end
         Theme.SetVisible(self.presets, self.withPresets)
 
-        self.links = rawget(_G, 'FafNet_Links') and FafNet_Links() or nil
+        self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
 
         if api.NumSlots() ~= self.builtSlots then
@@ -1776,7 +1776,7 @@ end
 --- Human players a game on our server needs before its host may launch (AIs don't count).
 kServerMinPlayers = 2
 
---- Builds the screen over FAF's lobby; `api` is the hook's FafReLobbyApi.
+--- Builds the screen over FAF's lobby; `api` is the hook's ScfaLobbyApi.
 function Create(api)
     if current and current.root then
         current.root:Destroy()
@@ -1785,7 +1785,7 @@ function Create(api)
     local view = setmetatable({ api = api, chat = {} }, LobbyView)
     view:Build()
     current = view
-    view:SetClassic(Prefs.GetFromCurrentProfile('fafre_lobby_classic') and true or false)
+    view:SetClassic(Prefs.GetFromCurrentProfile('scfa_lobby_classic') and true or false)
     view:Refresh()
     LOG('faf-re lobby: shown')
     return view
@@ -1893,7 +1893,7 @@ function TestSteps(step)
             local box = view.onlyChangedBox
             box:SetOn(false)
             box.onToggle(box)
-            step('lobby: only changed unticked, preference ' .. tostring(Prefs.GetFromCurrentProfile('fafre_lobby_only_changed')))
+            step('lobby: only changed unticked, preference ' .. tostring(Prefs.GetFromCurrentProfile('scfa_lobby_only_changed')))
             step('lobby: slot 1 cpu ' .. tostring(api.Cpu(Info().PlayerOptions[1].PlayerName)) .. ', country ' ..
                 tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. tostring(view.layout) .. ', links ' .. tostring(view.links and view.links.mode) ..
                 ', mods ' .. table.getn(api.GameMods()))

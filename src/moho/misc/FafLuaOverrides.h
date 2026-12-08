@@ -14,14 +14,14 @@ namespace moho
   /**
    * Engine addition, not in the shipped binary: FAF UI Lua that faf-re ships before FAF releases it.
    *
-   * `faf-re-lua.nx2` next to the executable (data/fa-lua in the repository, written by
+   * `scfa-lua.nx2` next to the executable (data/fa-lua in the repository, written by
    * tools/fa-lua/refresh.py) holds whole replacements for FAF files and a manifest.txt that pairs
    * each one with the SHA-256 of the FAF file it was made from. A replacement is used only while
    * the FAF file the init file mounted is exactly that file, so a FAF release that changes the
    * file, or takes our change, wins without anyone updating anything. Only UI Lua can be replaced
    * (FAFLUA_IsReplaceablePath), never a file the simulation loads. `/nofaflua` turns it off.
    */
-  inline constexpr const char* kFafLuaArchiveName = "faf-re-lua.nx2";
+  inline constexpr const char* kFafLuaArchiveName = "scfa-lua.nx2";
 
   /** One manifest.txt line: `<sha256 hex> <game path> <entry in the archive> [notes...]`. */
   struct SFafLuaManifestEntry
@@ -46,7 +46,7 @@ namespace moho
   [[nodiscard]] std::string FAFLUA_DigestHex(const void* data, std::size_t size);
 
   /**
-   * Mounts `<executableDirectory>/faf-re-lua.nx2` when it is there and installs, on `vfs`, every
+   * Mounts `<executableDirectory>/scfa-lua.nx2` when it is there and installs, on `vfs`, every
    * replacement whose FAF file matches its digest, logging each file used and each one skipped.
    * `vfs` is a file system just built from the init file's mount table that no other thread
    * reads yet.

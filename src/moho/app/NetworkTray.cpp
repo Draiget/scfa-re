@@ -382,7 +382,7 @@ namespace moho
       void RunWindow()
       {
         const HINSTANCE instance = ::GetModuleHandleW(nullptr);
-        static const wchar_t* const kClass = L"FafReNetworkTray";
+        static const wchar_t* const kClass = L"ScfaNetworkTray";
         WNDCLASSEXW wc{};
         wc.cbSize = sizeof(wc);
         wc.lpfnWndProc = &Tray::WndProc;

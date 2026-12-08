@@ -1,6 +1,6 @@
 -- The in-game launcher's look: a command console inside the game. Deep navy panels over the game's own background,
 -- one cyan accent, square edges with cyan corner brackets, the game's title font for headings, colour-coded tags.
--- Icons, brackets and dots are pictures the engine draws at runtime (FafUi_Icon, FafUi_Box; moho/ui/UiArt.h), so no
+-- Icons, brackets and dots are pictures the engine draws at runtime (ScfaUi_Icon, ScfaUi_Box; moho/ui/UiArt.h), so no
 -- image file ships with them; on an engine without those functions the same pieces appear without them.
 
 local UIUtil = import('/lua/ui/uiutil.lua')
@@ -231,10 +231,10 @@ end
 --- build can't draw it.
 function IconTexture(name, size, color, stroke)
     local svg = Icons[name]
-    if not svg or not rawget(_G, 'FafUi_Icon') then
+    if not svg or not rawget(_G, 'ScfaUi_Icon') then
         return nil
     end
-    return FafUi_Icon(svg, Scale(size), color or Colors.text, stroke or 1.8)
+    return ScfaUi_Icon(svg, Scale(size), color or Colors.text, stroke or 1.8)
 end
 
 --- An icon of the launcher's set, `size` units square, in `color`. :SetIcon(name, color) changes it.
@@ -249,7 +249,7 @@ function Icon(parent, name, size, color, stroke)
         self.iconName = iconName
         self.iconColor = iconColor
         local svg = Icons[iconName]
-        Picture(self, svg and rawget(_G, 'FafUi_Icon') and FafUi_Icon(svg, px, iconColor, stroke or 1.8) or nil, px)
+        Picture(self, svg and rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(svg, px, iconColor, stroke or 1.8) or nil, px)
     end
     icon:SetIcon(name, color or Colors.text)
     return icon
@@ -272,7 +272,7 @@ function Tick(box, units, markUnits, color, stroke)
             return
         end
         self.tickColor = tickColor
-        Picture(self, rawget(_G, 'FafUi_Icon') and FafUi_Icon(svg, px, tickColor, (stroke or 1.8) * k) or nil, px)
+        Picture(self, rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(svg, px, tickColor, (stroke or 1.8) * k) or nil, px)
     end
     tick:SetColor(color or Colors.text)
     tick.Left:Set(box.Left)
@@ -293,7 +293,7 @@ function Logo(parent, width, color)
     local px = Scale(width)
     local logo = Bitmap(parent)
     logo:DisableHitTest()
-    local path = rawget(_G, 'FafUi_Icon') and FafUi_Icon(kFafLogo, px, color or Colors.accent, 1, 703) or nil
+    local path = rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kFafLogo, px, color or Colors.accent, 1, 703) or nil
     Picture(logo, path, px)
     logo.LogoBottom = function(self)
         return self.Top() + math.floor(px * 374 / 703)
@@ -319,7 +319,7 @@ function Emblem(parent, size, color)
     local px = Scale(size)
     local emblem = Bitmap(parent)
     emblem:DisableHitTest()
-    local path = rawget(_G, 'FafUi_Icon') and FafUi_Icon(kEmblem, px, color or Colors.accent, 1, 110) or nil
+    local path = rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kEmblem, px, color or Colors.accent, 1, 110) or nil
     Picture(emblem, path, px, color or Colors.accent)
     return emblem
 end
@@ -332,7 +332,7 @@ function Dot(parent, size, color)
     dot.SetDotColor = function(self, dotColor)
         if self.dotColor ~= dotColor then
             self.dotColor = dotColor
-            Picture(self, rawget(_G, 'FafUi_Box') and FafUi_Box(px, px, px / 2, dotColor) or nil, px, dotColor)
+            Picture(self, rawget(_G, 'ScfaUi_Box') and ScfaUi_Box(px, px, px / 2, dotColor) or nil, px, dotColor)
         end
     end
     dot:SetDotColor(color)
@@ -355,7 +355,7 @@ function Brackets(control, color, all, size)
         if all or i == 1 or i == 3 then
             local bracket = Bitmap(control)
             bracket:DisableHitTest()
-            Picture(bracket, rawget(_G, 'FafUi_Icon') and FafUi_Icon(kBrackets[i], px, color or Colors.accent, 2, 12) or nil, px)
+            Picture(bracket, rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kBrackets[i], px, color or Colors.accent, 2, 12) or nil, px)
             bracket.Depth:Set(function() return control.Depth() + 40 end)
             if i == 1 or i == 4 then
                 bracket.Left:Set(function() return control.Left() - Scale(1) end)

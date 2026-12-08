@@ -59,14 +59,14 @@ do
     -- The host's HostUtils.RefreshButtonEnabledness turns options, map, teams and launch back on whenever someone's
     -- readiness changes; HostUtils is made when a lobby is, so it's wrapped the first time the lobby refreshes.
     local function WrapHostRefresh()
-        if HostUtils and type(HostUtils.RefreshButtonEnabledness) == 'function' and not rawget(HostUtils, 'FafReLocked') then
+        if HostUtils and type(HostUtils.RefreshButtonEnabledness) == 'function' and not rawget(HostUtils, 'ScfaLocked') then
             local OriginalRefresh = HostUtils.RefreshButtonEnabledness
             HostUtils.RefreshButtonEnabledness = function(...)
                 local result = OriginalRefresh(unpack(arg))
                 Lock()
                 return result
             end
-            rawset(HostUtils, 'FafReLocked', true)
+            rawset(HostUtils, 'ScfaLocked', true)
         end
     end
 
@@ -146,7 +146,7 @@ end
 --- ready, the host too); nothing else calls it. True when it pressed.
 --- Test hook (FAF_SERVER_TEST_LOBBY): this player's Ready ticked in their slot. 'pressed' when it ticked it now,
 --- 'ready' when it already was, false without a slot of theirs.
-function FafReTestReady()
+function ScfaTestReady()
     if not (GUI and GUI.slots and gameInfo) then
         return false
     end
@@ -163,7 +163,7 @@ function FafReTestReady()
     return false
 end
 
-function FafReTestPressLaunch()
+function ScfaTestPressLaunch()
     if not (GUI and GUI.launchGameButton and GUI.launchGameButton.OnClick and gameInfo and GUI.slots) then
         return false
     end
@@ -182,7 +182,7 @@ function FafReTestPressLaunch()
 end
 
 --- Engine addition (in-game launcher, WP5b): faf-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
---- draws over this lobby. FafReLobbyApi is all it touches: reads of this file's state and the calls FAF's own
+--- draws over this lobby. ScfaLobbyApi is all it touches: reads of this file's state and the calls FAF's own
 --- controls make, so the lobby's logic, network and host rules stay FAF's. Built after CreateUI; any error leaves
 --- FAF's screen showing. Chat lines go to both screens.
 do
@@ -357,7 +357,7 @@ do
             GUI.gameoptionsButton.OnClick(GUI.gameoptionsButton)
         end
     end
-    FafReLobbyApi = api
+    ScfaLobbyApi = api
 
     local wrapped, problem = pcall(function()
         local createUI = CreateUI

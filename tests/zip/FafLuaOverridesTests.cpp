@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// faf-re-lua.nx2 (moho/misc/FafLuaOverrides.h): a replacement is used only when FAF's mounted file
+// scfa-lua.nx2 (moho/misc/FafLuaOverrides.h): a replacement is used only when FAF's mounted file
 // is the one its manifest line names by SHA-256, only for UI Lua, and the file system then serves
 // the replacement for the game path and maps its archive path back.
 //
-// Each FafLuaOverrides test writes a stand-in FAF archive and a faf-re-lua.nx2 (stored zip entries)
+// Each FafLuaOverrides test writes a stand-in FAF archive and a scfa-lua.nx2 (stored zip entries)
 // to a folder of its own, mounts the first like an init file does and applies the second.
 // FafLuaArchive reads the archive the build made (FAF_FA_LUA_ARCHIVE) with the engine's zip reader,
 // which skips entries it can't read, so a packer the engine can't read fails here, not in a game.
@@ -258,7 +258,7 @@ TEST_F(
 
   std::string diskPath;
   EXPECT_EQ(ReadMounted(vfs, "/lua/ui/uimain.lua", &diskPath), "-- ours uimain\n");
-  EXPECT_NE(diskPath.find("faf-re-lua.nx2"), std::string::npos) << diskPath;
+  EXPECT_NE(diskPath.find("scfa-lua.nx2"), std::string::npos) << diskPath;
   EXPECT_EQ(ReadMounted(vfs, "/LUA/UI/UIMAIN.LUA"), "-- ours uimain\n");  // lookups are case-blind
   EXPECT_EQ(ReadMounted(vfs, "/lua/ui/game/unitview.lua"), kFafUnitView); // FAF's file moved on
   EXPECT_EQ(ReadMounted(vfs, "/lua/sim/unit.lua"), kFafSimUnit);          // not UI Lua: refused
@@ -342,7 +342,7 @@ TEST_F(
   fa::vector<moho::SVFSMountPoint> mounts;
   mounts.push_back(moho::SVFSMountPoint((mRoot / "lua.nx2").string().c_str(), "/"));
   mVfs = std::make_unique<moho::CVFSImpl>(mounts, mRoot);
-  moho::FAFLUA_Apply(*mVfs, mRoot / "bin"); // bin holds no faf-re-lua.nx2
+  moho::FAFLUA_Apply(*mVfs, mRoot / "bin"); // bin holds no scfa-lua.nx2
   EXPECT_EQ(ReadMounted(*mVfs, "/lua/ui/uimain.lua"), kFafUiMain);
   EXPECT_TRUE(mVfs->mReplacements.empty());
 }

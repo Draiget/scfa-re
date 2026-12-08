@@ -1,4 +1,4 @@
--- The in-game launcher's icons: SVG drawings on Lucide's 24-unit grid, drawn by the engine (FafUi_Icon).
+-- The in-game launcher's icons: SVG drawings on Lucide's 24-unit grid, drawn by the engine (ScfaUi_Icon).
 -- Taken as text from the FAF Rust client (MIT, Copyright (c) 2026 FAForever Rust Client contributors),
 -- ui/src/design-system/Icon.tsx, whose notice for the drawings follows. Generated; brand marks left out.
 --[[

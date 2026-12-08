@@ -276,7 +276,7 @@ set_target_properties(faf_zip_offset_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME zip_offset COMMAND faf_zip_offset_tests)
 set_tests_properties(zip_offset PROPERTIES LABELS "Existing")
 
-# Engine addition: faf-re-lua.nx2, FAF UI Lua that faf-re ships, is used only for the FAF files it
+# Engine addition: scfa-lua.nx2, FAF UI Lua that faf-re ships, is used only for the FAF files it
 # was made from (moho/misc/FafLuaOverrides.h).
 add_executable(faf_fa_lua_tests EXCLUDE_FROM_ALL zip/FafLuaOverridesTests.cpp)
 target_link_libraries(faf_fa_lua_tests PRIVATE faf_engine gtest_main)

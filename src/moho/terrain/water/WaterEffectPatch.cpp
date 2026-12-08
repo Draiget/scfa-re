@@ -38,7 +38,7 @@ float2 FafFootprint(float2 uv)
 
 // One reflection tap, accumulated alpha weighted: rgb * a and a. The rgb of a texel that holds no reflection (a = 0) is the clear colour and
 // must not leak into the average.
-void FafReflectionTap(float2 uv, inout float4 acc)
+void ScfaReflectionTap(float2 uv, inout float4 acc)
 {
     float4 t = tex2D(ReflectionSampler, uv);
     acc.rgb += t.rgb * t.a;
@@ -51,17 +51,17 @@ float4 FafSampleReflection(float2 uv)
         return tex2D(ReflectionSampler, uv);
     float2 f = FafFootprint(uv);
     float4 acc = float4(0, 0, 0, 0);
-    FafReflectionTap(uv + f * float2(-0.375, -0.125), acc);
-    FafReflectionTap(uv + f * float2( 0.125, -0.375), acc);
-    FafReflectionTap(uv + f * float2( 0.375,  0.125), acc);
-    FafReflectionTap(uv + f * float2(-0.125,  0.375), acc);
+    ScfaReflectionTap(uv + f * float2(-0.375, -0.125), acc);
+    ScfaReflectionTap(uv + f * float2( 0.125, -0.375), acc);
+    ScfaReflectionTap(uv + f * float2( 0.375,  0.125), acc);
+    ScfaReflectionTap(uv + f * float2(-0.125,  0.375), acc);
     float n = 4.0;
     if (faf_WaterFilter.x > 6.5)
     {
-        FafReflectionTap(uv + f * float2(-0.25,  0.25), acc);
-        FafReflectionTap(uv + f * float2( 0.25, -0.25), acc);
-        FafReflectionTap(uv + f * float2(-0.5,   0.0 ), acc);
-        FafReflectionTap(uv + f * float2( 0.5,   0.0 ), acc);
+        ScfaReflectionTap(uv + f * float2(-0.25,  0.25), acc);
+        ScfaReflectionTap(uv + f * float2( 0.25, -0.25), acc);
+        ScfaReflectionTap(uv + f * float2(-0.5,   0.0 ), acc);
+        ScfaReflectionTap(uv + f * float2( 0.5,   0.0 ), acc);
         n = 8.0;
     }
     return float4(acc.rgb / max(acc.a, 0.0001), acc.a / n);
@@ -69,7 +69,7 @@ float4 FafSampleReflection(float2 uv)
 
 // One refraction tap: a texel that holds a unit part above the water or the land cut-out (alpha above 0) is replaced by the unrefracted
 // background, as the shipped shader does for its single tap, before it is averaged.
-void FafRefractionTap(float2 uv, float3 background, inout float3 acc)
+void ScfaRefractionTap(float2 uv, float3 background, inout float3 acc)
 {
     float4 t = tex2D(RefractionSampler, uv);
     acc += lerp(t.rgb, background, saturate(t.a * 255));
@@ -81,16 +81,16 @@ float4 FafSampleRefraction(float2 uv, float4 backGround)
         return tex2D(RefractionSampler, uv);
     float2 f = FafFootprint(uv);
     float3 acc = float3(0, 0, 0);
-    FafRefractionTap(uv + f * float2(-0.375, -0.125), backGround.rgb, acc);
-    FafRefractionTap(uv + f * float2( 0.125, -0.375), backGround.rgb, acc);
-    FafRefractionTap(uv + f * float2( 0.375,  0.125), backGround.rgb, acc);
-    FafRefractionTap(uv + f * float2(-0.125,  0.375), backGround.rgb, acc);
+    ScfaRefractionTap(uv + f * float2(-0.375, -0.125), backGround.rgb, acc);
+    ScfaRefractionTap(uv + f * float2( 0.125, -0.375), backGround.rgb, acc);
+    ScfaRefractionTap(uv + f * float2( 0.375,  0.125), backGround.rgb, acc);
+    ScfaRefractionTap(uv + f * float2(-0.125,  0.375), backGround.rgb, acc);
     // the shipped shader lerps with the alpha of the lookup afterwards; the average is already clean, so it reports no alpha
     return float4(acc * 0.25, 0.0);
 }
 // The same for the detailed water (water_hd.fx), which reads the bent refraction inside a branch: the footprint is taken
 // by the caller outside it (a derivative inside a branch is undefined), and the taps are level 0 reads.
-void FafRefractionTapLod(float2 uv, float3 background, inout float3 acc)
+void ScfaRefractionTapLod(float2 uv, float3 background, inout float3 acc)
 {
     float4 t = tex2Dlod(RefractionSampler, float4(uv, 0.0, 0.0));
     acc += lerp(t.rgb, background, saturate(t.a * 255));
@@ -101,10 +101,10 @@ float4 FafSampleRefractionLod(float2 uv, float4 backGround, float2 f)
     if (faf_WaterFilter.y < 3.5)
         return tex2Dlod(RefractionSampler, float4(uv, 0.0, 0.0));
     float3 acc = float3(0, 0, 0);
-    FafRefractionTapLod(uv + f * float2(-0.375, -0.125), backGround.rgb, acc);
-    FafRefractionTapLod(uv + f * float2( 0.125, -0.375), backGround.rgb, acc);
-    FafRefractionTapLod(uv + f * float2( 0.375,  0.125), backGround.rgb, acc);
-    FafRefractionTapLod(uv + f * float2(-0.125,  0.375), backGround.rgb, acc);
+    ScfaRefractionTapLod(uv + f * float2(-0.375, -0.125), backGround.rgb, acc);
+    ScfaRefractionTapLod(uv + f * float2( 0.125, -0.375), backGround.rgb, acc);
+    ScfaRefractionTapLod(uv + f * float2( 0.375,  0.125), backGround.rgb, acc);
+    ScfaRefractionTapLod(uv + f * float2(-0.125,  0.375), backGround.rgb, acc);
     return float4(acc * 0.25, 0.0);
 }
 // The water is drawn opaque where the land mask of the refraction map is 0 and not at all where it is set, so the shoreline is a staircase of
