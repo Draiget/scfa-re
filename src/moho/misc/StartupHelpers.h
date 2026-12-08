@@ -678,7 +678,7 @@ namespace moho
 
   /**
    * Engine addition: whether this build takes the launcher link from the real command line. False in every build
-   * players get; true only in test builds made for the multiplayer test rigs (CMake FAFRE_EXTERNAL_LAUNCH_LINK).
+   * players get; true only in test builds made for the multiplayer test rigs (CMake SCFA_EXTERNAL_LAUNCH_LINK).
    */
   [[nodiscard]] bool CFG_AcceptsExternalLaunchLink();
 

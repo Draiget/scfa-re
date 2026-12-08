@@ -18,10 +18,10 @@
 
 # The game starts only from inside itself: `/gpgnet` on the real command line is refused (moho/misc/StartupHelpers.cpp).
 # Test builds for the multiplayer test rigs turn it on.
-option(FAFRE_EXTERNAL_LAUNCH_LINK "Test builds only: take the launcher link (/gpgnet) from the command line" OFF)
-if(FAFRE_EXTERNAL_LAUNCH_LINK)
+option(SCFA_EXTERNAL_LAUNCH_LINK "Test builds only: take the launcher link (/gpgnet) from the command line" OFF)
+if(SCFA_EXTERNAL_LAUNCH_LINK)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/moho/misc/StartupHelpers.cpp"
-    APPEND PROPERTY COMPILE_DEFINITIONS FAFRE_EXTERNAL_LAUNCH_LINK=1)
+    APPEND PROPERTY COMPILE_DEFINITIONS SCFA_EXTERNAL_LAUNCH_LINK=1)
 endif()
 
 # Engine addition (#118): a profile-guided build, for a server's speed. The linux-clang-x64-release

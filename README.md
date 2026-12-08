@@ -11,7 +11,7 @@
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 
-[Install](#install-a-release) · [Map editor](#map-editor) · [Retail parity](#retail-parity) · [Performance](#performance) · [Build](#build) · [Contributing](CONTRIBUTING.md)
+[Status](#status) · [Performance](#performance) · [Map editor](#map-editor) · [Install](#install-a-release) · [Retail parity](#retail-parity) · [Build](#build) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -32,6 +32,65 @@
 The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as readable, buildable C++23 so it can be maintained instead of staying frozen in a binary. The rebuild is complete: every engine function the game uses is source now, with FAF's own fixes to the exe ported, so the engine is ready to play on. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, builds for x86 and x64, and the x64 build simulates a 12-player game 1.8 times as fast as retail.
 
 > An independent preservation and interoperability effort, inspired by and indebted to the [Forged Alliance Forever](https://faforever.com) community. Not affiliated with, endorsed by, or supported by the original publisher or developer. See [LEGAL.md](LEGAL.md).
+
+## Status
+
+| | |
+|---|---|
+| Renderers | [![Direct3D 9](https://img.shields.io/badge/Direct3D-9-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 10](https://img.shields.io/badge/Direct3D-10-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 11](https://img.shields.io/badge/Direct3D-11-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 12](https://img.shields.io/badge/Direct3D-12-0078D6)](docs/RENDERER_BACKENDS.md) [![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-AC162C)](docs/RENDERER_BACKENDS.md) |
+| Replay parity | On game version 3840, no vault replay has desynced: release 2026.11.015 passed 702 of 703 (24/11/2026), the 17/11 nightly 2,572 of 2,575; the rest are crashes ([Retail parity](#retail-parity)) |
+| Live multiplayer | Retail, rebuilt x86 and rebuilt x64 in one game: 21 min of AI-driven fighting without a desync; retail and our x64 also ran 30 min without a desync, with and without sim workers |
+| Performance | x64 simulates a 12-player game 1.81× as fast as retail with 4 sim worker threads, 1.29× on one thread; a 6-player AI game 1.53× and 1.26×, measured 06/12/2026 ([Performance](#performance)) |
+| Recovery | Complete: all 40,617 engine functions the game uses are source, 0 outstanding; FAF's fixes to the exe are ported ([switches](docs/SWITCHES.md)) |
+| Launch | Starts only from inside the game: its own launcher signs in to FAF, lists FAF's games next to our servers' games and joins either; outside launchers no longer start it ([LEGAL.md](LEGAL.md)) |
+| Map editor | `FafEditor_x64.exe`, built from the same engine: Direct3D 12 or Vulkan, test plays in its own window, missions, packaging and upload to the FAF vault ([Map editor](#map-editor)) |
+
+The rest of the shipped exe is library code (its window library, the MSVC runtime, libpng, Wild Magic, ...) or unreferenced fragments. The window library is replaced by SDL3 and Dear ImGui on every platform (#416). Most symbols in the retail engine were never hand-written: they are template instantiations, folded aliases, unwind glue and static-init thunks the 2007 compiler emitted from a single source line. Those are rebuilt as that one line, so the function count understates how much is covered.
+
+## Performance
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
+  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.29x and 1.81x retail's speed. 6-player AI game: 1.26x and 1.53x." src="docs/images/speed-vs-retail-light.svg">
+</picture>
+
+- **Against retail** (06/12/2026, master d3df22526): two vault replays played flat out in the game client, minimized, one game at a time on the same Windows PC, both on game version 3835's files. Each version played each replay twice, the second time in reverse order, and every run matched every recorded checksum. Time from game start to the end, averaged over both runs:
+
+  | Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
+  |---|---|---|---|
+  | 26885749, 12 players, 54 min | 1454 s | 1126 s (1.29×) | 802 s (1.81×) |
+  | 26943656, 6 players with M28AI, 15 min | 247 s | 196 s (1.26×) | 161 s (1.53×) |
+
+  The gain holds through the whole 12-player game: with 4 worker threads it stays between 1.77× and 2.00× from minute 15 to minute 45, where the battle is heaviest. Runs of one version differ by up to 14 %, so this matches the 05/12/2026 run on master 7dd1131fc (1.34× and 1.82×; 1.32× and 1.60×).
+- **Earlier measurement** (10/11/2026, 8 worker threads, the game drawing frames): on five vault replays, played back to back with retail in the same session, the x64 build saved 41 % of the time all together (5122 s → 3027 s, 1.69× the speed). The bigger the battle, the bigger the gain:
+
+  | Replay | Players | Retail | x64 | Time saved |
+  |---|---|---|---|---|
+  | 26919967 | 12 | 1752 s | 964 s | 45 % |
+  | 26935800 | 12 | 1560 s | 868 s | 44 % |
+  | 26928802 | 8 | 1327 s | 834 s | 37 % |
+  | 26997072 | 10 | 236 s | 170 s | 28 % |
+  | 26923388 | 2 | 247 s | 191 s | 23 % |
+- **Scale**: x86 runs out of address space at about 60,000 units; x64 was still running at 90,000.
+- **Exact**: sim work runs on worker threads only where the result is provably the same as serial, and every change has a switch that restores the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
+
+Numbers, method and what is next: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+## Map editor
+
+![The map editor: the Terrain workspace on Seton's Clutch, with the brush modes, the 3D view and the texture layers](docs/images/editor-terrain.jpg)
+
+`FafEditor_x64.exe` is a map editor built from the same engine. It draws with Direct3D 12 or Vulkan, opens maps from the game, any folder or the FAF vault, and plays them inside its own window. Started without arguments, it finds FAF's game data by itself.
+
+- **Terrain:** 17 brush modes (erosion, rain, plateau, paths and ramps among them), stamps, symmetry about any centre, a node-based terrain generator with seed galleries, erosion presets, and height maps to and from Gaea and World Machine.
+- **Texturing and environment:** layer painting with a mask generator, converting a map to another terrain shader, a node-based material editor, lighting, water, sky and decals, and moods and biomes to try on the map.
+- **Objects:** markers, units, props and areas placed with symmetric copies, land, water and air path graphs, pathing overlays for each kind of unit, and statistics for each start position.
+- **Missions and play:** a mission compiler with stages, dialogue, bases and platoons, a Lua editor and debugger, the map check, test plays inside the editor, packaging and upload to the FAF vault.
+- **Assets and mods:** a particle editor, an asset browser, a unit lab for mod projects, and editor mods.
+
+![Four more workspaces: the terrain generator, objects with the pathing overlay, environment looks and lighting, the material editor](docs/images/editor-tour.jpg)
+
+Generate · Objects &nbsp;/&nbsp; Environment · Materials. [docs/MAP_EDITOR.md](docs/MAP_EDITOR.md) describes every tool and how to build and run it. Much of the terrain, texturing, generator, mission and unit tooling is Marlo's work from his FAF Studio editor ([credits](docs/MAP_EDITOR.md#credits)).
 
 ## Install a release
 
@@ -61,34 +120,6 @@ The x64 install leaves FAF's own `bin` folder alone; deleting `bin_x64` removes 
 </details>
 
 If the game crashes, it writes `faf_crash_<date>.txt` next to the exe. Please attach it, with the log from `/log`, to an [issue](https://github.com/Draiget/scfa-re/issues).
-
-## Status
-
-| | |
-|---|---|
-| Renderers | [![Direct3D 9](https://img.shields.io/badge/Direct3D-9-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 10](https://img.shields.io/badge/Direct3D-10-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 11](https://img.shields.io/badge/Direct3D-11-0078D6)](docs/RENDERER_BACKENDS.md) [![Direct3D 12](https://img.shields.io/badge/Direct3D-12-0078D6)](docs/RENDERER_BACKENDS.md) [![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-AC162C)](docs/RENDERER_BACKENDS.md) |
-| Replay parity | On game version 3840, no vault replay has desynced: release 2026.11.015 passed 702 of 703 (24/11/2026), the 17/11 nightly 2,572 of 2,575; the rest are crashes ([Retail parity](#retail-parity)) |
-| Live multiplayer | Retail, rebuilt x86 and rebuilt x64 in one game: 21 min of AI-driven fighting without a desync; retail and our x64 also ran 30 min without a desync, with and without sim workers |
-| Performance | x64 simulates a 12-player game 1.81× as fast as retail with 4 sim worker threads, 1.29× on one thread; a 6-player AI game 1.53× and 1.26×, measured 06/12/2026 ([Performance](#performance)) |
-| Recovery | Complete: all 40,617 engine functions the game uses are source, 0 outstanding; FAF's fixes to the exe are ported ([switches](docs/SWITCHES.md)) |
-
-The rest of the shipped exe is library code (its window library, the MSVC runtime, libpng, Wild Magic, ...) or unreferenced fragments. The window library is replaced by SDL3 and Dear ImGui on every platform (#416). Most symbols in the retail engine were never hand-written: they are template instantiations, folded aliases, unwind glue and static-init thunks the 2007 compiler emitted from a single source line. Those are rebuilt as that one line, so the function count understates how much is covered.
-
-## Map editor
-
-![The map editor: the Terrain workspace on Seton's Clutch, with the brush modes, the 3D view and the texture layers](docs/images/editor-terrain.jpg)
-
-`FafEditor_x64.exe` is a map editor built from the same engine. It draws with Direct3D 12 or Vulkan, opens maps from the game, any folder or the FAF vault, and plays them inside its own window. Started without arguments, it finds FAF's game data by itself.
-
-- **Terrain:** 17 brush modes (erosion, rain, plateau, paths and ramps among them), stamps, symmetry about any centre, a node-based terrain generator with seed galleries, erosion presets, and height maps to and from Gaea and World Machine.
-- **Texturing and environment:** layer painting with a mask generator, converting a map to another terrain shader, a node-based material editor, lighting, water, sky and decals, and moods and biomes to try on the map.
-- **Objects:** markers, units, props and areas placed with symmetric copies, land, water and air path graphs, pathing overlays for each kind of unit, and statistics for each start position.
-- **Missions and play:** a mission compiler with stages, dialogue, bases and platoons, a Lua editor and debugger, the map check, test plays inside the editor, packaging and upload to the FAF vault.
-- **Assets and mods:** a particle editor, an asset browser, a unit lab for mod projects, and editor mods.
-
-![Four more workspaces: the terrain generator, objects with the pathing overlay, environment looks and lighting, the material editor](docs/images/editor-tour.jpg)
-
-Generate · Objects &nbsp;/&nbsp; Environment · Materials. [docs/MAP_EDITOR.md](docs/MAP_EDITOR.md) describes every tool and how to build and run it. Much of the terrain, texturing, generator, mission and unit tooling is Marlo's work from his FAF Studio editor ([credits](docs/MAP_EDITOR.md#credits)).
 
 ## Retail parity
 
@@ -133,35 +164,6 @@ The nightly run on 04–05/11/2026 played 2,139 replays: 2,127 pass, 5 are expec
 </details>
 
 Method, per-replay results and the causes of past divergences: [docs/RETAIL_REPLAY_PARITY.md](docs/RETAIL_REPLAY_PARITY.md).
-
-## Performance
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
-  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.29x and 1.81x retail's speed. 6-player AI game: 1.26x and 1.53x." src="docs/images/speed-vs-retail-light.svg">
-</picture>
-
-- **Against retail** (06/12/2026, master d3df22526): two vault replays played flat out in the game client, minimized, one game at a time on the same Windows PC, both on game version 3835's files. Each version played each replay twice, the second time in reverse order, and every run matched every recorded checksum. Time from game start to the end, averaged over both runs:
-
-  | Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
-  |---|---|---|---|
-  | 26885749, 12 players, 54 min | 1454 s | 1126 s (1.29×) | 802 s (1.81×) |
-  | 26943656, 6 players with M28AI, 15 min | 247 s | 196 s (1.26×) | 161 s (1.53×) |
-
-  The gain holds through the whole 12-player game: with 4 worker threads it stays between 1.77× and 2.00× from minute 15 to minute 45, where the battle is heaviest. Runs of one version differ by up to 14 %, so this matches the 05/12/2026 run on master 7dd1131fc (1.34× and 1.82×; 1.32× and 1.60×).
-- **Earlier measurement** (10/11/2026, 8 worker threads, the game drawing frames): on five vault replays, played back to back with retail in the same session, the x64 build saved 41 % of the time all together (5122 s → 3027 s, 1.69× the speed). The bigger the battle, the bigger the gain:
-
-  | Replay | Players | Retail | x64 | Time saved |
-  |---|---|---|---|---|
-  | 26919967 | 12 | 1752 s | 964 s | 45 % |
-  | 26935800 | 12 | 1560 s | 868 s | 44 % |
-  | 26928802 | 8 | 1327 s | 834 s | 37 % |
-  | 26997072 | 10 | 236 s | 170 s | 28 % |
-  | 26923388 | 2 | 247 s | 191 s | 23 % |
-- **Scale**: x86 runs out of address space at about 60,000 units; x64 was still running at 90,000.
-- **Exact**: sim work runs on worker threads only where the result is provably the same as serial, and every change has a switch that restores the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
-
-Numbers, method and what is next: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Desync diagnostics
 
