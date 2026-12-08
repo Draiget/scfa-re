@@ -1171,13 +1171,46 @@ namespace scfa::remote
           const LuaPlus::LuaFunction<> onPostLoad(moho::SCR_Import(sim.mLuaState, module)["OnPostLoad"]);
           onPostLoad();
         }
+        // Issue #537: what `BeginSession` (`lua/simInit.lua:339-348`, `BeginSessionAI` `:379`) sends once, with
+        // the game's first beat, and the UI keeps: a returning player's new process never had that beat. Without
+        // the playable area, FAF's score panel (`score.lua:531`, `MapSizeText`) stops half built, and with it
+        // `OnFirstUpdate` before the faction skin. The area is the current one (`SetPlayableArea` keeps it in
+        // `ScenarioInfo.MapData.PlayableRect`), else the whole map, as `BeginSession` sends it.
+        if (!moho::SCR_LuaDoString(
+              "local info = ScenarioInfo\n"
+              "if not Sync.NewPlayableArea then\n"
+              "  local rect = info.MapData and info.MapData.PlayableRect\n"
+              "  if rect then Sync.NewPlayableArea = {rect[1], rect[2], rect[3], rect[4]}\n"
+              "  else Sync.NewPlayableArea = {0, 0, info.size[1], info.size[2]} end\n"
+              "end\n"
+              "if not Sync.Restrictions then Sync.Restrictions = import('/lua/game.lua').GetRestrictions() end\n"
+              "if Sync.GameHasAIs == nil then Sync.GameHasAIs = info.GameHasAIs end\n",
+              sim.mLuaState
+            )) {
+          gpg::Warnf("sync routing: a view's resync could not send the game's start keys");
+        }
         // `simInit` also imports `/lua/simsync.lua`, a second copy of what `doscript` already ran
         // (`:5`), whose `UnitData` and `Sync` are empty and its own. The live ones are the globals, and
         // the global `NoteFocusArmyChanged` sends the view's unit data and allies' enhancements, the
         // latter replacing `simuistate`'s every unit's, and its pings and recall votes.
+        // Issue #537: it also writes `Sync.FocusArmyChanged`, here for a focus that didn't change. A
+        // returning player's new process applies this beat before its game interface exists, and FAF's
+        // UI handlers of that key (`UserSync.lua`: avatars, tabs, ...) then build half an interface, so
+        // its score panel and faction skin never came. The key stays as it was before the call: a real
+        // move earlier this beat (above) keeps its own.
         const std::int32_t army = toLuaArmy(mPlayers[view].army);
+        LuaPlus::LuaObject sync = sim.mLuaState->GetGlobal("Sync");
+        const LuaPlus::LuaObject focusChangeBefore = sync.IsTable() ? sync["FocusArmyChanged"] : LuaPlus::LuaObject{};
         const LuaPlus::LuaFunction<> note(sim.mLuaState->GetGlobal("NoteFocusArmyChanged"));
         note.Call_Int2(army, army);
+        sync = sim.mLuaState->GetGlobal("Sync");
+        if (sync.IsTable()) {
+          if (focusChangeBefore.IsNil()) {
+            sync.SetNil("FocusArmyChanged");
+          } else {
+            sync.SetObject("FocusArmyChanged", focusChangeBefore);
+          }
+        }
       } catch (const std::exception& error) {
         gpg::Warnf("sync routing: a view's resync failed: %s", error.what());
       }
