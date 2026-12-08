@@ -231,10 +231,10 @@ namespace
     mTestPressAt = now;
     (void)moho::SCR_LuaDoString(
       host ? "local lobby = __modules and __modules['/lua/ui/lobby/lobby.lua'] "
-             "LOG('SERVER LOBBY TEST: Launch pressed: ' .. tostring(lobby and lobby.FafReTestPressLaunch and "
-             "lobby.FafReTestPressLaunch()))"
+             "LOG('SERVER LOBBY TEST: Launch pressed: ' .. tostring(lobby and lobby.ScfaTestPressLaunch and "
+             "lobby.ScfaTestPressLaunch()))"
            : "local lobby = __modules and __modules['/lua/ui/lobby/lobby.lua'] "
-             "local ready = lobby and lobby.FafReTestReady and lobby.FafReTestReady() "
+             "local ready = lobby and lobby.ScfaTestReady and lobby.ScfaTestReady() "
              "if ready == 'pressed' then LOG('SERVER LOBBY TEST: Ready pressed') end",
       state
     );

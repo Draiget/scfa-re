@@ -867,7 +867,7 @@ end
 do
     for _, tab in options do
         local items = type(tab) == 'table' and tab.items
-        if items and not HasOptionKey(items, 'fafre_reduce_motion') then
+        if items and not HasOptionKey(items, 'scfa_reduce_motion') then
             local at = nil
             for index, item in items do
                 if item.key == 'ui_scale_auto' or (item.key == 'ui_scale' and not at) then
@@ -877,7 +877,7 @@ do
             if at then
                 table.insert(items, at + 1, {
                     title = "Reduce motion",
-                    key = 'fafre_reduce_motion',
+                    key = 'scfa_reduce_motion',
                     type = 'toggle',
                     default = false,
                     custom = {
@@ -898,17 +898,17 @@ end
 do
     for _, tab in options do
         local items = type(tab) == 'table' and tab.items
-        if items and not HasOptionKey(items, 'fafre_menu_battle') then
+        if items and not HasOptionKey(items, 'scfa_menu_battle') then
             local at = nil
             for index, item in items do
-                if item.key == 'fafre_reduce_motion' then
+                if item.key == 'scfa_reduce_motion' then
                     at = index
                 end
             end
             if at then
                 table.insert(items, at + 1, {
                     title = "Battle behind the launcher",
-                    key = 'fafre_menu_battle',
+                    key = 'scfa_menu_battle',
                     type = 'toggle',
                     default = true,
                     custom = {
@@ -929,17 +929,17 @@ end
 do
     for _, tab in options do
         local items = type(tab) == 'table' and tab.items
-        if items and not HasOptionKey(items, 'fafre_auto_update') then
+        if items and not HasOptionKey(items, 'scfa_auto_update') then
             local at = nil
             for index, item in items do
-                if item.key == 'fafre_menu_battle' then
+                if item.key == 'scfa_menu_battle' then
                     at = index
                 end
             end
             if at then
                 table.insert(items, at + 1, {
                     title = "Update automatically",
-                    key = 'fafre_auto_update',
+                    key = 'scfa_auto_update',
                     type = 'toggle',
                     default = true,
                     custom = {

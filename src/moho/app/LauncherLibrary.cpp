@@ -1668,7 +1668,7 @@ namespace
       job.total = static_cast<std::uint64_t>(zip->size());
       if (kind == "map") {
         const std::string boundary =
-          "fafre" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+          "scfa" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
         std::string body = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + folder +
           ".zip\"\r\nContent-Type: application/zip\r\n\r\n";
         body += *zip;
@@ -1730,7 +1730,7 @@ namespace
   // the game's files. The file system indexes a folder when it mounts it, so new pictures are mounted again in one go
   // (FafLibrary_MountThumbnails) once a page's downloads are in.
 
-  constexpr const char* kThumbnailMount = "/fafre_thumbnails";
+  constexpr const char* kThumbnailMount = "/scfa_thumbnails";
   constexpr std::size_t kThumbnailMaxBytes = 4 * 1024 * 1024;
   bool gThumbnailsMounted = false;      ///< the folder is in the game's file system (main thread)
   std::set<std::string> gThumbnailsNew; ///< files written since it was mounted (main thread)
@@ -2364,11 +2364,11 @@ namespace
     );
     static moho::CScrLuaBinder rawFileInfo(
       moho::SCR_UserLuaInitSet(),
-      "FafDisk_FileInfo",
+      "ScfaDisk_FileInfo",
       &moho::cfunc_DiskGetFileInfo,
       nullptr,
       "<global>",
-      "FileInfo|false FafDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached."
+      "FileInfo|false ScfaDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached."
     );
     static moho::CScrLuaBinder modsFolder(
       moho::SCR_UserLuaInitSet(),

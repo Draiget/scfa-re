@@ -452,7 +452,7 @@ local texts = {
         ko = 'UI 배율이 게임이 있는 디스플레이의 Windows 배율(설정, 디스플레이, 배율)을 따릅니다. 그곳이 150%면 여기도 150%입니다. 창을 다른 디스플레이로 옮기면 바뀝니다.',
         kk = 'Интерфейс масштабы ойын тұрған экрандағы Windows масштабына ереді (Параметрлер, Дисплей, Масштаб): онда 150 % болса, мұнда да 150 %. Терезені басқа экранға жылжытсаңыз, ол өзгереді.',
     },
-    fafre_menu_battle = {
+    scfa_menu_battle = {
         us = 'AI armies fight on a small map behind the launcher, the camera following their fights. Off shows the menu movie instead and uses less of the computer.',
         ru = 'За лаунчером на небольшой карте сражаются армии ИИ, камера следит за боями. Выключено: вместо этого видео меню, нагрузка на компьютер меньше.',
         de = 'KI-Armeen kämpfen auf einer kleinen Karte hinter dem Launcher, die Kamera folgt ihren Gefechten. Aus zeigt stattdessen das Menüvideo und braucht weniger Rechenleistung.',
@@ -466,7 +466,7 @@ local texts = {
         ko = '런처 뒤의 작은 맵에서 AI 군대가 싸우고 카메라가 전투를 따라갑니다. 끄면 대신 메뉴 영상이 나오고 컴퓨터 부담이 줄어듭니다.',
         kk = 'Лаунчердің артындағы шағын картада ЖИ әскерлері соғысады, камера шайқастарды бақылайды. Өшірулі болса, оның орнына мәзір бейнесі көрсетіледі және компьютерге жүктеме азаяды.',
     },
-    fafre_auto_update = {
+    scfa_auto_update = {
         us = 'A new release of this engine downloads by itself while you are in the launcher and installs when you close the game, or at once with Restart now. Off: the launcher only says that one is out.',
         ru = 'Новый выпуск движка скачивается сам, пока вы в лаунчере, и устанавливается при закрытии игры или сразу по кнопке «Перезапустить». Выключено: лаунчер только сообщает о новом выпуске.',
         de = 'Eine neue Version dieser Engine lädt sich selbst herunter, während Sie im Launcher sind, und wird beim Schließen des Spiels installiert, oder sofort mit „Jetzt neu starten“. Aus: Der Launcher meldet nur, dass es eine gibt.',
@@ -480,7 +480,7 @@ local texts = {
         ko = '런처에 있는 동안 이 엔진의 새 릴리스가 저절로 내려받아지고, 게임을 닫을 때 또는 지금 다시 시작을 누르면 바로 설치됩니다. 끄면 런처가 새 릴리스가 나왔다고만 알립니다.',
         kk = 'Лаунчерде отырғанда қозғалтқыштың жаңа шығарылымы өзі жүктеледі де, ойынды жапқанда немесе «Қазір қайта іске қосу» арқылы бірден орнатылады. Өшірулі болса, лаунчер тек жаңа шығарылым барын хабарлайды.',
     },
-    fafre_reduce_motion = {
+    scfa_reduce_motion = {
         us = 'Turns off the launcher\'s motion: pages, dialogs and lists show at once instead of sliding and fading in, and buttons change colour without easing.',
         ru = 'Отключает анимации лаунчера: страницы, окна и списки появляются сразу, без сдвига и плавного появления, а кнопки меняют цвет без перехода.',
         de = 'Schaltet die Bewegungen des Launchers ab: Seiten, Dialoge und Listen erscheinen sofort statt einzugleiten und einzublenden, Schaltflächen wechseln die Farbe ohne Übergang.',

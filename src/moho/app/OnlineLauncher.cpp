@@ -353,7 +353,9 @@ namespace
    * The switch a game started on a replay's own game files carries (FafOnline_PlayReplayOn): the init file it was
    * started from, which it goes back to once the replay is over.
    */
-  constexpr const char* kReturnInitArg = "/fafre_return_init";
+  constexpr const char* kReturnInitArg = "/scfa_return_init";
+  /** Its name before 2026-12-08: a game an older build restarts into this one after an update still carries it. */
+  constexpr const char* kLegacyReturnInitArg = "/fafre_return_init";
 
   /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
   const std::string& ReturnInit()
@@ -362,7 +364,7 @@ namespace
     static const std::string init = [] {
       const std::vector<std::string> args = platform::process::CurrentArgs();
       for (std::size_t i = 0; i + 1 < args.size(); ++i) {
-        if (Lower(args[i]) == kReturnInitArg) {
+        if (const std::string name = Lower(args[i]); name == kReturnInitArg || name == kLegacyReturnInitArg) {
           return args[i + 1];
         }
       }
@@ -2032,7 +2034,7 @@ namespace
   void PushResult(lua_State* L, const std::expected<void, std::string>& result);
 
   /** The switch a restart on another featured mod adds, so the new start takes up what the launcher was doing. */
-  constexpr const char* kResumeArg = "/fafre_resume";
+  constexpr const char* kResumeArg = "/scfa_resume";
 
   /** What the launcher was doing when it restarted the game (DataFolder, next to the sign-in). */
   std::filesystem::path ResumeFile()
@@ -2167,8 +2169,8 @@ namespace
 
   /**
    * Starts this program again with the same switches on another init file (`init`), with `extra` after them. Dropped
-   * from the current ones: /init, /replay, /replayid and the switches a restart adds (/fafre_resume,
-   * /fafre_return_init), each with its value. /log gets its own file beside this one's (game.log ->
+   * from the current ones: /init, /replay, /replayid and the switches a restart adds (/scfa_resume,
+   * /scfa_return_init), each with its value. /log gets its own file beside this one's (game.log ->
    * game.<tag>.log), as the same file would be emptied while this process still writes it.
    */
   std::expected<void, std::string> RestartOnInit(
@@ -2185,10 +2187,10 @@ namespace
     const std::vector<std::string> current = platform::process::CurrentArgs();
     for (std::size_t i = 0; i < current.size(); ++i) {
       const std::string name = Lower(current[i]);
-      // /fafre_watch_test: the launcher's test of a replay on its own files, once (launcher.lua).
+      // /scfa_watch_test: the launcher's test of a replay on its own files, once (launcher.lua).
       if (
         name == "/init" || name == "/replay" || name == "/replayid" || name == kReturnInitArg ||
-        name == "/fafre_watch_test"
+        name == kLegacyReturnInitArg || name == "/scfa_watch_test"
       ) {
         ++i; // and its value
       } else if (name == "/log" && i + 1 < current.size()) {
@@ -2330,7 +2332,7 @@ namespace
 
   /**
    * table|nil FafOnline_TakeResume(): what the launcher was doing when it started this game again on its featured
-   * mod (RestartOn), once: the file goes. Nothing on a start without /fafre_resume, for another featured mod, or
+   * mod (RestartOn), once: the file goes. Nothing on a start without /scfa_resume, for another featured mod, or
    * from more than 5 minutes ago.
    */
   int TakeResumeBody(
@@ -3785,8 +3787,8 @@ void moho::ONLINE_Frame()
       if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
         (void)moho::SCR_LuaDoString(
           "local lobby = __modules and __modules['/lua/ui/lobby/lobby.lua'] "
-          "LOG('ONLINE: autotest: Launch pressed: ' .. tostring(lobby and lobby.FafReTestPressLaunch and "
-          "lobby.FafReTestPressLaunch()))",
+          "LOG('ONLINE: autotest: Launch pressed: ' .. tostring(lobby and lobby.ScfaTestPressLaunch and "
+          "lobby.ScfaTestPressLaunch()))",
           state
         );
       }

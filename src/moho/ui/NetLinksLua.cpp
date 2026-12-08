@@ -50,7 +50,7 @@ namespace
   }
 
   /**
-   * table = FafNet_Links(): { mode = "native" | "" (no links of the game's own),
+   * table = ScfaNet_Links(): { mode = "native" | "" (no links of the game's own),
    * forceRelay = bool, peers = { { id (the FAF player id, as text), login, state, connected, localType, remoteType,
    * rttMs (-1 without a sample), lossPercent, attempts }, ... } }
    */
@@ -84,7 +84,7 @@ namespace
     return 1;
   }
 
-  /** string|nil FafNet_PeerStyle(id): the lobby player's own name colour (rrggbb), when they have a proven one. */
+  /** string|nil ScfaNet_PeerStyle(id): the lobby player's own name colour (rrggbb), when they have a proven one. */
   int PeerStyleBody(
     lua_State* const L
   )
@@ -113,20 +113,20 @@ namespace
   {
     static moho::CScrLuaBinder links(
       moho::SCR_UserLuaInitSet(),
-      "FafNet_Links",
+      "ScfaNet_Links",
       &Binding<&LinksBody>,
       nullptr,
       "<global>",
-      "table FafNet_Links() - the game's own peer links (mode, forceRelay, peers: id, login, state, connected, "
+      "table ScfaNet_Links() - the game's own peer links (mode, forceRelay, peers: id, login, state, connected, "
       "localType, remoteType, rttMs, lossPercent, attempts)."
     );
     static moho::CScrLuaBinder peerStyle(
       moho::SCR_UserLuaInitSet(),
-      "FafNet_PeerStyle",
+      "ScfaNet_PeerStyle",
       &Binding<&PeerStyleBody>,
       nullptr,
       "<global>",
-      "string FafNet_PeerStyle(id) - a lobby player's own name colour (rrggbb), or nil."
+      "string ScfaNet_PeerStyle(id) - a lobby player's own name colour (rrggbb), or nil."
     );
   }
 

@@ -15,7 +15,7 @@
 --
 -- The in-game launcher (/scfa/modules/lua/ui/launcher/launcher.lua) is what CreateUI builds: at start, after a
 -- game, and when the campaign screen or the credits come back here. FAF's main menu stays one button away on it, and
--- appears instead when the launcher is turned off (/nolauncher, or the options key fafre_launcher = false) or fails
+-- appears instead when the launcher is turned off (/nolauncher, or the options key scfa_launcher = false) or fails
 -- to build. Starts that never call CreateUI (/gpgnet from FAF's client, /hostgame, /joingame, a replay from the
 -- command line) never show it.
 

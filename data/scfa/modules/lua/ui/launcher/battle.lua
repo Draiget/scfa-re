@@ -34,9 +34,9 @@ local kArmies = {
 }
 
 -- Kept in the engine's front-end data, which outlives the UI's Lua modules (they load again with each UI build):
-local kPendingKey = 'fafre_battle_pending' -- the front end's action after the battle: { method, args }
-local kPageKey = 'fafre_battle_page'       -- the page the launcher showed, for the next build
-local kStartsKey = 'fafre_battle_starts'   -- { started = n, failed = n }: a battle that never showed is not retried
+local kPendingKey = 'scfa_battle_pending' -- the front end's action after the battle: { method, args }
+local kPageKey = 'scfa_battle_page'       -- the page the launcher showed, for the next build
+local kStartsKey = 'scfa_battle_starts'   -- { started = n, failed = n }: a battle that never showed is not retried
 
 local loading = false -- the user Lua state: a battle this state started is loading (or runs; the state then sleeps)
 local building = false -- the launcher is being built over the load
@@ -59,7 +59,7 @@ function Wanted()
     if HasCommandLineArg('/nomovie') then
         return false
     end
-    local value = Prefs.GetOption('fafre_menu_battle')
+    local value = Prefs.GetOption('scfa_menu_battle')
     return value ~= false and value ~= 0 and value ~= 'off'
 end
 

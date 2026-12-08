@@ -969,7 +969,7 @@ end
 -- Sorting. What a list is sorted by: the column's title (nil: the order the list came in) and the direction. Kept in
 -- the player's profile under `name` (nil: only while the list lives).
 function SortState(name)
-    local pref = name and ('fafre_launcher_sort_' .. name)
+    local pref = name and ('scfa_launcher_sort_' .. name)
     local kept = pref and Prefs.GetFromCurrentProfile(pref)
     local sort = { column = nil, down = false }
     if type(kept) == 'table' and type(kept.column) == 'string' then

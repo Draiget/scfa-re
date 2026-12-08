@@ -743,7 +743,7 @@ namespace
 
   /**
    * Engine addition: builds the file system over `mountPoints` and puts in the FAF UI Lua that
-   * faf-re ships (faf-re-lua.nx2 next to the executable, moho/misc/FafLuaOverrides.h).
+   * faf-re ships (scfa-lua.nx2 next to the executable, moho/misc/FafLuaOverrides.h).
    */
   [[nodiscard]] moho::CVirtualFileSystem* CreateEngineFileSystem(
     const fa::vector<moho::SVFSMountPoint>& mountPoints,

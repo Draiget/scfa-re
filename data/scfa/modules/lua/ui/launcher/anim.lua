@@ -5,7 +5,7 @@
 --   * a list's rows fade in one after another when the list fills, so new content reads as new;
 --   * a toast fades in.
 -- Every tween is short (120 to 260 ms) and eases out (fast start, soft stop), and none blocks input: a click during a
--- tween acts on the end state. "Reduce motion" (Options, fafre_reduce_motion, or the startup switch /reducemotion)
+-- tween acts on the end state. "Reduce motion" (Options, scfa_reduce_motion, or the startup switch /reducemotion)
 -- puts everything at its end at once.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
@@ -37,7 +37,7 @@ function ReduceMotion()
     if HasCommandLineArg('/reducemotion') then
         return true
     end
-    local value = Prefs.GetOption('fafre_reduce_motion')
+    local value = Prefs.GetOption('scfa_reduce_motion')
     return value == true or value == 1 or value == 'on'
 end
 

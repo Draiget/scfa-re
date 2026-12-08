@@ -19,7 +19,7 @@ local kPresets = {
     { 'hotbuildKeyMap.lua', 'Hotbuild' },
     { 'alternativeKeyMap.lua', 'Alternative hotbuild' },
 }
-local kOwnPresets = 'fafre_key_presets' -- the player's presets: {name = {base, map, debug}}
+local kOwnPresets = 'scfa_key_presets' -- the player's presets: {name = {base, map, debug}}
 
 local function Lower(text)
     return string.lower(tostring(text or ''))

@@ -1,4 +1,4 @@
-# faf-re-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (data/fa-lua, written by
+# scfa-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (data/fa-lua, written by
 # tools/fa-lua/refresh.py; the engine side is src/moho/misc/FafLuaOverrides.h). The archive is a
 # zip of manifest.txt and files/, packed again whenever one of them changes, and copied next to
 # the executable of every target passed to faf_stage_fa_lua_archive.
@@ -7,7 +7,7 @@ include_guard(GLOBAL)
 
 # The release workflow packs files it refreshed that night, kept outside data/fa-lua: replacing the
 # tracked files would make the build "-dirty" (cmake/FafBuildInfo.cmake, issue #525).
-set(FAF_FA_LUA_DIR "${PROJECT_SOURCE_DIR}/data/fa-lua" CACHE PATH "The manifest.txt and files/ that faf-re-lua.nx2 is packed from")
+set(FAF_FA_LUA_DIR "${PROJECT_SOURCE_DIR}/data/fa-lua" CACHE PATH "The manifest.txt and files/ that scfa-lua.nx2 is packed from")
 file(TO_CMAKE_PATH "${FAF_FA_LUA_DIR}" _faf_fa_lua_dir) # backslashes: PowerShell's $PWD, in the Windows release job
 set_property(CACHE FAF_FA_LUA_DIR PROPERTY VALUE "${_faf_fa_lua_dir}")
 if(NOT EXISTS "${_faf_fa_lua_dir}/manifest.txt")
@@ -15,7 +15,7 @@ if(NOT EXISTS "${_faf_fa_lua_dir}/manifest.txt")
 endif()
 # A cache entry, not a plain variable: include_guard keeps a second include() (tests/) from
 # running this file again, and a plain variable would exist only in the first one's directory.
-set(FAF_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/faf-re-lua.nx2" CACHE INTERNAL "faf-re-lua.nx2 as the build packs it")
+set(FAF_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
 file(GLOB_RECURSE _faf_fa_lua_files CONFIGURE_DEPENDS "${_faf_fa_lua_dir}/files/*")
 
 # Sorted names and a fixed time stamp (faf_pack_zip), so the same files give the same archive.
@@ -36,13 +36,13 @@ add_custom_command(
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/fa-lua"
   COMMAND "$<TARGET_FILE:faf_pack_zip>" "${FAF_FA_LUA_ARCHIVE}" "${_faf_fa_lua_dir}" ${_faf_fa_lua_entries}
   DEPENDS faf_pack_zip "${_faf_fa_lua_dir}/manifest.txt" ${_faf_fa_lua_files}
-  COMMENT "Packing faf-re-lua.nx2"
+  COMMENT "Packing scfa-lua.nx2"
   VERBATIM)
 add_custom_target(faf_fa_lua_archive DEPENDS "${FAF_FA_LUA_ARCHIVE}")
 # Puts the archive in `directory` (the folder `target`'s executable is built into) on every build,
 # also when only the Lua changed and the executable isn't linked again.
 function(faf_stage_fa_lua_archive target directory)
-  set(_staged "${directory}/faf-re-lua.nx2")
+  set(_staged "${directory}/scfa-lua.nx2")
   add_custom_command(
     OUTPUT "${_staged}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${FAF_FA_LUA_ARCHIVE}" "${_staged}"

@@ -345,7 +345,7 @@ add_custom_command(TARGET faf_client POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
           "$<TARGET_FILE_DIR:faf_client>/scfa"
   VERBATIM)
-# faf-re-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
+# scfa-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
 faf_stage_fa_lua_archive(faf_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS

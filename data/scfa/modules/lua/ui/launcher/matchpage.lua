@@ -12,7 +12,7 @@ local C = Theme.Colors
 local Scale = Theme.Scale
 
 local kFactions = { { 'uef', 'UEF' }, { 'aeon', 'Aeon' }, { 'cybran', 'Cybran' }, { 'seraphim', 'Seraphim' } }
-local kFactionsPref = 'fafre_mm_factions'
+local kFactionsPref = 'scfa_mm_factions'
 local kCardWidth = 380
 local kCardHeight = 196
 

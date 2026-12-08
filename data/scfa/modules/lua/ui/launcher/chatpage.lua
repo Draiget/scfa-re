@@ -12,7 +12,7 @@ local C = Theme.Colors
 local Scale = Theme.Scale
 
 local kKeep = 400 -- lines kept per channel on the page
-local kAutoStart = 'fafre_chat_auto'
+local kAutoStart = 'scfa_chat_auto'
 
 local function Available()
     return rawget(_G, 'FafChat_Status') ~= nil

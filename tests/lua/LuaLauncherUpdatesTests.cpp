@@ -38,13 +38,13 @@ namespace
         end
         function GetEngineInfo() return { Version = running } end
         system = { canInstall = true, why = '' }
-        function FafUpdate_System() return system end
+        function ScfaUpdate_System() return system end
         started = {}
-        function FafUpdate_Start(release) table.insert(started, release.tag_name) return true end
+        function ScfaUpdate_Start(release) table.insert(started, release.tag_name) return true end
         state = { state = 'idle', key = '' }
-        function FafUpdate_State() return state end
+        function ScfaUpdate_State() return state end
         installs = {}
-        function FafUpdate_Install(restart) table.insert(installs, restart) return installOk ~= false, 'no setup' end
+        function ScfaUpdate_Install(restart) table.insert(installs, restart) return installOk ~= false, 'no setup' end
         notes = {}
         launcher = { notify = { Add = function(self, kind, title) table.insert(notes, title) end } }
         function Signed(tag)
@@ -200,7 +200,7 @@ namespace
     EXPECT_EQ(Str("return notes[6]"), "Update not downloaded");
   }
 
-  // FafUpdate_Start refuses a second release once setup waits to install the first.
+  // ScfaUpdate_Start refuses a second release once setup waits to install the first.
   TEST_F(
     LuaLauncherUpdates,
     ALaterReleaseWaitsForTheOneSetupInstalls
@@ -212,7 +212,7 @@ namespace
       updates:Offer(Signed('2026.11.017'))
       state = { state = 'ready', key = '2026.11.017' }
       updates:PollStaging()
-      function FafUpdate_Start() return false end
+      function ScfaUpdate_Start() return false end
       updates:Offer(Signed('2026.11.018'))
       updates:PollStaging())");
     EXPECT_EQ(Str("return updates.staging"), "2026.11.017");

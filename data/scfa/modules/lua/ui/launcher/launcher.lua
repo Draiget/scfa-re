@@ -48,13 +48,13 @@ local lastShownPage = false
 -- What a restart on another featured mod took up in this start ('host true', 'join'), for the test walk.
 resumedThisStart = false
 
---- Whether the game opens on the launcher: on, unless the player turned it off (options key fafre_launcher = false)
+--- Whether the game opens on the launcher: on, unless the player turned it off (options key scfa_launcher = false)
 --- or the game started with /nolauncher.
 function Wanted()
     if HasCommandLineArg('/nolauncher') then
         return false
     end
-    return Prefs.GetOption('fafre_launcher') ~= false
+    return Prefs.GetOption('scfa_launcher') ~= false
 end
 
 --- What a failed build left on screen goes, so FAF's menu can take its place.
@@ -141,7 +141,7 @@ local function EnsureProfile()
     end
     local name = 'Player'
     if Prefs.CreateProfile(name) then
-        Prefs.SetToCurrentProfile('fafre_profile_auto', true)
+        Prefs.SetToCurrentProfile('scfa_profile_auto', true)
         SavePreferences()
         LOG('LAUNCHER: made the profile ' .. name .. ' (named after the FAF login once signed in)')
     end
@@ -167,25 +167,25 @@ local function ProfileForLogin(login)
             if index ~= current then
                 UseProfile(index)
             end
-            Prefs.SetToCurrentProfile('fafre_profile_login', login)
+            Prefs.SetToCurrentProfile('scfa_profile_login', login)
             return
         end
     end
     if not current then
         if Prefs.CreateProfile(login) then
-            Prefs.SetToCurrentProfile('fafre_profile_login', login)
+            Prefs.SetToCurrentProfile('scfa_profile_login', login)
             SavePreferences()
             LOG('LAUNCHER: made the profile ' .. login)
         end
         return
     end
     local profile = profiles[current]
-    local owner = profile.fafre_profile_login
+    local owner = profile.scfa_profile_login
     if not owner or owner == login then
         local before = profile.Name
         profile.Name = login
-        profile.fafre_profile_login = login
-        profile.fafre_profile_auto = nil
+        profile.scfa_profile_login = login
+        profile.scfa_profile_auto = nil
         SetPreference('profile.profiles', profiles)
         SavePreferences()
         LOG('LAUNCHER: the profile ' .. tostring(before) .. ' is now ' .. login .. ', named after the FAF login')
@@ -193,7 +193,7 @@ local function ProfileForLogin(login)
     end
     local copy = CopyTable(profile)
     copy.Name = login
-    copy.fafre_profile_login = login
+    copy.scfa_profile_login = login
     table.insert(profiles, copy)
     SetPreference('profile.profiles', profiles)
     UseProfile(table.getn(profiles))
@@ -381,7 +381,7 @@ local function GameGrid(parent, launcher)
     grid.items = {}
     grid.top = 1
     grid.cells = {}
-    grid.mode = Prefs.GetFromCurrentProfile('fafre_launcher_view') or 'grid'
+    grid.mode = Prefs.GetFromCurrentProfile('scfa_launcher_view') or 'grid'
     grid.selectedKey = false
     grid.hoverKey = false
     -- The list view's titles: a click sorts by one (the tiles keep the launcher's own order).
@@ -512,7 +512,7 @@ local function GameGrid(parent, launcher)
 
     function grid:SetMode(mode)
         self.mode = mode
-        Prefs.SetToCurrentProfile('fafre_launcher_view', mode)
+        Prefs.SetToCurrentProfile('scfa_launcher_view', mode)
         self.shape = false
         self.top = 1
         self:Paint()
@@ -725,11 +725,11 @@ local function BuildOnlinePage(launcher, page)
     for _, entry in { { 'hidePrivate', 'Hide private' }, { 'hideModded', 'Hide sim mods' }, { 'showStarted', 'Show started' } } do
         local key = entry[1]
         local box = Theme.Checkbox(games, entry[2], function(self)
-            Prefs.SetToCurrentProfile('fafre_launcher_' .. key, self.on)
+            Prefs.SetToCurrentProfile('scfa_launcher_' .. key, self.on)
             view.grid.top = 1
             launcher:Refresh()
         end)
-        box:SetOn(Prefs.GetFromCurrentProfile('fafre_launcher_' .. key) and true or false)
+        box:SetOn(Prefs.GetFromCurrentProfile('scfa_launcher_' .. key) and true or false)
         local after = lastFilter
         local first = after == view.search
         box.Left:Set(function()
@@ -1314,7 +1314,7 @@ local function OpenHostDialog(launcher)
 
     Label('Title', 84)
     local titleField = Theme.TextField(panel, 340, 'The game\'s name', nil, 60)
-    titleField.edit:SetText(Prefs.GetFromCurrentProfile('fafre_host_title') or
+    titleField.edit:SetText(Prefs.GetFromCurrentProfile('scfa_host_title') or
         ((status.login ~= '' and status.login or 'My') .. '\'s game'))
     titleField:Refresh()
     LayoutHelpers.AtLeftTopIn(titleField, panel, 26, 100)
@@ -1399,7 +1399,7 @@ local function OpenHostDialog(launcher)
     -- On our server: how many of the map's start spots are players. Our servers host players against players, so 2
     -- or more; the AI (Rush) takes the spots left. Remembered between dialogs (0: every spot a player).
     local seatsLabel = Label('Players', 144)
-    local wantedPlayers = Prefs.GetFromCurrentProfile('fafre_server_players') or 0
+    local wantedPlayers = Prefs.GetFromCurrentProfile('scfa_server_players') or 0
     local shownSpots = 0 -- the picked map's start spots (ShowMap, below)
     local function PlayersOn(spots)
         if wantedPlayers < kMinServerPlayers or wantedPlayers > spots then
@@ -1428,7 +1428,7 @@ local function OpenHostDialog(launcher)
     end
     local function SetPlayers(players)
         wantedPlayers = players >= shownSpots and 0 or players
-        Prefs.SetToCurrentProfile('fafre_server_players', wantedPlayers)
+        Prefs.SetToCurrentProfile('scfa_server_players', wantedPlayers)
         RefreshPlayers()
     end
     playersButton = Theme.Button(panel, 'Players', function()
@@ -1514,9 +1514,9 @@ local function OpenHostDialog(launcher)
     mapSearch.Width:Set(function() return mapSearch.Right() - mapSearch.Left() end)
     mapSearch.Top:Set(function() return frame.Bottom() + Scale(12) end)
     -- Under the search: how many players, how big, in which order (remembered between dialogs).
-    local mapPlayers = Prefs.GetFromCurrentProfile('fafre_host_map_players') or 0
-    local mapSize = Prefs.GetFromCurrentProfile('fafre_host_map_size') or 0
-    local mapSort = Prefs.GetFromCurrentProfile('fafre_host_map_sort') or 'name'
+    local mapPlayers = Prefs.GetFromCurrentProfile('scfa_host_map_players') or 0
+    local mapSize = Prefs.GetFromCurrentProfile('scfa_host_map_size') or 0
+    local mapSort = Prefs.GetFromCurrentProfile('scfa_host_map_sort') or 'name'
     local kPlayerChoices = { { 'Any players', 0 }, { '2 players', 2 }, { '4 players', 4 }, { '6 players', 6 },
         { '8 players', 8 }, { '10+ players', 10 } }
     local kSizeChoices = { { 'Any size', 0 }, { '5 km', 5 }, { '10 km', 10 }, { '20 km', 20 }, { '40 km', 40 },
@@ -1557,7 +1557,7 @@ local function OpenHostDialog(launcher)
         table.insert(paths, path)
     end
     table.sort(paths)
-    local last = Prefs.GetFromCurrentProfile('fafre_host_map') or Prefs.GetFromCurrentProfile('LastScenario') or
+    local last = Prefs.GetFromCurrentProfile('scfa_host_map') or Prefs.GetFromCurrentProfile('LastScenario') or
         UIUtil.defaultScenario
     -- Each map's name, players and size from its scenario, read once per dialog (all of them: the filters need them).
     local names = {}
@@ -1650,9 +1650,9 @@ local function OpenHostDialog(launcher)
         mapPlayers, mapSize, mapSort = players, size, sort
         FillMaps()
     end
-    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'fafre_host_map_players', 1)
-    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'fafre_host_map_size', 2)
-    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'fafre_host_map_sort', 3)
+    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players', 1)
+    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size', 2)
+    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort', 3)
     mapSearch:OnChange(function()
         mapList.top = 1
         FillMaps()
@@ -1699,8 +1699,8 @@ local function OpenHostDialog(launcher)
             errorText:SetText('The game needs a title.')
             return
         end
-        Prefs.SetToCurrentProfile('fafre_host_title', request.title)
-        Prefs.SetToCurrentProfile('fafre_host_map', map.path)
+        Prefs.SetToCurrentProfile('scfa_host_title', request.title)
+        Prefs.SetToCurrentProfile('scfa_host_map', map.path)
         if where == 'server' then
             local spots = Facts(map.path).players
             if spots < kMinServerPlayers then
@@ -4017,9 +4017,9 @@ function CreateUI(buildFafMenu)
         elseif rawget(_G, 'FafOnline_ReplayFilesDone') and FafOnline_ReplayFilesDone() then
             launcher:ReturnFromReplayFiles()
         end
-    elseif GetCommandLineArg('/fafre_watch_test', 1) then
-        -- /fafre_watch_test <replay>: the Replays page's Watch on that file, its status lines in the log.
-        local file = GetCommandLineArg('/fafre_watch_test', 1)[1]
+    elseif GetCommandLineArg('/scfa_watch_test', 1) then
+        -- /scfa_watch_test <replay>: the Replays page's Watch on that file, its status lines in the log.
+        local file = GetCommandLineArg('/scfa_watch_test', 1)[1]
         ForkThread(function()
             WaitSeconds(2)
             local info = rawget(_G, 'FafGameFiles_ReplayVersion') and FafGameFiles_ReplayVersion(file)
@@ -4034,8 +4034,8 @@ function CreateUI(buildFafMenu)
         end)
     end
     -- The preview walk's way back: the launcher is here again; which page it opened on, then the walk ends.
-    if Prefs.GetFromCurrentProfile('fafre_preview_test') then
-        Prefs.SetToCurrentProfile('fafre_preview_test', nil)
+    if Prefs.GetFromCurrentProfile('scfa_preview_test') then
+        Prefs.SetToCurrentProfile('scfa_preview_test', nil)
         ForkThread(function()
             WaitSeconds(3)
             LOG('LAUNCHER TEST: preview: back on the launcher, page ' .. tostring(launcher.page))
@@ -4397,7 +4397,7 @@ function TestPreviewNow()
     if not current then
         return
     end
-    Prefs.SetToCurrentProfile('fafre_preview_test', true)
+    Prefs.SetToCurrentProfile('scfa_preview_test', true)
     current:PreviewUnit({ id = 'uel0303', name = 'Titan', stats = {
         { label = 'Range', old = 30, new = 24, oldText = '30', newText = '24' },
     } }, 'test')
@@ -4488,7 +4488,7 @@ function TestWalk()
             current:ShowPage('changelog')
             Wait(3)
             Step('preview: starting from ' .. tostring(current.page))
-            Prefs.SetToCurrentProfile('fafre_preview_test', true)
+            Prefs.SetToCurrentProfile('scfa_preview_test', true)
             current:PreviewUnit({ id = 'uel0303', name = 'Titan', stats = {
                 { label = 'Range', old = 30, new = 24, oldText = '30', newText = '24' },
                 { label = 'Damage', old = 30, new = 45, oldText = '30', newText = '45' },
@@ -5021,12 +5021,12 @@ function TestWalk()
                     string.format('%.2f', cover:GetAlpha()) .. ', tweens ' .. Anim.Running())
                 cover:Destroy()
                 local Prefs = import('/lua/user/prefs.lua')
-                Prefs.SetOption('fafre_reduce_motion', true)
+                Prefs.SetOption('scfa_reduce_motion', true)
                 current:ShowPage('news')
                 WaitSeconds(0.03)
                 Step('anim: reduce motion: alpha at once ' .. string.format('%.2f', current.pages.news:GetAlpha()) ..
                     ', offset ' .. (current.pages.news.Left() - current.content.Left()) .. ', tweens ' .. Anim.Running())
-                Prefs.SetOption('fafre_reduce_motion', false)
+                Prefs.SetOption('scfa_reduce_motion', false)
             end
             -- /launcherunitstest: the Units page: the blueprints read, a faction's units, a filter, a unit's card.
             if GetCommandLineArg('/launcherunitstest', 0) and current.unitsView then
@@ -6041,7 +6041,7 @@ function TestWalk()
                         tostring(KeyMapper.GetDefaultKeyMapName()))
                     Wait(2)
                     keys:DeletePreset('walk test')
-                    Step('keys: own presets left: ' .. table.getsize(Prefs.GetFromCurrentProfile('fafre_key_presets') or {}))
+                    Step('keys: own presets left: ' .. table.getsize(Prefs.GetFromCurrentProfile('scfa_key_presets') or {}))
                 end
                 Prefs.SetToCurrentProfile('UserKeyMapName', before.name)
                 Prefs.SetToCurrentProfile('UserKeyMap', before.map)

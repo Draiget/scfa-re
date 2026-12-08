@@ -272,11 +272,11 @@ function Build(launcher, page)
             dialog.port.edit:SetText(lastPort and tostring(lastPort) or '')
             dialog.port:Refresh()
             dialog.anyPort = Theme.Checkbox(panel, 'Any free port', function(self)
-                Prefs.SetToCurrentProfile('fafre_lan_any_port', self.on)
+                Prefs.SetToCurrentProfile('scfa_lan_any_port', self.on)
             end)
             dialog.anyPort.Left:Set(function() return dialog.port.Right() + Scale(18) end)
             LayoutHelpers.AtVerticalCenterIn(dialog.anyPort, dialog.port)
-            dialog.anyPort:SetOn(Prefs.GetFromCurrentProfile('fafre_lan_any_port') ~= false)
+            dialog.anyPort:SetOn(Prefs.GetFromCurrentProfile('scfa_lan_any_port') ~= false)
         end, function(dialog) view:Host(dialog) end)
         return self.dialog
     end
