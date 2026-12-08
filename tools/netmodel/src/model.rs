@@ -388,6 +388,10 @@ pub struct Server {
     /// `servergclist=a:b:c:d,...`: a game's own collections in order, how late each one's beat and the beats after
     /// it left (ms), replayed in turn and over again; in place of `servergc`, `servergcnext` and `servergcspread`.
     pub gc_list: Vec<Vec<f64>>,
+    /// `viewlist=a,b,...`: the game's mean view size (bytes) minute by minute, in place of `view` for the views drawn
+    /// beat by beat, replayed in turn and over again. The server's views grow as a game goes on (5 KB/s a player in
+    /// minute 2 to 57 KB/s in minute 10 of the lab's 4-player games), and a view of more datagrams is more often hit.
+    pub view_list: Vec<f64>,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
     /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
@@ -535,6 +539,11 @@ impl Setup {
                                 .filter(|v| !v.is_empty())
                                 .collect()
                         })
+                        .unwrap_or_default(),
+                    view_list: r
+                        .get("viewlist")
+                        .and_then(Value::as_str)
+                        .map(|t| t.split(',').filter_map(|v| v.trim().parse().ok()).filter(|v: &f64| *v > 0.0).collect())
                         .unwrap_or_default(),
                 }))
             }
@@ -844,6 +853,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_next_ms: 0.0,
                     gc_spread: 0.0,
                     gc_list: Vec::new(),
+                    view_list: Vec::new(),
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
                     foreign_rate: (link.share - 1.0).max(0.0) * per_link,
@@ -1339,8 +1349,14 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut views = 0.0;
     let mut gc_scale = 1.0;
     let mut ack_times: Vec<f64> = Vec::new();
+    const BEATS_PER_MINUTE: usize = (60_000.0 / BEAT_MS) as usize;
     for k in 0..beats {
         let z = inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9));
+        let mu = if s.view_list.is_empty() {
+            mu
+        } else {
+            s.view_list[(k / BEATS_PER_MINUTE) % s.view_list.len()].max(1.0).ln() - sigma * sigma / 2.0
+        };
         let n = ((mu + sigma * z).exp() / SERVER_PAYLOAD).ceil().max(1.0) as usize;
         left[k] += n; // += : acknowledgements sent before it may already have joined this beat
         views += n as f64;

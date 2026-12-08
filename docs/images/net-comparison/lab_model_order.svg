@@ -204,6 +204,8 @@
 <circle cx='260.6' cy='280.0' r='4' fill='#2a78d6' fill-opacity='0.75' stroke='#fcfcfb' stroke-width='1'><title>Client-server: model 384.8, measured 421</title></circle>
 <circle cx='260.3' cy='279.1' r='4' fill='#2a78d6' fill-opacity='0.75' stroke='#fcfcfb' stroke-width='1'><title>Client-server: model 383.8, measured 427</title></circle>
 <circle cx='341.0' cy='244.2' r='4' fill='#2a78d6' fill-opacity='0.75' stroke='#fcfcfb' stroke-width='1'><title>Client-server: model 667.3, measured 755.3</title></circle>
+<circle cx='195.5' cy='324.3' r='4' fill='#2a78d6' fill-opacity='0.75' stroke='#fcfcfb' stroke-width='1'><title>Client-server: model 246.3, measured 204.3</title></circle>
+<circle cx='296.3' cy='264.6' r='4' fill='#2a78d6' fill-opacity='0.75' stroke='#fcfcfb' stroke-width='1'><title>Client-server: model 491.3, measured 540.8</title></circle>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#1baf7a' stroke-width='3'/>
 <text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>FAF retail</text>
 <line x1='169.0' x2='185.0' y1='66' y2='66' stroke='#6250d6' stroke-width='3'/>
