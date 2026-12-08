@@ -556,6 +556,9 @@ if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
 endif()
 
+# Map formats (docs/mapformat/): the same reader tests as the Windows build (standard C++ only, `ctest -L MapFormat`).
+include("${PROJECT_SOURCE_DIR}/tests/mapformat/MapFormatTests.cmake")
+
 # platform::net on BSD sockets (issue #259): loopback sockets and the socket events moho/net's
 # lockstep transport waits on.
 add_executable(faf_platform_net_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PlatformNetTests.cpp")

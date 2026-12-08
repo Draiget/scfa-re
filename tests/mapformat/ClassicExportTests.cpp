@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+#include "GoldenMaps.h"
 #include "moho/sim/mapformat/ClassicExport.h"
 #include "moho/sim/mapformat/ExtendedMap.h"
 
@@ -133,9 +134,9 @@ TEST(
   Checks
 )
 {
-  const char* names[] = {"golden/extended_classic_equiv.fmap", "golden/extended_min.fmap", "golden/extended_full.fmap"};
+  const char* names[] = {"extended_classic_equiv.fmap", "extended_min.fmap", "extended_full.fmap"};
   for (const char* n : names) {
-    std::vector<std::uint8_t> bytes = ReadAll(n);
+    std::vector<std::uint8_t> bytes = ReadAll(GoldenMapPath(n));
     EXPECT_TRUE(!bytes.empty());
     ExtendedMap m;
     std::string err;
@@ -175,7 +176,7 @@ TEST(
     std::string err;
     LoadOptions lo;
     lo.supportedFeatures = ~0ULL;
-    EXPECT_TRUE(LoadExtendedMap(ReadAll("golden/extended_classic_equiv.fmap"), lo, m, err));
+    EXPECT_TRUE(LoadExtendedMap(ReadAll(GoldenMapPath("extended_classic_equiv.fmap")), lo, m, err));
     ClassicExportResult res;
     EXPECT_TRUE(ExportClassic(m, ClassicExportOptions(), res, err));
     EXPECT_EQ(res.maxHeightError, 0.0f);

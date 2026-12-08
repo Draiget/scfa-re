@@ -3,15 +3,20 @@
 
     python tests/mapformat/test_reference.py [name-filter]      exit 0 = all pass
 
-The goldens in tests/mapformat/golden/ are the contract with the C++ reader; this file proves the reference itself:
-every chunk round-trips, predictors invert, every negative file fails with the intended error and no other, the
-goldens regenerate byte for byte, the dumps match the stored .dump.txt, simHash behaves as specified.
+The goldens are the contract with the C++ reader; this file proves the reference itself: every chunk round-trips,
+predictors invert, every negative file fails with the intended error and no other, the goldens regenerate byte for
+byte, the dumps match the stored .dump.txt, simHash behaves as specified.
+
+The .fmap files are not in git: they are written by make_golden.py into MAPFORMAT_GOLDEN_DIR (CTest's
+`mapformat_golden_maps` fixture) or, when that is not set, into a temporary folder. The expected text (.dump.txt,
+.simhash, scatter_expected.txt) is in tests/mapformat/golden/.
 """
 import hashlib
 import os
 import struct
 import subprocess
 import sys
+import tempfile
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,11 +38,29 @@ from mapfmt.errors import ChunkError, MapFormatError         # noqa: E402
 from mapfmt.features import derive_features                   # noqa: E402
 from mapfmt.loadmap import load_map                           # noqa: E402
 
+MAPS = os.environ.get("MAPFORMAT_GOLDEN_DIR") or tempfile.mkdtemp(prefix="mapformat-golden-")
+
+
+def golden_path(name):
+    """Generated .fmap files come from MAPS, the expected text from the committed golden folder."""
+    return os.path.join(MAPS if name.endswith(".fmap") else GOLDEN, name)
+
+
+def write_maps():
+    for name, data in make_golden.build_all().items():
+        if name.endswith(".fmap"):
+            path = os.path.join(MAPS, name)
+            if not os.path.exists(path):
+                os.makedirs(MAPS, exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(data)
+
+
 VALID = ["extended_min", "extended_full", "full3d_full", "extended_classic_equiv", "unknown_optional_chunk"]
 
 
 def golden(name):
-    with open(os.path.join(GOLDEN, name), "rb") as f:
+    with open(golden_path(name), "rb") as f:
         return f.read()
 
 
@@ -299,7 +322,7 @@ def test_negative_files():
     assert "surface id 5" in e.message
     # no negative file is accepted by mapinfo --validate, every valid one is
     for name in NEGATIVE:
-        assert subprocess.call([sys.executable, os.path.join(TOOLS, "mapinfo.py"), os.path.join(GOLDEN, name), "--validate"],
+        assert subprocess.call([sys.executable, os.path.join(TOOLS, "mapinfo.py"), golden_path(name), "--validate"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 1, name
 
 
@@ -484,8 +507,9 @@ def test_goldens_regenerate_byte_identical():
     assert files == again
     for name, data in files.items():
         assert golden(name) == data, name
+    text = set(n for n in files if not n.endswith(".fmap"))
     on_disk = set(os.listdir(GOLDEN))
-    assert set(files) <= on_disk
+    assert text <= on_disk, sorted(text - on_disk)
     assert "README.md" in on_disk
     for n in ("README.md",):
         assert len(golden(n)) > 100
@@ -498,7 +522,7 @@ def test_dumps_and_hashes_match_files():
         assert text.encode("ascii") == golden(name + ".dump.txt"), name
         assert text.endswith("\n") and "\r" not in text
         assert load_map(data).container.sim_hash.hex() + "\n" == golden(name + ".simhash").decode()
-        assert dump_text(os.path.join(GOLDEN, name + ".fmap")) == text      # path input
+        assert dump_text(golden_path(name + ".fmap")) == text      # path input
     d = dump_text(golden("extended_min.fmap")).split("\n")
     assert d[0:3] == ["file.container = 3", "file.revision = 1", "file.flags = 0x00000000"]
     assert [l for l in d if l.startswith("chunk ")][0] == "chunk GPLY inst=0 ver=1 flags=0x0003 raw=3102"
@@ -609,19 +633,20 @@ def test_dump_names_file_is_current():
 def test_mapinfo_cli():
     base = [sys.executable, os.path.join(TOOLS, "mapinfo.py")]
     for name in VALID:
-        p = subprocess.run(base + [os.path.join(GOLDEN, name + ".fmap"), "--validate"], capture_output=True, text=True)
+        p = subprocess.run(base + [golden_path(name + ".fmap"), "--validate"], capture_output=True, text=True)
         assert p.returncode == 0, (name, p.stderr)
         assert "valid" in p.stdout.splitlines()[-1] and "simHash" in p.stdout
-        p = subprocess.run(base + [os.path.join(GOLDEN, name + ".fmap"), "--dump"], capture_output=True, text=True)
+        p = subprocess.run(base + [golden_path(name + ".fmap"), "--dump"], capture_output=True, text=True)
         assert p.returncode == 0 and p.stdout.replace("\r\n", "\n") == golden(name + ".dump.txt").decode()
-    p = subprocess.run(base + [os.path.join(GOLDEN, "bad_chunk_crc.fmap")], capture_output=True, text=True)
+    p = subprocess.run(base + [golden_path("bad_chunk_crc.fmap")], capture_output=True, text=True)
     assert p.returncode == 1 and "BAD_CHUNK_CRC" in p.stderr
-    p = subprocess.run(base + [os.path.join(GOLDEN, "gpl_bad_surface_id.fmap")], capture_output=True, text=True)
+    p = subprocess.run(base + [golden_path("gpl_bad_surface_id.fmap")], capture_output=True, text=True)
     assert p.returncode == 0                      # the container is fine, only --validate sees the cross-chunk rule
-    assert subprocess.run(base + [os.path.join(GOLDEN, "nonexistent.fmap")], capture_output=True).returncode == 2
+    assert subprocess.run(base + [golden_path("nonexistent.fmap")], capture_output=True).returncode == 2
 
 
 def main():
+    write_maps()
     filt = sys.argv[1] if len(sys.argv) > 1 else ""
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f) and filt in n]
     # keep file order (definition order) for readable output

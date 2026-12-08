@@ -1,8 +1,8 @@
 // Golden maps (tests/mapformat/golden/, written by tools/mapformat/make_golden.py): every valid map opens, verifies its
 // simHash and dumps byte for byte the text of the Python reference; every negative map is refused at the stage the
 // golden README names; the normative scatter result is reproduced; TextDump::Quote equals
-// json.dumps(ensure_ascii=True). CTest runs the tests with the working directory tests/mapformat, so the golden
-// directory is `golden/`.
+// json.dumps(ensure_ascii=True). CTest runs the tests with the working directory tests/mapformat, so the expected text
+// is in `golden/`; the maps themselves are generated (GoldenMaps.h).
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+#include "GoldenMaps.h"
 #include "moho/sim/mapformat/ChunkFamilies.h"
 #include "moho/sim/mapformat/FeatureBits.h"
 #include "moho/sim/mapformat/MapContainer.h"
@@ -216,7 +217,7 @@ namespace
   {
     const std::string base = "golden/" + name;
     Bytes file;
-    EXPECT_TRUE(ReadFile(base + ".fmap", file));
+    EXPECT_TRUE(ReadFile(GoldenMapPath(name + ".fmap"), file));
     MapContainer c;
     const Result open = MapContainer::Open(file.data(), file.size(), AllFeatures(), c);
     if (!open.ok())
@@ -280,7 +281,7 @@ namespace
   )
   {
     Bytes b;
-    EXPECT_TRUE(ReadFile("golden/" + name + ".fmap", b));
+    EXPECT_TRUE(ReadFile(GoldenMapPath(name + ".fmap"), b));
     return b;
   }
 
