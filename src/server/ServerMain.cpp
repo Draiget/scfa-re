@@ -127,7 +127,7 @@ namespace
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--view-compression <level>] "
-    "[--pose-tracks <0|1>] "
+    "[--pose-tracks <0|1>] [--pose-still-first <0|1>] "
     "[--nftables-out <file> "
     "[--nftables-only] "
     "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] "
@@ -1315,6 +1315,11 @@ namespace
     // Plan WP8.5: `--pose-tracks <0|1>` is `srv_PoseTracks`; the clients play the units' animations themselves.
     if (ReadOption("--pose-tracks", text)) {
       scfa::remote::SetPoseTracksSwitch(std::atoi(text.c_str()) != 0);
+    }
+    // `--pose-still-first <0|1>` is `srv_PoseStillFirst`: under a pose budget, a unit that plays tracks while its
+    // client plays none of it goes first.
+    if (ReadOption("--pose-still-first", text)) {
+      scfa::remote::SetPoseStillFirstSwitch(std::atoi(text.c_str()) != 0);
     }
     const bool awayPauseGiven = ReadOption("--away-pause-seconds", text);
     double awayPauseSeconds = awayPauseGiven ? std::atof(text.c_str()) : 0.0;

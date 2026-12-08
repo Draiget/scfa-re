@@ -267,6 +267,9 @@ namespace scfa::remote::client
       std::shared_ptr<moho::CAniPose> pose; // a unit's, with `SetNoSim`
       bool isUnit = false;
       bool removed = false; // the last frame removed it (`orRemoved`)
+      // Plan WP8.5: the animations it plays itself and the bones it takes from them (a pose dump's breakdown).
+      std::uint32_t poseTracks = 0;
+      std::uint32_t poseCoveredBones = 0;
     };
     /**
      * An entity live in the frame shown; with `orRemoved` also one the shown frame keeps as an orphan (a prop in its

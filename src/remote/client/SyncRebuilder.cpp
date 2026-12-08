@@ -1341,6 +1341,10 @@ namespace scfa::remote::client
       out.blueprint = record->blueprint < mBlueprints.size() ? mBlueprints[record->blueprint] : nullptr;
       out.pose = it->second.pose;
       out.isUnit = record->isUnit;
+      out.poseTracks = static_cast<std::uint32_t>(it->second.poseTracks.size());
+      out.poseCoveredBones = static_cast<std::uint32_t>(
+        std::count(it->second.poseCovered.begin(), it->second.poseCovered.end(), std::uint8_t{1})
+      );
       return true;
     }
     if (orRemoved) {

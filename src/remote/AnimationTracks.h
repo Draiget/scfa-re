@@ -34,6 +34,14 @@ namespace scfa::remote
   [[nodiscard]] bool PoseTracksSwitch() noexcept;
   void SetPoseTracksSwitch(bool on) noexcept;
 
+  /**
+   * `srv_PoseStillFirst` (the server's and headless' `--pose-still-first <0|1>`, default 1): under a pose budget,
+   * whether a unit that plays tracks while its client plays none of it (new to the view, started walking, or left
+   * out since) goes ahead of the owed units and of every change to a unit the client already plays. Read each beat.
+   */
+  [[nodiscard]] bool PoseStillFirstSwitch() noexcept;
+  void SetPoseStillFirstSwitch(bool on) noexcept;
+
   /** An animation bound to a skeleton, as `CAnimationManipulator::SetAnimationResource` binds it. */
   struct SAnimBinding
   {
