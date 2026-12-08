@@ -8,6 +8,8 @@
 # the same order; so do the engine tests (tests/), against the same code.
 
 include(sources.cmake)
+# `/gpgnet` from the command line, test builds only (top-level CMakeLists.txt, FAFRE_EXTERNAL_LAUNCH_LINK).
+faf_apply_external_launch_link()
 
 # The net channel, a library of its own (no engine dependency, see its CMakeLists).
 add_subdirectory(remote/net)
