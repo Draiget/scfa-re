@@ -123,7 +123,7 @@ namespace moho
 #undef MOHO_DEFINE_EMAUI_KEYCODE
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EMauiKeyCode) == 0x4, "EMauiKeyCode size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(EMauiKeyCode) == 0x4, "EMauiKeyCode size must be 0x4");
 
   /**
    * Owns reflected metadata for the `EMauiKeyCode` enum.
@@ -173,5 +173,5 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EMauiKeyCodeTypeInfo) == 0x78, "EMauiKeyCodeTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EMauiKeyCodeTypeInfo) == 0x78, "EMauiKeyCodeTypeInfo size must be 0x78");
 } // namespace moho

@@ -127,5 +127,5 @@ namespace moho
     virtual SSendStampWindow SnapshotSendStamps(int32_t since) = 0;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(INetConnector) == 0x4, "INetConnector size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(INetConnector) == 0x4, "INetConnector size must be 0x4");
 } // namespace moho

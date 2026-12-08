@@ -23,7 +23,7 @@ namespace moho
   class CUnitUpgradeTask : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitUpgradeTask
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -92,22 +92,22 @@ namespace moho
     [[nodiscard]] static CUnitUpgradeTask* Create(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);
 
   public:
-    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
+    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
     const RUnitBlueprint* mToBlueprint; // 0x30
-    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
+    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
     WeakPtr<Unit> mUpgradedUnit;        // 0x78
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitUpgradeTask) == 0x80, "CUnitUpgradeTask size must be 0x80");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitUpgradeTask) == 0x80, "CUnitUpgradeTask size must be 0x80");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitUpgradeTask, mToBlueprint) == 0x30,
     "CUnitUpgradeTask::mToBlueprint offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitUpgradeTask, mBuildHelper) == 0x34,
     "CUnitUpgradeTask::mBuildHelper offset must be 0x34"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitUpgradeTask, mUpgradedUnit) == 0x78,
     "CUnitUpgradeTask::mUpgradedUnit offset must be 0x78"
   );

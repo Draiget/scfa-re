@@ -38,7 +38,7 @@ namespace
     moho::SSTICommandVariableData mVariableData{}; // +0x08
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SSTICommandVariableDataSlot, mVariableData) == 0x08,
     "SSTICommandVariableDataSlot::mVariableData offset must be 0x08"
   );

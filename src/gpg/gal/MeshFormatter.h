@@ -93,7 +93,7 @@ namespace gpg::gal
     MeshFormatter() = default;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(MeshFormatter) == 0x4, "MeshFormatter size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(MeshFormatter) == 0x4, "MeshFormatter size must be 0x4");
   static_assert(std::is_polymorphic<MeshFormatter>::value, "MeshFormatter must remain polymorphic");
 
   /**

@@ -20,7 +20,7 @@ namespace moho
   public:
     // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
     // behind the unit (moho/core/PartSlab.h).
-    FAF_PART_SLAB_ALLOCATED
+    SCFA_PART_SLAB_ALLOCATED
     /**
      * Address: 0x006D3C50 (FUN_006D3C50, default construction body)
      *
@@ -74,18 +74,21 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
   public:
-    FAF_PACKED_PLACE(Unit* mUnit);             // 0x1C
-    FAF_PACKED_PLACE(UnitWeapon* mWeapon);     // 0x20
-    FAF_PACKED_PLACE(std::int32_t mFireClock); // 0x24
+    SCFA_PACKED_PLACE(Unit* mUnit);             // 0x1C
+    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);     // 0x20
+    SCFA_PACKED_PLACE(std::int32_t mFireClock); // 0x24
     std::uint32_t mReserved18;
-    FAF_RETAIL_PLACE(Unit* mUnit);             // 0x1C
-    FAF_RETAIL_PLACE(UnitWeapon* mWeapon);     // 0x20
-    FAF_RETAIL_PLACE(std::int32_t mFireClock); // 0x24
+    SCFA_RETAIL_PLACE(Unit* mUnit);             // 0x1C
+    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);     // 0x20
+    SCFA_RETAIL_PLACE(std::int32_t mFireClock); // 0x24
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CFireWeaponTask) == 0x28, "CFireWeaponTask size must be 0x28");
-  FAF_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mReserved18) == 0x18, "CFireWeaponTask::mReserved18 offset must be 0x18");
-  FAF_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mUnit) == 0x1C, "CFireWeaponTask::mUnit offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mWeapon) == 0x20, "CFireWeaponTask::mWeapon offset must be 0x20");
-  FAF_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mFireClock) == 0x24, "CFireWeaponTask::mFireClock offset must be 0x24");
+  SCFA_LAYOUT_ASSERT(sizeof(CFireWeaponTask) == 0x28, "CFireWeaponTask size must be 0x28");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CFireWeaponTask, mReserved18) == 0x18,
+    "CFireWeaponTask::mReserved18 offset must be 0x18"
+  );
+  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mUnit) == 0x1C, "CFireWeaponTask::mUnit offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mWeapon) == 0x20, "CFireWeaponTask::mWeapon offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mFireClock) == 0x24, "CFireWeaponTask::mFireClock offset must be 0x24");
 } // namespace moho

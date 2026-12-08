@@ -17,7 +17,7 @@ namespace moho
   class CUnitCallAirStagingPlatform : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitCallAirStagingPlatform
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -89,12 +89,12 @@ namespace moho
     std::uint8_t mPadding39[3]; // 0x39
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCallAirStagingPlatform) == 0x3C, "CUnitCallAirStagingPlatform size must be 0x3C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallAirStagingPlatform) == 0x3C, "CUnitCallAirStagingPlatform size must be 0x3C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallAirStagingPlatform, mPlatform) == 0x30,
     "CUnitCallAirStagingPlatform::mPlatform offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallAirStagingPlatform, mDone) == 0x38,
     "CUnitCallAirStagingPlatform::mDone offset must be 0x38"
   );

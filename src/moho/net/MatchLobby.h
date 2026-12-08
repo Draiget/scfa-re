@@ -385,7 +385,7 @@ namespace moho
     std::unique_ptr<CMatchLobbyPeerFeatures> mPeerFeatures;
   };
   // 0xC8 in the binary, plus the engine's mPeerFeatures, 4 bytes.
-  FAF_LAYOUT_ASSERT(sizeof(CMatchLobby) == 0xCC, "CLobby size must be 0xCC");
+  SCFA_LAYOUT_ASSERT(sizeof(CMatchLobby) == 0xCC, "CLobby size must be 0xCC");
 
   /**
    * Engine addition (issue #215): whether a lobby object exists, i.e. the lobby
@@ -400,21 +400,21 @@ namespace moho
    * is open, ends as a launched lobby does (its script's `GameLaunched`, which closes its screen and destroys it).
    */
   void LOBBY_ServerSessionLaunched();
-  FAF_LAYOUT_ASSERT(sizeof(CPushTask<CMatchLobby>) == 0x1C, "CPushTask<CLobby> size must be 0x1C");
-  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CMatchLobby>) == 0x18, "CPullTask<CLobby> size must be 0x18");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, connector) == 0x78, "connector offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, maxConnections) == 0x7C, "maxConnections offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, event) == 0x80, "event offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, joinedLobby) == 0x84, "joinedLobby offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peerConnection) == 0x88, "peerConnection offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mHasNAT) == 0x8C, "mHasNAT offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, playerName) == 0x90, "playerName offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, localUid) == 0xAC, "localUid offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peers) == 0xB0, "peers offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peersDirty) == 0xB8, "peersDirty offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mNextId) == 0xBC, "mNextId offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mSocket) == 0xC0, "mSocket offset");
-  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, hostedTime) == 0xC4, "hostedTime offset");
+  SCFA_LAYOUT_ASSERT(sizeof(CPushTask<CMatchLobby>) == 0x1C, "CPushTask<CLobby> size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(CPullTask<CMatchLobby>) == 0x18, "CPullTask<CLobby> size must be 0x18");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, connector) == 0x78, "connector offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, maxConnections) == 0x7C, "maxConnections offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, event) == 0x80, "event offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, joinedLobby) == 0x84, "joinedLobby offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peerConnection) == 0x88, "peerConnection offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mHasNAT) == 0x8C, "mHasNAT offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, playerName) == 0x90, "playerName offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, localUid) == 0xAC, "localUid offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peers) == 0xB0, "peers offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peersDirty) == 0xB8, "peersDirty offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mNextId) == 0xBC, "mNextId offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mSocket) == 0xC0, "mSocket offset");
+  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, hostedTime) == 0xC4, "hostedTime offset");
 
   template <>
   class CScrLuaMetatableFactory<CMatchLobby> final : public CScrLuaObjectFactory
@@ -429,7 +429,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CMatchLobby>) == 0x08,
     "CScrLuaMetatableFactory<CLobby> size must be 0x08"
   );

@@ -17,7 +17,7 @@ namespace moho
     FIRESTATE_HoldGround = 2,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EFireState) == 0x4, "EFireState size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(EFireState) == 0x4, "EFireState size must be 0x4");
 
   class EFireStateTypeInfo final : public gpg::REnumType
   {
@@ -52,7 +52,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EFireStateTypeInfo) == 0x78, "EFireStateTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EFireStateTypeInfo) == 0x78, "EFireStateTypeInfo size must be 0x78");
 
   /**
    * Address: 0x0055B990 (FUN_0055B990, static-init lane)

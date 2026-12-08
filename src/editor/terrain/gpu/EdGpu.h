@@ -35,7 +35,7 @@
 
 /** Returns the error of `expr` (a std::expected) from the enclosing function, which returns a std::expected too: a row
  * of device calls stops at the first one that fails, with its message. */
-#define FAF_GPU_TRY(...)                                                                                               \
+#define SCFA_GPU_TRY(...)                                                                                              \
   do {                                                                                                                 \
     if (auto fafGpuTry = (__VA_ARGS__); !fafGpuTry)                                                                    \
       return std::unexpected(std::move(fafGpuTry.error()));                                                            \
@@ -314,7 +314,7 @@ namespace scfa::editor::gpu
       int h
     )
     {
-      FAF_GPU_TRY(MakeField(ex, w, h, f[0]));
+      SCFA_GPU_TRY(MakeField(ex, w, h, f[0]));
       return MakeField(ex, w, h, f[1]);
     }
     [[nodiscard]] Field& Src()

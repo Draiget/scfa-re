@@ -1208,11 +1208,11 @@ TEST(
   // needs empty_bases on rb_tree). Retail layout keeps the 2007 proxy word: 12 bytes on 32-bit.
   using StdSet = fa::set<int, std::less<int>, std::allocator<int>>;
   using StdMap = fa::map<int, int, std::less<int>, std::allocator<std::pair<const int, int>>>;
-  constexpr std::size_t kFields = (FAF_RETAIL_LAYOUT ? 3u : 2u) * sizeof(void*);
+  constexpr std::size_t kFields = (SCFA_RETAIL_LAYOUT ? 3u : 2u) * sizeof(void*);
   EXPECT_LE(sizeof(StdSet), kFields + sizeof(void*));
   EXPECT_EQ(sizeof(StdSet), sizeof(StdMap));
 #if FAFRE_ARCH_X86
-  EXPECT_EQ(sizeof(StdSet), FAF_RETAIL_LAYOUT ? 12u : 8u);
+  EXPECT_EQ(sizeof(StdSet), SCFA_RETAIL_LAYOUT ? 12u : 8u);
 #endif
 }
 

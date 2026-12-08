@@ -1183,15 +1183,18 @@ namespace
     gpg::RType::load_func_t mLoadCallback;
     gpg::RType::save_func_t mSaveCallback;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitFerryTaskSerializerHelper, mLoadCallback) == 0x0C,
     "CUnitFerryTaskSerializerHelper::mLoadCallback offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitFerryTaskSerializerHelper, mSaveCallback) == 0x10,
     "CUnitFerryTaskSerializerHelper::mSaveCallback offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CUnitFerryTaskSerializerHelper) == 0x14, "CUnitFerryTaskSerializerHelper size must be 0x14");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(CUnitFerryTaskSerializerHelper) == 0x14,
+    "CUnitFerryTaskSerializerHelper size must be 0x14"
+  );
 
   CUnitFerryTaskSerializerHelper gCUnitFerryTaskSerializer;
 

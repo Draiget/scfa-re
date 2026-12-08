@@ -102,6 +102,6 @@ namespace moho
     MeshInstance* mMeshInstance = nullptr; // +0x34
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CUIWorldMesh, mMeshInstance) == 0x34, "CUIWorldMesh::mMeshInstance offset must be 0x34");
-  FAF_LAYOUT_ASSERT(sizeof(CUIWorldMesh) == 0x38, "CUIWorldMesh size must be 0x38");
+  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldMesh, mMeshInstance) == 0x34, "CUIWorldMesh::mMeshInstance offset must be 0x34");
+  SCFA_LAYOUT_ASSERT(sizeof(CUIWorldMesh) == 0x38, "CUIWorldMesh size must be 0x38");
 } // namespace moho

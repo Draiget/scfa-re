@@ -353,7 +353,7 @@ namespace moho
   {
     this->CIntelPosHandle::~CIntelPosHandle();
     if ((shouldDelete & 1) != 0) {
-      FAF_PART_SLAB_FREE(this); // engine addition, sim_UnitParts: the class's own allocation
+      SCFA_PART_SLAB_FREE(this); // engine addition, sim_UnitParts: the class's own allocation
     }
   }
 } // namespace moho

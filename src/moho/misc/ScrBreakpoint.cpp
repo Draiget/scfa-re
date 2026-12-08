@@ -23,7 +23,7 @@ namespace
     std::uint32_t lane6;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(DwordLane) == 0x1C, "DwordLane size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(DwordLane) == 0x1C, "DwordLane size must be 0x1C");
 
 } // namespace
 

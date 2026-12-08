@@ -16,7 +16,7 @@ namespace moho
   extern bool sim_GatherOccupiedCells; // COGrid.cpp
 }
 
-#if defined(FAF_OCCUPATION_DELETE_TRACE)
+#if defined(SCFA_OCCUPATION_DELETE_TRACE)
 namespace
 {
   struct AllocationTrace;
@@ -368,7 +368,7 @@ namespace
     }
   }
 
-#if defined(FAF_OCCUPATION_DELETE_TRACE)
+#if defined(SCFA_OCCUPATION_DELETE_TRACE)
   // Retail allocates the three bucket arrays (0x004FCD60/82/A4) and every node
   // block (0x004FCEA5) with operator new[] (0x00A82130) and frees all four in
   // the destructor with operator delete[] (0x00A82542, 0x004FCE15..0x004FCE4C).

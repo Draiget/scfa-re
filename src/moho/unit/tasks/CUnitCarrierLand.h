@@ -26,7 +26,7 @@ namespace moho
   class CUnitCarrierLand : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitCarrierLand
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -110,32 +110,32 @@ namespace moho
     Wm3::Vector3f mCarrierApproachPos; // +0x5C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCarrierLand) == 0x68, "CUnitCarrierLand size must be 0x68");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLand) == 0x68, "CUnitCarrierLand size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mTargetCarrier) == 0x30,
     "CUnitCarrierLand::mTargetCarrier offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mHasLoadedIntoCarrier) == 0x38,
     "CUnitCarrierLand::mHasLoadedIntoCarrier offset must be 0x38"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mReservationResult) == 0x3C,
     "CUnitCarrierLand::mReservationResult offset must be 0x3C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mCarrierHeight) == 0x40,
     "CUnitCarrierLand::mCarrierHeight offset must be 0x40"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mCarrierAttachPos) == 0x44,
     "CUnitCarrierLand::mCarrierAttachPos offset must be 0x44"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mCarrierAttachDir) == 0x50,
     "CUnitCarrierLand::mCarrierAttachDir offset must be 0x50"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLand, mCarrierApproachPos) == 0x5C,
     "CUnitCarrierLand::mCarrierApproachPos offset must be 0x5C"
   );

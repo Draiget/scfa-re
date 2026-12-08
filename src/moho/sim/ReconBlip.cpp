@@ -3,7 +3,7 @@
 #include "moho/sim/ReconBlip.h"
 #include "moho/console/CConCommand.h"
 #include <utility>
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "remote/UnderlayPaths.h"
 #endif
 
@@ -1050,7 +1050,7 @@ void ReconBlip::Refresh()
   // the blip (Entity::SetStrategicUnderlay) at 0x005BF89A-0x005BF8B4; the prior
   // recovery omitted this, so blips never picked up the unit's strategic icon.
   SetStrategicUnderlay(sourceUnit->GetStrategicUnderlay());
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // sim_BlipHotFlags: the copy does nothing without paths; asked first, the two ids (a line each) are not read.
 #if FAFRE_ARCH_64BIT
   const bool copyPath = !sim_BlipHotFlags || scfa::remote::HasUnderlayPaths();
@@ -1161,7 +1161,7 @@ ReconBlip::ERefreshReach ReconBlip::RefreshReach() const
   if (ListIsSingleton() || mVarDat.mUnderlayTexture.get() != sourceUnit->mVarDat.mUnderlayTexture.get()) {
     return ERefreshReach::Shared;
   }
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   if (scfa::remote::HasUnderlayPaths()) {
     return ERefreshReach::Shared;
   }

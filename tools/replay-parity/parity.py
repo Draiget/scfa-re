@@ -77,7 +77,7 @@ CONTROL_PATH = os.path.join(DATA, "control.json")
 STATE_PATH = os.path.join(DATA, "state.json")
 PID_PATH = os.path.join(DATA, "runner.pid")
 HOOK_DIR = os.path.join(HERE, "hook")
-FAF_DIR = "C:/ProgramData/FAForever"
+SCFA_DIR = "C:/ProgramData/FAForever"
 LEGACY_RUN = os.path.join(REPO, "tools", "runs", "replay_20261013")
 LEGACY_VAULT = os.path.join(REPO, "tmp", "Supreme Commander Forged Alliance")
 UA = {"User-Agent": "faf-re-replay-parity/1.0"}
@@ -101,8 +101,8 @@ DEFAULT_CONFIG = {
     # Built exe to test in each mode. The runner snapshots it (copy next to it, named by content
     # hash) and follows rebuilds: once the file changes and has been stable for a minute, new
     # games use the new build and the whole pool is queued again for it.
-    "exe": FAF_DIR + "/bin_x64/main_x64.exe",
-    "headless_exe": FAF_DIR + "/bin_x64/headless_x64.exe",
+    "exe": SCFA_DIR + "/bin_x64/main_x64.exe",
+    "headless_exe": SCFA_DIR + "/bin_x64/headless_x64.exe",
     "follow_exe": True,
     "args": ["/simworkers", "8"],
     "headless_args": ["/simworkers", "8"],
@@ -177,7 +177,7 @@ def write_json(path, value):
 
 def fa_path_values():
     try:
-        text = open(FAF_DIR + "/fa_path.lua", encoding="latin1").read()
+        text = open(SCFA_DIR + "/fa_path.lua", encoding="latin1").read()
     except OSError:
         return {}
     return dict(re.findall(r'^(\w+)\s*=\s*"([^"]*)"', text, re.M))

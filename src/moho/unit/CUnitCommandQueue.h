@@ -30,7 +30,7 @@ namespace moho
   class CUnitCommandQueue : public Broadcaster<EUnitCommandQueueStatus>
   {
   public:
-    FAF_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+    SCFA_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
       /**
        * Address: 0x006A4CD0 (FUN_006A4CD0, ??0CUnitCommandQueue@Moho@@QAE@PAVUnit@1@@Z)
        *
@@ -259,19 +259,19 @@ namespace moho
     std::uint8_t pad_25[3];
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, mUnit) == 0x08, "CUnitCommandQueue::mUnit offset must be 0x08");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, mUnit) == 0x08, "CUnitCommandQueue::mUnit offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCommandQueue, mCommandVec) == 0x0C,
     "CUnitCommandQueue::mCommandVec offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCommandQueue, mCommandType) == 0x1C,
     "CUnitCommandQueue::mCommandType offset must be 0x1C"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, unk0) == 0x20, "CUnitCommandQueue::unk0 offset must be 0x20");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, unk0) == 0x20, "CUnitCommandQueue::unk0 offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCommandQueue, mNeedsRefresh) == 0x24,
     "CUnitCommandQueue::mNeedsRefresh offset must be 0x24"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCommandQueue) == 0x28, "CUnitCommandQueue size must be 0x28");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandQueue) == 0x28, "CUnitCommandQueue size must be 0x28");
 } // namespace moho

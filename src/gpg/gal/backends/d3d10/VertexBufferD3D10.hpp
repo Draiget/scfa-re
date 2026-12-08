@@ -108,24 +108,27 @@ namespace gpg
       void* mappedData_ = nullptr;            // +0x28
     };
 
-    FAF_LAYOUT_ASSERT(offsetof(VertexBufferD3D10, context_) == 0x04, "VertexBufferD3D10::context_ offset must be 0x04");
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
+      offsetof(VertexBufferD3D10, context_) == 0x04,
+      "VertexBufferD3D10::context_ offset must be 0x04"
+    );
+    SCFA_LAYOUT_ASSERT(
       offsetof(VertexBufferD3D10, nativeBuffer_) == 0x18,
       "VertexBufferD3D10::nativeBuffer_ offset must be 0x18"
     );
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(VertexBufferD3D10, stagingBuffer_) == 0x1C,
       "VertexBufferD3D10::stagingBuffer_ offset must be 0x1C"
     );
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(VertexBufferD3D10, nativeDevice_) == 0x20,
       "VertexBufferD3D10::nativeDevice_ offset must be 0x20"
     );
-    FAF_LAYOUT_ASSERT(offsetof(VertexBufferD3D10, locked_) == 0x24, "VertexBufferD3D10::locked_ offset must be 0x24");
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(offsetof(VertexBufferD3D10, locked_) == 0x24, "VertexBufferD3D10::locked_ offset must be 0x24");
+    SCFA_LAYOUT_ASSERT(
       offsetof(VertexBufferD3D10, mappedData_) == 0x28,
       "VertexBufferD3D10::mappedData_ offset must be 0x28"
     );
-    FAF_LAYOUT_ASSERT(sizeof(VertexBufferD3D10) == 0x2C, "VertexBufferD3D10 size must be 0x2C");
+    SCFA_LAYOUT_ASSERT(sizeof(VertexBufferD3D10) == 0x2C, "VertexBufferD3D10 size must be 0x2C");
   } // namespace gal
 } // namespace gpg

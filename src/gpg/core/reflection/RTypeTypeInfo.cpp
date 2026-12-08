@@ -64,7 +64,7 @@ void gpg::RTypeTypeInfo::AddBase_RObject(
 
 void gpg::RTypeTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(gpg::RType) == 0x64, "gpg::RType is 0x64 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(gpg::RType) == 0x64, "gpg::RType is 0x64 bytes on x86");
   size_ = sizeof(gpg::RType);
   gpg::RType::Init();
   AddBase_RObject(this);

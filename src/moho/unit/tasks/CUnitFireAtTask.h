@@ -27,7 +27,7 @@ namespace moho
   class CUnitFireAtTask : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitFireAtTask
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -125,19 +125,19 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
-    FAF_PACKED_PLACE(CAiTarget mTarget);   // +0x34
-    FAF_PACKED_PLACE(UnitWeapon* mWeapon); // +0x54
+    SCFA_PACKED_PLACE(CAiTarget mTarget);   // +0x34
+    SCFA_PACKED_PLACE(UnitWeapon* mWeapon); // +0x54
     IAiCommandDispatchImpl* mDispatch; // +0x30
-    FAF_RETAIL_PLACE(CAiTarget mTarget);   // +0x34
-    FAF_RETAIL_PLACE(UnitWeapon* mWeapon); // +0x54
+    SCFA_RETAIL_PLACE(CAiTarget mTarget);   // +0x34
+    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon); // +0x54
     std::int32_t mIsNuclear;           // +0x58
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mDispatch) == 0x30, "CUnitFireAtTask::mDispatch offset must be 0x30");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mTarget) == 0x34, "CUnitFireAtTask::mTarget offset must be 0x34");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mWeapon) == 0x54, "CUnitFireAtTask::mWeapon offset must be 0x54");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mIsNuclear) == 0x58, "CUnitFireAtTask::mIsNuclear offset must be 0x58");
-  FAF_LAYOUT_ASSERT(sizeof(CUnitFireAtTask) == 0x5C, "CUnitFireAtTask size must be 0x5C");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mDispatch) == 0x30, "CUnitFireAtTask::mDispatch offset must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mTarget) == 0x34, "CUnitFireAtTask::mTarget offset must be 0x34");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mWeapon) == 0x54, "CUnitFireAtTask::mWeapon offset must be 0x54");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mIsNuclear) == 0x58, "CUnitFireAtTask::mIsNuclear offset must be 0x58");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitFireAtTask) == 0x5C, "CUnitFireAtTask size must be 0x5C");
 
   /**
    * VFTABLE: 0x00E20394 (`??_7CUnitFireAtTaskSerializer@Moho@@6B@`)

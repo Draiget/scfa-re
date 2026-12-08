@@ -64,5 +64,5 @@ namespace moho
    */
   void register_RPropBlueprintTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(RPropBlueprintTypeInfo) == 0x64, "RPropBlueprintTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprintTypeInfo) == 0x64, "RPropBlueprintTypeInfo size must be 0x64");
 } // namespace moho

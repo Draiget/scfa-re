@@ -75,7 +75,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CPathDebugger>) == 0x08,
     "CScrLuaMetatableFactory<CPathDebugger> size must be 0x08"
   );
@@ -139,5 +139,5 @@ namespace moho
    */
   int cfunc_CPathDebuggerDestroyL(LuaPlus::LuaState* state);
 
-  FAF_LAYOUT_ASSERT(sizeof(CPathDebugger) == 0x34, "CPathDebugger size must be 0x34");
+  SCFA_LAYOUT_ASSERT(sizeof(CPathDebugger) == 0x34, "CPathDebugger size must be 0x34");
 } // namespace moho

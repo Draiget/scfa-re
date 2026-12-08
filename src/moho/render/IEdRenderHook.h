@@ -61,7 +61,7 @@ namespace moho
     IEdRenderHook();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IEdRenderHook) == 0x04, "IEdRenderHook size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IEdRenderHook) == 0x04, "IEdRenderHook size must be 0x04");
 
   /**
    * Address: 0x010A640C (Moho::ed_Hook, data)

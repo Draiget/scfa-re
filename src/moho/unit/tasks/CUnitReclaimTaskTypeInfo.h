@@ -82,5 +82,5 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitReclaimTaskTypeInfo) == 0x64, "CUnitReclaimTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitReclaimTaskTypeInfo) == 0x64, "CUnitReclaimTaskTypeInfo size must be 0x64");
 } // namespace moho

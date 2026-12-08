@@ -1265,7 +1265,7 @@ end
     case moho::EWldFrameAction::Exit:
       return "Ending";
     }
-    FAF_UNREACHABLE();
+    SCFA_UNREACHABLE();
   }
 
   void EdPlay::ReadCommandLine()

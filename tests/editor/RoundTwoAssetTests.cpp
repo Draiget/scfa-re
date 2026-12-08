@@ -76,7 +76,7 @@ C = [[long text]]
   )
   {
     UnitWizardData data;
-    const auto loaded = LoadUnitWizardData(ReadFile(FAF_UNITWIZ_DATA), data);
+    const auto loaded = LoadUnitWizardData(ReadFile(SCFA_UNITWIZ_DATA), data);
     ASSERT_TRUE(loaded) << loaded.error();
     const std::string id = SuggestUnitId("bot", "UEF", [](const std::string& i) {
       return i == "zel0001";

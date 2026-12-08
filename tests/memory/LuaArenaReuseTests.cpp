@@ -186,11 +186,11 @@ namespace
 // FullCapacity host-new check) is left out there; GCC's TSan and the other builds keep it.
 #if defined(__has_feature)
 #if __has_feature(thread_sanitizer)
-#define FAF_LUA_ARENA_RUNTIME_OWNS_NEW 1
+#define SCFA_LUA_ARENA_RUNTIME_OWNS_NEW 1
 #endif
 #endif
 
-#ifndef FAF_LUA_ARENA_RUNTIME_OWNS_NEW
+#ifndef SCFA_LUA_ARENA_RUNTIME_OWNS_NEW
 void* operator new(
   std::size_t bytes
 )

@@ -1202,7 +1202,7 @@ LuaPlus::LuaObject* moho::CreateLuaEventObject(
   LuaPlus::LuaState* const state
 )
 {
-  FAF_PROFILE_COUNT("ui.event.tables", 1); // FAF instrumentation
+  SCFA_PROFILE_COUNT("ui.event.tables", 1); // FAF instrumentation
   LuaPlus::LuaObject modifiers;
   modifiers.AssignNewTable(state, 6, 0);
 

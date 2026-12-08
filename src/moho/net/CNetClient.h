@@ -115,5 +115,5 @@ namespace moho
     INetConnection* mConnection{nullptr}; // 0x0E4
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CNetClient) == 0xE8, "CNetClient size must be 0xE8");
+  SCFA_LAYOUT_ASSERT(sizeof(CNetClient) == 0xE8, "CNetClient size must be 0xE8");
 } // namespace moho

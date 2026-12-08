@@ -45,6 +45,6 @@ namespace moho
     fa::string mAliasText; // 0x0C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CConAlias) == 0x28, "CConAlias size must be 0x28");
-  FAF_LAYOUT_ASSERT(offsetof(CConAlias, mAliasText) == 0x0C, "CConAlias::mAliasText offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(CConAlias) == 0x28, "CConAlias size must be 0x28");
+  SCFA_LAYOUT_ASSERT(offsetof(CConAlias, mAliasText) == 0x0C, "CConAlias::mAliasText offset must be 0x0C");
 } // namespace moho

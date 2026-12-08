@@ -64,7 +64,7 @@ namespace
       : moho::CScrLuaObjectFactory(moho::CScrLuaObjectFactory::AllocateFactoryObjectIndex())
     {}
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(EntityCategoryLuaMetatableFactory) == 0x8,
     "EntityCategoryLuaMetatableFactory size must be 0x8"
   );

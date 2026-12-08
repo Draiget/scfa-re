@@ -79,7 +79,7 @@ namespace gpg
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::SEfxCurve>) == 0x68, "RFastVectorType<SEfxCurve> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::SEfxCurve>) == 0x68, "RFastVectorType<SEfxCurve> size must be 0x68");
 } // namespace gpg
 
 namespace
@@ -200,7 +200,7 @@ namespace gpg
    */
   void RFastVectorType<moho::SEfxCurve>::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(gpg::core::FastVectorInline<moho::SEfxCurve>) == 0x10,
       "gpg::core::FastVectorInline<moho::SEfxCurve> is 0x10 bytes on x86"
     );

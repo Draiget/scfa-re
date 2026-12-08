@@ -56,5 +56,5 @@ namespace moho
    */
   void register_IAiTransportTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiTransportTypeInfo) == 0x64, "IAiTransportTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiTransportTypeInfo) == 0x64, "IAiTransportTypeInfo size must be 0x64");
 } // namespace moho

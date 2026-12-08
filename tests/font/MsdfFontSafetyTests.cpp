@@ -395,7 +395,7 @@ namespace
   )
   {
     moho::SMsdfCookOptions options = moho::MSDF_MakeModCookOptions(2);
-#if defined(FAF_COVERAGE_PROFILE)
+#if defined(SCFA_COVERAGE_PROFILE)
     // Coverage counters slow the cook several times over; the wall-clock limit is checked below on its own.
     options.mMaxSeconds = 0.0;
 #endif

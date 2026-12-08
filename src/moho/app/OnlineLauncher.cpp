@@ -39,7 +39,7 @@
 #include "moho/net/Common.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/ui/IUIManager.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
 #endif
@@ -827,7 +827,7 @@ namespace
   {
     if (s.serverGame) {
       // A game on our server: its lobby task and channel go; FAF never heard of it.
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
       moho::SERVERROOM_End();
 #endif
       moho::CFG_ClearLaunchArgs();
@@ -2410,7 +2410,7 @@ namespace
   /** Why this build can't join a game on our servers from the launcher, or empty when it can. */
   std::string ServerJoinUnavailable()
   {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     if (!moho::SERVERROOM_GamesOn()) {
       return "Games on our servers are turned off (net_ServerGames 0).";
     }
@@ -2443,7 +2443,7 @@ namespace
     return {};
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   /**
    * A join line as our servers hand it out: `/connectserver <address> /servertoken <token> /serveruid <uid>`; the
    * address, token and uid in `out`, false when one is missing.
@@ -2499,7 +2499,7 @@ namespace
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
       return std::unexpected(why);
     }
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     if (s.match == MatchState::Preparing || s.match == MatchState::Running || s.match == MatchState::Ending) {
       return std::unexpected(std::string("a game is already running"));
     }
@@ -2574,7 +2574,7 @@ namespace
 #endif
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   /** The lobby UI of a launcher's server game: FAF's lobby modules load again (their switches), then the task. */
   bool StartLauncherServerLobby()
   {
@@ -2594,7 +2594,7 @@ namespace
     Service& s
   )
   {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     if (!s.serverGame) {
       return;
     }

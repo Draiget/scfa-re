@@ -470,7 +470,7 @@ int moho::cfunc_CSlaveManipulatorSetMaxRateL(
  */
 gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
 {
-  auto* const storage = static_cast<CSlaveManipulator*>(FAF_PART_SLAB_RAW_NEW(CSlaveManipulator, std::nothrow));
+  auto* const storage = static_cast<CSlaveManipulator*>(SCFA_PART_SLAB_RAW_NEW(CSlaveManipulator, std::nothrow));
   CSlaveManipulator* object = nullptr;
   if (storage) {
     object = new (storage) CSlaveManipulator();

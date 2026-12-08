@@ -244,7 +244,7 @@ namespace
   {
     // Bits travel as positions and never change (docs/PEER_FEATURES.md).
     EXPECT_EQ(moho::PeerFeatureBit(moho::EPeerFeature::ServerSession), std::uint64_t{1} << 5);
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(moho::EPeerFeature::ServerSession), 0u);
 #else
     EXPECT_EQ(moho::PeerBuildMask() & moho::PeerFeatureBit(moho::EPeerFeature::ServerSession), 0u);

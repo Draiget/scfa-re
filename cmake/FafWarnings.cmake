@@ -12,7 +12,7 @@
 # Not -Wall here: clang-cl reads it as -Weverything. /W3 turns on the same set on
 # Windows, and cmake/FafPosix.cmake adds -Wall for the GNU driver.
 
-set(FAF_WARNING_OPTIONS
+set(SCFA_WARNING_OPTIONS
   -Wextra
   # The layout static_asserts use offsetof on recovered types that aren't
   # standard layout, on purpose: the binary fixes those offsets.
@@ -26,7 +26,7 @@ set(FAF_WARNING_OPTIONS
 # binary's order. One constructor initializer list serves both orders, so on 64-bit it can't match
 # the declaration order; members are still initialized in declaration order.
 if(FAFRE_ARCH_64BIT)
-  list(APPEND FAF_WARNING_OPTIONS -Wno-reorder-ctor)
+  list(APPEND SCFA_WARNING_OPTIONS -Wno-reorder-ctor)
 endif()
 
 # Third-party headers read as system headers, so their warnings stay out of the
@@ -37,30 +37,30 @@ endif()
 # it isn't caught.
 foreach(_faf_third_party_prefix Wm3)
   if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    list(APPEND FAF_WARNING_OPTIONS "/clang:--system-header-prefix=${_faf_third_party_prefix}")
+    list(APPEND SCFA_WARNING_OPTIONS "/clang:--system-header-prefix=${_faf_third_party_prefix}")
   else()
-    list(APPEND FAF_WARNING_OPTIONS "--system-header-prefix=${_faf_third_party_prefix}")
+    list(APPEND SCFA_WARNING_OPTIONS "--system-header-prefix=${_faf_third_party_prefix}")
   endif()
 endforeach()
 
 # The platform macros (src/platform/PlatformDefines.h) are always defined to 0 or 1: a `#if` on one
 # that isn't defined would read 0 and silently drop that platform's code, so it is an error.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  list(APPEND FAF_WARNING_OPTIONS "/clang:-Wundef-prefix=FAFRE_PLATFORM_" "/clang:-Werror=undef-prefix")
+  list(APPEND SCFA_WARNING_OPTIONS "/clang:-Wundef-prefix=FAFRE_PLATFORM_" "/clang:-Werror=undef-prefix")
 else()
-  list(APPEND FAF_WARNING_OPTIONS "-Wundef-prefix=FAFRE_PLATFORM_" "-Werror=undef-prefix")
+  list(APPEND SCFA_WARNING_OPTIONS "-Wundef-prefix=FAFRE_PLATFORM_" "-Werror=undef-prefix")
 endif()
 
 # Sources with the application shell's event tables (src/platform/shell), relative to
 # src/. The table macros cast each handler to the one member-function type the tables
 # hold, as the 2.4 window library's did. Per source, so everything else keeps the warning.
-set(FAF_SHELL_EVENT_TABLE_SOURCES
+set(SCFA_SHELL_EVENT_TABLE_SOURCES
   moho/app/WD3DViewport.cpp
   moho/app/WRenViewport.cpp
   moho/app/WSupComFrame.cpp
   moho/ui/CMauiLuaDragger.cpp
   moho/ui/UiMisc.cpp)
-set(FAF_SHELL_EVENT_TABLE_OPTIONS -Wno-cast-function-type-mismatch)
+set(SCFA_SHELL_EVENT_TABLE_OPTIONS -Wno-cast-function-type-mismatch)
 
 # FFmpeg 7.1.3 is a pinned submodule, compiled as released. These are what its own
 # sources do: raw demuxers it builds but we don't use (unused-function), INT64_MAX
@@ -68,7 +68,7 @@ set(FAF_SHELL_EVENT_TABLE_OPTIONS -Wno-cast-function-type-mismatch)
 # deprecated codec fields (deprecated-declarations), a late declaration in demux.c
 # (declaration-after-statement) and an enum forward reference in hwcontext_stub.c
 # (microsoft-enum-forward-reference).
-set(FAF_FFMPEG_WARNING_OPTIONS
+set(SCFA_FFMPEG_WARNING_OPTIONS
   -Wno-unused-function
   -Wno-implicit-const-int-float-conversion
   -Wno-deprecated-declarations

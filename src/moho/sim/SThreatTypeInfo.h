@@ -45,7 +45,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SThreatTypeInfo) == 0x64, "SThreatTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SThreatTypeInfo) == 0x64, "SThreatTypeInfo size must be 0x64");
 
   /**
    * Address: 0x007179B0 (FUN_007179B0, static-init lane)

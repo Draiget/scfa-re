@@ -20,7 +20,7 @@ namespace gpg
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RObjectTypeInfo) == 0x64, "RObjectTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RObjectTypeInfo) == 0x64, "RObjectTypeInfo size must be 0x64");
 
   /** Address: 0x00BE99A0 */
   void register_RObjectTypeInfoStartup();

@@ -93,7 +93,7 @@ namespace fa
       }
     };
 
-    FAF_LAYOUT_ASSERT(sizeof(vector_bool_word_cursor) == 0x08, "vector_bool_word_cursor size must be 0x08");
+    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_word_cursor) == 0x08, "vector_bool_word_cursor size must be 0x08");
 
     /**
      * Address: 0x00446830 (FUN_00446830)
@@ -514,7 +514,7 @@ namespace fa
       std::uint32_t* capacityEnd;
     };
 
-    FAF_LAYOUT_ASSERT(sizeof(vector_bool_storage) == 0x10, "vector_bool_storage size must be 0x10");
+    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_storage) == 0x10, "vector_bool_storage size must be 0x10");
 
     /**
      * Address: 0x00443C10 (FUN_00443C10)
@@ -1936,7 +1936,7 @@ namespace fa
    * they have `_SECURE_SCL=1` defined in Release, so we can see that debug iterator that
    * aren't used by anything really and just sitting alone there.
    *
-   * `HasDebugProxy` defaults to `FAF_RETAIL_LAYOUT` (legacy/containers/Layout.h):
+   * `HasDebugProxy` defaults to `SCFA_RETAIL_LAYOUT` (legacy/containers/Layout.h):
    * the game's builds have no proxy word in any vector. Under the retail layout,
    * `false` models a leaner, confirmed-narrower 12-byte shape
    * for instantiations whose binary evidence shows no reserved proxy slot at
@@ -1948,7 +1948,7 @@ namespace fa
    * Per RULE ONE this is one template modeling both observed shapes, not a
    * forked per-type copy.
    */
-  template <class T, bool HasDebugProxy = (FAF_RETAIL_LAYOUT != 0)>
+  template <class T, bool HasDebugProxy = (SCFA_RETAIL_LAYOUT != 0)>
   class vector
   {
   public:
@@ -14751,7 +14751,7 @@ namespace fa
       return true;
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(vector<int>) == 16, "fa::set must be 16 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(vector<int>) == 16, "fa::set must be 16 bytes on x86");
   static_assert(
     sizeof(vector<int, false>) == 3 * sizeof(void*),
     "vector<T,false> (no VC8 debug-iterator proxy) must drop to a bare 3-pointer layout"
@@ -14881,7 +14881,7 @@ namespace fa
     using _Node_alloc_type = typename std::allocator_traits<Alloc>::template rebind_alloc<_Node>;
     using _Nodeptr = _Node_base*;
 
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
     void* _Myproxy = nullptr; // +0x0
 #endif
     _Nodeptr _Myhead;  // +0x4
@@ -16133,7 +16133,7 @@ namespace fa
       _Mysize = 0;
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(list<int>) == 0xC, "list<int> == 0xC");
+  SCFA_LAYOUT_ASSERT(sizeof(list<int>) == 0xC, "list<int> == 0xC");
 
   template <class T>
   struct linked_list
@@ -16141,5 +16141,5 @@ namespace fa
     void* head;
     void* tail;
   };
-  FAF_LAYOUT_ASSERT(sizeof(linked_list<int>) == 8, "linked_list<int> == 8");
+  SCFA_LAYOUT_ASSERT(sizeof(linked_list<int>) == 8, "linked_list<int> == 8");
 } // namespace fa

@@ -189,9 +189,9 @@ namespace moho
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
         gpg::gal::GpuProgramDesc compute{};
         compute.name = "AmbientOcclusion";
-        // Engine addition (ren_RayAo): with ray queries the source also traces (FAF_RAY_QUERY).
+        // Engine addition (ren_RayAo): with ray queries the source also traces (SCFA_RAY_QUERY).
         mRaySource =
-          ((device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) != 0U) ? "#define FAF_RAY_QUERY 1\n" : "";
+          ((device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) != 0U) ? "#define SCFA_RAY_QUERY 1\n" : "";
         mRaySource += kAmbientOcclusionShaderSource;
         compute.source = mRaySource.c_str();
         compute.sourceBytes = mRaySource.size();

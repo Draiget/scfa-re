@@ -35,7 +35,7 @@ namespace
 
 std::uint64_t moho::PeerBuildMask() noexcept
 {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   return PeerFeatureBit(EPeerFeature::ServerSession);
 #else
   return 0u;

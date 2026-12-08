@@ -50,7 +50,7 @@ env:
   LLVM_VERSION: "22.1.7"
   # Part of the Linux headless build's cache key, the same as the Replay parity workflow's.
   BUILD_CACHE: "v2"
-  # windows-x64-noserver is windows-x64 built without server mode (FAF_SERVER_MODE off, the -noserver preset): the two
+  # windows-x64-noserver is windows-x64 built without server mode (SCFA_SERVER_MODE off, the -noserver preset): the two
   # play the same replays on one platform, so the server's code compiled in is shown to change no game (plan WP16.2,
   # I1).
   DEFAULT_PLATFORMS: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
@@ -295,7 +295,7 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
       - if: steps.built.outputs.cache-hit != 'true'
-        run: cmake -DFAF_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
+        run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
       - if: steps.built.outputs.cache-hit != 'true'
         run: cmake --preset linux-clang-x64-release
       - if: steps.built.outputs.cache-hit != 'true'
@@ -402,7 +402,7 @@ jobs:
           retention-days: 3
 
   # The x86 headless for tests/replay_sets: no inlining and no folding, each function hooked by the
-  # recorder (tools/retail-recorder/README.md, FAF_CALL_HASH_BUILD in CMakeLists.txt). Built with no
+  # recorder (tools/retail-recorder/README.md, SCFA_CALL_HASH_BUILD in CMakeLists.txt). Built with no
   # secrets, like the other builds.
   build-call-hash:
     needs: [plan, windows-downloads]
@@ -436,7 +436,7 @@ jobs:
           python -m pip install --disable-pip-version-check ninja
       - shell: pwsh
         run: |
-          cmake --preset clang-x86-release -B build/call-hash -DFAF_CALL_HASH_BUILD=ON
+          cmake --preset clang-x86-release -B build/call-hash -DSCFA_CALL_HASH_BUILD=ON
           cmake --build build/call-hash --target headless
           New-Item -ItemType Directory -Force out/src | Out-Null
           Copy-Item build/call-hash/src/headless.exe, build/call-hash/src/headless.pdb out/src/

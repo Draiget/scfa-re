@@ -1,5 +1,5 @@
 # Engine addition (dedicated-server plan WPL.3, WPL.4, WPR.11): the simulation's
-# translation units, FAF_SIM_SOURCES: FAF_ENGINE_SOURCES (sources.cmake, which
+# translation units, SCFA_SIM_SOURCES: SCFA_ENGINE_SOURCES (sources.cmake, which
 # must be included first) without the ones that exist only for the client
 # (window, render device, UI, audio output, movies, the script debugger,
 # the user world). The order of what remains is the engine's, so the
@@ -98,8 +98,8 @@ set(_faf_sim_patterns
   # SFD movie headers (MOV_GetDuration, behind the core Lua set's GetMovieDuration).
   "^moho/movie/sfd/(SfdHeaderParser|SfdHeaderInfo)\\.cpp$")
 
-set(FAF_SIM_SOURCES "")
-foreach(_src IN LISTS FAF_ENGINE_SOURCES)
+set(SCFA_SIM_SOURCES "")
+foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   set(_keep TRUE)
   foreach(_pattern IN LISTS _faf_client_only_patterns)
     if(_src MATCHES "${_pattern}")
@@ -116,6 +116,6 @@ foreach(_src IN LISTS FAF_ENGINE_SOURCES)
     endforeach()
   endif()
   if(_keep)
-    list(APPEND FAF_SIM_SOURCES "${_src}")
+    list(APPEND SCFA_SIM_SOURCES "${_src}")
   endif()
 endforeach()

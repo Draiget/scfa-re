@@ -82,5 +82,5 @@ namespace gpg
   };
 
   // 0x00486067
-  FAF_LAYOUT_ASSERT(sizeof(ZLibOutputFilterStream) == 0x460, "ZLibOutputFilterStream size must be 0x460");
+  SCFA_LAYOUT_ASSERT(sizeof(ZLibOutputFilterStream) == 0x460, "ZLibOutputFilterStream size must be 0x460");
 } // namespace gpg

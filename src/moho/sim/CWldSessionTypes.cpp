@@ -373,7 +373,7 @@ namespace
  */
 void gpg::RMultiMapType_EntId_string::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(EntIdStringMultiMap) == 0x0C, "EntIdStringMultiMap size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(EntIdStringMultiMap) == 0x0C, "EntIdStringMultiMap size must be 0x0C");
   size_ = sizeof(EntIdStringMultiMap);
   version_ = 1;
   serSaveFunc_ = &SerializeEntIdStringMultiMap;

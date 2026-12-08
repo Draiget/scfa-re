@@ -62,7 +62,7 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RFastVectorType<moho::WeakPtr<moho::Entity>>) == 0x68,
     "RFastVectorType<WeakPtr<Entity>> size must be 0x68"
   );
@@ -112,7 +112,10 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::ReconBlip*>) == 0x68, "RFastVectorType<ReconBlip*> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RFastVectorType<moho::ReconBlip*>) == 0x68,
+    "RFastVectorType<ReconBlip*> size must be 0x68"
+  );
 } // namespace gpg
 
 namespace moho

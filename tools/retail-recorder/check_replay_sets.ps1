@@ -1,4 +1,4 @@
-# Checks a FAF_CALL_HASH_BUILD x86 headless against tests/replay_sets, with no original game.
+# Checks a SCFA_CALL_HASH_BUILD x86 headless against tests/replay_sets, with no original game.
 #
 # usage: check_replay_sets.ps1 -BuildDir <cmake build dir> [-Replay <id>] [-Pool <folder of replays>] [-Tag <run name>]
 #                              [-GameBin <game bin folder>] [-InitPattern <init file name, {0} is the replay>]

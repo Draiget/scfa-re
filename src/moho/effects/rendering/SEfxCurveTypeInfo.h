@@ -48,5 +48,5 @@ namespace moho
    */
   void register_SEfxCurveTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(SEfxCurveTypeInfo) == 0x64, "SEfxCurveTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SEfxCurveTypeInfo) == 0x64, "SEfxCurveTypeInfo size must be 0x64");
 } // namespace moho

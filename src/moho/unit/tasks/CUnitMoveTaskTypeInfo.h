@@ -114,5 +114,5 @@ namespace moho
    */
   [[nodiscard]] gpg::RType* preregister_CUnitMoveTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitMoveTaskTypeInfo) == 0x64, "CUnitMoveTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTaskTypeInfo) == 0x64, "CUnitMoveTaskTypeInfo size must be 0x64");
 } // namespace moho

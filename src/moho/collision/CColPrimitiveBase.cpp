@@ -117,7 +117,7 @@ namespace
     Wm3::Vec3f penetrationNormal; // +0x18
     float penetrationDepth;       // +0x24
   };
-  FAF_LAYOUT_ASSERT(sizeof(BoxBoxContactManifold) == 0x28, "BoxBoxContactManifold size must be 0x28");
+  SCFA_LAYOUT_ASSERT(sizeof(BoxBoxContactManifold) == 0x28, "BoxBoxContactManifold size must be 0x28");
 
   /**
    * Address: 0x00474830 (FUN_00474830, box-vs-box SAT manifold helper)

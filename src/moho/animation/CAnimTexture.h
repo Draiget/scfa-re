@@ -91,13 +91,13 @@ namespace moho
     fa::string mBaseTextureName;  // +0x18
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAnimTexture::FrameRef) == 0x08, "CAnimTexture::FrameRef size must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(CAnimTexture, mFrames) == 0x08, "CAnimTexture::mFrames offset must be 0x08");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CAnimTexture::FrameRef) == 0x08, "CAnimTexture::FrameRef size must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(CAnimTexture, mFrames) == 0x08, "CAnimTexture::mFrames offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAnimTexture, mBaseTextureName) == 0x18,
     "CAnimTexture::mBaseTextureName offset must be 0x18"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CAnimTexture) == 0x34, "CAnimTexture size must be 0x34");
+  SCFA_LAYOUT_ASSERT(sizeof(CAnimTexture) == 0x34, "CAnimTexture size must be 0x34");
 
   /**
    * Address: 0x00422940 (FUN_00422940)

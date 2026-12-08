@@ -95,5 +95,5 @@ namespace moho
     static void AddBase_SimArmy(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CArmyImplTypeInfo) == 0x64, "CArmyImplTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CArmyImplTypeInfo) == 0x64, "CArmyImplTypeInfo size must be 0x64");
 } // namespace moho

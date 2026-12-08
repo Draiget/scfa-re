@@ -505,7 +505,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CThrustManipulatorTypeInfo) == 0x64, "CThrustManipulatorTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CThrustManipulatorTypeInfo) == 0x64, "CThrustManipulatorTypeInfo size must be 0x64");
 
   /**
    * Address: 0x0064A1D0 (FUN_0064A1D0, ctor lane)

@@ -55,7 +55,7 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(PositionHistory, samples) == 0x00, "PositionHistory::samples offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(PositionHistory, cursor) == 0x2BC, "PositionHistory::cursor offset must be 0x2BC");
-  FAF_LAYOUT_ASSERT(sizeof(PositionHistory) == 0x2C0, "PositionHistory size must be 0x2C0");
+  SCFA_LAYOUT_ASSERT(offsetof(PositionHistory, samples) == 0x00, "PositionHistory::samples offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(PositionHistory, cursor) == 0x2BC, "PositionHistory::cursor offset must be 0x2BC");
+  SCFA_LAYOUT_ASSERT(sizeof(PositionHistory) == 0x2C0, "PositionHistory size must be 0x2C0");
 } // namespace moho

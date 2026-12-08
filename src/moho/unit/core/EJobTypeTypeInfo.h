@@ -17,7 +17,7 @@ namespace moho
     JOB_Reclaim = 3,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EJobType) == 0x4, "EJobType size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(EJobType) == 0x4, "EJobType size must be 0x4");
 
   class EJobTypeTypeInfo final : public gpg::REnumType
   {
@@ -52,7 +52,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EJobTypeTypeInfo) == 0x78, "EJobTypeTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EJobTypeTypeInfo) == 0x78, "EJobTypeTypeInfo size must be 0x78");
 
   /**
    * Address: 0x0055B810 (FUN_0055B810, static-init lane)

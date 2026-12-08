@@ -54,7 +54,7 @@ namespace moho
     INetTCPSocket(const INetTCPSocket&) = delete;
     INetTCPSocket& operator=(const INetTCPSocket&) = delete;
   };
-  FAF_LAYOUT_ASSERT(sizeof(INetTCPSocket) == 0x1C, "INetTCPSocket size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(INetTCPSocket) == 0x1C, "INetTCPSocket size must be 0x1C");
 
   /**
    * Address: 0x004830A0 (FUN_004830A0)

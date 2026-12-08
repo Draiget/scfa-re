@@ -134,6 +134,9 @@ namespace moho
    */
   void register_VectorREmitterCurveKeyType();
 
-  FAF_LAYOUT_ASSERT(sizeof(REmitterBlueprintCurveTypeInfo) == 0x64, "REmitterBlueprintCurveTypeInfo size must be 0x64");
-  FAF_LAYOUT_ASSERT(sizeof(REmitterCurveKeyTypeInfo) == 0x64, "REmitterCurveKeyTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(REmitterBlueprintCurveTypeInfo) == 0x64,
+    "REmitterBlueprintCurveTypeInfo size must be 0x64"
+  );
+  SCFA_LAYOUT_ASSERT(sizeof(REmitterCurveKeyTypeInfo) == 0x64, "REmitterCurveKeyTypeInfo size must be 0x64");
 } // namespace moho

@@ -35,7 +35,7 @@ namespace moho
   class CEfxTrailEmitter : public CEffectImpl
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CEfxTrailEmitter
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -161,11 +161,11 @@ namespace moho
     void Tick(std::int32_t tick);
 
   public:
-    FAF_PACKED_PLACE(std::int32_t mTrailLength); // +0x194
-    FAF_PACKED_PLACE(float mTotalTicks);         // +0x198
+    SCFA_PACKED_PLACE(std::int32_t mTrailLength); // +0x194
+    SCFA_PACKED_PLACE(float mTotalTicks);         // +0x198
     RTrailBlueprint* mTrailBlueprint;       // +0x190
-    FAF_RETAIL_PLACE(std::int32_t mTrailLength); // +0x194
-    FAF_RETAIL_PLACE(float mTotalTicks);         // +0x198
+    SCFA_RETAIL_PLACE(std::int32_t mTrailLength); // +0x194
+    SCFA_RETAIL_PLACE(float mTotalTicks);         // +0x198
     float mLife;                            // +0x19C
     float mLength;                          // +0x1A0
     Wm3::Vector3f mSerializedTrailPosition; // +0x1A4
@@ -175,29 +175,29 @@ namespace moho
     std::uint32_t mLastUpdate;              // +0x1B4
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEfxTrailEmitter, mTrailBlueprint) == 0x190,
     "CEfxTrailEmitter::mTrailBlueprint offset must be 0x190"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEfxTrailEmitter, mTrailLength) == 0x194,
     "CEfxTrailEmitter::mTrailLength offset must be 0x194"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEfxTrailEmitter, mTotalTicks) == 0x198,
     "CEfxTrailEmitter::mTotalTicks offset must be 0x198"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mLife) == 0x19C, "CEfxTrailEmitter::mLife offset must be 0x19C");
-  FAF_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mLength) == 0x1A0, "CEfxTrailEmitter::mLength offset must be 0x1A0");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mLife) == 0x19C, "CEfxTrailEmitter::mLife offset must be 0x19C");
+  SCFA_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mLength) == 0x1A0, "CEfxTrailEmitter::mLength offset must be 0x1A0");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEfxTrailEmitter, mSerializedTrailPosition) == 0x1A4,
     "CEfxTrailEmitter::mSerializedTrailPosition offset must be 0x1A4"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mCreated) == 0x1B0, "CEfxTrailEmitter::mCreated offset must be 0x1B0");
-  FAF_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mVisible) == 0x1B1, "CEfxTrailEmitter::mVisible offset must be 0x1B1");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mCreated) == 0x1B0, "CEfxTrailEmitter::mCreated offset must be 0x1B0");
+  SCFA_LAYOUT_ASSERT(offsetof(CEfxTrailEmitter, mVisible) == 0x1B1, "CEfxTrailEmitter::mVisible offset must be 0x1B1");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEfxTrailEmitter, mLastUpdate) == 0x1B4,
     "CEfxTrailEmitter::mLastUpdate offset must be 0x1B4"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CEfxTrailEmitter) == 0x1B8, "CEfxTrailEmitter size must be 0x1B8");
+  SCFA_LAYOUT_ASSERT(sizeof(CEfxTrailEmitter) == 0x1B8, "CEfxTrailEmitter size must be 0x1B8");
 } // namespace moho

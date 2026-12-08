@@ -49,7 +49,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EBeamParamTypeInfo) == 0x78, "EBeamParamTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EBeamParamTypeInfo) == 0x78, "EBeamParamTypeInfo size must be 0x78");
 
   /**
    * Address: 0x00770AC0 (FUN_00770AC0, static-init lane)

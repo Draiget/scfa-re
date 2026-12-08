@@ -153,7 +153,7 @@ namespace moho
    */
   gpg::RRef CAcquireTargetTaskTypeInfo::NewRef()
   {
-    void* const storage = FAF_PART_SLAB_RAW_NEW(CAcquireTargetTask, std::nothrow);
+    void* const storage = SCFA_PART_SLAB_RAW_NEW(CAcquireTargetTask, std::nothrow);
     auto* const task = ConstructAcquireTargetTaskInPlace(storage);
     return gpg::RRef{task, gpg::LookupRType(typeid(CAcquireTargetTask))};
   }

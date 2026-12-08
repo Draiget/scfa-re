@@ -55,5 +55,5 @@ namespace moho
     static void AddBase_StatsCArmyStatItem(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CArmyStatsTypeInfo) == 0x64, "CArmyStatsTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CArmyStatsTypeInfo) == 0x64, "CArmyStatsTypeInfo size must be 0x64");
 } // namespace moho

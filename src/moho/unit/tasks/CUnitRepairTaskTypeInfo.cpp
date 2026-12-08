@@ -60,7 +60,7 @@ namespace moho
    */
   void CUnitRepairTaskTypeInfo::Init()
   {
-    FAF_LAYOUT_ASSERT(sizeof(moho::CUnitRepairTask) == 0x9C, "moho::CUnitRepairTask is 0x9C bytes on x86");
+    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitRepairTask) == 0x9C, "moho::CUnitRepairTask is 0x9C bytes on x86");
     size_ = sizeof(moho::CUnitRepairTask);
     (void)gpg::BindRTypeLifecycleCallbacks(
       this,

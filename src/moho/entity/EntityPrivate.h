@@ -5,7 +5,7 @@
 // Private to moho/entity: helpers the pieces of the former Entity.cpp share.
 
 #include "Entity.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "remote/UnderlayPaths.h"
 #endif
 #include "platform/Interlocked.h"

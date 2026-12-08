@@ -80,7 +80,7 @@ namespace gpg
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RMapStringFloatTypeInfo) == 0x64, "RMapStringFloatTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RMapStringFloatTypeInfo) == 0x64, "RMapStringFloatTypeInfo size must be 0x64");
 
   /**
    * Address: 0x006B16B0 (FUN_006B16B0, register_MapStringFloat_Type_00)

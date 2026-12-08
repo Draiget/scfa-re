@@ -95,7 +95,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAniPoseTypeInfo) == 0x64, "CAniPoseTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniPoseTypeInfo) == 0x64, "CAniPoseTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC9940 (FUN_00BC9940, register_CAniPoseTypeInfo)

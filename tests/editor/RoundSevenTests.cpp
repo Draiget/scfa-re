@@ -47,8 +47,8 @@ namespace
     TheWizardWritesMotionTypeAndWhatTheUnitBuilds
   )
   {
-#ifdef FAF_UNITWIZ_DATA
-    std::ifstream in(FAF_UNITWIZ_DATA, std::ios::binary);
+#ifdef SCFA_UNITWIZ_DATA
+    std::ifstream in(SCFA_UNITWIZ_DATA, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     UnitWizardData data;
     const auto loaded = LoadUnitWizardData(text, data);

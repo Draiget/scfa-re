@@ -49,7 +49,7 @@ namespace moho
    */
   void CUnitCaptureTaskTypeInfo::Init()
   {
-    FAF_LAYOUT_ASSERT(sizeof(moho::CUnitCaptureTask) == 0x64, "moho::CUnitCaptureTask is 0x64 bytes on x86");
+    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitCaptureTask) == 0x64, "moho::CUnitCaptureTask is 0x64 bytes on x86");
     size_ = sizeof(moho::CUnitCaptureTask);
     (void)gpg::BindRTypeLifecycleCallbacks(
       this,

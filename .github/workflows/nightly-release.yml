@@ -190,7 +190,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      # The fa-lua job's files, which CMake packs scfa-lua.nx2 from (FAF_FA_LUA_DIR). Not over the commit's
+      # The fa-lua job's files, which CMake packs scfa-lua.nx2 from (SCFA_FA_LUA_DIR). Not over the commit's
       # data/fa-lua: an edited tracked file makes the exe "-dirty", and such an exe never updates itself (#525).
       - uses: actions/download-artifact@v8
         with:
@@ -224,7 +224,7 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           git tag $env:TAG HEAD
-          cmake --preset clang-${{ matrix.arch }}-release "-DFAF_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DFAF_EXPECT_VERSION=$env:TAG"
+          cmake --preset clang-${{ matrix.arch }}-release "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$env:TAG"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset clang-${{ matrix.arch }}-release --target faf_main
       - if: steps.downloads.outputs.cache-hit != 'true' && matrix.arch == 'x64'
@@ -252,7 +252,7 @@ jobs:
           path: scfa-engine-*.zip
           retention-days: 7
 
-  # The native Linux engine (the Linux client, FAF_LINUX_CLIENT, issue #255) with the pinned toolchain
+  # The native Linux engine (the Linux client, SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain
   # (cmake/toolchains/linux-clang-pins.cmake, on Ubuntu 22.04) and the headers SDL3 builds its X11,
   # Wayland and audio backends against. It links its libraries in and needs glibc 2.34 at run time
   # (issue #394; tools/release/linux/package.sh checks it). A .tar.gz, as a zip would lose the
@@ -284,13 +284,13 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
       # The simulation's dependencies and the client's submodules; the client's configure fetches its downloads.
-      - run: cmake -DFAF_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/FafDependencies.cmake
+      - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/FafDependencies.cmake
       # The tag exists only here until the release creates it: the engine reports it as its version.
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           git tag "$TAG" HEAD
-          cmake --preset linux-clang-x64-release-plain -DFAF_LINUX_CLIENT=ON "-DFAF_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DFAF_EXPECT_VERSION=$TAG"
+          cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$TAG"
           cmake --build --preset linux-clang-x64-release-plain --target faf_client
       - env:
           TAG: ${{ needs.plan.outputs.tag }}

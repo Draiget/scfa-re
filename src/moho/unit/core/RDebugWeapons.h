@@ -61,5 +61,5 @@ namespace moho
     void Tick(Sim* sim) override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RDebugWeapons) == 0x0C, "RDebugWeapons size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(RDebugWeapons) == 0x0C, "RDebugWeapons size must be 0x0C");
 } // namespace moho

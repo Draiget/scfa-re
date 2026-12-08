@@ -49,7 +49,7 @@ namespace moho
     static void AddBase_UnitSet(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(WeakUnitSetTypeInfo) == 0x64, "WeakUnitSetTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(WeakUnitSetTypeInfo) == 0x64, "WeakUnitSetTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BD84C0 (FUN_00BD84C0, sub_BD84C0)

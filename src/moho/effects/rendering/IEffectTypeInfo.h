@@ -55,5 +55,5 @@ namespace moho
     static void AddBase_CScriptObject(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IEffectTypeInfo) == 0x64, "IEffectTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IEffectTypeInfo) == 0x64, "IEffectTypeInfo size must be 0x64");
 } // namespace moho

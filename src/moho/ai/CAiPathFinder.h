@@ -26,7 +26,7 @@ namespace moho
 
   using SRectList = fa::list<gpg::Rect2i>;
 
-  FAF_LAYOUT_ASSERT(sizeof(SRectList) == 0x0C, "SRectList size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(SRectList) == 0x0C, "SRectList size must be 0x0C");
 
   /**
    * Runtime path-grid cell payload used by land path callbacks.
@@ -137,7 +137,7 @@ namespace moho
   {
   public:
     // engine addition (sim_TypePools): its own dense pool; always deleted as a CAiPathFinder (no virtual destructor)
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CAiPathFinder
     )
 
@@ -373,96 +373,99 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    FAF_PACKED_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
-    FAF_PACKED_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
-    FAF_PACKED_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
-    FAF_PACKED_PLACE(std::uint8_t mPad17);                // +0x17
-    FAF_PACKED_PLACE(Unit* mUnit);                        // +0x18
-    FAF_PACKED_PLACE(const SFootprint* mFootprint);       // +0x1C
-    FAF_PACKED_PLACE(Sim* mSim);                          // +0x28
-    FAF_PACKED_PLACE(COGrid* mOGrid);                     // +0x30
-    FAF_PACKED_PLACE(HPathCell mAnchorCell);              // +0x34
-    FAF_PACKED_PLACE(HPathCell mResultCell);              // +0x38
-    FAF_PACKED_PLACE(SAiNavigatorGoal mGoal);             // +0x3C
-    FAF_PACKED_PLACE(EAiPathSearchType mSearchType);      // +0x60
-    FAF_PACKED_PLACE(std::uint8_t mHasOccupancyMask);     // +0x64
-    FAF_PACKED_PLACE(std::uint8_t mHasPathResult);        // +0x65
-    FAF_PACKED_PLACE(std::uint8_t mPad66);                // +0x66
-    FAF_PACKED_PLACE(std::uint8_t mPad67);                // +0x67
-    FAF_PACKED_PLACE(SRectList mRecentSearchRects);       // +0x68
-    FAF_PACKED_PLACE(std::uint8_t mUseWholeMap);          // +0x74
-    FAF_PACKED_PLACE(std::uint8_t mInsidePlayableRect);   // +0x75
-    FAF_PACKED_PLACE(std::uint8_t mPad76);                // +0x76
-    FAF_PACKED_PLACE(std::uint8_t mPad77);                // +0x77
-    FAF_PACKED_PLACE(std::uint32_t mMaxFootprintSpan);    // +0x78
-    FAF_RETAIL_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
-    FAF_RETAIL_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
-    FAF_RETAIL_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
-    FAF_RETAIL_PLACE(std::uint8_t mPad17);                // +0x17
-    FAF_RETAIL_PLACE(Unit* mUnit);                        // +0x18
-    FAF_RETAIL_PLACE(const SFootprint* mFootprint);       // +0x1C
+    SCFA_PACKED_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
+    SCFA_PACKED_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
+    SCFA_PACKED_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
+    SCFA_PACKED_PLACE(std::uint8_t mPad17);                // +0x17
+    SCFA_PACKED_PLACE(Unit* mUnit);                        // +0x18
+    SCFA_PACKED_PLACE(const SFootprint* mFootprint);       // +0x1C
+    SCFA_PACKED_PLACE(Sim* mSim);                          // +0x28
+    SCFA_PACKED_PLACE(COGrid* mOGrid);                     // +0x30
+    SCFA_PACKED_PLACE(HPathCell mAnchorCell);              // +0x34
+    SCFA_PACKED_PLACE(HPathCell mResultCell);              // +0x38
+    SCFA_PACKED_PLACE(SAiNavigatorGoal mGoal);             // +0x3C
+    SCFA_PACKED_PLACE(EAiPathSearchType mSearchType);      // +0x60
+    SCFA_PACKED_PLACE(std::uint8_t mHasOccupancyMask);     // +0x64
+    SCFA_PACKED_PLACE(std::uint8_t mHasPathResult);        // +0x65
+    SCFA_PACKED_PLACE(std::uint8_t mPad66);                // +0x66
+    SCFA_PACKED_PLACE(std::uint8_t mPad67);                // +0x67
+    SCFA_PACKED_PLACE(SRectList mRecentSearchRects);       // +0x68
+    SCFA_PACKED_PLACE(std::uint8_t mUseWholeMap);          // +0x74
+    SCFA_PACKED_PLACE(std::uint8_t mInsidePlayableRect);   // +0x75
+    SCFA_PACKED_PLACE(std::uint8_t mPad76);                // +0x76
+    SCFA_PACKED_PLACE(std::uint8_t mPad77);                // +0x77
+    SCFA_PACKED_PLACE(std::uint32_t mMaxFootprintSpan);    // +0x78
+    SCFA_RETAIL_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
+    SCFA_RETAIL_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15
+    SCFA_RETAIL_PLACE(std::uint8_t mUseGoalBoundaryProbe); // +0x16
+    SCFA_RETAIL_PLACE(std::uint8_t mPad17);                // +0x17
+    SCFA_RETAIL_PLACE(Unit* mUnit);                        // +0x18
+    SCFA_RETAIL_PLACE(const SFootprint* mFootprint);       // +0x1C
     const SFootprint* mAltFootprint;    // +0x20
     std::int32_t mPathLayerSelector;    // +0x24 (RUnitBlueprintPhysics::MotionType)
-    FAF_RETAIL_PLACE(Sim* mSim);        // +0x28
+    SCFA_RETAIL_PLACE(Sim* mSim);       // +0x28
     void* mPathQueueProxy;              // +0x2C (army path queue/pathfinder object)
-    FAF_RETAIL_PLACE(COGrid* mOGrid);   // +0x30
-    FAF_RETAIL_PLACE(HPathCell mAnchorCell);            // +0x34
-    FAF_RETAIL_PLACE(HPathCell mResultCell);            // +0x38
-    FAF_RETAIL_PLACE(SAiNavigatorGoal mGoal);           // +0x3C
-    FAF_RETAIL_PLACE(EAiPathSearchType mSearchType);    // +0x60
-    FAF_RETAIL_PLACE(std::uint8_t mHasOccupancyMask);   // +0x64
-    FAF_RETAIL_PLACE(std::uint8_t mHasPathResult);      // +0x65
-    FAF_RETAIL_PLACE(std::uint8_t mPad66);              // +0x66
-    FAF_RETAIL_PLACE(std::uint8_t mPad67);              // +0x67
-    FAF_RETAIL_PLACE(SRectList mRecentSearchRects);     // +0x68
-    FAF_RETAIL_PLACE(std::uint8_t mUseWholeMap);        // +0x74
-    FAF_RETAIL_PLACE(std::uint8_t mInsidePlayableRect); // +0x75
-    FAF_RETAIL_PLACE(std::uint8_t mPad76);              // +0x76
-    FAF_RETAIL_PLACE(std::uint8_t mPad77);              // +0x77
-    FAF_RETAIL_PLACE(std::uint32_t mMaxFootprintSpan);  // +0x78
+    SCFA_RETAIL_PLACE(COGrid* mOGrid);  // +0x30
+    SCFA_RETAIL_PLACE(HPathCell mAnchorCell);            // +0x34
+    SCFA_RETAIL_PLACE(HPathCell mResultCell);            // +0x38
+    SCFA_RETAIL_PLACE(SAiNavigatorGoal mGoal);           // +0x3C
+    SCFA_RETAIL_PLACE(EAiPathSearchType mSearchType);    // +0x60
+    SCFA_RETAIL_PLACE(std::uint8_t mHasOccupancyMask);   // +0x64
+    SCFA_RETAIL_PLACE(std::uint8_t mHasPathResult);      // +0x65
+    SCFA_RETAIL_PLACE(std::uint8_t mPad66);              // +0x66
+    SCFA_RETAIL_PLACE(std::uint8_t mPad67);              // +0x67
+    SCFA_RETAIL_PLACE(SRectList mRecentSearchRects);     // +0x68
+    SCFA_RETAIL_PLACE(std::uint8_t mUseWholeMap);        // +0x74
+    SCFA_RETAIL_PLACE(std::uint8_t mInsidePlayableRect); // +0x75
+    SCFA_RETAIL_PLACE(std::uint8_t mPad76);              // +0x76
+    SCFA_RETAIL_PLACE(std::uint8_t mPad77);              // +0x77
+    SCFA_RETAIL_PLACE(std::uint32_t mMaxFootprintSpan);  // +0x78
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(HPathCell) == 0x04, "HPathCell size must be 0x04");
-  FAF_LAYOUT_ASSERT(sizeof(CAiPathFinder) == 0x7C, "CAiPathFinder size must be 0x7C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(HPathCell) == 0x04, "HPathCell size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(CAiPathFinder) == 0x7C, "CAiPathFinder size must be 0x7C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mGoalBoundaryFits) == 0x14,
     "CAiPathFinder::mGoalBoundaryFits offset must be 0x14"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mUnit) == 0x18, "CAiPathFinder::mUnit offset must be 0x18");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mFootprint) == 0x1C, "CAiPathFinder::mFootprint offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mAltFootprint) == 0x20, "CAiPathFinder::mAltFootprint offset must be 0x20");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mUnit) == 0x18, "CAiPathFinder::mUnit offset must be 0x18");
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mFootprint) == 0x1C, "CAiPathFinder::mFootprint offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CAiPathFinder, mAltFootprint) == 0x20,
+    "CAiPathFinder::mAltFootprint offset must be 0x20"
+  );
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mPathLayerSelector) == 0x24,
     "CAiPathFinder::mPathLayerSelector offset must be 0x24"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mSim) == 0x28, "CAiPathFinder::mSim offset must be 0x28");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mSim) == 0x28, "CAiPathFinder::mSim offset must be 0x28");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mPathQueueProxy) == 0x2C,
     "CAiPathFinder::mPathQueueProxy offset must be 0x2C"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mOGrid) == 0x30, "CAiPathFinder::mOGrid offset must be 0x30");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mAnchorCell) == 0x34, "CAiPathFinder::mAnchorCell offset must be 0x34");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mResultCell) == 0x38, "CAiPathFinder::mResultCell offset must be 0x38");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mGoal) == 0x3C, "CAiPathFinder::mGoal offset must be 0x3C");
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mSearchType) == 0x60, "CAiPathFinder::mSearchType offset must be 0x60");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mOGrid) == 0x30, "CAiPathFinder::mOGrid offset must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mAnchorCell) == 0x34, "CAiPathFinder::mAnchorCell offset must be 0x34");
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mResultCell) == 0x38, "CAiPathFinder::mResultCell offset must be 0x38");
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mGoal) == 0x3C, "CAiPathFinder::mGoal offset must be 0x3C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mSearchType) == 0x60, "CAiPathFinder::mSearchType offset must be 0x60");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mHasOccupancyMask) == 0x64,
     "CAiPathFinder::mHasOccupancyMask offset must be 0x64"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mHasPathResult) == 0x65,
     "CAiPathFinder::mHasPathResult offset must be 0x65"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mRecentSearchRects) == 0x68,
     "CAiPathFinder::mRecentSearchRects offset must be 0x68"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAiPathFinder, mUseWholeMap) == 0x74, "CAiPathFinder::mUseWholeMap offset must be 0x74");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAiPathFinder, mUseWholeMap) == 0x74, "CAiPathFinder::mUseWholeMap offset must be 0x74");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mInsidePlayableRect) == 0x75,
     "CAiPathFinder::mInsidePlayableRect offset must be 0x75"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAiPathFinder, mMaxFootprintSpan) == 0x78,
     "CAiPathFinder::mMaxFootprintSpan offset must be 0x78"
   );

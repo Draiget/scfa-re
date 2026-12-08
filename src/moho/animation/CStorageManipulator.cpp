@@ -278,7 +278,7 @@ namespace moho
     // argument.
     auto* const storage = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
       const SUnitPartScope partScope(unit);
-      return static_cast<CStorageManipulator*>(FAF_PART_SLAB_RAW_NEW(CStorageManipulator));
+      return static_cast<CStorageManipulator*>(SCFA_PART_SLAB_RAW_NEW(CStorageManipulator));
     }();
 
     const auto readNumberArg = [&](const int stackIndex) -> float {
@@ -557,7 +557,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CStorageManipulatorTypeInfo) == 0x64, "CStorageManipulatorTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CStorageManipulatorTypeInfo) == 0x64, "CStorageManipulatorTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00648DB0 (FUN_00648DB0, ctor lane)

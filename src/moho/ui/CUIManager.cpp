@@ -591,14 +591,14 @@ void moho::CUIManager::UpdateFrameRate(
   const float deltaSeconds
 )
 {
-  FAF_PROFILE_ZONE_NAMED("UI");
+  SCFA_PROFILE_ZONE_NAMED("UI");
   // FAF instrumentation (FAF_GPU_PROFILE): the tick's time, and the UI Lua state's
   // allocations and size, for the whole frame and for its OnFrame callbacks apart.
   const gpg::gal::CpuProfileScope profileTick("UiTick");
   ReleaseRetiredFrames();
 
   {
-    FAF_PROFILE_ZONE_NAMED("UI::FrameWindows");
+    SCFA_PROFILE_ZONE_NAMED("UI::FrameWindows");
     const gpg::gal::CpuProfileScope profileOnFrame("UiOnFrame");
     const lua::ProfiledAllocationsSince onFrameAllocations;
     for (std::size_t index = 0; index < mFrames.Size(); ++index) {
@@ -606,8 +606,8 @@ void moho::CUIManager::UpdateFrameRate(
         mFrames[index]->Frame(deltaSeconds);
       }
     }
-    FAF_PROFILE_COUNT("ui.lua.allocs.onframe", onFrameAllocations.Blocks());
-    FAF_PROFILE_COUNT("ui.lua.allocbytes.onframe", onFrameAllocations.Bytes());
+    SCFA_PROFILE_COUNT("ui.lua.allocs.onframe", onFrameAllocations.Blocks());
+    SCFA_PROFILE_COUNT("ui.lua.allocbytes.onframe", onFrameAllocations.Bytes());
   }
 
   if (CMauiCursor* const cursor = GetCursor()) {
@@ -661,11 +661,11 @@ void moho::CUIManager::UpdateFrameRate(
   if (gpg::gal::RenderProfiler::Enabled()) {
     // Everything the UI state allocated since the last tick: events, beats and selection changes included.
     static lua::ProfiledAllocationsSince sSinceLastTick;
-    FAF_PROFILE_COUNT("ui.lua.allocs", sSinceLastTick.Blocks());
-    FAF_PROFILE_COUNT("ui.lua.allocbytes", sSinceLastTick.Bytes());
+    SCFA_PROFILE_COUNT("ui.lua.allocs", sSinceLastTick.Blocks());
+    SCFA_PROFILE_COUNT("ui.lua.allocbytes", sSinceLastTick.Bytes());
     sSinceLastTick = lua::ProfiledAllocationsSince{};
     if (mLuaState != nullptr && mLuaState->m_state != nullptr) {
-      FAF_PROFILE_COUNT("ui.lua.heapkb", mLuaState->m_state->l_G->nblocks / 1024U);
+      SCFA_PROFILE_COUNT("ui.lua.heapkb", mLuaState->m_state->l_G->nblocks / 1024U);
     }
   }
 }
@@ -675,7 +675,7 @@ void moho::UI_ProcessIdleGC()
   if (moho::lua_IncrementalGC) {
     if (CUIManager* const uiMgr = static_cast<CUIManager*>(UI_GetManager())) {
       if (uiMgr->mLuaState != nullptr && uiMgr->mLuaState->m_state != nullptr) {
-        FAF_PROFILE_ZONE_NAMED("UI::LuaGCStep");
+        SCFA_PROFILE_ZONE_NAMED("UI::LuaGCStep");
         const gpg::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
         // Work units are 5.1 singlestep costs (bytes of mark traversal), not
         // milliseconds. The budget scales with the current heap size and the
@@ -713,7 +713,7 @@ void moho::UI_ProcessIdleGC()
  */
 bool moho::CUIManager::DoBeat()
 {
-  FAF_PROFILE_ZONE_NAMED("UI::Beat");
+  SCFA_PROFILE_ZONE_NAMED("UI::Beat");
   const gpg::gal::CpuProfileScope profileBeat("UiBeat"); // FAF instrumentation
   UI_FactoryCommandQueueHandlerBeat();
   return UI_LuaBeat();
@@ -863,7 +863,7 @@ void moho::CUIManager::DrawUI(
   CD3DPrimBatcher* const primBatcher
 )
 {
-  FAF_PROFILE_ZONE_NAMED("UI");
+  SCFA_PROFILE_ZONE_NAMED("UI");
   primBatcher->SetToViewport(head, *this);
 
   CD3DDevice* const device = D3D_GetDevice();

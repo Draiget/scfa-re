@@ -154,8 +154,8 @@ namespace moho
     } catch (...) {
       gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s", "<unknown>");
     }
-    FAF_PROFILE_COUNT("ui.lua.allocs.selection", selectionAllocations.Blocks());
-    FAF_PROFILE_COUNT("ui.lua.allocbytes.selection", selectionAllocations.Bytes());
+    SCFA_PROFILE_COUNT("ui.lua.allocs.selection", selectionAllocations.Blocks());
+    SCFA_PROFILE_COUNT("ui.lua.allocbytes.selection", selectionAllocations.Bytes());
   }
 
   namespace

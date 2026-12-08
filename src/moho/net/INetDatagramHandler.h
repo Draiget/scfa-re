@@ -29,5 +29,5 @@ namespace moho
      */
     virtual void OnDatagram(CMessage* msg, INetDatagramSocket* socket, u_long address, u_short port) = 0;
   };
-  FAF_LAYOUT_ASSERT(sizeof(INetDatagramHandler) == 0x4, "INetDatagramHandler size should be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(INetDatagramHandler) == 0x4, "INetDatagramHandler size should be 0x4");
 } // namespace moho

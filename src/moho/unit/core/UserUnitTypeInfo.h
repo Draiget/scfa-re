@@ -67,7 +67,7 @@ namespace moho
     void AddBaseIUnit();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(UserUnitTypeInfo) == 0x64, "UserUnitTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(UserUnitTypeInfo) == 0x64, "UserUnitTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BE8720 (FUN_00BE8720, register_UserUnitTypeInfo)

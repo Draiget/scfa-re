@@ -86,7 +86,7 @@ namespace scfa::editor
       mAutoFit = true;
     }
     /** A palette panel's item being dragged is dropped here: the payload's id. */
-    static constexpr const char* kPalettePayload = "FAF_GRAPH_NODE";
+    static constexpr const char* kPalettePayload = "SCFA_GRAPH_NODE";
 
   private:
     enum class Drag : std::uint8_t

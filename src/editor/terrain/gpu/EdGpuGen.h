@@ -92,7 +92,7 @@ namespace scfa::editor::gpu::gen
       one.assign(1, T());
       src = &one;
     }
-    FAF_GPU_TRY(MakeBuffer(ex, static_cast<u32>(src->size()), out));
+    SCFA_GPU_TRY(MakeBuffer(ex, static_cast<u32>(src->size()), out));
     return UploadBuffer(ex, *out, src->data(), src->size() * sizeof(T));
   }
 
@@ -119,7 +119,7 @@ namespace scfa::editor::gpu::gen
       return UploadGrid(ex, *g, m.field);
     }
     const float zero = 0.0f;
-    FAF_GPU_TRY(MakeBuffer(ex, 1, m.dummy));
+    SCFA_GPU_TRY(MakeBuffer(ex, 1, m.dummy));
     return UploadBuffer(ex, *m.dummy, &zero, 4);
   }
 
@@ -274,11 +274,11 @@ namespace scfa::editor::gpu::gen
       return std::unexpected(std::string("kernel ") + kernel + " is missing");
     }
     Field res;
-    FAF_GPU_TRY(MakeField(ex, s.w, s.h, res));
+    SCFA_GPU_TRY(MakeField(ex, s.w, s.h, res));
     b.Uav(0, res.R());
-    FAF_GPU_TRY(DispatchBands(ex, *k, static_cast<u32>(s.w), static_cast<u32>(s.h), unitsPerCell, params, b));
+    SCFA_GPU_TRY(DispatchBands(ex, *k, static_cast<u32>(s.w), static_cast<u32>(s.h), unitsPerCell, params, b));
     Grid result = NewGrid(s);
-    FAF_GPU_TRY(DownloadGrid(ex, res, result));
+    SCFA_GPU_TRY(DownloadGrid(ex, res, result));
     out = std::move(result);
     return OpResult::Done;
   }

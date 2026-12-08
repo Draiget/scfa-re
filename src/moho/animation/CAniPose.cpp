@@ -130,7 +130,7 @@ namespace
     float lane38;
     float lane3C;
   };
-  FAF_LAYOUT_ASSERT(sizeof(PoseDualTransformTailLane) == 0x40, "PoseDualTransformTailLane size must be 0x40");
+  SCFA_LAYOUT_ASSERT(sizeof(PoseDualTransformTailLane) == 0x40, "PoseDualTransformTailLane size must be 0x40");
 
   /**
    * Address: 0x0054C210 (FUN_0054C210)

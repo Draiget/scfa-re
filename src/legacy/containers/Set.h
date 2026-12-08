@@ -624,8 +624,8 @@ namespace fa
 
   // The 2007 layout: 12 bytes, the comparator and std::allocator taking no storage. Checked in the
   // clang-x86-retail-layout build.
-  FAF_LAYOUT_ASSERT(sizeof(set<int>) == 12, "fa::set must be 12 bytes on x86");
-  FAF_LAYOUT_ASSERT(sizeof(multiset<int>) == 12, "fa::multiset must be 12 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(set<int>) == 12, "fa::set must be 12 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(multiset<int>) == 12, "fa::multiset must be 12 bytes on x86");
 
 } // namespace fa
 

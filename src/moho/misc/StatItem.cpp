@@ -2478,7 +2478,7 @@ namespace moho
     }
     return stats->GetStringItem(name);
   }
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // Engine addition, server mode: see the declaration.
   void STAT_VisitItems(
     Stats<StatItem>& stats,

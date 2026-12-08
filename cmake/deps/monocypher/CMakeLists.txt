@@ -5,7 +5,7 @@
 set(_monocypher_src "${FAF_DEPENDENCIES_DIR}/monocypher/src")
 if(NOT EXISTS "${_monocypher_src}/monocypher.c")
   # Nothing in the engine needs the net channel yet, so a tree fetched before it existed
-  # (or configured with FAF_FETCH_DEPENDENCIES=OFF) still builds; the channel is left out.
+  # (or configured with SCFA_FETCH_DEPENDENCIES=OFF) still builds; the channel is left out.
   message(STATUS "Dependencies: Monocypher not found in ${_monocypher_src}; the net channel (src/remote/net) is not built")
   return()
 endif()

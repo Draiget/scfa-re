@@ -298,7 +298,7 @@ namespace gpg
    */
   void RFastVectorType<moho::WeakPtr<moho::Entity>>::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(gpg::core::FastVectorInline<moho::WeakPtr<moho::Entity>>) == 0x10,
       "gpg::core::FastVectorInline<moho::WeakPtr<moho::Entity>> is 0x10 bytes on x86"
     );
@@ -394,7 +394,7 @@ namespace gpg
    */
   void RFastVectorType<moho::ReconBlip*>::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(gpg::core::FastVectorInline<moho::ReconBlip*>) == 0x10,
       "gpg::core::FastVectorInline<moho::ReconBlip*> is 0x10 bytes on x86"
     );

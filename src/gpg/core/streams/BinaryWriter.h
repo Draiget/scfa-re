@@ -76,5 +76,5 @@ namespace gpg
     [[maybe_unused]] std::uint32_t mReserved1 = 0u; // +0x0C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(BinaryWriter) == 0x10, "gpg::BinaryWriter size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(BinaryWriter) == 0x10, "gpg::BinaryWriter size must be 0x10");
 } // namespace gpg

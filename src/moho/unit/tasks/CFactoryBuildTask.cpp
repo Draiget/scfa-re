@@ -527,15 +527,15 @@ namespace
     gpg::RType::load_func_t mSerLoadFunc = nullptr;
     gpg::RType::save_func_t mSerSaveFunc = nullptr;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTaskSerializerHelperNode, mSerLoadFunc) == 0x0C,
     "CFactoryBuildTaskSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTaskSerializerHelperNode, mSerSaveFunc) == 0x10,
     "CFactoryBuildTaskSerializerHelperNode::mSerSaveFunc offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CFactoryBuildTaskSerializerHelperNode) == 0x14,
     "CFactoryBuildTaskSerializerHelperNode size must be 0x14"
   );

@@ -17,7 +17,7 @@ namespace moho
     SCROLLTYPE_MotionDerived = 3,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EScrollType) == 0x4, "EScrollType size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(EScrollType) == 0x4, "EScrollType size must be 0x4");
 
   class EScrollTypeTypeInfo final : public gpg::REnumType
   {
@@ -52,7 +52,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EScrollTypeTypeInfo) == 0x78, "EScrollTypeTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EScrollTypeTypeInfo) == 0x78, "EScrollTypeTypeInfo size must be 0x78");
 
   /**
    * Address: 0x007771B0 (FUN_007771B0, static-init lane)

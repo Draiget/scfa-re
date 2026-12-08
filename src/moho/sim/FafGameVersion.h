@@ -90,10 +90,10 @@ namespace moho
    */
   inline constexpr const char* kFafFlowFieldOption = "FafFlowFieldPathing";
 
-  /// Whether this build has flow-field pathing at all (the `FAF_FLOWFIELD_PATHING` build option).
+  /// Whether this build has flow-field pathing at all (the `SCFA_FLOWFIELD_PATHING` build option).
   [[nodiscard]] constexpr bool FAF_FlowFieldBuilt() noexcept
   {
-#if defined(FAF_FLOWFIELD_PATHING) && FAF_FLOWFIELD_PATHING
+#if defined(SCFA_FLOWFIELD_PATHING) && SCFA_FLOWFIELD_PATHING
     return true;
 #else
     return false;

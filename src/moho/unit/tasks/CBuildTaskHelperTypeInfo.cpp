@@ -58,7 +58,7 @@ namespace moho
    */
   void CBuildTaskHelperTypeInfo::Init()
   {
-    FAF_LAYOUT_ASSERT(sizeof(moho::CBuildTaskHelper) == 0x44, "moho::CBuildTaskHelper is 0x44 bytes on x86");
+    SCFA_LAYOUT_ASSERT(sizeof(moho::CBuildTaskHelper) == 0x44, "moho::CBuildTaskHelper is 0x44 bytes on x86");
     size_ = sizeof(moho::CBuildTaskHelper);
     gpg::RType::Init();
     Finish();

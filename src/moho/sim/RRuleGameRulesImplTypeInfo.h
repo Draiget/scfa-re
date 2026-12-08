@@ -68,5 +68,5 @@ namespace moho
    */
   void register_RRuleGameRulesImplTypeInfoStartup();
 
-  FAF_LAYOUT_ASSERT(sizeof(RRuleGameRulesImplTypeInfo) == 0x64, "RRuleGameRulesImplTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesImplTypeInfo) == 0x64, "RRuleGameRulesImplTypeInfo size must be 0x64");
 } // namespace moho

@@ -69,5 +69,5 @@ namespace moho
    */
   void register_RMeshBlueprintTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(RMeshBlueprintTypeInfo) == 0x64, "RMeshBlueprintTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RMeshBlueprintTypeInfo) == 0x64, "RMeshBlueprintTypeInfo size must be 0x64");
 } // namespace moho

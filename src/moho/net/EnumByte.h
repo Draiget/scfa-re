@@ -87,5 +87,5 @@ namespace moho
     }
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EnumByte) == 0x1, "EnumByte size must be 0x1");
+  SCFA_LAYOUT_ASSERT(sizeof(EnumByte) == 0x1, "EnumByte size must be 0x1");
 } // namespace moho

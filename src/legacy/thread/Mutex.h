@@ -111,8 +111,8 @@ namespace fa
   };
 
 #if FAFRE_PLATFORM_WINDOWS
-  FAF_LAYOUT_ASSERT(sizeof(void*) != 4 || sizeof(mutex) == 0x08, "fa::mutex keeps boost::mutex's x86 size");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(void*) != 4 || sizeof(mutex) == 0x08, "fa::mutex keeps boost::mutex's x86 size");
+  SCFA_LAYOUT_ASSERT(
     sizeof(void*) != 4 || sizeof(recursive_mutex) == 0x0C,
     "fa::recursive_mutex keeps boost::recursive_mutex's x86 size"
   );

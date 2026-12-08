@@ -42,7 +42,7 @@ namespace gpg
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ArchiveTokenTypeInfo) == 0x78, "ArchiveTokenTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ArchiveTokenTypeInfo) == 0x78, "ArchiveTokenTypeInfo size must be 0x78");
 
   /**
    * Address: 0x00BEAAB0 (FUN_00BEAAB0, register_ArchiveTokenTypeInfo)

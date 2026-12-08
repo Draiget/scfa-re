@@ -36,5 +36,5 @@ namespace gpg::gal
     virtual ~PipelineState() = 0;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(PipelineState) == 0x04, "PipelineState size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(PipelineState) == 0x04, "PipelineState size must be 0x04");
 } // namespace gpg::gal

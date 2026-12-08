@@ -62,7 +62,7 @@ namespace moho
     static void AddBase_Entity(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ReconBlipTypeInfo) == 0x64, "ReconBlipTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipTypeInfo) == 0x64, "ReconBlipTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCDC50 (FUN_00BCDC50, register_ReconBlipTypeInfo)

@@ -43,7 +43,7 @@ namespace gpg
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RWeakPointerType<moho::INetNATTraversalProvider>) == 0x64,
     "RWeakPointerType<INetNATTraversalProvider> size must be 0x64"
   );

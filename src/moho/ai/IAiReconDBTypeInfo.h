@@ -56,7 +56,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiReconDBTypeInfo) == 0x64, "IAiReconDBTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiReconDBTypeInfo) == 0x64, "IAiReconDBTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCDD80 (FUN_00BCDD80, register_IAiReconDBTypeInfo)

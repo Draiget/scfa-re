@@ -70,5 +70,5 @@ namespace moho
     ~INetNATTraversalProvider() {}
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(INetNATTraversalProvider) == 0x4, "INetNATTraversalProvider size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(INetNATTraversalProvider) == 0x4, "INetNATTraversalProvider size must be 0x4");
 } // namespace moho

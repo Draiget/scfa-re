@@ -88,7 +88,7 @@ namespace moho
     static void Destruct(void* objectPtr);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CIntelTypeInfo) == 0x64, "CIntelTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CIntelTypeInfo) == 0x64, "CIntelTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BDCBC0 (FUN_00BDCBC0, register_CIntelTypeInfo)

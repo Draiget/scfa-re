@@ -196,11 +196,11 @@ namespace moho
       const int requiredHeight = (static_cast<int>(texture->mHeight) + (2 * border) + 3) & ~3;
 
       if (!FindRect(allocatedRect, requiredWidth, requiredHeight)) {
-        FAF_PROFILE_COUNT("atlas.full", 1);
+        SCFA_PROFILE_COUNT("atlas.full", 1);
         return nullptr;
       }
 
-      FAF_PROFILE_COUNT("atlas.inserted", 1);
+      SCFA_PROFILE_COUNT("atlas.inserted", 1);
       AllocateRect(allocatedRect);
 
       TextureAtlasEntry insertedEntry{};
@@ -236,7 +236,7 @@ namespace moho
   void CD3DTextureBatcher::Reset()
   {
     if (!mMap.empty()) {
-      FAF_PROFILE_COUNT("atlas.resets", 1); // an atlas with images starts over; the constructor's reset isn't one
+      SCFA_PROFILE_COUNT("atlas.resets", 1); // an atlas with images starts over; the constructor's reset isn't one
     }
     std::memset(sAtlasCache, 0, sizeof(sAtlasCache));
     mMap.clear();
@@ -268,7 +268,7 @@ namespace moho
       void* lockedBits = nullptr;
 
       if (mDynTexSheet && mDynTexSheet->Lock(&pitch, &lockedBits)) {
-        FAF_PROFILE_COUNT(
+        SCFA_PROFILE_COUNT(
           "atlas.uploadpixels", static_cast<std::uint64_t>(mWidth) * static_cast<std::uint64_t>(mHeight)
         );
         // Binary 0x00448EF0 memcpy's raw BYTES (FUN_00A89190): the atlas

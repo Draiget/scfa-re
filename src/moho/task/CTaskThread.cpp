@@ -374,7 +374,7 @@ namespace
       int executeResult = 0;
       try {
         // Profile builds: one zone per task type, so a stage's time splits by what ran.
-        FAF_PROFILE_ZONE_TRANSIENT(typeid(*task).name());
+        SCFA_PROFILE_ZONE_TRANSIENT(typeid(*task).name());
         executeResult = task->Execute();
       } catch (const std::exception& ex) {
         gpg::Warnf("Unhandled error -- aborting thread: %s", ex.what());

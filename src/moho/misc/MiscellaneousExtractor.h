@@ -44,6 +44,6 @@ namespace moho
   };
 
 #if FAFRE_ARCH_X86
-  FAF_LAYOUT_ASSERT(sizeof(MiscellaneousExtractor) == 0x04, "MiscellaneousExtractor size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(MiscellaneousExtractor) == 0x04, "MiscellaneousExtractor size must be 0x04");
 #endif
 } // namespace moho

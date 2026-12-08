@@ -101,21 +101,21 @@ namespace moho
     std::shared_ptr<ID3DTextureSheet> mWaterMapTexture;          // +0x2C
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(HighFidelityWater, mTerrainRes) == 0x04,
     "HighFidelityWater::mTerrainRes offset must be 0x04"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(HighFidelityWater, mFresnelLookupTexture) == 0x1C,
     "HighFidelityWater::mFresnelLookupTexture offset must be 0x1C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(HighFidelityWater, mVertexSheet) == 0x24,
     "HighFidelityWater::mVertexSheet offset must be 0x24"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(HighFidelityWater, mWaterMapTexture) == 0x2C,
     "HighFidelityWater::mWaterMapTexture offset must be 0x2C"
   );
-  FAF_LAYOUT_ASSERT(sizeof(HighFidelityWater) == 0x34, "HighFidelityWater size must be 0x34");
+  SCFA_LAYOUT_ASSERT(sizeof(HighFidelityWater) == 0x34, "HighFidelityWater size must be 0x34");
 } // namespace moho

@@ -42,7 +42,7 @@
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/PeerFeatures.h"
 #include "gpg/core/diagnostics/BuildInfo.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
 #endif
@@ -1305,7 +1305,7 @@ void CLauncherLink::PullTask()
 
     try {
       const auto commandName = command.mName.view();
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
       // Engine addition (plan WP12.2): the launcher's `JoinServer`, and in a server session its lobby and link
       // commands, which that session ignores.
       if (SERVERROOM_HandleLauncherCommand(*this, command.mName, command.mArgs)) {
@@ -1414,7 +1414,7 @@ void CLauncherLink::Connected(
     gpg::Logf("GPGNET: told the launcher this build's features (%s).", maskArg.mStr.c_str());
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // Engine addition (plan WP12.2): started with /connectserver too, the game is on a game server already: the
   // launcher hears the usual first state and nothing starts peer links (the server is the only link).
   if (scfa::remote::ServerSessionStarted()) {

@@ -56,7 +56,7 @@ namespace moho
     INetTCPServer(const INetTCPServer&) = delete;
     INetTCPServer& operator=(const INetTCPServer&) = delete;
   };
-  FAF_LAYOUT_ASSERT(sizeof(INetTCPServer) == 0x4, "INetTCPServer size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(INetTCPServer) == 0x4, "INetTCPServer size must be 0x4");
 
   /**
    * Address: 0x00483390 (FUN_00483390)

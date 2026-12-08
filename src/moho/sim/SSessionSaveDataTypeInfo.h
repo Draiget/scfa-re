@@ -52,7 +52,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SSessionSaveDataTypeInfo) == 0x64, "SSessionSaveDataTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SSessionSaveDataTypeInfo) == 0x64, "SSessionSaveDataTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BE7770 (FUN_00BE7770, register_SSessionSaveDataTypeInfo)

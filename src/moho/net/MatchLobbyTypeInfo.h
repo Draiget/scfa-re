@@ -48,5 +48,5 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CMatchLobbyTypeInfo) == 0x64, "CLobbyTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CMatchLobbyTypeInfo) == 0x64, "CLobbyTypeInfo size must be 0x64");
 } // namespace moho

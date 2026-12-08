@@ -70,38 +70,38 @@ namespace
     std::uint8_t mUnknown64[8];    // +0x64
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow0) == 0x00, "SScmBoneRecord::mBasisRow0 offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow1) == 0x10, "SScmBoneRecord::mBasisRow1 offset must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow2) == 0x20, "SScmBoneRecord::mBasisRow2 offset must be 0x20");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow0) == 0x00, "SScmBoneRecord::mBasisRow0 offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow1) == 0x10, "SScmBoneRecord::mBasisRow1 offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow2) == 0x20, "SScmBoneRecord::mBasisRow2 offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mRestPositionX) == 0x30,
     "SScmBoneRecord::mRestPositionX offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mLocalPositionX) == 0x40,
     "SScmBoneRecord::mLocalPositionX offset must be 0x40"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mLocalPositionY) == 0x44,
     "SScmBoneRecord::mLocalPositionY offset must be 0x44"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mLocalPositionZ) == 0x48,
     "SScmBoneRecord::mLocalPositionZ offset must be 0x48"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mLocalRotationW) == 0x4C,
     "SScmBoneRecord::mLocalRotationW offset must be 0x4C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mLocalRotationZ) == 0x58,
     "SScmBoneRecord::mLocalRotationZ offset must be 0x58"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SScmBoneRecord, mParentBoneIndex) == 0x60,
     "SScmBoneRecord::mParentBoneIndex offset must be 0x60"
   );
-  FAF_LAYOUT_ASSERT(sizeof(SScmBoneRecord) == 0x6C, "SScmBoneRecord size must be 0x6C");
+  SCFA_LAYOUT_ASSERT(sizeof(SScmBoneRecord) == 0x6C, "SScmBoneRecord size must be 0x6C");
 
   void DefaultAniSkelNoDelete(
     void*

@@ -99,10 +99,10 @@ float3 FafWaterShadowDebug(float3 position, float mode)
 
 // ---- caustics on the sea bed (replaces the finite differences of the 2 unit normal map, which aliased and had nothing to do with the surface) ----
 // The slope of the simulated surface at a world position and how far the simulation reaches there (x, z: slope, w: weight). Without the
-// simulation (FAF_WATER_SIM is defined by the patch only when the simulation patch is in the shader) the surface is treated as flat.
+// simulation (SCFA_WATER_SIM is defined by the patch only when the simulation patch is in the shader) the surface is treated as flat.
 float3 FafCausticWaves(float2 xz)
 {
-#ifdef FAF_WATER_SIM
+#ifdef SCFA_WATER_SIM
     float4 r = FafWaterRipple(xz);
     return float3(r.x, r.y, r.w);
 #else
@@ -165,7 +165,7 @@ float FafCausticWeb(float2 xz, float t)
 float3 FafWaterDebugView(float mode, float caustic, float2 xz)
 {
     float3 view = float3(1.0, 1.0, 1.0) * saturate(0.5 * caustic);
-#ifdef FAF_WATER_SIM
+#ifdef SCFA_WATER_SIM
     if (mode > 6.5)
     {
         float4 t = float4(0.0, 0.0, 0.0, 0.0);
@@ -467,7 +467,7 @@ float4 FafWaterReflection(float3 position, float3 view, float3 normal, float2 sc
     // pixel shader then)
     text.insert(
       text.find(shader),
-      std::string(text.contains("float4 FafWaterRipple(") ? "#define FAF_WATER_SIM 1\n" : "") + kDeclarations
+      std::string(text.contains("float4 FafWaterRipple(") ? "#define SCFA_WATER_SIM 1\n" : "") + kDeclarations
     );
     source = std::move(text);
     result.patched = true;

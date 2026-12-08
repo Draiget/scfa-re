@@ -74,7 +74,7 @@ namespace moho
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(moho::CUnitMeleeAttackTargetTask) == 0x90, "moho::CUnitMeleeAttackTargetTask is 0x90 bytes on x86"
     );
     size_ = sizeof(moho::CUnitMeleeAttackTargetTask);

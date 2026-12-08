@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <sys/random.h>
 
-#define FAF_COMPAT_EXPORT __attribute__((visibility("default")))
+#define SCFA_COMPAT_EXPORT __attribute__((visibility("default")))
 
 /*
  * glibc 2.38's C23 strtol family: the C11 functions, plus a "0b"/"0B" prefix for base 0 and 2.
@@ -51,8 +51,8 @@ static const char* faf_after_binary_prefix(
   return text + 2;
 }
 
-#define FAF_C23_STRTO(name, type, c11)                                                                                 \
-  FAF_COMPAT_EXPORT type name(const char* restrict text, char** restrict end, int base)                                \
+#define SCFA_C23_STRTO(name, type, c11)                                                                                \
+  SCFA_COMPAT_EXPORT type name(const char* restrict text, char** restrict end, int base)                               \
   {                                                                                                                    \
     if (faf_binary_prefix(text, base)) {                                                                               \
       const char* p = text;                                                                                            \
@@ -66,22 +66,22 @@ static const char* faf_after_binary_prefix(
     return c11(text, end, base);                                                                                       \
   }
 
-FAF_C23_STRTO(
+SCFA_C23_STRTO(
   __isoc23_strtol,
   long,
   strtol
 )
-FAF_C23_STRTO(
+SCFA_C23_STRTO(
   __isoc23_strtoul,
   unsigned long,
   strtoul
 )
-FAF_C23_STRTO(
+SCFA_C23_STRTO(
   __isoc23_strtoll,
   long long,
   strtoll
 )
-FAF_C23_STRTO(
+SCFA_C23_STRTO(
   __isoc23_strtoull,
   unsigned long long,
   strtoull
@@ -107,7 +107,7 @@ static void faf_random_bytes(
   }
 }
 
-FAF_COMPAT_EXPORT uint32_t arc4random(
+SCFA_COMPAT_EXPORT uint32_t arc4random(
   void
 )
 {
@@ -120,7 +120,7 @@ FAF_COMPAT_EXPORT uint32_t arc4random(
  * fmod@GLIBC_2.38 is glibc's fmod without the old SVID error wrapper; the remainder is the same exact
  * value. x87 FPREM computes it exactly, so this needs no libm and cannot bind back to itself.
  */
-FAF_COMPAT_EXPORT double fmod(
+SCFA_COMPAT_EXPORT double fmod(
   double x,
   double y
 )

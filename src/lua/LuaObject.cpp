@@ -225,13 +225,13 @@ namespace
   {
     return static_cast<Table*>(globalState->_defaultmetatypes[LUA_TUSERDATA].value.p);
   }
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(global_State, _defaultmetatypes) + LUA_TUSERDATA * sizeof(LuaPlus::TObject) +
         offsetof(LuaPlus::TObject, value) ==
       0x118,
     "default userdata metatable must live at global_State+0x118"
   );
-  FAF_LAYOUT_ASSERT(offsetof(global_State, rootudata) == 0x14, "global_State::rootudata must be at +0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(global_State, rootudata) == 0x14, "global_State::rootudata must be at +0x14");
 
   /**
    * The metatable every fresh table starts with - the same array one slot
@@ -247,13 +247,13 @@ namespace
   {
     return static_cast<Table*>(globalState->_defaultmetatypes[LUA_TTABLE].value.p);
   }
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(global_State, _defaultmetatypes) + LUA_TTABLE * sizeof(LuaPlus::TObject) +
         offsetof(LuaPlus::TObject, value) ==
       0x100,
     "default table metatable must live at global_State+0x100"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(global_State, allocationTrackingEnabled) == 0x150,
     "global_State::allocationTrackingEnabled must be at +0x150"
   );
@@ -263,7 +263,7 @@ namespace
   // where each one cites the instruction it was read from. They used to be
   // asserted here as 0x0D/0x14/0x18/0x24, which matched the struct as written
   // rather than the binary.
-  FAF_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14 (x86)");
+  SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14 (x86)");
 #endif
 
   [[nodiscard]] constexpr std::uint32_t LuaHashMask(

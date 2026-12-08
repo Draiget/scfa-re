@@ -165,13 +165,13 @@ namespace moho
     std::int32_t mScriptObjectToken; // +0x40
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScriptObject) == 0x34,
     "CScriptObject size must be 0x34 (IEffect's list link sits at +0x34)"
   );
-  FAF_LAYOUT_ASSERT(offsetof(IEffect, mManager) == 0x3C, "IEffect::mManager offset must be 0x3C");
-  FAF_LAYOUT_ASSERT(offsetof(IEffect, mScriptObjectToken) == 0x40, "IEffect::mScriptObjectToken offset must be 0x40");
-  FAF_LAYOUT_ASSERT(sizeof(IEffect) == 0x44, "IEffect size must be 0x44");
+  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mManager) == 0x3C, "IEffect::mManager offset must be 0x3C");
+  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mScriptObjectToken) == 0x40, "IEffect::mScriptObjectToken offset must be 0x40");
+  SCFA_LAYOUT_ASSERT(sizeof(IEffect) == 0x44, "IEffect size must be 0x44");
 
   /**
    * Address: 0x0065A730 (FUN_0065A730, func_CreateLuaIEffect)

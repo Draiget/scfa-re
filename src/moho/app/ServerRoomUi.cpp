@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "moho/app/ServerRoomUi.h"
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 
 #include <chrono>
 #include <cstdlib>

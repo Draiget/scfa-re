@@ -2,7 +2,7 @@
 # targets' own side linked against the engine's objects (README.md,
 # "Cross-platform dump"). Included by tests/CMakeLists.txt (Windows, on
 # faf_engine) and cmake/FafPosix.cmake (Linux, on faf_sim), with
-# FAF_MATH_DUMP_ENGINE naming that target.
+# SCFA_MATH_DUMP_ENGINE naming that target.
 #
 # Built with every build and checked right after it against
 # tests/math_dump/golden.txt, retail's outputs (difffuzz --dump): the first two
@@ -21,7 +21,7 @@ add_executable(faf_math_dump
   "${_faf_math_dump_src}/retail_absent.cpp")
 target_compile_definitions(faf_math_dump PRIVATE DIFFFUZZ_ENGINE_LINKED)
 target_include_directories(faf_math_dump PRIVATE "${_faf_math_dump_src}")
-target_link_libraries(faf_math_dump PRIVATE ${FAF_MATH_DUMP_ENGINE})
+target_link_libraries(faf_math_dump PRIVATE ${SCFA_MATH_DUMP_ENGINE})
 
 get_filename_component(_faf_math_dump_golden "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/golden.txt" ABSOLUTE)
 get_filename_component(_faf_math_dump_values "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/retail_values.txt" ABSOLUTE)

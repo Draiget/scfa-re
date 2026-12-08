@@ -44,5 +44,5 @@ namespace moho
     Wm3::Vec3f mGravity;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SPhysConstants) == 0x0C, "SPhysConstants size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(SPhysConstants) == 0x0C, "SPhysConstants size must be 0x0C");
 } // namespace moho

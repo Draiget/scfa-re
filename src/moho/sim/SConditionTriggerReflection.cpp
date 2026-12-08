@@ -76,7 +76,7 @@ namespace
       AddEnum(StripPrefix("TRIGGER_LessThanOrEqual"), moho::TRIGGER_LessThanOrEqual);
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(ETriggerOperatorTypeInfo) == 0x78, "ETriggerOperatorTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ETriggerOperatorTypeInfo) == 0x78, "ETriggerOperatorTypeInfo size must be 0x78");
 
   class SConditionTypeInfo final : public gpg::RType
   {
@@ -113,7 +113,7 @@ namespace
       Finish();
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(SConditionTypeInfo) == 0x64, "SConditionTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SConditionTypeInfo) == 0x64, "SConditionTypeInfo size must be 0x64");
 
   [[nodiscard]] gpg::RRef MakeSTriggerRef(
     moho::STrigger* const trigger
@@ -218,7 +218,7 @@ namespace
       Finish();
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(STriggerTypeInfo) == 0x64, "STriggerTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(STriggerTypeInfo) == 0x64, "STriggerTypeInfo size must be 0x64");
 
 #if defined(MOHO_ABI_MSVC8_COMPAT)
 #endif
@@ -343,7 +343,7 @@ namespace
 
     void Init() override
     {
-      FAF_LAYOUT_ASSERT(
+      SCFA_LAYOUT_ASSERT(
         sizeof(gpg::core::FastVectorInline<moho::SCondition>) == 0x10,
         "gpg::core::FastVectorInline<moho::SCondition> is 0x10 bytes on x86"
       );
@@ -407,12 +407,12 @@ namespace
       vec.Resize(static_cast<unsigned int>(count), fill);
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(RFastVectorSConditionTypeInfo) == 0x68, "RFastVectorSConditionTypeInfo size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorSConditionTypeInfo) == 0x68, "RFastVectorSConditionTypeInfo size must be 0x68");
 
   using UnitBlueprintWeightMap = moho::ArmyBlueprintStatTree;
-  FAF_LAYOUT_ASSERT(sizeof(UnitBlueprintWeightMap) == 0x0C, "UnitBlueprintWeightMap size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(UnitBlueprintWeightMap) == 0x0C, "UnitBlueprintWeightMap size must be 0x0C");
   using StringToArmyStatItemMap = decltype(moho::CArmyStats::mNameIndex);
-  FAF_LAYOUT_ASSERT(sizeof(StringToArmyStatItemMap) == 0x0C, "StringToArmyStatItemMap size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(StringToArmyStatItemMap) == 0x0C, "StringToArmyStatItemMap size must be 0x0C");
 
   /**
    * Address: 0x0070FE00 (FUN_0070FE00, gpg::RMapType_RUnitBlueprintP_float::SerLoad)

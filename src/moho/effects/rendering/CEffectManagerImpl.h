@@ -265,16 +265,16 @@ namespace moho
     TDatList<IEffect, void> mDestroyedEffects; // +0x10
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CEffectManagerImpl, mSim) == 0x04, "CEffectManagerImpl::mSim offset must be 0x04");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CEffectManagerImpl, mSim) == 0x04, "CEffectManagerImpl::mSim offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEffectManagerImpl, mActiveEffects) == 0x08,
     "CEffectManagerImpl::mActiveEffects offset must be 0x08"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CEffectManagerImpl, mDestroyedEffects) == 0x10,
     "CEffectManagerImpl::mDestroyedEffects offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CEffectManagerImpl) == 0x18, "CEffectManagerImpl size must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(CEffectManagerImpl) == 0x18, "CEffectManagerImpl size must be 0x18");
 
   struct SParticleBuffer;
 

@@ -81,7 +81,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAiPathNavigatorTypeInfo) == 0x64, "CAiPathNavigatorTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAiPathNavigatorTypeInfo) == 0x64, "CAiPathNavigatorTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCD020 (FUN_00BCD020, register_CAiPathNavigatorTypeInfo)

@@ -19,5 +19,5 @@ namespace moho
     AIATTACKEVENT_Success = 4,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EAiAttackerEvent) == 0x4, "EAiAttackerEvent size must be 4 bytes");
+  SCFA_LAYOUT_ASSERT(sizeof(EAiAttackerEvent) == 0x4, "EAiAttackerEvent size must be 4 bytes");
 } // namespace moho

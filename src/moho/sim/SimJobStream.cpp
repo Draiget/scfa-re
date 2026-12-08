@@ -142,7 +142,7 @@ namespace moho
             SpinFor(workerDelayTicks);
           }
           if (next.compare_exchange_weak(index, index + 1u, std::memory_order_acq_rel)) {
-            FAF_PROFILE_ZONE_NAMED("SimStream Job");
+            SCFA_PROFILE_ZONE_NAMED("SimStream Job");
             (void)RunSlot(index);
           }
           continue;
@@ -250,7 +250,7 @@ namespace moho
         ++stats.mStolen;
         return; // no worker had taken it: ran here, as the serial code would have
       }
-      FAF_PROFILE_ZONE_NAMED("SimStream Wait");
+      SCFA_PROFILE_ZONE_NAMED("SimStream Wait");
       LARGE_INTEGER start{};
       LARGE_INTEGER end{};
       ::QueryPerformanceCounter(&start);

@@ -65,12 +65,12 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RVectorType<moho::EntityCategorySet>) == 0x68,
     "RVectorType<EntityCategorySet> size must be 0x68"
   );
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(fa::vector<moho::EntityCategorySet>) == 0x10,
     "fa::vector<moho::EntityCategorySet> size must be 0x10"
   );

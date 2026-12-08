@@ -10548,7 +10548,7 @@ namespace fa
        * checked-iterator category as `FUN_004E3A30` immediately above.
        */
       // ---- 12-byte payload (x86); field order is ABI ---------------------
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
       void* proxy_ = nullptr; // +0x00
 #endif
       /**

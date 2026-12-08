@@ -32,7 +32,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CDiscoveryServiceTypeInfo) == 0x64, "CDiscoveryServiceTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServiceTypeInfo) == 0x64, "CDiscoveryServiceTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BDFD90 (FUN_00BDFD90, register_CDiscoveryServiceTypeInfo)

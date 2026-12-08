@@ -9,12 +9,12 @@
 # What the game needs, and where this looks for it (the first that is given or found wins):
 #
 #   Forged Alliance install (Steam or GOG copy; its gamedata/, fonts/, sounds/...)
-#     --fa DIR, $FAF_FA_PATH, fa_path in FAF's fa_path.lua, Steam's library folders
+#     --fa DIR, $SCFA_FA_PATH, fa_path in FAF's fa_path.lua, Steam's library folders
 #   FAF's data folder (bin/init_faf.lua and gamedata/*.nx2, which FAF's client downloads)
-#     --faf-data DIR, $FAF_DATA_DIR, the client's data folder in ~/.faforever/client.prefs,
+#     --faf-data DIR, $SCFA_DATA_DIR, the client's data folder in ~/.faforever/client.prefs,
 #     ~/.faforever (the FAF client's default on Linux)
 #   Maps and mods vault (optional)
-#     --vault DIR, $FAF_VAULT_PATH, custom_vault_path in FAF's fa_path.lua
+#     --vault DIR, $SCFA_VAULT_PATH, custom_vault_path in FAF's fa_path.lua
 #
 # It puts FAF's init files (faf's and the other featured mods') next to a fa_path.lua naming those folders, in
 # ${XDG_DATA_HOME:-~/.local/share}/faf-re/init/ (FAF's own fa_path.lua is left alone: its client
@@ -43,9 +43,9 @@ usage() {
   sed -n '2,/^set -eu/{/^set -eu/d;s/^# \{0,1\}//;p}' "$0"
 }
 
-fa="${FAF_FA_PATH:-}"
-faf_data="${FAF_DATA_DIR:-}"
-vault="${FAF_VAULT_PATH:-}"
+fa="${SCFA_FA_PATH:-}"
+faf_data="${SCFA_DATA_DIR:-}"
+vault="${SCFA_VAULT_PATH:-}"
 show=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -96,7 +96,7 @@ fi
   "The game needs FAF's init file and game data, which FAF's client downloads into its data" \
   "folder (~/.faforever on Linux) when it first starts a game or replay. Install FAF's client" \
   "(https://faforever.com) and start a game or replay once, or pass the folder that holds" \
-  "bin/init_faf.lua and gamedata/ with --faf-data DIR (or FAF_DATA_DIR)."
+  "bin/init_faf.lua and gamedata/ with --faf-data DIR (or SCFA_DATA_DIR)."
 [ -f "$faf_data/bin/init_faf.lua" ] || die "FAF's init file is missing: $faf_data/bin/init_faf.lua" \
   "FAF's client puts it there when it starts a game or replay; do that once," \
   "or name the folder that has it with --faf-data DIR."
@@ -137,7 +137,7 @@ EOF
   done
 fi
 [ -n "$fa" ] || die "the Forged Alliance install was not found." \
-  "Pass its folder (the one with gamedata/, fonts/ and sounds/) with --fa DIR (or FAF_FA_PATH)," \
+  "Pass its folder (the one with gamedata/, fonts/ and sounds/) with --fa DIR (or SCFA_FA_PATH)," \
   "e.g. ~/.local/share/Steam/steamapps/common/Supreme Commander Forged Alliance."
 fa_ok "$fa" || die "not a Forged Alliance install (no gamedata/ folder): $fa"
 fa=$(CDPATH='' cd -- "$fa" && pwd -P)

@@ -42,7 +42,7 @@ Every engine function in `src/` was rebuilt from the original binary, and its be
 
 - Keep the `Address: 0x...` comment block above a recovered function, in the header and the `.cpp`. It is how anyone checks the code against the binary.
 - When you fix a function to match the binary, cite the instructions you read (`0x008581BB: ...`) in the comment or the PR.
-- Recovered layouts stay on the legacy types (`fa::vector`, `fa::string`, `gpg::` containers). The game's builds drop the unused word the binary keeps at the start of each container, so the `FAF_LAYOUT_ASSERT(sizeof(...))` checks and `+0x..` comments describe the binary, and the `clang-x86-retail-layout` preset is what checks them (the `Layout check` workflow compiles it on every change to the engine). Keep them, and build that preset when you change a layout.
+- Recovered layouts stay on the legacy types (`fa::vector`, `fa::string`, `gpg::` containers). The game's builds drop the unused word the binary keeps at the start of each container, so the `SCFA_LAYOUT_ASSERT(sizeof(...))` checks and `+0x..` comments describe the binary, and the `clang-x86-retail-layout` preset is what checks them (the `Layout check` workflow compiles it on every change to the engine). Keep them, and build that preset when you change a layout.
 - Use named fields and real virtual calls, not pointer arithmetic or offsets (`*(int*)(p + 0x78)`).
 - No stub or placeholder functions.
 
@@ -74,7 +74,7 @@ Prefer the C++23 spelling where it fits:
 
 libc++ 18 lacks `std::flat_map`, `std::move_only_function`, `std::generator`, `std::stacktrace`, `std::out_ptr`, `std::bind_back`, `std::spanstream`, `std::ranges::contains`, `std::ranges::fold_left`, and `views::zip`, `views::enumerate`, `views::chunk` and `views::stride`. clang 18 lacks `[[assume]]`. clang 18 does support explicit object parameters but leaves `__cpp_explicit_this_parameter` undefined, so don't test that macro.
 
-Recovered functions keep one function per binary address: don't turn one into a template, which an explicit object parameter does. Keep `GPG_UNREACHABLE`, which reports an error and carries on as the binary does. For a point no input can reach, such as the end of a switch that returns for every value of an enum the engine itself produces, use `FAF_UNREACHABLE()` (`gpg/core/utils/Unreachable.h`): `std::unreachable()` in release builds, a report and an abort otherwise. Never use it where the value can come from a replay, the network, Lua or a file.
+Recovered functions keep one function per binary address: don't turn one into a template, which an explicit object parameter does. Keep `GPG_UNREACHABLE`, which reports an error and carries on as the binary does. For a point no input can reach, such as the end of a switch that returns for every value of an enum the engine itself produces, use `SCFA_UNREACHABLE()` (`gpg/core/utils/Unreachable.h`): `std::unreachable()` in release builds, a report and an abort otherwise. Never use it where the value can come from a replay, the network, Lua or a file.
 
 ### Platform guards
 

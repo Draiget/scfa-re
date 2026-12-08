@@ -20,7 +20,7 @@ namespace moho
 } // namespace moho
 
 // Engine addition, server mode (docs/SWITCHES.md, "Server mode"): the client's entry into a
-// server-authoritative session. Built only with FAF_SERVER_MODE; without `/connectserver` on
+// server-authoritative session. Built only with SCFA_SERVER_MODE; without `/connectserver` on
 // the command line, the client takes every lockstep startup path exactly as before.
 
 namespace scfa::remote

@@ -92,8 +92,8 @@ namespace scfa::editor::gpu
         freq *= static_cast<double>(lacunarity);
       }
       std::unique_ptr<Resource> octBuf, seedBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
-      FAF_GPU_TRY(UploadVec(ex, seeds, seedBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, seeds, seedBuf));
       hk::FbmParams p{};
       p.w = static_cast<std::uint32_t>(s.w);
       p.octaves = static_cast<std::uint32_t>(octaves);
@@ -201,8 +201,8 @@ namespace scfa::editor::gpu
         }
       }
       std::unique_ptr<Resource> octBuf, seedBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
-      FAF_GPU_TRY(UploadVec(ex, seeds, seedBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, seeds, seedBuf));
       hk::FractalParams p{};
       p.w = static_cast<std::uint32_t>(sh.w);
       p.octaves = static_cast<std::uint32_t>(s.octaves);
@@ -304,8 +304,8 @@ namespace scfa::editor::gpu
         ampSum += amp;
       }
       std::unique_ptr<Resource> octBuf, seedBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
-      FAF_GPU_TRY(UploadVec(ex, seeds, seedBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, seeds, seedBuf));
       hk::MusgraveParams p{};
       p.w = static_cast<std::uint32_t>(sh.w);
       p.octaves = static_cast<std::uint32_t>(octaves);
@@ -340,8 +340,8 @@ namespace scfa::editor::gpu
       if (!FillOctaves(tab, seeds, octaves, seed, scale, static_cast<double>(lac), rotate, sh))
         return OpResult::Unsupported;
       std::unique_ptr<Resource> octBuf, seedBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
-      FAF_GPU_TRY(UploadVec(ex, seeds, seedBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, seeds, seedBuf));
       hk::FbmdParams p{};
       p.w = static_cast<std::uint32_t>(sh.w);
       p.octaves = static_cast<std::uint32_t>(octaves);
@@ -400,7 +400,7 @@ namespace scfa::editor::gpu
     )
     {
       std::unique_ptr<Resource> octBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
       p.w = static_cast<std::uint32_t>(sh.w);
       Bindings b;
       b.Srv(1, *octBuf);
@@ -567,7 +567,7 @@ namespace scfa::editor::gpu
       if (!PutCellMap(tab, 0, sh, scale, 0.0, 0.0))
         return OpResult::Unsupported;
       std::unique_ptr<Resource> octBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
       p.w = static_cast<std::uint32_t>(sh.w);
       Bindings b;
       b.Srv(1, *octBuf);
@@ -610,7 +610,7 @@ namespace scfa::editor::gpu
       if (!PutCellMap(tab, 0, sh, warpSize, 0.0, 0.0) || !PutCellMap(tab, 1, sh, warpSize * 1.7, 0.0, 0.0))
         return OpResult::Unsupported;
       std::unique_ptr<Resource> octBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
       p.w = static_cast<std::uint32_t>(sh.w);
       Bindings b;
       b.Srv(1, *octBuf);
@@ -659,7 +659,7 @@ namespace scfa::editor::gpu
       if (!PutCellMap(tab, 0, sh, nscale, 0.0, 0.0))
         return OpResult::Unsupported;
       std::unique_ptr<Resource> octBuf;
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
       p.w = static_cast<std::uint32_t>(sh.w);
       Bindings b;
       b.Srv(1, *octBuf);

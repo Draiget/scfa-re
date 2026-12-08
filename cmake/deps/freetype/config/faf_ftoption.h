@@ -1,7 +1,7 @@
 /* FreeType's options, minus everything MSDF text doesn't use (issue #305): a font can come from a
  * mod, so a parser that isn't compiled in can't be attacked. Outlines load with FT_LOAD_NO_SCALE. */
-#ifndef FAF_FTOPTION_H
-#define FAF_FTOPTION_H
+#ifndef SCFA_FTOPTION_H
+#define SCFA_FTOPTION_H
 
 #include <freetype/config/ftoption.h>
 

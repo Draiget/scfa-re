@@ -1,6 +1,6 @@
 name: AddressSanitizer
 
-# The Linux tests built with AddressSanitizer (the linux-clang-x64-asan preset, FAF_ASAN in
+# The Linux tests built with AddressSanitizer (the linux-clang-x64-asan preset, SCFA_ASAN in
 # cmake/FafPosix.cmake): every out-of-bounds access, use after free or double free a test reaches
 # stops it with a report naming the access, where the block was allocated and where it was freed.
 # The x64 small-block pool is off in this build by itself (src/gpg/core/utils/Global.cpp), so ASan
@@ -50,7 +50,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
-      - run: cmake -DFAF_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;googletest;zstd;monocypher" -P cmake/FafDependencies.cmake
+      - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;googletest;zstd;monocypher" -P cmake/FafDependencies.cmake
       - run: cmake --preset linux-clang-x64-asan
       # The default build, every GoogleTest program (faf_tests, cmake/FafTests.cmake) and headless.
       - run: cmake --build build/linux-clang-x64-asan --target all faf_tests headless

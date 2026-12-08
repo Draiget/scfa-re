@@ -191,7 +191,7 @@ namespace scfa::editor::gpu
     if (g.v.size() != g.Count()) {
       return std::unexpected("grid size does not match its data");
     }
-    FAF_GPU_TRY(MakeField(ex, g.w, g.h, out));
+    SCFA_GPU_TRY(MakeField(ex, g.w, g.h, out));
     return UploadField(ex, out, g.v.data());
   }
 

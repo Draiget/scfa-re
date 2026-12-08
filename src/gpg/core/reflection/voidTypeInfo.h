@@ -18,7 +18,7 @@ public:
   void Init() override;
 };
 
-FAF_LAYOUT_ASSERT(sizeof(voidTypeInfo) == 0x64, "voidTypeInfo size must be 0x64");
+SCFA_LAYOUT_ASSERT(sizeof(voidTypeInfo) == 0x64, "voidTypeInfo size must be 0x64");
 
 /** Address: 0x00BE97E0 */
 void register_voidTypeInfoStartup();

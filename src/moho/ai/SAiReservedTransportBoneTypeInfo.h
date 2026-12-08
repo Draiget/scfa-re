@@ -46,7 +46,7 @@ namespace moho
    */
   void register_SAiReservedTransportBoneTypeInfo();
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(SAiReservedTransportBoneTypeInfo) == 0x64,
     "SAiReservedTransportBoneTypeInfo size must be 0x64"
   );

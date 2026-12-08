@@ -46,7 +46,7 @@ namespace moho
   // private -- but it is pinned by construction: links at 0/4/8, an 8-byte
   // `pair<const RUnitBlueprint*, float>` at +0x0C, colour at +0x14 and
   // nil at +0x15, which the RbTree node template lays out exactly.
-  FAF_LAYOUT_ASSERT(sizeof(ArmyBlueprintStatTree) == 0x0C, "ArmyBlueprintStatTree size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(ArmyBlueprintStatTree) == 0x0C, "ArmyBlueprintStatTree size must be 0x0C");
 
   struct ArmyNameIndexNode
   {
@@ -59,9 +59,9 @@ namespace moho
     std::uint8_t isNil;        // +0x2D
     std::uint8_t pad_002E[2];
   };
-  FAF_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, key) == 0x0C, "ArmyNameIndexNode::key offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, value) == 0x28, "ArmyNameIndexNode::value offset must be 0x28");
-  FAF_LAYOUT_ASSERT(sizeof(ArmyNameIndexNode) == 0x30, "ArmyNameIndexNode size must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, key) == 0x0C, "ArmyNameIndexNode::key offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, value) == 0x28, "ArmyNameIndexNode::value offset must be 0x28");
+  SCFA_LAYOUT_ASSERT(sizeof(ArmyNameIndexNode) == 0x30, "ArmyNameIndexNode size must be 0x30");
 
   /**
    * The by-name item index is `std::map<std::string, CArmyStatItem*>`: the
@@ -76,7 +76,7 @@ namespace moho
    */
   using ArmyNameIndexTree = fa::map<fa::string, CArmyStatItem*>;
 
-  FAF_LAYOUT_ASSERT(sizeof(ArmyNameIndexTree) == 0x0C, "ArmyNameIndexTree size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(ArmyNameIndexTree) == 0x0C, "ArmyNameIndexTree size must be 0x0C");
 
   /**
    * The army's triggers. The 0x0C `{proxy, head, size}` head at `+0x20` sits
@@ -85,12 +85,12 @@ namespace moho
    * 0x00702090 asks for 16 bytes and self-links `{next, prev}`.
    */
   using ArmyTriggerList = fa::list<std::shared_ptr<STrigger>>;
-  FAF_LAYOUT_ASSERT(sizeof(ArmyTriggerList) == 0x0C, "ArmyTriggerList size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(ArmyTriggerList) == 0x0C, "ArmyTriggerList size must be 0x0C");
 
   class CArmyStatItem : public StatItem
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CArmyStatItem
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -181,11 +181,11 @@ namespace moho
   public:
     ArmyBlueprintStatTree mBlueprintStats; // +0xA0
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CArmyStatItem, mBlueprintStats) == 0xA0,
     "CArmyStatItem::mBlueprintStats offset must be 0xA0"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CArmyStatItem) == 0xAC, "CArmyStatItem size must be 0xAC");
+  SCFA_LAYOUT_ASSERT(sizeof(CArmyStatItem) == 0xAC, "CArmyStatItem size must be 0xAC");
 
   class CArmyStats : public Stats<CArmyStatItem>
   {
@@ -411,16 +411,16 @@ namespace moho
     // separate "destroy the name index" symbol anywhere in this binary.
 
   public:
-    FAF_PACKED_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
-    FAF_PACKED_PLACE(ArmyTriggerList mTriggers);    // +0x20
+    SCFA_PACKED_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
+    SCFA_PACKED_PLACE(ArmyTriggerList mTriggers);    // +0x20
     CAiBrain* mOwnerArmy;         // +0x10
-    FAF_RETAIL_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
-    FAF_RETAIL_PLACE(ArmyTriggerList mTriggers);    // +0x20
+    SCFA_RETAIL_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
+    SCFA_RETAIL_PLACE(ArmyTriggerList mTriggers);    // +0x20
   };
-  FAF_LAYOUT_ASSERT(offsetof(CArmyStats, mOwnerArmy) == 0x10, "CArmyStats::mOwnerArmy offset must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(CArmyStats, mNameIndex) == 0x14, "CArmyStats::mNameIndex offset must be 0x14");
-  FAF_LAYOUT_ASSERT(offsetof(CArmyStats, mTriggers) == 0x20, "CArmyStats::mTriggers offset must be 0x20");
-  FAF_LAYOUT_ASSERT(sizeof(CArmyStats) == 0x2C, "CArmyStats size must be 0x2C");
+  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mOwnerArmy) == 0x10, "CArmyStats::mOwnerArmy offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mNameIndex) == 0x14, "CArmyStats::mNameIndex offset must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mTriggers) == 0x20, "CArmyStats::mTriggers offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(CArmyStats) == 0x2C, "CArmyStats size must be 0x2C");
 
   /**
    * Address: 0x00594720 (FUN_00594720, func_GetArmyStat2)

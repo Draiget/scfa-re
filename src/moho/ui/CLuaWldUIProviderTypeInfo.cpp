@@ -85,7 +85,7 @@ const char* CLuaWldUIProviderTypeInfo::GetName() const
  */
 void CLuaWldUIProviderTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(moho::CLuaWldUIProvider) == 0x48, "moho::CLuaWldUIProvider is 0x48 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::CLuaWldUIProvider) == 0x48, "moho::CLuaWldUIProvider is 0x48 bytes on x86");
   size_ = sizeof(moho::CLuaWldUIProvider);
   AddCScriptObjectBase(*this);
   gpg::RType::Init();

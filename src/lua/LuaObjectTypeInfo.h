@@ -47,7 +47,7 @@ namespace LuaPlus
      */
     void Init() override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(LuaObjectTypeInfo) == 0x64, "LuaObjectTypeInfo must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(LuaObjectTypeInfo) == 0x64, "LuaObjectTypeInfo must be 0x64");
 
   /**
    * Address: 0x00BE9EF0 (FUN_00BE9EF0, register_LuaObjectTypeInfo)

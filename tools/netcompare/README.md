@@ -38,7 +38,7 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 
 ```bash
 # Linux build with the live lockstep player (headless links src/netlink only with this switch):
-cmake --preset linux-clang-x64-release -DFAF_HEADLESS_LIVE=ON
+cmake --preset linux-clang-x64-release -DSCFA_HEADLESS_LIVE=ON
 cmake --build --preset linux-clang-x64-release --target server headless faf_server_probe
 docker build -t faf-netlab:22.04 tools/netcompare          # FROM faf-linux:22.04 (tools/linux/Dockerfile)
 python3 tools/netcompare/matches.py runs                    # runs/match-2p.lua, match-4p.lua, match-8p.lua

@@ -15,7 +15,7 @@ namespace moho
   /**
    * Engine addition (`sim_UnitParts`, 64-bit): the parts a unit always uses (intel manager, intel handles, motion,
    * command queue) come from a block allocated with the unit, right behind it, so going from the unit to a part lands
-   * next to memory already loaded. While a `CScope` is open on a thread, the classes marked FAF_PART_SLAB_ALLOCATED
+   * next to memory already loaded. While a `CScope` is open on a thread, the classes marked SCFA_PART_SLAB_ALLOCATED
    * take their memory from it; every other time, and once it is full, from the heap. Each block carries a small header
    * saying which, so `Free` gives heap blocks back and leaves the others to the unit's own release. Nothing reads the
    * addresses, so where a part lives changes no result.
@@ -48,7 +48,7 @@ namespace moho
 } // namespace moho
 
 #if FAFRE_ARCH_64BIT
-#define FAF_PART_SLAB_ALLOCATED                                                                                        \
+#define SCFA_PART_SLAB_ALLOCATED                                                                                       \
   static void* operator new(std::size_t size)                                                                          \
   {                                                                                                                    \
     return ::moho::CPartSlab::Allocate(size);                                                                          \
@@ -75,11 +75,11 @@ namespace moho
     return where;                                                                                                      \
   }                                                                                                                    \
   static void operator delete(void*, void*) noexcept {}
-#define FAF_PART_SLAB_FREE(block) ::moho::CPartSlab::Free(block)
+#define SCFA_PART_SLAB_FREE(block) ::moho::CPartSlab::Free(block)
 /* raw storage for a marked class, freed by its own operator delete: `Type::operator new(sizeof(Type), ...)` */
-#define FAF_PART_SLAB_RAW_NEW(Type, ...) Type::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
+#define SCFA_PART_SLAB_RAW_NEW(Type, ...) Type::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
 #else
-#define FAF_PART_SLAB_ALLOCATED
-#define FAF_PART_SLAB_FREE(block) ::operator delete(block)
-#define FAF_PART_SLAB_RAW_NEW(Type, ...) ::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
+#define SCFA_PART_SLAB_ALLOCATED
+#define SCFA_PART_SLAB_FREE(block) ::operator delete(block)
+#define SCFA_PART_SLAB_RAW_NEW(Type, ...) ::operator new(sizeof(Type) __VA_OPT__(, ) __VA_ARGS__)
 #endif

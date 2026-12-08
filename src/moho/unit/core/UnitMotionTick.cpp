@@ -88,7 +88,7 @@ int Unit::MotionTick()
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Unit::PreMotion");
+    SCFA_PROFILE_ZONE_NAMED("Unit::PreMotion");
     if (AiSiloBuild != nullptr) {
       AiSiloBuild->SiloTick();
     }
@@ -107,7 +107,7 @@ int Unit::MotionTick()
 
   int motionResult = static_cast<int>(TASKSTATUS_Wait);
   {
-    FAF_PROFILE_ZONE_NAMED("Unit::Motion");
+    SCFA_PROFILE_ZONE_NAMED("Unit::Motion");
     if (UnitMotion != nullptr) {
       motionResult = static_cast<int>(UnitMotion->MotionTick());
     }
@@ -118,14 +118,14 @@ int Unit::MotionTick()
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Unit::EconomyEvents");
+    SCFA_PROFILE_ZONE_NAMED("Unit::EconomyEvents");
     for (CEconomyEvent* const economyEvent : mEconomyEventListHead) {
       economyEvent->ProcessTick();
     }
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Unit::Manipulators");
+    SCFA_PROFILE_ZONE_NAMED("Unit::Manipulators");
     POSE_UpdateManipulators(*this); // AniActor->UpdateManipulators(mPendingTransform), or queued (sim_ParallelPose)
   }
 
@@ -149,7 +149,7 @@ int Unit::MotionTick()
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Unit::ResourceManagement");
+    SCFA_PROFILE_ZONE_NAMED("Unit::ResourceManagement");
     HandleResourceManagement();
   }
 

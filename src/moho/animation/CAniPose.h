@@ -140,16 +140,16 @@ namespace moho
     std::uint8_t mCompositeIsLocal; // +0x1D
     // Engine change (64-bit): the two flags the per-step reset and visibility copies write sit next to the two above,
     // in the padding, so those writes stay in the bone's first 64 bytes (and the bone is 80 bytes, not 88).
-    FAF_PACKED_PLACE(std::uint8_t mVisible);
-    FAF_PACKED_PLACE(std::uint8_t mSkipNextInterp);
-    FAF_RETAIL_PLACE(std::uint8_t pad_1E_1F[0x02]{});
+    SCFA_PACKED_PLACE(std::uint8_t mVisible);
+    SCFA_PACKED_PLACE(std::uint8_t mSkipNextInterp);
+    SCFA_RETAIL_PLACE(std::uint8_t pad_1E_1F[0x02]{});
     VTransform mLocalTransform;                     // +0x20
     std::int32_t mIdx;                              // +0x3C
     CAniPose* mPose;                                // +0x40
     CAniPoseBone* mParent;                          // +0x44
-    FAF_RETAIL_PLACE(std::uint8_t mVisible);        // +0x48
-    FAF_RETAIL_PLACE(std::uint8_t mSkipNextInterp); // +0x49
-    FAF_RETAIL_PLACE(std::uint8_t pad_4A_4B[0x02]{});
+    SCFA_RETAIL_PLACE(std::uint8_t mVisible);       // +0x48
+    SCFA_RETAIL_PLACE(std::uint8_t mSkipNextInterp); // +0x49
+    SCFA_RETAIL_PLACE(std::uint8_t pad_4A_4B[0x02]{});
   };
 
   struct CAniPoseBoneArray
@@ -602,39 +602,39 @@ namespace moho
     static constexpr std::uint8_t kAllBonesVisible = 2u;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniPoseBone, mCompositeDirty) == 0x1C,
     "CAniPoseBone::mCompositeDirty offset must be 0x1C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniPoseBone, mCompositeIsLocal) == 0x1D,
     "CAniPoseBone::mCompositeIsLocal offset must be 0x1D"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniPoseBone, mLocalTransform) == 0x20,
     "CAniPoseBone::mLocalTransform offset must be 0x20"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAniPoseBone, mIdx) == 0x3C, "CAniPoseBone::mIdx offset must be 0x3C");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPoseBone, mPose) == 0x40, "CAniPoseBone::mPose offset must be 0x40");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPoseBone, mParent) == 0x44, "CAniPoseBone::mParent offset must be 0x44");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPoseBone, mVisible) == 0x48, "CAniPoseBone::mVisible offset must be 0x48");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPoseBone, mIdx) == 0x3C, "CAniPoseBone::mIdx offset must be 0x3C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPoseBone, mPose) == 0x40, "CAniPoseBone::mPose offset must be 0x40");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPoseBone, mParent) == 0x44, "CAniPoseBone::mParent offset must be 0x44");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPoseBone, mVisible) == 0x48, "CAniPoseBone::mVisible offset must be 0x48");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniPoseBone, mSkipNextInterp) == 0x49,
     "CAniPoseBone::mSkipNextInterp offset must be 0x49"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CAniPoseBone) == 0x4C, "CAniPoseBone size must be 0x4C");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPoseBoneArray, mBegin) == 0x00, "CAniPoseBoneArray::mBegin offset must be 0x00");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CAniPoseBone) == 0x4C, "CAniPoseBone size must be 0x4C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPoseBoneArray, mBegin) == 0x00, "CAniPoseBoneArray::mBegin offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniPoseBoneArray, mInlineStorage) == 0x10,
     "CAniPoseBoneArray::mInlineStorage offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CAniPoseBoneArray) == 0x5C, "CAniPoseBoneArray size must be 0x5C");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPose, mSkeleton) == 0x00, "CAniPose::mSkeleton offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPose, mScale) == 0x08, "CAniPose::mScale offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPose, mLocalTransform) == 0x0C, "CAniPose::mLocalTransform offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPose, mBones) == 0x28, "CAniPose::mBones offset must be 0x28");
-  FAF_LAYOUT_ASSERT(offsetof(CAniPose, mMaxOffset) == 0x88, "CAniPose::mMaxOffset offset must be 0x88");
-  FAF_LAYOUT_ASSERT(sizeof(CAniPose) == 0x90, "CAniPose size must be 0x90");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniPoseBoneArray) == 0x5C, "CAniPoseBoneArray size must be 0x5C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mSkeleton) == 0x00, "CAniPose::mSkeleton offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mScale) == 0x08, "CAniPose::mScale offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mLocalTransform) == 0x0C, "CAniPose::mLocalTransform offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mBones) == 0x28, "CAniPose::mBones offset must be 0x28");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mMaxOffset) == 0x88, "CAniPose::mMaxOffset offset must be 0x88");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniPose) == 0x90, "CAniPose size must be 0x90");
 
   /**
    * VFTABLE: 0x00E1742C

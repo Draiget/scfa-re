@@ -371,11 +371,11 @@ uint Hash(uint v)
     return (word >> 22u) ^ word;
 }
 
-// FAF_DOMAINS is defined (to 1, in front of this text) only for a map with water bodies. Without it every line below compiles to what the simulation was
+// SCFA_DOMAINS is defined (to 1, in front of this text) only for a map with water bodies. Without it every line below compiles to what the simulation was
 // before water bodies: the same instructions, so a map without them is simulated bit for bit as it was.
 // A wall of this cell's water: land, or the water of another domain (a lake of another level, whatever lies next to it). The w channel of a water cell
 // is its tag: 0 for the sea, minus the number of the body for a lake, 1 for land.
-#if FAF_DOMAINS
+#if SCFA_DOMAINS
 bool Wall(float4 v, float domW)
 {
     return v.w > 0.5 || v.w != domW;
@@ -420,7 +420,7 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // takes, domW the tag this cell's water carries in the w channel (see Wall). Without domains: the one level of the map and the tag 0.
     float levelRaw = sE.z;
     float domW = 0.0;
-#if FAF_DOMAINS
+#if SCFA_DOMAINS
     {
         int2 blk = clamp((int2)floor(wpos * 0.5), int2(0, 0), int2(sG.xy) - 1);
         uint blockAt = (uint)blk.y * (uint)sG.x + (uint)blk.x;
@@ -466,7 +466,7 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
             float2 d = wpos - s.xy;
             float f = 1.0 - dot(d, d) / (s.z * s.z);
             // a source acts in the water it was made in only (a shell in the sea does not push the lake next to it): its domain, plus one, is in s1.z (0 for any)
-#if FAF_DOMAINS
+#if SCFA_DOMAINS
             if (f > 0.0 && (s1.z < 0.5 || abs(s1.z - 1.0 + domW) < 0.5))
 #else
             if (f > 0.0)
@@ -724,14 +724,14 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 )HLSL";
 
     // The shader of the simulation: the shared noise of WaterShaderCommon.h, then the source above (the headless lab
-    // builds the same text). The variant for a map with water bodies has FAF_DOMAINS defined in front of it; the other
+    // builds the same text). The variant for a map with water bodies has SCFA_DOMAINS defined in front of it; the other
     // is the shader as it was before water bodies, instruction for instruction.
     std::string BuildSimSource(
       const bool domains
     )
     {
       std::string text =
-        std::string(domains ? "#define FAF_DOMAINS 1\n" : "") + kWaterNoiseHlsl + kWaterGradientNoiseHlsl + kSource;
+        std::string(domains ? "#define SCFA_DOMAINS 1\n" : "") + kWaterNoiseHlsl + kWaterGradientNoiseHlsl + kSource;
       // the viscosity is a number of WaterSimParams.h (shared with the lab): the shader text carries a placeholder
       const std::string key = "static const float kViscosity = 0.10;";
       const std::size_t at = text.find(key);

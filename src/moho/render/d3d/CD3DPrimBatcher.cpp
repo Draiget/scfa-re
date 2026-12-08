@@ -53,19 +53,19 @@ namespace moho
     {
       switch (reason) {
       case FlushReason::Texture:
-        FAF_PROFILE_COUNT("prim.flush.texture", 1);
+        SCFA_PROFILE_COUNT("prim.flush.texture", 1);
         break;
       case FlushReason::QueueFull:
-        FAF_PROFILE_COUNT("prim.flush.queuefull", 1);
+        SCFA_PROFILE_COUNT("prim.flush.queuefull", 1);
         break;
       case FlushReason::Mode:
-        FAF_PROFILE_COUNT("prim.flush.mode", 1);
+        SCFA_PROFILE_COUNT("prim.flush.mode", 1);
         break;
       case FlushReason::AtlasFull:
-        FAF_PROFILE_COUNT("prim.flush.atlasfull", 1);
+        SCFA_PROFILE_COUNT("prim.flush.atlasfull", 1);
         break;
       case FlushReason::Matrix:
-        FAF_PROFILE_COUNT("prim.flush.matrix", 1);
+        SCFA_PROFILE_COUNT("prim.flush.matrix", 1);
         break;
       }
     }
@@ -824,8 +824,8 @@ namespace moho
     // The prim batcher draws the world's overlays as well as the interface, so these aren't UI-only. Vertices, not
     // quads: a line batch has 2 indices per primitive, a quad batch 6.
     gpg::gal::CpuProfileScope profileFlush("PrimFlush");
-    FAF_PROFILE_COUNT("prim.vertices", runtime->mVertices.size());
-    FAF_PROFILE_COUNT(
+    SCFA_PROFILE_COUNT("prim.vertices", runtime->mVertices.size());
+    SCFA_PROFILE_COUNT(
       "prim.uploadbytes",
       runtime->mVertices.size() * sizeof(Vertex) + runtime->mPrimitives.size() * sizeof(runtime->mPrimitives[0])
     );

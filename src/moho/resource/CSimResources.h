@@ -142,9 +142,9 @@ namespace moho
     ) const;
 
   public:
-    FAF_PACKED_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
+    SCFA_PACKED_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
     fa::mutex lock_;                       // +0x04
-    FAF_RETAIL_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
+    SCFA_RETAIL_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
   };
 
   /// Engine addition (sim_DepositIndex): a deposit list was written outside `AddDeposit` (a load), so
@@ -152,10 +152,10 @@ namespace moho
   void RES_NoteDepositsChanged() noexcept;
 
   static_assert(std::is_polymorphic<ISimResources>::value, "ISimResources must remain polymorphic");
-  FAF_LAYOUT_ASSERT(offsetof(CSimResources, deposits_) == 0x0C, "CSimResources::deposits_ offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(CSimResources, deposits_) == 0x0C, "CSimResources::deposits_ offset must be 0x0C");
   // The sim constructor (FUN_00744060) allocates this with `operator new(0x1Cu)`
   // and inlines the body: vftable, then `boost::mutex::mutex(&mLock)`, then the
   // three deposit-vector pointers.
-  FAF_LAYOUT_ASSERT(sizeof(CSimResources) == 0x1C, "CSimResources size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(CSimResources) == 0x1C, "CSimResources size must be 0x1C");
   ABI_SIZE_MUST_BE(CSimResources, 0x1C);
 } // namespace moho

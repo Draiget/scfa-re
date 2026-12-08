@@ -191,13 +191,13 @@ namespace moho
     std::uint32_t mUnknown_0x0AC; // +0xAC
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CStorageManipulator, mUnit) == 0x80, "CStorageManipulator::mUnit offset must be 0x80");
-  FAF_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMax) == 0x84, "CStorageManipulator::mMax offset must be 0x84");
-  FAF_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMin) == 0x90, "CStorageManipulator::mMin offset must be 0x90");
-  FAF_LAYOUT_ASSERT(offsetof(CStorageManipulator, mCur) == 0x9C, "CStorageManipulator::mCur offset must be 0x9C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mUnit) == 0x80, "CStorageManipulator::mUnit offset must be 0x80");
+  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMax) == 0x84, "CStorageManipulator::mMax offset must be 0x84");
+  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMin) == 0x90, "CStorageManipulator::mMin offset must be 0x90");
+  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mCur) == 0x9C, "CStorageManipulator::mCur offset must be 0x9C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CStorageManipulator, mResourceType) == 0xA8,
     "CStorageManipulator::mResourceType offset must be 0xA8"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CStorageManipulator) == 0xB0, "CStorageManipulator size must be 0xB0");
+  SCFA_LAYOUT_ASSERT(sizeof(CStorageManipulator) == 0xB0, "CStorageManipulator size must be 0xB0");
 } // namespace moho

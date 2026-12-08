@@ -113,7 +113,7 @@ CSimConVarInstanceBase* Sim::GetSimVar(
   return instance;
 }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 namespace moho
 {
   CSyncObserver* sSyncObserver = nullptr;
@@ -696,7 +696,7 @@ void Sim::Printf(
   va_start(args, fmt);
 
   const char* format = fmt;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   if (sSyncRouting != nullptr && sSyncRouting->FocusForLua() >= 0) {
     (void)sSyncRouting->Print(gpg::STR_Va(format, args));
     va_end(args);

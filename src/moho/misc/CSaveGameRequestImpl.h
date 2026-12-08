@@ -123,6 +123,6 @@ namespace moho
     gpg::WriteArchive* mArchive = nullptr;  // +0x58
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(std::shared_ptr<std::FILE>) == 0x8, "shared_ptr<FILE> size must be 0x8");
-  FAF_LAYOUT_ASSERT(sizeof(CSaveGameRequestImpl) == 0x5C, "CSaveGameRequestImpl size must be 0x5C");
+  SCFA_LAYOUT_ASSERT(sizeof(std::shared_ptr<std::FILE>) == 0x8, "shared_ptr<FILE> size must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(CSaveGameRequestImpl) == 0x5C, "CSaveGameRequestImpl size must be 0x5C");
 } // namespace moho

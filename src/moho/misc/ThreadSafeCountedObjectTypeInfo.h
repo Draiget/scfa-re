@@ -47,7 +47,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(ThreadSafeCountedObjectTypeInfo) == 0x64,
     "ThreadSafeCountedObjectTypeInfo size must be 0x64"
   );

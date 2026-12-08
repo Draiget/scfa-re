@@ -113,42 +113,42 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
-    FAF_PACKED_PLACE(Unit* mUnit);               // 0x00
-    FAF_PACKED_PLACE(WeakPtr<Unit> mFocus);      // 0x08
-    FAF_PACKED_PLACE(fa::string mActionName);    // 0x20
-    FAF_PACKED_PLACE(float mFractionComplete);   // 0x3C
-    FAF_PACKED_PLACE(bool mIsSilo);              // 0x40
-    FAF_PACKED_PLACE(std::uint8_t mPad41_43[3]); // 0x41
-    FAF_RETAIL_PLACE(Unit* mUnit);               // 0x00
+    SCFA_PACKED_PLACE(Unit* mUnit);               // 0x00
+    SCFA_PACKED_PLACE(WeakPtr<Unit> mFocus);      // 0x08
+    SCFA_PACKED_PLACE(fa::string mActionName);    // 0x20
+    SCFA_PACKED_PLACE(float mFractionComplete);   // 0x3C
+    SCFA_PACKED_PLACE(bool mIsSilo);              // 0x40
+    SCFA_PACKED_PLACE(std::uint8_t mPad41_43[3]); // 0x41
+    SCFA_RETAIL_PLACE(Unit* mUnit);               // 0x00
     Sim* mSim;                 // 0x04
-    FAF_RETAIL_PLACE(WeakPtr<Unit> mFocus); // 0x08
+    SCFA_RETAIL_PLACE(WeakPtr<Unit> mFocus); // 0x08
     bool mBeingBuilt;          // 0x10
     std::uint8_t mPad11_13[3]; // 0x11
     float mUnknown14;          // 0x14
     float mUnknown18;          // 0x18
     float mDelta;              // 0x1C
-    FAF_RETAIL_PLACE(fa::string mActionName);    // 0x20
-    FAF_RETAIL_PLACE(float mFractionComplete);   // 0x3C
-    FAF_RETAIL_PLACE(bool mIsSilo);              // 0x40
-    FAF_RETAIL_PLACE(std::uint8_t mPad41_43[3]); // 0x41
+    SCFA_RETAIL_PLACE(fa::string mActionName);    // 0x20
+    SCFA_RETAIL_PLACE(float mFractionComplete);   // 0x3C
+    SCFA_RETAIL_PLACE(bool mIsSilo);              // 0x40
+    SCFA_RETAIL_PLACE(std::uint8_t mPad41_43[3]); // 0x41
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CBuildTaskHelper) == 0x44, "CBuildTaskHelper size must be 0x44");
-  FAF_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mUnit) == 0x00, "CBuildTaskHelper::mUnit offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mSim) == 0x04, "CBuildTaskHelper::mSim offset must be 0x04");
-  FAF_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mFocus) == 0x08, "CBuildTaskHelper::mFocus offset must be 0x08");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CBuildTaskHelper) == 0x44, "CBuildTaskHelper size must be 0x44");
+  SCFA_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mUnit) == 0x00, "CBuildTaskHelper::mUnit offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mSim) == 0x04, "CBuildTaskHelper::mSim offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mFocus) == 0x08, "CBuildTaskHelper::mFocus offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CBuildTaskHelper, mBeingBuilt) == 0x10,
     "CBuildTaskHelper::mBeingBuilt offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mDelta) == 0x1C, "CBuildTaskHelper::mDelta offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mDelta) == 0x1C, "CBuildTaskHelper::mDelta offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CBuildTaskHelper, mActionName) == 0x20,
     "CBuildTaskHelper::mActionName offset must be 0x20"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CBuildTaskHelper, mFractionComplete) == 0x3C,
     "CBuildTaskHelper::mFractionComplete offset must be 0x3C"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mIsSilo) == 0x40, "CBuildTaskHelper::mIsSilo offset must be 0x40");
+  SCFA_LAYOUT_ASSERT(offsetof(CBuildTaskHelper, mIsSilo) == 0x40, "CBuildTaskHelper::mIsSilo offset must be 0x40");
 } // namespace moho

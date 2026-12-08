@@ -49,7 +49,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(INetNATTraversalProviderTypeInfo) == 0x64,
     "INetNATTraversalProviderTypeInfo size must be 0x64"
   );

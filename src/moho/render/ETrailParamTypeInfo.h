@@ -49,7 +49,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ETrailParamTypeInfo) == 0x78, "ETrailParamTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ETrailParamTypeInfo) == 0x78, "ETrailParamTypeInfo size must be 0x78");
 
   /**
    * Address: 0x00770DD0 (FUN_00770DD0, static-init lane)

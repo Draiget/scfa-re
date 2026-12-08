@@ -45,7 +45,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SScrollerTypeInfo) == 0x64, "SScrollerTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SScrollerTypeInfo) == 0x64, "SScrollerTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BDD6D0 (FUN_00BDD6D0, register_SScrollerTypeInfo)

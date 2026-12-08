@@ -168,7 +168,7 @@ namespace
       const auto peakAboveOpen = highest - opened;
       // Not under ASan: it keeps freed memory committed for a while (its quarantine), so that the process grows
       // with every picture decoded, not with the queue.
-#if !defined(FAF_SFD_ASAN)
+#if !defined(SCFA_SFD_ASAN)
       Require(
         peakAboveOpen < 96 * 1024 * 1024,
         ("Queued pictures near the player's limit: " + std::to_string(peakAboveOpen >> 20) + " MiB above the open")

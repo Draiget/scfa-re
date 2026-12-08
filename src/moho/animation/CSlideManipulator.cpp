@@ -1055,7 +1055,7 @@ int moho::cfunc_CSlideManipulatorBeenDestroyedL(
  */
 gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
 {
-  auto* const storage = static_cast<CSlideManipulator*>(FAF_PART_SLAB_RAW_NEW(CSlideManipulator, std::nothrow));
+  auto* const storage = static_cast<CSlideManipulator*>(SCFA_PART_SLAB_RAW_NEW(CSlideManipulator, std::nothrow));
   CSlideManipulator* object = nullptr;
   if (storage) {
     object = new (storage) CSlideManipulator();
