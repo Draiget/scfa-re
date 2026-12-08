@@ -245,11 +245,11 @@ jobs:
           Copy-Item "$src/scfa" $pkg -Recurse -ErrorAction Stop
           $head = "FAF engine $env:TAG (${{ matrix.arch }}), built $(Get-Date -Format yyyy-MM-dd)"
           ($head, "", (Get-Content "tools/release/INSTALL_${{ matrix.arch }}.txt" -Raw)) -join "`r`n" | Set-Content "$pkg/INSTALL.txt" -NoNewline
-          Compress-Archive -Path "$pkg/*" -DestinationPath "faf-engine-$env:TAG-${{ matrix.arch }}.zip"
+          Compress-Archive -Path "$pkg/*" -DestinationPath "scfa-engine-$env:TAG-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: zip-${{ matrix.arch }}
-          path: faf-engine-*.zip
+          path: scfa-engine-*.zip
           retention-days: 7
 
   # The native Linux engine (the Linux client, FAF_LINUX_CLIENT, issue #255) with the pinned toolchain
@@ -298,7 +298,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: zip-linux-x64
-          path: faf-engine-*.tar.gz
+          path: scfa-engine-*.tar.gz
           retention-days: 7
 
   # The Linux download loads on the distributions it is for, each in its own container image
@@ -315,7 +315,7 @@ jobs:
         with:
           name: zip-linux-x64
           path: linux
-      - run: bash tools/release/linux/check-package.sh linux/faf-engine-*-linux-x64.tar.gz
+      - run: bash tools/release/linux/check-package.sh linux/scfa-engine-*-linux-x64.tar.gz
 
   release:
     needs: [plan, build, build-linux, check-linux]
@@ -345,7 +345,7 @@ jobs:
       # anything is signed or published (#525).
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
-        run: python tools/release/check_version.py --tag "$TAG" zips/faf-engine-*
+        run: python tools/release/check_version.py --tag "$TAG" zips/scfa-engine-*
       # The one-step installers (tools/cmd/scfa-re-setup): they download this release's package for
       # the player's system, check it against SHA256SUMS.txt and install it.
       - env:
@@ -373,7 +373,7 @@ jobs:
           PARITY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id || inputs.parity_run }}
         run: |
           # The exes also ship on their own, for replacing one that is already installed.
-          (cd zips && for z in faf-engine-*.zip; do unzip -j -o "$z" 'main*.exe'; done && sha256sum faf-engine-*.zip faf-engine-*.tar.gz main*.exe scfa-re-setup* > SHA256SUMS.txt)
+          (cd zips && for z in scfa-engine-*.zip; do unzip -j -o "$z" 'main*.exe'; done && sha256sum scfa-engine-*.zip scfa-engine-*.tar.gz main*.exe scfa-re-setup* > SHA256SUMS.txt)
           # What the game's updater and setup read: every file with its SHA-256, and the FAF game versions this
           # release was tested on (tools/release/README.md).
           python tools/release/release_manifest.py --out zips/release.json
@@ -404,7 +404,7 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          gh release create "$TAG" zips/faf-engine-*.zip zips/faf-engine-*.tar.gz zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* player-notes.md --target "$SHA" --latest \
+          gh release create "$TAG" zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* player-notes.md --target "$SHA" --latest \
             --title "$TAG x64\\x86\\Linux" --notes-file notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url | tee -a "$GITHUB_STEP_SUMMARY"
 

@@ -1,11 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The crash report writer without a crash: Windows (src/gpg/core/diagnostics/CrashReport.cpp) writes a report from
-// a made-up access violation beside this test program (<exe dir>\faf_crash_<time>.txt, mirrored to
-// faf_crash_latest.txt), with one registered section before the thread stacks and one after, then the minidump;
+// a made-up access violation beside this test program (<exe dir>\scfa_crash_<time>.txt, mirrored to
+// scfa_crash_latest.txt), with one registered section before the thread stacks and one after, then the minidump;
 // POSIX (gpg/core/diagnostics/posix/DiagnosticsPosix.cpp) writes its text report. On both, that fatal report comes
 // from another thread while a failed assertion's report is being written: it waits for it, and the assertion's
-// report keeps a name of its own (faf_crash_<time>_assert.txt), as the game goes on after one. Once a fatal report
+// report keeps a name of its own (scfa_crash_<time>_assert.txt), as the game goes on after one. Once a fatal report
 // is written the writer refuses every later one for the rest of the process, so everything is one test.
 
 #include "platform/PlatformDefines.h"

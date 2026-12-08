@@ -7,7 +7,7 @@
 //
 // What is kept: faf_diag.log beside the executable, fatal signals and std::terminate written
 // as a text report (reason, the faulting thread's stack, the registered sections) to
-// faf_crash_<time>.txt and faf_crash_latest.txt beside the executable, and the report's path
+// scfa_crash_<time>.txt and scfa_crash_latest.txt beside the executable, and the report's path
 // on stderr. Minidumps are the system's core dumps; memory watches and code probes are not
 // available.
 
@@ -344,7 +344,7 @@ namespace gpg::diag
 
   namespace
   {
-    /// `<exe dir>/faf_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on
+    /// `<exe dir>/scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on
     /// after one, so the crash after it keeps it), and the dump beside it with the same stem.
     void NameReport(
       const bool assertion
@@ -356,8 +356,8 @@ namespace gpg::diag
       char stamp[32]{};
       (void)std::strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", &parts);
       const char* const suffix = assertion ? "_assert" : "";
-      std::snprintf(gReportPath, sizeof(gReportPath), "%sfaf_crash_%s%s.txt", ExeDir(), stamp, suffix);
-      std::snprintf(gDumpPath, sizeof(gDumpPath), "%sfaf_crash_%s%s.dmp", ExeDir(), stamp, suffix);
+      std::snprintf(gReportPath, sizeof(gReportPath), "%sscfa_crash_%s%s.txt", ExeDir(), stamp, suffix);
+      std::snprintf(gDumpPath, sizeof(gDumpPath), "%sscfa_crash_%s%s.dmp", ExeDir(), stamp, suffix);
     }
   } // namespace
 
@@ -372,7 +372,7 @@ namespace gpg::diag
   const char* CrashLatestReportPath()
   {
     if (gLatestReportPath[0] == '\0') {
-      std::snprintf(gLatestReportPath, sizeof(gLatestReportPath), "%sfaf_crash_latest.txt", ExeDir());
+      std::snprintf(gLatestReportPath, sizeof(gLatestReportPath), "%sscfa_crash_latest.txt", ExeDir());
     }
     return gLatestReportPath;
   }

@@ -19,5 +19,5 @@ Install
 Run, from C:\ProgramData\FAForever\bin_x64:
   main_x64.exe /init init_faf.lua /nobugreport /log C:\ProgramData\FAForever\logs\main_x64.log
 
-Crash reports are written next to the exe as faf_crash_<date>.txt; please attach them
+Crash reports are written next to the exe as scfa_crash_<date>.txt; please attach them
 together with the log file from /log.

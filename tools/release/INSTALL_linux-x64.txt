@@ -6,24 +6,24 @@ games of the original ForgedAlliance.exe.
 
 What is in this package
   ForgedAlliance                 the engine (Vulkan)
-  faf-launch                     starts it with your Forged Alliance install and FAF's game data
+  scfa-launch                    starts it with your Forged Alliance install and FAF's game data
   libdxcompiler.so, libdxil.so   shader compiler; must stay next to ForgedAlliance
   libfaf-glibc-compat.so         a few C library functions the shader compiler needs on glibc 2.34-2.37
-  scfa/lua/...              the engine's own Lua hook files; must sit in a folder named scfa
+  scfa/lua/...                   the engine's own Lua hook files; must sit in a folder named scfa
                                  next to ForgedAlliance (the engine mounts it at /scfa)
   faf-re-lua.nx2                 fixes to FAF's interface Lua that FAF hasn't released yet; the engine
                                  uses each file only while FAF's own file is the one it was made for
 
 Install
   Extract this package into a folder of its own, keeping scfa as is:
-    mkdir -p ~/faf-engine && tar -xzf faf-engine-<version>-linux-x64.tar.gz -C ~/faf-engine
+    mkdir -p ~/scfa-engine && tar -xzf scfa-engine-<version>-linux-x64.tar.gz -C ~/scfa-engine
 
 Run, from that folder:
-  ./faf-launch /nobugreport /log ~/faf-engine.log /windowed 1280 800
+  ./scfa-launch /nobugreport /log ~/scfa-engine.log /windowed 1280 800
 
-faf-launch finds Forged Alliance (FAF's fa_path.lua, then Steam's library folders) and FAF's data folder
+scfa-launch finds Forged Alliance (FAF's fa_path.lua, then Steam's library folders) and FAF's data folder
 (FAF's client.prefs, then ~/.faforever), which FAF's client fills when it first starts a game or replay.
-`./faf-launch --show` prints what it found; --fa DIR and --faf-data DIR name the folders when it
+`./scfa-launch --show` prints what it found; --fa DIR and --faf-data DIR name the folders when it
 doesn't find them. It writes its own fa_path.lua into ~/.local/share/faf-re/init and leaves FAF's files
 alone.
 

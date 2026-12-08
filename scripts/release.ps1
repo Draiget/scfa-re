@@ -6,8 +6,8 @@
   Builds the clang-cl Release preset of each architecture through build.ps1 (-NoCopy, so the
   FAF run folders are left alone), stages each package and zips it:
 
-    <OutDir>\<version>\faf-engine-<version>-<arch>\     the unzipped package
-    <OutDir>\<version>\faf-engine-<version>-<arch>.zip  the archive to upload
+    <OutDir>\<version>\scfa-engine-<version>-<arch>\     the unzipped package
+    <OutDir>\<version>\scfa-engine-<version>-<arch>.zip  the archive to upload
     <OutDir>\<version>\SHA256SUMS.txt                   checksums of every archive
 
   A package holds the exe (main_x64.exe / main.exe), its .pdb, the DXC runtime
@@ -50,7 +50,7 @@ param(
   # Stage the packages only; do not create the zips.
   [switch]$NoZip,
 
-  # Put the .pdb into a separate faf-engine-<version>-<arch>-symbols.zip instead of the package.
+  # Put the .pdb into a separate scfa-engine-<version>-<arch>-symbols.zip instead of the package.
   [switch]$SeparateSymbols
 )
 
@@ -121,7 +121,7 @@ function Get-InstallText([string]$a, [hashtable]$t) {
     "Run, from C:\ProgramData\FAForever\$($t.RunDir):",
     "  $exe /init init_faf.lua /nobugreport /log $log",
     '',
-    'Crash reports are written next to the exe as faf_crash_<date>.txt; please attach them',
+    'Crash reports are written next to the exe as scfa_crash_<date>.txt; please attach them',
     'together with the log file from /log.'
   )
   return ($lines -join "`r`n") + "`r`n"
@@ -175,7 +175,7 @@ foreach ($a in $archs) {
     Write-Warning "$exe is older than the HEAD commit; it may not be a build of $Version."
   }
 
-  $name = "faf-engine-$Version-$a"
+  $name = "scfa-engine-$Version-$a"
   $stage = Join-Path $releaseDir $name
   Write-Host "== Staging $name" -ForegroundColor Cyan
   if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }

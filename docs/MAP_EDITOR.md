@@ -1,21 +1,21 @@
 # Map editor
 
-`FafEditor_x64.exe` (x64) / `FafEditor.exe` (x86) is the map editor: its own program, built from the same engine code as the game. It draws through Direct3D 12 or Vulkan only, and plays maps inside its own window.
+`ScfaEditor_x64.exe` (x64) / `ScfaEditor.exe` (x86) is the map editor: its own program, built from the same engine code as the game. It draws through Direct3D 12 or Vulkan only, and plays maps inside its own window.
 
 *Snapshot: 10/11/2026. Opening maps (from the game's folders, any folder, or the FAF vault), the 3D edit view, the terrain, texture, water, prop, decal, marker and unit tools, saving and packaging, Check, and Play inside the editor.*
 
 ## Building and running
 
 ```powershell
-.\build.ps1 -Editor        # builds only the editor's target, copies FafEditor_x64.exe (+ .pdb) to bin_x64
+.\build.ps1 -Editor        # builds only the editor's target, copies ScfaEditor_x64.exe (+ .pdb) to bin_x64
 .\build.ps1 -Editor -Configuration Debug
 cd C:\ProgramData\FAForever\bin_x64
-.\FafEditor_x64.exe /init init_faf.lua /log C:\ProgramData\FAForever\logs\FafEditor_x64.log
+.\ScfaEditor_x64.exe /init init_faf.lua /log C:\ProgramData\FAForever\logs\ScfaEditor_x64.log
 ```
 
 In VS Code, the Run view has "Editor (x64, Debug)" and "Editor (x64, Release)": F5 builds the editor's target of `clang-x64-debug` or `clang-x64-release`, copies it to `bin_x64` and starts it under the debugger with `/init init_local_development.lua` (the Lua of the FA checkout, as the engine's own F5 entries use). "Editor (x64, no build)" starts what is already there. Only running editors are stopped before the copy; the game is left alone. The `.vscode` files are local (not in git).
 
-`-Editor` never replaces the game's `main_x64.exe`, its headless or the DXC DLLs in the run folder (the editor carries its own DXC); a Profile build is copied as `FafEditor_x64_profile.exe`, and `-Out` also copies it to `out\<arch>\`. The editor reads the game data the way the game does: `/init <file>` names the init file (FAF's `init_faf.lua`), else `SupComDataPath.lua` next to the exe.
+`-Editor` never replaces the game's `main_x64.exe`, its headless or the DXC DLLs in the run folder (the editor carries its own DXC); a Profile build is copied as `ScfaEditor_x64_profile.exe`, and `-Out` also copies it to `out\<arch>\`. The editor reads the game data the way the game does: `/init <file>` names the init file (FAF's `init_faf.lua`), else `SupComDataPath.lua` next to the exe.
 
 **Mission** (Alt+6; `tools/EdMission.cpp`, `ui/EdMissionPanel.cpp`; a port of FAF Studio's mission compiler, C++ in place of its Lua, which needs Studio's own modules): Stages on the left of the Mission workspace, Strings, Bases and Platoons under it, Run in the bottom dock.
 - A mission is stages; each runs its "When it starts" nodes, then its "Then" nodes. The objectives of a stage are one group whose completion starts the next stage (the last one ends the operation with a win unless it has an End node); a stage without objectives starts the next one at once unless it has a failsafe timer, an End or a Start next stage node; a failsafe timer starts the next stage after that many seconds whatever the objectives.

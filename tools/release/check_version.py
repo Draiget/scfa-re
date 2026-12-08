@@ -1,6 +1,6 @@
 """Checks that the files of a release report that release's version, before anything is signed or published.
 
-usage: check_version.py --tag 2026.11.017 zips/faf-engine-*.zip zips/faf-engine-*.tar.gz
+usage: check_version.py --tag 2026.11.017 zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz
 
 Opens each package and reads the game's program in it (main_x64.exe, main.exe, ForgedAlliance), or takes a program
 given by itself. The version the program reports (gpg::diag::BuildVersion, cmake/FafBuildInfo.cmake) must be the tag

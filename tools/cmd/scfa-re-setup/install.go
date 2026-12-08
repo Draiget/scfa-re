@@ -148,11 +148,20 @@ func install(s *system, o options, p *pkgSource) error {
 		}
 	}
 	removeEmptyDirs(s.installDir, old.Files)
-	if !o.noShortcut {
-		links, err := createShortcuts(s)
+	// An update (the game's updater passes --no-shortcut) still remakes the shortcuts an earlier install made, as
+	// long as the player kept one: what they start, or their name, may have changed (faf-launch became scfa-launch
+	// on 2026-12-08). The ones the new set doesn't hold are removed.
+	refresh := o.noShortcut && anyExists(old.Shortcuts)
+	if !o.noShortcut || refresh {
+		links, err := makeShortcuts(s)
 		if err != nil {
 			fmt.Printf("  The shortcut could not be made: %v\n", err)
 		} else {
+			for _, l := range old.Shortcuts {
+				if !contains(links, l) {
+					os.Remove(l)
+				}
+			}
 			m.Shortcuts = links
 			for _, l := range links {
 				fmt.Printf("  Shortcut: %s\n", l)
@@ -427,3 +436,16 @@ func contains(list []string, s string) bool {
 	}
 	return false
 }
+
+// anyExists reports whether at least one of the paths is there.
+func anyExists(paths []string) bool {
+	for _, p := range paths {
+		if _, err := os.Stat(p); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// makeShortcuts is createShortcuts; tests replace it.
+var makeShortcuts = createShortcuts

@@ -60,8 +60,14 @@ func resolvePackage(s *system, o options) (*pkgSource, error) {
 	if err := getJSON(endpoint, &rel); err != nil {
 		return nil, fmt.Errorf("can't read the %s: %w", what, err)
 	}
-	name := "faf-engine-" + rel.Tag + s.assetSuffix
+	// Releases since 2026-12-08 name their packages scfa-engine-<tag>; older ones faf-engine-<tag>.
+	name := packagePrefix + rel.Tag + s.assetSuffix
 	pkg, sums := findAsset(rel.Assets, name), findAsset(rel.Assets, sumsName)
+	if pkg == nil {
+		if old := findAsset(rel.Assets, legacyPackagePrefix+rel.Tag+s.assetSuffix); old != nil {
+			name, pkg = old.Name, old
+		}
+	}
 	if pkg == nil {
 		return nil, fmt.Errorf("release %s has no %s", rel.Tag, name)
 	}
@@ -108,7 +114,7 @@ func localPackage(s *system, path string) (*pkgSource, error) {
 	name := filepath.Base(path)
 	tag, ok := tagFromName(name, s.assetSuffix)
 	if !ok {
-		return nil, fmt.Errorf("%s isn't a package for this system (expected faf-engine-<version>%s)", name, s.assetSuffix)
+		return nil, fmt.Errorf("%s isn't a package for this system (expected %s<version>%s)", name, packagePrefix, s.assetSuffix)
 	}
 	p := &pkgSource{tag: tag, name: name, file: path, size: st.Size()}
 	if data, err := os.ReadFile(filepath.Join(filepath.Dir(path), sumsName)); err == nil {
@@ -123,13 +129,24 @@ func localPackage(s *system, path string) (*pkgSource, error) {
 	return p, nil
 }
 
-// tagFromName takes the release tag out of a package name: faf-engine-<tag><suffix>.
+// Package names: scfa-engine-<tag><suffix>, and faf-engine-<tag><suffix> for releases before 2026-12-08.
+const (
+	packagePrefix       = "scfa-engine-"
+	legacyPackagePrefix = "faf-engine-"
+)
+
+// tagFromName takes the release tag out of a package name, either prefix.
 func tagFromName(name, suffix string) (string, bool) {
-	if !strings.HasPrefix(name, "faf-engine-") || !strings.HasSuffix(name, suffix) {
+	if !strings.HasSuffix(name, suffix) {
 		return "", false
 	}
-	tag := strings.TrimSuffix(strings.TrimPrefix(name, "faf-engine-"), suffix)
-	return tag, tag != ""
+	for _, prefix := range []string{packagePrefix, legacyPackagePrefix} {
+		if strings.HasPrefix(name, prefix) {
+			tag := strings.TrimSuffix(strings.TrimPrefix(name, prefix), suffix)
+			return tag, tag != ""
+		}
+	}
+	return "", false
 }
 
 func findAsset(assets []asset, name string) *asset {

@@ -18,7 +18,7 @@ type system struct {
 	fafDataSet  bool   // given with --faf-data, so the Linux launcher is told it too
 	installDir  string
 	exeName     string // the engine's executable inside installDir
-	assetSuffix string // release asset name after "faf-engine-<tag>"
+	assetSuffix string // release asset name after "scfa-engine-<tag>"
 	// faInstall is the Forged Alliance folder found by the checks (empty until then).
 	faInstall string
 }
@@ -128,7 +128,7 @@ func faInstallCheck(s *system) check {
 	}
 	found := findFAInSteam()
 	if s.goos == "linux" && found != "" {
-		// faf-launch looks in Steam's libraries itself when fa_path.lua has nothing usable.
+		// scfa-launch looks in Steam's libraries itself when fa_path.lua has nothing usable.
 		s.faInstall = found
 		return check{name: name, ok: true, detail: found + " (Steam)"}
 	}

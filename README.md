@@ -43,7 +43,7 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as r
 | Performance | x64 simulates a 12-player game 1.81× as fast as retail with 4 sim worker threads, 1.29× on one thread; a 6-player AI game 1.53× and 1.26×, measured 06/12/2026 ([Performance](#performance)) |
 | Recovery | Complete: all 40,617 engine functions the game uses are source, 0 outstanding; FAF's fixes to the exe are ported ([switches](docs/SWITCHES.md)) |
 | Launch | Starts only from inside the game: its own launcher signs in to FAF, lists FAF's games next to our servers' games and joins either; outside launchers no longer start it ([LEGAL.md](LEGAL.md)) |
-| Map editor | `FafEditor_x64.exe`, built from the same engine: Direct3D 12 or Vulkan, test plays in its own window, missions, packaging and upload to the FAF vault ([Map editor](#map-editor)) |
+| Map editor | `ScfaEditor_x64.exe`, built from the same engine: Direct3D 12 or Vulkan, test plays in its own window, missions, packaging and upload to the FAF vault ([Map editor](#map-editor)) |
 
 The rest of the shipped exe is library code (its window library, the MSVC runtime, libpng, Wild Magic, ...) or unreferenced fragments. The window library is replaced by SDL3 and Dear ImGui on every platform (#416). Most symbols in the retail engine were never hand-written: they are template instantiations, folded aliases, unwind glue and static-init thunks the 2007 compiler emitted from a single source line. Those are rebuilt as that one line, so the function count understates how much is covered.
 
@@ -80,7 +80,7 @@ Numbers, method and what is next: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ![The map editor: the Terrain workspace on Seton's Clutch, with the brush modes, the 3D view and the texture layers](docs/images/editor-terrain.jpg)
 
-`FafEditor_x64.exe` is a map editor built from the same engine. It draws with Direct3D 12 or Vulkan, opens maps from the game, any folder or the FAF vault, and plays them inside its own window. Started without arguments, it finds FAF's game data by itself.
+`ScfaEditor_x64.exe` is a map editor built from the same engine. It draws with Direct3D 12 or Vulkan, opens maps from the game, any folder or the FAF vault, and plays them inside its own window. Started without arguments, it finds FAF's game data by itself.
 
 - **Terrain:** 17 brush modes (erosion, rain, plateau, paths and ramps among them), stamps, symmetry about any centre, a node-based terrain generator with seed galleries, erosion presets, and height maps to and from Gaea and World Machine.
 - **Texturing and environment:** layer painting with a mask generator, converting a map to another terrain shader, a node-based material editor, lighting, water, sky and decals, and moods and biomes to try on the map.
@@ -99,12 +99,12 @@ You need your own copy of Forged Alliance and an installed FAF client that has s
 **Windows:** download `scfa-re-setup.exe` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest) and run it. It isn't code-signed, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**. Its SHA-256 is in the release's `SHA256SUMS.txt`.
 **Linux x64:** download `scfa-re-setup-linux`, then `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`.
 
-Setup checks that FAF's client and Forged Alliance are installed, that there's room and that the game isn't running, then downloads the release's package for your system, checks it against the release's SHA-256 list, installs it and adds a shortcut. Run it again to update; `--uninstall` removes exactly what it installed, `--check` only runs the checks, and `--help` lists the rest. The setup files ship with releases after 2026.11.015; for that one, install by hand.
+Setup checks that FAF's client and Forged Alliance are installed, that there's room and that the game isn't running, then downloads the release's package for your system, checks it against the release's SHA-256 list, installs it and adds a shortcut. Run it again to update; `--uninstall` removes exactly what it installed, `--check` only runs the checks, and `--help` lists the rest. The setup files ship with releases after 2026.11.015; for that one, install by hand. Packages are named `scfa-engine-<version>` from 2026-12-08 on (`faf-engine-<version>` before); a setup file saved before that date can't find the new names, so download it again. The game's own updater isn't affected.
 
 <details>
 <summary><b>Install by hand</b></summary>
 
-1. Download `faf-engine-<version>-x64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest).
+1. Download `scfa-engine-<version>-x64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest).
 2. Unzip it into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder), keeping the `scfa` folder as it is.
 3. Start it from that folder:
 
@@ -114,12 +114,12 @@ Setup checks that FAF's client and Forged Alliance are installed, that there's r
 
 The x64 install leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. Each package carries an `INSTALL.txt` with the steps:
 
-- **x86:** unzip `faf-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
-- **Linux x64** (glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later): extract `faf-engine-<version>-linux-x64.tar.gz` into a folder of its own and start `./faf-launch`, which finds Forged Alliance and FAF's game data.
+- **x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
+- **Linux x64** (glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later): extract `scfa-engine-<version>-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`, which finds Forged Alliance and FAF's game data.
 
 </details>
 
-If the game crashes, it writes `faf_crash_<date>.txt` next to the exe. Please attach it, with the log from `/log`, to an [issue](https://github.com/Draiget/scfa-re/issues).
+If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe. Please attach it, with the log from `/log`, to an [issue](https://github.com/Draiget/scfa-re/issues).
 
 ## Retail parity
 
