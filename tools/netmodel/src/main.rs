@@ -155,6 +155,21 @@ fn check(args: &[String]) {
             }
         }
     }
+    // --convar name=value[,name=value]: a console variable's value for rows that don't name it, where the build that
+    // made them had another default than the model's (net_DuplicateGapMs=0 for a bench from before 2026-12-07 22:26).
+    if let Some(list) = flag(args, "--convar") {
+        for kv in list.split(',') {
+            let Some((k, v)) = kv.split_once('=') else { continue };
+            for r in runs.iter_mut() {
+                if let Some(o) = r.as_object_mut() {
+                    let c = o.entry("convars").or_insert(json!({}));
+                    if let Some(c) = c.as_object_mut() {
+                        c.entry(k.to_string()).or_insert(json!(v));
+                    }
+                }
+            }
+        }
+    }
     let mut cells: BTreeMap<(String, String), Vec<&Value>> = BTreeMap::new();
     for r in &runs {
         let key = (r["profile"].as_str().unwrap_or("?").to_string(), r["config"].as_str().unwrap_or("?").to_string());
