@@ -8,9 +8,9 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector2f.h"
 #include "moho/math/Vector3f.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/math/Wm3Queries.h"
-#include "moho/math/Wm3Segment3FafExtras.h"
+#include "moho/math/Wm3Segment3ScfaExtras.h"
 
 #include <gtest/gtest.h>
 

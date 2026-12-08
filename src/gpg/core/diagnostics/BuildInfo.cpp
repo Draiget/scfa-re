@@ -20,7 +20,7 @@ namespace gpg::diag
       "-dirty"
 #endif
       " " SCFA_BUILD_ARCH " " SCFA_BUILD_CONFIG " (" SCFA_BUILD_BRANCH ", " SCFA_BUILD_DESCRIBE ")";
-    constexpr char kLabel[] = "FAF-RE, Draiget & contributors, build " SCFA_BUILD_SHOWN " " SCFA_BUILD_ARCH;
+    constexpr char kLabel[] = "scfa-re, Draiget & contributors, build " SCFA_BUILD_SHOWN " " SCFA_BUILD_ARCH;
   } // namespace
 
   const char* BuildLabel() noexcept

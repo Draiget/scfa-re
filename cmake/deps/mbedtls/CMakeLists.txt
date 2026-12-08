@@ -10,9 +10,9 @@ file(GLOB _mbed_sources CONFIGURE_DEPENDS "${_mbed}/library/*.c")
 add_library(scfa_mbedtls STATIC ${_mbed_sources})
 target_include_directories(scfa_mbedtls PUBLIC "${_mbed}/include")
 target_include_directories(scfa_mbedtls PRIVATE "${_mbed}/library")
-# faf_mbedtls_config.h: DTLS-SRTP on, which libdatachannel's DTLS code uses.
+# scfa_mbedtls_config.h: DTLS-SRTP on, which libdatachannel's DTLS code uses.
 target_compile_definitions(scfa_mbedtls PUBLIC
-  "MBEDTLS_USER_CONFIG_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/faf_mbedtls_config.h\"")
+  "MBEDTLS_USER_CONFIG_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/scfa_mbedtls_config.h\"")
 set_target_properties(scfa_mbedtls PROPERTIES C_STANDARD 99 FOLDER "dependencies")
 if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_mbedtls PRIVATE -w)

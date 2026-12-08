@@ -8,7 +8,7 @@
 #include "editor/ui/EdUiQa.h"
 #include "editor/ui/EdUiScale.h"
 
-#include "faf_imgui_hooks.h"
+#include "scfa_imgui_hooks.h"
 #include "gpg/core/utils/Logging.h"
 #include "imgui.h"
 #include "imgui_internal.h"

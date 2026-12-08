@@ -351,7 +351,7 @@ namespace
   {
     bool encoded = true;
     const std::string bytes =
-      Encode(LuaGlobal("faf_test_t = { a = 1, f = print, b = 'x', [print] = 2 }", "faf_test_t"), encoded);
+      Encode(LuaGlobal("scfa_test_t = { a = 1, f = print, b = 'x', [print] = 2 }", "scfa_test_t"), encoded);
     EXPECT_FALSE(encoded);
 
     // The binary wrote nil for the function, which no decoder accepts.
@@ -367,7 +367,8 @@ namespace
     bool encoded = true;
     const std::string bytes = Encode(
       LuaGlobal(
-        "faf_test_c = { n = 1 } faf_test_c.self = faf_test_c faf_test_c.sub = { up = faf_test_c, v = 2 }", "faf_test_c"
+        "scfa_test_c = { n = 1 } scfa_test_c.self = scfa_test_c scfa_test_c.sub = { up = scfa_test_c, v = 2 }",
+        "scfa_test_c"
       ),
       encoded
     );
@@ -384,7 +385,8 @@ namespace
   {
     bool encoded = true;
     const std::string bytes = Encode(
-      LuaGlobal("local t = {} faf_test_d = t for i = 1, 1500 do local n = {} t.k = n t = n end", "faf_test_d"), encoded
+      LuaGlobal("local t = {} scfa_test_d = t for i = 1, 1500 do local n = {} t.k = n t = n end", "scfa_test_d"),
+      encoded
     );
     EXPECT_FALSE(encoded);
 
@@ -1530,7 +1532,7 @@ namespace
 
     MountedFolder()
     {
-      root = std::filesystem::temp_directory_path() / ("faf_vfs_test_" + std::to_string(::GetCurrentProcessId()));
+      root = std::filesystem::temp_directory_path() / ("scfa_vfs_test_" + std::to_string(::GetCurrentProcessId()));
       std::filesystem::create_directories(root / "game" / "lua" / "sub");
       WriteText(root / "game" / "lua" / "ok.lua", "return 'mounted'");
       secret = root / "secret.lua";
@@ -1640,11 +1642,11 @@ namespace
       options.AssignNewTable(&state, 0, 0);
       options.SetString("Victory", "demoralization");
       if (stamp == 1) {
-        options.SetBoolean(kFafFlowFieldOption, true);
+        options.SetBoolean(kScfaFlowFieldOption, true);
       } else if (stamp == 2) {
-        options.SetBoolean(kFafFlowFieldOption, false);
+        options.SetBoolean(kScfaFlowFieldOption, false);
       } else if (stamp == 3) {
-        options.SetString(kFafFlowFieldOption, "true");
+        options.SetString(kScfaFlowFieldOption, "true");
       }
       scenario.SetObject("Options", options);
       scenario.SetString("name", "Flow field test");
@@ -1658,7 +1660,7 @@ namespace
     EXPECT_FALSE(SCFA_LaunchHasFlowField(scenarioText(3)));
     EXPECT_FALSE(SCFA_LaunchHasFlowField(""));
     // The key's bytes outside Options (a map named after it) turn nothing on.
-    EXPECT_FALSE(SCFA_LaunchHasFlowField(std::string("garbage ") + kFafFlowFieldOption + " garbage"));
+    EXPECT_FALSE(SCFA_LaunchHasFlowField(std::string("garbage ") + kScfaFlowFieldOption + " garbage"));
   }
 
   void TestLuaCompiledChunksRefused()
@@ -1716,7 +1718,7 @@ namespace
 
     char directory[MAX_PATH]{};
     GetTempPathA(MAX_PATH, directory);
-    const std::string path = std::string(directory) + "faf_net_tests_replay.scfareplay";
+    const std::string path = std::string(directory) + "scfa_net_tests_replay.scfareplay";
 
     int refused = 0;
     int tried = 0;

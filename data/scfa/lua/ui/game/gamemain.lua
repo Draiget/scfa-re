@@ -126,7 +126,7 @@ function OnSelectionChanged(oldSelection, newSelection, added, removed)
 end
 
 -- ============================================================================
--- The launcher's changelog preview (game option FafrePreview): the overlay that names the two copies, lists what the
+-- The launcher's changelog preview (game option ScfaPreview): the overlay that names the two copies, lists what the
 -- preview shows, restarts the fight and goes back to the launcher (Esc too).
 -- ============================================================================
 
@@ -134,9 +134,9 @@ local previewCreateUI = CreateUI
 function CreateUI(isReplay)
     previewCreateUI(isReplay)
     local options = SessionGetScenarioInfo().Options or {}
-    if not isReplay and type(options.FafrePreview) == 'table' then
+    if not isReplay and type(options.ScfaPreview) == 'table' then
         local ok, why = pcall(function()
-            import('/scfa/modules/lua/ui/game/unitpreview.lua').Open(options.FafrePreview)
+            import('/scfa/modules/lua/ui/game/unitpreview.lua').Open(options.ScfaPreview)
         end)
         if not ok then
             WARN('UNIT PREVIEW: the overlay failed: ' .. tostring(why))
@@ -145,16 +145,16 @@ function CreateUI(isReplay)
 end
 
 -- ============================================================================
--- The launcher's background battle (game option FafreMenuBattle): no HUD, the launcher over the world
+-- The launcher's background battle (game option ScfaMenuBattle): no HUD, the launcher over the world
 -- (/scfa/modules/lua/ui/launcher/battle.lua).
 -- ============================================================================
 local function MenuBattle()
     local options = SessionGetScenarioInfo().Options or {}
-    return options.FafreMenuBattle == true or options.FafreMenuBattle == 'true'
+    return options.ScfaMenuBattle == true or options.ScfaMenuBattle == 'true'
 end
 --- The battle's HUD hidden (HideGameUI toggles: only while it shows). FAF builds and expands the HUD as the game
 --- starts running, and its opening animations show parts again after that, so the battle asks for a few seconds.
-function FafreBattleHideHud()
+function ScfaBattleHideHud()
     if not gameUIHidden then
         HideGameUI('on')
         return true
@@ -173,7 +173,7 @@ local battleOnFirstUpdate = OnFirstUpdate
 function OnFirstUpdate()
     battleOnFirstUpdate()
     if not SessionIsReplay() and MenuBattle() then
-        FafreBattleHideHud()
+        ScfaBattleHideHud()
         LOG('MENU BATTLE: the HUD is hidden')
     end
 end
@@ -212,7 +212,7 @@ local battleCreateUI = CreateUI
 function CreateUI(isReplay)
     battleCreateUI(isReplay)
     local options = SessionGetScenarioInfo().Options or {}
-    if not isReplay and (options.FafreMenuBattle == true or options.FafreMenuBattle == 'true') then
+    if not isReplay and (options.ScfaMenuBattle == true or options.ScfaMenuBattle == 'true') then
         local ok, why = pcall(function()
             import('/scfa/modules/lua/ui/launcher/battle.lua').OnGameUI()
         end)

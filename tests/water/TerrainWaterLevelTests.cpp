@@ -164,7 +164,7 @@ namespace
       ) == 1
     );
     CHECK(s.find("float ScfaWaterDepth(") < s.find("float3 ApplyWaterColor("));
-    CHECK(s.find("float4 fafWaterLevelParams;") < s.find("float ScfaWaterDepth("));
+    CHECK(s.find("float4 scfaWaterLevelParams;") < s.find("float ScfaWaterDepth("));
     std::string again = s;
     CHECK(!PatchTerrainWaterLevels(again).patched && again == s);
   }

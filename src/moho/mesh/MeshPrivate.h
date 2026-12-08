@@ -4,7 +4,7 @@
 
 // Private to moho/mesh: helpers the pieces of the former Mesh.cpp share.
 
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include <cstdio>
 #include "Mesh.h"
 #include "legacy/math/X87Math.h"

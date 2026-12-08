@@ -690,7 +690,7 @@ void moho::UI_ProcessIdleGC()
           sIncrementalCycleDue = false;
         }
         const int workBudget = ComputeIncrementalGcWorkBudget(uiMgr->mLuaState->m_state->l_G);
-        [[maybe_unused]] const bool done = faf_lua51_gc_slice(uiMgr->mLuaState->m_state, workBudget, forceStart);
+        [[maybe_unused]] const bool done = scfa_lua51_gc_slice(uiMgr->mLuaState->m_state, workBudget, forceStart);
       }
     }
     return;

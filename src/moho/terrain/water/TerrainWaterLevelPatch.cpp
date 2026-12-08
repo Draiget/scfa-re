@@ -10,7 +10,7 @@ namespace moho::water
   {
     constexpr const char* kDeclarations =
       R"HLSL(// ---- FAF water level map (TerrainWaterLevelPatch.cpp, docs/WATER_SIMULATION.md): the depth of the water at the pixel ----
-float4 fafWaterLevelParams;   // x: 1 = UtilityTextureC holds the level and the abyss of each block (a map with water bodies), y, z: its size in texels
+float4 scfaWaterLevelParams;   // x: 1 = UtilityTextureC holds the level and the abyss of each block (a map with water bodies), y, z: its size in texels
 
 // The depth the water tints a terrain pixel with. A map without water bodies: the G channel of the water map, as shipped (`stock` is
 // the shipped read). With bodies: the block's own level and abyss, read at the texel's centre (the linear filter then returns the
@@ -18,11 +18,11 @@ float4 fafWaterLevelParams;   // x: 1 = UtilityTextureC holds the level and the 
 // g the high byte of the level, r the low and a the high byte of the abyss, in 1/128 unit; 0xFFFF is no water.
 float ScfaWaterDepth(float stock, float2 uv, float height)
 {
-    if (fafWaterLevelParams.x < 0.5)
+    if (scfaWaterLevelParams.x < 0.5)
     {
         return stock;
     }
-    float2 size = fafWaterLevelParams.yz;
+    float2 size = scfaWaterLevelParams.yz;
     float2 texel = clamp(floor(uv * size), float2(0.0, 0.0), size - 1.0);
     float4 t = tex2Dlod(UtilitySamplerC, float4((texel + 0.5) / size, 0.0, 0.0));
     float4 b = floor(t * 255.0 + 0.5);

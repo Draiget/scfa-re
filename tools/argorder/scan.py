@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run faf-argorder-scan on every scfa_sim translation unit of a Linux build (plan WPL.24).
+"""Run scfa-argorder-scan on every scfa_sim translation unit of a Linux build (plan WPL.24).
 
 Usage: scan.py <build dir> <scanner> <output file> [jobs]
 Reads <build dir>/compile_commands.json, scans each scfa_sim TU with its own compiler arguments

@@ -1770,7 +1770,7 @@ namespace
   {
     if (object->tt == LUA_TTABLE) {
       static_cast<Table*>(object->value.p)->metatable = &metatableObject->h;
-      faf_lua51_gc_barrier_f(
+      scfa_lua51_gc_barrier_f(
         state, static_cast<GCObject*>(object->value.p), metatableObject
       ); // Lua 5.1.5 lapi.c: setmetatable barrier
       return;
@@ -1778,7 +1778,7 @@ namespace
 
     if (object->tt == LUA_TUSERDATA) {
       static_cast<Udata*>(object->value.p)->metatable = &metatableObject->h;
-      faf_lua51_gc_barrier_f(
+      scfa_lua51_gc_barrier_f(
         state, static_cast<GCObject*>(object->value.p), metatableObject
       ); // Lua 5.1.5 lapi.c: setmetatable barrier
       return;
@@ -2478,7 +2478,7 @@ void LuaObject::Register(
 
   for (int upvalueIndex = tagMethod - 1; upvalueIndex >= 0; --upvalueIndex) {
     closure->c.upvalue[upvalueIndex] = closureState->top[upvalueIndex];
-    faf_lua51_gc_barrier_value(
+    scfa_lua51_gc_barrier_value(
       closureState,
       valtogco(closure),
       &closure->c.upvalue[upvalueIndex]

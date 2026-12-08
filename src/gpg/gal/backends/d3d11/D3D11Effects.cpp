@@ -250,7 +250,7 @@ namespace gpg::gal
     }
     // Present when the effect uses the fixed-function vertex emulation
     // (EffectSourceD3D11.h).
-    ID3DX11EffectVariable* const viewportSize = mEffect->GetVariableByName("faf_ViewportSize");
+    ID3DX11EffectVariable* const viewportSize = mEffect->GetVariableByName("scfa_ViewportSize");
     if (viewportSize != nullptr && viewportSize->IsValid()) {
       mViewportSize = viewportSize->AsVector();
     }

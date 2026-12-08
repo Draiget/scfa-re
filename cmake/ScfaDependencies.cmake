@@ -59,6 +59,13 @@ function(_scfa_apply_patch dir patch out_rc)
   set(_scfa_git_output "${_scfa_git_output}" PARENT_SCOPE)
 endfunction()
 
+# The stamp's hashes alone, one per line: a stamp written under the patches' old names (*_faf_* before
+# 2026-12-08) still describes the same tree.
+function(_scfa_patch_stamp_hashes out text)
+  string(REGEX REPLACE "[^\n ]+ ([0-9a-fA-F]+)\n" "\\1\n" _hashes "${text}")
+  set(${out} "${_hashes}" PARENT_SCOPE)
+endfunction()
+
 # The stamp: one "<patch> <sha256>" line per patch, in order.
 function(_scfa_patch_stamp_text out)
   set(_text "")
@@ -91,7 +98,9 @@ function(scfa_dependency_patches name kind)
     return()
   endif()
   set(_dir "${SCFA_DEPENDENCIES_DIR}/${name}")
-  set(_stamp "${_dir}/.faf-patches")
+  set(_stamp "${_dir}/.scfa-patches")
+  # The stamp's name before 2026-12-08. It is read, not removed: an older checkout sharing this folder keeps using it.
+  set(_old_stamp "${_dir}/.faf-patches")
   if(NOT CMAKE_SCRIPT_MODE_FILE)
     # A changed patch re-runs configure on the next build, which re-applies it.
     foreach(_patch IN LISTS ARGN)
@@ -99,6 +108,16 @@ function(scfa_dependency_patches name kind)
     endforeach()
   endif()
   _scfa_patch_stamp_text(_want ${ARGN})
+  if(NOT EXISTS "${_stamp}" AND EXISTS "${_old_stamp}")
+    file(READ "${_old_stamp}" _old)
+    _scfa_patch_stamp_hashes(_old_hashes "${_old}")
+    _scfa_patch_stamp_hashes(_want_hashes "${_want}")
+    if(_old_hashes STREQUAL _want_hashes)
+      file(WRITE "${_stamp}" "${_want}")
+      return()
+    endif()
+    file(COPY_FILE "${_old_stamp}" "${_stamp}")
+  endif()
   if(EXISTS "${_stamp}")
     file(READ "${_stamp}" _have)
     if(_have STREQUAL _want)
@@ -407,7 +426,7 @@ function(_scfa_download_tree name)
   else()
     file(RENAME "${_scratch}" "${SCFA_DEPENDENCIES_DIR}/${name}")
   endif()
-  file(WRITE "${SCFA_DEPENDENCIES_DIR}/${name}/.faf-download" "${_sha256}\n")
+  file(WRITE "${SCFA_DEPENDENCIES_DIR}/${name}/.scfa-download" "${_sha256}\n")
 endfunction()
 
 function(scfa_dependency_download name)
@@ -538,23 +557,23 @@ if(NOT DEFINED ENV{SCFA_GTEST_DIR} AND NOT (SCFA_GTEST_DIR AND EXISTS "${SCFA_GT
 endif()
 
 scfa_dependency_patches(WildMagic3p8 submodule
-  wildmagic3p8_faf_required.patch
-  wildmagic3p8_faf_apple_endian.patch)
+  wildmagic3p8_scfa_required.patch
+  wildmagic3p8_scfa_apple_endian.patch)
 scfa_dependency_patches(zlib-1.2.3 submodule
-  zlib_1_2_3_faf_required.patch)
+  zlib_1_2_3_scfa_required.patch)
 scfa_dependency_patches(libjuice download
-  libjuice_1_7_4_faf_turn_release.patch
-  libjuice_1_7_4_faf_consent_requests.patch)
+  libjuice_1_7_4_scfa_turn_release.patch
+  libjuice_1_7_4_scfa_consent_requests.patch)
 scfa_dependency_patches(libdatachannel download
-  libdatachannel_0_24_6_faf_algorithm_include.patch)
+  libdatachannel_0_24_6_scfa_algorithm_include.patch)
 scfa_dependency_patches(SDL3 download
-  sdl3_3_4_18_faf_clipboard_window.patch)
+  sdl3_3_4_18_scfa_clipboard_window.patch)
 if(NOT SCFA_FREETYPE_DIR AND NOT DEFINED ENV{SCFA_FREETYPE_DIR})
   scfa_dependency_patches(freetype download
-    freetype_2_15_0_faf_oom.patch)
+    freetype_2_15_0_scfa_oom.patch)
 endif()
 if(SCFA_DEPENDENCIES_ONLY)
   # Linux only, as its download above.
   scfa_dependency_patches(FAudio download
-    faudio_26_10_faf_instance_count.patch)
+    faudio_26_10_scfa_instance_count.patch)
 endif()

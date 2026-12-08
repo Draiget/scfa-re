@@ -37,9 +37,9 @@ endif()
 target_link_libraries(scfa_online PRIVATE scfa_codegen zlib123 scfa_zstd)
 set_target_properties(scfa_online PROPERTIES FOLDER "net")
 
-# faf-online-probe: signs in to FAF's lobby and prints what it sees (WP2's check, local stacks and the live server).
+# scfa-online-probe: signs in to FAF's lobby and prints what it sees (WP2's check, local stacks and the live server).
 add_executable(scfa_online_probe EXCLUDE_FROM_ALL probe/ProbeMain.cpp)
 target_link_libraries(scfa_online_probe PRIVATE scfa_online scfa_codegen)
 # The token and data folders come from plain getenv, as scfa_netlink reads its settings.
 target_compile_definitions(scfa_online_probe PRIVATE _CRT_SECURE_NO_WARNINGS)
-set_target_properties(scfa_online_probe PROPERTIES OUTPUT_NAME "faf-online-probe" FOLDER "net")
+set_target_properties(scfa_online_probe PROPERTIES OUTPUT_NAME "scfa-online-probe" FOLDER "net")

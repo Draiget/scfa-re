@@ -2401,13 +2401,13 @@ namespace gpg::gal
 
   void DeviceD3D11::CreateClearResources()
   {
-    static constexpr char kSource[] = "cbuffer ScfaClear : register(b0) { float4 faf_color; float4 faf_depth; };\n"
+    static constexpr char kSource[] = "cbuffer ScfaClear : register(b0) { float4 scfa_color; float4 scfa_depth; };\n"
                                       "float4 VSMain(uint id : SV_VertexID) : SV_Position\n"
                                       "{\n"
                                       "    float2 p = float2((id << 1) & 2, id & 2);\n"
-                                      "    return float4(p * float2(2, -2) + float2(-1, 1), faf_depth.x, 1);\n"
+                                      "    return float4(p * float2(2, -2) + float2(-1, 1), scfa_depth.x, 1);\n"
                                       "}\n"
-                                      "float4 PSMain() : SV_Target { return faf_color; }\n";
+                                      "float4 PSMain() : SV_Target { return scfa_color; }\n";
 
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;

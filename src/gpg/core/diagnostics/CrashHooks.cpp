@@ -36,7 +36,7 @@ namespace gpg::diag
     // one thing that actually names the fault -- the CRT's own report text,
     // e.g. "HEAP CORRUPTION DETECTED: after Normal block (#NNNN)" or an
     // invalid-parameter expression -- is discarded. These two hooks copy it
-    // into faf_diag.log beside the other probes.
+    // into scfa_diag.log beside the other probes.
     //
     // `/heapcheck` additionally turns on _CRTDBG_CHECK_ALWAYS_DF, which
     // validates the whole CRT heap on every allocation and free.
@@ -63,7 +63,7 @@ namespace gpg::diag
       char exePath[MAX_PATH] = {};
       const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
       if (written == 0u || written >= sizeof(exePath)) {
-        (void)::strcpy_s(sPath, sizeof(sPath), "faf_diag.log");
+        (void)::strcpy_s(sPath, sizeof(sPath), "scfa_diag.log");
       } else {
         char* const lastSlash = std::strrchr(exePath, '\\');
         if (lastSlash != nullptr) {
@@ -71,7 +71,7 @@ namespace gpg::diag
         } else {
           exePath[0] = '\0';
         }
-        (void)::sprintf_s(sPath, sizeof(sPath), "%sfaf_diag.log", exePath);
+        (void)::sprintf_s(sPath, sizeof(sPath), "%sscfa_diag.log", exePath);
       }
     }
     return sPath;

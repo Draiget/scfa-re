@@ -109,7 +109,7 @@ namespace
     AFoldersThemesJoinAndReplaceBuiltIns
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_theme_tests";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_theme_tests";
     std::filesystem::create_directories(folder);
     std::ofstream(folder / "dark.lua") << "Theme = { name = 'Editor Dark', base = 'dark', accent = '#00ff00' }";
     std::ofstream(folder / "mine.lua") << "Theme = { base = 'light' }";

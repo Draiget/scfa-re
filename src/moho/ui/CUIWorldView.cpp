@@ -11,7 +11,7 @@
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "legacy/containers/List.h"
-#include "moho/math/Wm3Segment3FafExtras.h"
+#include "moho/math/Wm3Segment3ScfaExtras.h"
 #include "moho/math/Wm3Queries.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/render/ProjectileArcRenderer.h"

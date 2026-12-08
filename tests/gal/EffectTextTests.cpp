@@ -153,7 +153,8 @@ TEST(
 {
   EXPECT_EQ(text::ReplaceIdentifier("a + ab + a.a + b . a + _a + a", "a", "X"), "X + ab + X.a + b . a + _a + X");
   EXPECT_EQ(
-    text::ReplaceIdentifier("sampler2D s; samplerCUBE c;", "sampler2D", "faf_sampler"), "faf_sampler s; samplerCUBE c;"
+    text::ReplaceIdentifier("sampler2D s; samplerCUBE c;", "sampler2D", "scfa_sampler"),
+    "scfa_sampler s; samplerCUBE c;"
   );
   EXPECT_EQ(text::ReplaceIdentifier("", "a", "b"), "");
   EXPECT_EQ(text::ReplaceIdentifier("nothing here", "zz", "y"), "nothing here");

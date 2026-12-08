@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = Resolve-Path (Join-Path $here '..\..')
 $golden = Join-Path $repo 'tests\replay_sets'
-$python = if ($env:FAF_PYTHON) { $env:FAF_PYTHON } else { 'python' }
+$python = if ($env:SCFA_PYTHON) { $env:SCFA_PYTHON } else { 'python' }
 $work = Join-Path $here 'bisect'
 New-Item -ItemType Directory -Force $work | Out-Null
 

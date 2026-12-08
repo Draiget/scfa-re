@@ -173,7 +173,7 @@ namespace
 
   std::filesystem::path LogFolder()
   {
-    const std::filesystem::path logs = std::filesystem::temp_directory_path() / "faf_replay_playback";
+    const std::filesystem::path logs = std::filesystem::temp_directory_path() / "scfa_replay_playback";
     std::filesystem::create_directories(logs);
     return logs;
   }

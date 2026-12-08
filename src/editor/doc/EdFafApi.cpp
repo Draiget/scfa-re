@@ -457,7 +457,7 @@ namespace scfa::editor
         // A boundary the zip doesn't hold (practically always the first).
         std::string boundary = "----FafEditorUpload7d3b";
         for (int n = 0; bytes.contains(boundary); ++n) {
-          boundary = "----FafEditorUpload" + std::to_string(n) + "x9q";
+          boundary = "----ScfaEditorUpload" + std::to_string(n) + "x9q";
         }
         for (int attempt = 0; attempt < 2; ++attempt) {
           platform::http::Call call;

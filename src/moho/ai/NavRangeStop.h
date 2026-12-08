@@ -10,7 +10,7 @@ namespace moho
   struct SNavGoal;
 
   /**
-   * Engine additions, not in the binary (flow-field pathing, `EFafSimFix::FlowFieldPathing`): crowds that reach their
+   * Engine additions, not in the binary (flow-field pathing, `EScfaSimFix::FlowFieldPathing`): crowds that reach their
    * goal stop instead of pushing for one spot.
    *
    * Build range stop. The repair (assist) task walks every engineer to one spot next to the target and tests the range

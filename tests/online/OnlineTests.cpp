@@ -426,7 +426,7 @@ namespace
   )
   {
     const auto path =
-      std::filesystem::temp_directory_path() / ("faf_online_" + std::to_string(std::random_device{}()) + "_" + name);
+      std::filesystem::temp_directory_path() / ("scfa_online_" + std::to_string(std::random_device{}()) + "_" + name);
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     return path;
@@ -566,10 +566,10 @@ TEST(
 {
   EchoServer server;
   platform::http::WebSocket socket;
-  const auto opened = socket.Open(server.Url(), "X-Test: 1\r\n", "faf-re-client/test");
+  const auto opened = socket.Open(server.Url(), "X-Test: 1\r\n", "scfa-re-client/test");
   ASSERT_TRUE(opened) << opened.error();
   EXPECT_TRUE(socket.IsOpen());
-  const std::string message = "{\"command\":\"ask_session\",\"user_agent\":\"faf-re-client\"}\n";
+  const std::string message = "{\"command\":\"ask_session\",\"user_agent\":\"scfa-re-client\"}\n";
   ASSERT_TRUE(socket.SendText(message));
   std::string echo;
   const auto received = socket.Receive(echo);
@@ -585,7 +585,7 @@ TEST(
   EXPECT_FALSE(socket.IsOpen());
   EXPECT_TRUE(server.requestHead.contains("GET /lobby?verify=x "));
   EXPECT_TRUE(server.requestHead.contains("X-Test: 1"));
-  EXPECT_TRUE(server.requestHead.contains("faf-re-client/test"));
+  EXPECT_TRUE(server.requestHead.contains("scfa-re-client/test"));
 }
 
 TEST(
@@ -1318,7 +1318,7 @@ TEST(
 
   const auto received = server.Received();
   ASSERT_GE(received.size(), 4u);
-  EXPECT_EQ(received[0], "{\"command\":\"ask_session\",\"version\":\"1.2.3\",\"user_agent\":\"faf-re-client\"}\n");
+  EXPECT_EQ(received[0], "{\"command\":\"ask_session\",\"version\":\"1.2.3\",\"user_agent\":\"scfa-re-client\"}\n");
   EXPECT_EQ(
     received[1], "{\"command\":\"auth\",\"token\":\"ACCESS\",\"unique_id\":\"test-uid\",\"session\":" + session + "}\n"
   );
@@ -1504,7 +1504,7 @@ TEST(
     std::chrono::milliseconds(2000)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1542,7 +1542,7 @@ TEST(
     std::chrono::milliseconds(4000)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1590,7 +1590,7 @@ TEST(
     std::chrono::milliseconds(0)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1648,7 +1648,7 @@ TEST(
   for (const bool cancel : {false, true}) {
     PlainHttpServer server(reply, {}, std::chrono::milliseconds(0), std::chrono::milliseconds(0));
     const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-    scfa::online::ControlServiceClient client(base, "faf-re-client/test");
+    scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
     client.SetTokens([] {
       return std::expected<std::string, std::string>("ACCESS");
     });
@@ -1660,7 +1660,7 @@ TEST(
     EXPECT_TRUE(server.RequestHead().contains("Authorization: Bearer ACCESS"));
   }
   // A reference that isn't one never leaves the client: no path of the service's but the request's own.
-  scfa::online::ControlServiceClient client("http://127.0.0.1:9", "faf-re-client/test");
+  scfa::online::ControlServiceClient client("http://127.0.0.1:9", "scfa-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1679,7 +1679,7 @@ TEST(
 )
 {
   for (const bool quiet : {true, false}) {
-    scfa::online::ControlServiceClient client("https://no-such-host.invalid", "faf-re-client/test");
+    scfa::online::ControlServiceClient client("https://no-such-host.invalid", "scfa-re-client/test");
     client.SetTokens([] {
       return std::expected<std::string, std::string>("ACCESS");
     });
@@ -2474,7 +2474,7 @@ TEST(
   const auto started = std::chrono::steady_clock::now();
   std::expected<void, std::string> opened;
   std::thread opener([&] {
-    opened = socket.Open("ws://192.0.2.1:81/lobby", "", "faf-re-client/test");
+    opened = socket.Open("ws://192.0.2.1:81/lobby", "", "scfa-re-client/test");
   });
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
   socket.Close();
@@ -2497,7 +2497,7 @@ TEST(
   for (const std::string& frame : {wrapping, huge}) {
     EchoServer server(false, {}, frame);
     platform::http::WebSocket socket;
-    const auto opened = socket.Open(server.Url(), "", "faf-re-client/test");
+    const auto opened = socket.Open(server.Url(), "", "scfa-re-client/test");
     ASSERT_TRUE(opened) << opened.error();
     std::string message;
     const auto received = socket.Receive(message);

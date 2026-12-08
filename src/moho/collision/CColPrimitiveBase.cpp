@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/collision/CColPrimitiveBase.h"
 
 #include <array>
@@ -15,7 +15,7 @@
 #include "moho/math/Vector3f.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/math/Wm3Queries.h"
-#include "moho/math/Wm3Segment3FafExtras.h"
+#include "moho/math/Wm3Segment3ScfaExtras.h"
 
 namespace
 {

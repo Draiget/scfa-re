@@ -490,7 +490,7 @@ A lockstep game runs the whole simulation on every client, and only orders trave
 
 ## Two-client games
 
-Two of our x64 clients in native mode on one machine, both armies handed to M28AI at its hardest, 8 minutes of play on faf_re_lockstep, the link shaped by mpemu (`shaping: links`) from the start of play. "Before" set the shipped values (`net_FlushBeats=0;net_LagAuto=0;net_GameChannel=0;net_MaxSendRate=2048;net_MaxBacklog=2048;net_FastRetransmit=0`, which is native ICE as it was before this work, carrying the shipped packets); "after" used the defaults. The clients logged every pause (`net_LogShownBeatMs=150`), every late beat (`net_LogBeatWaitMs=150`) and, every 100 beats, how long beats took from being sent to being on screen. Each game's recording was then played back in headless.
+Two of our x64 clients in native mode on one machine, both armies handed to M28AI at its hardest, 8 minutes of play on scfa_re_lockstep, the link shaped by mpemu (`shaping: links`) from the start of play. "Before" set the shipped values (`net_FlushBeats=0;net_LagAuto=0;net_GameChannel=0;net_MaxSendRate=2048;net_MaxBacklog=2048;net_FastRetransmit=0`, which is native ICE as it was before this work, carrying the shipped packets); "after" used the defaults. The clients logged every pause (`net_LogShownBeatMs=150`), every late beat (`net_LogBeatWaitMs=150`) and, every 100 beats, how long beats took from being sent to being on screen. Each game's recording was then played back in headless.
 
 | Game (played 2026-11-17/18) | Link | Network code | Pauses (client 1 / 2) | Time paused | Beats that waited 150 ms or more for the other player | Beat sent to on screen, median |
 |---|---|---|---|---|---|---|

@@ -10,7 +10,7 @@ namespace moho
 
 // Engine side of TerrainWaterLevelPatch.h: what the terrain effect's UtilityTextureC holds. On a map with water bodies,
 // and while the patched effect is the one in use, it is the terrain's water level map (one texel per block with the
-// level and abyss of its water) and `fafWaterLevelParams` says so; otherwise it is the water map, as shipped.
+// level and abyss of its water) and `scfaWaterLevelParams` says so; otherwise it is the water map, as shipped.
 namespace moho::water
 {
   // Set by the effect loader: terrain.fx was built with the patch (ScfaWaterDepth exists).
@@ -31,6 +31,6 @@ namespace moho::water
   bool ApplyTerrainWaterLevelsLive();
 
   // Binds UtilityTextureC of the terrain effect (called where the shipped code bound the water map) and sets
-  // fafWaterLevelParams.
+  // scfaWaterLevelParams.
   void BindTerrainWaterMap(IWldTerrainRes& terrainRes, ShaderVar& utilityTextureC);
 } // namespace moho::water

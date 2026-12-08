@@ -262,7 +262,7 @@ water map's 2 x 2 blocks: a staircase along a river, saw teeth where a diagonal 
 by the sim); the sea and a map without water bodies are not affected. Files: `WaterBanks.h`, `WaterBankPatch.cpp`, `WaterBankGrowth.cpp` (pure, host tested), `WaterBanksBind.{h,cpp}` (the
 console variables and the shader variable), `WaterBodySurfaces.cpp` (the cache of the grown vertices); `ren_WaterBanks`, `ren_WaterBankReach`.
 
-What made the staircase, found on `faf_re_waterrivers` (a canyon whose river is 5 units deep, the bank rising 12 units in 14):
+What made the staircase, found on `scfa_re_waterrivers` (a canyon whose river is 5 units deep, the bank rising 12 units in 14):
 
 * **The mesh stopped in the air.** A river's wet vertices are the ones within its half width of the centreline whose terrain is below its level (`CWaterRiver`), a rule of the sim that keeps a river
   out of the basin behind a ridge. The terrain of a channel may lie below the river's level further out than that (here up to 7 units: the ground at a bank is 4.7 below the water beside it), and
@@ -280,15 +280,15 @@ What it does now:
   and harmless: they are inside the blocks the mesh covers.
 * **The detailed water takes the edge from the mask too** (`PatchWaterDetailBanks`). On Direct3D 12 and Vulkan (`ren_WaterDetail 1`, the default) the colour pass of the water is water_hd.fx's `WaterHdPS`, whose soft
   waterline fades the surface in over the first 0.015 units of the baked depth of the water map, a texture of 2 x 2 unit blocks: the banks of a river and of a lake were a staircase of blocks again however exact the mask
-  was (found 2026-11-29 on `faf_re_waterrivers`; `ren_WaterDetail 0` had a smooth edge). While `waterBankParams.y` is 1, the colour pass of a lake or a river (`BindBankWater(!level.sea)`, not the sea), the fade is
+  was (found 2026-11-29 on `scfa_re_waterrivers`; `ren_WaterDetail 0` had a smooth edge). While `waterBankParams.y` is 1, the colour pass of a lake or a river (`BindBankWater(!level.sea)`, not the sea), the fade is
   left out and the edge is the mask's. The sea keeps its soft waterline.
 * **The water of a body reaches the ground** (`GrowBanks`, `WaterBankGrowth.cpp`). From every wet vertex of a river or of a lake with water (a dry body has none to grow), ring by ring (four-neighbour steps, so
   what joins is connected to the water), a vertex that no body owns joins it when its terrain is below the level of the body **there** and not below the sea (the sea has it). A river's level is its field where it
   has one and otherwise the level of the nearest point of the centreline (the way the field is made, carried on past its support: a bank takes the level of its own cross-section, not the level of the water it was
   reached from, which at a fall would lift a fan of upstream level beside the pool below), and a vertex counts while it is within the half width there plus `ren_WaterBankReach` units (8); a lake's is its level,
   as many cells (8) from its water. The ground above the level stops the growth, so the pit is exactly what is below the plane; a pit the reach does not cover ends at a plane edge in the air as before. Where the
-  sim stops a lake at its outline or bounds with lower ground beyond it (the test map `faf_re_waterrivers_junction`: a round pool whose outline cuts a bank four cells wide) the water now runs on to the ground.
-  On `faf_re_waterrivers` the growth is 1299 vertices and does not change between a reach of 8 and 24: the pits there end at the ground; on the junction map 954 vertices; on `faf_re_waterlevels` 26.
+  sim stops a lake at its outline or bounds with lower ground beyond it (the test map `scfa_re_waterrivers_junction`: a round pool whose outline cuts a bank four cells wide) the water now runs on to the ground.
+  On `scfa_re_waterrivers` the growth is 1299 vertices and does not change between a reach of 8 and 24: the pits there end at the ground; on the junction map 954 vertices; on `scfa_re_waterlevels` 26.
 * **One source of truth.** `WaterOfBlock` is what every render consumer reads (the meshes, the owner and level textures of the terrain tint, the baked water map, the shoreline, the domain table of the
   simulation, the light field), and the grown vertices are folded into it: a block that no body owns takes the lowest river among the grown vertices of its nine, except a block of the sea, which stays the sea's (a block a body owns keeps it, so a river
   beside a lake takes nothing of the lake), and `RiverBlockVertices` takes a grown vertex's level for a river's corner. The mesh, the tint under the water and the shoreline therefore agree on the extra
@@ -312,9 +312,9 @@ Frames and composites are kept with the work of the change; two are in `docs/ima
 
 | Map | What | D3D11 | D3D12 | Vulkan |
 |---|---|---|---|---|
-| `faf_re_waterrivers` (river A, a canyon with a 12 unit fall) | five cameras: along the bank, across the fall, the pool, top down, far; shipped edge against the new one | yes | yes | yes |
-| `faf_re_waterrivers_junction` (a round pool with an outline between two reaches) | the pool from above and from far, `ren_WaterBanks 0` against 2 | yes | yes | yes |
-| `faf_re_waterlevels` (crater lake, pools, a river) | the shores, the same cameras, shipped against new, and the switch live | yes | yes | yes |
+| `scfa_re_waterrivers` (river A, a canyon with a 12 unit fall) | five cameras: along the bank, across the fall, the pool, top down, far; shipped edge against the new one | yes | yes | yes |
+| `scfa_re_waterrivers_junction` (a round pool with an outline between two reaches) | the pool from above and from far, `ren_WaterBanks 0` against 2 | yes | yes | yes |
+| `scfa_re_waterlevels` (crater lake, pools, a river) | the shores, the same cameras, shipped against new, and the switch live | yes | yes | yes |
 | `adaptive_acid_lakes` (the sea, no bodies) | the cut-out of the sea with the switch at 0 and 2 | yes | | |
 
 ![a river bank: shipped, banks on, on Direct3D 11, 12 and Vulkan](images/water_banks_river_before_after_3apis.jpg)
@@ -324,7 +324,7 @@ Frames and composites are kept with the work of the change; two are in `docs/ima
   missing at the bank (no gap between the water and the wall). The foam band of the rapids, the screen-space reflections, the caustics and the tint under the water of the terrain are as before.
 * **The round pool** of the junction map (954 grown vertices, the outline of the pool cuts a bank four cells wide with ground 3 to 5 units under the level) had a saw-tooth outline of blocks and now has the round
   edge of the terrain.
-* **The lakes of `faf_re_waterlevels`** were smooth on the shipped edge already except where a steep bank crosses the blocks; with the banks on the three pools and the crater lake look the same (26 grown
+* **The lakes of `scfa_re_waterlevels`** were smooth on the shipped edge already except where a steep bank crosses the blocks; with the banks on the three pools and the crater lake look the same (26 grown
   vertices), and the straight edge of the crater lake in the close views is a vertical cliff of the map, not the block outline.
 * **The sea.** With the switch live between 0 and 2 on a paused frame of the acid-lakes map the frames differ by 0.10 to 0.13 percent of the pixels, as consecutive paused frames of one run do (0.12 percent); the
   switch does not touch the sea's mask. Across runs the build with the patch (`ren_WaterSim 0`) against the build launched with `ren_WaterBanks 0` (no patch) differ by 0.36 to 0.43 percent of the pixels of the

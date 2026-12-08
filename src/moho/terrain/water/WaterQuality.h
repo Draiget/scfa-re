@@ -46,7 +46,7 @@ namespace moho::water
   // D3D10 effect dialect).
   [[nodiscard]] bool EffectPatchWanted(gpg::gal::DeviceApi api);
 
-  // Writes the filter tap counts into the water effect (water2.faf_WaterFilter); a no-op when the effect was not
+  // Writes the filter tap counts into the water effect (water2.scfa_WaterFilter); a no-op when the effect was not
   // patched.
   void BindShaderParams();
 

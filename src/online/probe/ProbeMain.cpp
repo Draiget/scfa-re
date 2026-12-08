@@ -1,15 +1,15 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
-// faf-online-probe: signs in to FAF's lobby with scfa_online and prints what it sees (in-game launcher plan, WP2).
+// scfa-online-probe: signs in to FAF's lobby with scfa_online and prints what it sees (in-game launcher plan, WP2).
 // Engine addition, not recovered code. Prints no token and no unique_id.
 //
-//   faf-online-probe list [--seconds 15] [--games]
-//   faf-online-probe host --title <text> --map <folder> [--mod faf] [--password <text>] [--seconds 15]
-//   faf-online-probe join --uid <id> [--password <text>] [--seconds 15]
-//   faf-online-probe api [--path /data/featuredMod] [--out <file>]   (one signed-in GET of FAF's API)
+//   scfa-online-probe list [--seconds 15] [--games]
+//   scfa-online-probe host --title <text> --map <folder> [--mod faf] [--password <text>] [--seconds 15]
+//   scfa-online-probe join --uid <id> [--password <text>] [--seconds 15]
+//   scfa-online-probe api [--path /data/featuredMod] [--out <file>]   (one signed-in GET of FAF's API)
 //
 // Sign-in: --token-file <file> (a refresh token sealed for this user; default
-// %LOCALAPPDATA%\faf-re\online\probe.token), signing in by device code when it holds none; --import-plain-token <file>
+// %LOCALAPPDATA%\scfa-re\online\probe.token), signing in by device code when it holds none; --import-plain-token <file>
 // seals the refresh token kept in that plain file into --token-file and empties it; --access-token-file <file> uses
 // that access token as it is (a local FAF stack). --oauth <url>, --api <url>, --client-id <id> name another sign-in
 // server. Lobby: --user-service <url>, --ws <url> (skip /lobby/access), --uid-program <faf-uid.exe>, --test-unique-id
@@ -53,11 +53,11 @@ namespace
     // Windows: %LOCALAPPDATA%; Linux and macOS: $XDG_DATA_HOME, else ~/.local/share.
     for (const char* name : {"LOCALAPPDATA", "XDG_DATA_HOME"}) {
       if (const char* const folder = std::getenv(name); folder != nullptr && folder[0] != '\0') {
-        return std::filesystem::path(folder) / "faf-re" / "online" / "probe.token";
+        return std::filesystem::path(folder) / "scfa-re" / "online" / "probe.token";
       }
     }
     const char* const home = std::getenv("HOME");
-    return std::filesystem::path(home != nullptr ? home : ".") / ".local" / "share" / "faf-re" / "online" /
+    return std::filesystem::path(home != nullptr ? home : ".") / ".local" / "share" / "scfa-re" / "online" /
       "probe.token";
   }
 
@@ -72,7 +72,7 @@ namespace
   int Usage()
   {
     std::printf(
-      "usage: faf-online-probe list|host|join [--seconds N] [--games] [--title T --map M --mod faf] [--uid N]\n"
+      "usage: scfa-online-probe list|host|join [--seconds N] [--games] [--title T --map M --mod faf] [--uid N]\n"
       "       [--password P] [--token-file F | --import-plain-token F | --access-token-file F]\n"
       "       [--uid-program faf-uid.exe | --test-unique-id X] [--user-service URL] [--ws URL]\n"
       "       [--oauth URL] [--api URL] [--client-id ID] [--version V]\n"
@@ -117,8 +117,8 @@ int main(
   endpoints.apiUrl = option("--api", endpoints.apiUrl);
   endpoints.clientId = option("--client-id", endpoints.clientId);
   endpoints.scopes = "openid offline public_profile lobby";
-  endpoints.tokenDescription = "faf-online-probe login";
-  endpoints.approveWho = "faf-online-probe";
+  endpoints.tokenDescription = "scfa-online-probe login";
+  endpoints.approveWho = "scfa-online-probe";
 
   scfa::online::FafServerSessionSettings settings;
   settings.userServiceUrl = option("--user-service", settings.userServiceUrl);
@@ -231,7 +231,7 @@ int main(
 
   if (command == "host") {
     scfa::online::FafHostRequest request;
-    request.title = option("--title", "faf-online-probe test");
+    request.title = option("--title", "scfa-online-probe test");
     request.mapname = option("--map", "scmp_009");
     request.featuredMod = option("--mod", "faf");
     request.password = option("--password");

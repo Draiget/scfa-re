@@ -21,7 +21,7 @@ namespace scfa::editor::popouts
 {
   namespace
   {
-    constexpr const wchar_t* kPopoutClass = L"FafEditorPopout";
+    constexpr const wchar_t* kPopoutClass = L"ScfaEditorPopout";
 
     /**
      * imgui_impl_win32.cpp's ImGui_ImplWin32_ViewportData (ImGui 1.92.4, cmake/ScfaDependencies.cmake), which the

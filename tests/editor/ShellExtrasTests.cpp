@@ -53,7 +53,7 @@ namespace scfa::editor
     BadCopyAndPutAside
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_userfiles_test";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_userfiles_test";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
     std::ofstream(folder / "settings.ini") << "Format=1\n";

@@ -868,13 +868,13 @@ float4 ScfaOceanSurface(float2 xz, float footprint)
     // The normal and whitecaps of the ocean, in a water pixel shader that has `N` (y up) and the grid's uv of the
     // undisplaced surface (the vertex shader sets it before the ocean moves the vertex).
     constexpr const char* kOceanPixelHlsl =
-      "\n    float4 fafOcean = float4(0.0, 0.0, 0.0, 0.0);"
-      "\n    float2 fafOceanXz = inV.mTexUV * waterGridParams.zw;"
-      "\n    float fafOceanFoot = length(fwidth(fafOceanXz));"
+      "\n    float4 scfaOcean = float4(0.0, 0.0, 0.0, 0.0);"
+      "\n    float2 scfaOceanXz = inV.mTexUV * waterGridParams.zw;"
+      "\n    float scfaOceanFoot = length(fwidth(scfaOceanXz));"
       "\n    if (waterOceanParams.x > 0.5 && waterGridParams.x > 0.5)"
       "\n    {"
-      "\n        fafOcean = ScfaOceanSurface(fafOceanXz, fafOceanFoot);"
-      "\n        N = normalize(N + float3(-fafOcean.x, 0.0, -fafOcean.y) * waterOceanParams.z);"
+      "\n        scfaOcean = ScfaOceanSurface(scfaOceanXz, scfaOceanFoot);"
+      "\n        N = normalize(N + float3(-scfaOcean.x, 0.0, -scfaOcean.y) * waterOceanParams.z);"
       "\n    }";
 
     std::size_t CountOf(
@@ -897,7 +897,7 @@ float4 ScfaOceanSurface(float2 xz, float footprint)
     SimPatchResult result;
     const std::string grid = "\t\tinTexUV = inPos.xz / waterGridParams.zw;\n";
     const std::string normal = " * waterGridParams2.y * 0.9);";
-    const std::string foam = "float fafFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);";
+    const std::string foam = "float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);";
     const std::string declarationsEnd = "float3 ScfaWaterGridPosition(float2 uv, float elevation)";
     if (
       CountOf(source, grid) != 1 || CountOf(source, normal) != 1 || CountOf(source, foam) != 1 ||
@@ -909,7 +909,7 @@ float4 ScfaOceanSurface(float2 xz, float footprint)
     }
     std::string text = source;
     // the foam first (it comes last in the text, so the earlier places do not move)
-    text.insert(text.find(foam) + foam.size(), "\n    fafFoam = max(fafFoam, fafOcean.z * waterOceanParams.w);");
+    text.insert(text.find(foam) + foam.size(), "\n    scfaFoam = max(scfaFoam, scfaOcean.z * waterOceanParams.w);");
     text.insert(text.find(normal) + normal.size(), kOceanPixelHlsl);
     // the grid: its uv stays the undisplaced place (the pixel shader reads the ocean there), then the ocean moves it
     text.insert(
@@ -930,17 +930,17 @@ float4 ScfaOceanSurface(float2 xz, float footprint)
   )
   {
     SimPatchResult result;
-    const std::string bend = "\n    N = normalize(N + float3(fafBend.x, 0.0, fafBend.y));";
-    const std::string foam = "float fafFoam = ScfaWaterFoam(worldPos.xz);";
+    const std::string bend = "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));";
+    const std::string foam = "float scfaFoam = ScfaWaterFoam(worldPos.xz);";
     if (
       CountOf(source, bend) != 1 || CountOf(source, foam) != 1 || source.find(bend) > source.find(foam) ||
-      source.find("fafOceanXz") != std::string::npos
+      source.find("scfaOceanXz") != std::string::npos
     ) {
       result.error = "the anchors of the wave simulation's patch of WaterHdPS were not found exactly once in order";
       return result;
     }
     std::string text = source;
-    text.insert(text.find(foam) + foam.size(), "\n    fafFoam = max(fafFoam, fafOcean.z * waterOceanParams.w);");
+    text.insert(text.find(foam) + foam.size(), "\n    scfaFoam = max(scfaFoam, scfaOcean.z * waterOceanParams.w);");
     text.insert(text.find(bend) + bend.size(), kOceanPixelHlsl);
     source = std::move(text);
     result.patched = true;

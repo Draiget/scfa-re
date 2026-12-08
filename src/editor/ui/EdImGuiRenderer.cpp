@@ -208,7 +208,7 @@ float4 ImGuiPS(ImGuiPixel input) : SV_Target
     }
 
     ImGuiIO& io = ImGui::GetIO();
-    io.BackendRendererName = "faf_gal";
+    io.BackendRendererName = "scfa_gal";
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
     return true;
   }

@@ -49,7 +49,7 @@ namespace scfa::editor
       const char* name
     )
     {
-      const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_mod_tests" / name;
+      const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_mod_tests" / name;
       std::error_code ec;
       std::filesystem::remove_all(folder, ec);
       std::filesystem::create_directories(folder, ec);

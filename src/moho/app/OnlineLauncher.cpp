@@ -66,16 +66,35 @@ namespace
     gpg::Logf("ONLINE: %s", line);
   }
 
-  /** Where the launcher keeps its sign-in: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then faf-re/online. */
+  /**
+   * Where the launcher keeps its sign-in: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then scfa-re/online.
+   * A build before 2026-12-08 kept it in faf-re/online: that folder is moved over the first time, so the player stays
+   * signed in; when it can't be moved (another copy of the game has it open) it is used where it is.
+   */
   std::filesystem::path DataFolder()
   {
+    std::filesystem::path base;
     for (const char* name : {"LOCALAPPDATA", "XDG_DATA_HOME"}) {
-      if (const std::filesystem::path folder = moho::PathFromEnv(name); !folder.empty()) {
-        return folder / "faf-re" / "online";
+      if (std::filesystem::path folder = moho::PathFromEnv(name); !folder.empty()) {
+        base = std::move(folder);
+        break;
       }
     }
-    const std::filesystem::path home = moho::PathFromEnv("HOME");
-    return (home.empty() ? std::filesystem::path(".") : home) / ".local" / "share" / "faf-re" / "online";
+    if (base.empty()) {
+      const std::filesystem::path home = moho::PathFromEnv("HOME");
+      base = (home.empty() ? std::filesystem::path(".") : home) / ".local" / "share";
+    }
+    const std::filesystem::path folder = base / "scfa-re" / "online";
+    const std::filesystem::path old = base / "faf-re" / "online";
+    std::error_code error;
+    if (!std::filesystem::exists(folder, error) && std::filesystem::is_directory(old, error)) {
+      std::filesystem::create_directories(folder.parent_path(), error);
+      std::filesystem::rename(old, folder, error);
+      if (error) {
+        return old;
+      }
+    }
+    return folder;
   }
 
   /**
@@ -328,7 +347,7 @@ namespace
       endpoints.apiUrl = api;
     }
     endpoints.scopes = "openid offline public_profile lobby";
-    endpoints.tokenDescription = "faf-re game login";
+    endpoints.tokenDescription = "scfa-re game login";
     endpoints.approveWho = "the game";
     return endpoints;
   }
@@ -336,7 +355,7 @@ namespace
   FafServerSessionSettings GameLobbySettings()
   {
     FafServerSessionSettings settings;
-    settings.userAgent = "faf-re-client";
+    settings.userAgent = "scfa-re-client";
     settings.version = gpg::diag::BuildVersion();
     settings.uidProgram = UidProgram();
     settings.userServiceUrl = CurrentServer().user;
@@ -356,7 +375,7 @@ namespace
     if (const std::string chat = TestSetting(SCFA_ENV("ONLINE_CHAT")); !chat.empty()) {
       settings.webSocketUrl = chat;
     }
-    settings.userAgent = "faf-re-client/" + std::string(gpg::diag::BuildVersion());
+    settings.userAgent = "scfa-re-client/" + std::string(gpg::diag::BuildVersion());
     return settings;
   }
 
@@ -1446,7 +1465,7 @@ namespace
       platform::http::Call call;
       call.url = url;
       call.headers = "Accept: application/json\r\nAuthorization: Bearer " + *token + "\r\n";
-      call.userAgent = "faf-re-client";
+      call.userAgent = "scfa-re-client";
       long status = 0;
       std::string body;
       if (const auto sent = platform::http::Request(call, status, body); !sent) {
@@ -2831,7 +2850,7 @@ namespace
     job->service = target->Address();
     const std::string myUid = s.haveMe ? s.me.id : std::string();
     auto client =
-      std::make_shared<ControlServiceClient>(job->service, std::string("faf-re-client/") + gpg::diag::BuildVersion());
+      std::make_shared<ControlServiceClient>(job->service, std::string("scfa-re-client/") + gpg::diag::BuildVersion());
     client->SetTokens(s.Tokens());
     job->worker = std::thread([job, client, request, myUid] {
       const auto finish = [&job](const char* state, std::string why) {
@@ -3528,7 +3547,7 @@ void moho::ONLINE_Frame()
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {
       auto control =
-        std::make_unique<ControlServiceClient>(address, std::string("faf-re-client/") + gpg::diag::BuildVersion());
+        std::make_unique<ControlServiceClient>(address, std::string("scfa-re-client/") + gpg::diag::BuildVersion());
       control->SetLog(LogLine);
       control->SetTokens(s.Tokens());
       control->SetQuietUntilLive(address == kBuiltInControlService);
@@ -3784,7 +3803,7 @@ void moho::ONLINE_Frame()
       }
     } else if (s.autotestStep == 0 && s.lobby.GetState() == FafServerSession::State::SignedIn) {
       FafHostRequest request;
-      request.title = "faf-re in-game launcher test";
+      request.title = "scfa-re in-game launcher test";
       request.mapname = s.autotestMap;
       if (const std::string loaded = LoadedFeaturedMod(s); !loaded.empty()) {
         request.featuredMod = loaded; // on the featured mod this test client runs

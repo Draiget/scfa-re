@@ -1,4 +1,4 @@
--- faf-re's lobby screen, in the in-game launcher's style (launcher/theme.lua): the players and their slots, the map
+-- scfa-re's lobby screen, in the in-game launcher's style (launcher/theme.lua): the players and their slots, the map
 -- with its start positions, the game options, observers, chat, ready and launch.
 --
 -- It is a view over FAF's lobby, never a second lobby: FAF's lobby.lua keeps the game state, the network and the
@@ -68,7 +68,7 @@ local function MatchGame()
     if not status or not games then
         if not loggedMatchMiss then
             loggedMatchMiss = true
-            LOG('faf-re lobby: no online functions here (FafOnline_Status ' .. type(status) .. ', FafOnline_Games ' ..
+            LOG('scfa-re lobby: no online functions here (FafOnline_Status ' .. type(status) .. ', FafOnline_Games ' ..
                 type(games) .. ')')
         end
         return nil
@@ -77,7 +77,7 @@ local function MatchGame()
     if not ok or type(state) ~= 'table' or state.match ~= 'running' or not state.matchGame or state.matchGame == '' then
         if not loggedMatchMiss then
             loggedMatchMiss = true
-            LOG('faf-re lobby: no FAF game behind this lobby (match ' .. tostring(ok and type(state) == 'table' and
+            LOG('scfa-re lobby: no FAF game behind this lobby (match ' .. tostring(ok and type(state) == 'table' and
                 state.match) .. ', game ' .. tostring(ok and type(state) == 'table' and state.matchGame) .. ')')
         end
         return nil
@@ -93,7 +93,7 @@ local function MatchGame()
     end
     if not loggedMatchMiss then
         loggedMatchMiss = true
-        LOG('faf-re lobby: FAF game ' .. state.matchGame .. ' is not in the list of ' .. table.getn(list) .. ' games')
+        LOG('scfa-re lobby: FAF game ' .. state.matchGame .. ' is not in the list of ' .. table.getn(list) .. ' games')
     end
     return nil
 end
@@ -1093,7 +1093,7 @@ function LobbyView:Build()
     local api = self.api
     local view = self
     local fafGui = api.GUI()
-    local root = Group(fafGui, 'faf-re lobby')
+    local root = Group(fafGui, 'scfa-re lobby')
     LayoutHelpers.FillParent(root, fafGui)
     root.Width:Set(function() return root.Right() - root.Left() end)
     root.Height:Set(function() return root.Bottom() - root.Top() end)
@@ -1398,7 +1398,7 @@ function LobbyView:Build()
     self.options.Bottom:Set(function() return view.waiting.Top() - Scale(10) end)
 
     -- FAF's screen with a way back here, while classic view is on.
-    local backButton = Theme.Button(fafGui, 'faf-re lobby', function()
+    local backButton = Theme.Button(fafGui, 'scfa-re lobby', function()
         view:SetClassic(false)
     end, 'primary', { icon = 'arrowLeft', width = 170 })
     LayoutHelpers.AtLeftTopIn(backButton, fafGui, 12, 12)
@@ -1749,7 +1749,7 @@ function LobbyView:Refresh()
             ' required to launch: games on our server are players against players, and AIs don\'t count.') or nil
         if (self.launchWhy or false) ~= (self.launchWhySaid or false) then
             self.launchWhySaid = self.launchWhy or false
-            LOG('faf-re lobby: Launch ' ..
+            LOG('scfa-re lobby: Launch ' ..
                 (self.launchWhy and ('greyed: ' .. self.launchWhy) or 'no longer held for players'))
         end
         self.launch:SetEnabled(Enabled(launchButton) and not shortOfPlayers)
@@ -1768,7 +1768,7 @@ function LobbyView:Refresh()
     end)
     if not ok and not self.failed then
         self.failed = true
-        WARN('faf-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
+        WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
         self:SetClassic(true)
     end
 end
@@ -1787,7 +1787,7 @@ function Create(api)
     current = view
     view:SetClassic(Prefs.GetFromCurrentProfile('scfa_lobby_classic') and true or false)
     view:Refresh()
-    LOG('faf-re lobby: shown')
+    LOG('scfa-re lobby: shown')
     return view
 end
 
@@ -1798,7 +1798,7 @@ function OnClosed(text, leave)
     if not view or not view.root or view.classic or view.root:IsHidden() then
         return false
     end
-    LOG('faf-re lobby: closed: ' .. tostring(text))
+    LOG('scfa-re lobby: closed: ' .. tostring(text))
     local cover = Widgets.Modal(view.root, 540, 210)
     local panel = cover.panel
     local head = Theme.Title(panel, 'Lobby closed', 16, C.text)
@@ -1828,7 +1828,7 @@ end
 function TestSteps(step)
     local view = current
     if not view then
-        return { function() step('lobby: no faf-re lobby screen') end }
+        return { function() step('lobby: no scfa-re lobby screen') end }
     end
     local api = view.api
     local function Info()

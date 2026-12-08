@@ -28,9 +28,9 @@
 // build calls; the golden file holds retail's outputs, so a stale mirror is
 // caught in difffuzz and the engine's definition in scfa_math_dump.
 #include "moho/math/GridPos.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/math/Wm3Queries.h"
-#include "moho/math/Wm3Segment3FafExtras.h"
+#include "moho/math/Wm3Segment3ScfaExtras.h"
 
 #include "moho/math/Vector2f.h"
 
@@ -4528,7 +4528,7 @@ namespace difffuzz
        true},
       {"MakeSegment3fFromEndpoints",
        0x004FE130,
-       "moho/math/Wm3Segment3FafExtras.cpp MakeSegment3fFromEndpoints",
+       "moho/math/Wm3Segment3ScfaExtras.cpp MakeSegment3fFromEndpoints",
        6,
        8,
        "start[3] end[3]",
@@ -4538,7 +4538,7 @@ namespace difffuzz
        SegmentOurs},
       {"AxisAlignedBoundsFromBox",
        0x004FE2D0,
-       "moho/math/Wm3AxisAlignedBox3FafExtras.cpp AxisAlignedBoundsFromBox",
+       "moho/math/Wm3AxisAlignedBox3ScfaExtras.cpp AxisAlignedBoundsFromBox",
        15,
        7,
        "center[3] axes[9] extent[3]",
@@ -4711,7 +4711,7 @@ namespace difffuzz
        Valid2Ours},
       {"RayBoxSlabClip",
        0x00473DF0,
-       "moho/math/Wm3AxisAlignedBox3FafExtras.cpp RayBoxSlabClip",
+       "moho/math/Wm3AxisAlignedBox3ScfaExtras.cpp RayBoxSlabClip",
        14,
        9,
        "origin[3] dir[3] tEnter tExit min[3] max[3]",

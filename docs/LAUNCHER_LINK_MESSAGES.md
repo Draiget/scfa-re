@@ -1323,4 +1323,4 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ## 6. Not covered
 
-faf-re's own additions are not in the schema, and the stock FAF client, adapter and server don't use them: `RejoinOffer` (issue #275, off unless the game starts with `/rejoinoffer`; see [SWITCHES.md](SWITCHES.md) and [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)), the native-network messages (issue #274, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) and the `Netlink*` messages (issue #233, [LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md) section 8).
+scfa-re's own additions are not in the schema, and the stock FAF client, adapter and server don't use them: `RejoinOffer` (issue #275, off unless the game starts with `/rejoinoffer`; see [SWITCHES.md](SWITCHES.md) and [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)), the native-network messages (issue #274, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) and the `Netlink*` messages (issue #233, [LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md) section 8).

@@ -533,7 +533,7 @@ int CAiNavigatorLand::Execute()
 
   // Engine addition, flow-field pathing (NavRangeStop.h): a builder held by the crowd stops once it can work, and
   // a unit held by the crowd near a goal others reached counts as arrived.
-  const bool crowdRules = SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing);
+  const bool crowdRules = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing);
   if (
     crowdRules &&
     (NAV_InBuildRangeStop(*mUnit) || ((NAV_AssistSpread() & kCrowdArrival) != 0 && NAV_CrowdArrived(*mUnit, mGoal)))

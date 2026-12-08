@@ -27,7 +27,7 @@ namespace gpg::diag
    * Installs the diagnostic hooks that keep a faulting process observable:
    * CRT report/invalid-parameter capture, SIGABRT/std::terminate/purecall
    * handlers, and a first-chance vectored exception handler that logs fault
-   * records with symbolised stacks into faf_diag.log beside the executable.
+   * records with symbolised stacks into scfa_diag.log beside the executable.
    *
    * Every hook is log-only: the vectored handler always continues the
    * exception search and the CRT handlers fall through to the CRT's own
@@ -35,13 +35,13 @@ namespace gpg::diag
    */
   void InstallCrtDiagnosticHooks(const CrtDiagOptions& options = {});
 
-  /** Log file path beside the executable (faf_diag.log). */
+  /** Log file path beside the executable (scfa_diag.log). */
   const char* DiagLogPath();
 
-  /** Appends one line to faf_diag.log; open/write/close, crash-safe. Format-checked by the compiler. */
+  /** Appends one line to scfa_diag.log; open/write/close, crash-safe. Format-checked by the compiler. */
   [[gnu::format(printf, 1, 2)]] void DiagLine(const char* format, ...);
 
-  /** Captures and symbolises the current thread's stack into faf_diag.log. */
+  /** Captures and symbolises the current thread's stack into scfa_diag.log. */
   void DiagLogStack(const char* tag);
 
   /**

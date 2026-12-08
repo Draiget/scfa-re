@@ -1096,7 +1096,7 @@ namespace
     static std::atomic<int> sCount{0};
     std::error_code ignored;
     const std::filesystem::path path = std::filesystem::temp_directory_path(ignored) /
-      ("faf_rejoin_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
+      ("scfa_rejoin_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
        std::to_string(sCount.fetch_add(1)) + ".bin");
     std::FILE* file = nullptr;
 #if SCFA_PLATFORM_WINDOWS

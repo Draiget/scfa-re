@@ -1,4 +1,4 @@
-// Command faf-lobby-probe plays FAF players against a FAF lobby stack (faf-message-broker in front of the lobby
+// Command scfa-lobby-probe plays FAF players against a FAF lobby stack (faf-message-broker in front of the lobby
 // server), the way downlords-faf-client and the game do, without either: each player signs in through an OpenID
 // provider (tools/oidcmock's authorization-code flow with PKCE, scope "lobby"), opens the broker's WebSocket, asks for
 // a session and authenticates (faf-java-commons FafLobbyClient), and for its game sends the GPGNet messages the game
@@ -10,7 +10,7 @@
 // -expect-arg, each game_launch's args must also contain that word (a server-hosted game's /connectserver), and no
 // player's args may contain another player's -token-arg value.
 //
-//	faf-lobby-probe -ws ws://broker:8080/ -ws-host localhost -issuer http://oidcmock:4444 -client-id faf-client \
+//	scfa-lobby-probe -ws ws://broker:8080/ -ws-host localhost -issuer http://oidcmock:4444 -client-id faf-client \
 //	    -redirect http://localhost/callback -players 1,2 -map scmp_009
 //
 // Prints a journal of every message (tokens masked) and one RESULT line; exit 0 when every check passed.
@@ -105,13 +105,13 @@ func main() {
 	for _, s := range strings.Split(*players, ",") {
 		n, err := strconv.Atoi(strings.TrimSpace(s))
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "faf-lobby-probe: -players takes FAF ids, e.g. 1,2")
+			fmt.Fprintln(os.Stderr, "scfa-lobby-probe: -players takes FAF ids, e.g. 1,2")
 			os.Exit(2)
 		}
 		ids = append(ids, n)
 	}
 	if len(ids) < 2 {
-		fmt.Fprintln(os.Stderr, "faf-lobby-probe: the pair scenario needs two players")
+		fmt.Fprintln(os.Stderr, "scfa-lobby-probe: the pair scenario needs two players")
 		os.Exit(2)
 	}
 	scenario, run := "pair", run
@@ -141,7 +141,7 @@ func run(ids []int) bool {
 	host, joiners := ps[0], ps[1:]
 
 	// Host.
-	host.send(map[string]any{"command": "game_host", "visibility": "public", "title": "faf-lobby-probe " +
+	host.send(map[string]any{"command": "game_host", "visibility": "public", "title": "scfa-lobby-probe " +
 		time.Now().Format("150405"), "mod": *mod, "mapname": *mapName})
 	launch, ok := host.expect("game_launch", nil)
 	if !ok {
@@ -225,7 +225,7 @@ func runDedicated(ids []int) bool {
 		}
 		parts = append(parts, map[string]any{"player_id": p.id, "token": tokens[p.id], "team": 2 + i%2, "start_spot": i + 1})
 	}
-	body, _ := json.Marshal(map[string]any{"name": "faf-lobby-probe dedicated", "mapname": *mapName, "mod": *mod,
+	body, _ := json.Marshal(map[string]any{"name": "scfa-lobby-probe dedicated", "mapname": *mapName, "mod": *mod,
 		"address": *dedicated, "participants": parts})
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post(strings.TrimRight(*control, "/")+"/dedicated_games",
 		"application/json", strings.NewReader(string(body)))
@@ -528,7 +528,7 @@ func login(id int) (*player, error) {
 	}
 	p := &player{id: id, ws: ws, in: make(chan map[string]any, 256), token: tok}
 	go p.readLoop()
-	p.send(map[string]any{"command": "ask_session", "version": "faf-lobby-probe", "user_agent": "faf-lobby-probe"})
+	p.send(map[string]any{"command": "ask_session", "version": "scfa-lobby-probe", "user_agent": "scfa-lobby-probe"})
 	s, ok := p.expect("session", nil)
 	if !ok {
 		return nil, errors.New("no session")

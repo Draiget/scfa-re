@@ -3685,7 +3685,7 @@ int main(
     }
   }
 
-  Say("faf-re dedicated server, build %s", gpg::diag::BuildIdentity());
+  Say("scfa-re dedicated server, build %s", gpg::diag::BuildIdentity());
   CServerApp app;
   if (!app.Init()) {
     Say("ERROR: the engine's services didn't start");

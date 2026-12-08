@@ -46,7 +46,7 @@ cbuffer AoConstants : register(b0)
     float4 TerrainShadowSize; // terrain-shadow cells across and down, shadow map reach (0: none), unused
     row_major float4x4 ShadowMatrix; // world to the sun's clip space, terrain.fx's ShadowMatrix
     float4 ShadowParams;  // 1 when ShadowMap holds this frame's sun shadow (contact shadows only where it is sunlit), then unused
-    float4 ShadowCascades[9]; // the effects' faf_ShadowCascades (ren_ShadowCascades, gpg/gal/effects/ShadowCascades.h)
+    float4 ShadowCascades[9]; // the effects' scfa_ShadowCascades (ren_ShadowCascades, gpg/gal/effects/ShadowCascades.h)
     float4 RayParams;     // 1 when occlusion is traced (ren_RayAo), rays per point, ray lift per unit of camera distance,
                           // how far under the traced ground a drawn ground point can lie (RayTracedShadows.h [7].y)
 };
@@ -74,7 +74,7 @@ Texture2D<float4> ShadowMap : register(t4);
 [[vk::binding(0, 2)]]
 #endif
 RaytracingAccelerationStructure RayScene : register(t0, space1);
-// Alpha-tested pieces (trees): as ModernHlsl.cpp's faf_ray_solid.
+// Alpha-tested pieces (trees): as ModernHlsl.cpp's scfa_ray_solid.
 #ifdef __spirv__
 [[vk::binding(1, 2)]]
 #endif
@@ -131,7 +131,7 @@ float TracedHit(float3 origin, float3 direction, float tMin, uint mask)
     return (query.CommittedStatus() == COMMITTED_TRIANGLE_HIT) ? query.CommittedRayT() : -1.0;
 }
 
-// How far under the traced ground `p` lies, 0 when it doesn't (ModernHlsl.cpp's faf_ray_under_ground): the
+// How far under the traced ground `p` lies, 0 when it doesn't (ModernHlsl.cpp's scfa_ray_under_ground): the
 // drawn ground is coarser than the traced height field with camera distance, by more than any fixed lift.
 float TracedUnderGround(float3 p)
 {

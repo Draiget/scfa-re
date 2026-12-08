@@ -103,7 +103,7 @@ function Open(preview)
 
     local back = Theme.Button(panel, 'Back to launcher', Back, 'primary', { icon = 'arrowLeft', width = 190 })
     local restart = Theme.Button(panel, 'Restart fight', function()
-        SimCallback({ Func = 'FafrePreviewRestart', Args = {} })
+        SimCallback({ Func = 'ScfaPreviewRestart', Args = {} })
     end, 'secondary', { icon = 'refresh', width = 150 })
     local last = before
     back.Right:Set(function() return panel.Right() - Scale(x) end)
@@ -170,7 +170,7 @@ function Open(preview)
                 WaitSeconds(1)
                 LOG('GAME MENU TEST: closed, options ' .. tostring(GameMenu.CurrentOptions() == false))
             end
-            SimCallback({ Func = 'FafrePreviewRestart', Args = {} })
+            SimCallback({ Func = 'ScfaPreviewRestart', Args = {} })
             WaitSeconds(4)
             LOG('UNIT PREVIEW TEST: restarted')
             WaitSeconds(2)

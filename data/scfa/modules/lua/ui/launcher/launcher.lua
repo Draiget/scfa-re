@@ -2296,7 +2296,7 @@ function Launcher:PreviewUnit(head, version)
             FogOfWar = 'none', NoRushOption = 'Off', PrebuiltUnits = 'Off', Difficulty = 2, DoNotShareUnitCap = true,
             Timeouts = -1, GameSpeed = 'normal', UnitCap = '1000', Victory = 'sandbox', CheatsEnabled = 'true',
             CivilianAlliance = 'enemy', TeamShareOverflow = 'enabled', Share = 'ShareUntilDeath',
-            FafrePreview = { unit = id, name = head.name, version = version and tostring(version) or nil, changes = changes },
+            ScfaPreview = { unit = id, name = head.name, version = version and tostring(version) or nil, changes = changes },
         }
         local GetDefaultPlayerOptions = import('/lua/ui/lobby/lobbycomm.lua').GetDefaultPlayerOptions
         local playerName = Prefs.GetFromCurrentProfile('Name') or 'Player'
@@ -6212,7 +6212,7 @@ function TestWalk()
             open(launcher)
             Wait(4)
             if screen == 'Skirmish' then
-                -- faf-re's lobby screen: what its clicks call, each checked against FAF's lobby state.
+                -- scfa-re's lobby screen: what its clicks call, each checked against FAF's lobby state.
                 local made, steps = pcall(import('/scfa/modules/lua/ui/room/roomview.lua').TestSteps, Step)
                 for _, testStep in (made and steps or {}) do
                     local done, why = pcall(testStep)

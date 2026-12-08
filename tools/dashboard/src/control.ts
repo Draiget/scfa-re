@@ -237,7 +237,7 @@ export interface ServiceNewRequest {
   region?: string;
 }
 
-/** How a script signs in: the admin token, or a session cookie (`faf_control_session=...`). The browser needs neither. */
+/** How a script signs in: the admin token, or a session cookie (`scfa_control_session=...`). The browser needs neither. */
 export interface ControlAuth {
   token?: string;
   cookie?: string;

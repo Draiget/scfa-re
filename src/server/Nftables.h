@@ -46,7 +46,7 @@ namespace scfa::server
   }
 
   /**
-   * The ruleset: its own table, `inet faf_server_<port>` (deleted and made again, so loading it twice is the same as
+   * The ruleset: its own table, `inet scfa_server_<port>` (deleted and made again, so loading it twice is the same as
    * once), an input chain ahead of the usual filter (priority -10) that only looks at UDP to the port.
    */
   [[nodiscard]] inline std::string MakeNftablesRuleset(
@@ -54,7 +54,7 @@ namespace scfa::server
   )
   {
     const std::string port = std::to_string(config.port);
-    const std::string table = "faf_server_" + port;
+    const std::string table = "scfa_server_" + port;
     std::vector<std::string> listed4;
     std::vector<std::string> listed6;
     for (const remote::net::IpAddress& address : config.listed) {
@@ -84,6 +84,9 @@ namespace scfa::server
       " (plan WPR.45): load with nft -f before the server starts.\n";
     out += "table inet " + table + "\n";
     out += "delete table inet " + table + "\n";
+    // A server built before 2026-12-08 named its table faf_server_<port>: removed too, or its rules stay.
+    out += "table inet faf_server_" + port + "\n";
+    out += "delete table inet faf_server_" + port + "\n";
     out += "table inet " + table + " {\n";
     out += "  set listed4 {\n    type ipv4_addr\n" + elements(listed4) + "  }\n";
     out += "  set listed6 {\n    type ipv6_addr\n    flags interval\n" + elements(listed6) + "  }\n";

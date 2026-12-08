@@ -434,7 +434,7 @@ namespace mirror
     outRows[15] = 1.0f;
   }
 
-  /// Mirrors src\moho\math\Wm3AxisAlignedBox3FafExtras.cpp moho::AxisAlignedBoundsFromBox
+  /// Mirrors src\moho\math\Wm3AxisAlignedBox3ScfaExtras.cpp moho::AxisAlignedBoundsFromBox
   /// (0x004FE2D0) with Wild Magic's ContAlignedBox (Containment\Wm3ContBox3.cpp:24-127, no
   /// validity mask) inlined: that TU needs half of Wild Magic. Its box has identity axes,
   /// and the radius still multiplies them in, as both the engine and retail do.

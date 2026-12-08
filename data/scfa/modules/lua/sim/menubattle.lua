@@ -1,12 +1,12 @@
--- The launcher's background battle, in the sim (game option FafreMenuBattle): AI armies fight behind the launcher.
+-- The launcher's background battle, in the sim (game option ScfaMenuBattle): AI armies fight behind the launcher.
 -- The player has no army (they watch: the focus goes to no army, the map has no fog). The armies' start positions go
--- to the UI's camera once (Sync.FafreBattleSpawns, for its opening shot), every few seconds the busiest place (where
--- units of two armies meet) goes after them (Sync.FafreBattleFocus), and an army that has lost everything gets its
+-- to the UI's camera once (Sync.ScfaBattleSpawns, for its opening shot), every few seconds the busiest place (where
+-- units of two armies meet) goes after them (Sync.ScfaBattleFocus), and an army that has lost everything gets its
 -- commander back at its start, so the fight goes on for as long as the launcher shows. A human army, if a launch
 -- gives one, is emptied once its commander has warped in.
 --
--- The launcher's Units page can ask to see a unit (the sim callback FafreBattleShowcase {bp=}): the answer
--- (Sync.FafreBattleShowcase) is a live one of that kind, the one in a fight first; with none on the map, one is brought
+-- The launcher's Units page can ask to see a unit (the sim callback ScfaBattleShowcase {bp=}): the answer
+-- (Sync.ScfaBattleShowcase) is a live one of that kind, the one in a fight first; with none on the map, one is brought
 -- in for an army of its faction, a little out from that army's start (a ship or a naval structure on the nearest
 -- water), and fights on until the 3D view closes or shows another kind ({release=true}), when it goes.
 
@@ -203,7 +203,7 @@ local function TakeBroughtAway()
     brought = nil
 end
 
---- The sim callback FafreBattleShowcase {bp=} (the SimCallbacks.lua hook): answers with a unit of that blueprint.
+--- The sim callback ScfaBattleShowcase {bp=} (the SimCallbacks.lua hook): answers with a unit of that blueprint.
 --- {release=true}: the 3D view closed; a unit brought in for it goes.
 function Showcase(data)
     if type(data) == 'table' and data.release then
@@ -221,13 +221,13 @@ function Showcase(data)
                 table.insert(ids, unit:GetEntityId())
             end
         end
-        Sync.FafreBattleShowcase = { near = ids }
+        Sync.ScfaBattleShowcase = { near = ids }
         return
     end
     local id = type(data) == 'table' and type(data.bp) == 'string' and string.lower(data.bp) or ''
     local bp = id ~= '' and __blueprints[id]
     if not bp then
-        Sync.FafreBattleShowcase = { bp = id, none = 'not in this game' }
+        Sync.ScfaBattleShowcase = { bp = id, none = 'not in this game' }
         return
     end
     if brought and (brought.Dead or UnitIdOf(brought) ~= id) then
@@ -244,11 +244,11 @@ function Showcase(data)
         how = 'brought'
     end
     if not unit then
-        Sync.FafreBattleShowcase = { bp = id, none = why or 'none' }
+        Sync.ScfaBattleShowcase = { bp = id, none = why or 'none' }
         return
     end
     local position = unit:GetPosition()
-    Sync.FafreBattleShowcase = { bp = id, id = unit:GetEntityId(), how = how, army = unit:GetArmy(),
+    Sync.ScfaBattleShowcase = { bp = id, id = unit:GetEntityId(), how = how, army = unit:GetArmy(),
         x = position[1], y = position[2], z = position[3] }
 end
 
@@ -270,7 +270,7 @@ function Run(options)
     local size = ScenarioInfo.size or { 512, 512 }
     mapSize = size
     SetFocusArmy(-1)
-    Sync.FafreBattleSpawns = Spawns()
+    Sync.ScfaBattleSpawns = Spawns()
     WaitTicks(2)
     -- The watcher's commander goes once its warp-in is over (the commander's own script runs on it until then).
     ForkThread(function()
@@ -309,7 +309,7 @@ function Run(options)
             since = 0
             local spot = Busiest(size)
             if spot then
-                Sync.FafreBattleFocus = spot
+                Sync.ScfaBattleFocus = spot
             end
         end
     end

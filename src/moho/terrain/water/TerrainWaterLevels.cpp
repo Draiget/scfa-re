@@ -42,7 +42,7 @@ namespace moho::water
     {
       static ShaderVar* const var = [] {
         auto* const created = new ShaderVar();
-        RegisterShaderVar("fafWaterLevelParams", created, "terrain");
+        RegisterShaderVar("scfaWaterLevelParams", created, "terrain");
         return created;
       }();
       return *var;

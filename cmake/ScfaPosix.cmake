@@ -11,7 +11,7 @@
 #
 # The Android toolchains (cmake/toolchains/android-*.cmake) build the Linux project with the NDK
 # against bionic, for arm64-v8a and x86_64: the targets their build presets name (headless,
-# scfa_sim_math_tests, scfa_x87_soft_tests, faf-sim-link and the toolchain check), not the
+# scfa_sim_math_tests, scfa_x87_soft_tests, scfa-sim-link and the toolchain check), not the
 # difffuzz dump (scfa_math_dump), which reads x86's cpuid.
 #
 #   cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
@@ -133,10 +133,10 @@ include(ScfaWarnings)
 # control words. Run it after a toolchain change; `ldd` on it shows the C++
 # library is linked statically.
 enable_testing()
-add_executable(faf-linux-toolchain-check "${PROJECT_SOURCE_DIR}/tests/linux/ToolchainCheck.cpp")
-target_link_libraries(faf-linux-toolchain-check PRIVATE scfa_codegen gtest_main)
-target_include_directories(faf-linux-toolchain-check PRIVATE "${PROJECT_SOURCE_DIR}/src")
-add_test(NAME linux_toolchain COMMAND faf-linux-toolchain-check)
+add_executable(scfa-linux-toolchain-check "${PROJECT_SOURCE_DIR}/tests/linux/ToolchainCheck.cpp")
+target_link_libraries(scfa-linux-toolchain-check PRIVATE scfa_codegen gtest_main)
+target_include_directories(scfa-linux-toolchain-check PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME linux_toolchain COMMAND scfa-linux-toolchain-check)
 
 # --- Language dialect ---------------------------------------------------------------------
 # clang-cl compiles the Windows build with -fms-extensions -fms-compatibility
@@ -406,14 +406,14 @@ add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_
 set(SCFA_MATH_DUMP_ENGINE scfa_sim)
 include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 
-# --- faf-sim-link -----------------------------------------------------------------------
+# --- scfa-sim-link -----------------------------------------------------------------------
 # Every scfa_sim object linked into one executable with no entry point of its
 # own, to list what the simulation references outside itself (plan WPL.3):
-# `cmake --build ... --target faf-sim-link` fails with that list until it is
+# `cmake --build ... --target scfa-sim-link` fails with that list until it is
 # empty.
-add_executable(faf-sim-link "${PROJECT_SOURCE_DIR}/tests/linux/SimLinkMain.cpp")
-target_link_libraries(faf-sim-link PRIVATE scfa_sim)
-target_link_options(faf-sim-link PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_executable(scfa-sim-link "${PROJECT_SOURCE_DIR}/tests/linux/SimLinkMain.cpp")
+target_link_libraries(scfa-sim-link PRIVATE scfa_sim)
+target_link_options(scfa-sim-link PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
 # --- headless (plan WPL.7) --------------------------------------------------------------
 # The headless replay runner on Linux: headless/sources.cmake on every scfa_sim object, as on
@@ -626,7 +626,7 @@ if(SCFA_PLATFORM_ANDROID)
   endif()
   # One file per configuration, for the multi-configuration generators, without the precompiled
   # header, which TARGET_OBJECTS lists and no nm reads.
-  set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/faf_sim_objects-$<CONFIG>.rsp")
+  set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
   file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
        CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,\\.pch$>,\n>\n")
   set(_scfa_libm_gate_command "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"

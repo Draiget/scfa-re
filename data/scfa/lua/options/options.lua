@@ -57,7 +57,7 @@ do
 end
 
 -- The replay viewer's keyframes: saved game states it moves back to. Compressed, in replay_keyframes next to the exe
--- (faf_replay_keyframes in the temporary folder when the exe's folder can't be written).
+-- (scfa_replay_keyframes in the temporary folder when the exe's folder can't be written).
 do
     local gameplay = options and options.gameplay
     if gameplay and gameplay.items then
@@ -72,7 +72,7 @@ do
             type = 'slider',
             default = 2048,
             tip = "Disk space a replay may use for its saved positions, in the replay_keyframes folder next to the game, or in "
-                .. "faf_replay_keyframes in the system's temporary folder when the game's folder can't be written. "
+                .. "scfa_replay_keyframes in the system's temporary folder when the game's folder can't be written. "
                 .. "Over this, the oldest are thinned out, and moving far back takes longer. Cleared when the next replay starts.",
             set = function(key, value, startup)
                 ConExecute("replay_KeyframeMaxMB " .. tostring(value))

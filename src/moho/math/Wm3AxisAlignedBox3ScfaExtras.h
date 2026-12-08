@@ -2,7 +2,7 @@
 // FAF SDK extras: forward declaration of `moho::Empty<T>()` template helpers
 // (from src/wm3/AABB.h before that directory was removed). The
 // `Wm3::AxisAlignedBox3f` specialization is defined in
-// Wm3AxisAlignedBox3FafExtras.cpp.
+// Wm3AxisAlignedBox3ScfaExtras.cpp.
 #include "Wm3AxisAlignedBox3.h"
 #include "Wm3Box3.h"
 

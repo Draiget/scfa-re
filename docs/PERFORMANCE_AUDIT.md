@@ -77,7 +77,7 @@ up to 14 ms, 25 to 40 ms in a live switch; now on a worker thread, 7.8).
 | battle | `battlestill`: 80 against 80 mobile units (T2 to experimentals, all factions), immortal and standing, firing at each other all the time (a steady particle, beam and light load) | zoom 70 |
 | battle (parity) | `soak`: the same units walking into each other, structures, trees, a nuke every 25 s | zoom 70 |
 | nuke | a strategic missile, game paused at the explosion | zoom 60 |
-| river | map `faf_re_waterrivers` with `sim_FixWaterBodies` and `sim_FixRivers`, camera at the falls | zoom 38 |
+| river | map `scfa_re_waterrivers` with `sim_FixWaterBodies` and `sim_FixRivers`, camera at the falls | zoom 38 |
 | strategic | the battle scene from zoom 420 (strategic icons) | |
 
 **Caveats.** Other sessions of this workspace ran headless (CPU-only) games during the whole audit: no other game used the GPU, so the GPU columns are not shared; the CPU columns of single runs moved by up to 20 % with that load (the parity tables take medians over repeated runs that alternate the two builds). Windows and the driver were not restarted. Frame times in the parity runs are very small (0.3 to 5 ms), which is the point: fixed per-frame costs show up clearly; a real game spends most of its time in the sim.
@@ -663,7 +663,7 @@ Everything off: GPU 0.96 ms, CPU 0.46 ms per frame, frame wall p99 1.32 ms. Diff
 | Configurations | everything at Ultra | +1.17 | +0.20 |  |
 | Configurations | Ultra + ray tracing | +2.14 | +0.22 |  |
 
-#### 5.2.4 River map (`faf_re_waterrivers`), camera at the falls
+#### 5.2.4 River map (`scfa_re_waterrivers`), camera at the falls
 
 Everything off: GPU 1.25 ms, CPU 1.17 ms per frame, frame wall p99 1.83 ms. Differences are to the off step before; GPU ms with the range of the three repeats where it is wider than 0.02 ms.
 
@@ -1103,7 +1103,7 @@ alone), so the simulation gets exactly what it got: the sources per 240 frames a
 (the falls' own, no body emitted any). `ren_WaterBodyHold 0` works every body out every frame as before. A moving body (a unit,
 a hull) goes through the old path unchanged. New profile scope `WaterStep` (the CPU side of `StepWaterSimulation`).
 
-River map (`faf_re_waterrivers`), default configuration, Direct3D 12, same session, the switch flipped every 8 s (two repeats; ms,
+River map (`scfa_re_waterrivers`), default configuration, Direct3D 12, same session, the switch flipped every 8 s (two repeats; ms,
 per frame of the render thread):
 
 | view | `WaterFeed` CPU, hold off -> on | frame CPU, hold off -> on |

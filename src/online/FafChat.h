@@ -25,7 +25,7 @@ namespace scfa::online
   struct FafChatSettings
   {
     std::string webSocketUrl = "wss://chat.faforever.com";
-    std::string userAgent = "faf-re-client";
+    std::string userAgent = "scfa-re-client";
     std::vector<std::string> channels{"#aeolus"};
     /** How many lines of each channel's history to ask for, and to keep. */
     std::size_t historyLines = 200;

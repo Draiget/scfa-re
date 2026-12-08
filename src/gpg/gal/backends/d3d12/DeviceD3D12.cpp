@@ -118,18 +118,18 @@ namespace gpg::gal
     constexpr char kBlitSource[] = R"hlsl(
 struct BlitVertex { float4 position : SV_Position; float2 uv : TEXCOORD0; };
 // The source rect in texture coordinates: xy its top-left corner, zw its size.
-cbuffer BlitSource : register(b0) { float4 faf_sourceRect; };
+cbuffer BlitSource : register(b0) { float4 scfa_sourceRect; };
 BlitVertex BlitVS(uint id : SV_VertexID)
 {
     BlitVertex o;
     float2 p = float2((id << 1) & 2, id & 2);
     o.position = float4(p * float2(2, -2) + float2(-1, 1), 0, 1);
-    o.uv = faf_sourceRect.xy + p * faf_sourceRect.zw;
+    o.uv = scfa_sourceRect.xy + p * scfa_sourceRect.zw;
     return o;
 }
-Texture2D faf_source : register(t0);
-SamplerState faf_linear : register(s0);
-float4 BlitPS(BlitVertex v) : SV_Target0 { return faf_source.Sample(faf_linear, v.uv); }
+Texture2D scfa_source : register(t0);
+SamplerState scfa_linear : register(s0);
+float4 BlitPS(BlitVertex v) : SV_Target0 { return scfa_source.Sample(scfa_linear, v.uv); }
 float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0, 1, 1); }
 )hlsl";
 
@@ -424,9 +424,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     int samplerAnisotropy = -1; // effects::gTextureAnisotropy the table was made for (ren_TextureAnisotropy)
     std::int32_t viewportParameter = -1;
     float lastViewport[4]{-1.0f, -1.0f, -1.0f, -1.0f};
-    std::int32_t shadowCascadeParameter = -1; // faf_ShadowCascades (ren_ShadowCascades)
+    std::int32_t shadowCascadeParameter = -1; // scfa_ShadowCascades (ren_ShadowCascades)
     std::uint64_t shadowCascadeVersion = 0;
-    std::int32_t rayShadowParameter = -1; // faf_RayShadows (ren_RayTracedShadows)
+    std::int32_t rayShadowParameter = -1; // scfa_RayShadows (ren_RayTracedShadows)
     std::uint64_t rayShadowVersion = 0;
 
     std::uint64_t constantsVersion = 0;
@@ -3521,7 +3521,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     std::shared_ptr<void>& slot = program.BackendState();
     if (slot == nullptr) {
       auto state = std::make_shared<ProgramState>();
-      state->viewportParameter = program.FindParameter("faf_ViewportSize");
+      state->viewportParameter = program.FindParameter("scfa_ViewportSize");
       state->shadowCascadeParameter = program.FindParameter(effects::kShadowCascadeParameter);
       state->rayShadowParameter = program.FindParameter(effects::kRayShadowParameter);
       slot = state;

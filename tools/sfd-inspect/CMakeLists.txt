@@ -15,18 +15,18 @@ set(SFD_ROOT "${SCFA_ROOT}/src/moho/movie/sfd")
 add_subdirectory("${SCFA_ROOT}/dependencies/ffmpeg/faf" ffmpeg)
 # Its headers are system headers to the /W4 backend and tests.
 set_target_properties(${FFMPEG_FAF_LIBRARIES} ffmpeg_faf PROPERTIES SYSTEM ON)
-add_library(faf-sfd STATIC
+add_library(scfa-sfd STATIC
   "${SFD_ROOT}/SfdHeaderParser.cpp" "${SFD_ROOT}/SfdMetadata.cpp"
   "${SFD_ROOT}/FfmpegSfdDecoder.cpp" "${SFD_ROOT}/DirectSoundMovieSink.cpp"
   "${SFD_ROOT}/IndependentSfdBackend.cpp"
   "${SCFA_ROOT}/src/moho/audio/SofdecRuntime.cpp")
-target_include_directories(faf-sfd PUBLIC "${SCFA_ROOT}/src")
-target_link_libraries(faf-sfd PUBLIC FFmpeg::FFmpeg)
-target_link_libraries(faf-sfd PUBLIC dsound dxguid user32)
+target_include_directories(scfa-sfd PUBLIC "${SCFA_ROOT}/src")
+target_link_libraries(scfa-sfd PUBLIC FFmpeg::FFmpeg)
+target_link_libraries(scfa-sfd PUBLIC dsound dxguid user32)
 add_executable(sfd-inspect main.cpp)
-target_link_libraries(sfd-inspect PRIVATE faf-sfd psapi)
+target_link_libraries(sfd-inspect PRIVATE scfa-sfd psapi)
 # The parser's synthetic tests are GoogleTest now: tests/movie/SfdHeaderParserTests.cpp in the engine build.
-foreach(target faf-sfd sfd-inspect)
+foreach(target scfa-sfd sfd-inspect)
   target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
   if(SCFA_SFD_ASAN)
     # MSVC ASan is incompatible with /RTC1 and incremental linking.

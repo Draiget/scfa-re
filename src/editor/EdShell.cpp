@@ -431,7 +431,7 @@ namespace scfa::editor
     }
     ImGui::End();
     DrawEffectStage();
-    // The panels shown now are the workspace's to keep (layout.ini, [FafEditor][Ui] Panels.<key>=).
+    // The panels shown now are the workspace's to keep (layout.ini, [ScfaEditor][Ui] Panels.<key>=).
     {
       std::vector<std::string>& kept = ShownPanels()[Workspaces()[static_cast<std::size_t>(workspace)].key];
       std::vector<std::string> now = ShownPanelIds();
@@ -1018,7 +1018,7 @@ namespace scfa::editor
 
   void EdShell::ApplyShownPanels()
   {
-    // A named layout was just read (ImGui's settings, the [FafEditor] Panels.<key> lines with them): the active
+    // A named layout was just read (ImGui's settings, the [ScfaEditor] Panels.<key> lines with them): the active
     // workspace shows the panels it lists, before this frame's own list is kept over it.
     const auto saved = ShownPanels().find(Workspaces()[static_cast<std::size_t>(ActiveWorkspace())].key);
     if (saved != ShownPanels().end()) {

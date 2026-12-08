@@ -76,7 +76,7 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/sim/COGrid.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/collision/CColPrimitiveBox3f.h"
 #include "Wm3Box3.h"
 
@@ -946,7 +946,7 @@ namespace moho
    * `IssueBlueprintCommand(command, blueprintid, count, clear = false)`.
    */
   /**
-   * Address: None (faf-re addition)
+   * Address: None (scfa-re addition)
    *
    * What it does:
    * Publishes global Lua binder
@@ -1452,7 +1452,7 @@ namespace moho
    * `cfunc_DecreaseBuildCountInQueueL`.
    */
   /**
-   * Address: None (faf-re addition)
+   * Address: None (scfa-re addition)
    *
    * What it does:
    * Returns whether transport cargo pre-orders and drop ghosts are enabled.
@@ -1469,7 +1469,7 @@ namespace moho
   }
 
   /**
-   * Address: None (faf-re addition)
+   * Address: None (scfa-re addition)
    *
    * What it does:
    * Unwraps raw Lua callback context and forwards to

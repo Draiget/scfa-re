@@ -1,4 +1,4 @@
-# stage.ps1 -Name pr02 -Tree C:\...\faf-re-pr02 [-Exe main_x64.exe]: copies a build and its data folder into C:\ProgramData\FAForever\bin_x64_ev\<Name>\ and appends the UI test hook
+# stage.ps1 -Name pr02 -Tree C:\...\scfa-re-pr02 [-Exe main_x64.exe]: copies a build and its data folder into C:\ProgramData\FAForever\bin_x64_ev\<Name>\ and appends the UI test hook
 param([string]$Name, [string]$Tree, [string]$Exe = 'main_x64.exe', [string]$BuildDir = 'build\clang-x64-release')
 $root = 'C:\ProgramData\FAForever\bin_x64_ev'
 $dst = "$root\$Name"

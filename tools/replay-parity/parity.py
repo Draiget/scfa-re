@@ -16,7 +16,7 @@ usage: parity.py [<command> [options]]    (see README.md next to this file)
   mode [gui|headless]        show or switch what plays the replays (takes effect for new games)
   run                        the runner itself, in the foreground
 
-Data lives in tmp/parity (FAF_PARITY_DATA overrides): parity.sqlite (pool and results),
+Data lives in tmp/parity (SCFA_PARITY_DATA overrides): parity.sqlite (pool and results),
 results.txt (one line per finished game), desyncs/<build>/, crashes/<build>/, logs/<build>/.
 The runner reads control.json every second, so `instances`, `pause` and `stop` only edit it.
 
@@ -70,7 +70,7 @@ from replayfile import (HL_ENDED_RE, HL_LOADED_RE, HL_PROGRESS_RE, HL_SUMMARY_RE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-DATA = os.environ.get("FAF_PARITY_DATA") or os.path.join(REPO, "tmp", "parity")
+DATA = os.environ.get("SCFA_PARITY_DATA") or os.path.join(REPO, "tmp", "parity")
 DB_PATH = os.path.join(DATA, "parity.sqlite")
 CONFIG_PATH = os.path.join(DATA, "config.json")
 CONTROL_PATH = os.path.join(DATA, "control.json")
@@ -80,7 +80,7 @@ HOOK_DIR = os.path.join(HERE, "hook")
 SCFA_DIR = "C:/ProgramData/FAForever"
 LEGACY_RUN = os.path.join(REPO, "tools", "runs", "replay_20261013")
 LEGACY_VAULT = os.path.join(REPO, "tmp", "Supreme Commander Forged Alliance")
-UA = {"User-Agent": "faf-re-replay-parity/1.0"}
+UA = {"User-Agent": "scfa-re-replay-parity/1.0"}
 
 # docs/PR_REPLAY_CHECK.md: core set first, extended set next, everything else after.
 # One list for every game version: a run keeps the ids its version's corpus holds (plan.py). Game version 3835's first

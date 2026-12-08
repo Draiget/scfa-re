@@ -89,7 +89,7 @@ namespace gpg::diag
     }
 
     // ------------------------------------------------------------------
-    // Path resolution (beside the executable, like faf_diag.log)
+    // Path resolution (beside the executable, like scfa_diag.log)
     // ------------------------------------------------------------------
 
     void ResolveExeDir(
@@ -608,7 +608,7 @@ namespace gpg::diag
         const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames);
         WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount);
       } else {
-        ReportLine(sink, "[fault] no SEH context; see faf_diag.log [STACK] records");
+        ReportLine(sink, "[fault] no SEH context; see scfa_diag.log [STACK] records");
       }
     }
 
@@ -1087,7 +1087,7 @@ namespace gpg::diag
     (void)::sprintf_s(
       stem,
       sizeof(stem),
-      "%sfaf_luaerr_%04u%02u%02u_%02u%02u%02u_%d",
+      "%sscfa_luaerr_%04u%02u%02u_%02u%02u%02u_%d",
       exeDir,
       now.wYear,
       now.wMonth,

@@ -105,10 +105,10 @@ namespace
     CHECK(Count(text, "ScfaWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos)") == 1);
     // the march is behind a branch (it is skipped where a steep view shows nothing of it), and so is the caustic web
     CHECK(Count(text, "[branch] if (waterSsrParams.x > 0.5 && dir.y > 0.02 && grazing > 0.0)") == 1);
-    CHECK(Count(text, "[branch] if (fafCausticAmount > 0.0 && fafFoot < 1.0)") == 1);
-    CHECK(Count(text, "ScfaWaterPath(refractionPos, fafSurfaceZ, fafEye)") == 1);
-    CHECK(Count(text, "ScfaCaustic(fafBed.xz, fafVerticalDepth, fafFoot)") == 1);
-    CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * fafShadow;") == 1);
+    CHECK(Count(text, "[branch] if (scfaCausticAmount > 0.0 && scfaFoot < 1.0)") == 1);
+    CHECK(Count(text, "ScfaWaterPath(refractionPos, scfaSurfaceZ, scfaEye)") == 1);
+    CHECK(Count(text, "ScfaCaustic(scfaBed.xz, scfaVerticalDepth, scfaFoot)") == 1);
+    CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * scfaShadow;") == 1);
     // the shadow map is read under the name the effect layer knows as a lighting shadow lookup, so the cascade atlas
     // applies to the water
     CHECK(Count(text, "texture ShadowTexture;") == 1);
@@ -161,7 +161,7 @@ namespace
     CHECK(Count(text, "tex2D(RefractionSampler, refractionPos)") == 0);
     CHECK(Count(text, "ScfaSampleReflection(refractionPos)") == 1);
     CHECK(Count(text, "ScfaSampleRefraction(refractionPos, backGroundPixels)") == 1);
-    CHECK(Count(text, "float3 faf_WaterFilter") == 1);
+    CHECK(Count(text, "float3 scfa_WaterFilter") == 1);
     CHECK(Count(text, "returnPixels.rgb = water;") == 0);
     CHECK(Count(text, "returnPixels.rgb = ScfaShoreline(water, screenPos);") == 1);
     // the helpers come before the pixel shader that calls them, and after the samplers they read
@@ -215,10 +215,10 @@ namespace
     CHECK(Count(text, "tex2D(ReflectionSampler, refractionPos)") == 0);
     CHECK(Count(text, "tex2Dlod(RefractionSampler, float4(refractionPos, 0.0, 0.0))") == 0);
     CHECK(Count(text, "ScfaSampleReflection(refractionPos)") == 1);
-    CHECK(Count(text, "ScfaSampleRefractionLod(refractionPos, backGroundPixels, fafFootprint)") == 1);
+    CHECK(Count(text, "ScfaSampleRefractionLod(refractionPos, backGroundPixels, scfaFootprint)") == 1);
     CHECK(Count(text, "returnPixels.rgb = ScfaShoreline(water, screenPos);") == 1);
     // the footprint is taken outside the branch of the bent read, before it
-    const std::size_t footprint = text.find("const float2 fafFootprint = ScfaFootprint(refractionPos);");
+    const std::size_t footprint = text.find("const float2 scfaFootprint = ScfaFootprint(refractionPos);");
     const std::size_t branch = text.find("[branch] if (dot(bend, bend)");
     CHECK(footprint != std::string::npos && branch != std::string::npos && footprint < branch);
     std::string again = text;
@@ -257,7 +257,7 @@ namespace
     CHECK(Count(text, "ScfaWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
     CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
     CHECK(Count(text, "WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow") == 1);
-    CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * fafShadow;") == 1);
+    CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * scfaShadow;") == 1);
     CHECK(Count(text, "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {") == 1);
     std::string again = text;
     CHECK(!moho::water::PatchWaterDetailReflections(again).patched);

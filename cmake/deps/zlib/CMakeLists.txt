@@ -2,7 +2,7 @@
 # the window library's zlib 1.1.4 until issue #406).
 #
 # dependencies/zlib-1.2.3 is the madler/zlib submodule at v1.2.3 with
-# dependencies/patches/zlib_1_2_3_faf_required.patch applied (the FAF
+# dependencies/patches/zlib_1_2_3_scfa_required.patch applied (the FAF
 # HAVE_UNISTD_H change in zconf.h plus provenance comments); see
 # cmake/ScfaDependencies.cmake. The library is the same twelve objects the
 # original prebuilt zlib.lib contained.

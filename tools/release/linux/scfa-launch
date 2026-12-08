@@ -17,7 +17,7 @@
 #     --vault DIR, $SCFA_VAULT_PATH, custom_vault_path in FAF's fa_path.lua
 #
 # It puts FAF's init files (faf's and the other featured mods') next to a fa_path.lua naming those folders, in
-# ${XDG_DATA_HOME:-~/.local/share}/faf-re/init/ (FAF's own fa_path.lua is left alone: its client
+# ${XDG_DATA_HOME:-~/.local/share}/scfa-re/init/ (FAF's own fa_path.lua is left alone: its client
 # rewrites it for every game), and starts `ForgedAlliance /init .../bin/init_faf.lua` with the
 # remaining arguments, e.g. `./scfa-launch /windowed 1920 1080` or `./scfa-launch /replay my.scfareplay`.
 # init_faf.lua reads fa_path.lua one folder up, mounts ../gamedata/*.nx2 and the install's gamedata
@@ -161,7 +161,7 @@ if [ "$show" = 1 ]; then
 fi
 
 # --- The init folder: FAF's init file, our fa_path.lua, FAF's game data ----------------------
-init="${XDG_DATA_HOME:-$HOME/.local/share}/faf-re/init"
+init="${XDG_DATA_HOME:-$HOME/.local/share}/scfa-re/init"
 mkdir -p "$init/bin" || die "cannot create $init"
 # Every featured mod's (co-op, fafdevelop, ...): the launcher starts the game again on the one a game needs.
 cp -f "$faf_data"/bin/init_*.lua "$init/bin/"

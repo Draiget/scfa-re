@@ -36,7 +36,7 @@ namespace scfa::headless
     // of it plus a `__newindex`. Writes of nil (the engine clears `PausedBy` every beat) are not
     // counted.
     constexpr const char* kInstallScript = R"lua(
-local rec = __faf_sync_record
+local rec = __scfa_sync_record
 local setmetatable, getmetatable, rawset, type, unpack = setmetatable, getmetatable, rawset, type, unpack
 local defaultmt = getmetatable({})
 local watched = setmetatable({}, { __mode = "k" })
@@ -151,7 +151,7 @@ end
         return; // SimSync.lua has not run yet
       }
       gSimState = state;
-      lua_register(lua, "__faf_sync_record", &RecordSyncWrite);
+      lua_register(lua, "__scfa_sync_record", &RecordSyncWrite);
       if (!moho::SCR_LuaDoString(kInstallScript, state)) {
         std::lock_guard<std::mutex> lock(gLock);
         gInstallError = "the install script failed (see the log)";

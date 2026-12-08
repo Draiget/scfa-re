@@ -37,7 +37,7 @@ namespace scfa::editor
     R32RoundTripAndEightBit
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_terrain_extras";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_terrain_extras";
     std::filesystem::create_directories(folder);
     const HeightImage ramp = Ramp(17, 17);
     const auto wroteR32 = WriteHeightImage(folder / "ramp.r32", ramp);

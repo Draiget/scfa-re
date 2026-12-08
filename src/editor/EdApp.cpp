@@ -335,8 +335,9 @@ namespace scfa::editor
       return false;
     }
 
-    // The panels' scale the user chose (the toolbar's - / % / +), kept in layout.ini as [FafEditor][Ui] Scale=<x>: read
-    // there at the first frame (-1 until then), the one in use written back.
+    // The panels' scale the user chose (the toolbar's - / % / +), kept in layout.ini as [ScfaEditor][Ui] Scale=<x>
+    // ([FafEditor] before 2026-12-08, still read): read there at the first frame (-1 until then), the one in use
+    // written back.
     float gUiScaleRead = -1.0f;
     float gUiScaleNow = 1.0f;
     // While the QA runs press buttons: Windows' file dialogs are modal and stop the frame loop, so they don't open
@@ -435,7 +436,7 @@ namespace scfa::editor
     // The editor's panels: a child window of the game's frame under the game's viewport, with its own head on
     // the device (moho::gAppBeforeDeviceCreate). The game draws its head 0 into the viewport, which the editor
     // keeps over the middle of the dock layout; ImGui draws head 1 here, around it.
-    constexpr wchar_t kPanelWindowClass[] = L"FafMapEditorPanels";
+    constexpr wchar_t kPanelWindowClass[] = L"ScfaMapEditorPanels";
     HWND gPanelWindow = nullptr;
     /** Pop-out windows made with the device (settings.ini Popouts, `/nopopouts` none). */
     int gPopoutHeads = 4;
@@ -562,7 +563,7 @@ namespace scfa::editor
       if (code) {
         return false;
       }
-      const std::filesystem::path probe = folder / "maps" / ".faf_editor_write_check";
+      const std::filesystem::path probe = folder / "maps" / ".scfa_editor_write_check";
       bool written = false;
       {
         std::ofstream out(probe, std::ios::binary);
@@ -3318,7 +3319,7 @@ namespace scfa::editor
             // And a model of its own: a 4-unit cube from an OBJ.
             {
               std::error_code ec;
-              const std::filesystem::path obj = std::filesystem::temp_directory_path(ec) / "FafEditor" / "labcube.obj";
+              const std::filesystem::path obj = std::filesystem::temp_directory_path(ec) / "ScfaEditor" / "labcube.obj";
               std::filesystem::create_directories(obj.parent_path(), ec);
               std::ofstream cube(obj, std::ios::binary | std::ios::trunc);
               cube << "v -2 0 -2\nv 2 0 -2\nv 2 4 -2\nv -2 4 -2\nv -2 0 2\nv 2 0 2\nv 2 4 2\nv -2 4 2\n"
@@ -7985,7 +7986,7 @@ namespace scfa::editor
         }
         EdTools& tools = mShell->Tools();
         EdGenerate& generate = mShell->Generate();
-        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_r8test";
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_r8test";
         std::error_code ec;
         std::filesystem::create_directories(folder, ec);
         const int width = mDocument.Facts().fieldWidth;
@@ -9628,12 +9629,21 @@ namespace scfa::editor
       ImGui::CreateContext();
       {
         ImGuiSettingsHandler handler;
-        handler.TypeName = "FafEditor";
-        handler.TypeHash = ImHashStr("FafEditor");
+        handler.TypeName = "ScfaEditor";
+        handler.TypeHash = ImHashStr("ScfaEditor");
         handler.ReadOpenFn = &UiSettingsOpen;
         handler.ReadLineFn = &UiSettingsLine;
         handler.WriteAllFn = &UiSettingsWrite;
         ImGui::AddSettingsHandler(&handler);
+        // The section's name before 2026-12-08: read, so an older layout.ini keeps its scale, theme and panels, and
+        // written back under the new name only.
+        ImGuiSettingsHandler old;
+        old.TypeName = "FafEditor";
+        old.TypeHash = ImHashStr("FafEditor");
+        old.ReadOpenFn = &UiSettingsOpen;
+        old.ReadLineFn = &UiSettingsLine;
+        old.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler*, ImGuiTextBuffer*) {};
+        ImGui::AddSettingsHandler(&old);
       }
       // A test run (its options) writes back the workspace and panels it read, not the ones it showed.
       gTestRun = IsTestRunCommandLine();
@@ -14281,7 +14291,7 @@ namespace scfa::editor
       const ResizeOptions& o = request.options;
       r.geometry = MakeResizeGeometry(o);
       std::error_code ec;
-      r.dir = std::filesystem::temp_directory_path(ec) / "FafEditor" / "resize";
+      r.dir = std::filesystem::temp_directory_path(ec) / "ScfaEditor" / "resize";
       std::filesystem::create_directories(r.dir, ec);
       // The heights: written, read, resized, written again for the new map to read.
       const auto exported = mScene.ExportHeights(r.dir / "heights_old.png", 0, 1.0f);
@@ -14477,7 +14487,7 @@ namespace scfa::editor
       PreviewGround& use = ground != nullptr ? *ground : fresh;
       if (!use.ready) {
         std::error_code ec;
-        const std::filesystem::path dir = std::filesystem::temp_directory_path(ec) / "FafEditor";
+        const std::filesystem::path dir = std::filesystem::temp_directory_path(ec) / "ScfaEditor";
         std::filesystem::create_directories(dir, ec);
         const std::filesystem::path file = dir / "preview_heights.png";
         const auto exported = mScene.ExportHeights(file, 0, 1.0f);

@@ -548,7 +548,7 @@ namespace scfa::headless
       mFile = nullptr;
       return false;
     }
-    std::string header = "{\"format\":\"faf-bot-obs\",\"version\":3,\"replay\":";
+    std::string header = "{\"format\":\"scfa-bot-obs\",\"version\":3,\"replay\":";
     AppendEscaped(header, replayPath.c_str());
     header += ",\"army\":" + std::to_string(mArmy) + ",\"sources\":[";
     for (std::size_t i = 0; i < mSources.size(); ++i) {

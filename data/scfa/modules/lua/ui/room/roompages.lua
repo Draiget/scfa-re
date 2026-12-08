@@ -1,4 +1,4 @@
--- faf-re's lobby screen, two pages over it in the launcher's look:
+-- scfa-re's lobby screen, two pages over it in the launcher's look:
 -- - Game options: every option FAF's lobby has (lobbyoptions.lua's global, team and AI options, and the map's own),
 --   grouped, with FAF's help for each, a search and "only changed"; the host picks values (the same SetOption FAF's
 --   lobby uses), everyone else reads them.
@@ -432,7 +432,7 @@ function OpenMods(view)
             end
         end
         api.SetMods(sim, ui)
-        LOG('faf-re lobby: mods applied: ' .. table.getsize(sim) .. ' game, ' .. table.getsize(ui) .. ' interface')
+        LOG('scfa-re lobby: mods applied: ' .. table.getsize(sim) .. ' game, ' .. table.getsize(ui) .. ' interface')
         self:Destroy()
         view:Refresh()
     end

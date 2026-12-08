@@ -24,7 +24,7 @@ Run, from that folder:
 scfa-launch finds Forged Alliance (FAF's fa_path.lua, then Steam's library folders) and FAF's data folder
 (FAF's client.prefs, then ~/.faforever), which FAF's client fills when it first starts a game or replay.
 `./scfa-launch --show` prints what it found; --fa DIR and --faf-data DIR name the folders when it
-doesn't find them. It writes its own fa_path.lua into ~/.local/share/faf-re/init and leaves FAF's files
+doesn't find them. It writes its own fa_path.lua into ~/.local/share/scfa-re/init and leaves FAF's files
 alone.
 
 From a FAF client that starts the rebuilt engine (a test build of FAForever/downlords-faf-client#3599, or #3590 for returning after a crash),

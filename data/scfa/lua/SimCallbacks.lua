@@ -3,16 +3,16 @@
 -- The changelog preview's Restart: the scene built again, only in a preview session. The launcher's background battle's
 -- showcase: a unit the Units page asked to see in 3D (menubattle.lua), only in that battle.
 
-Callbacks.FafrePreviewRestart = function(data, units)
+Callbacks.ScfaPreviewRestart = function(data, units)
     local options = ScenarioInfo.Options or {}
-    if type(options.FafrePreview) == 'table' then
+    if type(options.ScfaPreview) == 'table' then
         import('/scfa/modules/lua/sim/unitpreview.lua').Restart()
     end
 end
 
-Callbacks.FafreBattleShowcase = function(data, units)
+Callbacks.ScfaBattleShowcase = function(data, units)
     local options = ScenarioInfo.Options or {}
-    if options.FafreMenuBattle == true or options.FafreMenuBattle == 'true' then
+    if options.ScfaMenuBattle == true or options.ScfaMenuBattle == 'true' then
         import('/scfa/modules/lua/sim/menubattle.lua').Showcase(data)
     end
 end

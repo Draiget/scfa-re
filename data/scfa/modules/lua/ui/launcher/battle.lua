@@ -1,12 +1,12 @@
 -- The launcher's background battle: eight AI armies fight on Seton's Clutch behind the launcher's panels while a
 -- cinematic camera moves between their bases and fights. It is a single-player sandbox game (game option
--- FafreMenuBattle) in which the player has no army and watches.
+-- ScfaMenuBattle) in which the player has no army and watches.
 --
 -- No loading screen: the battle loads behind the launcher. The engine builds the UI three times on the way - the
 -- front end, the load (the user Lua state again; the gamemain hook's provider calls OnLoadingDialog instead of FAF's
 -- loading movie) and the game (the session's own Lua state; the gamemain hook calls OnGameUI) - and each build shows
 -- the page the last one showed, with no motion, so the player sees one launcher throughout. While the player has a
--- dialog or screen open the launcher holds the end of the load (FafreHoldLoadEnd, asked by the engine), so the
+-- dialog or screen open the launcher holds the end of the load (ScfaHoldLoadEnd, asked by the engine), so the
 -- switch to the game's UI never closes what they are reading. Over the game, an opaque cover fades away from the
 -- opening shot: the camera low over a start position as its commander warps in, rising and turning to show the base.
 --
@@ -221,7 +221,7 @@ function InBattle()
     end
     local ok, info = pcall(SessionGetScenarioInfo)
     local options = ok and info and info.Options or {}
-    return options.FafreMenuBattle == true or options.FafreMenuBattle == 'true'
+    return options.ScfaMenuBattle == true or options.ScfaMenuBattle == 'true'
 end
 
 --- Whether the battle is loading behind the launcher (the user Lua state, from Start until the front end is back).
@@ -270,7 +270,7 @@ function Start()
         CheatMult = '2.0', BuildMult = '2.0',
         Timeouts = -1, GameSpeed = 'normal', UnitCap = '500', Victory = 'sandbox', CheatsEnabled = 'true',
         CivilianAlliance = 'enemy', TeamShareOverflow = 'enabled', Share = 'ShareUntilDeath',
-        FafreMenuBattle = true,
+        ScfaMenuBattle = true,
     }
     local GetDefaultPlayerOptions = import('/lua/ui/lobby/lobbycomm.lua').GetDefaultPlayerOptions
     -- AI names as FAF's lobby gives them at launch, "<name> (AI: <kind>)" (lobby.lua's AssignAINames): UI mods read
@@ -385,7 +385,7 @@ local function HoldLoadEnd()
     end
     return busy
 end
-rawset(_G, 'FafreHoldLoadEnd', HoldLoadEnd)
+rawset(_G, 'ScfaHoldLoadEnd', HoldLoadEnd)
 
 --- The gamemain hook, in place of FAF's loading screen while the battle loads: the launcher, as it was.
 function OnLoadingDialog()
@@ -574,7 +574,7 @@ local function Ask()
     captured.id = nil
     captured.how = nil
     captured.none = nil
-    SimCallback({ Func = 'FafreBattleShowcase', Args = { bp = captured.bp } })
+    SimCallback({ Func = 'ScfaBattleShowcase', Args = { bp = captured.bp } })
 end
 
 --- Holds the camera on a unit of blueprint `bp` (named `name` on screen); false outside the battle.
@@ -656,7 +656,7 @@ end
 local function AskNear()
     captured.nearAsked = GetSystemTimeSeconds()
     local r = math.max(40, captured.zoom * 2)
-    SimCallback({ Func = 'FafreBattleShowcase', Args = { near = { captured.at[1], captured.at[3], r } } })
+    SimCallback({ Func = 'ScfaBattleShowcase', Args = { near = { captured.at[1], captured.at[3], r } } })
 end
 
 function PickAt(x, y)
@@ -714,7 +714,7 @@ function Release()
         lastNear = {} -- the next view lists the units around its own place
         -- A unit brought in for the view goes with it.
         if InBattle() then
-            SimCallback({ Func = 'FafreBattleShowcase', Args = { release = true } })
+            SimCallback({ Func = 'ScfaBattleShowcase', Args = { release = true } })
         end
         LOG('MENU BATTLE: showcase over')
     end
@@ -838,7 +838,7 @@ end
 -- The game's HUD stays hidden (its opening animations show parts again in the first seconds).
 local function HideHud()
     local GameMain = import('/lua/ui/game/gamemain.lua')
-    local hideHud = rawget(GameMain, 'FafreBattleHideHud')
+    local hideHud = rawget(GameMain, 'ScfaBattleHideHud')
     for tick = 1, 20 do
         WaitSeconds(1)
         if not InBattle() then

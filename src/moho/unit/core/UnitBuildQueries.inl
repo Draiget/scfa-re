@@ -256,7 +256,7 @@ Wm3::Vec3f Unit::GetTargetPoint(
   // root anchor, which adds the blueprint's CollisionOffsetX/Y/Z -- instead of
   // `Unit::GetBoneWorldTransform`'s SizeY/2 above the pending position. Only
   // this negative-index entry (0x006AB34D) changes.
-  if (targetPoint < 0 && SCFA_IsSimFixActive(EFafSimFix::TargetPointCollisionCentre)) {
+  if (targetPoint < 0 && SCFA_IsSimFixActive(EScfaSimFix::TargetPointCollisionCentre)) {
     return Entity::GetBoneWorldTransform(-1).pos_;
   }
 

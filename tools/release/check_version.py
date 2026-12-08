@@ -19,7 +19,7 @@ import zipfile
 
 PROGRAMS = ("main_x64.exe", "main.exe", "ForgedAlliance")
 TAG = re.compile(r"\d{4}\.\d{2}\.\d{3,}(-nightly)?")
-# The label compiled into every build: "FAF-RE, Draiget & contributors, build 2026.11.016 x64" (BuildInfo.cpp).
+# The label compiled into every build: "scfa-re, Draiget & contributors, build 2026.11.016 x64" (BuildInfo.cpp).
 LABEL = re.compile(rb"Draiget & contributors, build ([^\s\0]+) [^\0]{1,40}\0")
 
 

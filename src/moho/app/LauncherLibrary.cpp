@@ -76,7 +76,7 @@ namespace
 
   std::string UserAgent()
   {
-    return std::string("faf-re-client/") + gpg::diag::BuildVersion();
+    return std::string("scfa-re-client/") + gpg::diag::BuildVersion();
   }
 
   std::filesystem::path DownloadsFolder()

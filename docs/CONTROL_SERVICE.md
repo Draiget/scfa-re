@@ -40,7 +40,7 @@ session_hours: 12
 poll_seconds: 2                           # how often each host is read
 player_hosting: true                      # signed-in players may ask for a game they host
 key_prefix: "faf-control:"                # Redis keys and channel
-faf_api: https://api.faforever.com       # players' profiles (below); this is the default
+scfa_api: https://api.faforever.com       # players' profiles (below); this is the default
 
 oidc:
   issuer: https://hydra.faforever.com/

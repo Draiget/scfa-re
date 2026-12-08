@@ -51,8 +51,8 @@ param(
 
   # Where test builds (-Name, Profile) go, never the FAF data folder: the system drive has no
   # room for hundreds of exe/pdb pairs. Laid out like FafDir so init_faf.lua finds
-  # ../fa_path.lua, ../gamedata and ../user from it. Default: FAF_TESTBIN_DIR, else tmp\testbin.
-  [string]$TestDir = $(if ($env:FAF_TESTBIN_DIR) { $env:FAF_TESTBIN_DIR } else { Join-Path $PSScriptRoot 'tmp\testbin' }),
+  # ../fa_path.lua, ../gamedata and ../user from it. Default: SCFA_TESTBIN_DIR (FAF_TESTBIN_DIR before 2026-12-08), else tmp\testbin.
+  [string]$TestDir = $(if ($env:SCFA_TESTBIN_DIR) { $env:SCFA_TESTBIN_DIR } elseif ($env:FAF_TESTBIN_DIR) { $env:FAF_TESTBIN_DIR } else { Join-Path $PSScriptRoot 'tmp\testbin' }),
 
   # Test builds (exe/pdb) in TestDir older than this many days are deleted at each test copy.
   [int]$KeepDays = 3,
@@ -84,7 +84,7 @@ $repo = $PSScriptRoot
 
 $targets = @{
   x64 = @{ Preset = "clang-x64-$($Configuration.ToLower())"; Exe = 'main_x64'; Headless = 'headless_x64'; Editor = 'ScfaEditor_x64'; RunDir = 'bin_x64' }
-  x86 = @{ Preset = "clang-x86-$($Configuration.ToLower())"; Exe = 'main';     Headless = 'headless';     Editor = 'FafEditor';     RunDir = 'bin' }
+  x86 = @{ Preset = "clang-x86-$($Configuration.ToLower())"; Exe = 'main';     Headless = 'headless';     Editor = 'ScfaEditor';    RunDir = 'bin' }
 }
 $archs = if ($Arch -eq 'both') { @('x64', 'x86') } else { @($Arch) }
 
@@ -225,7 +225,7 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
     Copy-Item $hooks $destDir -Recurse -Force
   }
 
-  # scfa-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
+  # scfa-lua.nx2: FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
   # A running game keeps it open; the one there stays then.
   $luaArchive = Join-Path $src 'scfa-lua.nx2'
   if (Test-Path $luaArchive) {

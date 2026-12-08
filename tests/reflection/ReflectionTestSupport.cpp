@@ -137,7 +137,7 @@ namespace scfa_reflection_tests
 
   ArchiveFixture::ArchiveFixture()
   {
-    const std::string name = "faf_reflection_tests_" + std::to_string(::GetCurrentProcessId()) + "_" +
+    const std::string name = "scfa_reflection_tests_" + std::to_string(::GetCurrentProcessId()) + "_" +
       std::to_string(gFolderCounter.fetch_add(1u));
     mFolder = std::filesystem::temp_directory_path() / name;
     std::error_code error;

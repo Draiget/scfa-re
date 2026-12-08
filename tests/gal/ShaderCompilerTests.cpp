@@ -124,7 +124,7 @@ TEST(
 
 // Engine addition (ren_ShadowCascades): the cascade lookups compile for both targets next to ordinary
 // samplers. HLSL converts between structs whose members match one for one, so a shadow sampler type built
-// from faf_sampler's members made every tex2D call ambiguous (all of mesh.fx and terrain.fx failed).
+// from scfa_sampler's members made every tex2D call ambiguous (all of mesh.fx and terrain.fx failed).
 TEST(
   GalShaderCompiler,
   ShadowCascadeLookupsCompileBesideOrdinarySamplers
@@ -172,7 +172,7 @@ technique10 Lit
 }
 )fx";
   const Generated generated = Generate(source);
-  ASSERT_NE(generated.modern.hlsl.find("faf_make_shadow_sampler("), std::string::npos);
+  ASSERT_NE(generated.modern.hlsl.find("scfa_make_shadow_sampler("), std::string::npos);
   ASSERT_EQ(generated.modern.entries.size(), 2U);
   for (const ShaderEntry& entry : generated.modern.entries) {
     const CompiledShader dxil = compiler.Compile(generated.modern.hlsl, entry, ShaderTarget::Dxil);
@@ -245,15 +245,15 @@ technique10 Lit
   gRayQueryShaders = false;
   const std::string& hlsl = generated.modern.hlsl;
   EXPECT_NE(hlsl.find("RayQuery<"), std::string::npos);
-  EXPECT_NE(hlsl.find("faf_shadow_full_g(i.shadow)"), std::string::npos) << hlsl;
-  EXPECT_NE(hlsl.find("float2( -texel, 0.0f ) , faf_shadow_full_r(shadowCoords)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("scfa_shadow_full_g(i.shadow)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("float2( -texel, 0.0f ) , scfa_shadow_full_r(shadowCoords)"), std::string::npos) << hlsl;
   // terrain.fx's ComputeShadow passes its whole coordinate; a swizzle other than .xy reads the map alone.
-  EXPECT_NE(hlsl.find("vShadowCoord , faf_shadow_full_g(vShadowCoord)"), std::string::npos) << hlsl;
-  EXPECT_EQ(hlsl.find("faf_shadow_full(i.shadow.zw)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("vShadowCoord , scfa_shadow_full_g(vShadowCoord)"), std::string::npos) << hlsl;
+  EXPECT_EQ(hlsl.find("scfa_shadow_full(i.shadow.zw)"), std::string::npos) << hlsl;
   // The effect layer's token stream spaces the members (`inV . mShadow . xy`).
-  EXPECT_NE(hlsl.find("i . shadow . xy , faf_shadow_full_g(i.shadow)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("i . shadow . xy , scfa_shadow_full_g(i.shadow)"), std::string::npos) << hlsl;
   // A call site that reads the whole texel traces for both readings.
-  EXPECT_NE(hlsl.find("i.shadow.xy , faf_shadow_full(i.shadow)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("i.shadow.xy , scfa_shadow_full(i.shadow)"), std::string::npos) << hlsl;
   ASSERT_EQ(generated.modern.entries.size(), 2U);
   for (const ShaderEntry& entry : generated.modern.entries) {
     const CompiledShader dxil = compiler.Compile(hlsl, entry, ShaderTarget::Dxil);
@@ -354,8 +354,8 @@ TEST(
   const std::string& hlsl = generated.modern.hlsl;
   EXPECT_NE(hlsl.find("RayQuery<"), std::string::npos) << hlsl;
   EXPECT_EQ(hlsl.find("ScfaWaterSceneZ"), std::string::npos) << hlsl; // no scene depth declared: no depth check
-  EXPECT_NE(hlsl.find("faf_ray_water(ViewPosition - water.mViewVec, R"), std::string::npos) << hlsl;
-  EXPECT_NE(hlsl.find("faf_water_hit.z)"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("scfa_ray_water(ViewPosition - water.mViewVec, R"), std::string::npos) << hlsl;
+  EXPECT_NE(hlsl.find("scfa_water_hit.z)"), std::string::npos) << hlsl;
   ASSERT_EQ(generated.modern.entries.size(), 2U);
   for (const ShaderEntry& entry : generated.modern.entries) {
     const CompiledShader dxil = compiler.Compile(hlsl, entry, ShaderTarget::Dxil);
@@ -366,7 +366,7 @@ TEST(
 
   // Without ray queries the sky lookup stays as it is.
   const Generated plain = Generate(source);
-  EXPECT_EQ(plain.modern.hlsl.find("faf_ray_water"), std::string::npos);
+  EXPECT_EQ(plain.modern.hlsl.find("scfa_ray_water"), std::string::npos);
 }
 
 // With the water reflection patch's scene depth in the effect, the traced hit is checked against it before the
@@ -385,7 +385,7 @@ TEST(
   gRayQueryShaders = false;
   const std::string& hlsl = generated.modern.hlsl;
   EXPECT_NE(
-    hlsl.find("faf_water_hit.z *= 1 - saturate((abs(ScfaWaterSceneZ(faf_water_hit.xy) - faf_water_hit.w)"),
+    hlsl.find("scfa_water_hit.z *= 1 - saturate((abs(ScfaWaterSceneZ(scfa_water_hit.xy) - scfa_water_hit.w)"),
     std::string::npos
   ) << hlsl;
   ASSERT_EQ(generated.modern.entries.size(), 2U);
@@ -592,7 +592,7 @@ TEST(
   // The cache directory is read once per process: point it at a folder of this run before the
   // first program asks for it.
   const std::filesystem::path folder =
-    std::filesystem::temp_directory_path() / ("faf_gal_tests_" + std::to_string(::GetCurrentProcessId()));
+    std::filesystem::temp_directory_path() / ("scfa_gal_tests_" + std::to_string(::GetCurrentProcessId()));
   ASSERT_EQ(_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), folder.string().c_str()), 0);
   ASSERT_EQ(ShaderCacheDirectory().rfind(folder.string(), 0U), 0U) << ShaderCacheDirectory();
 
@@ -602,7 +602,7 @@ TEST(
   ASSERT_TRUE(vertex.attempted);
   ASSERT_TRUE(vertex.succeeded) << vertex.messages;
   EXPECT_TRUE(IsDxil(vertex.code));
-  EXPECT_EQ(vertex.entryName, "faf_entry_vs_0");
+  EXPECT_EQ(vertex.entryName, "scfa_entry_vs_0");
   EXPECT_EQ(vertex.inputs.size(), 2U) << "DXIL vertex shaders carry their input signature";
   EXPECT_EQ(&program->Shader(0U), &vertex) << "the second request returns the same entry";
 
@@ -692,7 +692,7 @@ technique10 Terrain_Stage1 { pass P0 { VertexShader = compile vs_4_0 FixedFuncVS
   for (const char* const preprocessed : {frame, cartographic}) {
     const gpg::gal::d3d11::TranslatedEffectSource translated =
       gpg::gal::d3d11::TranslateEffectSource(preprocessed, true, {});
-    EXPECT_EQ(translated.source.find("faf_D3D10CentredFixedFuncVS") != std::string::npos, preprocessed == frame)
+    EXPECT_EQ(translated.source.find("scfa_D3D10CentredFixedFuncVS") != std::string::npos, preprocessed == frame)
       << translated.source;
     const Generated generated = Generate(translated.source);
     ASSERT_FALSE(generated.modern.entries.empty());

@@ -93,7 +93,7 @@ std::uint64_t CPeerFeatures::LocalMask(
   if (net_RejoinAccept != 0) {
     mask |= PeerFeatureBit(EPeerFeature::Rejoin);
   }
-  if (SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing)) {
+  if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
   }
   return mask;

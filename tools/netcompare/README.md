@@ -40,11 +40,11 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 # Linux build with the live lockstep player (headless links src/netlink only with this switch):
 cmake --preset linux-clang-x64-release -DSCFA_HEADLESS_LIVE=ON
 cmake --build --preset linux-clang-x64-release --target server headless scfa_server_probe
-docker build -t faf-netlab:22.04 tools/netcompare          # FROM faf-linux:22.04 (tools/linux/Dockerfile)
+docker build -t scfa-netlab:22.04 tools/netcompare          # FROM scfa-linux:22.04 (tools/linux/Dockerfile)
 python3 tools/netcompare/matches.py runs                    # runs/match-2p.lua, match-4p.lua, match-8p.lua
 
 # One run: the 4v4, both designs' third, round trip 100 ms with jitter on every home connection.
-docker run --rm --privileged --cpuset-cpus 8-19 -v "$PWD:/w" -w /w faf-netlab:22.04 \
+docker run --rm --privileged --cpuset-cpus 8-19 -v "$PWD:/w" -w /w scfa-netlab:22.04 \
   python3 tools/netcompare/lab.py --design lockstep --match runs/match-4p.lua --seconds 600 \
     --layout equal25 --profile jitter --scope all \
     --bin build/linux-clang-x64-release --data <FAF game data> --out runs/A-r100-ls --cpus 8-19

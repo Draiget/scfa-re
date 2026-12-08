@@ -41,7 +41,7 @@ void moho::UI_NoteDisplayScale(
 {
   const float scale = CurrentDisplayScale();
   if (sReportedScale == 0.0f) {
-    // Lua never asked (FAF's Lua without faf-re's hooks): nothing to tell it.
+    // Lua never asked (FAF's Lua without scfa-re's hooks): nothing to tell it.
     sReportedScale = scale;
     return;
   }

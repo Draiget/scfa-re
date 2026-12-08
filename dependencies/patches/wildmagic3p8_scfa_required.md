@@ -1,18 +1,18 @@
 # FAF WildMagic 3.8 Patch
 
-> **Baseline (2026-10-24).** The original Geometric Tools release of Wild Magic 3.8 (files dated 2006-01-11), published for this project as `Draiget/wild-magic-3-8`, with `wildmagic3p8_faf_required.patch` applied. The CMake build compiles Foundation and the Dx9 renderer from that tree (`cmake/deps/wildmagic`).
+> **Baseline (2026-10-24).** The original Geometric Tools release of Wild Magic 3.8 (files dated 2006-01-11), published for this project as `Draiget/wild-magic-3-8`, with `wildmagic3p8_scfa_required.patch` applied. The CMake build compiles Foundation and the Dx9 renderer from that tree (`cmake/deps/wildmagic`).
 >
 > Regenerated 2026-10-24 from that original. The previous patches were cut against `WildMagic3p8.7z`, a snapshot that already contained most of these changes, and had gone stale: later edits to `Wm3Vector2.h`, `Wm3Vector3.h`, `Wm3Quaternion.h`, `Wm3AxisAlignedBox3.h` and `Foundation.vcxproj`, the new `Wm3IVector2.h`/`Wm3IVector3.h`, and comment-only FAF traceability notes in thirteen sources were in no patch.
 >
 > Apply from inside the dependency tree with `GIT_CEILING_DIRECTORIES` set to its parent and `git -c core.autocrlf=false apply --unsafe-paths --whitespace=nowarn <patch>`. The `-c core.autocrlf=false` matters: Git for Windows sets `core.autocrlf=true` system-wide, which rewrites the line endings of the files a patch creates, and later patches written against the real endings then fail.
 
-This repo uses an external `WildMagic3p8` tree (Geometric Tools' Wild Magic 3.8, circa 2006). FAF reuses Wild Magic's `Foundation` math library and `Dx9Renderer` helpers, but the SDK consumer code (`src/**`) was originally hand-recovered against an FA-specific extension of `Wm3::Vector2/3`, `Wm3::Quaternion`, `Wm3::AxisAlignedBox3`, `Wm3::Box3`, and `Wm3::Sphere3`. The patch file `wildmagic3p8_faf_required.patch` re-applies those extensions on top of pristine upstream Wild Magic 3.8 so the SDK can build directly against the upstream tree instead of carrying a parallel `src/wm3/` fork.
+This repo uses an external `WildMagic3p8` tree (Geometric Tools' Wild Magic 3.8, circa 2006). FAF reuses Wild Magic's `Foundation` math library and `Dx9Renderer` helpers, but the SDK consumer code (`src/**`) was originally hand-recovered against an FA-specific extension of `Wm3::Vector2/3`, `Wm3::Quaternion`, `Wm3::AxisAlignedBox3`, `Wm3::Box3`, and `Wm3::Sphere3`. The patch file `wildmagic3p8_scfa_required.patch` re-applies those extensions on top of pristine upstream Wild Magic 3.8 so the SDK can build directly against the upstream tree instead of carrying a parallel `src/wm3/` fork.
 
 The patch is also needed for one modern-toolchain fix in the Dx9 renderer: the `dxerr9.h` header was renamed to `DxErr.h` in the June 2010 DirectX SDK, and the upstream include no longer resolves on a current Windows SDK + DirectX install.
 
 ## Current patch scope
 
-Patched files in `wildmagic3p8_faf_required.patch`:
+Patched files in `wildmagic3p8_scfa_required.patch`:
 
 - `Foundation/Math/Wm3AxisAlignedBox3.h`
 - `Foundation/Math/Wm3Box3.h`
@@ -75,11 +75,11 @@ Replaces `#include <dxerr9.h>` with `#include <DxErr.h>` (renamed in the June 20
 `dependencies/WildMagic3p8` is a git submodule of `Draiget/wild-magic-3-8`, the original release. CMake configure (`cmake/FafDependencies.cmake`) applies the patches in order and records them in the tree's `.faf-patches` stamp; a changed patch re-applies on the next configure. By hand, from inside the tree with `GIT_CEILING_DIRECTORIES` set to its parent:
 
 ```bat
-git -c core.autocrlf=false apply --unsafe-paths --whitespace=nowarn <repo>\dependencies\patches\wildmagic3p8_faf_required.patch
+git -c core.autocrlf=false apply --unsafe-paths --whitespace=nowarn <repo>\dependencies\patches\wildmagic3p8_scfa_required.patch
 ```
 
 Add `--check --reverse` to test whether it is already applied.
 
-## wildmagic3p8_faf_apple_endian.patch
+## wildmagic3p8_scfa_apple_endian.patch
 
-Applied after `wildmagic3p8_faf_required.patch`. Wild Magic 3.8 defines `WM3_BIG_ENDIAN` for every `__APPLE__` target, from the PowerPC Macs it was written for. Intel and Apple silicon Macs are little-endian, and the macro byte-swaps file I/O in `Wm3System.cpp` and changes the limb order of the exact rational arithmetic (`Wm3TInteger.inl`, `Wm3TRational.inl`). The patch defines it only where the compiler reports a big-endian target (`__BIG_ENDIAN__`).
+Applied after `wildmagic3p8_scfa_required.patch`. Wild Magic 3.8 defines `WM3_BIG_ENDIAN` for every `__APPLE__` target, from the PowerPC Macs it was written for. Intel and Apple silicon Macs are little-endian, and the macro byte-swaps file I/O in `Wm3System.cpp` and changes the limb order of the exact rational arithmetic (`Wm3TInteger.inl`, `Wm3TRational.inl`). The patch defines it only where the compiler reports a big-endian target (`__BIG_ENDIAN__`).

@@ -75,7 +75,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/IdleUnitSelector.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/sim/RRuleGameRules.h"
