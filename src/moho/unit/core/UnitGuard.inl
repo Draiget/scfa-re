@@ -398,7 +398,7 @@ Unit::Unit(
   // Only those three allocations open it: the scripts this constructor runs make objects other entities own.
 #if SCFA_ARCH_64BIT
   mPartNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
-  char* const partEnd = reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
+  char* const partEnd = PartEnd();
 #define SCFA_UNIT_PART(statement)                                                                                      \
   {                                                                                                                    \
     const CPartSlab::CScope partScope(mPartNext, partEnd);                                                             \

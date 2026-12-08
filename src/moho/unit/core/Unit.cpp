@@ -8,9 +8,30 @@
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/collision/AxisAlignedProbe.h"
 #include "moho/sim/SimWaterEvents.h"
+#include "moho/console/CConCommand.h"
+#include "gpg/core/utils/Logging.h"
 
 namespace moho
 {
+#if SCFA_ARCH_64BIT
+  bool sim_UnitLineAlign = true;
+  TConVar<bool> gTConVar_sim_UnitLineAlign(
+    "sim_UnitLineAlign",
+    "64-bit: every unit starts on a cache line and its part block on the line after it, so the members each tick "
+    "reads take as few lines as their layout allows (same results). Read at the first unit allocation.",
+    &sim_UnitLineAlign
+  );
+
+  bool Unit::LineAligned() noexcept
+  {
+    static const bool active = [] {
+      gpg::Logf("sim_UnitLineAlign: %s (read at the first unit allocation)", sim_UnitLineAlign ? "on" : "off");
+      return sim_UnitLineAlign;
+    }();
+    return active;
+  }
+#endif
+
   /**
    * Address: 0x00720F70 (FUN_00720F70, Moho::COORDS_CanMoveAt)
    *
