@@ -22,7 +22,7 @@
 #include "gpg/gal/effects/TextureFiltering.h"
 
 using namespace gpg::gal::effects;
-using faf_gal_tests::Count;
+using scfa_gal_tests::Count;
 
 namespace
 {
@@ -220,7 +220,7 @@ TEST(
   EffectConstructsBecomePlainHlsl
 )
 {
-  Generated generated = Generate(faf_gal_tests::kDrawEffect);
+  Generated generated = Generate(scfa_gal_tests::kDrawEffect);
   const std::string& hlsl = generated.modern.hlsl;
 
   EXPECT_TRUE(Contains(hlsl, "struct faf_sampler")) << "the prelude";
@@ -280,7 +280,7 @@ TEST(
   OneEntryPointPerStageFunctionAndArguments
 )
 {
-  Generated generated = Generate(faf_gal_tests::kDrawEffect);
+  Generated generated = Generate(scfa_gal_tests::kDrawEffect);
   const std::vector<ShaderEntry>& entries = generated.modern.entries;
   ASSERT_EQ(entries.size(), 3U);
   EXPECT_EQ(entries[0].stage, ShaderStage::Vertex);
@@ -499,7 +499,7 @@ TEST(
   TessellatedPassesGetHullAndDomainEntries
 )
 {
-  Generated generated = Generate(faf_gal_tests::kTessellatedEffect);
+  Generated generated = Generate(scfa_gal_tests::kTessellatedEffect);
   ASSERT_EQ(generated.description.techniques.size(), 1U);
   const Pass& pass = generated.description.techniques[0].passes[0];
   EXPECT_TRUE(pass.Tessellated());
@@ -529,7 +529,7 @@ TEST(
   AHullShaderWithoutItsDomainShaderDropsBoth
 )
 {
-  std::string source = faf_gal_tests::kTessellatedEffect;
+  std::string source = scfa_gal_tests::kTessellatedEffect;
   const std::string domain = "        SetDomainShader( CompileShader( ds_5_0, Place( 2.0 ) ) );\n";
   const std::size_t at = source.find(domain);
   ASSERT_NE(at, std::string::npos);
@@ -550,7 +550,7 @@ TEST(
   ADomainFunctionWithTheWrongParametersDropsTheTessellation
 )
 {
-  std::string source = faf_gal_tests::kTessellatedEffect;
+  std::string source = scfa_gal_tests::kTessellatedEffect;
   const std::string head =
     "Surface Place( float3 weights, ControlPoint a, ControlPoint b, ControlPoint c, uniform float scale )";
   const std::size_t at = source.find(head);

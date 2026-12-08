@@ -20,9 +20,9 @@
 
 namespace
 {
-  using faf_container_tests::Tracked;
-  using faf_container_tests::TrackedCopyRelocated;
-  using faf_container_tests::Values;
+  using scfa_container_tests::Tracked;
+  using scfa_container_tests::TrackedCopyRelocated;
+  using scfa_container_tests::Values;
 
   /** A trivially copyable element wider than one word, for the memmove paths. */
   struct Pod12

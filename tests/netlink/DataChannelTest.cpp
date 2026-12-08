@@ -4,7 +4,7 @@
 // data channel layer 2 (#239) will use, unordered with no retransmissions,
 // and exchange datagrams both ways. Signalling is handed over directly.
 //
-//   faf_datachannel_test [--bind <address>]
+//   scfa_datachannel_test [--bind <address>]
 //
 // --bind for hosts that drop inbound UDP to sockets bound to 0.0.0.0.
 

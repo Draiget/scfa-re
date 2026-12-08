@@ -1,7 +1,7 @@
 # Engine addition (issue #215): the git commit the engine is built from, compiled
 # into the executable (gpg/core/diagnostics/BuildInfo.h).
 #
-# faf_build_info(<target>) adds the build step faf_build_info, which runs on every
+# scfa_build_info(<target>) adds the build step scfa_build_info, which runs on every
 # build and writes ${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h only
 # when a value changed: a new commit or a local edit shows without reconfiguring,
 # and an unchanged tree recompiles nothing. BuildInfo.cpp includes the header, and so does
@@ -202,9 +202,9 @@ set(_faf_build_info_header "${_faf_build_info_dir}/faf/BuildInfoGenerated.h")
 set(_faf_build_info_script "${CMAKE_CURRENT_LIST_FILE}")
 set(SCFA_EXPECT_VERSION "" CACHE STRING "The version this build must report, such as 2026.11.016; empty: any (release builds)")
 
-function(faf_build_info target arch)
-  if(NOT TARGET faf_build_info)
-    add_custom_target(faf_build_info
+function(scfa_build_info target arch)
+  if(NOT TARGET scfa_build_info)
+    add_custom_target(scfa_build_info
       BYPRODUCTS "${_faf_build_info_header}" "${_faf_build_info_dir}/faf/EngineSwitchesGenerated.h"
       COMMAND "${CMAKE_COMMAND}"
         "-DSCFA_SOURCE_DIR=${PROJECT_SOURCE_DIR}"
@@ -216,6 +216,6 @@ function(faf_build_info target arch)
       COMMENT "Reading the git commit for BuildInfo"
       VERBATIM)
   endif()
-  add_dependencies(${target} faf_build_info)
+  add_dependencies(${target} scfa_build_info)
   target_include_directories(${target} PRIVATE "${_faf_build_info_dir}")
 endfunction()

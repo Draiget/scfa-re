@@ -15,8 +15,8 @@
 // Windows x64 and Linux: a sim change that moves one result fails at once.
 //
 // Usage:
-//   faf_sim_math_tests <golden.txt>              check (exit 1 on any difference)
-//   faf_sim_math_tests --generate <golden.txt>   write the golden file
+//   scfa_sim_math_tests <golden.txt>              check (exit 1 on any difference)
+//   scfa_sim_math_tests --generate <golden.txt>   write the golden file
 //
 // The thread runs in the simulation's floating-point environment first: the
 // x87 precision field at 24 bits (x86; the x64 helpers set it themselves, as
@@ -55,7 +55,7 @@
 #include "moho/ai/NavigatorCellMath.h"
 #include "platform/X87Precision.h"
 
-// SCFA_SIM_MATH_SUBSET (the Linux build until every faf_sim object links): only
+// SCFA_SIM_MATH_SUBSET (the Linux build until every scfa_sim object links): only
 // the cases whose code builds there run, and the check reports the golden
 // cases it skipped instead of failing on them.
 #if !defined(SCFA_SIM_MATH_SUBSET)
@@ -808,7 +808,7 @@ namespace
       total += count;
     }
     std::println(
-      "faf_sim_math_tests ({}): {} cases, {} differ, {} missing from {} ({} known platform difference(s) applied)",
+      "scfa_sim_math_tests ({}): {} cases, {} differ, {} missing from {} ({} known platform difference(s) applied)",
       PlatformName(),
       results.order.size(),
       total,
@@ -962,7 +962,7 @@ int main(
       return 2;
     }
     std::println(
-      out, "# faf_sim_math_tests golden values (plan WPL.23), generated on {}. One line per case:", PlatformName()
+      out, "# scfa_sim_math_tests golden values (plan WPL.23), generated on {}. One line per case:", PlatformName()
     );
     std::println(out, "# name index inputs -> outputs (hex bit patterns; i/u prefixes for integers).");
     for (const std::string& key : results.order) {
@@ -991,7 +991,7 @@ int main(
       std::println(stderr, "cannot write {}", argv[3]);
       return 2;
     }
-    std::println(out, "# faf_sim_math_tests known differences on {} from {} (plan WPL.23).", PlatformName(), path);
+    std::println(out, "# scfa_sim_math_tests known differences on {} from {} (plan WPL.23).", PlatformName(), path);
     std::println(out, "# Reason: {}", argv[4]);
     int written = 0;
     for (const std::string& key : results.order) {

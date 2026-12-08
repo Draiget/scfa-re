@@ -120,7 +120,7 @@ The Lua globals `CreateLight`, `SetLight`, `SetLightOffset`, `SetLightPosition`,
 
 ## Tests
 
-- `faf_light_tests` (`tests/lights`, pure C++ on the host: pool, grid, texture reader, mesh emission, effect patches; `FAF_STOCK_FX_DIR` adds the stock-file checks of the three effect patches): `cmake --build --preset clang-x64-release --target faf_light_tests`.
+- `scfa_light_tests` (`tests/lights`, pure C++ on the host: pool, grid, texture reader, mesh emission, effect patches; `FAF_STOCK_FX_DIR` adds the stock-file checks of the three effect patches): `cmake --build --preset clang-x64-release --target scfa_light_tests`.
 - In-game (`tests/lights/ingame`, `tests/featab`): `dynlights_test.lua` and `dynlights_camera.lua` are scene scripts, run by the hooks in `tests/lights/ingame/hooks` (append them to `<exe folder>/scfa/lua/simInit.lua` and `.../ui/game/gamemain.lua`; a normal install has neither). `tests/featab/featab.ps1` drives a scene and writes the back buffer as BMP per second; `steps_livelights.lua` switches the lights Off, On, Off, On and shows the live switch (`-Prefs Game_nolights.prefs -Scene static`). The log lines to look for: `DynLights: <effect> patched`, `DynLights: switched on in the running game, 3 effects rebuilt in N ms`.
 
 ## Not part of this change

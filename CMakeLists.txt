@@ -25,9 +25,9 @@ else()
   add_compile_definitions(SCFA_RETAIL_LAYOUT=0)
 endif()
 
-# ON stops faf_engine's C and C++ files after the compiler's front end: errors and static_asserts
+# ON stops scfa_engine's C and C++ files after the compiler's front end: errors and static_asserts
 # still fail the build, but no object is written, so nothing can link. For the Layout check workflow.
-option(SCFA_SYNTAX_ONLY "Check faf_engine's sources without generating code" OFF)
+option(SCFA_SYNTAX_ONLY "Check scfa_engine's sources without generating code" OFF)
 
 # Experimental flow-field pathing (docs/PEER_FEATURES.md, `FlowFieldPathing`): one shared search per move goal instead
 # of one per unit. Compiled in by default and off at run time (`path_FlowField`); a game with it on plays only with
@@ -43,13 +43,14 @@ endif()
 # and described in cmake/FafPosix.cmake. The Android toolchains (cmake/toolchains/android-*.cmake)
 # build the Linux project against bionic. Nothing below this block runs for them.
 if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
-  project(faf_engine LANGUAGES C CXX)
+  project(scfa_engine LANGUAGES C CXX)
   include(cmake/FafPlatform.cmake)
   include(cmake/FafPosix.cmake)
+  include(cmake/ScfaLegacyTargets.cmake)
   return()
 endif()
 
-project(faf_engine LANGUAGES C CXX RC)
+project(scfa_engine LANGUAGES C CXX RC)
 include(cmake/FafPlatform.cmake)
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
@@ -176,10 +177,10 @@ if(SCFA_ENABLE_TRACY)
   set(TRACY_ON_DEMAND ON)
   set(TRACY_STATIC ON)
   FetchContent_MakeAvailable(tracy)
-  # faf_codegen's options, not a link to it: Tracy exports TracyClient, and an
-  # export cannot reference faf_codegen.
-  target_compile_options(TracyClient PRIVATE $<TARGET_PROPERTY:faf_codegen,INTERFACE_COMPILE_OPTIONS>)
-  target_compile_definitions(TracyClient PRIVATE $<TARGET_PROPERTY:faf_codegen,INTERFACE_COMPILE_DEFINITIONS>)
+  # scfa_codegen's options, not a link to it: Tracy exports TracyClient, and an
+  # export cannot reference scfa_codegen.
+  target_compile_options(TracyClient PRIVATE $<TARGET_PROPERTY:scfa_codegen,INTERFACE_COMPILE_OPTIONS>)
+  target_compile_definitions(TracyClient PRIVATE $<TARGET_PROPERTY:scfa_codegen,INTERFACE_COMPILE_DEFINITIONS>)
 endif()
 
 # --- Peer links (issue #229) -------------------------------------------------------------
@@ -193,3 +194,6 @@ add_subdirectory(src)
 # --- Tests ------------------------------------------------------------------------------
 enable_testing()
 add_subdirectory(tests)
+
+# Old target names (faf_<name>) for scripts written before 2026-12-08.
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyTargets.cmake")

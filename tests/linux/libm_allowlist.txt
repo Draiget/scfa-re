@@ -1,4 +1,4 @@
-# Engine addition (dedicated-server plan WPL.13): the faf_sim functions that may call a host libm
+# Engine addition (dedicated-server plan WPL.13): the scfa_sim functions that may call a host libm
 # transcendental (tests/linux/LibmGate.py). One "symbol demangled-function" per line; the reason
 # above each group. A new call fails the Linux build until it is reviewed here.
 

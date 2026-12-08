@@ -31,7 +31,7 @@ namespace scfa::editor
    */
   [[nodiscard]] std::expected<VaultMapName, std::string> ParseVaultMapName(const std::string& text);
 
-  /** The zip reader, from faf_online since the in-game launcher's mods page (src/online/Zip.h). */
+  /** The zip reader, from scfa_online since the in-game launcher's mods page (src/online/Zip.h). */
   using online::ReadZip;
 
   /**

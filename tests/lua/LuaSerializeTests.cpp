@@ -18,7 +18,7 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
   using LuaPlus::LuaObject;
 
   std::string ContentOf(
@@ -37,7 +37,7 @@ namespace
     return std::string(bytes, sizeof(bytes));
   }
 
-  class LuaByteStream : public faf_lua_tests::LuaFixture
+  class LuaByteStream : public scfa_lua_tests::LuaFixture
   {
   protected:
     /** The bytes ToByteStream writes for the value `expression` evaluates to, and whether it wrote all of it. */
@@ -188,7 +188,7 @@ namespace
 
   // ---------------------------------------------------------------------------------------------
 
-  class LuaSerializeLib : public faf_lua_tests::LuaFixture
+  class LuaSerializeLib : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(
@@ -217,7 +217,7 @@ namespace
 
   // ---------------------------------------------------------------------------------------------
 
-  class LuaDump : public faf_lua_tests::LuaFixture
+  class LuaDump : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(

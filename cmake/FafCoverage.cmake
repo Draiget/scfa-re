@@ -8,7 +8,7 @@
 #
 # On Windows the linker keeps functions nothing calls (/OPT:NOREF): their coverage records sit in
 # the function's own section, and dropping them would leave unreached code out of the total. Linux
-# keeps --gc-sections, because faf_sim links only by dropping code that refers to the client
+# keeps --gc-sections, because scfa_sim links only by dropping code that refers to the client
 # (CameraImpl, UserEntity, ...), so its total counts only the code a test executable keeps.
 # Not for builds anyone plays or measures speed with: the counters slow the code down. x64 only.
 option(SCFA_COVERAGE "Instrument every object for llvm-cov source-based coverage" OFF)

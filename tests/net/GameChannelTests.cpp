@@ -5,8 +5,8 @@
 // both connections carry their stream on the channel; every message written arrives once, intact and in order, and
 // both ends close as shipped. With net_GameChannel 0 the same run uses the shipped DATA packets.
 //
-// Build: cmake --build --preset clang-x64-release --target faf_game_channel_tests
-// Run:   build\clang-x64-release\tests\faf_game_channel_tests.exe   (exit code = failures)
+// Build: cmake --build --preset clang-x64-release --target scfa_game_channel_tests
+// Run:   build\clang-x64-release\tests\scfa_game_channel_tests.exe   (exit code = failures)
 
 #include "NetTestSupport.h"
 

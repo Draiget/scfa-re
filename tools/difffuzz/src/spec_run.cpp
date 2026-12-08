@@ -3,7 +3,7 @@
 // The --spec lane of difffuzz: reads tools/retail-recorder's RRS1 spec file
 // (spec.py) and calls every selected function in the mapped retail image
 // directly, with generated inputs, writing golden (--dump) and values
-// (--values) files in faf_math_dump's formats. This is the automatic part of
+// (--values) files in scfa_math_dump's formats. This is the automatic part of
 // the checksum coverage: many functions get retail rows without a
 // hand-written thunk each.
 //
@@ -21,7 +21,7 @@
 // unhashed ones), a register argument (often an unmarked `this`) or no result
 // are counted and skipped: they need an object builder or a hand-written row
 // that reads the asm first. Spec rows are retail's side only; an ours-side
-// adapter still comes one at a time (a difffuzz/faf_math_dump row with a
+// adapter still comes one at a time (a difffuzz/scfa_math_dump row with a
 // generator and an ENGINE_ONLY ours), which is what turns a spec row into a
 // checked test.
 

@@ -29,8 +29,8 @@
 #include "legacy/containers/Vector.h"
 
 using namespace gpg::gal;
-using faf_gal_tests::FloatAt;
-using faf_gal_tests::IntAt;
+using scfa_gal_tests::FloatAt;
+using scfa_gal_tests::IntAt;
 
 namespace
 {
@@ -55,7 +55,7 @@ namespace
   };
 
   std::shared_ptr<effects::EffectProgram> MakeProgram(
-    const char* const source = faf_gal_tests::kDrawEffect
+    const char* const source = scfa_gal_tests::kDrawEffect
   )
   {
     return std::make_shared<effects::EffectProgram>("tests/draw.fx", source, effects::ShaderTarget::Dxil);
@@ -165,7 +165,7 @@ TEST(
 {
   const std::shared_ptr<effects::EffectProgram> program = std::make_shared<effects::EffectProgram>(
     "tests/draw.fx",
-    faf_gal_tests::kDrawEffect,
+    scfa_gal_tests::kDrawEffect,
     effects::ShaderTarget::Spirv,
     "technique Draw { pass P0 { AlphaTestEnable = true; AlphaFunc = Greater; AlphaRef = 64; } pass P1 { } pass P2 { } }"
   );
@@ -375,13 +375,13 @@ texture Base;
   // Texture bindings count as pipeline state changes.
   static_cast<void>(TakeDrawStatistics());
   const std::shared_ptr<EffectVariable> base = effect.GetVariable("Base");
-  const std::shared_ptr<Texture> texture(new faf_gal_tests::FakeTexture());
+  const std::shared_ptr<Texture> texture(new scfa_gal_tests::FakeTexture());
   base->SetTexture(texture);
   EXPECT_EQ(
     program->Parameters().Binding(static_cast<std::uint32_t>(program->FindParameter("Base"))).texture.get(),
     texture.get()
   );
-  const std::shared_ptr<RenderTarget> target(new faf_gal_tests::FakeRenderTarget());
+  const std::shared_ptr<RenderTarget> target(new scfa_gal_tests::FakeRenderTarget());
   base->SetRenderTarget(target);
   EXPECT_EQ(
     program->Parameters().Binding(static_cast<std::uint32_t>(program->FindParameter("Base"))).renderTarget.get(),

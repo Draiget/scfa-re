@@ -109,7 +109,7 @@ TEST(
   EXPECT_EQ(compiler.Version().rfind("dxc ", 0U), 0U) << compiler.Version();
   EXPECT_TRUE(compiler.LoadError().empty());
 
-  const Generated generated = Generate(faf_gal_tests::kDrawEffect);
+  const Generated generated = Generate(scfa_gal_tests::kDrawEffect);
   ASSERT_EQ(generated.modern.entries.size(), 3U);
   for (const ShaderEntry& entry : generated.modern.entries) {
     const CompiledShader dxil = compiler.Compile(generated.modern.hlsl, entry, ShaderTarget::Dxil);
@@ -407,7 +407,7 @@ TEST(
     GTEST_SKIP() << Unavailable();
   }
   const ShaderCompiler& compiler = *Compiler();
-  const Generated generated = Generate(faf_gal_tests::kTessellatedEffect);
+  const Generated generated = Generate(scfa_gal_tests::kTessellatedEffect);
   ASSERT_EQ(generated.modern.entries.size(), 4U);
   for (const ShaderEntry& entry : generated.modern.entries) {
     const CompiledShader dxil = compiler.Compile(generated.modern.hlsl, entry, ShaderTarget::Dxil);
@@ -428,7 +428,7 @@ TEST(
     GTEST_SKIP() << Unavailable();
   }
   const ShaderCompiler& compiler = *Compiler();
-  const Generated generated = Generate(faf_gal_tests::kDrawEffect);
+  const Generated generated = Generate(scfa_gal_tests::kDrawEffect);
   const ShaderEntry& vertex = generated.modern.entries[0];
   ASSERT_EQ(vertex.stage, ShaderStage::Vertex);
 
@@ -596,7 +596,7 @@ TEST(
   ASSERT_EQ(ShaderCacheDirectory().rfind(folder.string(), 0U), 0U) << ShaderCacheDirectory();
 
   const std::shared_ptr<EffectProgram> program =
-    std::make_shared<EffectProgram>("tests/draw.fx", faf_gal_tests::kDrawEffect, ShaderTarget::Dxil);
+    std::make_shared<EffectProgram>("tests/draw.fx", scfa_gal_tests::kDrawEffect, ShaderTarget::Dxil);
   const CompiledEntry& vertex = program->Shader(0U);
   ASSERT_TRUE(vertex.attempted);
   ASSERT_TRUE(vertex.succeeded) << vertex.messages;
@@ -617,7 +617,7 @@ TEST(
 
   // A second program of the same source reads the same code back.
   const std::shared_ptr<EffectProgram> again =
-    std::make_shared<EffectProgram>("tests/draw.fx", faf_gal_tests::kDrawEffect, ShaderTarget::Dxil);
+    std::make_shared<EffectProgram>("tests/draw.fx", scfa_gal_tests::kDrawEffect, ShaderTarget::Dxil);
   const CompiledEntry& reread = again->Shader(0U);
   EXPECT_TRUE(reread.succeeded);
   EXPECT_EQ(reread.key, vertex.key);
@@ -625,7 +625,7 @@ TEST(
 
   // Every entry, for SPIR-V too; the keys differ by target.
   const std::shared_ptr<EffectProgram> spirv =
-    std::make_shared<EffectProgram>("tests/draw.fx", faf_gal_tests::kDrawEffect, ShaderTarget::Spirv);
+    std::make_shared<EffectProgram>("tests/draw.fx", scfa_gal_tests::kDrawEffect, ShaderTarget::Spirv);
   spirv->CompileAll();
   for (std::uint32_t entry = 0U; entry < spirv->Modern().entries.size(); ++entry) {
     EXPECT_TRUE(spirv->Shader(entry).succeeded) << entry;

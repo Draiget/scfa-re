@@ -20,7 +20,7 @@
 
 namespace
 {
-  using faf_core_tests::ToHex;
+  using scfa_core_tests::ToHex;
 
   std::string Md5Hex(
     const std::string& input

@@ -15,7 +15,7 @@ The conditions of a profile (delay, jitter, loss, bandwidth, router queue) are s
 ways, for one player (`--scope one`) or every player (`--scope all`). The server's link has only the layout's delay.
 
 Designs:
-    server             `server --match`, and one `faf_server_probe` per human player in its namespace
+    server             `server --match`, and one `scfa_server_probe` per human player in its namespace
     lockstep           one `headless --live-match` per human player, linked over the native links (game channel)
     lockstep-shipped   the same, with the shipped transport inside the links (what a game through FAF's Java ICE
                        adapter carries today)
@@ -255,7 +255,7 @@ def main():
     ap.add_argument('--design', required=True,
                     choices=['server', 'lockstep', 'lockstep-shipped'])
     ap.add_argument('--match', required=True)
-    ap.add_argument('--bin', required=True, help='folder with server, headless and faf_server_probe')
+    ap.add_argument('--bin', required=True, help='folder with server, headless and scfa_server_probe')
     ap.add_argument('--data', required=True, help='FAF game data (with faf/bin/init_replay.lua)')
     ap.add_argument('--out', required=True)
     ap.add_argument('--profile', default='clean', help='a name from profiles.py')
@@ -283,7 +283,7 @@ def main():
     ap.add_argument('--server-extra', default='',
                     help='more arguments for the server (server design), commas for spaces: --server-extra=--link-stats,15')
     ap.add_argument('--probe-extra', default='',
-                    help='more arguments for every faf_server_probe (server design), commas for spaces: --probe-extra=--reconnect,0')
+                    help='more arguments for every scfa_server_probe (server design), commas for spaces: --probe-extra=--reconnect,0')
     ap.add_argument('--con-extra', default='',
                     help='lockstep designs: console variables added to the players /con, e.g. net_DebugLevel=2')
     ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
@@ -363,7 +363,7 @@ def main():
             for i, uid in enumerate(uids, 1):
                 token = profiles.token(args.match, uid)
                 procs.start('probe%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 1 + args.server_cpus + ((i - 1) if args.probe_cpu_each else (i - 1) // 2), 1),
-                            '%s/faf_server_probe --server %s:%d --uid %d --token %s --seconds %d --beat-ms 100 '
+                            '%s/scfa_server_probe --server %s:%d --uid %d --token %s --seconds %d --beat-ms 100 '
                             '--rate-every 1 --orders %s/orders-%d.txt --order-log %s/order-%d.csv '
                             '--beat-log %s/beat-%d.csv %s' % (
                                 args.bin, SERVER_IP, SERVER_PORT, uid, token, int(args.seconds) + 150,

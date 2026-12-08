@@ -10,11 +10,11 @@ On Linux, with the pinned toolchain (see [README.md](../README.md)):
 
 ```
 cmake --preset linux-clang-x64-release
-cmake --build --preset linux-clang-x64-release --target server faf_server_probe
+cmake --build --preset linux-clang-x64-release --target server scfa_server_probe
 cd tools && go build -o ../build/server-host ./cmd/server-host
 ```
 
-- `server` runs one lobby and its game; `faf_server_probe` is a test player that can sit in a seat without a game client.
+- `server` runs one lobby and its game; `scfa_server_probe` is a test player that can sit in a seat without a game client.
 - `server-host` starts a `server` per lobby. It needs Go (the version in `tools/go.mod`).
 - The game data is a folder laid out as `--data` describes in [SWITCHES.md](SWITCHES.md): `fa/`, `faf/` (with `faf/bin/init_replay.lua`) and `vault/`.
 
@@ -196,7 +196,7 @@ server --match match.lua --out game --data /path/to/data \
   --rest 127.0.0.1:27181 --rest-token-file admin.token
 ```
 
-The server's own REST API (`--rest`, the lobby API below) is a feature of the server for scripts and other tools, for example `faf_server_control` or `curl`. The dashboard doesn't connect to it: it reaches games through `server-host`, which runs each lobby's server with `--rest` itself and proxies it. To drive a game from the dashboard, run it under `server-host`. To see a seat taken without a game client: `faf_server_probe --server 127.0.0.1:27185 --uid 1001 --token <its MatchTokens entry> --lobby-name Probe --no-decode --seconds 3600`.
+The server's own REST API (`--rest`, the lobby API below) is a feature of the server for scripts and other tools, for example `scfa_server_control` or `curl`. The dashboard doesn't connect to it: it reaches games through `server-host`, which runs each lobby's server with `--rest` itself and proxies it. To drive a game from the dashboard, run it under `server-host`. To see a seat taken without a game client: `scfa_server_probe --server 127.0.0.1:27185 --uid 1001 --token <its MatchTokens entry> --lobby-name Probe --no-decode --seconds 3600`.
 
 ## API
 

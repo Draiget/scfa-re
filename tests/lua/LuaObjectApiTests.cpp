@@ -18,11 +18,11 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  class LuaObjectApi : public faf_lua_tests::LuaFixture
+  class LuaObjectApi : public scfa_lua_tests::LuaFixture
   {
   protected:
     LuaObject NewTable()

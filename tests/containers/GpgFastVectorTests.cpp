@@ -18,9 +18,9 @@
 
 namespace
 {
-  using faf_container_tests::Tracked;
-  using faf_container_tests::TrackedCopyRelocated;
-  using faf_container_tests::Values;
+  using scfa_container_tests::Tracked;
+  using scfa_container_tests::TrackedCopyRelocated;
+  using scfa_container_tests::Values;
   using gpg::core::FastVector;
   using gpg::core::FastVectorInline;
   using gpg::core::FastVectorN;

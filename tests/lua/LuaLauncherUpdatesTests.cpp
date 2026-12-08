@@ -12,7 +12,7 @@
 
 namespace
 {
-  class LuaLauncherUpdates : public faf_lua_tests::LuaFixture
+  class LuaLauncherUpdates : public scfa_lua_tests::LuaFixture
   {
   protected:
     void SetUp() override

@@ -9,7 +9,7 @@
 //
 // The standalone difffuzz build cannot compile the engine TUs these classes
 // live in, so there `ours` is null: difffuzz writes retail's outputs (--dump,
-// --values) and faf_math_dump, linked against the engine, checks them. See
+// --values) and scfa_math_dump, linked against the engine, checks them. See
 // README.md, "Sim targets on engine objects".
 #include "fuzz.h"
 #include "retail_thunks.h"

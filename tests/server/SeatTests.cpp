@@ -4,8 +4,8 @@
 // manager: it keeps up with the server's beats whatever its player does, takes only what a player
 // may send, and ends as a lockstep ejection ends.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target faf_seat_tests
-// Run:   build/linux-clang-x64-release-plain/faf_seat_tests   (exit code = failures)
+// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_seat_tests
+// Run:   build/linux-clang-x64-release-plain/scfa_seat_tests   (exit code = failures)
 
 #include <cstdint>
 #include <cstdio>

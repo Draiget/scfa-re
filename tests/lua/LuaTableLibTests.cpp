@@ -12,9 +12,9 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
 
-  class LuaTableLib : public faf_lua_tests::LuaFixture
+  class LuaTableLib : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(

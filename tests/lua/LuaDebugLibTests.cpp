@@ -10,9 +10,9 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
 
-  class LuaDebugLib : public faf_lua_tests::LuaFixture
+  class LuaDebugLib : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(

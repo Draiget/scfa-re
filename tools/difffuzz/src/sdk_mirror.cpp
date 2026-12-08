@@ -9,7 +9,7 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
 
-// DIFFFUZZ_ENGINE_LINKED (faf_math_dump, linked against the engine's objects):
+// DIFFFUZZ_ENGINE_LINKED (scfa_math_dump, linked against the engine's objects):
 // the engine defines QuatCrossAdd itself, so only the manipulator mirrors
 // below are compiled.
 #if !defined(DIFFFUZZ_ENGINE_LINKED)

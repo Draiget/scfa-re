@@ -1,4 +1,4 @@
-# faf_tests: one target that builds every GoogleTest executable below a directory.
+# scfa_tests: one target that builds every GoogleTest executable below a directory.
 #
 #   faf_add_tests_target(<directory>)
 #
@@ -29,14 +29,17 @@ endfunction()
 function(faf_add_tests_target directory)
   _faf_collect_gtest_targets("${directory}" targets)
   # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake).
-  foreach(extra faf_math_dump)
+  foreach(extra scfa_math_dump)
     if(TARGET ${extra})
       list(APPEND targets ${extra})
     endif()
   endforeach()
   list(REMOVE_DUPLICATES targets)
-  add_custom_target(faf_tests DEPENDS ${targets})
-  set_target_properties(faf_tests PROPERTIES FOLDER "Tests")
+  # Target dependencies, not DEPENDS: the same build order, and the list stays readable as the target's
+  # MANUALLY_ADDED_DEPENDENCIES (cmake/ScfaLegacyTargets.cmake links the old program names from it).
+  add_custom_target(scfa_tests)
+  add_dependencies(scfa_tests ${targets})
+  set_target_properties(scfa_tests PROPERTIES FOLDER "Tests")
   list(LENGTH targets count)
-  message(STATUS "faf_tests: ${count} test executables")
+  message(STATUS "scfa_tests: ${count} test executables")
 endfunction()

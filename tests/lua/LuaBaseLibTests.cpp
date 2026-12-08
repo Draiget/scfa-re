@@ -18,9 +18,9 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
 
-  class LuaBaseLib : public faf_lua_tests::LuaFixture
+  class LuaBaseLib : public scfa_lua_tests::LuaFixture
   {};
 
   // Fork: C functions have their own tag and type name. type() reads global_State::typenames
@@ -93,8 +93,8 @@ namespace
   {
     EXPECT_EQ(Num("return assert(5, 'unused')"), 5.0);
     EXPECT_EQ(Num("local a, b = assert(1, 2) return b == nil and 1 or 0"), 1.0); // only the first comes back
-    EXPECT_EQ(faf_lua_tests::FirstLine(Str("local ok, e = pcall(assert, false, 'custom') return e")), "custom");
-    EXPECT_EQ(faf_lua_tests::FirstLine(Str("local ok, e = pcall(assert, nil) return e")), "assertion failed!");
+    EXPECT_EQ(scfa_lua_tests::FirstLine(Str("local ok, e = pcall(assert, false, 'custom') return e")), "custom");
+    EXPECT_EQ(scfa_lua_tests::FirstLine(Str("local ok, e = pcall(assert, nil) return e")), "assertion failed!");
     EXPECT_TRUE(Contains(Str("local ok, e = pcall(function() assert(false) end) return e"), "assertion failed!"));
   }
 

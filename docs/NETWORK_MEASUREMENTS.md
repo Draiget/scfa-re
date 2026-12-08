@@ -379,7 +379,7 @@ $$O = D_{\text{up}} + W + T_s + q + Q_{50} + 100\,d + F$$
 
   When the model plays its views through the client's display code (below), it takes $q + Q_{50} + 100\,d$ from there instead: each beat's delay from its server time to its first moment on screen, over the hour's beats. The formula for $d$ misjudges the buffer when losses come in runs (4.4 beats at 12 % loss in runs of 4, where the display code holds 3.3 and the lab 3.3) and at steady loss (2.1 at 12 %, the display code and the lab 2.5); with the display's own delays the order's median comes within 25 % of the lab in 58 of 59 client-server games, 55 with the formula.
 
-- **Frozen.** The model draws the views beat by beat (every datagram down through the player's download loss chain, the client's acknowledgements up through the upload's, the channel's loss rules above, the timeout's doubling included) and plays them through the client's own display code (`faf_netbench carrier=display`), so the buffer, the made-up beats and the clock's speed changes are the engine's, not a model of them. Frozen time is counted as the lab counts it: from the moments real beats were shown, after the first 20 s, less the made-up beats' cover (100 ms each).
+- **Frozen.** The model draws the views beat by beat (every datagram down through the player's download loss chain, the client's acknowledgements up through the upload's, the channel's loss rules above, the timeout's doubling included) and plays them through the client's own display code (`scfa_netbench carrier=display`), so the buffer, the made-up beats and the clock's speed changes are the engine's, not a model of them. Frozen time is counted as the lab counts it: from the moments real beats were shown, after the first 20 s, less the made-up beats' cover (100 ms each).
 - **Bytes.** Down: 10 views a second of $V$ bytes and $n$ datagrams of 60 bytes of headers each, $10\,(V + 60\,n)(1 + p)$; up: an acknowledgement per view and the orders.
 
 ### Events
@@ -517,7 +517,7 @@ Three more games checked other kinds of player:
 
 ### The bench: real connections, simulated network
 
-`faf_netbench` (`tests/net/NetBench.cpp`) runs the game's real network code in one process, joined by in-process links that add one-way latency, jitter (uniform, order kept), loss (independent, or in runs of `burst` datagrams on average), an uplink bandwidth and outages:
+`scfa_netbench` (`tests/net/NetBench.cpp`) runs the game's real network code in one process, joined by in-process links that add one-way latency, jitter (uniform, order kept), loss (independent, or in runs of `burst` datagrams on average), an uplink bandwidth and outages:
 
 - **FAF retail and our engine + FAF's ICE adapter** (`carrier=plain`): two of the game's `CNetUDPConnector`s with the setup's settings. Each player sends a beat every 100 ms as the game's issue thread does: each order its own message (a Poisson count at 120 actions a minute, 1 to 12 unit ids and a target each), a 20-byte checksum, then the beat's end; the other player times each beat's end as its dispatch delivers it.
 - **Native ICE** (`carrier=channel`): the same beats on two `NetChannel`s with native ICE's settings.
@@ -547,8 +547,8 @@ The bench ran on 2026-12-06/07 from branch `feat/netcompare-529`; the model was 
 
 ```bash
 # The bench (Linux; on Windows the target is the same).
-cmake --build --preset linux-clang-x64-release --target faf_netbench
-B=build/linux-clang-x64-release/faf_netbench
+cmake --build --preset linux-clang-x64-release --target scfa_netbench
+B=build/linux-clang-x64-release/scfa_netbench
 for S in base grid sweeps; do
   python3 tools/netbench/run.py --bench $B --out bench-$S.jsonl --set $S --seeds 3 --jobs 6
 done

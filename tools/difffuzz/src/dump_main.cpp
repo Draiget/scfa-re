@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// faf_math_dump (dedicated-server plan WPR.21): the difffuzz targets' own side
+// scfa_math_dump (dedicated-server plan WPR.21): the difffuzz targets' own side
 // only, linked against the engine's objects, on any platform. Every target's
 // generator runs with difffuzz's seed and stream, our function runs on each
 // input, and the inputs and outputs are hashed per block of iterations
@@ -152,7 +152,7 @@ namespace
   void Usage()
   {
     std::println(
-      "faf_math_dump (--out FILE | --check GOLDEN | --values VALUES | --check GOLDEN --values VALUES)\n              "
+      "scfa_math_dump (--out FILE | --check GOLDEN | --values VALUES | --check GOLDEN --values VALUES)\n              "
       "[--iters N] [--seed S] [--filter a,b] [--strict-nan] [--lines [--from N]]\n  --out    writes \"target block "
       "input-hash output-hash\" per {} iterations\n  --check  writes the same lines and compares them with GOLDEN "
       "(exit 1 on a difference)\n  --values runs our function on every \"target iteration inputs -> outputs\" line of "
@@ -232,7 +232,7 @@ namespace
   {
     std::FILE* const file = std::fopen(opt.values, "rb");
     if (file == nullptr) {
-      std::println(stderr, "faf_math_dump: cannot read {}", opt.values);
+      std::println(stderr, "scfa_math_dump: cannot read {}", opt.values);
       return -1;
     }
     int targetCount = 0;
@@ -364,7 +364,7 @@ namespace
       }
     }
     std::println(
-      "faf_math_dump --values: {} cases over {} targets, {} differ or missing from {}", cases, covered, bad, opt.values
+      "scfa_math_dump --values: {} cases over {} targets, {} differ or missing from {}", cases, covered, bad, opt.values
     );
     return bad;
   }
@@ -439,7 +439,7 @@ namespace
     std::FILE* const golden = std::fopen(goldenPath, "rb");
     std::map<std::string, std::string> expected;
     if (golden == nullptr || !ReadDump(golden, expected)) {
-      std::println(stderr, "faf_math_dump: cannot read {}", goldenPath);
+      std::println(stderr, "scfa_math_dump: cannot read {}", goldenPath);
       if (golden != nullptr) {
         std::fclose(golden);
       }
@@ -504,11 +504,11 @@ namespace
         ++bad;
       }
     }
-    std::println("faf_math_dump --check: {} blocks, {} differ from {}", actual.size(), bad, goldenPath);
+    std::println("scfa_math_dump --check: {} blocks, {} differ from {}", actual.size(), bad, goldenPath);
     if (bad > 0) {
       // x87 transcendentals (fpatan, fsin, f2xm1, fyl2x) aren't specified to the last bit, so the CPU decides what a
       // target built on them gives: name it, to tell a code change from a machine the golden file wasn't made on.
-      std::println("faf_math_dump --check: this machine's CPU: {}", CpuName());
+      std::println("scfa_math_dump --check: this machine's CPU: {}", CpuName());
     }
     return bad;
   }
@@ -557,7 +557,7 @@ int main(
     return 2;
   }
 
-  // The simulation thread's floating-point environment, as faf_sim_math_tests
+  // The simulation thread's floating-point environment, as scfa_sim_math_tests
   // sets it: x87 precision at 24 bits on x86 (SimFpEnv, per call; the x64
   // helpers set it themselves) and the CRT's SSE2 math lane off. difffuzz
   // compares under the same environment (CW 0x007F, global_mode_sse2 = 0).
@@ -574,14 +574,14 @@ int main(
 
   std::FILE* const out = opt.out != nullptr ? std::fopen(opt.out, "wb") : std::tmpfile();
   if (out == nullptr) {
-    std::println(stderr, "faf_math_dump: cannot write {}", opt.out != nullptr ? opt.out : "a temporary file");
+    std::println(stderr, "scfa_math_dump: cannot write {}", opt.out != nullptr ? opt.out : "a temporary file");
     return 3;
   }
 
   int ran = 0;
   Run(opt, out, ran);
   std::println(
-    "faf_math_dump ({}): {} targets, {} iterations each, seed 0x{:X}{}",
+    "scfa_math_dump ({}): {} targets, {} iterations each, seed 0x{:X}{}",
     PlatformName(),
     ran,
     opt.iters,

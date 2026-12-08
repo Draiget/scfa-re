@@ -4,7 +4,7 @@
 // that host, server-reflexive and (with credentials) relayed candidates come
 // back (issue #228). The server is tools/turnsrv, e.g. as fafclient starts it.
 //
-//   faf_juice_gather <host> <port> [<turn user> <turn password>]
+//   scfa_juice_gather <host> <port> [<turn user> <turn password>]
 //
 // Exit code 0 when every expected candidate type was gathered.
 

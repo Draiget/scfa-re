@@ -182,7 +182,7 @@ set(_faf_download_libjuice
 # libdatachannel (MPL-2.0) and what it needs for WebRTC data channels (issue
 # #238): usrsctp (BSD-3-Clause) and plog (MIT) at the commits libdatachannel
 # 0.24.6 pins as submodules, Mbed TLS 3.6 LTS (Apache-2.0) for DTLS. Its
-# libjuice submodule is the v1.7.4 tag above, so it uses faf_juice.
+# libjuice submodule is the v1.7.4 tag above, so it uses scfa_juice.
 # cmake/deps/libdatachannel builds them.
 set(_faf_download_libdatachannel
     "https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v0.24.6.tar.gz"
@@ -317,7 +317,7 @@ set(_faf_download_imgui
 
 # MoltenVK 1.4.2 (Apache-2.0): Vulkan over Metal for the macOS client (issue #263), the release's
 # prebuilt macOS dylib (MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib), copied next to
-# faf_client and loaded directly, with no Vulkan loader (gpg/gal/backends/vulkan/VulkanLoader.cpp).
+# scfa_client and loaded directly, with no Vulkan loader (gpg/gal/backends/vulkan/VulkanLoader.cpp).
 # macOS only.
 set(_faf_download_MoltenVK
     "https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar"

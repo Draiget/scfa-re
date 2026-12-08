@@ -144,7 +144,7 @@ function Invoke-Build([hashtable]$t) {
     $what = if ($Editor) { $t.Editor } else { $t.Exe }
     Write-Host "== Building $what.exe ($($t.Preset))" -ForegroundColor Cyan
     $buildArgs = @('--build', '--preset', $t.Preset)
-    if ($Editor) { $buildArgs += @('--target', 'faf_editor') }
+    if ($Editor) { $buildArgs += @('--target', 'scfa_editor') }
     if ($Jobs -gt 0) { $buildArgs += @('-j', "$Jobs") }
     Invoke-CMake $buildArgs
   }

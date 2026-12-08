@@ -20,7 +20,7 @@
 //     and writes them to <file>, for compare_sets.py. The DLL is the same for the
 //     original game and for our instrumented build (see README).
 //   otherwise: the built-in kValueHooks, written call by call to
-//     RETAIL_RECORDER_OUT in faf_math_dump's values format.
+//     RETAIL_RECORDER_OUT in scfa_math_dump's values format.
 #include <windows.h>
 #include <tlhelp32.h>
 
@@ -1637,7 +1637,7 @@ BOOL WINAPI DllMain(
         gOut = std::fopen(gOutPath, "wb");
       }
       if (gOut != nullptr) {
-        std::fprintf(gOut, "# retail call recorder: ForgedAlliance.exe calls, faf_math_dump values format\n");
+        std::fprintf(gOut, "# retail call recorder: ForgedAlliance.exe calls, scfa_math_dump values format\n");
         std::fflush(gOut);
       }
     }

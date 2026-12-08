@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace faf_gal_tests
+namespace scfa_gal_tests
 {
   float FloatAt(
     const std::span<const std::uint8_t> image,
@@ -188,4 +188,4 @@ technique10 Tessellated
     }
 }
 )fx";
-} // namespace faf_gal_tests
+} // namespace scfa_gal_tests

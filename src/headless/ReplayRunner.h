@@ -79,7 +79,7 @@ namespace scfa::headless
     std::string commandDumpPath;    // `--command-dump <file>`: an army's command queues per beat and unit
     int commandDumpArmy = -1;       // `--command-dump-army <army>`: unfocused, whose view's client the dump is
     float poseCameraX = 0.0f;       // `--pose-camera x,z,half-width`: the focus army's client's camera for the pose
-    float poseCameraZ = 0.0f;       // budget (a top-down square, as faf_server_probe --camera-at), and the dump's
+    float poseCameraZ = 0.0f;       // budget (a top-down square, as scfa_server_probe --camera-at), and the dump's
     float poseCameraHalf = 0.0f;    // on-screen units; 0: none
     bool viewTeams = false;      // with `viewPipelineThreads`: one view per team and each player's own units
     std::string viewDumpPath;    // with `viewBenchPath`: what each client holds, every 2000 beats, to compare two runs

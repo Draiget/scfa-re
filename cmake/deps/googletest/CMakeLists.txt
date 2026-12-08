@@ -4,7 +4,7 @@
 # runtime (/MT), without gmock. FAF_GTEST_DIR, as a variable or in the environment, is for a tree
 # that can't write to its dependencies folder.
 #
-# Not optional: faf_sim_math_tests links gtest and is part of every build (tests/CMakeLists.txt,
+# Not optional: scfa_sim_math_tests links gtest and is part of every build (tests/CMakeLists.txt,
 # cmake/FafPosix.cmake), so a missing tree stops the configure here instead of the link later.
 
 if(DEFINED ENV{FAF_GTEST_DIR})

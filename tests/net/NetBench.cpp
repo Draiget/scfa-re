@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// faf_netbench: how long the game's beat messages take between players over an impaired network, for each way the
+// scfa_netbench: how long the game's beat messages take between players over an impaired network, for each way the
 // engine can carry them. Not a pass/fail test: it writes one JSON object of raw numbers, and
 // tools/netbench/report.py turns many of them into the tables and charts of docs/NETWORK_MEASUREMENTS.md.
 //
@@ -24,7 +24,7 @@
 //           "<beat> <tick ms> <arrival ms>" in beat order: the network model (tools/netmodel) draws the arrivals, the
 //           engine's own display code decides what the player sees
 //
-// Usage: faf_netbench key=value ...
+// Usage: scfa_netbench key=value ...
 //   seconds=60 players=2 seed=1 carrier=plain|lane redundancy=2
 //   latency=25 jitter=0 loss=0 burst=1 (mean lost run length) bandwidth=0 (kbit/s uplink, 0 = unlimited) reorder=0
 //   partition=<start s>:<length s> (may repeat)

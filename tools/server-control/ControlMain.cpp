@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// faf_server_control: a client of the dedicated server's control API (plan WP17.2, research/WP17.2-control-api.md),
+// scfa_server_control: a client of the dedicated server's control API (plan WP17.2, research/WP17.2-control-api.md),
 // for operators and tests. Linux.
 //
-//   faf_server_control --server <ip:port> --key <file> --op <status|force_start|pause|resume|eject|allow|disallow>
+//   scfa_server_control --server <ip:port> --key <file> --op <status|force_start|pause|resume|eject|allow|disallow>
 //                      [--uid <n>] [--reason <text>] [--address <a.b.c.d>] [--options <Key=Value,...>] [--results
 //                      <army=victory|defeat|draw,...>] [--count <n>] [--token <text>] [--name <text>] [--watch
 //                      <seconds>] [--wrong-key]
@@ -155,7 +155,7 @@ int main(
   ) {
     std::println(
       stderr,
-      "usage: faf_server_control --server <ip:port> --key <file> --op <op> [--uid n] [--reason text] [--watch s] "
+      "usage: scfa_server_control --server <ip:port> --key <file> --op <op> [--uid n] [--reason text] [--watch s] "
       "[--wrong-key]"
     );
     return 4;

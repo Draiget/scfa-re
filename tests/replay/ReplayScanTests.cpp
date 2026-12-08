@@ -6,7 +6,7 @@
 // replay then plays from where the scan began, so a scan that doesn't come back would lose the replay's first
 // messages. The ideas here come from GodFuper's tests in PR #302.
 //
-// usage: faf_replay_scan_tests
+// usage: scfa_replay_scan_tests
 
 #include <utility>
 #include <cstdint>

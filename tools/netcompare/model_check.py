@@ -168,7 +168,7 @@ def main():
                     help='give the model one mean view size for the whole game. By default it gets the game view size '
                          'minute by minute (viewlist, from the probe logs): views grow from about 5 to 57 KB/s a player over 10 minutes, '
                          'and with that 25 of 31 client-server games came within 2 times against 22 of 30')
-    ap.add_argument('--display', help='faf_netbench where netmodel runs: client-server freezes from the client display code '
+    ap.add_argument('--display', help='scfa_netbench where netmodel runs: client-server freezes from the client display code '
                     'over the views the model draws beat by beat')
     ap.add_argument('--server-tick', type=float, default=None,
                     help='the server tick time T_s (ms); by default measured on the clean run A-r0-sv')

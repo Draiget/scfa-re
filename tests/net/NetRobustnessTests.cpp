@@ -7,8 +7,8 @@
 // escapes, nothing reaches the sink, the Lua stack is left as it was), and that
 // the matching well-formed input still goes through.
 //
-// Build: cmake --build --preset clang-x64-release --target faf_net_tests
-// Run:   build\clang-x64-release\tests\faf_net_tests.exe   (exit code = failures)
+// Build: cmake --build --preset clang-x64-release --target scfa_net_tests
+// Run:   build\clang-x64-release\tests\scfa_net_tests.exe   (exit code = failures)
 
 #include <algorithm>
 #include <cmath>

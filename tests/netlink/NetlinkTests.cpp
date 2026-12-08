@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // netlink tests (issue #229).
 //
-//   faf_netlink_tests [--bind <local address>] [--datagrams N]
-//   faf_netlink_tests [--bind <local address>] --marker sealed|plain
+//   scfa_netlink_tests [--bind <local address>] [--datagrams N]
+//   scfa_netlink_tests [--bind <local address>] --marker sealed|plain
 //
 // The second form only sends a readable marker over a sealed or a plain lane,
 // for a packet capture (issue #289).

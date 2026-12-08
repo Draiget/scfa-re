@@ -9,7 +9,7 @@
 // FafLuaArchive reads the archive the build made (FAF_FA_LUA_ARCHIVE) with the engine's zip reader,
 // which skips entries it can't read, so a packer the engine can't read fails here, not in a game.
 //
-// usage: faf_fa_lua_tests
+// usage: scfa_fa_lua_tests
 
 #include <cstdint>
 #include <filesystem>

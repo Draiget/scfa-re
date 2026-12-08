@@ -23,7 +23,7 @@ if(_faf_fthash_patched EQUAL -1)
 endif()
 unset(_faf_fthash)
 
-add_library(faf_freetype STATIC
+add_library(scfa_freetype STATIC
   "${FAF_FREETYPE_DIR}/src/autofit/autofit.c"
   "${FAF_FREETYPE_DIR}/src/base/ftbase.c"
   "${FAF_FREETYPE_DIR}/src/base/ftbitmap.c"
@@ -39,17 +39,17 @@ add_library(faf_freetype STATIC
   "${FAF_FREETYPE_DIR}/src/sfnt/sfnt.c"
   "${FAF_FREETYPE_DIR}/src/smooth/smooth.c"
   "${FAF_FREETYPE_DIR}/src/truetype/truetype.c")
-target_include_directories(faf_freetype SYSTEM PUBLIC
+target_include_directories(scfa_freetype SYSTEM PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/config"
   "${FAF_FREETYPE_DIR}/include")
 # Public: every file including FreeType's headers has to see the same options.
-target_compile_definitions(faf_freetype
+target_compile_definitions(scfa_freetype
   PUBLIC "FT_CONFIG_OPTIONS_H=<faf_ftoption.h>" "FT_CONFIG_MODULES_H=<faf_ftmodule.h>"
   PRIVATE FT2_BUILD_LIBRARY)
 if(FAFRE_PLATFORM_POSIX)
-  target_compile_options(faf_freetype PRIVATE -w)
+  target_compile_options(scfa_freetype PRIVATE -w)
 else()
-  target_compile_options(faf_freetype PRIVATE /W0)
+  target_compile_options(scfa_freetype PRIVATE /W0)
 endif()
-target_link_libraries(faf_freetype PRIVATE faf_codegen)
-set_target_properties(faf_freetype PROPERTIES FOLDER "dependencies")
+target_link_libraries(scfa_freetype PRIVATE scfa_codegen)
+set_target_properties(scfa_freetype PROPERTIES FOLDER "dependencies")

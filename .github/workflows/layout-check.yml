@@ -66,4 +66,4 @@ jobs:
         run: |
           cmake --preset clang-x86-retail-layout -DSCFA_SYNTAX_ONLY=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset clang-x86-retail-layout --target faf_engine -- -k 0
+          cmake --build --preset clang-x86-retail-layout --target scfa_engine -- -k 0

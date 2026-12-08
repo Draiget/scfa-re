@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "LuaTestSupport.h"
 
-namespace faf_lua_tests
+namespace scfa_lua_tests
 {
   namespace
   {
@@ -105,4 +105,4 @@ namespace faf_lua_tests
     lua_settop(lua, top);
     return message;
   }
-} // namespace faf_lua_tests
+} // namespace scfa_lua_tests

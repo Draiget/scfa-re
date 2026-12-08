@@ -20,7 +20,7 @@ namespace
 {
   using moho::EFormationType;
 
-  class ScrImport : public faf_lua_tests::LuaFixture
+  class ScrImport : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(

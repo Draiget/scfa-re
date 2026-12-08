@@ -110,7 +110,7 @@ namespace scfa::headless
 
   fa::vector<moho::GeomCamera3> CReplayEffectDump::EverywhereCamera()
   {
-    // As faf_server_probe's `--host-effects`: no frustum plane, and a zero viewport puts every point at depth 0.
+    // As scfa_server_probe's `--host-effects`: no frustum plane, and a zero viewport puts every point at depth 0.
     moho::GeomCamera3 everywhere;
     everywhere.solid2 = moho::CGeomSolid3{};
     everywhere.viewport = moho::VMatrix4{};

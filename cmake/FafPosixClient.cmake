@@ -4,11 +4,11 @@
 # doesn't build yet; the headless and server targets are unchanged either way):
 #
 #   cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
-#   cmake --build --preset linux-clang-x64-release-plain --target faf_client_objs -- -k 0
+#   cmake --build --preset linux-clang-x64-release-plain --target scfa_client_objs -- -k 0
 #
-# The client's translation units are faf_engine's sources that faf_sim leaves out
+# The client's translation units are scfa_engine's sources that scfa_sim leaves out
 # (src/sim_sources.cmake: _faf_client_only_patterns and not _faf_sim_patterns), compiled with
-# faf_sim's settings, minus the Windows-only render backends: Direct3D 9/10/11/12, DXGI and
+# scfa_sim's settings, minus the Windows-only render backends: Direct3D 9/10/11/12, DXGI and
 # Effects 11. Vulkan is the only renderer on Linux.
 
 set(_faf_client_windows_only
@@ -20,7 +20,7 @@ set(_faf_client_windows_only
   "^gpg/core/diagnostics/CrashReportDialog\\.cpp$"
   # The Windows half of the SDL3 window layer; platform/posix/WindowSdlPosix.cpp is this one.
   "^platform/windows/"
-  # faf_sim compiles its own copy (cmake/FafPosix.cmake).
+  # scfa_sim compiles its own copy (cmake/FafPosix.cmake).
   "^gpg/gal/MatrixPortable\\.cpp$"
   # The Windows entry point (src/platform/posix/ClientMainPosix.cpp takes its place, issue #256).
   # WinApp (the main loop), the app windows, the main frame, the viewports, CScApp and the
@@ -40,7 +40,7 @@ set(_faf_client_shared_backend_files
 list(APPEND _faf_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^gpg/gal/StateCache\\.cpp$"
-  # Built in faf_client_imaging below, with DirectX-Headers' Win32 adapter.
+  # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^gpg/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
 set(_faf_client_files "")
@@ -75,7 +75,7 @@ foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   endif()
 endforeach()
 list(LENGTH _faf_client_files _faf_client_count)
-message(STATUS "faf_client: ${_faf_client_count} client translation units")
+message(STATUS "scfa_client: ${_faf_client_count} client translation units")
 
 # The client's downloads (cmake/FafDependencies.cmake): DirectX-Headers for the DXGI format numbers
 # the Vulkan backend and the texture code use (<dxgiformat.h>); SDL3 for the window, input and
@@ -129,12 +129,12 @@ list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOverF
 
 # DXC's Linux headers bring their own Win32 types, which clash with the POSIX <Windows.h> the
 # client's files are compiled with (platform/PosixCompat.h), so the one file that includes them is
-# built on its own, without faf_sim_settings. libdxcompiler.so is loaded at run time.
-add_library(faf_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
-target_include_directories(faf_client_dxc PRIVATE
+# built on its own, without scfa_sim_settings. libdxcompiler.so is loaded at run time.
+add_library(scfa_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
+target_include_directories(scfa_client_dxc PRIVATE
   "${PROJECT_SOURCE_DIR}/src"
   "${FAF_DEPENDENCIES_DIR}/dxc-linux/include")
-target_compile_options(faf_client_dxc PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
+target_compile_options(scfa_client_dxc PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=FAFRE_PLATFORM_ -Werror=undef-prefix)
 
 # MSDF text (moho/render/font, issue #306): FreeType and msdfgen, built as Windows builds them
@@ -162,7 +162,7 @@ set(_faf_imaging_includes
   "${_faf_dx_headers}"
   "${_faf_dx_headers}/directx"
   "${_faf_dx_headers}/wsl/stubs")
-add_library(faf_directxtex_linux STATIC
+add_library(scfa_directxtex_linux STATIC
   "${_faf_dxtex}/BC.cpp"
   "${_faf_dxtex}/BC4BC5.cpp"
   "${_faf_dxtex}/BC6HBC7.cpp"
@@ -179,30 +179,30 @@ add_library(faf_directxtex_linux STATIC
   "${_faf_dxtex}/DirectXTexResize.cpp"
   "${_faf_dxtex}/DirectXTexTGA.cpp"
   "${_faf_dxtex}/DirectXTexUtil.cpp")
-target_include_directories(faf_directxtex_linux SYSTEM PUBLIC ${_faf_imaging_includes})
+target_include_directories(scfa_directxtex_linux SYSTEM PUBLIC ${_faf_imaging_includes})
 # The platform macros for src/platform/posix/sal/sal.h, which DirectXTex reads.
-target_compile_options(faf_directxtex_linux PRIVATE -w -pthread "SHELL:-include ${PROJECT_SOURCE_DIR}/src/platform/PlatformDefines.h")
+target_compile_options(scfa_directxtex_linux PRIVATE -w -pthread "SHELL:-include ${PROJECT_SOURCE_DIR}/src/platform/PlatformDefines.h")
 
-add_library(faf_client_imaging OBJECT
+add_library(scfa_client_imaging OBJECT
   "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/ImageCodecDirectXTex.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/imaging/StbImage.cpp")
-target_include_directories(faf_client_imaging PRIVATE
+target_include_directories(scfa_client_imaging PRIVATE
   "${PROJECT_SOURCE_DIR}/src/platform/posix/winadapter"
   "${PROJECT_SOURCE_DIR}/src")
 # A pinned header-only library: its own warnings (sprintf, deprecated on macOS) stay out of the log.
-target_include_directories(faf_client_imaging SYSTEM PRIVATE "${FAF_DEPENDENCIES_DIR}/stb")
-target_link_libraries(faf_client_imaging PUBLIC faf_directxtex_linux)
-target_compile_options(faf_client_imaging PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
+target_include_directories(scfa_client_imaging SYSTEM PRIVATE "${FAF_DEPENDENCIES_DIR}/stb")
+target_link_libraries(scfa_client_imaging PUBLIC scfa_directxtex_linux)
+target_compile_options(scfa_client_imaging PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=FAFRE_PLATFORM_ -Werror=undef-prefix)
 
 # BC1 to BC3 decoded on the CPU for a Vulkan device without BC textures (BlockCompression.cpp), as Windows
-# runs it in faf_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
-add_executable(faf_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
+# runs it in scfa_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
+add_executable(scfa_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/BlockCompression.cpp")
-target_include_directories(faf_block_compression_tests PRIVATE
+target_include_directories(scfa_block_compression_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
-target_link_libraries(faf_block_compression_tests PRIVATE gtest_main)
-add_test(NAME block_compression COMMAND faf_block_compression_tests)
+target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
+add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
 # Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
@@ -269,85 +269,85 @@ ExternalProject_Add(faf_ffmpeg_build
   INSTALL_COMMAND ${_faf_ffmpeg_env} "${SCFA_MAKE}" install-headers install-libs
   BUILD_BYPRODUCTS ${_faf_ffmpeg_archives})
 file(MAKE_DIRECTORY "${_faf_ffmpeg_prefix}/include")
-add_library(faf_ffmpeg INTERFACE)
+add_library(scfa_ffmpeg INTERFACE)
 foreach(_lib IN LISTS _faf_ffmpeg_libs)
-  add_library(faf_ffmpeg_${_lib} STATIC IMPORTED)
-  set_target_properties(faf_ffmpeg_${_lib} PROPERTIES IMPORTED_LOCATION "${_faf_ffmpeg_prefix}/lib/lib${_lib}.a")
-  add_dependencies(faf_ffmpeg_${_lib} faf_ffmpeg_build)
-  target_link_libraries(faf_ffmpeg INTERFACE faf_ffmpeg_${_lib})
+  add_library(scfa_ffmpeg_${_lib} STATIC IMPORTED)
+  set_target_properties(scfa_ffmpeg_${_lib} PROPERTIES IMPORTED_LOCATION "${_faf_ffmpeg_prefix}/lib/lib${_lib}.a")
+  add_dependencies(scfa_ffmpeg_${_lib} faf_ffmpeg_build)
+  target_link_libraries(scfa_ffmpeg INTERFACE scfa_ffmpeg_${_lib})
 endforeach()
-target_include_directories(faf_ffmpeg SYSTEM INTERFACE "${_faf_ffmpeg_prefix}/include")
-target_link_libraries(faf_ffmpeg INTERFACE m)
+target_include_directories(scfa_ffmpeg SYSTEM INTERFACE "${_faf_ffmpeg_prefix}/include")
+target_link_libraries(scfa_ffmpeg INTERFACE m)
 
 # What a failed call a Vulkan frame stands on leads to (VulkanFrameFailure.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
-add_executable(faf_vulkan_frame_failure_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/FrameFailureTests.cpp")
-target_include_directories(faf_vulkan_frame_failure_tests PRIVATE
+add_executable(scfa_vulkan_frame_failure_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/FrameFailureTests.cpp")
+target_include_directories(scfa_vulkan_frame_failure_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
-target_link_libraries(faf_vulkan_frame_failure_tests PRIVATE gtest_main)
-add_test(NAME vulkan_frame_failure COMMAND faf_vulkan_frame_failure_tests)
+target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
+add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
-add_library(faf_client_objs OBJECT ${_faf_client_files})
+add_library(scfa_client_objs OBJECT ${_faf_client_files})
 if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
-  # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for faf_client_imaging, where DirectX-Headers'
+  # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. Linux's case-sensitive
   # build still turns a wrong spelling into an error.
-  target_compile_options(faf_client_objs PRIVATE -Wno-nonportable-include-path)
+  target_compile_options(scfa_client_objs PRIVATE -Wno-nonportable-include-path)
 endif()
 # The application shell's event tables cast their handlers as the 2.4 window library's did; the
 # same per-source exception as the Windows build (cmake/FafWarnings.cmake, src/CMakeLists.txt).
 foreach(_src IN LISTS SCFA_SHELL_EVENT_TABLE_SOURCES)
-  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY faf_client_objs
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY scfa_client_objs
     APPEND PROPERTY COMPILE_OPTIONS ${SCFA_SHELL_EVENT_TABLE_OPTIONS})
 endforeach()
-add_dependencies(faf_client_objs faf_client_dxc faf_client_imaging faf_ffmpeg_build)
-# The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; faf_online, cmake/FafPosix.cmake).
-target_link_libraries(faf_client_objs PUBLIC faf_online)
-target_link_libraries(faf_client_objs PUBLIC faf_sim_settings Wm3Headers zlib123 faf_monocypher faf_zstd
-  FAudio-static SDL3::SDL3-static faf_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
-  faf_freetype faf_msdfgen faf_ffmpeg faf_netlink)
-target_include_directories(faf_client_objs PRIVATE
+add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging faf_ffmpeg_build)
+# The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/FafPosix.cmake).
+target_link_libraries(scfa_client_objs PUBLIC scfa_online)
+target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings Wm3Headers zlib123 scfa_monocypher scfa_zstd
+  FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
+  scfa_freetype scfa_msdfgen scfa_ffmpeg scfa_netlink)
+target_include_directories(scfa_client_objs PRIVATE
   "${FAF_DEPENDENCIES_DIR}/vulkan/include"
   "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
-add_executable(faf_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
-target_include_directories(faf_vulkan_limits_tests PRIVATE
+add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
+target_include_directories(scfa_vulkan_limits_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
-target_link_libraries(faf_vulkan_limits_tests PRIVATE gtest_main)
-add_test(NAME vulkan_limits COMMAND faf_vulkan_limits_tests)
+target_link_libraries(scfa_vulkan_limits_tests PRIVATE gtest_main)
+add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 
 # The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
 # WinMain's place), the client objects and the simulation. Not built by default until it links;
-# `--target faf_client` lists what is still unresolved.
-add_executable(faf_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
+# `--target scfa_client` lists what is still unresolved.
+add_executable(scfa_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
 # The replay player, as the Windows game has it (src/CMakeLists.txt): the replay viewer starts this
 # program again with `/replaykeyframes` to prepare keyframes ahead, with no window
 # (moho/sim/ReplayTimeline.cpp). headless/sources.cmake without headless's own entry point.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
   if(NOT _src STREQUAL "headless/HeadlessEntry.cpp")
-    target_sources(faf_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
+    target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
   endif()
 endforeach()
-target_sources(faf_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
+target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
 # The simulation's objects first: their static initializers run in link order, and the client's
 # register factories for the sim's reflected types (SBatchTextureDataFactory.cpp looks up
-# SBatchTextureData, whose type info faf_sim registers). The sim's never need the client's, as
-# headless links faf_sim alone.
-target_link_libraries(faf_client PRIVATE faf_sim faf_client_objs faf_client_dxc faf_client_imaging faf_directxtex_linux)
-target_link_options(faf_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+# SBatchTextureData, whose type info scfa_sim registers). The sim's never need the client's, as
+# headless links scfa_sim alone.
+target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
-add_custom_command(TARGET faf_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:faf_client>/scfa"
+add_custom_command(TARGET scfa_client POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_client>/scfa"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "$<TARGET_FILE_DIR:faf_client>/scfa"
+          "$<TARGET_FILE_DIR:scfa_client>/scfa"
   VERBATIM)
 # scfa-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
-faf_stage_fa_lua_archive(faf_client "${CMAKE_CURRENT_BINARY_DIR}")
+faf_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # The shader compiler: DXC v1.9.2609 (cmake/FafDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
@@ -375,20 +375,20 @@ if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for ma
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_faf_ffmpeg_jobs}
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${_faf_dxc_prefix}/build/lib/libdxcompiler.dylib")
-  add_dependencies(faf_client faf_dxc_build)
+  add_dependencies(scfa_client faf_dxc_build)
   # Vulkan on macOS: MoltenVK next to the executable (gpg/gal/backends/vulkan/VulkanLoader.cpp), and DXC.
-  add_custom_command(TARGET faf_client POST_BUILD
+  add_custom_command(TARGET scfa_client POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
       "${FAF_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"
       "${_faf_dxc_prefix}/build/lib/libdxcompiler.dylib"
-      "$<TARGET_FILE_DIR:faf_client>"
+      "$<TARGET_FILE_DIR:scfa_client>"
     VERBATIM)
 endif()
 
 # What a Vulkan swap chain is made with on a surface (VulkanSwapChain.h), as Windows runs it (tests/vulkan):
 # header-only, on the Vulkan headers alone.
-add_executable(faf_vulkan_swapchain_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/SwapChainTests.cpp")
-target_include_directories(faf_vulkan_swapchain_tests PRIVATE
+add_executable(scfa_vulkan_swapchain_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/SwapChainTests.cpp")
+target_include_directories(scfa_vulkan_swapchain_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${FAF_DEPENDENCIES_DIR}/vulkan/include")
-target_link_libraries(faf_vulkan_swapchain_tests PRIVATE gtest_main)
-add_test(NAME vulkan_swap_chain COMMAND faf_vulkan_swapchain_tests)
+target_link_libraries(scfa_vulkan_swapchain_tests PRIVATE gtest_main)
+add_test(NAME vulkan_swap_chain COMMAND scfa_vulkan_swapchain_tests)

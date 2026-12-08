@@ -35,7 +35,7 @@ The document has four parts, and they must not be mixed up:
 |---|---|
 | Beat | One simulation step. Normal speed is 10 beats a second, so a beat is 100 ms. |
 | View | What the server sends one player each beat: only what that player's team may see. |
-| Test player | `faf_server_probe`. It joins the server like a game client, decodes every view, checks it against the server's checksums, and can give orders. It draws nothing, so latency figures leave out a real client's frame time and view buffer. |
+| Test player | `scfa_server_probe`. It joins the server like a game client, decodes every view, checks it against the server's checksums, and can give orders. It draws nothing, so latency figures leave out a real client's frame time and view buffer. |
 | RTT | Round-trip time to the server and back. "Ping" is the same measured with ICMP. "Connection RTT" is measured by the game's own connection on its datagrams. |
 | Order latency | Per order: how many beats until the server ran it; time until the server's answer arrived; time until the first view showing the order on the unit arrived. |
 | Download / upload | Datagram payload per second as the player's connection counted it (without 28 bytes of IP and UDP headers per datagram). "Before compression" is the same views decoded. |
@@ -245,7 +245,7 @@ Compare the bytes over the game rather than the means: the earlier 16-player run
 
 # How to rerun
 
-Build `server`, `headless` and `faf_server_probe` on Linux (preset `linux-clang-x64-release`; `faf_server_probe` is `EXCLUDE_FROM_ALL`, so name it as a target). On the server machine, `--data` is a folder with the FAF game data, maps and, for replays, the `.scfareplay` files.
+Build `server`, `headless` and `scfa_server_probe` on Linux (preset `linux-clang-x64-release`; `scfa_server_probe` is `EXCLUDE_FROM_ALL`, so name it as a target). On the server machine, `--data` is a folder with the FAF game data, maps and, for replays, the `.scfareplay` files.
 
 **A match with test players** (the AI game and the 10-minute 4v4). The match file is a Lua file with `MatchSeed`, `MatchTokens` (one token per player uid) and `MatchConfig` (`GameOptions` and `PlayerOptions`, as FAF's lobby writes them). The AI game used `ScenarioFile = '/maps/scmp_009/scmp_009_scenario.lua'`, `Victory = 'sandbox'`, `MatchSeed = 5151`, human seats with `OwnerID` 1001-1004 on teams 2, 2, 3, 3 and four `AIPersonality = 'adaptive'` AIs, two on each team.
 
@@ -253,7 +253,7 @@ Build `server`, `headless` and `faf_server_probe` on Linux (preset `linux-clang-
 server --match match4v4ai.lua --out <dir> --data <data> --listen <the server's public address>:27250 \
   --join-seconds 90 --timeout 38 --stop-beat 18000 --status-minutes 0.25 /simworkers 1 /nobugreport /nosound
 # on each player's machine, one per uid:
-faf_server_probe --server <address>:27250 --uid 1001 --token <its token> --seconds 1900 \
+scfa_server_probe --server <address>:27250 --uid 1001 --token <its token> --seconds 1900 \
   --beat-ms 100 --rate-every 1 --order-at 25 --order-every 3
 ```
 
@@ -264,7 +264,7 @@ These runs used the server's own public address in `--listen`, as `0.0.0.0` fail
 ```sh
 headless --replay <data>/replays/<id>.scfareplay --seats --seats-listen <address>:27251 \
   --view-pipeline 2 --pace 100 --timeout <minutes> /init <data>/faf/bin/init_replay.lua /nobugreport /nosound /simworkers 1
-faf_server_probe --server <address>:27251 --uid 0 --token seat-0 --seconds <n> --beat-ms 100 --rate-every 1
+scfa_server_probe --server <address>:27251 --uid 0 --token seat-0 --seconds <n> --beat-ms 100 --rate-every 1
 ```
 
 **Bandwidth per game size** (Part 4): the recorded-game command above with `--pace 100`, and `--pose-budget-kbps 16` for the runs with the animation limit; one test player per seat with `--rate-every 10`. The figures are the test players' 10-second rate lines, from 40 s on.

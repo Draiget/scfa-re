@@ -14,9 +14,9 @@
 
 namespace
 {
-  using faf_lua_tests::Contains;
+  using scfa_lua_tests::Contains;
 
-  class LuaParser : public faf_lua_tests::LuaFixture
+  class LuaParser : public scfa_lua_tests::LuaFixture
   {
   protected:
     /** The load error of `source`; a test failure when it loads. */

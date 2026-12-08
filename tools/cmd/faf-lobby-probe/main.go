@@ -52,7 +52,7 @@ var (
 	dedicated = flag.String("dedicated", "", "scenario dedicated: the game server's host:port the game is created for")
 	tokensArg = flag.String("tokens", "", "scenario dedicated: id=token,... to use (the game server's), else random")
 	seatExe   = flag.String("seat-exe", "", "scenario dedicated: start this per player with --server --uid --token "+
-		"taken from its game_launch args (faf_server_probe), plus -seat-args; all must exit 0")
+		"taken from its game_launch args (scfa_server_probe), plus -seat-args; all must exit 0")
 	seatArgs     = flag.String("seat-args", "", "scenario dedicated: extra args for -seat-exe, space separated")
 	serverResult = flag.String("server-result", "", "scenario dedicated: after the seats, wait for the game server's "+
 		"result.json here and report its army results to -control's /dedicated_games/<id>/results, as the "+

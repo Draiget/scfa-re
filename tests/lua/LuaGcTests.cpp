@@ -20,7 +20,7 @@ namespace
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  class LuaGc : public faf_lua_tests::LuaFixture
+  class LuaGc : public scfa_lua_tests::LuaFixture
   {
   protected:
     int CountKb()
