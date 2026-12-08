@@ -146,6 +146,7 @@ namespace scfa::server
       remote::net::ChannelConfig channel;
       channel.congestionControl = config.congestionControl; // plan WP10.7
       channel.reorderPersist = config.reorderPersist;       // issue #529
+      channel.timeoutCopyUs = static_cast<std::uint64_t>(std::max(0.0, config.timeoutCopyMs) * 1000.0); // issue #529
       return channel;
     }())
   {
@@ -972,7 +973,7 @@ namespace scfa::server
         line,
         sizeof(line),
         "link %d: rtt %.1f var %.1f min %.1f ms, sent %llu lost %llu (spurious %llu), reorder allowance %u datagrams "
-        "%u/8 rtt (reset %llu times), timeouts %llu backoff %u",
+        "%u/8 rtt (reset %llu times), timeouts %llu backoff %u, resent %llu copied %llu bytes",
         uid,
         static_cast<double>(stats->rttSmoothedUs) / 1000.0,
         static_cast<double>(stats->rttVarUs) / 1000.0,
@@ -984,7 +985,9 @@ namespace scfa::server
         static_cast<unsigned>(stats->reorderTimeEighths),
         static_cast<unsigned long long>(stats->reorderResets),
         static_cast<unsigned long long>(stats->rtoTimeouts),
-        static_cast<unsigned>(stats->rtoBackoff)
+        static_cast<unsigned>(stats->rtoBackoff),
+        static_cast<unsigned long long>(stats->reliableBytesResent),
+        static_cast<unsigned long long>(stats->reliableBytesCopied)
       );
       Say(line);
     }

@@ -43,6 +43,7 @@ namespace scfa::remote::net
     mStats.reorderThreshold = mConfig.lossThreshold;
     mNextSequence = std::max<std::uint32_t>(mConfig.firstSequence, 1);
     mSender.SetRepeats(mConfig.reliableRepeats, mConfig.redundantRepeatUs, mConfig.reliableRepeatMaxInFlight);
+    mSender.SetTimeoutCopy(mConfig.timeoutCopyUs);
   }
 
   NetChannel::~NetChannel()
@@ -580,6 +581,7 @@ namespace scfa::remote::net
         sent.lostByTime = true;
         Resolve(sent, false);
       } else if (age >= rto) {
+        sent.lostByTimeout = true;
         Resolve(sent, false);
         timedOut = true;
       }
@@ -645,8 +647,8 @@ namespace scfa::remote::net
         return !m.sent;
       });
       const bool fresh = laneNew || !mUnreliableOut.empty() || mSender.HasPending();
-      const bool repeatDue =
-        (HasLaneRepeats() && nowUs - mLastLaneRepeatUs >= mConfig.redundantRepeatUs) || mSender.RepeatDue(nowUs);
+      const bool repeatDue = (HasLaneRepeats() && nowUs - mLastLaneRepeatUs >= mConfig.redundantRepeatUs) ||
+        mSender.RepeatDue(nowUs) || (mConfig.timeoutCopyUs != 0 && mSender.CopyDue(nowUs));
       if (!fresh && !(repeatDue && produced == 0)) {
         break;
       }
@@ -690,6 +692,10 @@ namespace scfa::remote::net
           mLastLaneRepeatUs = nowUs;
         }
       }
+      // Issue #529: timeout copies due now ride in the room left too.
+      if (mConfig.timeoutCopyUs != 0 && budget > writer.Size()) {
+        mSender.WriteCopies(writer, budget - writer.Size(), reliable, nowUs);
+      }
       if (payload.size() == dataStart) {
         break;
       }
@@ -713,6 +719,7 @@ namespace scfa::remote::net
     }
     mStats.reliableBytesResent = mSender.BytesResent();
     mStats.reliableBytesRepeated = mSender.BytesRepeated();
+    mStats.reliableBytesCopied = mSender.BytesCopied();
   }
 
   void NetChannel::Emit(
@@ -780,7 +787,7 @@ namespace scfa::remote::net
       ++mStats.datagramsAcked;
     } else {
       sent.lost = true;
-      mSender.OnLost(sent.reliable);
+      mSender.OnLost(sent.reliable, sent.lostByTimeout);
       ++mStats.datagramsLost;
       // Issue #529: enough losses with none spurious: the path doesn't reorder that much (any more).
       if (mConfig.reorderPersist != 0 && ++mLossesSinceSpurious >= mConfig.reorderPersist) {
@@ -830,5 +837,6 @@ namespace scfa::remote::net
     mStats.lossRecent = static_cast<double>(mRecentLost) / static_cast<double>(mRecentCount);
     mStats.reliableBytesResent = mSender.BytesResent();
     mStats.reliableBytesRepeated = mSender.BytesRepeated();
+    mStats.reliableBytesCopied = mSender.BytesCopied();
   }
 } // namespace scfa::remote::net

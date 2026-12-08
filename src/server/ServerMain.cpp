@@ -126,7 +126,8 @@ namespace
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
-    "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--view-compression <level>] "
+    "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--timeout-copy-ms <ms>] "
+    "[--view-compression <level>] "
     "[--pose-tracks <0|1>] [--pose-still-first <0|1>] "
     "[--nftables-out <file> "
     "[--nftables-only] "
@@ -1303,6 +1304,9 @@ namespace
       moho::CFG_GetArgOption("--congestion-control", 0, nullptr); // plan WP10.7, off by default
     if (ReadOption("--reorder-persist", text)) {
       netConfig.reorderPersist = static_cast<std::uint32_t>(std::atoi(text.c_str())); // issue #529
+    }
+    if (ReadOption("--timeout-copy-ms", text)) {
+      netConfig.timeoutCopyMs = std::atof(text.c_str()); // issue #529
     }
     if (ReadOption("--link-stats", text)) {
       netConfig.linkStatsSeconds = std::atof(text.c_str()); // issue #529
