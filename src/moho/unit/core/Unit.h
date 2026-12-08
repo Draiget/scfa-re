@@ -769,18 +769,37 @@ namespace moho
   public:
     /// Engine addition (`sim_UnitParts`): the block behind every unit that its parts are placed in.
     static constexpr std::size_t kPartBytes = 4096u;
-    [[nodiscard]] static constexpr std::size_t PartOffset() noexcept;
+    /// Engine addition (`sim_UnitLineAlign`, 64-bit): units start on a cache line, and their part block starts on
+    /// the first line after the unit. Read once, at the first unit allocation, so every unit is freed the way it was
+    /// allocated.
+    static constexpr std::size_t kLineBytes = 64u;
+    [[nodiscard]] static bool LineAligned() noexcept;
+    [[nodiscard]] static std::size_t PartOffset() noexcept
+    {
+      return LineAligned() ? (sizeof(Unit) + kLineBytes - 1u) & ~(kLineBytes - 1u)
+                           : (sizeof(Unit) + 15u) & ~std::size_t{15u};
+    }
+    /// Bytes of one unit with its part block (`size` is `sizeof(Unit)`).
+    [[nodiscard]] static std::size_t BlockBytes(
+      const std::size_t size
+    ) noexcept
+    {
+      return LineAligned() ? PartOffset() + kPartBytes : size + kPartBytes;
+    }
     /// Engine addition (`sim_UnitParts`): where the next part goes in that block (null: none). Parts made after the
     /// constructor for this unit (weapons, AI parts, bone manipulators) open it with `SUnitPartScope`.
     char* mPartNext = nullptr;
     [[nodiscard]] char* PartEnd() noexcept
     {
-      return reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
+      return reinterpret_cast<char*>(this) + BlockBytes(sizeof(Unit));
     }
     static void* operator new(
       const std::size_t size
     )
     {
+      if (LineAligned()) {
+        return ::operator new(BlockBytes(size), std::align_val_t{kLineBytes});
+      }
       return Entity::operator new(size + kPartBytes);
     }
     static void* operator new(
@@ -788,6 +807,9 @@ namespace moho
       const std::nothrow_t tag
     ) noexcept
     {
+      if (LineAligned()) {
+        return ::operator new(BlockBytes(size), std::align_val_t{kLineBytes}, tag);
+      }
       return Entity::operator new(size + kPartBytes, tag);
     }
     static void operator delete(
@@ -795,6 +817,10 @@ namespace moho
       const std::size_t size
     ) noexcept
     {
+      if (LineAligned()) {
+        ::operator delete(block, BlockBytes(size), std::align_val_t{kLineBytes});
+        return;
+      }
       Entity::operator delete(block, size + kPartBytes);
     }
 #endif
@@ -2044,6 +2070,16 @@ namespace moho
     SCFA_PACKED_PLACE(bool mIsMelee);
     SCFA_PACKED_PLACE(bool NeedSyncGameData);
     SCFA_PACKED_PLACE(bool mNeedsKillCleanup);
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added to mProduced or
+    /// mResourcesSpent since the last start of a tick). Kept beside the flags above (resource management and the
+    /// sync read it every tick), in what was padding before mCreationTick.
+    bool mInBeatAccumulated = false;
+    /// Engine addition (sim_SyncUnitDelta): 1 once a whole record of this unit went out and its large sync members
+    /// have not been reachable for writing since. Cleared by the non-const GetAttributes, the custom name, the
+    /// sync-block refresh, queue snapshot rebuilds and interface creation.
+    std::uint8_t mSyncColdSent = 0;
+#endif
     SCFA_PACKED_PLACE(std::int32_t mCreationTick);
     SCFA_PACKED_PLACE(SSTIUnitVariableData mUnitVarDat);                          // 0x0288
     SCFA_PACKED_PLACE(WeakPtr<Entity> FocusEntityRef);                            // 0x04D0
@@ -2167,15 +2203,7 @@ namespace moho
     std::int32_t CaptorCount;                          // 0x0690
     char pad_0694[0x14];                               // 0x0694
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added to mProduced or
-    /// mResourcesSpent since the last start of a tick).
-    bool mInBeatAccumulated = false;
-
   public:
-    /// Engine addition (sim_SyncUnitDelta): 1 once a whole record of this unit went out and its large sync members
-    /// have not been reachable for writing since. Cleared by the non-const GetAttributes, the custom name, the
-    /// sync-block refresh, queue snapshot rebuilds and interface creation.
-    std::uint8_t mSyncColdSent = 0;
     void NoteSyncColdChanged() noexcept
     {
       mSyncColdSent = 0;
@@ -5030,11 +5058,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CScrLuaMetatableFactory<Unit>) == 0x08, "CScrLuaMetatableFactory<Unit> size must be 0x08");
 
 #if SCFA_ARCH_64BIT
-  constexpr std::size_t Unit::PartOffset() noexcept
-  {
-    return (sizeof(Unit) + 15u) & ~std::size_t{15u};
-  }
-
   /// Engine addition (`sim_UnitParts`, 64-bit): while alive, the classes marked SCFA_PART_SLAB_ALLOCATED that are made
   /// take their memory from the block behind `unit` (no unit, or a full block: the heap).
   struct SUnitPartScope
