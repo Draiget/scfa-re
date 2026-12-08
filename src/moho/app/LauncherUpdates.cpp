@@ -43,6 +43,7 @@
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/misc/GameFilesUpdate.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ReleaseSigning.h"
@@ -216,6 +217,7 @@ namespace
 
   Task gUpdate;
   Task gFiles;
+  Task gLatest; ///< FAF's latest game files staged for the next start (FafGameFiles_Update)
 
   /** Starts `work` on its own thread unless `task` is busy; its answer is the task's result, or why it failed. */
   bool StartTask(
@@ -822,6 +824,7 @@ namespace
     std::string url;
     std::string hmacParameter;
     std::string hmacToken;
+    int version = 0;
   };
 
   /** The file list of `mod` at `version` ("latest" or a number) from FAF's API, with the player's sign-in. */
@@ -873,6 +876,7 @@ namespace
       if (file.url.empty()) {
         file.url = a->String("url");
       }
+      file.version = static_cast<int>(a->Number("version"));
       // Names and groups become paths: one plain name in one plain folder each.
       const auto plain = [](const std::string& text) {
         return !text.empty() && text != "." && text != ".." && text.find_first_of("/\\:") == std::string::npos;
@@ -1049,6 +1053,131 @@ namespace
     return 1;
   }
 
+  /**
+   * FafGameFiles_Update's thread: FAF's latest files of featured mod `mod` (on top of faf's own for another featured
+   * mod, as PrepareFiles takes them) that differ from those in FAF's data folder `fafData`, downloaded into its
+   * staging folder for the next start to move into place (GameFilesUpdate.h). FAF's client does the same before each
+   * game; this is that step for a computer without it, or while the game runs.
+   */
+  std::expected<std::string, std::string> StageLatest(
+    Task& task,
+    const std::string& mod,
+    const std::filesystem::path& fafData
+  )
+  {
+    task.Set("working", "asking FAF for " + mod + "'s latest file list");
+    std::vector<ModFile> files;
+    if (!IsBaseMod(mod)) {
+      auto base = ModFiles("faf", "latest");
+      if (!base) {
+        return std::unexpected(base.error());
+      }
+      files = std::move(*base);
+    }
+    auto own = ModFiles(mod, "latest");
+    if (!own) {
+      return std::unexpected(own.error());
+    }
+    int version = 0;
+    for (const ModFile& file : *own) {
+      version = std::max(version, file.version);
+    }
+    files.insert(files.end(), own->begin(), own->end());
+    std::erase_if(files, [](const ModFile& f) {
+      const std::string name = Lower(f.name);
+      return name.ends_with(".exe") || name.ends_with(".dll");
+    });
+    const std::filesystem::path staging = moho::GAMEFILES_StagingFolder(fafData);
+    std::error_code error;
+    // A list left from an earlier check goes first: until the new one is written, nothing here is applied.
+    std::filesystem::remove(staging / "ready.txt", error);
+    moho::GameFilesStage stage{mod, version, {}};
+    for (std::size_t i = 0; i < files.size(); ++i) {
+      const ModFile& file = files[i];
+      if (task.stop.load()) {
+        return std::unexpected(std::string("the game is closing"));
+      }
+      if (FileMd5(fafData / file.group / file.name) == file.md5) {
+        continue;
+      }
+      const std::filesystem::path target = staging / file.group / file.name;
+      stage.files.push_back(file.group + "/" + file.name);
+      if (std::filesystem::is_regular_file(target, error) && FileMd5(target) == file.md5) {
+        continue;
+      }
+      std::filesystem::create_directories(target.parent_path(), error);
+      task.Set(
+        "working",
+        "downloading " + file.name + " (" + std::to_string(i + 1) + " of " + std::to_string(files.size()) + ")"
+      );
+      task.received = 0;
+      const std::string headers =
+        file.hmacParameter.empty() ? std::string() : file.hmacParameter + ": " + file.hmacToken + "\r\n";
+      if (const auto done = Download(task, file.url, headers, target, {}, file.md5); !done) {
+        return std::unexpected(done.error());
+      }
+    }
+    if (stage.files.empty()) {
+      std::filesystem::remove_all(staging, error);
+      LogLine("game files: " + mod + " " + std::to_string(version) + " is current in " + moho::PathToUtf8(fafData));
+      return "current " + std::to_string(version);
+    }
+    if (!moho::GAMEFILES_WriteStage(fafData, stage)) {
+      return std::unexpected("can't write the list of " + moho::PathToUtf8(staging));
+    }
+    LogLine(
+      "game files: " + mod + " " + std::to_string(version) + ": " + std::to_string(stage.files.size()) +
+      " file(s) staged in " + moho::PathToUtf8(staging) + " for the next start"
+    );
+    return "staged " + std::to_string(version);
+  }
+
+  /**
+   * started, why = FafGameFiles_Update(): checks the game files the game runs on (FAF's data folder, by its init
+   * file) against FAF's latest and stages what changed (FafGameFiles_UpdateState: result "current <version>" or
+   * "staged <version>"). Not on a replay's own game files, nor without a FAF init file.
+   */
+  int UpdateBody(
+    lua_State* const L
+  )
+  {
+    const std::filesystem::path init = moho::ONLINE_InitFile();
+    const std::string name = Lower(moho::PathToUtf8(init.filename()));
+    std::error_code error;
+    const std::filesystem::path root = std::filesystem::weakly_canonical(GameFilesRoot(), error);
+    const std::filesystem::path here = std::filesystem::weakly_canonical(init, error);
+    const std::string why = init.empty() || name.size() <= 9 || !name.starts_with("init_") || !name.ends_with(".lua")
+      ? "the game wasn't started on a FAF init file"
+      : (moho::PathToUtf8(here).starts_with(moho::PathToUtf8(root)) ? "the game runs on a replay's own game files"
+                                                                    : "");
+    if (!why.empty()) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, why.c_str());
+      return 2;
+    }
+    const std::string mod = name.substr(5, name.size() - 9);
+    const std::filesystem::path fafData = moho::GAMEFILES_DataFolder(init);
+    LogLine("game files: checking " + mod + " in " + moho::PathToUtf8(fafData) + " against FAF's latest");
+    const bool started = StartTask(gLatest, "latest-" + mod, [mod, fafData](Task& task) {
+      return StageLatest(task, mod, fafData);
+    });
+    lua_pushboolean(L, started ? 1 : 0);
+    lua_pushstring(L, started ? "" : "a check runs already");
+    return 2;
+  }
+
+  int UpdateStateBody(
+    lua_State* const L
+  )
+  {
+    PushTask(L, gLatest);
+    // This start's apply of an earlier check's files: refused (a file in use) means a restart won't apply them either.
+    const moho::GameFilesApply& apply = moho::GAMEFILES_LastApply();
+    SetField(L, "applyRefused", apply.tried && !apply.ok ? apply.message : std::string());
+    SetField(L, "applied", apply.ok ? apply.message : std::string());
+    return 1;
+  }
+
   /** The number at the end of a replay's engine line, "Supreme Commander v1.50.3841" -> 3841; 0 when none. */
   int VersionNumber(
     const std::string& line
@@ -1212,6 +1341,24 @@ namespace
       "<global>",
       "table FafGameFiles_State() - the game files download: state, step, message, key, result (init file)."
     );
+    static moho::CScrLuaBinder latest(
+      moho::SCR_UserLuaInitSet(),
+      "FafGameFiles_Update",
+      &Binding<&UpdateBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafGameFiles_Update() - stages FAF's latest game files for the next start "
+      "(FafGameFiles_UpdateState)."
+    );
+    static moho::CScrLuaBinder latestState(
+      moho::SCR_UserLuaInitSet(),
+      "FafGameFiles_UpdateState",
+      &Binding<&UpdateStateBody>,
+      nullptr,
+      "<global>",
+      "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result "
+      "('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines)."
+    );
     static moho::CScrLuaBinder replayVersion(
       moho::SCR_UserLuaInitSet(),
       "FafGameFiles_ReplayVersion",
@@ -1236,10 +1383,10 @@ namespace
 void moho::UPDATES_Shutdown()
 {
   // A download gives up at its next piece; a file it hadn't finished goes, so the next start fetches it again.
-  for (Task* const task : {&gUpdate, &gFiles}) {
+  for (Task* const task : {&gUpdate, &gFiles, &gLatest}) {
     task->stop = true;
   }
-  for (Task* const task : {&gUpdate, &gFiles}) {
+  for (Task* const task : {&gUpdate, &gFiles, &gLatest}) {
     if (task->thread.joinable()) {
       task->thread.join();
     }

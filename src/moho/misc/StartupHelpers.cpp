@@ -43,6 +43,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/misc/GameFilesUpdate.h"
 #include "moho/misc/FafLuaOverrides.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
@@ -3895,6 +3896,12 @@ bool moho::DISK_SetupDataAndSearchPaths(
       fallbackScriptPath.string().c_str()
     );
     absoluteScriptPath = fallbackScriptPath;
+  }
+
+  // Engine addition (standalone install): FAF game files the launcher downloaded last time go into place now,
+  // before the script mounts them (moho/misc/GameFilesUpdate.h).
+  if (const std::string applied = GAMEFILES_ApplyStaged(absoluteScriptPath); !applied.empty()) {
+    gpg::Logf("%s", applied.c_str());
   }
 
   std::vector<std::wstring> allowedProtocols;
