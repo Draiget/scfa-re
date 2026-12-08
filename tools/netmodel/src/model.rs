@@ -1190,8 +1190,8 @@ pub struct ServerPrediction {
     /// 1.15): T / 0.15 seconds with orders late by max(0, T - 0.15 t) at t seconds after it.
     pub event_catchup_s: Option<f64>,
     pub order_q: Vec<f64>,
-    /// The model beat by beat (simulate_views) through the client's own display code (`faf_netbench carrier=display`,
-    /// when `--display <faf_netbench>` is given): frozen ms a minute as the display counts it, the same less the
+    /// The model beat by beat (simulate_views) through the client's own display code (`scfa_netbench carrier=display`,
+    /// when `--display <scfa_netbench>` is given): frozen ms a minute as the display counts it, the same less the
     /// made-up beats' cover from the moments real beats were shown (as the lab measures it), the mean depth.
     pub sim: Option<(f64, f64, f64, f64)>,
 }
@@ -1204,7 +1204,7 @@ pub static REORDER_EIGHTHS: std::sync::OnceLock<f64> = std::sync::OnceLock::new(
 /// passed since it left, with no count rule, no timeout and nothing raised (the formulas' assumption).
 pub static SIMPLE_LOSS_RULES: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
-/// The display bench, when given (`--display <faf_netbench>`).
+/// The display bench, when given (`--display <scfa_netbench>`).
 pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 thread_local! {
@@ -1688,7 +1688,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         .collect()
 }
 
-/// Plays simulate_views through the client's display (`faf_netbench carrier=display`): (frozen ms a minute, the same
+/// Plays simulate_views through the client's display (`scfa_netbench carrier=display`): (frozen ms a minute, the same
 /// from the shown beats less the made-up beats' cover, mean depth target, mean wait from a view's arrival to its beat
 /// being shown in beats).
 fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<((f64, f64, f64, f64), Vec<f64>)> {

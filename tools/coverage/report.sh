@@ -2,7 +2,7 @@
 # Line coverage of src/ by the GoogleTest suites, from a SCFA_COVERAGE build (cmake/FafCoverage.cmake).
 #
 #   cmake --preset clang-x64-release-coverage            (Linux: linux-clang-x64-release-coverage)
-#   cmake --build --preset clang-x64-release-coverage --target faf_tests
+#   cmake --build --preset clang-x64-release-coverage --target scfa_tests
 #   tools/coverage/report.sh build/clang-x64-release-coverage [out folder] [ctest arguments...]
 #
 # Runs ctest with the counters on, merges them, and writes to the out folder (default

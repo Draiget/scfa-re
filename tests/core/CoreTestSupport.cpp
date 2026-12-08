@@ -9,7 +9,7 @@
 #include "gpg/core/utils/Global.h"
 #include "platform/Platform.h"
 
-namespace faf_core_tests
+namespace scfa_core_tests
 {
   namespace
   {
@@ -127,4 +127,4 @@ namespace faf_core_tests
     }
     return out;
   }
-} // namespace faf_core_tests
+} // namespace scfa_core_tests

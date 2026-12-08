@@ -32,7 +32,7 @@ namespace scfa::editor
   /** Where the session's lines go (the editor's log); none by default. */
   void SetFafLog(void (*log)(const char*)) noexcept;
 
-  /** The JSON reader, from faf_online since WP1 of the in-game launcher plan (src/online/Json.h). */
+  /** The JSON reader, from scfa_online since WP1 of the in-game launcher plan (src/online/Json.h). */
   using online::JsonNode;
   using online::ParseJson;
 
@@ -130,7 +130,7 @@ namespace scfa::editor
   class EdFafSession
   {
   public:
-    /** The sign-in's state (faf_online's FafAuth, which holds the sign-in since WP1). */
+    /** The sign-in's state (scfa_online's FafAuth, which holds the sign-in since WP1). */
     using State = online::FafAuth::State;
 
     EdFafSession();

@@ -13,7 +13,7 @@ if(NOT EXISTS "${FAF_MSDFGEN_DIR}/msdfgen.h")
   message(FATAL_ERROR "Dependencies: msdfgen not found in ${FAF_MSDFGEN_DIR}")
 endif()
 
-add_library(faf_msdfgen STATIC
+add_library(scfa_msdfgen STATIC
   "${FAF_MSDFGEN_DIR}/core/Contour.cpp"
   "${FAF_MSDFGEN_DIR}/core/DistanceMapping.cpp"
   "${FAF_MSDFGEN_DIR}/core/EdgeHolder.cpp"
@@ -31,14 +31,14 @@ add_library(faf_msdfgen STATIC
   "${FAF_MSDFGEN_DIR}/core/msdfgen.cpp"
   "${FAF_MSDFGEN_DIR}/core/rasterization.cpp"
   "${FAF_MSDFGEN_DIR}/ext/import-font.cpp")
-target_include_directories(faf_msdfgen SYSTEM PUBLIC "${FAF_MSDFGEN_DIR}")
+target_include_directories(scfa_msdfgen SYSTEM PUBLIC "${FAF_MSDFGEN_DIR}")
 # MSDFGEN_PUBLIC set: no generated msdfgen-config.h, these definitions stand in for it.
-target_compile_definitions(faf_msdfgen
+target_compile_definitions(scfa_msdfgen
   PUBLIC MSDFGEN_PUBLIC= MSDFGEN_USE_CPP11 MSDFGEN_DISABLE_SVG MSDFGEN_DISABLE_PNG MSDFGEN_DISABLE_VARIABLE_FONTS)
 if(FAFRE_PLATFORM_POSIX)
-  target_compile_options(faf_msdfgen PRIVATE -w)
+  target_compile_options(scfa_msdfgen PRIVATE -w)
 else()
-  target_compile_options(faf_msdfgen PRIVATE /W0)
+  target_compile_options(scfa_msdfgen PRIVATE /W0)
 endif()
-target_link_libraries(faf_msdfgen PRIVATE faf_codegen faf_freetype)
-set_target_properties(faf_msdfgen PROPERTIES FOLDER "dependencies")
+target_link_libraries(scfa_msdfgen PRIVATE scfa_codegen scfa_freetype)
+set_target_properties(scfa_msdfgen PROPERTIES FOLDER "dependencies")

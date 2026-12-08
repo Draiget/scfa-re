@@ -5,8 +5,8 @@
 // latency, jitter, loss, duplication, reordering and partitions, all from one seeded random
 // stream, so every run is the same. Exit code = failures.
 //
-// Build: cmake --build --preset clang-x64-release --target faf_netchannel_tests
-// Run:   build\clang-x64-release\tests\remote\faf_netchannel_tests.exe
+// Build: cmake --build --preset clang-x64-release --target scfa_netchannel_tests
+// Run:   build\clang-x64-release\tests\remote\scfa_netchannel_tests.exe
 
 #include <print>
 #include <utility>

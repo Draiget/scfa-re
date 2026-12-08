@@ -217,7 +217,7 @@ namespace scfa::headless
         const std::string*
       ) override
       {
-        return true; // blueprints aren't checked here (faf_server_probe --rebuild checks them with its rules)
+        return true; // blueprints aren't checked here (scfa_server_probe --rebuild checks them with its rules)
       }
       void Change(
         std::uint32_t,

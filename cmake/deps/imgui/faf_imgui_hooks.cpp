@@ -1,4 +1,4 @@
-// Dear ImGui's test-engine hooks for faf_imgui_core (built with IMGUI_ENABLE_TEST_ENGINE): they forward to what a program
+// Dear ImGui's test-engine hooks for scfa_imgui_core (built with IMGUI_ENABLE_TEST_ENGINE): they forward to what a program
 // set with scfa::imgui_hooks::SetItemHooks, and do nothing otherwise. See faf_imgui_hooks.h.
 
 #include "faf_imgui_hooks.h"

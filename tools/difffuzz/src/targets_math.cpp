@@ -22,11 +22,11 @@
 #include <cmath>
 #include <cstring>
 
-// DIFFFUZZ_ENGINE_LINKED (faf_math_dump): a row whose engine function lives in a
+// DIFFFUZZ_ENGINE_LINKED (scfa_math_dump): a row whose engine function lives in a
 // TU the standalone build does not compile calls the engine's own definition
 // there, and the sdk_mirror.cpp copy here. ENGINE_OR_MIRROR names the one this
 // build calls; the golden file holds retail's outputs, so a stale mirror is
-// caught in difffuzz and the engine's definition in faf_math_dump.
+// caught in difffuzz and the engine's definition in scfa_math_dump.
 #include "moho/math/GridPos.h"
 #include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
 #include "moho/math/Wm3Queries.h"

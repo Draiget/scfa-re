@@ -10,7 +10,7 @@ if(NOT EXISTS "${_dxtex}/DirectXTex.h")
   message(FATAL_ERROR "Dependencies: DirectXTex not found in ${SCFA_DIRECTXTEX_DIR}")
 endif()
 
-add_library(faf_directxtex STATIC
+add_library(scfa_directxtex STATIC
   "${_dxtex}/BC.cpp"
   "${_dxtex}/BC4BC5.cpp"
   "${_dxtex}/BC6HBC7.cpp"
@@ -28,7 +28,7 @@ add_library(faf_directxtex STATIC
   "${_dxtex}/DirectXTexTGA.cpp"
   "${_dxtex}/DirectXTexUtil.cpp"
   "${_dxtex}/DirectXTexWIC.cpp")
-target_include_directories(faf_directxtex SYSTEM PUBLIC "${_dxtex}")
-target_compile_options(faf_directxtex PRIVATE /W0)
-target_link_libraries(faf_directxtex PRIVATE faf_codegen PUBLIC windowscodecs ole32)
-set_target_properties(faf_directxtex PROPERTIES FOLDER "dependencies")
+target_include_directories(scfa_directxtex SYSTEM PUBLIC "${_dxtex}")
+target_compile_options(scfa_directxtex PRIVATE /W0)
+target_link_libraries(scfa_directxtex PRIVATE scfa_codegen PUBLIC windowscodecs ole32)
+set_target_properties(scfa_directxtex PROPERTIES FOLDER "dependencies")

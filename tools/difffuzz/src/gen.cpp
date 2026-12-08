@@ -95,7 +95,7 @@ namespace difffuzz
   // One draw per expression: the order of a call's arguments is unspecified
   // (the Microsoft ABI evaluates them right to left, System V left to right),
   // and so is the order of a binary operator's operands (cl and clang differ).
-  // faf_math_dump compares the platforms' and retail's streams. Each ldexp
+  // scfa_math_dump compares the platforms' and retail's streams. Each ldexp
   // draws its exponent first, the order the Windows builds always used.
   float GenFloat(
     Rng& rng

@@ -5,7 +5,7 @@
 // x86-64 and ARM64 show the software gives the same bits on both, so tools/x87-oracle/X87Oracle.cpp's
 // comparison with the x87 unit (x86-64 only) holds for the ARM64 build too.
 //
-//   faf_x87_soft_digest [random cases per routine] [threads]
+//   scfa_x87_soft_digest [random cases per routine] [threads]
 
 #include "legacy/math/X87Soft.h"
 

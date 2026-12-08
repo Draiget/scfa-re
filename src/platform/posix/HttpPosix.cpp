@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (in-game launcher plan, WP1-WP4): platform::http on POSIX (src/platform/Http.h): BSD sockets with
-// Mbed TLS (the build's faf_mbedtls) for https and wss, HTTP/1.1 written here. Certificates come from the system's
+// Mbed TLS (the build's scfa_mbedtls) for https and wss, HTTP/1.1 written here. Certificates come from the system's
 // CA bundle. No proxy support yet.
 //
 // One connection is never used by two threads at once: Mbed TLS keeps one state for both directions. The WebSocket

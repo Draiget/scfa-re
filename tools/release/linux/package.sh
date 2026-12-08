@@ -1,5 +1,5 @@
 #!/bin/bash
-# Packs the Linux download, scfa-engine-<tag>-linux-x64.tar.gz, from a faf_client build made with the
+# Packs the Linux download, scfa-engine-<tag>-linux-x64.tar.gz, from a scfa_client build made with the
 # pinned toolchain (tools/linux/toolchain.sh --client, which also installs patchelf). The nightly's
 # Linux job runs it; it runs as well in tools/linux/Dockerfile's image.
 #
@@ -22,7 +22,7 @@ llvm=/usr/lib/llvm-18/bin
 
 stage="$(mktemp -d)/pkg"
 mkdir -p "$stage" "$out"
-install -m 0755 "$build/faf_client" "$stage/ForgedAlliance"
+install -m 0755 "$build/scfa_client" "$stage/ForgedAlliance"
 install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/dependencies/dxc-linux/lib/libdxil.so" "$stage/"
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"

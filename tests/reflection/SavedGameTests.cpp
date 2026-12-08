@@ -40,10 +40,10 @@
 
 namespace
 {
-  using faf_reflection_tests::ArchiveFixture;
-  using faf_reflection_tests::Bytes;
-  using faf_reflection_tests::ToHex;
-  using faf_reflection_tests::WriterKind;
+  using scfa_reflection_tests::ArchiveFixture;
+  using scfa_reflection_tests::Bytes;
+  using scfa_reflection_tests::ToHex;
+  using scfa_reflection_tests::WriterKind;
   using namespace std::string_view_literals;
 
   constexpr const char* kHeaderName = "SSavedGameHeader";

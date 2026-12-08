@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Runs faf_netbench over network profiles and engine configurations; appends one JSON line per run.
+"""Runs scfa_netbench over network profiles and engine configurations; appends one JSON line per run.
 
-Example (from the repository root, after building faf_netbench):
-  python tools/netbench/run.py --bench build/clang-x64-release/tests/faf_netbench.exe --out tmp/netbench/before.jsonl \
+Example (from the repository root, after building scfa_netbench):
+  python tools/netbench/run.py --bench build/clang-x64-release/tests/scfa_netbench.exe --out tmp/netbench/before.jsonl \
       --configs retail,lane --seeds 3 --jobs 4
 
 A run already in the output file (same profile, configuration and seed) is skipped, so an interrupted batch resumes.

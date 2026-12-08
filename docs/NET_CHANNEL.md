@@ -4,11 +4,11 @@
 
 The library does no I/O and reads no clock. Its owner passes each arriving datagram to `NetChannel::Receive` with the time, calls `NetChannel::Poll` with the time to collect the datagrams to send, and moves them over any carrier (a UDP socket on the server, the game's own link between peers). Times are microseconds on one monotonic clock of the owner's choice. That keeps the channel deterministic: the tests drive two channels over a simulated link and get the same result on every platform.
 
-It is a static library, `faf_netchannel`, with no engine dependency, built in every configuration (Windows x64 and x86, Linux). Tests: `faf_netchannel_tests`.
+It is a static library, `scfa_netchannel`, with no engine dependency, built in every configuration (Windows x64 and x86, Linux). Tests: `scfa_netchannel_tests`.
 
 ```powershell
-cmake --build --preset clang-x64-release --target faf_netchannel_tests
-build\clang-x64-release\tests\remote\faf_netchannel_tests.exe   # exit code = failures
+cmake --build --preset clang-x64-release --target scfa_netchannel_tests
+build\clang-x64-release\tests\remote\scfa_netchannel_tests.exe   # exit code = failures
 ```
 
 ## Datagram (WP10.2, #141)

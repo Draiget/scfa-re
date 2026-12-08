@@ -8,7 +8,7 @@
 // before the entry takes no disk space, and reads the entry twice: once through its local header and
 // once from the cached offset.
 //
-// usage: faf_zip_offset_tests
+// usage: scfa_zip_offset_tests
 
 #include <Windows.h>
 #include <winioctl.h>

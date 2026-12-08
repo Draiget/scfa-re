@@ -94,5 +94,5 @@ Direct3D 9 and 10; several viewports; other maps, steep slopes; a hill outside t
 | `src/gpg/gal/effects/ModernHlsl.cpp` | `tex2Dtile`, `tex2Dtilesize`, `tex2Dtileload` for the atlas and for plain textures |
 | `src/moho/render/lights/LightFeeds.cpp` | `ApplyLiveLevel` rebuilds the effects for either feature |
 | `src/gpg/gal/backends/d3d11/DeviceD3D11.cpp` | The compile error list of a failed effect starts with its errors (a long effect printed only warnings in the first 1500 characters) |
-| `tests/shadow/ShadowEffectPatchTests.cpp` | Host test (`faf_shadow_tests`; set `FAF_STOCK_FX_DIR`) |
+| `tests/shadow/ShadowEffectPatchTests.cpp` | Host test (`scfa_shadow_tests`; set `FAF_STOCK_FX_DIR`) |
 | `tests/shadow/ingame/` | The staged scenes and cycling scripts used above |

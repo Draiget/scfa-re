@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// faf_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket on
+// scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket on
 // 127.0.0.1, and FAF's sign-in against canned answers. No test reaches the network.
 
 #include <gtest/gtest.h>
@@ -416,7 +416,7 @@ namespace
     endpoints.apiUrl = "https://api.faf.test";
     endpoints.clientId = "test-client";
     endpoints.scopes = "openid offline public_profile lobby";
-    endpoints.tokenDescription = "faf_online test";
+    endpoints.tokenDescription = "scfa_online test";
     endpoints.approveWho = "the test";
     return endpoints;
   }
@@ -548,7 +548,7 @@ TEST(
   SealsAndOpensForThisUser
 )
 {
-  const auto sealed = platform::secret::Seal("refresh-token-value", "faf_online test");
+  const auto sealed = platform::secret::Seal("refresh-token-value", "scfa_online test");
   ASSERT_TRUE(sealed) << sealed.error();
 #if FAFRE_PLATFORM_WINDOWS
   EXPECT_FALSE(sealed->contains("refresh-token-value")); // DPAPI; POSIX keeps it behind file permissions
@@ -675,7 +675,7 @@ TEST(
 {
   const auto tokenFile = TempFile("refused.token");
   {
-    const auto sealed = platform::secret::Seal("R-dead", "faf_online test");
+    const auto sealed = platform::secret::Seal("R-dead", "scfa_online test");
     ASSERT_TRUE(sealed);
     std::ofstream(tokenFile, std::ios::binary) << *sealed;
   }
@@ -702,7 +702,7 @@ TEST(
   for (const long status : {500L, 503L, 429L}) {
     const auto tokenFile = TempFile("kept.token");
     {
-      const auto sealed = platform::secret::Seal("R-kept", "faf_online test");
+      const auto sealed = platform::secret::Seal("R-kept", "scfa_online test");
       ASSERT_TRUE(sealed);
       std::ofstream(tokenFile, std::ios::binary) << *sealed;
     }
@@ -731,7 +731,7 @@ TEST(
 {
   const auto tokenFile = TempFile("fresh.token");
   {
-    const auto sealed = platform::secret::Seal("R1", "faf_online test");
+    const auto sealed = platform::secret::Seal("R1", "scfa_online test");
     ASSERT_TRUE(sealed);
     std::ofstream(tokenFile, std::ios::binary) << *sealed;
   }
@@ -794,7 +794,7 @@ TEST(
 {
   const auto tokenFile = TempFile("worker.token");
   {
-    const auto sealed = platform::secret::Seal("R1", "faf_online test");
+    const auto sealed = platform::secret::Seal("R1", "scfa_online test");
     ASSERT_TRUE(sealed);
     std::ofstream(tokenFile, std::ios::binary) << *sealed;
   }
@@ -831,7 +831,7 @@ TEST(
 {
   const auto tokenFile = TempFile("logout.token");
   {
-    const auto sealed = platform::secret::Seal("R1", "faf_online test");
+    const auto sealed = platform::secret::Seal("R1", "scfa_online test");
     ASSERT_TRUE(sealed);
     std::ofstream(tokenFile, std::ios::binary) << *sealed;
   }
@@ -1159,7 +1159,7 @@ TEST(
   const auto self = platform::process::CurrentProgram();
   ASSERT_TRUE(self) << self.error();
   EXPECT_TRUE(std::filesystem::exists(*self)) << *self;
-  EXPECT_NE(std::filesystem::path(*self).filename().string().find("faf_online_tests"), std::string::npos) << *self;
+  EXPECT_NE(std::filesystem::path(*self).filename().string().find("scfa_online_tests"), std::string::npos) << *self;
   for (const std::string& argument : platform::process::CurrentArgs()) {
     EXPECT_NE(argument, *self); // the program itself isn't among its arguments
   }

@@ -28,7 +28,7 @@
 
 namespace
 {
-  using faf_container_tests::Values;
+  using scfa_container_tests::Values;
 
   template <class V>
   using RbNode = fa::detail::rb_node<V>;

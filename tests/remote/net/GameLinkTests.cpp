@@ -4,8 +4,8 @@
 // GameLinks.h, UdpSocket.h; plan WP10.1, WP10.5). The handshake in memory, then both ends over real
 // sockets on the loopback address. Exit code = failures.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target faf_gamelink_tests
-// Run:   build/linux-clang-x64-release-plain/faf_gamelink_tests
+// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_gamelink_tests
+// Run:   build/linux-clang-x64-release-plain/scfa_gamelink_tests
 
 #include <utility>
 #include <algorithm>

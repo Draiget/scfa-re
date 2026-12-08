@@ -765,7 +765,7 @@ namespace scfa::headless
         viewBench->EnablePoseDump(options.poseDumpPath, options.focusArmy);
       }
       if (options.poseCameraHalf > 0.0f) {
-        // Plan WP8.4: the focus army's client reports a top-down camera over the square, as faf_server_probe's
+        // Plan WP8.4: the focus army's client reports a top-down camera over the square, as scfa_server_probe's
         // --camera-at (clip x from world x, clip y from world z, w 1).
         if (options.focusArmy < 0) {
           result.error = "--pose-camera needs --focus <army>";

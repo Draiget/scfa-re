@@ -55,7 +55,7 @@ namespace
   }
 } // namespace
 
-using faf_lua_tests::LuaFixture;
+using scfa_lua_tests::LuaFixture;
 
 TEST_F(
   LuaFixture,

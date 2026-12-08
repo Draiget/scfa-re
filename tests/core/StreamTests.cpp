@@ -19,7 +19,7 @@
 namespace
 {
   using namespace std::string_view_literals;
-  using faf_core_tests::PatternBytes;
+  using scfa_core_tests::PatternBytes;
 
   /** A stream with no overrides: every slot is the base's. */
   class BareStream final : public gpg::Stream
@@ -382,10 +382,10 @@ namespace
     LoadFileToMemBufferReadsWhatWasWritten
   )
   {
-    const faf_core_tests::TempDir folder;
+    const scfa_core_tests::TempDir folder;
     const std::string path = folder.File("blob.bin");
     const std::string bytes = PatternBytes(5000u, 7u);
-    faf_core_tests::WriteWholeFile(path, bytes);
+    scfa_core_tests::WriteWholeFile(path, bytes);
 
     const gpg::MemBuffer<const char> loaded = gpg::LoadFileToMemBuffer(path.c_str());
     ASSERT_EQ(loaded.Size(), bytes.size());

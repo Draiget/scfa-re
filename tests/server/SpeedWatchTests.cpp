@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition, dedicated server: which sim speed news reaches the server's console.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target faf_server_tests
-// Run:   build/linux-clang-x64-release-plain/faf_server_tests   (exit code = failures)
+// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_server_tests
+// Run:   build/linux-clang-x64-release-plain/scfa_server_tests   (exit code = failures)
 
 #include <cmath>
 #include <cstdio>

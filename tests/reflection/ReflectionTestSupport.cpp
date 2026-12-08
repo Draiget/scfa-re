@@ -14,7 +14,7 @@
 #include "gpg/core/utils/Global.h"
 #include "platform/Platform.h"
 
-namespace faf_reflection_tests
+namespace scfa_reflection_tests
 {
   namespace
   {
@@ -219,4 +219,4 @@ namespace faf_reflection_tests
     std::unique_ptr<gpg::ReadArchive> archive(gpg::CreateTextReadArchive(stream));
     body(*archive);
   }
-} // namespace faf_reflection_tests
+} // namespace scfa_reflection_tests

@@ -13,7 +13,7 @@
 // file must leave the output unchanged. Built from the simulation's objects
 // only, on Windows and Linux, it compares the two platforms (WPL.18).
 //
-// Usage: faf_registration_dump [out.txt]   (default: stdout)
+// Usage: scfa_registration_dump [out.txt]   (default: stdout)
 
 #include <algorithm>
 #include <cstdio>

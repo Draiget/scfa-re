@@ -3,7 +3,7 @@
 #pragma once
 
 // Engine addition (in-game launcher plan, .plans/ingame-launcher, WP4-WP5): the in-game launcher's online service in
-// the game client. FAF's sign-in and lobby (faf_online) and a match the launcher starts inside the running game: its
+// the game client. FAF's sign-in and lobby (scfa_online) and a match the launcher starts inside the running game: its
 // switches as runtime launch values (CFG_SetLaunchArgs), the launcher link side (GameLink), the replay relay, and the
 // way back to the launcher when the match ends. Nothing here runs, and nothing goes to the network, until the
 // launcher's Lua calls one of its functions (FafOnline_*), so a game another launcher started behaves as it always did.

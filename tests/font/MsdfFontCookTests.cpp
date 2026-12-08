@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition: the MSDF font cook (issue #306).
 //
-//   faf_msdf_cook_tests [font file] [--dump <folder>]
+//   scfa_msdf_cook_tests [font file] [--dump <folder>]
 //
 // Without a font file it uses Windows' Arial. --dump writes each atlas's RGBA bytes and a glyph list,
 // for looking at the result outside the engine.

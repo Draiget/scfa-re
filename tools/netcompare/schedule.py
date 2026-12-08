@@ -2,7 +2,7 @@
 """Order schedules for the network comparison (issue #529).
 
 One file per player, read by both designs: the lockstep player (`headless --live-match ... --orders <file>`) and the
-server's test player (`faf_server_probe --orders <file>`). Each line is "<seconds after the first beat> <orders>": that
+server's test player (`scfa_server_probe --orders <file>`). Each line is "<seconds after the first beat> <orders>": that
 many orders given at once, as the game's UI sends one message per unit (or per queued item) for an action on a
 selection.
 

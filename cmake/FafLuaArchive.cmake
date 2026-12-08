@@ -18,7 +18,7 @@ endif()
 set(FAF_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
 file(GLOB_RECURSE _faf_fa_lua_files CONFIGURE_DEPENDS "${_faf_fa_lua_dir}/files/*")
 
-# Sorted names and a fixed time stamp (faf_pack_zip), so the same files give the same archive.
+# Sorted names and a fixed time stamp (scfa_pack_zip), so the same files give the same archive.
 list(SORT _faf_fa_lua_files)
 set(_faf_fa_lua_entries "manifest.txt")
 foreach(_file IN LISTS _faf_fa_lua_files)
@@ -28,17 +28,17 @@ endforeach()
 
 # Not `cmake -E tar --format=zip`: its entries leave their sizes to a data descriptor, which the
 # engine's zip reader skips, as the shipped game's does (tools/fa-lua/pack_zip.cpp).
-add_executable(faf_pack_zip "${PROJECT_SOURCE_DIR}/tools/fa-lua/pack_zip.cpp")
-set_target_properties(faf_pack_zip PROPERTIES FOLDER "Tools")
+add_executable(scfa_pack_zip "${PROJECT_SOURCE_DIR}/tools/fa-lua/pack_zip.cpp")
+set_target_properties(scfa_pack_zip PROPERTIES FOLDER "Tools")
 
 add_custom_command(
   OUTPUT "${FAF_FA_LUA_ARCHIVE}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/fa-lua"
-  COMMAND "$<TARGET_FILE:faf_pack_zip>" "${FAF_FA_LUA_ARCHIVE}" "${_faf_fa_lua_dir}" ${_faf_fa_lua_entries}
-  DEPENDS faf_pack_zip "${_faf_fa_lua_dir}/manifest.txt" ${_faf_fa_lua_files}
+  COMMAND "$<TARGET_FILE:scfa_pack_zip>" "${FAF_FA_LUA_ARCHIVE}" "${_faf_fa_lua_dir}" ${_faf_fa_lua_entries}
+  DEPENDS scfa_pack_zip "${_faf_fa_lua_dir}/manifest.txt" ${_faf_fa_lua_files}
   COMMENT "Packing scfa-lua.nx2"
   VERBATIM)
-add_custom_target(faf_fa_lua_archive DEPENDS "${FAF_FA_LUA_ARCHIVE}")
+add_custom_target(scfa_fa_lua_archive DEPENDS "${FAF_FA_LUA_ARCHIVE}")
 # Puts the archive in `directory` (the folder `target`'s executable is built into) on every build,
 # also when only the Lua changed and the executable isn't linked again.
 function(faf_stage_fa_lua_archive target directory)

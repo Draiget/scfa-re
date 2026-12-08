@@ -28,7 +28,7 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 
 ## The designs
 
-- `server`: `server --match <file>` in `nc-srv`, and one `faf_server_probe --orders <schedule>` per measured player in its own home.
+- `server`: `server --match <file>` in `nc-srv`, and one `scfa_server_probe --orders <schedule>` per measured player in its own home.
 - `lockstep`: one `headless --live-match <file> --live-uid <id> --pace 100` per measured player. It builds the launch from the match file as every player of a lobby does, links every other player over the native links (libjuice ICE through the home routers, with STUN and TURN), and plays from beat 1 at the game's own pace. The links carry the game channel, as native mode does by default.
 - `lockstep-shipped`: the same links carrying the shipped transport with the shipped send values (`net_GameChannel=0`, `net_NativeNetRedundancy=0`, `net_FlushBeats=0`, `net_FastRetransmit=0`, `net_MaxSendRate=2048`, `net_MaxBacklog=2048`, `net_DuplicateGapMs=0`): what FAF's Java ICE adapter carries today, as it forwards the game's datagrams unchanged.
 - `adapter-shipped`: FAF's own Java ICE adapter (`--adapter-jar`, the released jar, unchanged) in every player's home, started as the FAF client starts it, and `headless --live-match <file> --live-gpgnet 127.0.0.1:7237` behind it with the shipped send values. The game speaks GPGNet to its adapter as the shipped game does (GameState Idle, the adapter's CreateLobby names the game port, GameState Lobby, then HostGame, JoinGame and ConnectToPeer give each peer's local address on the adapter) and sends its datagrams as plain UDP to the adapter, which carries them over its own ICE links (ice4j, STUN and TURN on the lab's coturn). `adapter_client.py` plays the FAF client's part for each player (setLobbyInitMode, setIceServers, hostGame, joinGame, connectToPeer) and the FAF server's (the adapters' onIceMsg passed on as iceMsg); the game starts once its adapter reports every peer connected, as a lobby waits for every peer.
@@ -39,7 +39,7 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 ```bash
 # Linux build with the live lockstep player (headless links src/netlink only with this switch):
 cmake --preset linux-clang-x64-release -DSCFA_HEADLESS_LIVE=ON
-cmake --build --preset linux-clang-x64-release --target server headless faf_server_probe
+cmake --build --preset linux-clang-x64-release --target server headless scfa_server_probe
 docker build -t faf-netlab:22.04 tools/netcompare          # FROM faf-linux:22.04 (tools/linux/Dockerfile)
 python3 tools/netcompare/matches.py runs                    # runs/match-2p.lua, match-4p.lua, match-8p.lua
 

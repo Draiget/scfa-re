@@ -6,8 +6,8 @@
 // random frame sequences and baselines, plus a decoder fed truncated, corrupted and hostile
 // input, which must refuse it without crashing or allocating without bound.
 //
-// Build: cmake --build --preset clang-x64-release-server --target faf_remote_tests
-// Run:   build\clang-x64-release-server\tests\remote\faf_remote_tests.exe   (exit code = failures)
+// Build: cmake --build --preset clang-x64-release-server --target scfa_remote_tests
+// Run:   build\clang-x64-release-server\tests\remote\scfa_remote_tests.exe   (exit code = failures)
 
 #include <algorithm>
 #include <array>

@@ -35,8 +35,8 @@
 #    values (MSVC's 0x80000000), no forward-progress assumption for loops, and
 #    no "unreachable" after a missing return.
 
-add_library(faf_codegen INTERFACE)
-add_library(faf::codegen ALIAS faf_codegen)
+add_library(scfa_codegen INTERFACE)
+add_library(scfa::codegen ALIAS scfa_codegen)
 
 set(_faf_libm_calls
   acos asin atan atan2 cos cosh sin sinh tan tanh
@@ -71,14 +71,14 @@ if(FAFRE_PLATFORM_POSIX)
       message(FATAL_ERROR "${_flags} contains a flag that changes floating-point results: ${${_flags}}")
     endif()
   endforeach()
-  target_compile_options(faf_codegen INTERFACE
+  target_compile_options(scfa_codegen INTERFACE
     "$<$<COMPILE_LANGUAGE:C,CXX>:-ffp-model=precise;-ffp-contract=off;-fmath-errno;${_faf_no_builtin};-fno-strict-aliasing;-fwrapv;-fno-delete-null-pointer-checks;-fno-strict-float-cast-overflow;-fno-finite-loops;-fsigned-char;-ffunction-sections;-fdata-sections;-Wno-overriding-option>"
     $<$<COMPILE_LANGUAGE:CXX>:-fno-strict-return>)
   if(FAFRE_PLATFORM_MACOS)
-    # A library named both directly and through faf_sim's interface is one library, as with lld.
-    target_link_options(faf_codegen INTERFACE -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries)
+    # A library named both directly and through scfa_sim's interface is one library, as with lld.
+    target_link_options(scfa_codegen INTERFACE -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries)
   else()
-    target_link_options(faf_codegen INTERFACE -Wl,--gc-sections)
+    target_link_options(scfa_codegen INTERFACE -Wl,--gc-sections)
   endif()
   return()
 endif()
@@ -111,11 +111,11 @@ endif()
 
 # C and C++ only: the x64 MASM file goes through llvm-ml, which takes none of
 # these.
-target_compile_options(faf_codegen INTERFACE
+target_compile_options(scfa_codegen INTERFACE
   "$<$<COMPILE_LANGUAGE:C,CXX>:${_faf_codegen_options}>"
   $<$<COMPILE_LANGUAGE:CXX>:/clang:-fno-strict-return>)
 
 # Checked iterators off in Debug as well, for every library: the setting changes
 # the size of every std container, and a mismatch between the engine and a
 # library changes object layout (LNK2038).
-target_compile_definitions(faf_codegen INTERFACE $<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)
+target_compile_definitions(scfa_codegen INTERFACE $<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)

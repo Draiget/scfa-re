@@ -668,7 +668,7 @@ namespace moho
     SMsdfCookOptions options = MSDF_MakeCookOptions(threads);
     options.mStrikeSizes = {8, 9, 10, 11, 12, 13, 14};
     // Windows' Arial needs under 64 KB of FreeType's memory, 33.5 million texel-edges for the default
-    // characters and 262,144 for its largest glyph (faf_msdf_safety_tests), so these leave room for fonts
+    // characters and 262,144 for its largest glyph (scfa_msdf_safety_tests), so these leave room for fonts
     // far more detailed while a crafted one stops early.
     options.mMaxEdgesPerFont = 262144;
     options.mMaxGlyphWork = 64ull * 1024ull * 1024ull;

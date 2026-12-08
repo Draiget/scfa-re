@@ -1180,7 +1180,7 @@ pixels: the HUD clock) and Vulkan (the Vulkan run against the audit's build as w
 key (a 64-byte record) every frame and sorted that vector: an allocation of the pool's size and a sort that moves 64 bytes at a time. It now
 builds the lights once into a vector that lives from frame to frame and sorts 16-byte keys (power, birth, serial, index) that point
 into it; the comparison is the same, and the serial makes the order total, so the lights that come out are the same ones in the same
-order (`faf_light_tests`: 94,649 checks of the collector, grid and the rest pass). Direct3D 12, 80 against 80, Ultra, `LightsCollect` CPU
+order (`scfa_light_tests`: 94,649 checks of the collector, grid and the rest pass). Direct3D 12, 80 against 80, Ultra, `LightsCollect` CPU
 in the held step, three runs of each build alternated: 0.76 / 0.76 / 0.71 ms before, 0.72 / 0.66 / 0.68 after (-0.08 ms, 11 %); the same in the
 paired runs of the first set (0.78 to 0.83 before, 0.70 to 0.76 after). The frame's GPU time is unchanged. The paused battle frames
 with Ultra lights are the same as before to the pixel at the same tick (7.7). `TerrainContext` (+0.24 ms) is the terrain's own

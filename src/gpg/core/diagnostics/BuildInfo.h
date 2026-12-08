@@ -6,7 +6,7 @@ namespace gpg::diag
 {
   /**
    * Engine addition (issue #215): the git commit this executable was built from, read
-   * by the faf_build_info build step (cmake/FafBuildInfo.cmake). Each value is
+   * by the scfa_build_info build step (cmake/FafBuildInfo.cmake). Each value is
    * "unknown" when the build had no git checkout.
    */
 

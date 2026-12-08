@@ -8,7 +8,7 @@
 // With `--loss`, `--latency-ms`, `--jitter-ms` or `--partition-at` its datagrams go through a bad network, in
 // both directions, on a thread of its own here. `--beat-ms` then says how late the views came.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target faf_server_probe
+// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_server_probe
 // Exit code: 0 joined and saw beats, 1 refused, 2 never got in, saw no beats or a view that didn't decode,
 // 3 bad arguments.
 
@@ -1435,7 +1435,7 @@ int main(
   SOptions options;
   if (!ReadOptions(argc, argv, options)) {
     std::println(
-      "usage: faf_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
+      "usage: scfa_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
       "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
       "[--link-thread] [--no-congestion-control] "
       "[--leave-at <s>] "

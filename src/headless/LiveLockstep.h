@@ -7,12 +7,12 @@
 // headless process started with the same match file the server takes (`server --match`); each builds the
 // launch itself as a lobby does (`BuildLaunchInfo`), links every other player over the game's own native
 // links (netlink::Link on libjuice, as /nativenet does), and plays from beat 1. Its own orders come from a
-// schedule file shared with the server's test player (`faf_server_probe --orders`), and it logs, per order,
+// schedule file shared with the server's test player (`scfa_server_probe --orders`), and it logs, per order,
 // when it was given, the beat it was put in and when that beat was shown, and per beat, when it was shown.
 //
 // Signalling goes through files in a folder every player can read (`--live-signal-dir`): the lab runs all
 // players on one machine, in network namespaces that share the file system. Built only where headless links
-// faf_netlink (SCFA_HEADLESS_LIVE); elsewhere `LIVE_Available` is false.
+// scfa_netlink (SCFA_HEADLESS_LIVE); elsewhere `LIVE_Available` is false.
 
 #include <cstdint>
 #include <expected>

@@ -4,8 +4,8 @@
 // StreamCompression.h, plan WP10.13): one stream per channel, flushed after each message, decoded in order; the offer;
 // what a broken or hostile piece does. The links themselves, over real sockets: GameLinkTests.cpp.
 //
-// Build: cmake --build --preset clang-x64-release --target faf_netchannel_tests
-// Run:   build\clang-x64-release\tests\remote\faf_netchannel_tests.exe --gtest_filter=*StreamCompression*
+// Build: cmake --build --preset clang-x64-release --target scfa_netchannel_tests
+// Run:   build\clang-x64-release\tests\remote\scfa_netchannel_tests.exe --gtest_filter=*StreamCompression*
 
 #include <print>
 #include <utility>

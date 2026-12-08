@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tables and charts for docs/NETWORK_MEASUREMENTS.md from faf_netbench runs (tools/netbench/run.py).
+"""Tables and charts for docs/NETWORK_MEASUREMENTS.md from scfa_netbench runs (tools/netbench/run.py).
 
   python tools/netbench/report.py tmp/netbench/before.jsonl [more.jsonl ...] --charts docs/images/net-measurements \
       --tables tmp/netbench/tables.md

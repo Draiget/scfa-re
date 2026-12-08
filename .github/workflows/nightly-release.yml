@@ -226,7 +226,7 @@ jobs:
           git tag $env:TAG HEAD
           cmake --preset clang-${{ matrix.arch }}-release "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$env:TAG"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset clang-${{ matrix.arch }}-release --target faf_main
+          cmake --build --preset clang-${{ matrix.arch }}-release --target scfa_main
       - if: steps.downloads.outputs.cache-hit != 'true' && matrix.arch == 'x64'
         uses: actions/cache/save@v6
         with:
@@ -291,7 +291,7 @@ jobs:
         run: |
           git tag "$TAG" HEAD
           cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$TAG"
-          cmake --build --preset linux-clang-x64-release-plain --target faf_client
+          cmake --build --preset linux-clang-x64-release-plain --target scfa_client
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
         run: bash tools/release/linux/package.sh build/linux-clang-x64-release-plain "$TAG" .

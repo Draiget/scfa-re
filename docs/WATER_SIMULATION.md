@@ -391,7 +391,7 @@ watersimlab.exe --src src/moho/terrain/water/WaterSimulation.cpp --dxbc
 ```
 
 `domains` runs the real compute shader on WARP over synthetic maps (a 256 x 256 unit window, several waters) and the pure-CPU parts of the same design
-(`tools/watersimlab/domains.h`, `domains_cpu.h`; the CPU part is also the host test `faf_water_domain_tests`, 11 checks):
+(`tools/watersimlab/domains.h`, `domains_cpu.h`; the CPU part is also the host test `scfa_water_domain_tests`, 11 checks):
 
 | # | Check | Result it needs |
 |---|---|---|
@@ -408,7 +408,7 @@ watersimlab.exe --src src/moho/terrain/water/WaterSimulation.cpp --dxbc
 `WATERSIMLAB_ONLY=fetch,brute,centre,parity,basins,dry,beach,gate` runs part of it. `--dxbc` shows that the old and the new source (without `SCFA_DOMAINS`) compile
 to the same instructions, `SimCS` 52,536 bytes and `SimCopyPS` 18,004 bytes of code; only the constants block that names the new `sG` differs.
 `WATERSIMLAB_OUT` (default: a folder in the temp directory), `WATERSIMLAB_EXE` and `WATERSIMLAB_SRC` move the output, the executable and the shader source.
-`tests/water/WaterEffectPatchTests.cpp` (target `faf_water_tests`, `FAF_STOCK_FX_DIR` = the folder with the stock `water2.fx`) checks the filter patch against the real
+`tests/water/WaterEffectPatchTests.cpp` (target `scfa_water_tests`, `FAF_STOCK_FX_DIR` = the folder with the stock `water2.fx`) checks the filter patch against the real
 shader.
 
 ## Not part of this change
@@ -422,7 +422,7 @@ that depend on the water level are left to the light field.
 Run for the per-water simulation and grids (Direct3D 11, 12 and Vulkan, windowed 1600 x 900, `tools/scenarios/water-levels` with `sim_FixWaterBodies=1`: the crater lake at
 30, three pools at 23, 20 and 17, a river at 14, the sea at 3, a dry polder):
 
-* The lab (`watersimlab.py domains`, 33 checks; `selftest`, which runs the old checks too) and the host test (`faf_water_domain_tests`, 11 checks), above.
+* The lab (`watersimlab.py domains`, 33 checks; `selftest`, which runs the old checks too) and the host test (`scfa_water_domain_tests`, 11 checks), above.
 * **A map without water bodies is unchanged.** The compiled code of the compute shader and of the copy pixel shader is byte for byte the old one (`--dxbc`). In a
   game on Direct3D 11 (an acid-lakes map, three views, the game paused at the same time) frames of the new build differ from the old build's by 0.1 percent of the
   pixels, as two runs of the old build differ from each other (0.1 to 0.26 percent); before the two variants of `SimCS` they differed in 2 to 9 percent.

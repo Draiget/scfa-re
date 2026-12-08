@@ -1,4 +1,4 @@
-# Compile the actual allocator in isolation, not faf_engine; these are host tests.
+# Compile the actual allocator in isolation, not scfa_engine; these are host tests.
 # Each filter runs in a fresh process because the allocator owns global state.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
   # The engine build has gtest_main; the standalone lua_arena/ project fetches the release

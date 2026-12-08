@@ -52,8 +52,8 @@ jobs:
           key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
       - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;googletest;zstd;monocypher" -P cmake/FafDependencies.cmake
       - run: cmake --preset linux-clang-x64-asan
-      # The default build, every GoogleTest program (faf_tests, cmake/FafTests.cmake) and headless.
-      - run: cmake --build build/linux-clang-x64-asan --target all faf_tests headless
+      # The default build, every GoogleTest program (scfa_tests, cmake/FafTests.cmake) and headless.
+      - run: cmake --build build/linux-clang-x64-asan --target all scfa_tests headless
       - name: ctest with AddressSanitizer
         env:
           ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=0:print_summary=1

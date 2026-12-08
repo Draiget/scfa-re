@@ -13,7 +13,7 @@
 
 namespace
 {
-  class LuaPrefsMove : public faf_lua_tests::LuaFixture
+  class LuaPrefsMove : public scfa_lua_tests::LuaFixture
   {
   protected:
     /** Runs userInit.lua over the preferences `prefs` (a Lua table constructor) sets up. */

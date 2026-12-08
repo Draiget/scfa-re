@@ -115,7 +115,7 @@ TEST(
 
 // SCR_HookState (0x004B49B0) installs the debug hook; with no debug window open the hook removes itself
 // (DebugLuaHook, 0x004B5B10) and the script runs on. SCR_UnhookState (0x004B49D0) drops the state again.
-using faf_lua_tests::LuaFixture;
+using scfa_lua_tests::LuaFixture;
 
 TEST_F(
   LuaFixture,
