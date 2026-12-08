@@ -1050,7 +1050,9 @@ namespace
          << ",\"reliableBytesCopied\":" << st.reliableBytesCopied << ",\"rtoTimeouts\":" << st.rtoTimeouts
          << ",\"inboundMissing\":" << st.inboundMissing << ",\"inboundReordered\":" << st.inboundReordered
          << ",\"rttSmoothedUs\":" << st.rttSmoothedUs << ",\"rttVarUs\":" << st.rttVarUs << ",\"rtoUs\":" << st.rtoUs
-         << "}";
+         << ",\"ackOnlySent\":" << st.ackOnlySent << ",\"keepalivesSent\":" << st.keepalivesSent
+         << ",\"reliableDatagramsSent\":" << st.reliableDatagramsSent
+         << ",\"unreliableOnlySent\":" << st.unreliableOnlySent << "}";
     };
     stats("serverChannel", server.Stats());
     stats("clientChannel", client.Stats());
