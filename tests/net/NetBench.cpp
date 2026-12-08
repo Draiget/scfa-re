@@ -33,7 +33,7 @@
 //   carries them, and the spread of their log-normal sizes)
 //   cc=0 ackdelay=10 minrto=50 (carrier=server: the server's congestion window (--congestion-control), the channels'
 //   ack delay and least resend timeout in ms) clientcc=0 (carrier=server: the same window on the player's channel)
-//   tcopy=0 (carrier=server: the server's timeout copies in ms, --timeout-copy-ms; 0 none)
+//   tcopy=20 (carrier=server: the server's timeout copies in ms, --timeout-copy-ms, its default; 0 none)
 //   net_ClientInterp=1 net_ClientInterpAdaptive=1 net_ClientInterpTicks=1 net_ClientInterpMaxTicks=10
 //   net_ClientExtrapolateBeats=2 (carrier=server: the client's display buffer, as its console variables)
 //   flush=0 (1: the sender flushes its connections as soon as a beat is written, instead of waiting for net_SendDelay)
@@ -123,7 +123,7 @@ namespace
     double viewSpread = 0.5;
     bool congestionControl = false;
     bool clientCongestionControl = false;
-    double timeoutCopyMs = 0;
+    double timeoutCopyMs = 20; // the server's default (--timeout-copy-ms)
     double ackDelayMs = 10;
     double minRtoMs = 50;
     scfa::remote::client::SInterpConfig interp;

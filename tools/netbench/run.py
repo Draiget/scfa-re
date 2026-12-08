@@ -94,6 +94,9 @@ SWEEPS = [
     # The congestion window on the player's own channel (the game client has none): early and late in a game.
     ("server", "clientcc", (1,)),
     ("server-late", "clientcc", (1,)),
+    # The server's timeout copies (--timeout-copy-ms, 20 by default) off.
+    ("server", "tcopy", (0,)),
+    ("server-late", "tcopy", (0,)),
 ]
 for _base, _var, _values in SWEEPS:
     for _v in _values:

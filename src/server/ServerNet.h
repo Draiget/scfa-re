@@ -75,8 +75,12 @@ namespace scfa::server
     double linkStatsSeconds = 0.0;
     /** Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`. */
     std::uint32_t reorderPersist = remote::net::ChannelConfig{}.reorderPersist;
-    /** Issue #529 (`--timeout-copy-ms <ms>`): each player's `ChannelConfig::timeoutCopyUs`, in ms; 0: no copies. */
-    double timeoutCopyMs = 0.0;
+    /**
+     * Issue #529 (`--timeout-copy-ms <ms>`): each player's `ChannelConfig::timeoutCopyUs`, in ms; 0: no copies. 20 by
+     * default: in the lab's 5-minute games it froze the picture 9 against 122 ms a minute on the worst network and 381
+     * against 540 at 8 % loss in runs of 4.
+     */
+    double timeoutCopyMs = 20.0;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**
