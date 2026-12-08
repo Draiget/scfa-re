@@ -153,7 +153,12 @@ int Unit::MotionTick()
     HandleResourceManagement();
   }
 
-  if (mIsNotPod && (CommandQueue == nullptr || CommandQueue->mCommandVec.empty())) {
+#if SCFA_ARCH_64BIT
+  const bool queueEmpty = CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
+#else
+  const bool queueEmpty = CommandQueue == nullptr || CommandQueue->mCommandVec.empty();
+#endif
+  if (mIsNotPod && queueEmpty) {
     EntitySetTemplate<Unit> selectedUnits{};
     (void)selectedUnits.Add(this);
     SSTICommandIssueData commandData(EUnitCommandType::UNITCOMMAND_AssistCommander);

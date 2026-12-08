@@ -255,12 +255,20 @@ namespace moho
       sQueueUnit = &unit;
       sSawStorage = false;
       // An 11-bone pose update allocates from the sim thread's block list in the sim's order (see SimBlockLane).
+#if SCFA_ARCH_64BIT
+      // sim_PoseLaneMirror: the unit's copy of the actor's lane flag (a line the motion tick already read), not the
+      // pose's bone array, on the sim thread before every pose job.
+      if (sim_PoseLaneMirror ? unit.mPoseInBinaryLane : unit.AniActor->mPoseInBinaryLane) {
+        return false;
+      }
+#else
       if (
         const CAniPose* const pose = unit.AniActor->mPose.get();
         pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones
       ) {
         return false;
       }
+#endif
       sAimCount = 0;
       return unit.AniActor->AllEnabledManipulators(&IsQueueable);
     }

@@ -733,6 +733,10 @@ namespace moho
   extern bool sim_SyncUnitDelta;
   /// Engine addition: logs every hot record whose unsent members differ from the unit's last whole record.
   extern bool sim_SyncUnitDeltaCheck;
+  /// Engine addition (sim_QueueHint): the unit's queue hint byte decides whether its queues are read (Unit.cpp).
+  extern bool sim_QueueHint;
+  /// Engine addition (sim_PoseLaneMirror): units keep a copy of their actor's pose-lane flag (Unit.cpp).
+  extern bool sim_PoseLaneMirror;
   /// For packet readers other than the game's own session (headless tools, the dedicated server).
   void BlockSyncUnitDelta() noexcept;
   [[nodiscard]] bool SyncUnitDeltaBlocked() noexcept;
@@ -2067,6 +2071,12 @@ namespace moho
     /// the actor. Only a new actor, SetPoses and a load change the actor's value (a pose update copies the pose it
     /// replaces), and each of them calls NotePoseLane.
     bool mPoseInBinaryLane = false;
+    /// Engine addition (sim_QueueHint), in the same padding: bit 1, the command queue may need a sync refresh; bit 2,
+    /// the factory queue may be dirty; bit 4, the command queue may hold commands. Every write of the queue's refresh
+    /// flag (which follows every change of its commands) sets bit 1 and sets bit 4 exactly as the queue then is; every
+    /// write of the factory flag sets bit 2; the sync clears bits 1 and 2 once it has seen both flags clear. A new
+    /// unit and a load start with all three set.
+    std::uint8_t mQueueHint = 7u;
 #endif
     SCFA_PACKED_PLACE(float ResourceConsumed);
     SCFA_PACKED_PLACE(bool mIsNotPod);
@@ -2215,6 +2225,16 @@ namespace moho
     void NotePoseLane() noexcept;
     /// `POSE_HoldClientHandles(*AniActor)` (AniActor not null) from the unit's own copy of the actor's lane flag.
     [[nodiscard]] bool HoldsClientPoseHandles() const noexcept;
+    /// Engine addition (sim_QueueHint): the command queue wrote its refresh flag; `hasCommands` is what it holds now.
+    void NoteQueueChanged(bool hasCommands) noexcept;
+    /// Engine addition (sim_QueueHint): the factory queue wrote its dirty flag.
+    void NoteFactoryQueueDirty() noexcept;
+    /// Engine addition (sim_QueueHint): false only when the command queue is known to be empty.
+    [[nodiscard]] bool QueueMayHaveCommands() const noexcept;
+    /// Engine addition (sim_QueueHint): the command or factory queue needs a sync refresh.
+    [[nodiscard]] bool QueueNeedsSyncRefresh() const noexcept;
+    /// Engine addition (sim_QueueHint): the sync has handled both queues' flags.
+    void ClearQueueSyncHint() noexcept;
     void NoteSyncColdChanged() noexcept
     {
       mSyncColdSent = 0;
