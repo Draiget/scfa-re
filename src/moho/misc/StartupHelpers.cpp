@@ -2084,7 +2084,7 @@ namespace
     return args;
   }
 
-#if defined(FAFRE_EXTERNAL_LAUNCH_LINK) && FAFRE_EXTERNAL_LAUNCH_LINK
+#if defined(SCFA_EXTERNAL_LAUNCH_LINK) && SCFA_EXTERNAL_LAUNCH_LINK
   constexpr bool kExternalLaunchLink = true;
 #else
   constexpr bool kExternalLaunchLink = false;
