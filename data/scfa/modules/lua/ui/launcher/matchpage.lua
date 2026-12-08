@@ -260,14 +260,18 @@ function Build(launcher, page)
     end
 
     function view:Toggle(queue)
-        -- FAF's newer game files staged for the next start (updates.lua): a match on the old ones would play another
-        -- game version than the other players, so the search starts after the restart that puts them in place.
-        local staged = launcher.updates and launcher.updates.stagedGameVersion
-        if staged and not queue.searching then
-            self.notice = 'FAF game version ' .. staged .. ' is downloaded: restart the game (the notice in the corner) ' ..
-                'before you search.'
-            self:Refresh()
-            return
+        -- FAF's newer game files staged (updates.lua): a match on the old ones would play another game version than
+        -- the other players, so they go into place first, without a restart; the front end is built again on them and
+        -- the player searches there. Not possible now (a file in use): no search until they are.
+        if launcher.updates and not queue.searching then
+            local go, why = launcher.updates:BeforeMatch(nil)
+            if not go then
+                self.notice = why
+                self:Refresh()
+                return
+            elseif go == 'later' then
+                return -- the front end is built again on the new files; the search is the player's there
+            end
         end
         local ok, why = FafOnline_Search(queue.name, not queue.searching)
         if ok and not queue.searching then

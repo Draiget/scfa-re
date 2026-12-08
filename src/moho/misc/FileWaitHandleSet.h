@@ -397,6 +397,14 @@ namespace moho
   [[nodiscard]] SFileWaitHandle* DISK_MountZipFile(gpg::StrArg sourcePath);
 
   /**
+   * Engine addition: the mounted paths (the form the mounted-file index and FindFile use) of the entries that
+   * differ between archives replaced on disk since they were mounted and the new files mounted in their place, once.
+   * A mount of an archive path whose file changed (size or write time) opens the new file instead of reusing the
+   * mounted one, and notes its changed entries here (the launcher's game-file update without a restart).
+   */
+  [[nodiscard]] fa::vector<fa::string> DISK_TakeReplacedArchiveEntries();
+
+  /**
    * Address: 0x00459CD0 (FUN_00459CD0, ?DISK_ReadFile@Moho@@YA?AU?$MemBuffer@D@gpg@@VStrArg@3@@Z)
    *
    * gpg::StrArg

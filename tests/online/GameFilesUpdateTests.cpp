@@ -126,6 +126,25 @@ TEST(
 
 TEST(
   GameFilesUpdate,
+  ASecondUpdateInOneSessionFindsAFreeNameToPutTheOldFileAside
+)
+{
+  // The first update's lua.nx2 put aside can keep its name until the game closes (still open in the file system
+  // built before it). A folder that can't be removed stands in for it here: the second update goes in all the same.
+  const std::filesystem::path faf = Staged("aside");
+  const std::filesystem::path held = faf / "gamedata" / "lua.nx2.scfa-old";
+  Write(held / "open", "3840");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
+  const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua", moho::GameFilesApplyWait::None);
+  EXPECT_TRUE(moho::GAMEFILES_LastApply().ok) << log;
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3842");
+  EXPECT_EQ(Read(held / "open"), "3840");
+  EXPECT_FALSE(std::filesystem::exists(faf / "gamedata" / "lua.nx2.scfa-old.1"));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
   AStageNoNewerThanTheFolderIsDropped
 )
 {
@@ -139,6 +158,50 @@ TEST(
   EXPECT_FALSE(moho::GAMEFILES_LastApply().tried);
   EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3843");
   EXPECT_NE(Read(faf / "fa_path.lua").find("GameVersion = \"3843\""), std::string::npos);
+  EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf)));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  TheFoldersOwnVersionRepairsADamagedFile
+)
+{
+  // The folder has FAF's 3842 but one file differs from FAF's (damaged, removed by a virus scanner, changed by hand):
+  // the launcher staged 3842's copy, and the start puts it in place instead of dropping it as "not newer".
+  const std::filesystem::path faf = Staged("repair");
+  Write(faf / "fa_path.lua", "fa_path = \"G:/FA\"\nGameType = \"faf\"\nGameVersion = \"3842\"\n");
+  Write(faf / "gamedata" / "lua.nx2", "damaged");
+  std::filesystem::last_write_time(
+    faf / "gamedata" / "lua.nx2", std::filesystem::file_time_type::clock::now() - std::chrono::hours(1)
+  );
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"gamedata/lua.nx2"}}));
+  const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua");
+  EXPECT_TRUE(moho::GAMEFILES_LastApply().ok) << log;
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3842");
+  EXPECT_NE(Read(faf / "fa_path.lua").find("GameVersion = \"3842\""), std::string::npos);
+  EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf) / "ready.txt"));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  FafsClientPuttingTheSameVersionInAfterStagingWins
+)
+{
+  // The launcher staged 3842's lua.nx2, then FAF's client brought the folder to 3842 itself: the version is the same,
+  // so only the file's write time shows the staged copy is no longer needed. FAF's file stays.
+  const std::filesystem::path faf = Staged("clientsame");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"gamedata/lua.nx2"}}));
+  Write(faf / "fa_path.lua", "fa_path = \"G:/FA\"\nGameType = \"faf\"\nGameVersion = \"3842\"\n");
+  Write(faf / "gamedata" / "lua.nx2", "lua 3842 from FAF's client");
+  std::filesystem::last_write_time(
+    faf / "gamedata" / "lua.nx2", std::filesystem::file_time_type::clock::now() + std::chrono::seconds(10)
+  );
+  const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua", moho::GameFilesApplyWait::None);
+  EXPECT_NE(log.find("changed after they were staged"), std::string::npos) << log;
+  EXPECT_FALSE(moho::GAMEFILES_LastApply().ok);
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3842 from FAF's client");
   EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf)));
   std::filesystem::remove_all(faf);
 }

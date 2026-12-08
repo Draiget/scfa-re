@@ -798,6 +798,29 @@ void CDiskWatch::WatchQuery()
   gpg::core::func_UnlockShared(&mLock);
 }
 
+void moho::DISK_NotifyChanged(
+  const fa::vector<fa::string>& paths
+)
+{
+  if (paths.empty()) {
+    return;
+  }
+  EnsureDiskWatchInitialized();
+  if (gDiskWatch == nullptr) {
+    return;
+  }
+  constexpr std::int32_t kDiskActionModified = 3; // FILE_ACTION_MODIFIED, as the directory watch reports a change
+  gpg::core::func_LockShared(&gDiskWatch->mLock);
+  for (const fa::string& path : paths) {
+    DISK_InvalidateFileInfoCache(path.c_str());
+    SDiskWatchEvent event{};
+    event.mPath = path;
+    event.mActionCode = kDiskActionModified;
+    gDiskWatch->mListeners.BroadcastEvent(event);
+  }
+  gpg::core::func_UnlockShared(&gDiskWatch->mLock);
+}
+
 /**
  * Address: 0x004632B0 (?DISK_AddWatchDirectory@Moho@@YA_NVStrArg@gpg@@@Z)
  */

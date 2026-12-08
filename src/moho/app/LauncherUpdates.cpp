@@ -45,6 +45,8 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/GameFilesUpdate.h"
+#include "moho/misc/StartupHelpers.h"
+#include "moho/sim/CWldSession.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ReleaseSigning.h"
@@ -152,6 +154,27 @@ namespace
     }
   }
 
+  /**
+   * Renames a file this process has just written. A virus scanner may hold a new file for a moment while it reads it
+   * (Windows then refuses the rename as "being used by another process"), so the rename is tried for up to 5 s.
+   */
+  void RenameNewFile(
+    const std::filesystem::path& from,
+    const std::filesystem::path& to,
+    std::error_code& error
+  )
+  {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    for (;;) {
+      error.clear();
+      std::filesystem::rename(from, to, error);
+      if (!error || std::chrono::steady_clock::now() >= until) {
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+  }
+
   std::expected<void, std::string> WriteWhole(
     const std::filesystem::path& path,
     const std::string_view bytes
@@ -168,7 +191,7 @@ namespace
         return std::unexpected("can't write " + moho::PathToUtf8(part));
       }
     }
-    std::filesystem::rename(part, path, error);
+    RenameNewFile(part, path, error);
     if (error) {
       return std::unexpected("can't put " + moho::PathToUtf8(path) + " in place: " + error.message());
     }
@@ -382,7 +405,7 @@ namespace
       std::filesystem::remove(part, error);
       return std::unexpected(moho::PathToUtf8(target.filename()) + " didn't match its checksum");
     }
-    std::filesystem::rename(part, target, error);
+    RenameNewFile(part, target, error);
     if (error) {
       return std::unexpected("can't put " + moho::PathToUtf8(target) + " in place: " + error.message());
     }
@@ -1150,7 +1173,7 @@ namespace
     }
     LogLine(
       "game files: " + mod + " " + std::to_string(version) + ": " + std::to_string(stage.files.size()) +
-      " file(s) staged in " + moho::PathToUtf8(staging) + " for the next start"
+      " file(s) staged in " + moho::PathToUtf8(staging) + " (into place without a restart, or at the next start)"
     );
     return "staged " + std::to_string(version);
   }
@@ -1186,6 +1209,39 @@ namespace
     });
     lua_pushboolean(L, started ? 1 : 0);
     lua_pushstring(L, started ? "" : "a check runs already");
+    return 2;
+  }
+
+  /**
+   * applied, why = FafGameFiles_ApplyNow(): puts the game files the last check staged into place now and mounts them
+   * (DISK_RemountGameData), with no restart. Only with no game session running or loading (the launcher ends its
+   * battle first). On true the caller builds the front end again (EngineStartFrontEndUI): the Lua modules read from
+   * the changed files were marked for reload, and the next import takes the new ones. False with why: nothing
+   * staged, a game is running, or a file another program holds (then nothing changed; it stays staged).
+   */
+  int ApplyNowBody(
+    lua_State* const L
+  )
+  {
+    std::string why;
+    if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
+      why = "a game is running";
+    } else if (gLatest.busy.load()) {
+      why = "a check is still downloading";
+    } else {
+      why = moho::DISK_RemountGameData();
+    }
+    if (!why.empty()) {
+      LogLine("game files: not mounted now: " + why);
+    } else {
+      // The check's "staged <version>" is in place now: a launcher built after this sees it current.
+      std::lock_guard<std::mutex> guard(gLatest.lock);
+      if (gLatest.result.starts_with("staged ")) {
+        gLatest.result = "current " + gLatest.result.substr(7);
+      }
+    }
+    lua_pushboolean(L, why.empty() ? 1 : 0);
+    lua_pushstring(L, why.c_str());
     return 2;
   }
 
@@ -1381,6 +1437,15 @@ namespace
       "<global>",
       "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result "
       "('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines)."
+    );
+    static moho::CScrLuaBinder applyNow(
+      moho::SCR_UserLuaInitSet(),
+      "FafGameFiles_ApplyNow",
+      &Binding<&ApplyNowBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafGameFiles_ApplyNow() - puts the staged FAF game files into place and mounts them, no restart "
+      "(no game running); then build the front end again (EngineStartFrontEndUI)."
     );
     static moho::CScrLuaBinder replayVersion(
       moho::SCR_UserLuaInitSet(),

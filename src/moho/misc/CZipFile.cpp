@@ -193,7 +193,11 @@ namespace
   )
   {
     try {
-      return std::make_unique<gpg::FileStream>(zipPath.c_str(), gpg::Stream::ModeReceive, 0x0Bu, 0x1000);
+      // 0x0B as retail, plus FILE_SHARE_DELETE (engine addition): a mounted archive can be renamed aside and replaced
+      // while it is open, and MountZipFile mounts the new file in its place (the launcher's live game-file update).
+      return std::make_unique<gpg::FileStream>(
+        zipPath.c_str(), gpg::Stream::ModeReceive, 0x0Bu | gpg::FileStream::kShareDeleteAttribute, 0x1000
+      );
     } catch (...) {
       return {};
     }

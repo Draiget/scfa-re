@@ -21,12 +21,16 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
 local kSeenKey = 'scfa_whatsnew_seen' -- the newest version whose notes the player has seen
 local kAutoKey = 'scfa_auto_update' -- Options: a new release downloads and installs by itself (default on)
 local kRecheckSeconds = 3600
+local kAppliedKey = 'scfa_gamefiles_applied' -- front-end data across the rebuild: { version, after = { method, args } }
+local kApplyRetrySeconds = 30 -- a staged update that couldn't go into place is tried again this often
+local kFailedRecheckSeconds = 300 -- a check that failed (no answer, a download that broke off) runs again then
 
 --- Whether a new release downloads and installs by itself: the option, on unless turned off.
 function AutoUpdate()
@@ -291,14 +295,29 @@ function Updates:RestartNow()
     ExitApplication()
 end
 
+--- FAF's game version the last check staged (FafGameFiles_UpdateState: "staged <version>"), or nil. Kept by the engine,
+--- so a launcher built again still knows it.
+function StagedGameVersion()
+    if not rawget(_G, 'FafGameFiles_UpdateState') then
+        return nil
+    end
+    local state = FafGameFiles_UpdateState()
+    if state.state ~= 'ready' then
+        return nil
+    end
+    local _, _, staged = string.find(tostring(state.result or ''), '^staged (%d+)')
+    return tonumber(staged)
+end
+
 --- FAF's game files: once signed in, and again every hour, the files the game runs on are checked against FAF's
---- latest (FafGameFiles_Update); what changed downloads into a staging folder and goes into place at the next start
---- (src/moho/misc/GameFilesUpdate.h), as FAF's client does before a game. Until then `stagedGameVersion` is set, and
---- hosting or joining starts the game again first (launcher.lua HostRequest, Join).
+--- latest (FafGameFiles_Update); what changed downloads into a staging folder, and goes into place without a restart
+--- (ApplyGameFiles) as soon as nothing would be lost by building the front end again. Until then `stagedGameVersion`
+--- is set, and hosting, joining or searching puts it in place first (launcher.lua HostRequest, Join; matchpage.lua).
 function Updates:PollGameFiles()
     if not rawget(_G, 'FafGameFiles_Update') then
         return
     end
+    self:AfterApplied()
     if self.gameFilesChecking then
         local state = FafGameFiles_UpdateState()
         if state.state == 'working' then
@@ -306,28 +325,23 @@ function Updates:PollGameFiles()
         end
         self.gameFilesChecking = false
         self.nextGameFilesCheck = GetSystemTimeSeconds() + kRecheckSeconds
-        local result = tostring(state.result or '')
         if state.state ~= 'ready' then
+            -- A download that broke off (the network dropped) goes again soon; what it finished stays staged.
+            self.nextGameFilesCheck = GetSystemTimeSeconds() + kFailedRecheckSeconds
             LOG('LAUNCHER: game files: the check failed: ' .. tostring(state.message))
             return
         end
-        local _, _, staged = string.find(result, '^staged (%d+)')
-        -- This start already tried to put them in place and couldn't (a file in use): a restart wouldn't either, so
-        -- hosting and joining go on with the files there are, and the player hears why.
-        if staged and state.applyRefused and state.applyRefused ~= '' then
-            if not self.applyRefusedShown then
-                self.applyRefusedShown = true
-                WARN('LAUNCHER: game files: ' .. state.applyRefused)
-                self:Notify('FAF game version ' .. staged .. ' not installed',
-                    'A game file is in use (another game or FAF\'s client). Close it and start the game again.', nil)
-            end
-            return
+        local staged = StagedGameVersion()
+        if staged and self.stagedGameVersion ~= staged then
+            self.stagedGameVersion = staged
+            LOG('LAUNCHER: game files: FAF game version ' .. staged .. ' downloaded; it goes into place without a restart')
         end
-        if staged and self.stagedGameVersion ~= tonumber(staged) then
-            self.stagedGameVersion = tonumber(staged)
-            LOG('LAUNCHER: game files: FAF game version ' .. staged .. ' staged for the next start')
-            self:Notify('FAF game version ' .. staged .. ' downloaded',
-                'It is used from the next start. Click to restart now.', function() self:RestartForGameFiles() end)
+        return
+    end
+    -- A staged update goes into place once the player loses nothing by it (tried again while it can't).
+    if self.stagedGameVersion then
+        if (not self.applyRetryAt or GetSystemTimeSeconds() >= self.applyRetryAt) and self:SafeToRebuild() then
+            self:ApplyGameFiles(nil)
         end
         return
     end
@@ -336,6 +350,18 @@ function Updates:PollGameFiles()
     end
     local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
     if status.signIn ~= 'signedin' then
+        return
+    end
+    -- An update staged before this launcher was built (an earlier one, or the battle ended for it): no new check.
+    local staged = StagedGameVersion()
+    if staged then
+        self.stagedGameVersion = staged
+        return
+    end
+    -- A check an earlier launcher started (the front end was built again over the battle meanwhile): this one
+    -- follows it.
+    if FafGameFiles_UpdateState().state == 'working' then
+        self.gameFilesChecking = true
         return
     end
     local started, why = FafGameFiles_Update()
@@ -348,15 +374,114 @@ function Updates:PollGameFiles()
     end
 end
 
---- Starts the game again on the featured mod it runs, so the staged game files go into place; `action` is what the
---- new start does (a host or join request), nothing by default.
-function Updates:RestartForGameFiles(action)
-    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-    local mod = status.loadedMod
-    if not mod or mod == '' then
-        return false, 'This start runs on no FAF featured mod.'
+--- Whether the front end can be built again now without taking anything from the player: no dialog or screen of the
+--- launcher open, no FAF match being prepared or played, no matchmaker search, no host or join waiting for the lobby.
+function Updates:SafeToRebuild()
+    local launcher = self.launcher
+    if not launcher or launcher:Busy() or launcher.resume then
+        return false
     end
-    return self.launcher:RestartOn(mod, action or { kind = 'gamefiles' })
+    -- The battle loading (or its load flag still up on the front end it just left to): once it runs, or is gone.
+    if Battle.Loading and Battle.Loading() and not Battle.InBattle() then
+        return false
+    end
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    if status.match == 'preparing' or status.match == 'running' then
+        return false
+    end
+    local queues = rawget(_G, 'FafOnline_Queues') and FafOnline_Queues() or {}
+    return queues.state ~= 'searching' and queues.state ~= 'found'
+end
+
+--- Puts FAF's staged game files into place now, with no restart: the engine moves them over the mounted ones and
+--- mounts them again (FafGameFiles_ApplyNow), and the front end is built again on them. The battle behind the
+--- launcher is a game, so it ends first and this runs again on the front end it leaves to (battle.lua Leave).
+--- `after` = { method, args }: a launcher action that waited for the update (hosting, joining), run on the new front
+--- end. False with why when it couldn't (a file another program holds: nothing changed, and it is tried again).
+function Updates:ApplyGameFiles(after)
+    if not rawget(_G, 'FafGameFiles_ApplyNow') then
+        return false, 'this engine puts new game files in place at its next start'
+    end
+    -- Nothing staged (any more: an earlier launcher put it in place, or a new check runs): what waited goes on.
+    local version = StagedGameVersion()
+    if not version then
+        self.stagedGameVersion = nil
+        if type(after) == 'table' and after.method and self.launcher and self.launcher[after.method] then
+            local launcher = self.launcher
+            ForkThread(function()
+                launcher[after.method](launcher, unpack(after.args or {}))
+            end)
+        end
+        return true, 'nothing staged'
+    end
+    if self.leavingBattle then
+        return true -- the battle ends for it already; the front end it leaves to applies it
+    end
+    if Battle.Leave('ApplyGameFiles', { after }) then
+        self.leavingBattle = true
+        return true
+    end
+    local ok, why = FafGameFiles_ApplyNow()
+    if not ok then
+        self.applyRetryAt = GetSystemTimeSeconds() + kApplyRetrySeconds
+        -- A game running or a check downloading passes by itself: tried again without a word. A file in use is said.
+        local passing = why == 'a game is running' or why == 'a check is still downloading' or
+            why == 'nothing was staged'
+        if not passing and not self.applyRefusedShown then
+            self.applyRefusedShown = true
+            WARN('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' not in place yet: ' .. tostring(why))
+            self:Notify('FAF game version ' .. tostring(version) .. ' not installed yet',
+                'A game file is in use (another game or FAF\'s client). It installs once that closes.', nil)
+        end
+        return false, why
+    end
+    LOG('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' in place; the front end is built again')
+    SetFrontEndData(kAppliedKey, { version = version, after = after })
+    self.stagedGameVersion = nil
+    ForkThread(function()
+        WaitSeconds(0.3) -- the disk watcher marks the Lua modules read from the changed files for reload first
+        EngineStartFrontEndUI()
+    end)
+    return true
+end
+
+--- Before the player hosts, joins or searches: FAF's staged game files go into place first, as a game on the old ones
+--- would be another game version than the other players'. Returns 'go' (nothing staged: go on now), 'later' (the
+--- files go in and `after`, if any, runs on the front end built on them: nothing more to do now), or nil and why not
+--- (a file in use: no game until it is installed).
+function Updates:BeforeMatch(after)
+    local staged = self.stagedGameVersion
+    if not staged then
+        return 'go'
+    end
+    local applied, why = self:ApplyGameFiles(after)
+    if not applied then
+        return nil, 'FAF game version ' .. tostring(staged) .. " is downloaded but can't be installed yet (" ..
+            tostring(why) .. "): close the other game or FAF's client, then try again."
+    end
+    if why == 'nothing staged' and not after then
+        return 'go' -- with `after`, ApplyGameFiles runs it already
+    end
+    return 'later'
+end
+
+--- On the front end built again after ApplyGameFiles: says the version is in, and runs what waited for it. Once.
+function Updates:AfterApplied()
+    local ok, applied = pcall(GetFrontEndData, kAppliedKey)
+    if not ok or type(applied) ~= 'table' then
+        return
+    end
+    SetFrontEndData(kAppliedKey, false)
+    LOG('LAUNCHER: game files: FAF game version ' .. tostring(applied.version) .. ' installed without a restart')
+    self:Notify('FAF game version ' .. tostring(applied.version) .. ' installed', 'No restart was needed.', nil)
+    local after = applied.after
+    local launcher = self.launcher
+    if type(after) == 'table' and after.method and launcher and launcher[after.method] then
+        ForkThread(function()
+            WaitSeconds(0.2)
+            launcher[after.method](launcher, unpack(after.args or {}))
+        end)
+    end
 end
 
 function Updates:Poll()

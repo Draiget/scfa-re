@@ -66,6 +66,9 @@ namespace gpg
      */
     ~FileStream() override;
 
+    /** Engine addition: an `attributes` bit that adds FILE_SHARE_DELETE to the share mode (bits 3-4). */
+    static constexpr unsigned int kShareDeleteAttribute = 0x40U;
+
     /**
      * Address: 0x00955BD0 (FUN_00955BD0)
      *
