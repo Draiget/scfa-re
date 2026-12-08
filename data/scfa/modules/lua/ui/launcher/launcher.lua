@@ -839,6 +839,26 @@ local function BuildOnlinePage(launcher, page)
     view.footerJoin.Bottom:Set(games.Bottom)
 end
 
+--- One lobby of FafOnline_ServerGames() as the games list's item, or nil when it isn't listed (ended, failed or
+--- stopped). The games list and /launcherservercardtest both make their items here.
+function ServerGameItem(lobby)
+    local state = nil
+    if lobby.state == 'starting' or lobby.state == 'lobby' then
+        state = 'open'
+    elseif lobby.state == 'game' then
+        state = 'playing'
+    end
+    if not state then
+        return nil
+    end
+    return {
+        source = 'server', uid = lobby.key, title = lobby.name ~= '' and lobby.name or lobby.key,
+        map = lobby.map, players = lobby.humans, maxPlayers = lobby.humanSeats, featuredMod = '',
+        host = lobby.host, state = state, password = false, joinable = lobby.joinable, why = lobby.why,
+        seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
+    }
+end
+
 local function RefreshOnline(launcher)
     local view = launcher.online
     if not view then
@@ -942,19 +962,9 @@ local function RefreshOnline(launcher)
     end
     if rawget(_G, 'FafOnline_ServerGames') then
         for _, lobby in FafOnline_ServerGames() do
-            local state = nil
-            if lobby.state == 'starting' or lobby.state == 'lobby' then
-                state = 'open'
-            elseif lobby.state == 'game' then
-                state = 'playing'
-            end
-            if state then
-                table.insert(all, {
-                    source = 'server', uid = lobby.key, title = lobby.name ~= '' and lobby.name or lobby.key,
-                    map = lobby.map, players = lobby.humans, maxPlayers = lobby.humanSeats, featuredMod = '',
-                    host = lobby.host, state = state, password = false, joinable = lobby.joinable, why = lobby.why,
-                    seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
-                })
+            local item = ServerGameItem(lobby)
+            if item then
+                table.insert(all, item)
             end
         end
     end
@@ -4489,6 +4499,43 @@ function TestWalk()
             end
           end
           ConExecute('ren_MsdfAdvances 1')
+        end
+        -- /launcherservercardtest: the first listed lobby of our control services (FafOnline_ServerGames(), waited for
+        -- up to 20 s), else a made-up one as it gives them (its host asks 165 KB/s down of each player, one of two
+        -- seats taken), made into the games list's item and drawn in the list's own details panel; its lines are
+        -- logged. Then the walk ends.
+        if GetCommandLineArg('/launcherservercardtest', 0) then
+            local lobby = nil
+            for i = 1, 20 do
+                for _, candidate in (rawget(_G, 'FafOnline_ServerGames') and FafOnline_ServerGames() or {}) do
+                    if not lobby and ServerGameItem(candidate) then
+                        lobby = candidate
+                    end
+                end
+                if lobby then
+                    break
+                end
+                Wait(1)
+            end
+            Step('server card: ' .. (lobby and ('lobby ' .. lobby.key .. ' from ' .. tostring(lobby.service) ..
+                ', minConnectionKBps ' .. tostring(lobby.minConnectionKBps)) or 'no lobby of ours listed; a made-up one'))
+            lobby = lobby or { key = 'test-host/l1', host = 'test-host', name = 'Server card test',
+                state = 'lobby', kind = 'tournament', origin = 'organised', tournament = '', map = 'scmp_009',
+                service = '', humans = 1, humanSeats = 2, aiSeats = 0, openSeats = 1, minConnectionKBps = 165,
+                seated = false, stale = false, joinable = true, why = '' }
+            local item = ServerGameItem(lobby)
+            local board = DetailsPanel(current.root, current)
+            board.Depth:Set(function() return current.root.Depth() + 500 end)
+            LayoutHelpers.AtLeftTopIn(board, current.root, 40, 120)
+            board.Width:Set(Scale(440))
+            board.Height:Set(Scale(640))
+            board:ShowGame(item, { match = 'idle', lobby = 'signedin' })
+            for _, line in board:RosterLines() do
+                Step('server card: ' .. line[1] .. ' | ' .. line[2])
+            end
+            Wait(5)
+            Step('server card: done')
+            return
         end
         -- /launcherpreviewtest: the changelog's game preview of a made-up Titan card (four values the preview puts
         -- back, a cost, one changed again since). The game's overlay walks on by itself and comes back here.
