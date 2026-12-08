@@ -2082,6 +2082,20 @@ namespace
     return args;
   }
 
+#if defined(FAFRE_EXTERNAL_LAUNCH_LINK) && FAFRE_EXTERNAL_LAUNCH_LINK
+  constexpr bool kExternalLaunchLink = true;
+#else
+  constexpr bool kExternalLaunchLink = false;
+#endif
+
+  /** The switch that links the game to a launcher process; answered only by the in-game launcher's match. */
+  bool IsLauncherLinkOption(
+    const gpg::StrArg option
+  )
+  {
+    return gpg::STR_CompareNoCase(option, "/gpgnet") == 0;
+  }
+
   /** CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line. */
   bool FindLaunchArgOption(
     const gpg::StrArg option,
@@ -2131,6 +2145,11 @@ bool moho::CFG_HasLaunchArgs()
   return !LaunchArgs().empty();
 }
 
+bool moho::CFG_AcceptsExternalLaunchLink()
+{
+  return kExternalLaunchLink;
+}
+
 bool moho::CFG_GetArgOption(
   const gpg::StrArg option,
   const std::uint32_t requiredArgCount,
@@ -2145,6 +2164,13 @@ bool moho::CFG_GetArgOption(
   // first. Empty otherwise, so the loop below is the whole search, as in the binary.
   if (FindLaunchArgOption(option, requiredArgCount, outArgs)) {
     return true;
+  }
+
+  // Engine addition: the game is started only from inside itself. The link to a launcher process comes from the
+  // in-game launcher's match switches above, never from the real command line, so no outside program can start it
+  // and drive its lobby. Test builds (build.ps1 -Name) keep the command-line link for the multiplayer test rigs.
+  if (!kExternalLaunchLink && IsLauncherLinkOption(option)) {
+    return false;
   }
 
   for (int index = 1; index < __argc; ++index) {

@@ -667,12 +667,18 @@ namespace moho
   /**
    * Engine addition (in-game launcher plan, WP4): the switches of one match the in-game launcher starts, read as if
    * they were on the command line. CFG_GetArgOption looks in them first, then in the real command line, and so do
-   * the Lua functions GetCommandLineArg and HasCommandLineArg, which call it. Empty unless such a match runs, so a
-   * game another launcher started reads its command line as it always did.
+   * the Lua functions GetCommandLineArg and HasCommandLineArg, which call it. Empty unless such a match runs. The
+   * launcher link switch (`/gpgnet`) is answered only from here: the real command line can't start a linked game.
    */
   void CFG_SetLaunchArgs(std::vector<std::string> args);
   void CFG_ClearLaunchArgs();
   [[nodiscard]] bool CFG_HasLaunchArgs();
+
+  /**
+   * Engine addition: whether this build takes the launcher link from the real command line. False in every build
+   * players get; true only in test builds made for the multiplayer test rigs (CMake FAFRE_EXTERNAL_LAUNCH_LINK).
+   */
+  [[nodiscard]] bool CFG_AcceptsExternalLaunchLink();
 
   /**
    * Address: 0x0041B790 (FUN_0041B790, cfunc_GetCommandLineArg)

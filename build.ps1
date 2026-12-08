@@ -129,8 +129,15 @@ function Invoke-Build([hashtable]$t) {
   try {
     $cache = Join-Path $repo "build\$($t.Preset)\CMakeCache.txt"
     Write-Host "== Configuring $($t.Preset)" -ForegroundColor Cyan
-    if ($Rebuild) { Invoke-CMake @('--preset', $t.Preset, '--fresh') }
-    elseif (-not (Test-Path $cache)) { Invoke-CMake @('--preset', $t.Preset) }
+    # Test builds take the launcher link (/gpgnet) from the command line for the multiplayer test rigs; the exe
+    # players get never does (CMakeLists.txt, FAFRE_EXTERNAL_LAUNCH_LINK). One source file sees it.
+    $link = if (Test-IsTestBuild) { 'ON' } else { 'OFF' }
+    $linkArg = "-DFAFRE_EXTERNAL_LAUNCH_LINK=$link"
+    if ($Rebuild) { Invoke-CMake @('--preset', $t.Preset, '--fresh', $linkArg) }
+    elseif (-not (Test-Path $cache)) { Invoke-CMake @('--preset', $t.Preset, $linkArg) }
+    elseif (-not (Select-String -Path $cache -SimpleMatch -Quiet "FAFRE_EXTERNAL_LAUNCH_LINK:BOOL=$link")) {
+      Invoke-CMake @('--preset', $t.Preset, $linkArg)
+    }
 
     # -Editor builds the editor's target only (and the engine library it links), not the game
     # or headless.
