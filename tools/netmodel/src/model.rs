@@ -1199,7 +1199,7 @@ pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new
 
 thread_local! {
     // Diagnostic counts of the last simulate_views: datagrams counted lost by distance, by time, by the timeout; sent.
-    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 7]> = const { std::cell::RefCell::new([0; 7]) };
+    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 8]> = const { std::cell::RefCell::new([0; 8]) };
 }
 
 /// The server's views beat by beat, the model's own assumptions drawn in time order: tick k's view leaves at 100 k
@@ -1273,7 +1273,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         pid: usize,
         arrive: f64, // INFINITY: lost
     }
-    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 7]);
+    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 8]);
     let mut rng = Rng::new(seed);
     let ow_dist = link.one_way_dist();
     let ow = ow_dist.cdf();
@@ -1485,6 +1485,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     newest_in = Some(newest_in.map_or(seq, |n: usize| n.max(seq)));
                 }
                 if let Some(n) = newest_in {
+                    LOSS_COUNTS.with(|c| c.borrow_mut()[7] += 1);
                     let lost = match &s.lines {
                         Some(l) => l[2].at(t) || l[3].at(t + link.latency / 2.0),
                         None => up_chain.step(&mut rng),
@@ -1623,9 +1624,9 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             let c = c.borrow();
             let per = 1800.0 / beats as f64;
             eprintln!(
-                "wire per 3 minutes: sent {:.0}, lost {:.0} (distance {:.0}, time {:.0}, timeout {:.0}), spurious {:.0}, timeouts {:.0}, resets {:.0}",
+                "wire per 3 minutes: sent {:.0}, lost {:.0} (distance {:.0}, time {:.0}, timeout {:.0}), spurious {:.0}, timeouts {:.0}, resets {:.0}, acks back {:.0}",
                 c[3] as f64 * per, (c[0] + c[1] + c[2]) as f64 * per, c[0] as f64 * per, c[1] as f64 * per, c[2] as f64 * per,
-                c[4] as f64 * per, c[5] as f64 * per, c[6] as f64 * per
+                c[4] as f64 * per, c[5] as f64 * per, c[6] as f64 * per, c[7] as f64 * per
             );
         });
     }
