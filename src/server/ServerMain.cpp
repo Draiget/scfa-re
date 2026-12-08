@@ -2681,6 +2681,15 @@ namespace
     bool ready = false;
     bool stopped = false;
     bool stalled = false;
+    // Issue #538: the organiser's end, sent to the players in the next beat's `Sync` (`CServerViews::EndGame`); the
+    // game stops once that beat is out, or after kOrganiserEndSeconds without it.
+    struct SOrganiserEnd
+    {
+      double at = 0.0;
+      std::vector<std::pair<std::size_t, std::string>> results; // army index from 0, outcome
+    };
+    std::optional<SOrganiserEnd> organiserEnd;
+    constexpr double kOrganiserEndSeconds = 5.0;
     int statusBeats = 0;
     std::uint64_t statusNetBytes = 0;
     double nextBeatAt = 0.0;
@@ -2876,6 +2885,17 @@ namespace
         end.error = "out of time";
         break;
       }
+      if (organiserEnd && elapsed - organiserEnd->at > kOrganiserEndSeconds) {
+        // Issue #538: no beat came to carry the end to the players (the sim stalled); the result stands without it.
+        Say(
+          "WARNING: no beat carried the organiser's end to the players in %.0f s; the game stops", kOrganiserEndSeconds
+        );
+        for (const auto& [index, outcome] : organiserEnd->results) {
+          end.players[index].result = outcome + " 0";
+        }
+        end.ended = !organiserEnd->results.empty();
+        break;
+      }
       if (simDriver->DiagDriverState() == moho::EDriverState::Failed) {
         end.error = "the sim driver failed";
         break;
@@ -3042,15 +3062,30 @@ namespace
                 "end takes results as army=victory|defeat|draw, armies 1 to " + std::to_string(end.players.size()) +
                   ", not " + bad
               );
+            } else if (organiserEnd) {
+              control->Refuse(request.id, "the game is ending already");
             } else {
               for (const auto& [index, outcome] : results) {
-                end.players[index].result = outcome + " 0";
                 Say("%s: %s (set by the organiser)", end.players[index].name.c_str(), outcome.c_str());
               }
-              end.ended = !results.empty();
               end.stoppedBy = "the organiser" + (request.reason.empty() ? std::string() : ": " + request.reason);
-              stopped = true;
               Say("The control service ends the game%s", results.empty() ? "" : " with a result");
+              // Issue #538: the players' games learn it as from a game that ends by itself: the next beat's `Sync`
+              // carries `GameResult` and `GameEnded` (each UI shows its result and tells its launcher), and the
+              // server's reading of that beat ends the game below. Without Lua routing nothing reaches them that way.
+              std::vector<std::pair<std::int32_t, std::string>> ending;
+              for (const auto& [index, outcome] : results) {
+                ending.emplace_back(static_cast<std::int32_t>(index + 1), outcome + " 0");
+              }
+              if (views && views->EndGame(std::move(ending))) {
+                organiserEnd = SOrganiserEnd{SecondsSince(playStart), results};
+              } else {
+                for (const auto& [index, outcome] : results) {
+                  end.players[index].result = outcome + " 0";
+                }
+                end.ended = !results.empty();
+                stopped = true;
+              }
               control->Reply(request.id, "\"results\":" + std::to_string(results.size()));
             }
           } else if (!controlCommon(request)) {
@@ -3375,7 +3410,12 @@ namespace
           }
           const LuaPlus::LuaObject gameEnded = sync["GameEnded"];
           if (!gameEnded.IsNil() && (!gameEnded.IsBoolean() || gameEnded.GetBoolean())) {
-            end.ended = true;
+            // Issue #538: the organiser's end without results counts as stopped, as before; with them, as ended.
+            if (organiserEnd && organiserEnd->results.empty()) {
+              stopped = true;
+            } else {
+              end.ended = true;
+            }
           }
         }
         if (stopBeat > 0 && end.lastBeat >= stopBeat) {
@@ -3387,6 +3427,28 @@ namespace
 
     end.seconds = SecondsSince(playStart);
     if (net) {
+      // Issue #538: the players get what is queued to them (the last beat's views and `Sync`, with the game's end)
+      // before the links close: at least kDrainMinSeconds for the views' pipeline to queue it, then until every
+      // player in the game has acked all of it, for at most kDrainMaxSeconds.
+      constexpr double kDrainMinSeconds = 0.3;
+      constexpr double kDrainMaxSeconds = 3.0;
+      const auto drainStart = Clock::now();
+      for (;;) {
+        bool behind = false;
+        for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
+          if (seat.joined && !seat.lost && !seat.gone && (seat.backlogBytes != 0u || seat.behindBeats != 0u)) {
+            behind = true;
+          }
+        }
+        const double waited = std::chrono::duration<double>(Clock::now() - drainStart).count();
+        if (waited >= kDrainMaxSeconds || (!behind && waited >= kDrainMinSeconds)) {
+          if (behind) {
+            Say("Players still had unacknowledged data after %.0f s; the links close anyway", kDrainMaxSeconds);
+          }
+          break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
       net->Stop();
       sayNetNews();
     }

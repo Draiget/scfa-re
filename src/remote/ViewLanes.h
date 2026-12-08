@@ -90,6 +90,11 @@ namespace scfa::remote
       mLuaRouting = true;
       mLuaRoutingDump = std::move(dumpPrefix);
     }
+    /** Whether each player's `Sync` is routed (`EnableLuaRouting`), so a request to the router reaches the players. */
+    [[nodiscard]] bool LuaRouting() const noexcept
+    {
+      return mLuaRouting;
+    }
     /**
      * With Lua routing: a subclass sends each beat's Lua `Sync` itself once the beat's table is routed (a server's
      * `LuaSync`), so the views' Lua lanes, which would carry the beat before's, stay empty and are not encoded.
