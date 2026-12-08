@@ -145,6 +145,27 @@ TEST(
 
 TEST(
   GameFilesUpdate,
+  AFolderChangedAfterStagingIsLeftAlone
+)
+{
+  // FAF's client played coop since: faf's files are newer, and fa_path.lua names coop, so the version can't tell.
+  const std::filesystem::path faf = Staged("changed");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
+  Write(faf / "fa_path.lua", "fa_path = \"G:/FA\"\nGameType = \"coop\"\nGameVersion = \"3843\"\n");
+  Write(faf / "gamedata" / "lua.nx2", "lua 3843");
+  std::filesystem::last_write_time(
+    faf / "gamedata" / "lua.nx2", std::filesystem::file_time_type::clock::now() + std::chrono::seconds(10)
+  );
+  const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua");
+  EXPECT_NE(log.find("changed after they were staged"), std::string::npos) << log;
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3843");
+  EXPECT_EQ(Read(faf / "bin" / "init_faf.lua"), "-- 3841");
+  EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf)));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
   AnotherFeaturedModsStartLeavesItStaged
 )
 {

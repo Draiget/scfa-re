@@ -260,6 +260,15 @@ function Build(launcher, page)
     end
 
     function view:Toggle(queue)
+        -- FAF's newer game files staged for the next start (updates.lua): a match on the old ones would play another
+        -- game version than the other players, so the search starts after the restart that puts them in place.
+        local staged = launcher.updates and launcher.updates.stagedGameVersion
+        if staged and not queue.searching then
+            self.notice = 'FAF game version ' .. staged .. ' is downloaded: restart the game (the notice in the corner) ' ..
+                'before you search.'
+            self:Refresh()
+            return
+        end
         local ok, why = FafOnline_Search(queue.name, not queue.searching)
         if ok and not queue.searching then
             -- The matchmaker gives one of the factions picked here.
