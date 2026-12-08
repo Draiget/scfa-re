@@ -74,9 +74,10 @@ namespace moho::mapformat
   /// wrong:
   ///   GRID_LARGE           the terrain code is built for 4096 cells per axis
   ///   PLAYABLE_POLYGON     the playable area is the scenario's rectangle
-  ///   MARKERS_BINARY       markers still come from the save file; MRKR / AREA are additive copies until the Lua side
-  ///   reads them HINTS                no AI reads them yet WORLD_CELLS, WORLD_LARGE_COORDS, WORLD_LIGHTMAPS   the
-  ///   Full3D renderer stages
+  ///   MARKERS_BINARY       markers still come from the save file; MRKR / AREA are additive copies until the Lua
+  ///                        side reads them
+  ///   HINTS                no AI reads them yet
+  ///   WORLD_CELLS, WORLD_LARGE_COORDS, WORLD_LIGHTMAPS: the Full3D renderer stages
   constexpr std::uint64_t kEngineUnsupportedFeatures = kUnsupportedFeatures | kFeat_GridLarge | kFeat_PlayablePolygon |
     kFeat_MarkersBinary | kFeat_Hints | kFeat_WorldCells | kFeat_WorldLargeCoords | kFeat_WorldLightmaps;
   constexpr std::uint64_t EngineSupportedFeaturesMask()

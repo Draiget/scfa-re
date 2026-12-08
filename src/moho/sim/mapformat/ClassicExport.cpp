@@ -22,7 +22,7 @@ namespace moho::mapformat
       const std::string& s
     )
     {
-      w.bytes(reinterpret_cast<const std::uint8_t*>(s.data()), s.size());
+      w.bytes(s.data(), s.size());
       w.u8(0);
     }
 
@@ -43,7 +43,7 @@ namespace moho::mapformat
     )
     {
       const std::uint32_t blocks = ((width + 3) / 4) * ((height + 3) / 4);
-      h.bytes(reinterpret_cast<const std::uint8_t*>("DDS "), 4);
+      h.bytes("DDS ", 4);
       h.u32(124);
       h.u32(0x1 | 0x2 | 0x4 | 0x1000 | (dxt5 ? 0x80000 : 0x8));
       h.u32(height);
@@ -56,7 +56,7 @@ namespace moho::mapformat
       h.u32(32);
       if (dxt5) {
         h.u32(0x4);
-        h.bytes(reinterpret_cast<const std::uint8_t*>("DXT5"), 4);
+        h.bytes("DXT5", 4);
         for (int i = 0; i < 5; ++i)
           h.u32(0);
       } else {
@@ -581,10 +581,10 @@ namespace moho::mapformat
           const std::string* t1 = d.tex1 < map.decl->textures.size() ? &map.decl->textures[d.tex1] : nullptr;
           r.i32(t1 ? 2 : 1);
           r.i32(static_cast<std::int32_t>(t0.size()));
-          r.bytes(reinterpret_cast<const std::uint8_t*>(t0.data()), t0.size());
+          r.bytes(t0.data(), t0.size());
           if (t1) {
             r.i32(static_cast<std::int32_t>(t1->size()));
-            r.bytes(reinterpret_cast<const std::uint8_t*>(t1->data()), t1->size());
+            r.bytes(t1->data(), t1->size());
           }
           r.f32(d.size[0]);
           r.f32(d.size[1]);

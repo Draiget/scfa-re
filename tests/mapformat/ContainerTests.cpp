@@ -242,7 +242,7 @@ namespace
       if (!(c.flags & kChunkSim))
         continue;
       ByteWriter w;
-      w.bytes(reinterpret_cast<const std::uint8_t*>(c.id.data()), 4);
+      w.bytes(c.id.data(), 4);
       w.u16(c.version);
       w.u32(c.instance);
       w.u64(c.raw.size());
@@ -301,7 +301,7 @@ namespace
       const TC& c = chunks[i];
       char id[4] = {' ', ' ', ' ', ' '};
       std::memcpy(id, c.id.data(), std::min<std::size_t>(4, c.id.size()));
-      dir.bytes(reinterpret_cast<const std::uint8_t*>(id), 4);
+      dir.bytes(id, 4);
       dir.u16(c.version);
       dir.u16(static_cast<std::uint16_t>(c.flags | (c.codec ? kChunkDeflate : 0)));
       dir.u32(c.instance);

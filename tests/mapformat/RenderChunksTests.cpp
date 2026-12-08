@@ -205,7 +205,7 @@ namespace
     W w;
     w.str("gen"), w.str("1.2"), w.u64(0xFEDCBA9876543210ULL);
     w.count(11);
-    w.bytes(reinterpret_cast<const std::uint8_t*>("{\"a\":[1,2]}"), 11);
+    w.bytes("{\"a\":[1,2]}", 11);
     w.count(2);
     w.str("k1"), w.str("v1"), w.str("k2"), w.str("");
     return w;

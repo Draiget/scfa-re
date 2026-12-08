@@ -15,19 +15,6 @@ namespace
   constexpr const char* kGetMapFormatName = "GetMapFormat";
   constexpr const char* kGetMapFormatHelpText = "info = GetMapFormat()";
 
-  [[nodiscard]] moho::CScrLuaInitFormSet& LuaInitSetNamed(
-    const char* const name
-  )
-  {
-    // Resolve the set that already exists: a second static set of the same name is never run.
-    if (moho::CScrLuaInitFormSet* const existing = moho::SCR_FindLuaInitFormSet(name); existing != nullptr) {
-      return *existing;
-    }
-    static moho::CScrLuaInitFormSet sSim("Sim");
-    static moho::CScrLuaInitFormSet sUser("User");
-    return name[0] == 'S' ? sSim : sUser;
-  }
-
   /// Returns { id, name, container, revision, requiredFeatures = "0x..", features = {names...}, simHash = "hex" }.
   /// Lua numbers are 32-bit floats, so the 64-bit feature mask travels as hex text and as a list of names.
   int PushMapFormat(
@@ -68,7 +55,7 @@ namespace
 moho::CScrLuaInitForm* moho::func_GetMapFormat_Sim_LuaFuncDef()
 {
   static CScrLuaBinder binder(
-    LuaInitSetNamed("Sim"), kGetMapFormatName, &cfunc_GetMapFormat, nullptr, "<global>", kGetMapFormatHelpText
+    SCR_SimLuaInitSet(), kGetMapFormatName, &cfunc_GetMapFormat, nullptr, "<global>", kGetMapFormatHelpText
   );
   return &binder;
 }
@@ -76,7 +63,7 @@ moho::CScrLuaInitForm* moho::func_GetMapFormat_Sim_LuaFuncDef()
 moho::CScrLuaInitForm* moho::func_GetMapFormat_User_LuaFuncDef()
 {
   static CScrLuaBinder binder(
-    LuaInitSetNamed("User"), kGetMapFormatName, &cfunc_GetMapFormat, nullptr, "<global>", kGetMapFormatHelpText
+    SCR_UserLuaInitSet(), kGetMapFormatName, &cfunc_GetMapFormat, nullptr, "<global>", kGetMapFormatHelpText
   );
   return &binder;
 }

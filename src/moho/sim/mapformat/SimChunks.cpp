@@ -1827,29 +1827,6 @@ namespace moho::mapformat
   // Family entry point
   // =====================================================================================================================
 
-  namespace
-  {
-
-    template <typename Chunk, typename DecodeFn, typename DumpFn>
-    DecodeStatus RunChunk(
-      DecodeFn decode,
-      DumpFn dumpFn,
-      const std::uint8_t* data,
-      std::size_t size,
-      ChunkCtx& ctx,
-      TextDump& dump,
-      std::string& err
-    )
-    {
-      Chunk c;
-      if (!decode(data, size, ctx, c, err))
-        return DecodeStatus::Error;
-      dumpFn(dump, c);
-      return DecodeStatus::Ok;
-    }
-
-  } // namespace
-
   DecodeStatus DumpChunkSim(
     const std::string& id,
     std::uint16_t version,

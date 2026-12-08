@@ -2092,25 +2092,68 @@ namespace moho::mapformat
       err = id + ": unsupported chunk version " + std::to_string(version);
       return DecodeStatus::Error;
     }
-    // The dump is appended only after a successful decode, so an error never leaves half a chunk behind.
-#define MF_CASE(ID, Name)                                                                                              \
-  if (id == ID) {                                                                                                      \
-    Name##Chunk c;                                                                                                     \
-    if (!Decode##Name(data, size, ctx, c, err))                                                                        \
-      return DecodeStatus::Error;                                                                                      \
-    Dump##Name(dump, c);                                                                                               \
-    return DecodeStatus::Ok;                                                                                           \
-  }
-    MF_CASE("META", Meta)
-    MF_CASE("PREV", Prev)
-    MF_CASE("GENR", Genr) MF_CASE("SIGN", Sign) MF_CASE("ASST", Asst) MF_CASE("LAYR", Layr) MF_CASE("MATL", Matl)
-      MF_CASE("SPLT", Splt) MF_CASE("NRML", Nrml) MF_CASE("AOMP", Aomp) MF_CASE("HDET", Hdet) MF_CASE("HOLE", Hole)
-        MF_CASE("MACR", Macr) MF_CASE("LITE", Lite) MF_CASE("LLGT", Llgt) MF_CASE("PROB", Prob) MF_CASE("TODK", Todk)
-          MF_CASE("ATMO", Atmo) MF_CASE("WVIS", Wvis) MF_CASE("WFLW", Wflw) MF_CASE("SCAT", Scat) MF_CASE("SCDM", Scdm)
-            MF_CASE("SPLN", Spln) MF_CASE("DECL", Decl) MF_CASE("WTHR", Wthr) MF_CASE("AUDI", Audi)
-              MF_CASE("CAMR", Camr) MF_CASE("MINI", Mini) MF_CASE("POST", Post) MF_CASE("DRVD", Drvd)
-#undef MF_CASE
-                err = id + ": internal dispatch error";
+    // RunChunk appends the dump only after a successful decode, so an error never leaves half a chunk behind.
+    if (id == "META")
+      return RunChunk<MetaChunk>(DecodeMeta, DumpMeta, data, size, ctx, dump, err);
+    else if (id == "PREV")
+      return RunChunk<PrevChunk>(DecodePrev, DumpPrev, data, size, ctx, dump, err);
+    else if (id == "GENR")
+      return RunChunk<GenrChunk>(DecodeGenr, DumpGenr, data, size, ctx, dump, err);
+    else if (id == "SIGN")
+      return RunChunk<SignChunk>(DecodeSign, DumpSign, data, size, ctx, dump, err);
+    else if (id == "ASST")
+      return RunChunk<AsstChunk>(DecodeAsst, DumpAsst, data, size, ctx, dump, err);
+    else if (id == "LAYR")
+      return RunChunk<LayrChunk>(DecodeLayr, DumpLayr, data, size, ctx, dump, err);
+    else if (id == "MATL")
+      return RunChunk<MatlChunk>(DecodeMatl, DumpMatl, data, size, ctx, dump, err);
+    else if (id == "SPLT")
+      return RunChunk<SpltChunk>(DecodeSplt, DumpSplt, data, size, ctx, dump, err);
+    else if (id == "NRML")
+      return RunChunk<NrmlChunk>(DecodeNrml, DumpNrml, data, size, ctx, dump, err);
+    else if (id == "AOMP")
+      return RunChunk<AompChunk>(DecodeAomp, DumpAomp, data, size, ctx, dump, err);
+    else if (id == "HDET")
+      return RunChunk<HdetChunk>(DecodeHdet, DumpHdet, data, size, ctx, dump, err);
+    else if (id == "HOLE")
+      return RunChunk<HoleChunk>(DecodeHole, DumpHole, data, size, ctx, dump, err);
+    else if (id == "MACR")
+      return RunChunk<MacrChunk>(DecodeMacr, DumpMacr, data, size, ctx, dump, err);
+    else if (id == "LITE")
+      return RunChunk<LiteChunk>(DecodeLite, DumpLite, data, size, ctx, dump, err);
+    else if (id == "LLGT")
+      return RunChunk<LlgtChunk>(DecodeLlgt, DumpLlgt, data, size, ctx, dump, err);
+    else if (id == "PROB")
+      return RunChunk<ProbChunk>(DecodeProb, DumpProb, data, size, ctx, dump, err);
+    else if (id == "TODK")
+      return RunChunk<TodkChunk>(DecodeTodk, DumpTodk, data, size, ctx, dump, err);
+    else if (id == "ATMO")
+      return RunChunk<AtmoChunk>(DecodeAtmo, DumpAtmo, data, size, ctx, dump, err);
+    else if (id == "WVIS")
+      return RunChunk<WvisChunk>(DecodeWvis, DumpWvis, data, size, ctx, dump, err);
+    else if (id == "WFLW")
+      return RunChunk<WflwChunk>(DecodeWflw, DumpWflw, data, size, ctx, dump, err);
+    else if (id == "SCAT")
+      return RunChunk<ScatChunk>(DecodeScat, DumpScat, data, size, ctx, dump, err);
+    else if (id == "SCDM")
+      return RunChunk<ScdmChunk>(DecodeScdm, DumpScdm, data, size, ctx, dump, err);
+    else if (id == "SPLN")
+      return RunChunk<SplnChunk>(DecodeSpln, DumpSpln, data, size, ctx, dump, err);
+    else if (id == "DECL")
+      return RunChunk<DeclChunk>(DecodeDecl, DumpDecl, data, size, ctx, dump, err);
+    else if (id == "WTHR")
+      return RunChunk<WthrChunk>(DecodeWthr, DumpWthr, data, size, ctx, dump, err);
+    else if (id == "AUDI")
+      return RunChunk<AudiChunk>(DecodeAudi, DumpAudi, data, size, ctx, dump, err);
+    else if (id == "CAMR")
+      return RunChunk<CamrChunk>(DecodeCamr, DumpCamr, data, size, ctx, dump, err);
+    else if (id == "MINI")
+      return RunChunk<MiniChunk>(DecodeMini, DumpMini, data, size, ctx, dump, err);
+    else if (id == "POST")
+      return RunChunk<PostChunk>(DecodePost, DumpPost, data, size, ctx, dump, err);
+    else if (id == "DRVD")
+      return RunChunk<DrvdChunk>(DecodeDrvd, DumpDrvd, data, size, ctx, dump, err);
+    err = id + ": internal dispatch error";
     return DecodeStatus::Error;
   }
 

@@ -207,7 +207,7 @@ namespace moho::mapformat
         ok_ = false;
         return std::string();
       }
-      std::string s(reinterpret_cast<const char*>(d_ + o_), len);
+      std::string s(d_ + o_, d_ + o_ + len);
       o_ += len;
       if (!IsValidUtf8(s.data(), s.size())) {
         ok_ = false;
@@ -350,6 +350,14 @@ namespace moho::mapformat
     }
     void bytes(
       const std::uint8_t* p,
+      std::size_t n
+    )
+    {
+      buf.insert(buf.end(), p, p + n);
+    }
+    /// Text and chunk ids as their bytes.
+    void bytes(
+      const char* p,
       std::size_t n
     )
     {
@@ -675,5 +683,25 @@ namespace moho::mapformat
       return r + "\"";
     }
   };
+
+  /// Decodes one chunk with `decode` and, only when that succeeds, appends its dump with `dumpFn`: the dispatch step of
+  /// every chunk family (DumpChunkSim, DumpChunkRender).
+  template <typename Chunk, typename DecodeFn, typename DumpFn>
+  DecodeStatus RunChunk(
+    DecodeFn decode,
+    DumpFn dumpFn,
+    const std::uint8_t* data,
+    std::size_t size,
+    ChunkCtx& ctx,
+    TextDump& dump,
+    std::string& err
+  )
+  {
+    Chunk c;
+    if (!decode(data, size, ctx, c, err))
+      return DecodeStatus::Error;
+    dumpFn(dump, c);
+    return DecodeStatus::Ok;
+  }
 
 } // namespace moho::mapformat

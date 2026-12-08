@@ -451,7 +451,7 @@ namespace moho::mapformat
       if (!r)
         return r;
       ByteWriter w;
-      w.bytes(reinterpret_cast<const std::uint8_t*>(e.id), 4);
+      w.bytes(e.id, 4);
       w.u16(e.version);
       w.u32(e.instance);
       w.u64(e.rawSize);
