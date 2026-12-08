@@ -9,14 +9,14 @@
 // tells a participant's game about the lobby, as FAF's lobby server tells it over launcher link today (`HostGame`,
 // `JoinGame`, `ConnectToPeer`, `DisconnectFromPeer`, moho/net/LauncherLink.cpp). They travel as `ESeatMessage::Lobby`
 // frames from uid 0, the server. One participant, the logical host, gets `Host`: its unchanged FAF lobby runs the
-// host's logic and its `CLobby` is the lobby's network host. Every other gets `Join` with the logical host's uid, and
-// `ConnectToPeer` for each other participant; every connection is a virtual one over the channel to the server.
+// host's logic and its `CMatchLobby` is the lobby's network host. Every other gets `Join` with the logical host's uid,
+// and `ConnectToPeer` for each other participant; every connection is a virtual one over the channel to the server.
 //
 // Wire form: kind byte, flags byte, varint uid, then two strings (varint length, bytes): `name`, `text`.
 
 namespace faf::remote::net
 {
-  enum class ELobbySignal : std::uint8_t
+  enum class ERoomSignal : std::uint8_t
   {
     /** Make the lobby as its host: `name` is this player's, `text` the map's scenario file (may be empty). */
     Host = 1,
@@ -34,7 +34,7 @@ namespace faf::remote::net
 
   /**
    * Player to server (plan WP2.14): a `Lobby` frame to uid 0 whose message is this byte, then the game configuration
-   * `CLobby::LaunchGame` was given, in the lobby's own Lua byte form (`LuaObject::ToByteStream`).
+   * `CMatchLobby::LaunchGame` was given, in the lobby's own Lua byte form (`LuaObject::ToByteStream`).
    */
   constexpr std::uint8_t kLobbyLaunchRequest = 16;
 
@@ -46,9 +46,9 @@ namespace faf::remote::net
       2u, // `Host`, `Join` (plan WP17.6): an organiser-run lobby; the screen shows it and changes nothing
   };
 
-  struct SLobbySignal
+  struct SRoomSignal
   {
-    ELobbySignal kind = ELobbySignal::Host;
+    ERoomSignal kind = ERoomSignal::Host;
     std::uint8_t flags = 0;
     std::int32_t uid = 0;
     std::string name;
@@ -59,9 +59,9 @@ namespace faf::remote::net
   constexpr std::size_t kLobbySignalMaxText = 1024;
 
   /** The message (after the frame's kind and uid). */
-  [[nodiscard]] std::vector<std::uint8_t> EncodeLobbySignal(const SLobbySignal& signal);
+  [[nodiscard]] std::vector<std::uint8_t> EncodeRoomSignal(const SRoomSignal& signal);
   /** False for an unknown kind, a negative uid, a string over its limit, or bytes left over. */
-  [[nodiscard]] bool DecodeLobbySignal(std::span<const std::uint8_t> message, SLobbySignal& out);
+  [[nodiscard]] bool DecodeRoomSignal(std::span<const std::uint8_t> message, SRoomSignal& out);
 
   /** The message of a launch request: `kLobbyLaunchRequest`, then the configuration's bytes. */
   [[nodiscard]] std::vector<std::uint8_t> EncodeLaunchRequest(std::span<const std::uint8_t> configuration);

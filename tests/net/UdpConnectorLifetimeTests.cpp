@@ -10,7 +10,7 @@
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetUDPConnector.h"
 #include "moho/net/Common.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/IMessageReceiver.h"
 #include "moho/net/INetConnection.h"
 #include "moho/net/INetConnector.h"
@@ -144,14 +144,14 @@ TEST(
   ASSERT_TRUE(Pump(leaving, staying, made)) << "no connection made";
   // The staying side's stream ends first, so its own end, at the test's end, waits for no answer from one gone.
   incoming->Close();
-  const unsigned endOfStream = static_cast<unsigned>(ELobbyMsg::LOBMSG_ConnLostEof);
+  const unsigned endOfStream = static_cast<unsigned>(EMatchLobbyMsg::LOBMSG_ConnLostEof);
   const auto leavingHasItsEnd = [&] {
     return !atLeaving.types.empty() && atLeaving.types.back() == endOfStream;
   };
   ASSERT_TRUE(Pump(leaving, staying, leavingHasItsEnd)) << "the staying side's end did not arrive";
 
-  // As a lobby leaves (CLobby::~CLobby): the connection, then the connector. The receiver lets go first, as the
-  // connector's thread deletes the connection from Destroy on; the staying side is pumped alone from here.
+  // As a lobby leaves (CMatchLobby::~CMatchLobby): the connection, then the connector. The receiver lets go first, as
+  // the connector's thread deletes the connection from Destroy on; the staying side is pumped alone from here.
   outgoing->RemoveReceiver(0, 256, &atLeaving);
   outgoing->ScheduleDestroy();
   leaving->Push();

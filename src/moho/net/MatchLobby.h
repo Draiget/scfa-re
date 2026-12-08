@@ -24,23 +24,23 @@ namespace moho
   class CScrLuaInitForm;
   struct SSTICommandSource;
 
-  class CLobbyPeerFeatures;
+  class CMatchLobbyPeerFeatures;
   class INetConnector;
   class INetConnection;
 
-  class MOHO_EMPTY_BASES CLobby :
+  class MOHO_EMPTY_BASES CMatchLobby :
     public CScriptObject,
     public IMessageReceiver,
     public INetDatagramHandler,
-    public CPushTask<CLobby>,
-    public CPullTask<CLobby>
+    public CPushTask<CMatchLobby>,
+    public CPullTask<CMatchLobby>
   {
   public:
     /**
      * Address: 0x007C0780 (FUN_007C0780)
      *
      * What it does:
-     * Returns cached reflection type for `CLobby`.
+     * Returns cached reflection type for `CMatchLobby`.
      */
     gpg::RType* GetClass() const override;
 
@@ -62,7 +62,7 @@ namespace moho
      * Binds Lua lobby object state, initializes connector/session fields, and
      * registers lobby event handles with connector + wait-handle set.
      */
-    CLobby(
+    CMatchLobby(
       const LuaPlus::LuaObject& clazz,
       INetConnector* connector,
       int32_t maxConnections,
@@ -78,7 +78,7 @@ namespace moho
      * What it does:
      * Tears down lobby connector/socket/wait-handle wiring and destroys peer list.
      */
-    ~CLobby() override;
+    ~CMatchLobby() override;
 
     /**
      * Address: 0x004C70A0
@@ -274,7 +274,7 @@ namespace moho
      * Address: 0x007C5490 (FUN_007C5490)
      *
      * What it does:
-     * Pull phase (run by `CPullTask<CLobby>::Execute`, 0x007C8CB0): services the
+     * Pull phase (run by `CPullTask<CMatchLobby>::Execute`, 0x007C8CB0): services the
      * discovery socket and pending LAN connections, then pulls incoming traffic.
      */
     void PullTask();
@@ -283,7 +283,7 @@ namespace moho
      * Address: 0x007C56B0 (FUN_007C56B0)
      *
      * What it does:
-     * Push phase (run by `CPushTask<CLobby>::Execute`, 0x007C8BF0): when peer
+     * Push phase (run by `CPushTask<CMatchLobby>::Execute`, 0x007C8BF0): when peer
      * replication is dirty, builds one `LOBMSG_EstablishedPeers`
      * payload, appends all established peer UIDs plus `-1` terminator, and
      * broadcasts the packet to established peers.
@@ -380,14 +380,14 @@ namespace moho
     int32_t hostedTime{0};                    // 0xC4
 
     // Engine addition, not in the binary: who in the lobby runs our engine.
-    std::unique_ptr<CLobbyPeerFeatures> mPeerFeatures;
+    std::unique_ptr<CMatchLobbyPeerFeatures> mPeerFeatures;
   };
   // 0xC8 in the binary, plus the engine's mPeerFeatures, 4 bytes.
-  FAF_LAYOUT_ASSERT(sizeof(CLobby) == 0xCC, "CLobby size must be 0xCC");
+  FAF_LAYOUT_ASSERT(sizeof(CMatchLobby) == 0xCC, "CLobby size must be 0xCC");
 
   /**
    * Engine addition (issue #215): whether a lobby object exists, i.e. the lobby
-   * screen is up or a game is being launched from it. Counted by CLobby's
+   * screen is up or a game is being launched from it. Counted by CMatchLobby's
    * constructor and destructor, outside the class, whose layout is the binary's.
    * Read by the lobby build label (AppWindows.cpp).
    */
@@ -398,24 +398,24 @@ namespace moho
    * is open, ends as a launched lobby does (its script's `GameLaunched`, which closes its screen and destroys it).
    */
   void LOBBY_ServerSessionLaunched();
-  FAF_LAYOUT_ASSERT(sizeof(CPushTask<CLobby>) == 0x1C, "CPushTask<CLobby> size must be 0x1C");
-  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CLobby>) == 0x18, "CPullTask<CLobby> size must be 0x18");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, connector) == 0x78, "connector offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, maxConnections) == 0x7C, "maxConnections offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, event) == 0x80, "event offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, joinedLobby) == 0x84, "joinedLobby offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, peerConnection) == 0x88, "peerConnection offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, mHasNAT) == 0x8C, "mHasNAT offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, playerName) == 0x90, "playerName offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, localUid) == 0xAC, "localUid offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, peers) == 0xB0, "peers offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, peersDirty) == 0xB8, "peersDirty offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, mNextId) == 0xBC, "mNextId offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, mSocket) == 0xC0, "mSocket offset");
-  FAF_LAYOUT_ASSERT(offsetof(CLobby, hostedTime) == 0xC4, "hostedTime offset");
+  FAF_LAYOUT_ASSERT(sizeof(CPushTask<CMatchLobby>) == 0x1C, "CPushTask<CLobby> size must be 0x1C");
+  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CMatchLobby>) == 0x18, "CPullTask<CLobby> size must be 0x18");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, connector) == 0x78, "connector offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, maxConnections) == 0x7C, "maxConnections offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, event) == 0x80, "event offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, joinedLobby) == 0x84, "joinedLobby offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peerConnection) == 0x88, "peerConnection offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mHasNAT) == 0x8C, "mHasNAT offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, playerName) == 0x90, "playerName offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, localUid) == 0xAC, "localUid offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peers) == 0xB0, "peers offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, peersDirty) == 0xB8, "peersDirty offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mNextId) == 0xBC, "mNextId offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, mSocket) == 0xC0, "mSocket offset");
+  FAF_LAYOUT_ASSERT(offsetof(CMatchLobby, hostedTime) == 0xC4, "hostedTime offset");
 
   template <>
-  class CScrLuaMetatableFactory<CLobby> final : public CScrLuaObjectFactory
+  class CScrLuaMetatableFactory<CMatchLobby> final : public CScrLuaObjectFactory
   {
   public:
     [[nodiscard]] static CScrLuaMetatableFactory& Instance();
@@ -428,7 +428,7 @@ namespace moho
   };
 
   FAF_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CLobby>) == 0x08,
+    sizeof(CScrLuaMetatableFactory<CMatchLobby>) == 0x08,
     "CScrLuaMetatableFactory<CLobby> size must be 0x08"
   );
 
@@ -475,7 +475,7 @@ namespace moho
    *
    * What it does:
    * Validates and decodes one `InternalCreateLobby(...)` Lua call, resolves
-   * connector/NAT lanes, constructs `CLobby`, and pushes the lobby Lua object.
+   * connector/NAT lanes, constructs `CMatchLobby`, and pushes the lobby Lua object.
    */
   int cfunc_InternalCreateLobbyL(LuaPlus::LuaState* state);
 
@@ -492,272 +492,272 @@ namespace moho
   /**
    * Address: 0x007C13E0 (FUN_007C13E0, cfunc_CLobbyDestroy)
    */
-  int cfunc_CLobbyDestroy(lua_State* luaContext);
+  int cfunc_CMatchLobbyDestroy(lua_State* luaContext);
 
   /**
    * Address: 0x007C1460 (FUN_007C1460, cfunc_CLobbyDestroyL)
    */
-  int cfunc_CLobbyDestroyL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyDestroyL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C1400 (FUN_007C1400, func_CLobbyDestroy_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyDestroy_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyDestroy_LuaFuncDef();
 
   /**
    * Address: 0x007C1530 (FUN_007C1530, cfunc_CLobbyMakeValidGameName)
    */
-  int cfunc_CLobbyMakeValidGameName(lua_State* luaContext);
+  int cfunc_CMatchLobbyMakeValidGameName(lua_State* luaContext);
 
   /**
    * Address: 0x007C15B0 (FUN_007C15B0, cfunc_CLobbyMakeValidGameNameL)
    */
-  int cfunc_CLobbyMakeValidGameNameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyMakeValidGameNameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C1550 (FUN_007C1550, func_CLobbyMakeValidGameName_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyMakeValidGameName_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyMakeValidGameName_LuaFuncDef();
 
   /**
    * Address: 0x007C18D0 (FUN_007C18D0, cfunc_CLobbyMakeValidPlayerName)
    */
-  int cfunc_CLobbyMakeValidPlayerName(lua_State* luaContext);
+  int cfunc_CMatchLobbyMakeValidPlayerName(lua_State* luaContext);
 
   /**
    * Address: 0x007C1950 (FUN_007C1950, cfunc_CLobbyMakeValidPlayerNameL)
    */
-  int cfunc_CLobbyMakeValidPlayerNameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyMakeValidPlayerNameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C18F0 (FUN_007C18F0, func_CLobbyMakeValidPlayerName_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyMakeValidPlayerName_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyMakeValidPlayerName_LuaFuncDef();
 
   /**
    * Address: 0x007C1C80 (FUN_007C1C80, cfunc_CLobbyHostGame)
    */
-  int cfunc_CLobbyHostGame(lua_State* luaContext);
+  int cfunc_CMatchLobbyHostGame(lua_State* luaContext);
 
   /**
    * Address: 0x007C1CA0 (FUN_007C1CA0, func_CLobbyHostGame_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyHostGame_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyHostGame_LuaFuncDef();
 
   /**
    * Address: 0x007C1D00 (FUN_007C1D00, cfunc_CLobbyHostGameL)
    */
-  int cfunc_CLobbyHostGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyHostGameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C1FA0 (FUN_007C1FA0, cfunc_CLobbyJoinGame)
    */
-  int cfunc_CLobbyJoinGame(lua_State* luaContext);
+  int cfunc_CMatchLobbyJoinGame(lua_State* luaContext);
 
   /**
    * Address: 0x007C1FC0 (FUN_007C1FC0, func_CLobbyJoinGame_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyJoinGame_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyJoinGame_LuaFuncDef();
 
   /**
    * Address: 0x007C2020 (FUN_007C2020, cfunc_CLobbyJoinGameL)
    */
-  int cfunc_CLobbyJoinGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyJoinGameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2350 (FUN_007C2350, cfunc_CLobbyBroadcastData)
    */
-  int cfunc_CLobbyBroadcastData(lua_State* luaContext);
+  int cfunc_CMatchLobbyBroadcastData(lua_State* luaContext);
 
   /**
    * Address: 0x007C2370 (FUN_007C2370, func_CLobbyBroadcastData_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyBroadcastData_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyBroadcastData_LuaFuncDef();
 
   /**
    * Address: 0x007C23D0 (FUN_007C23D0, cfunc_CLobbyBroadcastDataL)
    */
-  int cfunc_CLobbyBroadcastDataL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyBroadcastDataL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2650 (FUN_007C2650, cfunc_CLobbySendData)
    */
-  int cfunc_CLobbySendData(lua_State* luaContext);
+  int cfunc_CMatchLobbySendData(lua_State* luaContext);
 
   /**
    * Address: 0x007C26D0 (FUN_007C26D0, cfunc_CLobbySendDataL)
    */
-  int cfunc_CLobbySendDataL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbySendDataL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2670 (FUN_007C2670, func_CLobbySendData_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbySendData_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbySendData_LuaFuncDef();
 
   /**
    * Address: 0x007C2B00 (FUN_007C2B00, cfunc_CLobbyGetPeers)
    */
-  int cfunc_CLobbyGetPeers(lua_State* luaContext);
+  int cfunc_CMatchLobbyGetPeers(lua_State* luaContext);
 
   /**
    * Address: 0x007C2B20 (FUN_007C2B20, func_CLobbyGetPeers_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyGetPeers_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyGetPeers_LuaFuncDef();
 
   /**
    * Address: 0x007C2B80 (FUN_007C2B80, cfunc_CLobbyGetPeersL)
    */
-  int cfunc_CLobbyGetPeersL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetPeersL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2C60 (FUN_007C2C60, cfunc_CLobbyGetPeer)
    */
-  int cfunc_CLobbyGetPeer(lua_State* luaContext);
+  int cfunc_CMatchLobbyGetPeer(lua_State* luaContext);
 
   /**
    * Address: 0x007C2C80 (FUN_007C2C80, func_CLobbyGetPeer_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyGetPeer_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyGetPeer_LuaFuncDef();
 
   /**
    * Address: 0x007C2CE0 (FUN_007C2CE0, cfunc_CLobbyGetPeerL)
    */
-  int cfunc_CLobbyGetPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetPeerL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2DF0 (FUN_007C2DF0, cfunc_CLobbyGetLocalPlayerName)
    */
-  int cfunc_CLobbyGetLocalPlayerName(lua_State* luaContext);
+  int cfunc_CMatchLobbyGetLocalPlayerName(lua_State* luaContext);
 
   /**
    * Address: 0x007C2E10 (FUN_007C2E10, func_CLobbyGetLocalPlayerName_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyGetLocalPlayerName_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyGetLocalPlayerName_LuaFuncDef();
 
   /**
    * Address: 0x007C2E70 (FUN_007C2E70, cfunc_CLobbyGetLocalPlayerNameL)
    */
-  int cfunc_CLobbyGetLocalPlayerNameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPlayerNameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C2F40 (FUN_007C2F40, cfunc_CLobbyGetLocalPlayerID)
    */
-  int cfunc_CLobbyGetLocalPlayerID(lua_State* luaContext);
+  int cfunc_CMatchLobbyGetLocalPlayerID(lua_State* luaContext);
 
   /**
    * Address: 0x007C2F60 (FUN_007C2F60, func_CLobbyGetLocalPlayerID_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyGetLocalPlayerID_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyGetLocalPlayerID_LuaFuncDef();
 
   /**
    * Address: 0x007C2FC0 (FUN_007C2FC0, cfunc_CLobbyGetLocalPlayerIDL)
    */
-  int cfunc_CLobbyGetLocalPlayerIDL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPlayerIDL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C3090 (FUN_007C3090, cfunc_CLobbyIsHost)
    */
-  int cfunc_CLobbyIsHost(lua_State* luaContext);
+  int cfunc_CMatchLobbyIsHost(lua_State* luaContext);
 
   /**
    * Address: 0x007C30B0 (FUN_007C30B0, func_CLobbyIsHost_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyIsHost_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyIsHost_LuaFuncDef();
 
   /**
    * Address: 0x007C3110 (FUN_007C3110, cfunc_CLobbyIsHostL)
    */
-  int cfunc_CLobbyIsHostL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyIsHostL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C31D0 (FUN_007C31D0, cfunc_CLobbyGetLocalPort)
    */
-  int cfunc_CLobbyGetLocalPort(lua_State* luaContext);
+  int cfunc_CMatchLobbyGetLocalPort(lua_State* luaContext);
 
   /**
    * Address: 0x007C31F0 (FUN_007C31F0, func_CLobbyGetLocalPort_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyGetLocalPort_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyGetLocalPort_LuaFuncDef();
 
   /**
    * Address: 0x007C3250 (FUN_007C3250, cfunc_CLobbyGetLocalPortL)
    */
-  int cfunc_CLobbyGetLocalPortL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPortL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C3340 (FUN_007C3340, cfunc_CLobbyEjectPeer)
    */
-  int cfunc_CLobbyEjectPeer(lua_State* luaContext);
+  int cfunc_CMatchLobbyEjectPeer(lua_State* luaContext);
 
   /**
    * Address: 0x007C33C0 (FUN_007C33C0, cfunc_CLobbyEjectPeerL)
    */
-  int cfunc_CLobbyEjectPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyEjectPeerL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C3360 (FUN_007C3360, func_CLobbyEjectPeer_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyEjectPeer_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyEjectPeer_LuaFuncDef();
 
   /**
    * Address: 0x007C34D0 (FUN_007C34D0, cfunc_CLobbyConnectToPeer)
    */
-  int cfunc_CLobbyConnectToPeer(lua_State* luaContext);
+  int cfunc_CMatchLobbyConnectToPeer(lua_State* luaContext);
 
   /**
    * Address: 0x007C34F0 (FUN_007C34F0, func_CLobbyConnectToPeer_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyConnectToPeer_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyConnectToPeer_LuaFuncDef();
 
   /**
    * Address: 0x007C3550 (FUN_007C3550, cfunc_CLobbyConnectToPeerL)
    */
-  int cfunc_CLobbyConnectToPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyConnectToPeerL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C3760 (FUN_007C3760, cfunc_CLobbyDisconnectFromPeer)
    */
-  int cfunc_CLobbyDisconnectFromPeer(lua_State* luaContext);
+  int cfunc_CMatchLobbyDisconnectFromPeer(lua_State* luaContext);
 
   /**
    * Address: 0x007C3780 (FUN_007C3780, func_CLobbyDisconnectFromPeer_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyDisconnectFromPeer_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyDisconnectFromPeer_LuaFuncDef();
 
   /**
    * Address: 0x007C37E0 (FUN_007C37E0, cfunc_CLobbyDisconnectFromPeerL)
    */
-  int cfunc_CLobbyDisconnectFromPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyDisconnectFromPeerL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C50E0 (FUN_007C50E0, cfunc_CLobbyLaunchGame)
    */
-  int cfunc_CLobbyLaunchGame(lua_State* luaContext);
+  int cfunc_CMatchLobbyLaunchGame(lua_State* luaContext);
 
   /**
    * Address: 0x007C5100 (FUN_007C5100, func_CLobbyLaunchGame_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyLaunchGame_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyLaunchGame_LuaFuncDef();
 
   /**
    * Address: 0x007C5160 (FUN_007C5160, cfunc_CLobbyLaunchGameL)
    */
-  int cfunc_CLobbyLaunchGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyLaunchGameL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C5360 (FUN_007C5360, cfunc_CLobbyDebugDump)
    */
-  int cfunc_CLobbyDebugDump(lua_State* luaContext);
+  int cfunc_CMatchLobbyDebugDump(lua_State* luaContext);
 
   /**
    * Address: 0x007C5380 (FUN_007C5380, func_CLobbyDebugDump_LuaFuncDef)
    */
-  CScrLuaInitForm* func_CLobbyDebugDump_LuaFuncDef();
+  CScrLuaInitForm* func_CMatchLobbyDebugDump_LuaFuncDef();
 
   /**
    * Address: 0x007C53E0 (FUN_007C53E0, cfunc_CLobbyDebugDumpL)
    */
-  int cfunc_CLobbyDebugDumpL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyDebugDumpL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007C8300 (FUN_007C8300, func_ValidateIPAddress_LuaFuncDef)

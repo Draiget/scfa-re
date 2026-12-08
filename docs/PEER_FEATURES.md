@@ -19,7 +19,7 @@ manager.mPeerFeatures->PeerSupports(clientIndex, EPeerFeature::OrderStreamCheck)
 
 ## In the lobby
 
-A game link only exists once a game has begun, so while players are still in the lobby the same announcement travels as a lobby message: `LOBMSG_PeerFeatures` (type 112), with the same format as below. Each client sends it to a player as their lobby link is established, with `net_LobbyPeerFeatures` on, which is the default. Having received one is what says that player runs our engine: `CLobbyPeerFeatures::PeerRunsOurEngine` in `src/moho/net/LobbyPeerFeatures.h`.
+A game link only exists once a game has begun, so while players are still in the lobby the same announcement travels as a lobby message: `LOBMSG_PeerFeatures` (type 112), with the same format as below. Each client sends it to a player as their lobby link is established, with `net_LobbyPeerFeatures` on, which is the default. Having received one is what says that player runs our engine: `CLobbyPeerFeatures::PeerRunsOurEngine` in `src/moho/net/MatchLobbyPeerFeatures.h`.
 
 Feature traffic for the lobby goes in this message with a first byte other than 0, as it does in the game.
 

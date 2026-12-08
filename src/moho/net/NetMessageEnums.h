@@ -2,7 +2,7 @@
 
 #include "ECmdStreamOp.h"
 #include "EClientMsg.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 
 namespace moho
 {

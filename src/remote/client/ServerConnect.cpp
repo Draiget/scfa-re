@@ -31,7 +31,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/Handshake.h"
-#include "remote/net/LobbySignals.h"
+#include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 
 namespace gpg
@@ -191,9 +191,9 @@ namespace faf::remote
     }
 
     /**
-     * The client's channel to the server as the lobby uses it: lobby frames in arrival order (`CLobbyInbox`: a server
-     * signal holds back the frames after it), the rest kept for the game's session. Its methods take one lock: the
-     * stall cover (`CoverStall`) moves the link from its own thread while the game's thread is busy.
+     * The client's channel to the server as the lobby uses it: lobby frames in arrival order (`CMatchLobbyInbox`: a
+     * server signal holds back the frames after it), the rest kept for the game's session. Its methods take one lock:
+     * the stall cover (`CoverStall`) moves the link from its own thread while the game's thread is busy.
      */
     class CLinkRelayChannel final : public IRelayChannel
     {
@@ -249,7 +249,7 @@ namespace faf::remote
       }
 
       [[nodiscard]] bool TakeSignal(
-        net::SLobbySignal& signal
+        net::SRoomSignal& signal
       )
       {
         const std::scoped_lock lock(mLock);
@@ -477,7 +477,7 @@ namespace faf::remote
       std::uint64_t mLastPumpUs = 0; // 0: not pumped by the game's thread yet
       bool mStallSaid = false;
       net::CClientLink& mLink;
-      CLobbyInbox mInbox;
+      CMatchLobbyInbox mInbox;
       std::vector<std::uint8_t> mMessage;
       std::vector<std::int32_t> mGone;
       std::vector<std::vector<std::uint8_t>> mForGame;
@@ -627,7 +627,7 @@ namespace faf::remote
       sSession->StartStallCover();
 
       // The front end waits for the server's lobby signals (plan WP2.12): a task the UI side runs takes them and makes
-      // the lobby as launcher link's commands would (moho/app/ServerLobbyUi.h); `InternalCreateLobby` takes
+      // the lobby as launcher link's commands would (moho/app/ServerRoomUi.h); `InternalCreateLobby` takes
       // `TakeServerLobbyConnector`.
       if (startLobbyUi == nullptr || !startLobbyUi()) {
         return "Unable to start the lobby.";
@@ -641,7 +641,7 @@ namespace faf::remote
     if (sSession == nullptr || !sSession->channel.TakeConnectorSlot()) {
       return nullptr;
     }
-    return new CServerRelayConnector(sSession->channel); // `CLobby` destroys it, which frees the slot
+    return new CServerRelayConnector(sSession->channel); // `CMatchLobby` destroys it, which frees the slot
   }
 
   void ReportServerContent(
@@ -704,7 +704,7 @@ namespace faf::remote
   }
 
   bool TakeServerLobbySignal(
-    net::SLobbySignal& signal
+    net::SRoomSignal& signal
   )
   {
     return sSession != nullptr && sSession->channel.TakeSignal(signal);

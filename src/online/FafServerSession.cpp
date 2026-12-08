@@ -1,6 +1,6 @@
-// Engine addition (in-game launcher plan, WP2): FAF's lobby client (src/online/FafLobby.h).
+// Engine addition (in-game launcher plan, WP2): FAF's lobby client (src/online/FafServerSession.h).
 
-#include "online/FafLobby.h"
+#include "online/FafServerSession.h"
 
 #include <algorithm>
 #include <chrono>
@@ -162,25 +162,25 @@ namespace faf::online
     }
   } // namespace
 
-  FafLobby::FafLobby(
-    FafLobbySettings settings
+  FafServerSession::FafServerSession(
+    FafServerSessionSettings settings
   )
     : mSettings(std::move(settings))
   {}
 
-  FafLobby::~FafLobby()
+  FafServerSession::~FafServerSession()
   {
     Disconnect();
   }
 
-  void FafLobby::SetLog(
+  void FafServerSession::SetLog(
     std::function<void(const char*)> log
   )
   {
     mLog = std::move(log);
   }
 
-  void FafLobby::SetGameHandler(
+  void FafServerSession::SetGameHandler(
     std::function<void(const JsonNode& message)> handler
   )
   {
@@ -188,7 +188,7 @@ namespace faf::online
     mGameHandler = std::move(handler);
   }
 
-  void FafLobby::Log(
+  void FafServerSession::Log(
     const std::string& line
   ) const
   {
@@ -197,7 +197,7 @@ namespace faf::online
     }
   }
 
-  void FafLobby::SetMessage(
+  void FafServerSession::SetMessage(
     std::string text
   )
   {
@@ -206,7 +206,7 @@ namespace faf::online
     mMessage = std::move(text);
   }
 
-  void FafLobby::Fail(
+  void FafServerSession::Fail(
     std::string why
   )
   {
@@ -214,25 +214,25 @@ namespace faf::online
     mState = State::Failed;
   }
 
-  std::string FafLobby::Message() const
+  std::string FafServerSession::Message() const
   {
     std::lock_guard<std::mutex> lock(mLock);
     return mMessage;
   }
 
-  std::string FafLobby::Login() const
+  std::string FafServerSession::Login() const
   {
     std::lock_guard<std::mutex> lock(mLock);
     return mLogin;
   }
 
-  std::string FafLobby::PlayerId() const
+  std::string FafServerSession::PlayerId() const
   {
     std::lock_guard<std::mutex> lock(mLock);
     return mPlayerId;
   }
 
-  std::vector<FafGame> FafLobby::Games() const
+  std::vector<FafGame> FafServerSession::Games() const
   {
     std::lock_guard<std::mutex> lock(mLock);
     std::vector<FafGame> games;
@@ -243,7 +243,7 @@ namespace faf::online
     return games;
   }
 
-  std::vector<JsonNode> FafLobby::TakeMessages()
+  std::vector<JsonNode> FafServerSession::TakeMessages()
   {
     std::lock_guard<std::mutex> lock(mLock);
     std::vector<JsonNode> taken;
@@ -251,13 +251,13 @@ namespace faf::online
     return taken;
   }
 
-  std::map<std::string, int> FafLobby::Counts() const
+  std::map<std::string, int> FafServerSession::Counts() const
   {
     std::lock_guard<std::mutex> lock(mLock);
     return mCounts;
   }
 
-  void FafLobby::Connect(
+  void FafServerSession::Connect(
     TokenSource tokens
   )
   {
@@ -279,7 +279,7 @@ namespace faf::online
     });
   }
 
-  void FafLobby::Disconnect()
+  void FafServerSession::Disconnect()
   {
     mStop = true;
     mSocket.Close();
@@ -291,7 +291,7 @@ namespace faf::online
     }
   }
 
-  std::expected<void, std::string> FafLobby::Send(
+  std::expected<void, std::string> FafServerSession::Send(
     const JsonNode& message
   )
   {
@@ -299,7 +299,7 @@ namespace faf::online
     return mSocket.SendText(ToJson(message) + "\n");
   }
 
-  std::expected<void, std::string> FafLobby::HostGame(
+  std::expected<void, std::string> FafServerSession::HostGame(
     const FafHostRequest& request
   )
   {
@@ -323,7 +323,7 @@ namespace faf::online
     return Send(JsonObject(std::move(members)));
   }
 
-  std::expected<void, std::string> FafLobby::JoinGame(
+  std::expected<void, std::string> FafServerSession::JoinGame(
     const std::string& uid,
     const std::string& password
   )
@@ -338,7 +338,7 @@ namespace faf::online
     return Send(JsonObject(std::move(members)));
   }
 
-  void FafLobby::Run(
+  void FafServerSession::Run(
     TokenSource tokens
   )
   {
@@ -434,7 +434,7 @@ namespace faf::online
     }
   }
 
-  void FafLobby::Handle(
+  void FafServerSession::Handle(
     const JsonNode& message,
     const std::string& token
   )

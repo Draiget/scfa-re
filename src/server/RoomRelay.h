@@ -9,19 +9,19 @@
 #include <utility>
 #include <vector>
 
-#include "server/LobbyScriptData.h"
+#include "server/RoomScriptData.h"
 
 // Engine addition, dedicated server (plan WP2.13, WPR.51; design research/WP2.13-lobby-relay-design.md): the rules
-// of the lobby relay. Before launch each participant's `CLobby` talks to every other one over a virtual connection
+// of the lobby relay. Before launch each participant's `CMatchLobby` talks to every other one over a virtual connection
 // through the server's channel (`ESeatMessage::Lobby`); this decides what each frame a player sends becomes:
 // relayed to another participant with the sender written by the server, handed to the server as the lobby's host,
 // or dropped. Only participants of the match, a size cap per message and a rate cap per sender (bytes and messages,
 // each a token bucket), and nothing once the game has launched. No sockets: `CServerNet` sends what it returns.
 //
 // Plan WPR.49: the logical host can't take a participant out of the match or change what the match pins. Every
-// participant is one the match names, so an eject (`LOBMSG_Rejected`, which `CLobby::KickPeer` sends, and
+// participant is one the match names, so an eject (`LOBMSG_Rejected`, which `CMatchLobby::KickPeer` sends, and
 // `LOBMSG_DeletePeer`) never reaches anyone; and the match's pinned game options are written over whatever a message
-// carries for them (LobbyScriptData.h), so nobody's lobby shows other values than the game will be launched with.
+// carries for them (RoomScriptData.h), so nobody's lobby shows other values than the game will be launched with.
 //
 // Plan WP17.1: those rules belong to an organised lobby (`MatchLobbyControl` "organiser", the default). In a lobby a
 // player hosts ("player") the host keeps a host's powers: an eject from the current logical host goes through (and
@@ -30,14 +30,14 @@
 namespace faf::server
 {
   /** Plan WP17.1: who controls a server lobby (the match file's `MatchLobbyControl`). */
-  enum class ELobbyControl : std::uint8_t
+  enum class ERoomControl : std::uint8_t
   {
     Organiser, // nobody in it hosts: the match's options and slots hold (WPR.49)
     Player,    // the logical host changes options and ejects, as a host does
   };
 
   /** "organiser" or "player"; nothing for any other text. */
-  [[nodiscard]] std::optional<ELobbyControl> ReadLobbyControl(std::string_view text) noexcept;
+  [[nodiscard]] std::optional<ERoomControl> ReadRoomControl(std::string_view text) noexcept;
 
   struct SLobbyRelayLimits
   {
@@ -48,7 +48,7 @@ namespace faf::server
     double burstMessages = 400.0;
   };
 
-  enum class ELobbyRelayVerdict : std::uint8_t
+  enum class ERoomRelayVerdict : std::uint8_t
   {
     Forward,       // `out` goes to `to`
     ToServer,      // the message is for the server itself (uid 0)
@@ -65,10 +65,10 @@ namespace faf::server
     Count
   };
 
-  class CLobbyRelay
+  class CRoomRelay
   {
   public:
-    explicit CLobbyRelay(const SLobbyRelayLimits& limits = {});
+    explicit CRoomRelay(const SLobbyRelayLimits& limits = {});
 
     void AddParticipant(std::int32_t uid);
     void RemoveParticipant(std::int32_t uid);
@@ -91,12 +91,12 @@ namespace faf::server
     }
     /** Plan WP17.1: organised (the default) or player-hosted. */
     void SetControl(
-      const ELobbyControl control
+      const ERoomControl control
     ) noexcept
     {
       mControl = control;
     }
-    [[nodiscard]] ELobbyControl Control() const noexcept
+    [[nodiscard]] ERoomControl Control() const noexcept
     {
       return mControl;
     }
@@ -114,7 +114,7 @@ namespace faf::server
      * the match's pinned options written back into script data); with `ToServer`, `message` is the lobby message for
      * the server. Counted by verdict either way.
      */
-    [[nodiscard]] ELobbyRelayVerdict Take(
+    [[nodiscard]] ERoomRelayVerdict Take(
       std::int32_t from,
       std::span<const std::uint8_t> body,
       std::uint64_t nowUs,
@@ -130,7 +130,7 @@ namespace faf::server
     [[nodiscard]] static std::vector<std::uint8_t> FrameFrom(std::int32_t from, std::span<const std::uint8_t> message);
 
     [[nodiscard]] std::uint64_t Count(
-      ELobbyRelayVerdict verdict
+      ERoomRelayVerdict verdict
     ) const noexcept
     {
       return mCounts[static_cast<std::size_t>(verdict)];
@@ -186,7 +186,7 @@ namespace faf::server
     SLobbyRelayLimits mLimits;
     std::map<std::int32_t, SBucket> mSenders;
     bool mOpen = true;
-    ELobbyControl mControl = ELobbyControl::Organiser;
+    ERoomControl mControl = ERoomControl::Organiser;
     std::int32_t mHost = 0;
     SPinnedOptions mPinned;
     std::vector<std::uint8_t> mPayload;
@@ -196,6 +196,6 @@ namespace faf::server
     std::map<std::int32_t, int> mLobbySlots;
     std::map<std::int32_t, std::string> mCountries;
     std::vector<std::pair<std::int32_t, bool>> mReadyChanges;
-    std::uint64_t mCounts[static_cast<std::size_t>(ELobbyRelayVerdict::Count)]{};
+    std::uint64_t mCounts[static_cast<std::size_t>(ERoomRelayVerdict::Count)]{};
   };
 } // namespace faf::server

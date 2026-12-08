@@ -1,18 +1,18 @@
-#include "server/LobbyRelay.h"
+#include "server/RoomRelay.h"
 
 #include <algorithm>
 
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 
-// Engine addition, dedicated server: see LobbyRelay.h.
+// Engine addition, dedicated server: see RoomRelay.h.
 
 namespace faf::server
 {
   namespace
   {
-    // A `CLobby` message: its type, then its whole size in 16 bits (moho/net/CMessage.h), then the payload.
+    // A `CMatchLobby` message: its type, then its whole size in 16 bits (moho/net/CMessage.h), then the payload.
     constexpr std::size_t kMessageHeaderBytes = 3u;
 
     /** A LEB128 uid at the start of `body`: its value and length, or false for none, one past 31 bits, or a long form.
@@ -40,13 +40,13 @@ namespace faf::server
     }
   } // namespace
 
-  CLobbyRelay::CLobbyRelay(
+  CRoomRelay::CRoomRelay(
     const SLobbyRelayLimits& limits
   )
     : mLimits(limits)
   {}
 
-  void CLobbyRelay::AddParticipant(
+  void CRoomRelay::AddParticipant(
     const std::int32_t uid
   )
   {
@@ -54,21 +54,21 @@ namespace faf::server
     mSenders.try_emplace(uid, SBucket{mLimits.burstBytes, mLimits.burstMessages, 0u});
   }
 
-  void CLobbyRelay::RemoveParticipant(
+  void CRoomRelay::RemoveParticipant(
     const std::int32_t uid
   )
   {
     mSenders.erase(uid);
   }
 
-  bool CLobbyRelay::IsParticipant(
+  bool CRoomRelay::IsParticipant(
     const std::int32_t uid
   ) const
   {
     return mSenders.contains(uid);
   }
 
-  ELobbyRelayVerdict CLobbyRelay::Take(
+  ERoomRelayVerdict CRoomRelay::Take(
     const std::int32_t from,
     const std::span<const std::uint8_t> body,
     const std::uint64_t nowUs,
@@ -77,25 +77,25 @@ namespace faf::server
     std::span<const std::uint8_t>& message
   )
   {
-    const auto verdict = [this](const ELobbyRelayVerdict result) {
+    const auto verdict = [this](const ERoomRelayVerdict result) {
       ++mCounts[static_cast<std::size_t>(result)];
       return result;
     };
     if (!mOpen) {
-      return verdict(ELobbyRelayVerdict::Closed);
+      return verdict(ERoomRelayVerdict::Closed);
     }
     const auto sender = mSenders.find(from);
     if (sender == mSenders.end()) {
-      return verdict(ELobbyRelayVerdict::UnknownSender);
+      return verdict(ERoomRelayVerdict::UnknownSender);
     }
     std::uint32_t target = 0;
     std::size_t length = 0;
     if (!ReadUid(body, target, length) || length >= body.size()) {
-      return verdict(ELobbyRelayVerdict::Malformed);
+      return verdict(ERoomRelayVerdict::Malformed);
     }
     message = body.subspan(length);
     if (message.size() > mLimits.maxMessageBytes) {
-      return verdict(ELobbyRelayVerdict::TooLarge);
+      return verdict(ERoomRelayVerdict::TooLarge);
     }
 
     // The sender's buckets fill at their rates up to their bursts; each message takes one and its size.
@@ -110,42 +110,42 @@ namespace faf::server
     }
     const auto size = static_cast<double>(message.size());
     if (bucket.bytes < size || bucket.messages < 1.0) {
-      return verdict(ELobbyRelayVerdict::TooFast);
+      return verdict(ERoomRelayVerdict::TooFast);
     }
     bucket.bytes -= size;
     bucket.messages -= 1.0;
 
     if (target == 0u) {
       to = 0;
-      return verdict(ELobbyRelayVerdict::ToServer);
+      return verdict(ERoomRelayVerdict::ToServer);
     }
     const auto targetUid = static_cast<std::int32_t>(target);
     if (targetUid == from || !mSenders.contains(targetUid)) {
-      return verdict(ELobbyRelayVerdict::UnknownTarget);
+      return verdict(ERoomRelayVerdict::UnknownTarget);
     }
 
-    // Plan WPR.49: what the relay reads of a `CLobby` message (type, 16-bit whole size, payload): its type.
+    // Plan WPR.49: what the relay reads of a `CMatchLobby` message (type, 16-bit whole size, payload): its type.
     const std::uint8_t type = message[0];
     bool eject = false;
     if (
-      type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_Rejected) ||
-      type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_DeletePeer)
+      type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_Rejected) ||
+      type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_DeletePeer)
     ) {
       // Plan WP17.1: only a player-hosted lobby's current host ejects.
-      if (mControl != ELobbyControl::Player || mHost == 0 || from != mHost) {
-        return verdict(ELobbyRelayVerdict::EjectIgnored);
+      if (mControl != ERoomControl::Player || mHost == 0 || from != mHost) {
+        return verdict(ERoomRelayVerdict::EjectIgnored);
       }
       eject = true;
     }
     std::span<const std::uint8_t> forwarded = message;
-    const bool script = type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_BroadcastScriptData) ||
-      type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_DirectScriptData);
-    if (mControl == ELobbyControl::Organiser && from != mHost && script && message.size() > kMessageHeaderBytes) {
+    const bool script = type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData) ||
+      type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
+    if (mControl == ERoomControl::Organiser && from != mHost && script && message.size() > kMessageHeaderBytes) {
       // Plan WP17.6: what the organiser set stays; a player chats, readies up and leaves.
       mPayload.assign(message.begin() + kMessageHeaderBytes, message.end());
       const EPlayerScript limited = LimitPlayerScript(mPayload);
       if (limited == EPlayerScript::Refused) {
-        return verdict(ELobbyRelayVerdict::Locked);
+        return verdict(ERoomRelayVerdict::Locked);
       }
       if (limited == EPlayerScript::Rewritten) {
         const std::size_t size = kMessageHeaderBytes + mPayload.size();
@@ -157,16 +157,16 @@ namespace faf::server
       }
     }
     if (
-      mControl == ELobbyControl::Organiser && !mPinned.empty() && forwarded.data() == message.data() &&
+      mControl == ERoomControl::Organiser && !mPinned.empty() && forwarded.data() == message.data() &&
       message.size() > kMessageHeaderBytes &&
-      (type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_BroadcastScriptData) ||
-       type == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_DirectScriptData))
+      (type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData) ||
+       type == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData))
     ) {
       mPayload.assign(message.begin() + kMessageHeaderBytes, message.end());
       if (PinGameOptions(mPayload, mPinned)) {
         const std::size_t size = kMessageHeaderBytes + mPayload.size();
         if (size > 0xFFFFu || size > mLimits.maxMessageBytes) {
-          return verdict(ELobbyRelayVerdict::TooLarge);
+          return verdict(ERoomRelayVerdict::TooLarge);
         }
         mPayload.insert(
           mPayload.begin(), {type, static_cast<std::uint8_t>(size), static_cast<std::uint8_t>(size >> 8u)}
@@ -213,30 +213,30 @@ namespace faf::server
     writer.Byte(static_cast<std::uint8_t>(remote::net::ESeatMessage::Lobby));
     writer.Varint(static_cast<std::uint64_t>(from));
     writer.Bytes(forwarded.data(), forwarded.size());
-    return verdict(eject ? ELobbyRelayVerdict::EjectForwarded : ELobbyRelayVerdict::Forward);
+    return verdict(eject ? ERoomRelayVerdict::EjectForwarded : ERoomRelayVerdict::Forward);
   }
 
-  std::optional<ELobbyControl> ReadLobbyControl(
+  std::optional<ERoomControl> ReadRoomControl(
     const std::string_view text
   ) noexcept
   {
     if (text == "organiser") {
-      return ELobbyControl::Organiser;
+      return ERoomControl::Organiser;
     }
     if (text == "player") {
-      return ELobbyControl::Player;
+      return ERoomControl::Player;
     }
     return std::nullopt;
   }
 
-  std::vector<std::uint8_t> CLobbyRelay::FrameFromServer(
+  std::vector<std::uint8_t> CRoomRelay::FrameFromServer(
     const std::span<const std::uint8_t> message
   )
   {
     return FrameFrom(0, message);
   }
 
-  std::vector<std::uint8_t> CLobbyRelay::FrameFrom(
+  std::vector<std::uint8_t> CRoomRelay::FrameFrom(
     const std::int32_t from,
     const std::span<const std::uint8_t> message
   )

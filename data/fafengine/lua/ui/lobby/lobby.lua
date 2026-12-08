@@ -1,8 +1,8 @@
 -- faf-re hook of FAF's lua/ui/lobby/lobby.lua (plan WP17.6): in a lobby a tournament organiser runs on a game server,
 -- the screen shows what the organiser set and changes nothing. A player chats, readies up and leaves; nobody kicks,
 -- moves, starts the game or changes an option, faction, colour or team. The server drops such requests anyway
--- (src/server/LobbyRelay.cpp); this keeps every screen showing the same lobby. The engine sets the global
--- ServerLobbyControl to 'organiser' before the lobby's Lua runs (src/moho/app/ServerLobbyUi.cpp); elsewhere it is nil,
+-- (src/server/RoomRelay.cpp); this keeps every screen showing the same lobby. The engine sets the global
+-- ServerLobbyControl to 'organiser' before the lobby's Lua runs (src/moho/app/ServerRoomUi.cpp); elsewhere it is nil,
 -- and this hook does nothing. The engine appends this file to FAF's (SCR_LuaDoFileConcat), so FAF's file-level locals
 -- GUI and UpdateGame are in scope here. FAF's Lua errors on reading an undefined global: if a later lobby.lua renames
 -- either, the pcalls below leave a warning in the log instead of a broken lobby.
@@ -181,7 +181,7 @@ function FafReTestPressLaunch()
     return true
 end
 
---- Engine addition (in-game launcher, WP5b): faf-re's lobby screen (/fafengine/modules/lua/ui/lobby/lobbyview.lua)
+--- Engine addition (in-game launcher, WP5b): faf-re's lobby screen (/fafengine/modules/lua/ui/room/roomview.lua)
 --- draws over this lobby. FafReLobbyApi is all it touches: reads of this file's state and the calls FAF's own
 --- controls make, so the lobby's logic, network and host rules stay FAF's. Built after CreateUI; any error leaves
 --- FAF's screen showing. Chat lines go to both screens.
@@ -367,7 +367,7 @@ do
         CreateUI = function(maxPlayers)
             createUI(maxPlayers)
             local ok, why = pcall(function()
-                local view = import('/fafengine/modules/lua/ui/lobby/lobbyview.lua')
+                local view = import('/fafengine/modules/lua/ui/room/roomview.lua')
                 if view.Wanted() then
                     view.Create(api)
                 end
@@ -391,7 +391,7 @@ do
                             original(self, reason)
                             pcall(function()
                                 local text = LOCF(Strings[stringKey], Strings[reason] or reason)
-                                local view = import('/fafengine/modules/lua/ui/lobby/lobbyview.lua')
+                                local view = import('/fafengine/modules/lua/ui/room/roomview.lua')
                                 if view.OnClosed(text, ReturnToMenu) and GUI.connectionFailedDialog then
                                     GUI.connectionFailedDialog:Destroy()
                                     GUI.connectionFailedDialog = false
@@ -414,7 +414,7 @@ do
                             color = gameColors.PlayerColors[player.PlayerColor]
                         end
                     end
-                    import('/fafengine/modules/lua/ui/lobby/lobbyview.lua').OnChat(text, name, color)
+                    import('/fafengine/modules/lua/ui/room/roomview.lua').OnChat(text, name, color)
                 end)
             end
         end

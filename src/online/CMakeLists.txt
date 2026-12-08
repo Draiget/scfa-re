@@ -7,7 +7,7 @@ add_library(faf_online STATIC
   ControlService.cpp
   FafAuth.cpp
   FafChat.cpp
-  FafLobby.cpp
+  FafServerSession.cpp
   FafReplay.cpp
   FafVault.cpp
   GameLink.cpp

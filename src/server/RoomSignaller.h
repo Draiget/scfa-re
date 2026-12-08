@@ -5,27 +5,27 @@
 #include <string>
 #include <vector>
 
-#include "remote/net/LobbySignals.h"
+#include "remote/net/RoomSignals.h"
 
 // Engine addition, dedicated server (plan WP2.2, WP2.5, WP2.12, WPR.50; design research/WP2.13-lobby-relay-design.md):
 // what the server tells each participant's game about the lobby, as FAF's lobby server does over launcher link today.
-// The match's first participant is the logical host: its unchanged FAF lobby runs the host's logic and its `CLobby` is
-// the lobby's network host. A participant is "in" once its channel to the server is up; it gets its role once the
-// logical host is in too: the host `Host`, every other `Join` with the host's uid. Then each pair of participants with
-// a role is introduced both ways (`ConnectToPeer`), the logical host's introduction first, so the side that accepts a
-// connection always knows it before the other side's first message arrives (the server's stream to a participant is
-// in order). Whoever leaves is announced to the rest (`DisconnectFromPeer`). No sockets: what it returns goes out as
-// `Lobby` frames from uid 0.
+// The match's first participant is the logical host: its unchanged FAF lobby runs the host's logic and its
+// `CMatchLobby` is the lobby's network host. A participant is "in" once its channel to the server is up; it gets its
+// role once the logical host is in too: the host `Host`, every other `Join` with the host's uid. Then each pair of
+// participants with a role is introduced both ways (`ConnectToPeer`), the logical host's introduction first, so the
+// side that accepts a connection always knows it before the other side's first message arrives (the server's stream to
+// a participant is in order). Whoever leaves is announced to the rest (`DisconnectFromPeer`). No sockets: what it
+// returns goes out as `Lobby` frames from uid 0.
 //
 // Plan WPR.50, succession: when the logical host leaves, or goes quiet (`OnAway`), the next participant in the match's
 // order who is here takes over (one whose channel is up first, else one still to come), and every participant gets its
-// role again: a new `Host` or `Join` tells a game that already has a lobby to start it again (moho/app/ServerLobbyUi),
+// role again: a new `Host` or `Join` tells a game that already has a lobby to start it again (moho/app/ServerRoomUi),
 // as a lobby whose host is gone can't go on. A participant that was away when the roles were given out gets its role
 // when it is heard again (`OnBack`), the old host as a joiner.
 
 namespace faf::server
 {
-  /** What a launch check compares (plan WP2.14), read from a game configuration (`CLobby::LaunchGame`'s table). */
+  /** What a launch check compares (plan WP2.14), read from a game configuration (`CMatchLobby::LaunchGame`'s table). */
   struct SLaunchFacts
   {
     std::string scenario;             // GameOptions.ScenarioFile
@@ -39,7 +39,7 @@ namespace faf::server
    */
   [[nodiscard]] std::string CheckLaunch(const SLaunchFacts& requested, const SLaunchFacts& match);
 
-  class CLobbySignaller
+  class CRoomSignaller
   {
   public:
     /** A signal for one participant. */
@@ -50,7 +50,7 @@ namespace faf::server
     };
 
     /** `scenario`: the map the logical host's lobby starts with. `flags`: `ELobbySignalFlags` for `Host` and `Join`. */
-    explicit CLobbySignaller(std::string scenario, std::uint8_t flags = 0);
+    explicit CRoomSignaller(std::string scenario, std::uint8_t flags = 0);
 
     /** A participant of the match, in the match's order (the first is the logical host), by uid and FAF name. */
     void AddParticipant(std::int32_t uid, std::string name);
@@ -97,7 +97,7 @@ namespace faf::server
     void GiveRoles(std::vector<SOutgoing>& out);
     /** The logical host has left or gone away: the next who can host takes over. */
     void Succeed(std::vector<SOutgoing>& out);
-    static void Push(std::vector<SOutgoing>& out, std::int32_t to, const remote::net::SLobbySignal& signal);
+    static void Push(std::vector<SOutgoing>& out, std::int32_t to, const remote::net::SRoomSignal& signal);
     [[nodiscard]] SParticipant* Find(std::int32_t uid) noexcept;
     [[nodiscard]] bool IsHost(
       const SParticipant& participant

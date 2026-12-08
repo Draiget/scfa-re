@@ -22,7 +22,7 @@
 
 namespace faf::online
 {
-  struct FafLobbySettings
+  struct FafServerSessionSettings
   {
     std::string userServiceUrl = "https://user.faforever.com";
     /** A WebSocket address used as it is, instead of asking the user service (a local FAF stack). */
@@ -77,7 +77,7 @@ namespace faf::online
     bool enforceRatingRange = false;
   };
 
-  class FafLobby
+  class FafServerSession
   {
   public:
     enum class State
@@ -91,10 +91,10 @@ namespace faf::online
     /** A current access token (with the `lobby` scope). */
     using TokenSource = std::function<std::expected<std::string, std::string>()>;
 
-    explicit FafLobby(FafLobbySettings settings);
-    ~FafLobby();
-    FafLobby(const FafLobby&) = delete;
-    FafLobby& operator=(const FafLobby&) = delete;
+    explicit FafServerSession(FafServerSessionSettings settings);
+    ~FafServerSession();
+    FafServerSession(const FafServerSession&) = delete;
+    FafServerSession& operator=(const FafServerSession&) = delete;
 
     /** Where lines for a log go ("lobby: ..."); never a token or unique_id. */
     void SetLog(std::function<void(const char*)> log);
@@ -144,7 +144,7 @@ namespace faf::online
     void Log(const std::string& line) const;
     void SetMessage(std::string text);
 
-    FafLobbySettings mSettings;
+    FafServerSessionSettings mSettings;
     std::function<void(const char*)> mLog;
     std::mutex mGameHandlerLock;
     std::function<void(const JsonNode&)> mGameHandler;

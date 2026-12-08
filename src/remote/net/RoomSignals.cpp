@@ -1,9 +1,9 @@
-#include "remote/net/LobbySignals.h"
+#include "remote/net/RoomSignals.h"
 
 #include "remote/net/Datagram.h"
 #include <utility>
 
-// Engine addition, server mode: see LobbySignals.h.
+// Engine addition, server mode: see RoomSignals.h.
 
 namespace faf::remote::net
 {
@@ -37,8 +37,8 @@ namespace faf::remote::net
     }
   } // namespace
 
-  std::vector<std::uint8_t> EncodeLobbySignal(
-    const SLobbySignal& signal
+  std::vector<std::uint8_t> EncodeRoomSignal(
+    const SRoomSignal& signal
   )
   {
     std::vector<std::uint8_t> message;
@@ -55,9 +55,9 @@ namespace faf::remote::net
     return message;
   }
 
-  bool DecodeLobbySignal(
+  bool DecodeRoomSignal(
     const std::span<const std::uint8_t> message,
-    SLobbySignal& out
+    SRoomSignal& out
   )
   {
     ByteReader reader(message.data(), message.size());
@@ -65,12 +65,12 @@ namespace faf::remote::net
     out.flags = reader.Byte();
     const std::uint64_t uid = reader.Varint();
     if (
-      !reader.Ok() || kind < std::to_underlying(ELobbySignal::Host) ||
-      kind > std::to_underlying(ELobbySignal::Launching) || uid > 0x7FFFFFFFu
+      !reader.Ok() || kind < std::to_underlying(ERoomSignal::Host) ||
+      kind > std::to_underlying(ERoomSignal::Launching) || uid > 0x7FFFFFFFu
     ) {
       return false;
     }
-    out.kind = static_cast<ELobbySignal>(kind);
+    out.kind = static_cast<ERoomSignal>(kind);
     out.uid = static_cast<std::int32_t>(uid);
     return ReadText(reader, kLobbySignalMaxName, out.name) && ReadText(reader, kLobbySignalMaxText, out.text) &&
       reader.AtEnd();

@@ -59,8 +59,8 @@
 #include "moho/net/CMessage.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/CMessageStream.h"
-#include "moho/net/ELobbyMsg.h"
-#include "remote/net/LobbySignals.h"
+#include "moho/net/MatchLobbyMsg.h"
+#include "remote/net/RoomSignals.h"
 #include "moho/app/IWinApp.h"
 #include "moho/app/WinApp.h"
 #include "moho/core/ThreadPlacement.h"
@@ -93,7 +93,7 @@
 #include "server/LiveReplaySender.h"
 #include "server/ObserverListener.h"
 #include "server/ReplayLog.h"
-#include "server/LobbySignaller.h"
+#include "server/RoomSignaller.h"
 #include "server/Nftables.h"
 #include "server/ServerNet.h"
 #include "server/ServerViews.h"
@@ -329,7 +329,8 @@ namespace
     std::int32_t uid = 0; // a human's OwnerID; 0 for an AI
   };
 
-  /** The match file: Lua that sets `MatchConfig`, the table `CLobby.LaunchGame` takes, `MatchSeed` and `MatchName`. */
+  /** The match file: Lua that sets `MatchConfig`, the table `CMatchLobby.LaunchGame` takes, `MatchSeed` and
+   * `MatchName`. */
   [[nodiscard]] std::expected<void, std::string> LoadMatch(
     LuaPlus::LuaState* const state,
     const std::string& path,
@@ -511,7 +512,7 @@ namespace
     return facts;
   }
 
-  /** A launch request's configuration, decoded as `CLobby` decodes script data; false when it isn't a table. */
+  /** A launch request's configuration, decoded as `CMatchLobby` decodes script data; false when it isn't a table. */
   [[nodiscard]] bool DecodeLaunchConfig(
     LuaPlus::LuaState* const state,
     const std::span<const std::uint8_t> bytes,
@@ -520,7 +521,7 @@ namespace
   )
   {
     try {
-      moho::CMessage message(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+      moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       (void)message.Append(reinterpret_cast<const char*>(bytes.data()), bytes.size());
       moho::CMessageStream stream(&message, moho::CMessageStream::Access::kReadOnly);
       const gpg::BinaryReader reader{&stream};
@@ -539,7 +540,7 @@ namespace
     LuaPlus::LuaObject& config
   )
   {
-    moho::CMessage message(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+    moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
     bool written = false;
     {
       moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
@@ -564,7 +565,7 @@ namespace
     LuaPlus::LuaObject value
   )
   {
-    moho::CMessage message(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+    moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
     bool written = false;
     {
       moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
@@ -791,16 +792,16 @@ namespace
   }
 
   /** Plan WP17.1: the match file's `MatchLobbyControl` ("organiser", "player"); "organiser" without one. */
-  [[nodiscard]] std::expected<faf::server::ELobbyControl, std::string> ReadLobbyControl(
+  [[nodiscard]] std::expected<faf::server::ERoomControl, std::string> ReadRoomControl(
     LuaPlus::LuaState* const state
   )
   {
     const LuaPlus::LuaObject text = state->GetGlobal("MatchLobbyControl");
     if (text.IsNil()) {
-      return faf::server::ELobbyControl::Organiser;
+      return faf::server::ERoomControl::Organiser;
     }
-    const std::optional<faf::server::ELobbyControl> read =
-      text.IsString() ? faf::server::ReadLobbyControl(text.GetString()) : std::nullopt;
+    const std::optional<faf::server::ERoomControl> read =
+      text.IsString() ? faf::server::ReadRoomControl(text.GetString()) : std::nullopt;
     if (!read) {
       return std::unexpected("MatchLobbyControl is \"organiser\" or \"player\"");
     }
@@ -1521,7 +1522,7 @@ namespace
     } else if (matchRules.lobbyAwaySeconds) {
       netConfig.lobbyAwaySeconds = *matchRules.lobbyAwaySeconds;
     }
-    if (auto lobbyControl = ReadLobbyControl(state); lobbyControl) {
+    if (auto lobbyControl = ReadRoomControl(state); lobbyControl) {
       netConfig.lobbyControl = *lobbyControl;
     } else {
       end.error = lobbyControl.error();
@@ -1826,7 +1827,7 @@ namespace
       faf::server::SPinnedOptions lobbyPins; // plan WP17.2: the organised lobby's pins, which set_options adds to
       if (lobbySeconds <= 0.0) {
         net->CloseLobby(); // the game starts at once: nothing to relay (plan WPR.51)
-      } else if (netConfig.lobbyControl == faf::server::ELobbyControl::Player) {
+      } else if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
         // Plan WP17.1: a player hosts with a host's powers: nothing pinned, and the host's ejects go through.
         Say("Lobby: hosted by a player (MatchLobbyControl \"player\"): the host may change game options and eject");
       } else {
@@ -1859,10 +1860,10 @@ namespace
         // the match's first participant hosts the lobby in its own FAF lobby; their lobbies talk through the relay. The
         // host's lobby starts on the match's scenario (`HostGame`'s scenario file, not the map file).
         const LuaPlus::LuaObject scenarioFile = gameOptions["ScenarioFile"];
-        faf::server::CLobbySignaller signaller(
+        faf::server::CRoomSignaller signaller(
           scenarioFile.IsString() ? scenarioFile.GetString() : "",
-          netConfig.lobbyControl == faf::server::ELobbyControl::Organiser ? faf::remote::net::kLobbySignalOrganised
-                                                                          : std::uint8_t{0}
+          netConfig.lobbyControl == faf::server::ERoomControl::Organiser ? faf::remote::net::kLobbySignalOrganised
+                                                                         : std::uint8_t{0}
         );
         for (const moho::SLaunchClient& client : roster.Remotes()) {
           signaller.AddParticipant(client.uid, client.name.c_str());
@@ -1871,7 +1872,7 @@ namespace
         net->SetLobbyHost(signaller.Host()); // plan WP17.1: whose ejects go through in a player-hosted lobby
         const Clock::time_point lobbyEnd =
           Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(lobbySeconds));
-        std::vector<faf::server::CLobbySignaller::SOutgoing> out;
+        std::vector<faf::server::CRoomSignaller::SOutgoing> out;
         std::size_t lastIn = 0;
         std::uint64_t toServer = 0;
         bool hostLeftSaid = false;
@@ -1898,11 +1899,11 @@ namespace
         // Plan WP2.14: what the host's launch is checked against. The match file's configuration stays the one the
         // game starts with (plan WPR.55: the clients' launch comes from the server, never from the lobby's message).
         const faf::server::SLaunchFacts matchFacts = ReadLaunchFacts(config);
-        const auto signal = [&net](const std::int32_t to, const faf::remote::net::ELobbySignal kind, std::string text) {
-          faf::remote::net::SLobbySignal message;
+        const auto signal = [&net](const std::int32_t to, const faf::remote::net::ERoomSignal kind, std::string text) {
+          faf::remote::net::SRoomSignal message;
           message.kind = kind;
           message.text = std::move(text);
-          net->QueueLobbyFromServer(to, faf::remote::net::EncodeLobbySignal(message));
+          net->QueueLobbyFromServer(to, faf::remote::net::EncodeRoomSignal(message));
         };
         // Plan WP17.1, WP17.2: the launch built again once config's GameOptions changed (the host's or the
         // organiser's), on the seats the server made, so the server's sim starts from what the players' LaunchInfo
@@ -1931,7 +1932,7 @@ namespace
           return {};
         };
         while (!launched && Clock::now() < lobbyEnd && gStopSignal == 0) {
-          for (const faf::server::CServerNet::SLobbyMessage& message : net->TakeLobbyMessages()) {
+          for (const faf::server::CServerNet::SMatchLobbyMessage& message : net->TakeLobbyMessages()) {
             ++toServer;
             std::span<const std::uint8_t> bytes;
             if (!faf::remote::net::IsLaunchRequest(message.message, bytes)) {
@@ -1955,7 +1956,7 @@ namespace
               refusal = faf::server::CheckLaunch(ReadLaunchFacts(requested), matchFacts);
             }
             // Plan WP17.1: a player-hosted lobby starts with its host's game options, on the seats the server made.
-            if (refusal.empty() && netConfig.lobbyControl == faf::server::ELobbyControl::Player) {
+            if (refusal.empty() && netConfig.lobbyControl == faf::server::ERoomControl::Player) {
               const std::vector<STakenOption> taken = TakeHostOptions(config, requested, matchRules.noCheats);
               if (!taken.empty()) {
                 refusal = relaunch(taken);
@@ -1978,14 +1979,14 @@ namespace
               // reaches them before the server has checked anything (lobby.lua's `Launch` handler), and all of them
               // should see why the game didn't start.
               for (const std::int32_t uid : signaller.InLobbyUids()) {
-                signal(uid, faf::remote::net::ELobbySignal::LaunchRefused, refusal);
+                signal(uid, faf::remote::net::ERoomSignal::LaunchRefused, refusal);
               }
               continue;
             }
             Say("Lobby: the host launched; starting the match");
             controlEvent("launched", "\"by\":\"host\"");
             for (const std::int32_t uid : signaller.InLobbyUids()) {
-              signal(uid, faf::remote::net::ELobbySignal::Launching, {});
+              signal(uid, faf::remote::net::ERoomSignal::Launching, {});
             }
             launched = true;
           }
@@ -2013,7 +2014,7 @@ namespace
               signaller.OnBack(change.uid, out);
             }
           }
-          for (const faf::server::CLobbySignaller::SOutgoing& message : out) {
+          for (const faf::server::CRoomSignaller::SOutgoing& message : out) {
             net->QueueLobbyFromServer(message.to, message.message);
           }
           out.clear();
@@ -2074,7 +2075,7 @@ namespace
                   return pair.first == "ScenarioFile" || pair.first == "GameSpeed" || pair.first == "TeamLock" ||
                     (matchRules.noCheats && pair.first == "CheatsEnabled");
                 });
-                if (netConfig.lobbyControl == faf::server::ELobbyControl::Player) {
+                if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
                   control->Refuse(request.id, "a player-hosted lobby's options are its host's");
                 } else if (pairs.empty()) {
                   control->Refuse(request.id, "set_options needs options: Key=Value,Key=Value");
@@ -2108,7 +2109,7 @@ namespace
                     data.AssignNewTable(state, 0, 2u);
                     data.SetString("Type", "GameOptions");
                     data.SetObject("Options", table);
-                    moho::CMessage script(moho::ELobbyMsg::LOBMSG_BroadcastScriptData);
+                    moho::CMessage script(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData);
                     bool encoded = false;
                     {
                       moho::CMessageStream stream(script, moho::CMessageStream::Access::kReadWrite);
@@ -2152,7 +2153,7 @@ namespace
                   }
                   break;
                 }
-                if (netConfig.lobbyControl == faf::server::ELobbyControl::Player) {
+                if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
                   control->Refuse(request.id, "a player-hosted lobby's slots are its host's");
                 } else if (!player) {
                   control->Refuse(request.id, "no player of the match has uid " + std::to_string(request.uid));
@@ -2194,7 +2195,7 @@ namespace
                       data.SetString("Type", "PlayerOptions");
                       data.SetInteger("Slot", slot);
                       data.SetObject("Options", table);
-                      moho::CMessage script(moho::ELobbyMsg::LOBMSG_BroadcastScriptData);
+                      moho::CMessage script(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData);
                       bool encoded = false;
                       {
                         moho::CMessageStream stream(script, moho::CMessageStream::Access::kReadWrite);

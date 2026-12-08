@@ -6,7 +6,7 @@ namespace moho
   /**
    * NOTE: Real enum name came from 0x007C774E
    */
-  enum class ELobbyMsg : uint8_t
+  enum class EMatchLobbyMsg : uint8_t
   {
     /**
      * ASM: 0x64
@@ -16,7 +16,7 @@ namespace moho
      *  - int32_t       - requested UUID
      *
      * Referenced in:
-     *  - Moho::CLobby::ConnectionMade (0x007C5CA0)
+     *  - Moho::CMatchLobby::ConnectionMade (0x007C5CA0)
      */
     LOBMSG_Join = 100,
 
@@ -27,7 +27,7 @@ namespace moho
      *  - fa::string - reason
      *
      * Referenced in:
-     *  - Moho::CLobby::PeerJoined (0x007C64C0)
+     *  - Moho::CMatchLobby::PeerJoined (0x007C64C0)
      */
     LOBMSG_Rejected = 101,
 
@@ -42,7 +42,7 @@ namespace moho
      *  - int32_t       - ? (lobby->v39, 4 bytes)
      *
      * References:
-     *  - Moho::CLobby::PeerJoined (0x007C64C0)
+     *  - Moho::CMatchLobby::PeerJoined (0x007C64C0)
      */
     LOBMSG_Welcome = 102,
 
@@ -67,7 +67,7 @@ namespace moho
      *  - int32_t - UUID
      *
      * References:
-     *  - Moho::CLobby::PeerDisconnected (0x007C78BF)
+     *  - Moho::CMatchLobby::PeerDisconnected (0x007C78BF)
      */
     LOBMSG_DeletePeer = 104,
 
@@ -79,7 +79,7 @@ namespace moho
      *  - int32_t    - -1 (array end marker)
      *
      * References:
-     *  - Moho::CLobby::PullTask (0x007C56B0)
+     *  - Moho::CMatchLobby::PullTask (0x007C56B0)
      */
     LOBMSG_EstablishedPeers = 105,
 
@@ -89,7 +89,7 @@ namespace moho
      *  - Used to broadcast script data to everyone.
      *
      * References:
-     *  - Moho::CLobby::BroadcastScriptData (0x007C2210)
+     *  - Moho::CMatchLobby::BroadcastScriptData (0x007C2210)
      *
      * Data payload:
      *  - LuaObject - Script object
@@ -102,7 +102,7 @@ namespace moho
      *  - Used to send script data to direct peer(s).
      *
      * References:
-     *  - Moho::CLobby::SendScriptData (0x007C24C0)
+     *  - Moho::CMatchLobby::SendScriptData (0x007C24C0)
      *
      * Data payload:
      *  - LuaObject - Script object

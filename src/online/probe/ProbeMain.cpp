@@ -25,14 +25,14 @@
 #include <thread>
 
 #include "online/FafAuth.h"
-#include "online/FafLobby.h"
+#include "online/FafServerSession.h"
 #include "platform/Http.h"
 #include "platform/SecretStore.h"
 
 namespace
 {
   using faf::online::FafAuth;
-  using faf::online::FafLobby;
+  using faf::online::FafServerSession;
 
   std::string ReadFile(
     const std::filesystem::path& path
@@ -118,7 +118,7 @@ int main(
   endpoints.tokenDescription = "faf-online-probe login";
   endpoints.approveWho = "faf-online-probe";
 
-  faf::online::FafLobbySettings settings;
+  faf::online::FafServerSessionSettings settings;
   settings.userServiceUrl = option("--user-service", settings.userServiceUrl);
   settings.webSocketUrl = option("--ws");
   settings.uidProgram = option("--uid-program");
@@ -129,7 +129,7 @@ int main(
   // --------------------------------------------------------------------------------------------------------
   FafAuth auth(endpoints);
   auth.SetLog(Print);
-  FafLobby::TokenSource tokens;
+  FafServerSession::TokenSource tokens;
   if (const std::string file = option("--access-token-file"); !file.empty()) {
     const std::string access = ReadFile(file);
     if (access.empty()) {
@@ -213,14 +213,14 @@ int main(
 
   // --- the lobby
   // ------------------------------------------------------------------------------------------------------
-  FafLobby lobby(settings);
+  FafServerSession lobby(settings);
   lobby.SetLog(Print);
   lobby.Connect(tokens);
   const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
-  while (lobby.GetState() == FafLobby::State::Connecting && std::chrono::steady_clock::now() < until) {
+  while (lobby.GetState() == FafServerSession::State::Connecting && std::chrono::steady_clock::now() < until) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
-  if (lobby.GetState() != FafLobby::State::SignedIn) {
+  if (lobby.GetState() != FafServerSession::State::SignedIn) {
     std::printf("RESULT fail: %s\n", lobby.Message().c_str());
     lobby.Disconnect();
     return 1;
@@ -251,7 +251,7 @@ int main(
   const int seconds = std::max(1, std::atoi(option("--seconds", "15").c_str()));
   std::map<std::string, int> launches;
   const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
-  while (std::chrono::steady_clock::now() < end && lobby.GetState() == FafLobby::State::SignedIn) {
+  while (std::chrono::steady_clock::now() < end && lobby.GetState() == FafServerSession::State::SignedIn) {
     for (const auto& message : lobby.TakeMessages()) {
       const std::string name = message.String("command");
       if (name == "notice") {
@@ -296,7 +296,7 @@ int main(
     std::printf(" %s=%d", name.c_str(), count);
   }
   std::printf("\n");
-  const bool stillIn = lobby.GetState() == FafLobby::State::SignedIn;
+  const bool stillIn = lobby.GetState() == FafServerSession::State::SignedIn;
   lobby.Disconnect();
   std::printf(
     "RESULT %s: %s\n", stillIn ? "ok" : "fail", stillIn ? "signed in, listened, disconnected" : lobby.Message().c_str()

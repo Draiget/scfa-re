@@ -17,8 +17,8 @@
 #include "moho/sim/SSTICommandSource.h"
 
 // Engine addition: see LaunchInfoBuilder.h. The body is the launch-info half of
-// `CLobby::LaunchGame` (0x007C38C0), in the binary's order. `CLaunchRoster` repeats the lobby's
-// per-peer bookkeeping (`CLobby::AssignClientIndex` 0x007C4E80, `CLobby::AssignCommandSource`
+// `CMatchLobby::LaunchGame` (0x007C38C0), in the binary's order. `CLaunchRoster` repeats the lobby's
+// per-peer bookkeeping (`CMatchLobby::AssignClientIndex` 0x007C4E80, `CMatchLobby::AssignCommandSource`
 // 0x007C4F60) on a list.
 
 namespace moho
@@ -122,7 +122,7 @@ namespace moho
     std::int32_t& localIndex
   )
   {
-    // As `CLobby::AssignClientIndex` (0x007C4E80).
+    // As `CMatchLobby::AssignClientIndex` (0x007C4E80).
     if (ownerId == mLocalUid) {
       if (localIndex == -1) {
         localIndex = clientIndex++;
@@ -149,7 +149,7 @@ namespace moho
     std::uint32_t& localSource
   )
   {
-    // As `CLobby::AssignCommandSource` (0x007C4F60).
+    // As `CMatchLobby::AssignCommandSource` (0x007C4F60).
     if (mLocalUid == ownerId) {
       if (localSource == kInvalidCommandSourceId) {
         localSource = static_cast<std::uint32_t>(commandSources.size());

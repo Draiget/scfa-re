@@ -19,7 +19,7 @@
 #include "gpg/core/streams/BinaryReader.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/LaunchInfoBuilder.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
@@ -97,11 +97,11 @@ namespace faf::probe
     if (!mState || mState->rules) {
       return {}; // not asked to rebuild from it, or the rules are loaded already (a reconnect sends it again)
     }
-    // As `CLobby::OnScriptData` reads script data: the lobby's Lua byte form.
+    // As `CMatchLobby::OnScriptData` reads script data: the lobby's Lua byte form.
     LuaPlus::LuaState* const state = faf::headless::ReplayLuaState();
     LuaPlus::LuaObject config;
     try {
-      moho::CMessage message(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+      moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       (void)message.Append(reinterpret_cast<const char*>(configuration.data()), configuration.size());
       moho::CMessageStream stream(&message, moho::CMessageStream::Access::kReadOnly);
       const gpg::BinaryReader reader{&stream};

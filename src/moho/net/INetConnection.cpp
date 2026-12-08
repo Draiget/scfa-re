@@ -61,7 +61,7 @@ uint8_t* NetDataSpan::data() const noexcept
  * Queues one whole message on the connection. The binary passes the `CMessage`
  * itself to slot 4 (its `mBuff` begins with the {start, end} pair), e.g.
  * `lea edx,[esp+0x6C]; push edx; call [eax+0x10]` at 0x007C5E85 in
- * `CLobby::OnConnectionMade`, so the header travels with the payload.
+ * `CMatchLobby::OnConnectionMade`, so the header travels with the payload.
  */
 void INetConnection::Write(
   const CMessage& message

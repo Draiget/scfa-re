@@ -2,7 +2,7 @@
 
 #include "EClientMsg.h"
 #include "ECmdStreamOp.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 
 namespace moho
 {
@@ -11,7 +11,7 @@ namespace moho
   // Binary evidence for these exact bounds:
   // - FA 0x0053BB60 / Moho 0x10129420 (CNetClient ctor PushReceiver setup)
   //   - [0,50), [50,60), [200,210)
-  // - FA 0x007C5CA0 (CLobby::ConnectionMade)
+  // - FA 0x007C5CA0 (CMatchLobby::ConnectionMade)
   //   - [100,120)
 
   // Sim command stream: 0..49
@@ -23,10 +23,10 @@ namespace moho
   constexpr unsigned MSGTYPE_ClientEnd = 60u;
 
   // Lobby protocol/handshake: 100..119
-  constexpr unsigned MSGTYPE_LobbyMsgStart = static_cast<unsigned>(ELobbyMsg::LOBMSG_Join);
-  constexpr unsigned MSGTYPE_LobbyMsgEnd = static_cast<unsigned>(ELobbyMsg::LOBMSG_LobbyMsgEnd);
+  constexpr unsigned MSGTYPE_MatchLobbyMsgStart = static_cast<unsigned>(EMatchLobbyMsg::LOBMSG_Join);
+  constexpr unsigned MSGTYPE_MatchLobbyMsgEnd = static_cast<unsigned>(EMatchLobbyMsg::LOBMSG_LobbyMsgEnd);
 
   // Connection lifecycle events: 200..209
-  constexpr unsigned MSGTYPE_LobbyBase = static_cast<unsigned>(ELobbyMsg::LOBMSG_ConnFailed);
-  constexpr unsigned MSGTYPE_LobbyEnd = static_cast<unsigned>(ELobbyMsg::LOBMSG_ConnMsgEnd);
+  constexpr unsigned MSGTYPE_MatchLobbyBase = static_cast<unsigned>(EMatchLobbyMsg::LOBMSG_ConnFailed);
+  constexpr unsigned MSGTYPE_MatchLobbyEnd = static_cast<unsigned>(EMatchLobbyMsg::LOBMSG_ConnMsgEnd);
 } // namespace moho

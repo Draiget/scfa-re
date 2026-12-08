@@ -399,7 +399,7 @@ namespace faf::headless
       return result;
     }
 
-    // Issue #275: this client's view of a live game, as `CLobby::LaunchGame` sets it up.
+    // Issue #275: this client's view of a live game, as `CMatchLobby::LaunchGame` sets it up.
     if (rejoinRehearsal) {
       if (static_cast<std::size_t>(options.rejoinSource) >= launchInfo->mCommandSources.mSrcs.size()) {
         result.error = "--rejoin-source out of range";
@@ -531,10 +531,10 @@ namespace faf::headless
     [[maybe_unused]] const Wm3::AxisAlignedBox3f mapBounds = launchMap->GetBounds3D(); // the sim takes the map
 
     // The focus army: the sim and the driver both start from the launch info's original
-    // source, which a lockstep client sets to its own army (CLobby::LaunchGame) and a replay
+    // source, which a lockstep client sets to its own army (CMatchLobby::LaunchGame) and a replay
     // viewer to -1.
     if (liveLockstep) {
-      // LIVE_Setup set it to this player's army, as `CLobby::LaunchGame` does.
+      // LIVE_Setup set it to this player's army, as `CMatchLobby::LaunchGame` does.
     } else if (!liveRejoin) {
       launchInfo->mCommandSources.mOriginalSource = options.focusArmy;
     } else {

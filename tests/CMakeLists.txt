@@ -31,7 +31,7 @@ set_tests_properties(platform_net PROPERTIES LABELS "Net")
 
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer): the Windows game's
 # bytes; Linux runs the same file (cmake/FafPosix.cmake).
-add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL net/LobbyWireTests.cpp)
+add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL net/MatchLobbyWireTests.cpp)
 target_link_libraries(faf_lobby_wire_tests PRIVATE faf_engine gtest_main)
 set_target_properties(faf_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)

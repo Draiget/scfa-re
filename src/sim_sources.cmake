@@ -56,7 +56,7 @@ set(_faf_client_only_patterns
   "^moho/vision/VisionDB\\.cpp$"
   # The lobby, launcher link, its in-engine peer links and LAN discovery (the game
   # connection and the replay stream stay).
-  "^moho/net/(CLobby|CLobbyTypeInfo|LobbyPeerFeatures|LauncherLink|NetlinkPeers|CDiscoveryService|CDiscoveryServiceTypeInfo)\\.cpp$"
+  "^moho/net/(MatchLobby|MatchLobbyTypeInfo|MatchLobbyPeerFeatures|LauncherLink|NetlinkPeers|CDiscoveryService|CDiscoveryServiceTypeInfo)\\.cpp$"
   # The user world's client-manager UI callbacks (the interface's defaults stay).
   "^moho/net/CWldUiInterface\\.cpp$"
   # The user session's listeners (idle units, pause, selection) and its save data.

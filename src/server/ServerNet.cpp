@@ -10,7 +10,7 @@
 #include <utility>
 
 #include "moho/console/CConCommand.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "remote/ServerClient.h"
 #include "remote/net/Datagram.h"
 
@@ -393,7 +393,7 @@ namespace faf::server
     }
   }
 
-  std::vector<CServerNet::SLobbyMessage> CServerNet::TakeLobbyMessages()
+  std::vector<CServerNet::SMatchLobbyMessage> CServerNet::TakeLobbyMessages()
   {
     const std::scoped_lock lock(mNewsLock);
     return std::exchange(mLobbyIn, {});
@@ -544,7 +544,7 @@ namespace faf::server
   )
   {
     const std::scoped_lock lock(mViewLock);
-    mLobbyOut.push_back(SLobbyMessage{uid, CLobbyRelay::FrameFromServer(message)});
+    mLobbyOut.push_back(SMatchLobbyMessage{uid, CRoomRelay::FrameFromServer(message)});
   }
 
   void CServerNet::QueueLobbyAs(
@@ -554,7 +554,7 @@ namespace faf::server
   )
   {
     const std::scoped_lock lock(mViewLock);
-    mLobbyOut.push_back(SLobbyMessage{uid, CLobbyRelay::FrameFrom(from, message)});
+    mLobbyOut.push_back(SMatchLobbyMessage{uid, CRoomRelay::FrameFrom(from, message)});
   }
 
   bool CServerNet::RequestSubstitute(
@@ -583,13 +583,13 @@ namespace faf::server
 
   void CServerNet::SendLobby()
   {
-    std::vector<SLobbyMessage> sending;
+    std::vector<SMatchLobbyMessage> sending;
     {
       const std::scoped_lock lock(mViewLock);
       sending.swap(mLobbyOut);
     }
-    std::vector<SLobbyMessage> waiting;
-    for (SLobbyMessage& frame : sending) {
+    std::vector<SMatchLobbyMessage> waiting;
+    for (SMatchLobbyMessage& frame : sending) {
       const auto found = mSeats.find(frame.from);
       if (found == mSeats.end() || found->second.gone) {
         continue;
@@ -1011,19 +1011,19 @@ namespace faf::server
       std::to_string(stats.addressLimited) + " handshakes past their address's limit, " +
       std::to_string(stats.handshakesLimited) + " past the server's, " + std::to_string(stats.badCookies) +
       " with a bad cookie; " + std::to_string(stats.refused) + " refused; " + std::to_string(mViewMismatches) +
-      " views reported damaged; lobby: " + std::to_string(mLobby.Count(ELobbyRelayVerdict::Forward)) + " relayed (" +
+      " views reported damaged; lobby: " + std::to_string(mLobby.Count(ERoomRelayVerdict::Forward)) + " relayed (" +
       std::to_string(mLobbyUndelivered) + " to no channel), " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::ToServer)) + " for the server, dropped " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::TooFast)) + " too fast, " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::TooLarge)) + " too large, " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::Closed)) + " after launch, " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::EjectIgnored)) + " ejects of participants, " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::Locked)) + " players' changes refused and " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::ToServer)) + " for the server, dropped " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::TooFast)) + " too fast, " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::TooLarge)) + " too large, " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::Closed)) + " after launch, " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::EjectIgnored)) + " ejects of participants, " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::Locked)) + " players' changes refused and " +
       std::to_string(mLobby.PlayerOptionsLimited()) + " cut to Ready in an organised lobby, " +
-      std::to_string(mLobby.Count(ELobbyRelayVerdict::EjectForwarded)) + " ejects by a player host relayed, " +
+      std::to_string(mLobby.Count(ERoomRelayVerdict::EjectForwarded)) + " ejects by a player host relayed, " +
       std::to_string(
-             mLobby.Count(ELobbyRelayVerdict::UnknownSender) + mLobby.Count(ELobbyRelayVerdict::UnknownTarget) +
-             mLobby.Count(ELobbyRelayVerdict::Malformed)
+             mLobby.Count(ERoomRelayVerdict::UnknownSender) + mLobby.Count(ERoomRelayVerdict::UnknownTarget) +
+             mLobby.Count(ERoomRelayVerdict::Malformed)
       ) +
       " malformed or misaddressed; " + std::to_string(mLobby.OptionsPinned()) +
       " relayed with the match's pinned options written back; " + std::to_string(mRostersSent) +
@@ -1302,26 +1302,28 @@ namespace faf::server
       // Plan WP2.13: to another participant with the sender written here, or to the server itself (uid 0).
       std::int32_t to = 0;
       std::span<const std::uint8_t> lobbyMessage;
-      const ELobbyRelayVerdict verdict =
+      const ERoomRelayVerdict verdict =
         mLobby.Take(uid, std::span<const std::uint8_t>(message).subspan(1), mNowUs, to, mLobbyFrame, lobbyMessage);
-      if (verdict == ELobbyRelayVerdict::Forward || verdict == ELobbyRelayVerdict::EjectForwarded) {
+      if (verdict == ERoomRelayVerdict::Forward || verdict == ERoomRelayVerdict::EjectForwarded) {
         if (!mLinks.SendReliable(to, mLobbyFrame.data(), mLobbyFrame.size())) {
           ++mLobbyUndelivered;
         }
-        // Plan WP17.1: a player-hosted lobby's host rejected a participant (`CLobby::KickPeer`): they're out of the
-        // match.
+        // Plan WP17.1: a player-hosted lobby's host rejected a participant (`CMatchLobby::KickPeer`): they're out of
+        // the match.
         // (`LOBMSG_DeletePeer` tells the others; it takes nobody out by itself.)
         if (
-          verdict == ELobbyRelayVerdict::EjectForwarded &&
-          lobbyMessage[0] == static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_Rejected)
+          verdict == ERoomRelayVerdict::EjectForwarded &&
+          lobbyMessage[0] == static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_Rejected)
         ) {
           if (const auto ejected = mSeats.find(to); ejected != mSeats.end() && !ejected->second.gone) {
             Remove(to, ejected->second, "ejected by the lobby's host, " + seat.name);
           }
         }
-      } else if (verdict == ELobbyRelayVerdict::ToServer) {
+      } else if (verdict == ERoomRelayVerdict::ToServer) {
         const std::scoped_lock lock(mNewsLock);
-        mLobbyIn.push_back(SLobbyMessage{uid, std::vector<std::uint8_t>(lobbyMessage.begin(), lobbyMessage.end())});
+        mLobbyIn.push_back(
+          SMatchLobbyMessage{uid, std::vector<std::uint8_t>(lobbyMessage.begin(), lobbyMessage.end())}
+        );
       }
       return; // the relay counts what it drops
     }

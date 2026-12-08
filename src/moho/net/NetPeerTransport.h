@@ -5,7 +5,7 @@
 // address in a connector's table goes to that address's transport instead of
 // the socket, and a transport hands the datagrams it receives to the same
 // receive path as if they had come from that address over the socket.
-// CLobby, CNetUDPConnection and the packet format stay as they are.
+// CMatchLobby, CNetUDPConnection and the packet format stay as they are.
 //
 // The table lives beside the connector, not in it: CNetUDPConnector keeps the
 // binary's layout (sizeof 0x18090). With no transport registered anywhere the

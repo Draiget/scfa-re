@@ -29,7 +29,7 @@ namespace faf::online
   };
 
   /** One lobby on one of our servers. */
-  struct ServerLobby
+  struct ServerRoom
   {
     std::string key; ///< <host>/<id>
     std::string host;
@@ -108,7 +108,7 @@ namespace faf::online
       return mBaseUrl;
     }
     [[nodiscard]] std::string Message() const;
-    [[nodiscard]] std::vector<ServerLobby> Lobbies() const;
+    [[nodiscard]] std::vector<ServerRoom> Lobbies() const;
     /** Asks for a game the player hosts; the service's answer (`request`, `ref`, `placement`) or why not. */
     [[nodiscard]] std::expected<JsonNode, std::string> RequestGame(const ServerGameRequest& request);
     /**
@@ -142,9 +142,9 @@ namespace faf::online
     bool mEverLive = false; // the Run thread's own
     mutable std::mutex mLock;
     std::string mMessage;
-    std::map<std::string, ServerLobby> mLobbies;
+    std::map<std::string, ServerRoom> mLobbies;
   };
 
   /** One lobby object as the service sends it. */
-  [[nodiscard]] ServerLobby ReadServerLobby(const JsonNode& node);
+  [[nodiscard]] ServerRoom ReadServerLobby(const JsonNode& node);
 } // namespace faf::online

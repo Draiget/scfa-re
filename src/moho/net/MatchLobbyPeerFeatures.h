@@ -15,7 +15,7 @@ struct lua_State;
 
 namespace moho
 {
-  class CLobby;
+  class CMatchLobby;
   class SPeer;
   struct CMessage;
 
@@ -26,11 +26,11 @@ namespace moho
    * (docs/PEER_FEATURES.md). All of it is lobby traffic: the sim and replays never
    * see it. A retail client ignores `LOBMSG_PeerFeatures` and answers nothing.
    */
-  class CLobbyPeerFeatures
+  class CMatchLobbyPeerFeatures
   {
   public:
-    explicit CLobbyPeerFeatures(const CLobby& lobby);
-    ~CLobbyPeerFeatures();
+    explicit CMatchLobbyPeerFeatures(const CMatchLobby& lobby);
+    ~CMatchLobbyPeerFeatures();
 
     /// Makes the lobby script's slots show proven styles. Nothing when it isn't loaded.
     void InstallSlotStyles(lua_State* state);
@@ -91,7 +91,7 @@ namespace moho
 
     void LoadKey();
 
-    const CLobby& mLobby;
+    const CMatchLobby& mLobby;
     std::map<std::int32_t, SLobbyPeer> mPeers;
     std::unique_ptr<faf::remote::net::StyleSigningKey> mKey;
     faf::remote::net::StyleColor mLocalStyle{};

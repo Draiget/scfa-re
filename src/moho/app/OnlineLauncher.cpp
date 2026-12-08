@@ -38,13 +38,13 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/ui/IUIManager.h"
 #if FAF_SERVER_MODE
-#include "moho/app/ServerLobbyUi.h"
+#include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
 #endif
 #include "online/ControlService.h"
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
-#include "online/FafLobby.h"
+#include "online/FafServerSession.h"
 #include "online/GameLink.h"
 #include "online/LaunchArgs.h"
 #include "online/ReplayRelay.h"
@@ -199,7 +199,7 @@ namespace
   /**
    * Test hooks, unset for players: FAF_ONLINE_OAUTH, FAF_ONLINE_API, FAF_ONLINE_USER_SERVICE and FAF_ONLINE_WS point
    * the launcher at another FAF stack (a local one); FAF_ONLINE_ACCESS_TOKEN_FILE uses that access token instead of a
-   * sign-in; FAF_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafLobby refuses it for faforever.com);
+   * sign-in; FAF_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafServerSession refuses it for faforever.com);
    * FAF_ONLINE_AUTOTEST=host:<map>:<seconds> hosts a game once in the lobby and presses Exit after that long in FAF's
    * lobby; with :game after it, presses Launch there and leaves the game after that long as the score screen does.
    * Either way it quits for real once back in the launcher.
@@ -320,9 +320,9 @@ namespace
     return endpoints;
   }
 
-  FafLobbySettings GameLobbySettings()
+  FafServerSessionSettings GameLobbySettings()
   {
-    FafLobbySettings settings;
+    FafServerSessionSettings settings;
     settings.userAgent = "faf-re-client";
     settings.version = gpg::diag::BuildVersion();
     settings.uidProgram = UidProgram();
@@ -437,7 +437,7 @@ namespace
   struct Service
   {
     FafAuth auth{GameEndpoints()};
-    FafLobby lobby{GameLobbySettings()};
+    FafServerSession lobby{GameLobbySettings()};
     FafChat chat{GameChatSettings()};
     /// FAF's matchmaker queues as `matchmaker_info` gives them (ladder1v1, tmm2v2, ...), by name.
     struct MatchQueue
@@ -622,7 +622,7 @@ namespace
      * The access token for a request on a worker thread: refreshed when it is near its end, as the lobby, the
      * control services and the replay relay reconnect long after the sign-in (a token lasts an hour).
      */
-    FafLobby::TokenSource Tokens()
+    FafServerSession::TokenSource Tokens()
     {
       return [this]() -> std::expected<std::string, std::string> {
         if (!fixedToken.empty()) {
@@ -824,7 +824,7 @@ namespace
     if (s.serverGame) {
       // A game on our server: its lobby task and channel go; FAF never heard of it.
 #if FAF_SERVER_MODE
-      moho::SERVERLOBBY_End();
+      moho::SERVERROOM_End();
 #endif
       moho::CFG_ClearLaunchArgs();
       s.serverGame = false;
@@ -1000,17 +1000,17 @@ namespace
   }
 
   const char* LobbyStateName(
-    const FafLobby::State state
+    const FafServerSession::State state
   )
   {
     switch (state) {
-    case FafLobby::State::Disconnected:
+    case FafServerSession::State::Disconnected:
       return "off";
-    case FafLobby::State::Connecting:
+    case FafServerSession::State::Connecting:
       return "connecting";
-    case FafLobby::State::SignedIn:
+    case FafServerSession::State::SignedIn:
       return "signedin";
-    case FafLobby::State::Failed:
+    case FafServerSession::State::Failed:
       return "failed";
     }
     return "off";
@@ -1331,7 +1331,7 @@ namespace
       PushResult(L, std::unexpected(std::string("FafOnline_SetFoe needs a player's FAF id")));
       return 2;
     }
-    if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
       return 2;
     }
@@ -1362,7 +1362,7 @@ namespace
       PushResult(L, std::unexpected(std::string("FafOnline_SetFriend needs a player's FAF id")));
       return 2;
     }
-    if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
       return 2;
     }
@@ -1388,7 +1388,7 @@ namespace
   )
   {
     Service& s = TheService();
-    const bool retry = s.lobbyStarted && s.lobby.GetState() == FafLobby::State::Failed;
+    const bool retry = s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed;
     if (retry) {
       RetryLobby(s);
     }
@@ -1631,7 +1631,7 @@ namespace
     std::expected<void, std::string> result;
     if (queue.empty() || !s.queues.contains(queue)) {
       result = std::unexpected(std::string("no such queue"));
-    } else if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       result = std::unexpected(std::string("not connected to FAF's lobby"));
     } else if (on && s.match != MatchState::Idle && s.match != MatchState::Failed) {
       result = std::unexpected(std::string("a game is under way"));
@@ -1723,7 +1723,7 @@ namespace
     if (needsId && (id.empty() || id.find_first_not_of("0123456789") != std::string::npos)) {
       return std::unexpected(std::string("needs a player's FAF id"));
     }
-    if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       return std::unexpected(std::string("not connected to FAF's lobby"));
     }
     if (!s.searching.empty()) {
@@ -1861,7 +1861,7 @@ namespace
     std::expected<void, std::string> result;
     if (factions.empty()) {
       result = std::unexpected(std::string("pick a faction at least"));
-    } else if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       result = std::unexpected(std::string("not connected to FAF's lobby"));
     } else {
       result = s.lobby.Send(
@@ -2407,7 +2407,7 @@ namespace
   std::string ServerJoinUnavailable()
   {
 #if FAF_SERVER_MODE
-    if (!moho::SERVERLOBBY_GamesOn()) {
+    if (!moho::SERVERROOM_GamesOn()) {
       return "Games on our servers are turned off (net_ServerGames 0).";
     }
     return {};
@@ -2418,7 +2418,7 @@ namespace
 
   /** Why the player can't join `lobby` now, or empty. */
   std::string WhyNotJoinable(
-    const ServerLobby& lobby
+    const ServerRoom& lobby
   )
   {
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
@@ -2502,19 +2502,19 @@ namespace
     if (moho::WLD_GetActiveSession() != nullptr) {
       return std::unexpected(std::string("a game is already running"));
     }
-    const ServerLobby* found = nullptr;
-    std::vector<ServerLobby> lobbies;
+    const ServerRoom* found = nullptr;
+    std::vector<ServerRoom> lobbies;
     for (const auto& control : s.controls) {
-      for (ServerLobby& lobby : control->Lobbies()) {
+      for (ServerRoom& lobby : control->Lobbies()) {
         lobbies.push_back(std::move(lobby));
       }
     }
-    for (const ServerLobby& lobby : lobbies) {
+    for (const ServerRoom& lobby : lobbies) {
       if (lobby.key == key) {
         found = &lobby;
       }
     }
-    ServerLobby fromRequest;
+    ServerRoom fromRequest;
     if (found == nullptr && gServerRequest) {
       // The player's own request: its lobby may be here before the service's event stream lists it.
       const std::lock_guard<std::mutex> lock(gServerRequest->lock);
@@ -2581,7 +2581,7 @@ namespace
         state
       );
     }
-    return moho::SERVERLOBBY_StartForLauncher();
+    return moho::SERVERROOM_StartForLauncher();
   }
 #endif
 
@@ -2605,7 +2605,7 @@ namespace
         LogLine(("server game " + s.serverGameKey + ": connected").c_str());
         return;
       case faf::remote::EServerSessionStart::Failed:
-        moho::SERVERLOBBY_End();
+        moho::SERVERROOM_End();
         s.serverGame = false;
         Fail(s, error);
         LogLine(("server game " + s.serverGameKey + ": " + error).c_str());
@@ -2637,7 +2637,7 @@ namespace
     lua_newtable(L);
     int index = 1;
     for (const auto& control : TheService().controls) {
-      for (const ServerLobby& lobby : control->Lobbies()) {
+      for (const ServerRoom& lobby : control->Lobbies()) {
         int humans = 0;
         int humanSeats = 0;
         int aiSeats = 0;
@@ -2995,7 +2995,7 @@ namespace
     const char* const password = lua_gettop(L) >= 2 && lua_isstring(L, 2) ? lua_tostring(L, 2) : nullptr;
     if (uid == nullptr) {
       PushResult(L, std::unexpected(std::string("FafOnline_Join needs the game's uid")));
-    } else if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
     } else if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
       PushResult(L, std::unexpected(std::string("a match is already starting or running")));
@@ -3040,7 +3040,7 @@ namespace
     request.enforceRatingRange = TableBool(L, 1, "enforceRating");
     if (request.mapname.empty()) {
       PushResult(L, std::unexpected(std::string("no map")));
-    } else if (s.lobby.GetState() != FafLobby::State::SignedIn) {
+    } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
     } else if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
       PushResult(L, std::unexpected(std::string("a match is already starting or running")));
@@ -3534,7 +3534,7 @@ void moho::ONLINE_Frame()
   if (
     // A kick (the same account signed in elsewhere) waits for the player's Try again: connecting at once would sign
     // the other session out in turn.
-    s.lobbyStarted && s.lobby.GetState() == FafLobby::State::Failed && !s.lobby.Kicked() &&
+    s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed && !s.lobby.Kicked() &&
     (s.match == MatchState::Idle || s.match == MatchState::Failed)
   ) {
     const auto now = std::chrono::steady_clock::now();
@@ -3544,14 +3544,14 @@ void moho::ONLINE_Frame()
     } else if (now >= s.lobbyRetryAt) {
       RetryLobby(s);
     }
-  } else if (s.lobby.GetState() == FafLobby::State::SignedIn) {
+  } else if (s.lobby.GetState() == FafServerSession::State::SignedIn) {
     s.lobbyFailures = 0;
     if (!s.askedQueues) {
       s.askedQueues = true;
       (void)s.lobby.Send(JsonObject({{"command", JsonString("matchmaker_info")}}));
     }
   }
-  if (s.lobby.GetState() != FafLobby::State::SignedIn && s.askedQueues) {
+  if (s.lobby.GetState() != FafServerSession::State::SignedIn && s.askedQueues) {
     s.askedQueues = false;
     s.searching.clear();
     s.matchmaking = "idle";
@@ -3764,7 +3764,7 @@ void moho::ONLINE_Frame()
           );
         }
       }
-    } else if (s.autotestStep == 0 && s.lobby.GetState() == FafLobby::State::SignedIn) {
+    } else if (s.autotestStep == 0 && s.lobby.GetState() == FafServerSession::State::SignedIn) {
       FafHostRequest request;
       request.title = "faf-re in-game launcher test";
       request.mapname = s.autotestMap;

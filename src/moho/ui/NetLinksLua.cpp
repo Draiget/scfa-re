@@ -9,7 +9,7 @@
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
-#include "moho/net/LobbyPeerFeatures.h"
+#include "moho/net/MatchLobbyPeerFeatures.h"
 #include "moho/net/NetlinkPeers.h"
 
 namespace
@@ -88,7 +88,8 @@ namespace
   )
   {
     const char* const id = lua_isstring(L, 1) ? lua_tostring(L, 1) : nullptr;
-    const std::string style = id != nullptr ? moho::CLobbyPeerFeatures::CurrentStyleOf(std::atoi(id)) : std::string{};
+    const std::string style =
+      id != nullptr ? moho::CMatchLobbyPeerFeatures::CurrentStyleOf(std::atoi(id)) : std::string{};
     if (style.empty()) {
       lua_pushnil(L);
     } else {

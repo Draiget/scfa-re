@@ -16,7 +16,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/SeatRoster.h"
 #include "remote/net/GameLinks.h"
-#include "server/LobbyRelay.h"
+#include "server/RoomRelay.h"
 #include "server/SeatIntake.h"
 
 // Engine addition, dedicated server (plan WP1.1, WP3.5, WP10.1, WP10.5): the players' network. Its own
@@ -74,7 +74,7 @@ namespace faf::server
     /** Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`. */
     std::uint32_t reorderPersist = remote::net::ChannelConfig{}.reorderPersist;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
-    ELobbyControl lobbyControl = ELobbyControl::Organiser;
+    ERoomControl lobbyControl = ERoomControl::Organiser;
     /**
      * Plan WP17.8: the match file's `MatchUiMods`, the UI mods a player may run (empty: none); unset: any. A player who
      * runs another is judged under `MatchContentCheck` (warned, or out of the game), as reported by their game.
@@ -151,18 +151,18 @@ namespace faf::server
     [[nodiscard]] std::vector<SPresence> TakePresence();
 
     /**
-     * Plan WP2.13: lobby messages between participants are relayed on the network thread (`CLobbyRelay`); one for
+     * Plan WP2.13: lobby messages between participants are relayed on the network thread (`CRoomRelay`); one for
      * the server itself (uid 0) waits here. From any thread.
      */
-    struct SLobbyMessage
+    struct SMatchLobbyMessage
     {
       std::int32_t from = 0;
       std::vector<std::uint8_t> message;
     };
-    [[nodiscard]] std::vector<SLobbyMessage> TakeLobbyMessages();
+    [[nodiscard]] std::vector<SMatchLobbyMessage> TakeLobbyMessages();
     /** A lobby signal from the server to a participant, in order, once they've joined. From any thread. */
     void QueueLobbyFromServer(std::int32_t uid, const std::vector<std::uint8_t>& message);
-    /** Plan WP17.2: a lobby message to `uid` in `from`'s name (`CLobbyRelay::FrameFrom`), queued like the server's own.
+    /** Plan WP17.2: a lobby message to `uid` in `from`'s name (`CRoomRelay::FrameFrom`), queued like the server's own.
      */
     void QueueLobbyAs(std::int32_t uid, std::int32_t from, const std::vector<std::uint8_t>& message);
     /** Plan WP17.2: a new set of pinned options while the lobby is open; applied on the network thread. */
@@ -271,7 +271,7 @@ namespace faf::server
     {
       mLobbyHost.store(uid, std::memory_order_relaxed);
     }
-    /** Before `Start` (plan WPR.49): the game options the match pins (`CLobbyRelay::PinOptions`). */
+    /** Before `Start` (plan WPR.49): the game options the match pins (`CRoomRelay::PinOptions`). */
     void PinLobbyOptions(
       SPinnedOptions pinned
     )
@@ -470,16 +470,16 @@ namespace faf::server
     };
     std::vector<SSubstitute> mSubstitutes; // likewise
 
-    CLobbyRelay mLobby;                    // on the network thread
+    CRoomRelay mLobby;                     // on the network thread
     std::vector<std::uint8_t> mLobbyFrame; // the frame being relayed
     std::atomic<bool> mCloseLobby{false};
     std::atomic<std::int32_t> mLobbyHost{0};
     std::uint64_t mLobbyUndelivered = 0;    // relayed to a participant with no channel
-    std::vector<SLobbyMessage> mLobbyIn;    // for the host; under mNewsLock
+    std::vector<SMatchLobbyMessage> mLobbyIn; // for the host; under mNewsLock
     std::vector<std::int32_t> mLobbyLeft;   // likewise
     std::vector<std::int32_t> mLobbyJoined; // likewise
     std::vector<SPresence> mLobbyPresence;  // likewise
-    std::vector<SLobbyMessage> mLobbyOut;   // from the host, `from` being the participant it's for; under mViewLock
+    std::vector<SMatchLobbyMessage> mLobbyOut; // from the host, `from` being the participant it's for; under mViewLock
 
     // Plan WP2.6. Set from any thread under mNewsLock; the network thread takes it over once.
     bool mContentSet = false; // under mNewsLock

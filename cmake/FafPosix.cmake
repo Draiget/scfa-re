@@ -428,9 +428,9 @@ endforeach()
 add_executable(headless ${_faf_headless_files}
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayTargetAudit.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/SeatIntake.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyRelay.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbySignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
 )
@@ -473,9 +473,9 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/LiveReplaySender.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/SeatIntake.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyRelay.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbySignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -505,9 +505,9 @@ add_executable(faf_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/serv
   "${PROJECT_SOURCE_DIR}/src/server/RestListener.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ReplayLog.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/LiveReplaySender.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyRelay.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbySignaller.cpp")
+  "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp")
 target_link_libraries(faf_seat_tests PRIVATE faf_sim faf_netchannel faf_monocypher gtest_main)
 target_compile_definitions(faf_seat_tests PRIVATE FAF_SERVER_MODE=1)
 target_link_options(faf_seat_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
@@ -520,7 +520,7 @@ target_include_directories(faf_server_control PRIVATE "${PROJECT_SOURCE_DIR}/src
 target_link_libraries(faf_server_control PRIVATE faf_netchannel faf_monocypher)
 
 add_executable(faf_server_probe EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/server-probe/ProbeMain.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LobbyScriptData.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/tools/server-probe/ProbeRebuild.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp")
@@ -564,7 +564,7 @@ target_link_options(faf_platform_net_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME platform_net COMMAND faf_platform_net_tests)
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer), as Windows runs it: the
 # Windows game's bytes, which an LP64 u_long does not have.
-add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/LobbyWireTests.cpp")
+add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/MatchLobbyWireTests.cpp")
 target_link_libraries(faf_lobby_wire_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_lobby_wire_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)

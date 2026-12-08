@@ -76,7 +76,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/misc/TimeBar.h"
 #include "moho/net/CClientManagerImpl.h"
-#include "moho/net/CLobby.h"
+#include "moho/net/MatchLobby.h"
 #include "moho/net/Common.h"
 #include "moho/net/INetConnector.h"
 #include "moho/render/textures/CD3DBatchTexture.h"

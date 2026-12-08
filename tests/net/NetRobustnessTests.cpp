@@ -37,12 +37,12 @@
 #include "moho/misc/CDecoder.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/CClientManagerImpl.h"
-#include "moho/net/CLobby.h"
+#include "moho/net/MatchLobby.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetClient.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "gpg/core/algorithms/SHA256.h"
 #include "moho/net/CommandStreamCheck.h"
 #include "moho/net/IClientMgrUIInterface.h"
@@ -953,20 +953,20 @@ namespace
   constexpr int32_t kHostUid = 1;
   constexpr int32_t kLocalUid = 10;
 
-  struct LobbyFixture
+  struct MatchLobbyFixture
   {
     FakeConnector connector;
-    CLobby* lobby = nullptr;
+    CMatchLobby* lobby = nullptr;
     FakeConnection* host = nullptr;
 
-    LobbyFixture()
+    MatchLobbyFixture()
     {
       LuaPlus::LuaObject lobbyClass;
       lobbyClass.AssignNewTable(&TestLuaState(), 0, 0);
-      lobby = new CLobby(lobbyClass, &connector, 16, false, "local", kLocalUid);
+      lobby = new CMatchLobby(lobbyClass, &connector, 16, false, "local", kLocalUid);
       lobby->JoinGame(kHostAddress, kHostPort, "host", kHostUid);
       host = connector.Last();
-      Deliver(host, ELobbyMsg::LOBMSG_ConnMade, std::string{});
+      Deliver(host, EMatchLobbyMsg::LOBMSG_ConnMade, std::string{});
     }
 
     template <class E>
@@ -997,7 +997,7 @@ namespace
       return Bytes{}.Str("host").I32(kHostUid).I32(kLocalUid).Str("local").I32(0).data;
     }
 
-    // The address in 4 bytes, as SPeer::SendInfoTo writes it (tests/net/LobbyWireTests.cpp).
+    // The address in 4 bytes, as SPeer::SendInfoTo writes it (tests/net/MatchLobbyWireTests.cpp).
     std::string NewPeer(
       const char* name,
       const std::uint32_t address,
@@ -1011,25 +1011,27 @@ namespace
 
   void TestLobbyJoinHandshake()
   {
-    LobbyFixture* const f = new LobbyFixture();
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
     SPeer* const host = f->Peer(kHostUid);
     EXPECT_TRUE(host != nullptr && host->state == ENetworkPlayerState::kConnected);
     EXPECT_TRUE(f->host->writes == 1); // the Join
 
     // A second connection-made event is the peer's own message: ignored.
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_ConnMade, std::string{});
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_ConnMade, std::string{});
     EXPECT_TRUE(host->state == ENetworkPlayerState::kConnected);
     EXPECT_TRUE(f->host->writes == 1);
 
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_Welcome, f->Welcome());
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_Welcome, f->Welcome());
     EXPECT_TRUE(host->state == ENetworkPlayerState::kEstablished);
   }
 
   void TestLobbyTruncatedMessages()
   {
-    LobbyFixture* const f = new LobbyFixture();
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
     const std::string full[] = {f->Welcome(), f->NewPeer("bob", 0x0A000002u, 7001, 20), Bytes{}.I32(20).data};
-    const ELobbyMsg types[] = {ELobbyMsg::LOBMSG_Welcome, ELobbyMsg::LOBMSG_NewPeer, ELobbyMsg::LOBMSG_DeletePeer};
+    const EMatchLobbyMsg types[] = {
+      EMatchLobbyMsg::LOBMSG_Welcome, EMatchLobbyMsg::LOBMSG_NewPeer, EMatchLobbyMsg::LOBMSG_DeletePeer
+    };
     for (int i = 0; i < 3; ++i) {
       for (std::size_t length = 0; length < full[i].size(); ++length) {
         f->Deliver(f->host, types[i], full[i].substr(0, length));
@@ -1037,7 +1039,7 @@ namespace
     }
     // Every lobby and connection-event type with no payload, from the host.
     for (int type = 100; type < 210; ++type) {
-      f->Deliver(f->host, static_cast<ELobbyMsg>(type), std::string{});
+      f->Deliver(f->host, static_cast<EMatchLobbyMsg>(type), std::string{});
     }
     EXPECT_TRUE(f->Peer(20) == nullptr);
     EXPECT_TRUE(f->Peer(kHostUid) != nullptr);
@@ -1045,88 +1047,88 @@ namespace
 
   void TestLobbyHostMessages()
   {
-    LobbyFixture* const f = new LobbyFixture();
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_Welcome, f->Welcome());
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_Welcome, f->Welcome());
 
     // NewPeer naming us, or a peer twice: refused, lobby keeps going.
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("me", 0x0A000003u, 7002, kLocalUid));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("me", 0x0A000003u, 7002, kLocalUid));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
     EXPECT_TRUE(f->Peer(kLocalUid) == nullptr);
     EXPECT_TRUE(f->Peer(20) != nullptr);
 
     // DeletePeer naming the host itself: ignored.
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(kHostUid).data);
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(kHostUid).data);
     EXPECT_TRUE(f->Peer(kHostUid) != nullptr);
     EXPECT_TRUE(f->host->destroyRequests == 0);
     EXPECT_TRUE(f->lobby->peerConnection == f->host);
 
     // DeletePeer naming another peer still works.
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(20).data);
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(20).data);
     EXPECT_TRUE(f->Peer(20) == nullptr);
   }
 
   void TestLobbyScriptData()
   {
-    LobbyFixture* const f = new LobbyFixture();
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_Welcome, f->Welcome());
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_Welcome, f->Welcome());
     const int top = lua_gettop(TestLuaState().GetCState());
 
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_BroadcastScriptData, LuaNumber(1.0f));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_BroadcastScriptData, LuaString("not a table"));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DirectScriptData, LuaNested(400));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DirectScriptData, std::string(65000, '\x04'));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DirectScriptData, LuaTable(LuaNil() + LuaNumber(1)));
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_DirectScriptData, LuaTable(LuaString("Type") + LuaString("Hi")));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_BroadcastScriptData, LuaNumber(1.0f));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_BroadcastScriptData, LuaString("not a table"));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DirectScriptData, LuaNested(400));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DirectScriptData, std::string(65000, '\x04'));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DirectScriptData, LuaTable(LuaNil() + LuaNumber(1)));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_DirectScriptData, LuaTable(LuaString("Type") + LuaString("Hi")));
 
     EXPECT_EQ(lua_gettop(TestLuaState().GetCState()), top);
   }
 
   void TestLobbyPeerEvents()
   {
-    LobbyFixture* const f = new LobbyFixture();
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_Welcome, f->Welcome());
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_Welcome, f->Welcome());
 
     // A peer with a higher uid than ours connects to us: we accept it.
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
     FakeConnection* const bob = f->connector.Last();
     SPeer* const peer = f->Peer(20);
     EXPECT_TRUE(peer != nullptr && peer->state == ENetworkPlayerState::kPending);
     EXPECT_TRUE(bob != f->host && bob->address == 0x0A000002u && bob->port == 7001);
-    f->Deliver(bob, ELobbyMsg::LOBMSG_ConnMade, std::string{});
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_ConnMade, std::string{});
     EXPECT_TRUE(peer->state == ENetworkPlayerState::kWaitingJoin);
 
     // Connection events sent by the peer itself.
     const int connectsBefore = f->connector.connects;
-    f->Deliver(bob, ELobbyMsg::LOBMSG_ConnMade, std::string{});
-    f->Deliver(bob, ELobbyMsg::LOBMSG_ConnFailed, std::string{});
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_ConnMade, std::string{});
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_ConnFailed, std::string{});
     EXPECT_TRUE(peer->state == ENetworkPlayerState::kWaitingJoin);
     EXPECT_TRUE(f->connector.connects == connectsBefore);
     EXPECT_TRUE(peer->peerConnection == bob);
 
     // Host-only messages from a peer.
-    f->Deliver(bob, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("eve", 0x0A000004u, 7003, 30));
-    f->Deliver(bob, ELobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(kHostUid).data);
-    f->Deliver(bob, ELobbyMsg::LOBMSG_Rejected, Bytes{}.Str("nope").data);
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("eve", 0x0A000004u, 7003, 30));
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_DeletePeer, Bytes{}.I32(kHostUid).data);
+    f->Deliver(bob, EMatchLobbyMsg::LOBMSG_Rejected, Bytes{}.Str("nope").data);
     EXPECT_TRUE(f->Peer(30) == nullptr);
     EXPECT_TRUE(f->Peer(kHostUid) != nullptr);
 
     // The peer's Join, truncated at every length, then whole.
     const std::string join = Bytes{}.Str("bob").I32(20).data;
     for (std::size_t length = 0; length < join.size(); ++length) {
-      f->Deliver(bob, ELobbyMsg::LOBMSG_Join, join.substr(0, length));
+      f->Deliver(bob, EMatchLobbyMsg::LOBMSG_Join, join.substr(0, length));
     }
     EXPECT_TRUE(f->Peer(20) != nullptr);
   }
 
   // From the connector's Destroy on, its thread deletes the connections and their receiver linkages
   // (CNetUDPConnector::Entry), while the lobby's own destructor goes on on this thread: the lobby has let go of
-  // every connection before Destroy (CLobby::~CLobby).
+  // every connection before Destroy (CMatchLobby::~CMatchLobby).
   void TestLobbyLetsGoOfItsConnectionsBeforeDestroyingTheConnector()
   {
-    LobbyFixture* const f = new LobbyFixture();
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_Welcome, f->Welcome());
-    f->Deliver(f->host, ELobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
+    MatchLobbyFixture* const f = new MatchLobbyFixture();
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_Welcome, f->Welcome());
+    f->Deliver(f->host, EMatchLobbyMsg::LOBMSG_NewPeer, f->NewPeer("bob", 0x0A000002u, 7001, 20));
     ASSERT_EQ(f->connector.connections.size(), 2u);
     ASSERT_FALSE(f->host->mLinkages.empty());
     ASSERT_FALSE(f->connector.Last()->mLinkages.empty());
@@ -1947,7 +1949,7 @@ TEST(
 }
 TEST(
   Existing_NetRobustness,
-  LobbyScriptData
+  RoomScriptData
 )
 {
   TestLobbyScriptData();

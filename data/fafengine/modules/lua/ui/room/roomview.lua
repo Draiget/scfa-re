@@ -1295,7 +1295,7 @@ function LobbyView:Build()
     local modsCaption = Theme.Caption(mods, 'Mods', C.accent)
     LayoutHelpers.AtLeftTopIn(modsCaption, mods, 14, 12)
     self.modsButton = Theme.Button(mods, 'Manage', function()
-        import('/fafengine/modules/lua/ui/lobby/lobbypages.lua').OpenMods(view)
+        import('/fafengine/modules/lua/ui/room/roompages.lua').OpenMods(view)
     end, 'secondary', { icon = 'mods', height = 26, width = 110, size = 12 })
     LayoutHelpers.AtRightTopIn(self.modsButton, mods, 10, 8)
     self.restrictButton = Theme.Button(mods, 'Restrictions', function()
@@ -1363,7 +1363,7 @@ function LobbyView:Build()
     self.showOptionsNote = LayoutHelpers.InvScaleNumber(rightCol.Width()) >= 440
     -- Every option on a page of its own (lobbypages.lua); the host changes them there, others read them.
     self.advanced = Theme.Button(rightCol, 'All options', function()
-        import('/fafengine/modules/lua/ui/lobby/lobbypages.lua').OpenOptions(view)
+        import('/fafengine/modules/lua/ui/room/roompages.lua').OpenOptions(view)
     end, 'ghost', { icon = 'settings', height = 26, width = 130, size = 12 })
     self.advanced.Right:Set(rightCol.Right)
     self.advanced.Top:Set(function() return optionsCaption.Top() - Scale(7) end)
@@ -1912,7 +1912,7 @@ function TestSteps(step)
         end,
         function()
             -- The game options page: every option, then one picked through it (the second fog-of-war value).
-            local pages = import('/fafengine/modules/lua/ui/lobby/lobbypages.lua')
+            local pages = import('/fafengine/modules/lua/ui/room/roompages.lua')
             local page = pages.OpenOptions(view)
             local fog = nil
             for _, item in page.items do
@@ -1934,7 +1934,7 @@ function TestSteps(step)
         end,
         function()
             view.optionsPage:Destroy()
-            local mods = import('/fafengine/modules/lua/ui/lobby/lobbypages.lua').OpenMods(view)
+            local mods = import('/fafengine/modules/lua/ui/room/roompages.lua').OpenMods(view)
             step('lobby: mods page ' .. mods.counts.game .. ' game mods (' .. mods.counts.gameOn .. ' on), ' ..
                 mods.counts.ui .. ' interface mods (' .. mods.counts.uiOn .. ' on)')
         end,
@@ -1963,7 +1963,7 @@ function TestSteps(step)
                 table.insert(names, tostring(mod.name))
             end
             step('lobby: game mods after Apply: ' .. table.getn(names) .. ' (' .. table.concat(names, ', ') .. ')')
-            local page = import('/fafengine/modules/lua/ui/lobby/lobbypages.lua').OpenMods(view)
+            local page = import('/fafengine/modules/lua/ui/room/roompages.lua').OpenMods(view)
             if view.testMod then
                 page.chosen[view.testMod] = nil
             end
