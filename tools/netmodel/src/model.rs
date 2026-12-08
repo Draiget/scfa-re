@@ -1297,10 +1297,25 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         xs.iter().map(|x| (x - m).abs()).sum::<f64>() / xs.len() as f64
     };
     let _ = &ow_dist;
-    let rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(s.min_rto); // ChannelConfig::minRtoUs (--minrto)
+    let mut rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(s.min_rto); // ChannelConfig::minRtoUs (--minrto)
+    // NETMODEL_LIVE_RTT (trial): the channel's own estimate (NetChannel::SampleRtt, RFC 6298): each ack that names a new
+    // newest datagram samples its round trip less the receiver's hold (up to 25 ms); the resend timeout and the time
+    // rule follow it. On a reordering link the newest acked datagram is mostly a quick one, so the estimate sits low.
+    let live_rtt = std::env::var_os("NETMODEL_LIVE_RTT").is_some();
+    let (mut srtt, mut svar, mut latest_rtt, mut samples) = (rtt, rttvar, rtt, 0u64);
+    let time_rule_rtt = |srtt: f64, latest: f64| if live_rtt { srtt.max(latest) } else { rtt };
     let start_eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
     let mut eighths = start_eighths;
     let mut thr = 3usize;
+    // NETMODEL_START_ALLOW=datagrams:eighths (diagnostic): the reordering allowance a link starts with, as the lab
+    // server's links on the worst network reached in their first seconds.
+    if let Some((t, e)) = std::env::var("NETMODEL_START_ALLOW").ok().and_then(|v| {
+        let (t, e) = v.split_once(':')?;
+        Some((t.parse::<usize>().ok()?, e.parse::<f64>().ok()?))
+    }) {
+        thr = t;
+        eighths = e;
+    }
     let mut lost_since_spurious = 0u32; // reorder_persist
     // The client reads its socket except for `read_block` ms after each view, which lands about a one-way delay after
     // its beat: what arrives in the block is seen at its end.
@@ -1496,6 +1511,20 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 }
             }
             Kind::AckIn(u, newest) => {
+                if live_rtt && largest_acked.is_none_or(|l| newest > l) && dgs[newest].arrive.is_finite() {
+                    let latest = t - dgs[newest].sent;
+                    let adjusted = latest - (u - dgs[newest].arrive).clamp(0.0, 25.0);
+                    if samples == 0 {
+                        srtt = adjusted;
+                        svar = adjusted / 2.0;
+                    } else {
+                        svar = 0.75 * svar + 0.25 * (srtt - adjusted).abs();
+                        srtt = 0.875 * srtt + 0.125 * adjusted;
+                    }
+                    latest_rtt = adjusted;
+                    samples += 1;
+                    rto = (srtt + (4.0 * svar).max(1.0) + 25.0).clamp(s.min_rto, 2000.0);
+                }
                 largest_acked = Some(largest_acked.map_or(newest, |l| l.max(newest)));
                 let la = largest_acked.unwrap();
                 // What the ack covers: every datagram in by the time it left.
@@ -1546,7 +1575,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         LOSS_COUNTS.with(|c| c.borrow_mut()[0] += 1);
                         q.push(Ev(t, Kind::Down(dgs[q2].pid)));
                     } else if checking.insert(q2) {
-                        q.push(Ev(t.max(dgs[q2].sent + eighths / 8.0 * rtt), Kind::Check(q2)));
+                        q.push(Ev(t.max(dgs[q2].sent + eighths / 8.0 * time_rule_rtt(srtt, latest_rtt)), Kind::Check(q2)));
                     }
                 }
                 // Counted lost long ago and never acked: forget it (its ack would be outside the ack ranges).
@@ -1561,14 +1590,14 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             Kind::Check(seq) => {
                 checking.remove(&seq);
                 if unresolved.contains(&seq) && largest_acked.is_some_and(|l| l > seq) {
-                    if t >= dgs[seq].sent + eighths / 8.0 * rtt - 1e-9 {
+                    if t >= dgs[seq].sent + eighths / 8.0 * time_rule_rtt(srtt, latest_rtt) - 1e-9 {
                         unresolved.remove(&seq);
                         note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(seq, (true, 0));
                         LOSS_COUNTS.with(|c| c.borrow_mut()[1] += 1);
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                     } else if checking.insert(seq) {
-                        q.push(Ev(dgs[seq].sent + eighths / 8.0 * rtt, Kind::Check(seq)));
+                        q.push(Ev(dgs[seq].sent + eighths / 8.0 * time_rule_rtt(srtt, latest_rtt), Kind::Check(seq)));
                     }
                 }
             }
@@ -1628,6 +1657,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 c[3] as f64 * per, (c[0] + c[1] + c[2]) as f64 * per, c[0] as f64 * per, c[1] as f64 * per, c[2] as f64 * per,
                 c[4] as f64 * per, c[5] as f64 * per, c[6] as f64 * per, c[7] as f64 * per
             );
+            eprintln!("wire end: srtt {:.1} var {:.1} rto {:.1} (live samples {})", srtt, svar, rto, samples);
         });
     }
     let mut prev = 0.0f64;
