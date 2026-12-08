@@ -164,7 +164,7 @@ namespace faf::remote
     const std::string_view command
   )
   {
-    // The shipped engine's lobby and link commands (CGpgNetInterface::PullTask), the ICE adapter's and the native
+    // The shipped engine's lobby and link commands (CLauncherLink::PullTask), the ICE adapter's and the native
     // links' (moho/net/NetlinkPeers.cpp, netlink/EngineLinks.h).
     constexpr std::array<std::string_view, 9> kCommands{
       "CreateLobby",
@@ -627,7 +627,7 @@ namespace faf::remote
       sSession->StartStallCover();
 
       // The front end waits for the server's lobby signals (plan WP2.12): a task the UI side runs takes them and makes
-      // the lobby as GPGNet's commands would (moho/app/ServerLobbyUi.h); `InternalCreateLobby` takes
+      // the lobby as launcher link's commands would (moho/app/ServerLobbyUi.h); `InternalCreateLobby` takes
       // `TakeServerLobbyConnector`.
       if (startLobbyUi == nullptr || !startLobbyUi()) {
         return "Unable to start the lobby.";

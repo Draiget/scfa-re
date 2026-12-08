@@ -203,7 +203,7 @@ namespace faf::netlink
     void Tick();
     // Stops the link for good.
     void Close();
-    // No more restarts after a loss (GPGNet GameEnded).
+    // No more restarts after a loss (launcher link GameEnded).
     void SetGameEnded();
     // Issue #321: drop the connection and connect again, as after a loss. The
     // offerer offers again at once; the answerer waits for the peer's next

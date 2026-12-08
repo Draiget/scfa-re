@@ -1052,7 +1052,7 @@ set(FAF_ENGINE_SOURCES
   moho/render/camera/CameraImpl.cpp
   moho/debug/CPathDebuggerTypeInfo.cpp
   moho/debug/CPathDebugger.cpp
-  moho/net/CGpgNetInterface.cpp
+  moho/net/LauncherLink.cpp
   moho/net/IClientMgrUIInterface.cpp
   moho/net/CWldUiInterface.cpp
   moho/net/CHostManager.cpp

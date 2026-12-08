@@ -8,11 +8,11 @@
 #include "remote/net/LobbySignals.h"
 
 // Engine addition, dedicated server (plan WP2.2, WP2.5, WP2.12, WPR.50; design research/WP2.13-lobby-relay-design.md):
-// what the server tells each participant's game about the lobby, as FAF's lobby server does over GPGNet today. The
-// match's first participant is the logical host: its unchanged FAF lobby runs the host's logic and its `CLobby` is the
-// lobby's network host. A participant is "in" once its channel to the server is up; it gets its role once the logical
-// host is in too: the host `Host`, every other `Join` with the host's uid. Then each pair of participants with a role
-// is introduced both ways (`ConnectToPeer`), the logical host's introduction first, so the side that accepts a
+// what the server tells each participant's game about the lobby, as FAF's lobby server does over launcher link today.
+// The match's first participant is the logical host: its unchanged FAF lobby runs the host's logic and its `CLobby` is
+// the lobby's network host. A participant is "in" once its channel to the server is up; it gets its role once the
+// logical host is in too: the host `Host`, every other `Join` with the host's uid. Then each pair of participants with
+// a role is introduced both ways (`ConnectToPeer`), the logical host's introduction first, so the side that accepts a
 // connection always knows it before the other side's first message arrives (the server's stream to a participant is
 // in order). Whoever leaves is announced to the rest (`DisconnectFromPeer`). No sockets: what it returns goes out as
 // `Lobby` frames from uid 0.

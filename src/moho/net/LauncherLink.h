@@ -171,32 +171,32 @@ namespace moho
   };
   FAF_LAYOUT_ASSERT(sizeof(SNetCommand) == 0x30, "SNetCommand size must be 0x30");
 
-  class CGpgNetInterface :
-    public CPullTask<CGpgNetInterface>,
+  class CLauncherLink :
+    public CPullTask<CLauncherLink>,
     public INetNATTraversalProvider,
-    public std::enable_shared_from_this<CGpgNetInterface>
+    public std::enable_shared_from_this<CLauncherLink>
   {
   public:
     /**
      * Address: 0x007B6800
      */
-    CGpgNetInterface();
+    CLauncherLink();
 
     /**
      * Address: 0x007BCA70 (FUN_007BCA70, Moho::CGpgNetInterface::CreatePtr)
      *
      * What it does:
-     * Creates one owning `boost::shared_ptr<CGpgNetInterface>` from a raw
+     * Creates one owning `boost::shared_ptr<CLauncherLink>` from a raw
      * instance pointer and binds `enable_shared_from_this` ownership lanes.
      */
-    [[nodiscard]] static std::shared_ptr<CGpgNetInterface> CreatePtr(CGpgNetInterface* inter);
+    [[nodiscard]] static std::shared_ptr<CLauncherLink> CreatePtr(CLauncherLink* inter);
 
     /**
      * Address: 0x007B68C0 (FUN_007B68C0 deleting wrapper)
      * Address: 0x007B6900 (FUN_007B6900 non-deleting body)
      * Slot: 2
      */
-    ~CGpgNetInterface() override;
+    ~CLauncherLink() override;
 
     /**
      * Address: 0x007B7680
@@ -220,7 +220,7 @@ namespace moho
      * Slot: 1
      *
      * What it does:
-     * Wraps NAT payload into GPGNet `ProcessNatPacket` command arguments.
+     * Wraps NAT payload into launcher link `ProcessNatPacket` command arguments.
      */
     void ReceivePacket(u_long address, u_short port, const char* dat, size_t size) override;
 
@@ -260,7 +260,7 @@ namespace moho
      * Address: 0x007B6BA0 (FUN_007B6BA0, func_NET_connect)
      *
      * What it does:
-     * Starts async GPGNet-launch connect worker from one command-line template
+     * Starts async launcher link-launch connect worker from one command-line template
      * (for example containing `%s` endpoint substitution).
      */
     void Connect(const fa::string& launchCommandTemplate);
@@ -360,8 +360,8 @@ namespace moho
      * Address: 0x007B7710 (FUN_007B7710, func_GPGNETProcess)
      *
      * What it does:
-     * The pull phase `CPullTask<CGpgNetInterface>::Execute` (0x007BB250) runs:
-     * drains the queued GPGNet commands and dispatches each.
+     * The pull phase `CPullTask<CLauncherLink>::Execute` (0x007BB250) runs:
+     * drains the queued launcher link commands and dispatches each.
      */
     void PullTask();
 
@@ -462,7 +462,7 @@ namespace moho
      * Address: 0x007BA640 (FUN_007BA640, func_NET_ConnectThread)
      *
      * What it does:
-     * Creates a local loopback TCP listener, launches external GPGNet process
+     * Creates a local loopback TCP listener, launches external launcher link process
      * using one command-line template, accepts the incoming socket, and starts
      * command read loop.
      */
@@ -480,7 +480,7 @@ namespace moho
      * Address: 0x007BA880 (FUN_007BA880)
      *
      * What it does:
-     * Reads and decodes GPGNet command frames from active TCP socket.
+     * Reads and decodes launcher link command frames from active TCP socket.
      */
     void ReadFromSocket();
 
@@ -494,7 +494,7 @@ namespace moho
     void EnqueueCommand(const char* name, fa::vector<SNetCommandArg>& args, int val);
 
   private:
-    // boost::shared_ptr<CGpgNetInterface> mSelf;
+    // boost::shared_ptr<CLauncherLink> mSelf;
     fa::mutex mLock;
     DWORD mConnectionState{0};
     INetTCPServer* mTcpServer{nullptr};
@@ -505,8 +505,8 @@ namespace moho
     LuaPlus::LuaObject mLobbyObject;
     std::weak_ptr<INetNATTraversalHandler> mNATHandler;
   };
-  FAF_LAYOUT_ASSERT(sizeof(CGpgNetInterface) == 0x70, "CGpgNetInterface size must be 0x70");
-  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CGpgNetInterface>) == 0x18, "CPullTask<CGpgNetInterface> size must be 0x18");
+  FAF_LAYOUT_ASSERT(sizeof(CLauncherLink) == 0x70, "CLauncherLink size must be 0x70");
+  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CLauncherLink>) == 0x18, "CPullTask<CLauncherLink> size must be 0x18");
 
   // FUN_007BB4E0 (boost::weak_ptr<INetNATTraversalHandler>(const shared_ptr&))
   // and FUN_007BC5C0 (the CGpgNetInterface->INetNATTraversalProvider aliasing
@@ -526,7 +526,7 @@ namespace moho
    * payload through `LuaPlus::LuaObject::AssignNewUserData`, then attaches
    * the resolved metatable. Returns `out`.
    *
-   * Called by `CGpgNetInterface::CreateLobby` to bind the live GPGNet
+   * Called by `CLauncherLink::CreateLobby` to bind the live launcher link
    * provider into the `CreateLobby` Lua callback (`/lua/multiplayer/onlineprovider.lua`).
    */
   LuaPlus::LuaObject* NET_MakeNATTraversal(
@@ -539,83 +539,83 @@ namespace moho
    * Address: 0x007B9470 (FUN_007B9470, Moho::GPGNET_SetPtr)
    *
    * What it does:
-   * Replaces the process-global GPGNet shared-pointer lane (`sGPGNet`).
+   * Replaces the process-global launcher link shared-pointer lane (`sLauncherLink`).
    */
-  void GPGNET_SetPtr(const std::shared_ptr<CGpgNetInterface>& ptr);
+  void LAUNCHLINK_SetPtr(const std::shared_ptr<CLauncherLink>& ptr);
 
   /**
    * What it does:
-   * Returns the active process-global GPGNet interface pointer.
+   * Returns the active process-global launcher link interface pointer.
    */
-  [[nodiscard]] std::shared_ptr<CGpgNetInterface> GPGNET_GetPtr();
+  [[nodiscard]] std::shared_ptr<CLauncherLink> LAUNCHLINK_GetPtr();
 
   /**
    * Address: 0x007B94C0 (FUN_007B94C0, ?GPGNET_ReportBottleneck@Moho@@YAXABUSClientBottleneckInfo@1@@Z)
    *
    * What it does:
    * Formats one bottleneck report payload and sends `"Bottleneck"` through
-   * the active process-global GPGNet interface.
+   * the active process-global launcher link interface.
    */
-  void GPGNET_ReportBottleneck(const SClientBottleneckInfo& info);
+  void LAUNCHLINK_ReportBottleneck(const SClientBottleneckInfo& info);
 
   /**
    * Address: 0x007B9A20 (FUN_007B9A20, Moho::GPGNET_ReportBottleneckCleared)
    *
    * What it does:
    * Sends one `"BottleneckCleared"` command through the active process-global
-   * GPGNet interface pointer (when available).
+   * launcher link interface pointer (when available).
    */
-  void GPGNET_ReportBottleneckCleared();
+  void LAUNCHLINK_ReportBottleneckCleared();
 
   /**
    * Address: 0x007B9AC0 (FUN_007B9AC0, Moho::GPGNET_ReportDesync)
    *
    * What it does:
    * Sends one `"Desync"` command with `(beat, army, hash1, hash2)` payload over
-   * the active process-global GPGNet interface (when available).
+   * the active process-global launcher link interface (when available).
    */
-  void GPGNET_ReportDesync(int beat, int army, const fa::string& hash1, const fa::string& hash2);
+  void LAUNCHLINK_ReportDesync(int beat, int army, const fa::string& hash1, const fa::string& hash2);
 
   /**
    * Address: 0x007B9CD0 (FUN_007B9CD0, Moho::GPGNET_SubmitArmyStats)
    *
    * What it does:
    * Sends one `"Stats"` command with the provided army-stats payload through
-   * the active process-global GPGNet interface (when available).
+   * the active process-global launcher link interface (when available).
    */
-  void GPGNET_SubmitArmyStats(const fa::string& statsPayload);
+  void LAUNCHLINK_SubmitArmyStats(const fa::string& statsPayload);
 
   /**
    * Engine addition (issue #275), not in the binary: tells a launcher that passed `/rejoinoffer`
    * that this client could come back to this game, with what it needs to start it so: this
    * client's source, and `playerId=source,...` for every player.
    */
-  void GPGNET_ReportRejoinOffer(const fa::string& localSource, const fa::string& seats);
+  void LAUNCHLINK_ReportRejoinOffer(const fa::string& localSource, const fa::string& seats);
 
   /**
    * Address: 0x007B9360 (FUN_007B9360, ?GPGNET_Attach@Moho@@YAXIG@Z)
    *
    * What it does:
-   * Creates and connects the process-global GPGNet interface.
+   * Creates and connects the process-global launcher link interface.
    */
-  void GPGNET_Attach(u_long addr, u_short port);
+  void LAUNCHLINK_Attach(u_long addr, u_short port);
 
   /**
    * Address: 0x007B9DD0 (FUN_007B9DD0, ?GPGNET_Shutdown@Moho@@YAXXZ thunk)
    * Address: 0x007BB590 (FUN_007BB590, ?GPGNET_Shutdown@Moho@@YAXXZ body)
    *
    * What it does:
-   * Clears the process-global GPGNet interface shared-pointer lane.
+   * Clears the process-global launcher link interface shared-pointer lane.
    */
-  void GPGNET_Shutdown();
+  void LAUNCHLINK_Shutdown();
 
   /**
    * Address: 0x007B9DE0 (FUN_007B9DE0, cfunc_GpgNetActive)
    *
    * What it does:
-   * Unwraps raw Lua callback context and forwards to `cfunc_GpgNetActiveL`.
+   * Unwraps raw Lua callback context and forwards to `cfunc_LauncherLinkActiveL`.
    */
-  int cfunc_GpgNetActive(lua_State* luaContext);
+  int cfunc_LauncherLinkActive(lua_State* luaContext);
 
   /**
    * Address: 0x007B9E00 (FUN_007B9E00, func_GpgNetActive_LuaFuncDef)
@@ -623,24 +623,24 @@ namespace moho
    * What it does:
    * Publishes global `GpgNetActive()` Lua binder in the user init set.
    */
-  CScrLuaInitForm* func_GpgNetActive_LuaFuncDef();
+  CScrLuaInitForm* func_LauncherLinkActive_LuaFuncDef();
 
   /**
    * Address: 0x007B9E60 (FUN_007B9E60, cfunc_GpgNetActiveL)
    *
    * What it does:
-   * Validates no Lua args and pushes whether a process-global GPGNet
+   * Validates no Lua args and pushes whether a process-global launcher link
    * interface pointer is active.
    */
-  int cfunc_GpgNetActiveL(LuaPlus::LuaState* state);
+  int cfunc_LauncherLinkActiveL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007B9EB0 (FUN_007B9EB0, cfunc_GpgNetSend)
    *
    * What it does:
-   * Unwraps raw Lua callback context and forwards to `cfunc_GpgNetSendL`.
+   * Unwraps raw Lua callback context and forwards to `cfunc_LauncherLinkSendL`.
    */
-  int cfunc_GpgNetSend(lua_State* luaContext);
+  int cfunc_LauncherLinkSend(lua_State* luaContext);
 
   /**
    * Address: 0x007B9ED0 (FUN_007B9ED0, func_GpgNetSend_LuaFuncDef)
@@ -649,40 +649,40 @@ namespace moho
    * Publishes global `GpgNetSend(command, args...)` Lua binder in the user
    * init set.
    */
-  CScrLuaInitForm* func_GpgNetSend_LuaFuncDef();
+  CScrLuaInitForm* func_LauncherLinkSend_LuaFuncDef();
 
   /**
    * Address: 0x007B9F30 (FUN_007B9F30, cfunc_GpgNetSendL)
    *
    * What it does:
    * Validates and marshals Lua args into `SNetCommandArg` lanes, then sends
-   * one command through active process-global GPGNet interface (if present).
+   * one command through active process-global launcher link interface (if present).
    */
-  int cfunc_GpgNetSendL(LuaPlus::LuaState* state);
+  int cfunc_LauncherLinkSendL(LuaPlus::LuaState* state);
 
   /**
    * Address: 0x007BA2C0 (FUN_007BA2C0, cfunc_LaunchGPGNet)
    *
    * What it does:
-   * Unwraps raw Lua callback context and forwards to `cfunc_LaunchGPGNetL`.
+   * Unwraps raw Lua callback context and forwards to `cfunc_LaunchLegacyClientL`.
    */
-  int cfunc_LaunchGPGNet(lua_State* luaContext);
+  int cfunc_LaunchLegacyClient(lua_State* luaContext);
 
   /**
    * Address: 0x007BA2E0 (FUN_007BA2E0, func_LaunchGPGNet_LuaFuncDef)
    *
    * What it does:
-   * Publishes global `LaunchGPGNet()` binder into the user Lua init set.
+   * Publishes global `Launchlauncher link()` binder into the user Lua init set.
    */
-  CScrLuaInitForm* func_LaunchGPGNet_LuaFuncDef();
+  CScrLuaInitForm* func_LaunchLegacyClient_LuaFuncDef();
 
   /**
    * Address: 0x007BA340 (FUN_007BA340, cfunc_LaunchGPGNetL)
    *
    * What it does:
-   * Resolves the GPGNet client executable path (dev override, registry,
+   * Resolves the launcher link client executable path (dev override, registry,
    * fallback) and launches it via `ShellExecuteExW`, pushing the boolean
    * launch result back to Lua.
    */
-  int cfunc_LaunchGPGNetL(LuaPlus::LuaState* state);
+  int cfunc_LaunchLegacyClientL(LuaPlus::LuaState* state);
 } // namespace moho

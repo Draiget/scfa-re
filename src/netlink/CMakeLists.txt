@@ -1,5 +1,5 @@
 # netlink: peer links compatible with FAF's Java ICE adapter, on libjuice
-# (issue #229). Used by faf-netbridge (src/netbridge) and later by the engine.
+# (issue #229). Used by the engine.
 # Engine addition, not recovered code.
 
 add_library(faf_netlink STATIC

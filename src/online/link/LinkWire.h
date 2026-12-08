@@ -1,7 +1,7 @@
 #pragma once
 
-// GPGNet framing between the game and its adapter (tools/gpgnet/codec.go,
-// moho::CGpgNetInterface), little endian:
+// Launcher link framing between the game and the in-game launcher (tools/gpgnet/codec.go,
+// moho::CLauncherLink), little endian:
 //
 //   message := string(command) int32(argCount) arg*
 //   string  := int32(length) bytes
@@ -15,9 +15,9 @@
 #include <variant>
 #include <vector>
 
-namespace faf::netbridge
+namespace faf::online::link
 {
-  struct GpgArg
+  struct LinkArg
   {
     enum class Kind : std::uint8_t
     {
@@ -29,36 +29,36 @@ namespace faf::netbridge
     std::int32_t number = 0;
     std::string text;
 
-    static GpgArg Int(
+    static LinkArg Int(
       const std::int32_t v
     )
     {
-      GpgArg a;
+      LinkArg a;
       a.kind = Kind::Int;
       a.number = v;
       return a;
     }
-    static GpgArg Str(
+    static LinkArg Str(
       std::string s
     )
     {
-      GpgArg a;
+      LinkArg a;
       a.kind = Kind::String;
       a.text = std::move(s);
       return a;
     }
   };
 
-  struct GpgMessage
+  struct LinkMessage
   {
     std::string command;
-    std::vector<GpgArg> args;
+    std::vector<LinkArg> args;
   };
 
-  std::string EncodeGpg(const GpgMessage& m);
+  std::string EncodeLink(const LinkMessage& m);
 
   // Incremental decoder for a TCP stream.
-  class GpgDecoder
+  class LinkDecoder
   {
   public:
     void Feed(
@@ -70,11 +70,11 @@ namespace faf::netbridge
     }
     // The next complete message, nullopt when more bytes are needed. Sets
     // *bad on a malformed stream.
-    std::optional<GpgMessage> Next(bool* bad);
+    std::optional<LinkMessage> Next(bool* bad);
 
   private:
     std::string mBuffer;
   };
 
-  std::string DescribeGpg(const GpgMessage& m);
-} // namespace faf::netbridge
+  std::string DescribeLink(const LinkMessage& m);
+} // namespace faf::online::link

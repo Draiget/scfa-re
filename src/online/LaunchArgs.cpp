@@ -250,7 +250,7 @@ namespace faf::online
       );
     }
     args.push_back("/gpgnet");
-    args.push_back("127.0.0.1:" + std::to_string(local.gpgnetPort));
+    args.push_back("127.0.0.1:" + std::to_string(local.linkPort));
     if (!local.logFile.empty()) {
       args.push_back("/log");
       args.push_back(local.logFile);

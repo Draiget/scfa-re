@@ -2,8 +2,8 @@
 
 #include "platform/PlatformDefines.h"
 
-// Thin BSD-socket wrapper for faf-netbridge (Winsock on Windows, POSIX
-// elsewhere). Engine addition, not recovered code.
+// Thin BSD-socket wrapper for the in-game launcher's link and replay relay
+// (Winsock on Windows, POSIX elsewhere). Engine addition, not recovered code.
 
 #include <cstdint>
 #include <string>
@@ -28,7 +28,7 @@
 #include <unistd.h>
 #endif
 
-namespace faf::netbridge
+namespace faf::online::link
 {
 #if FAFRE_PLATFORM_WINDOWS
   using SocketHandle = SOCKET;
@@ -250,4 +250,4 @@ namespace faf::netbridge
     }
     return true;
   }
-} // namespace faf::netbridge
+} // namespace faf::online::link

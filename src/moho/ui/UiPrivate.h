@@ -76,7 +76,7 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/movie/CMovie.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/net/IClient.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/render/camera/GeomCamera3.h"

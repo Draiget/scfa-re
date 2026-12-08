@@ -33,7 +33,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/ui/IUIManager.h"
@@ -172,7 +172,7 @@ namespace
   {
     Idle,
     Preparing, ///< game_launch came; the ICE session is being fetched
-    Running,   ///< the GPGNet lobby or the game runs in this process
+    Running,   ///< the launcher link lobby or the game runs in this process
     Ending,    ///< the player quit; back to the launcher once the session is gone
     Failed,
   };
@@ -501,7 +501,8 @@ namespace
     std::unique_ptr<ReplayRelay> finishingRelay; ///< the last match's, sending its last bytes
     std::chrono::steady_clock::time_point finishingSince;
     bool endedFromLobby = false;
-    /// The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no GPGNet, nothing to FAF.
+    /// The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no launcher link, nothing to
+    /// FAF.
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
     std::string fixedToken; ///< FAF_ONLINE_ACCESS_TOKEN_FILE's, a test hook
@@ -671,8 +672,8 @@ namespace
   )
   {
     s.lobby.SetGameHandler({});
-    if (moho::GPGNET_GetPtr()) {
-      moho::GPGNET_Shutdown();
+    if (moho::LAUNCHLINK_GetPtr()) {
+      moho::LAUNCHLINK_Shutdown();
     }
     moho::CFG_ClearLaunchArgs();
     if (s.link) {
@@ -739,7 +740,8 @@ namespace
     });
   }
 
-  /** On the main thread: the match's switches, its GPGNet side and replay relay, then FAF's GPGNet lobby. */
+  /** On the main thread: the match's switches, its launcher link side and replay relay, then FAF's launcher link lobby.
+   */
   void StartMatch(
     Service& s
   )
@@ -773,22 +775,22 @@ namespace
     }
 
     LaunchLocal local;
-    local.gpgnetPort = *port;
+    local.linkPort = *port;
     local.replayPort = replayPort ? *replayPort : 0;
     local.initFile = s.realInit;
     local.forceRelay = s.forceRelay;
     moho::CFG_SetLaunchArgs(BuildLaunchArgs(s.launch, s.haveMe ? &s.me : nullptr, local));
 
-    // What StartGpgNetFromCommandLine does at startup (CScApp.cpp), now for this match.
+    // What StartLauncherLinkFromCommandLine does at startup (CScApp.cpp), now for this match.
     u_long address = 0;
-    u_short gpgnetPort = 0;
+    u_short linkPort = 0;
     const std::string endpoint = "127.0.0.1:" + std::to_string(*port);
-    if (!moho::NET_GetAddrInfo(endpoint.c_str(), 0, true, address, gpgnetPort)) {
+    if (!moho::NET_GetAddrInfo(endpoint.c_str(), 0, true, address, linkPort)) {
       AbortMatch(s, "no address for the game's GPGNet");
       return;
     }
     try {
-      moho::GPGNET_Attach(address, gpgnetPort);
+      moho::LAUNCHLINK_Attach(address, linkPort);
     } catch (const std::exception& exception) {
       AbortMatch(s, std::string("GPGNet: ") + exception.what());
       return;
@@ -845,7 +847,7 @@ namespace
     }
     s.lobby.SetGameHandler({});
     SendGameEnded(s);
-    moho::GPGNET_Shutdown();
+    moho::LAUNCHLINK_Shutdown();
     moho::CFG_ClearLaunchArgs();
     if (s.link) {
       s.link->Stop();

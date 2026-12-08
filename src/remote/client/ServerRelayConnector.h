@@ -16,7 +16,7 @@
 // all carried by the client's one channel to the server as `ESeatMessage::Lobby` frames, the server relaying them
 // between participants with the sender written by itself (server/LobbyRelay.h). A participant's connection is at the
 // engine address `netlink::EngineAddressFor` gives its uid, which this connector maps back; the server names the
-// participants in its lobby signals (remote/net/LobbySignals.h), as FAF's lobby server does over GPGNet, and the
+// participants in its lobby signals (remote/net/LobbySignals.h), as FAF's lobby server does over launcher link, and the
 // client's `CLobby` connects or accepts as it would through the ICE adapter. A frame from a participant this side has
 // no connection to yet waits as an incoming connection: `FindNextAddress` offers its engine address, `Accept` makes it.
 // Connection events are this side's own, as the UDP connection makes them: `ConnMade` first on every connection,

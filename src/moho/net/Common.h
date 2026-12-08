@@ -299,13 +299,13 @@ namespace moho
   );
 
   /**
-   * Shared GPGNet socket decode lane:
+   * Shared launcher link socket decode lane:
    * Reads one uint32 length followed by exact payload bytes.
    */
   [[nodiscard]] fa::string NET_ReadLengthPrefixedArgPayload(gpg::BinaryReader& reader);
 
   /**
-   * Shared GPGNet socket decode lane:
+   * Shared launcher link socket decode lane:
    * Decodes one wire argument (num/string/data) from stream payload.
    */
   [[nodiscard]] SNetCommandArg NET_DecodeSocketArg(gpg::BinaryReader& reader);

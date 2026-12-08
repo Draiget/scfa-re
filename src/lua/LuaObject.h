@@ -2845,10 +2845,10 @@ namespace LuaPlus
      * Address: 0x007BC810 (FUN_007BC810, LuaPlus::LuaFunction::Call_GPGNetGame)
      *
      * What it does:
-     * Executes this Lua function with fixed selector `"GPGNetGame"` plus one
+     * Executes this Lua function with fixed selector `"launcher linkGame"` plus one
      * caller string argument and restores caller stack top.
      */
-    void Call_GPGNetGame(
+    void Call_LauncherLinkGame(
       const char* value
     ) const
     {

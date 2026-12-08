@@ -193,7 +193,7 @@ namespace moho
   private:
     int32_t padding0_;
   };
-  // Sizes are asserted next to each owner (CLobby.h, CGpgNetInterface.h):
+  // Sizes are asserted next to each owner (CLobby.h, CLauncherLink.h):
   // `Execute` calls into the owner, so `CPushTask<void>` no longer compiles.
 
   template <class T>

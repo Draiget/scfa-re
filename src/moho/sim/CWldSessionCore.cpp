@@ -1810,7 +1810,7 @@ namespace moho
     }
 
     if (!beat.mSubmitArmyStats.empty()) {
-      GPGNET_SubmitArmyStats(beat.mSubmitArmyStats);
+      LAUNCHLINK_SubmitArmyStats(beat.mSubmitArmyStats);
     }
 
     if (dbg_Metronome && USER_GetSound() != nullptr) {
@@ -2079,7 +2079,7 @@ namespace moho
           continue;
         }
         desyncArmyNames.push_back(armyName);
-        GPGNET_ReportDesync(desync.beat, desync.army, desync.hash2.ToString(), desync.hash1.ToString());
+        LAUNCHLINK_ReportDesync(desync.beat, desync.army, desync.hash2.ToString(), desync.hash1.ToString());
       }
 
       if (!desyncArmyNames.empty()) {

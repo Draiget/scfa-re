@@ -25,7 +25,7 @@
 #include <string_view>
 
 #include "mbedtls/sha1.h"
-#include "netbridge/Socket.h"
+#include "online/link/LinkSocket.h"
 #include "platform/PlatformDefines.h"
 
 #if FAFRE_PLATFORM_POSIX
@@ -55,7 +55,7 @@
 
 namespace
 {
-  namespace net = faf::netbridge;
+  namespace net = faf::online::link;
 
   /** A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never). */
   net::SocketHandle ConnectLocal(
@@ -1681,11 +1681,12 @@ TEST(
   }
 }
 
-// --- WP4: the launcher's GPGNet side of a match ----------------------------------------------------------------------
+// --- WP4: the launcher's launcher link side of a match
+// ----------------------------------------------------------------------
 
 namespace
 {
-  /** A fake game: connects to the link's port and speaks GPGNet. */
+  /** A fake game: connects to the link's port and speaks launcher link. */
   class FakeGame
   {
   public:
@@ -1703,15 +1704,15 @@ namespace
     }
 
     void Send(
-      const faf::netbridge::GpgMessage& message
+      const faf::online::link::LinkMessage& message
     )
     {
-      const std::string bytes = faf::netbridge::EncodeGpg(message);
+      const std::string bytes = faf::online::link::EncodeLink(message);
       (void)net::SendAll(mSocket, bytes.data(), bytes.size());
     }
 
     /** The next message from the link; an empty command after 5 s without one. */
-    faf::netbridge::GpgMessage Next()
+    faf::online::link::LinkMessage Next()
     {
       for (;;) {
         bool bad = false;
@@ -1731,7 +1732,7 @@ namespace
 
   private:
     net::SocketHandle mSocket = net::kInvalidSocket;
-    faf::netbridge::GpgDecoder mDecoder;
+    faf::online::link::LinkDecoder mDecoder;
   };
 } // namespace
 
@@ -1740,7 +1741,7 @@ TEST(
   CreatesTheLobbyOnIdleAndHoldsLobbyMessagesUntilTheGameIsInItsLobby
 )
 {
-  using faf::netbridge::GpgArg;
+  using faf::online::link::LinkArg;
   faf::online::GameLink link;
   const auto port = link.Listen();
   ASSERT_TRUE(port) << port.error();
@@ -1759,7 +1760,7 @@ TEST(
 
   FakeGame game(*port);
   ASSERT_TRUE(game.connected);
-  game.Send({"GameState", {GpgArg::Str("Idle")}});
+  game.Send({"GameState", {LinkArg::Str("Idle")}});
   const auto ice = game.Next();
   EXPECT_EQ(ice.command, "IceServers");
   ASSERT_EQ(ice.args.size(), 1u);
@@ -1772,21 +1773,21 @@ TEST(
   EXPECT_EQ(create.args[3].number, 346886);
   EXPECT_EQ(create.args[4].number, 1);
 
-  game.Send({"GameState", {GpgArg::Str("Lobby")}});
+  game.Send({"GameState", {LinkArg::Str("Lobby")}});
   const auto host = game.Next();
   EXPECT_EQ(host.command, "HostGame");
   ASSERT_EQ(host.args.size(), 1u);
   EXPECT_EQ(host.args[0].text, "scmp_009");
 
-  // In the lobby: sent at once, the lobby's numbers as GPGNet ints.
+  // In the lobby: sent at once, the lobby's numbers as launcher link ints.
   link.FromLobby(*faf::online::ParseJson(R"({"command":"ConnectToPeer","target":"game","args":["Bo",42,1]})"));
   const auto peer = game.Next();
   EXPECT_EQ(peer.command, "ConnectToPeer");
   ASSERT_EQ(peer.args.size(), 3u);
-  EXPECT_EQ(peer.args[1].kind, GpgArg::Kind::Int);
+  EXPECT_EQ(peer.args[1].kind, LinkArg::Kind::Int);
   EXPECT_EQ(peer.args[1].number, 42);
 
-  game.Send({"GameOption", {GpgArg::Str("Title"), GpgArg::Str("a/tb")}});
+  game.Send({"GameOption", {LinkArg::Str("Title"), LinkArg::Str("a/tb")}});
   const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5);
   for (;;) {
     {
@@ -1872,7 +1873,7 @@ TEST(
   EXPECT_EQ(player.id, "346886");
   ASSERT_EQ(player.ratings.size(), 2u);
   LaunchLocal local;
-  local.gpgnetPort = 52114;
+  local.linkPort = 52114;
   local.replayPort = 52115;
   local.logFile = "C:\\logs\\game_51.log";
   local.forceRelay = true;
@@ -1912,7 +1913,7 @@ TEST(
   launch.uid = "7";
   launch.ratingType = "tmm_2v2";
   LaunchLocal local;
-  local.gpgnetPort = 1;
+  local.linkPort = 1;
   local.nativeNet = false;
   // No player record: the TrueSkill starting pair.
   auto args = BuildLaunchArgs(launch, nullptr, local);
@@ -1933,7 +1934,7 @@ TEST(
 }
 
 // A game on our server gets the player's own switches alone (FAF's lobby script puts them in the player's slot: the
-// flag, clan and rating the other players see), with no GPGNet, replay or network switch.
+// flag, clan and rating the other players see), with no launcher link, replay or network switch.
 TEST(
   OnlineLaunchArgs,
   AServerGameGetsThePlayersOwnSwitches
@@ -1971,7 +1972,7 @@ TEST(
   player.login = "Ann";
   player.ratings["ladder_1v1"] = {1650.0, 70.0, 40};
   LaunchLocal local;
-  local.gpgnetPort = 2;
+  local.linkPort = 2;
   local.nativeNet = false;
   const std::vector<std::string> expected{
     "/numgames",

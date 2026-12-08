@@ -1855,9 +1855,9 @@ namespace
         netConfig.viewCompression
       );
       if (lobbySeconds > 0.0) {
-        // Plan WP2.2, WP2.12: the server signals each participant's game as FAF's lobby server does over GPGNet; the
-        // match's first participant hosts the lobby in its own FAF lobby; their lobbies talk through the relay.
-        // The host's lobby starts on the match's scenario (`HostGame`'s scenario file, not the map file).
+        // Plan WP2.2, WP2.12: the server signals each participant's game as FAF's lobby server does over launcher link;
+        // the match's first participant hosts the lobby in its own FAF lobby; their lobbies talk through the relay. The
+        // host's lobby starts on the match's scenario (`HostGame`'s scenario file, not the map file).
         const LuaPlus::LuaObject scenarioFile = gameOptions["ScenarioFile"];
         faf::server::CLobbySignaller signaller(
           scenarioFile.IsString() ? scenarioFile.GetString() : "",
@@ -2536,7 +2536,7 @@ namespace
     sessionInfo->mLaunchInfo->mCommandSources.mOriginalSource = -1;
 
     const std::string replayPath = outDir + "/game.scfareplay";
-    std::unique_ptr<gpg::Stream> replay = moho::VCR_OpenGPGNetURI(replayPath.c_str(), moho::EGpgNetOpenMode::Write);
+    std::unique_ptr<gpg::Stream> replay = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
     if (replay == nullptr) {
       end.error = "cannot write " + replayPath;
       Say("Can't host: %s", end.error.c_str());
@@ -2554,7 +2554,9 @@ namespace
       replay = std::make_unique<faf::server::CReplayTee>(std::move(replay), replayLog, &ControlNowUs);
     }
     if (liveGiven) {
-      if (const std::optional<faf::server::SGpgNetAddress> to = faf::server::ParseGpgNetAddress(liveText); !to) {
+      if (
+        const std::optional<faf::server::SLauncherLinkAddress> to = faf::server::ParseLauncherLinkAddress(liveText); !to
+      ) {
         end.error = "--live-replay takes gpgnet://host[:port]/path, not " + liveText;
         Say("Can't host: %s", end.error.c_str());
         return kExitBadInput;

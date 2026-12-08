@@ -17,7 +17,7 @@
 #include <string>
 #include <thread>
 
-#include "netbridge/Socket.h"
+#include "online/link/LinkSocket.h"
 #include "platform/Http.h"
 
 namespace faf::online
@@ -72,8 +72,8 @@ namespace faf::online
     ReplayRelaySettings mSettings;
     TokenSource mTokens;
     std::function<void(const char*)> mLog;
-    netbridge::SocketHandle mListener = netbridge::kInvalidSocket;
-    netbridge::SocketHandle mGame = netbridge::kInvalidSocket;
+    link::SocketHandle mListener = link::kInvalidSocket;
+    link::SocketHandle mGame = link::kInvalidSocket;
     platform::http::WebSocket mSocket;
     std::thread mThread;
     std::atomic<bool> mStop{false};

@@ -180,9 +180,8 @@ if(FAF_ENABLE_TRACY)
   target_compile_definitions(TracyClient PRIVATE $<TARGET_PROPERTY:faf_codegen,INTERFACE_COMPILE_DEFINITIONS>)
 endif()
 
-# --- Peer links (issue #229) and the adapter replacement --------------------------------
+# --- Peer links (issue #229) -------------------------------------------------------------
 add_subdirectory(src/netlink)
-add_subdirectory(src/netbridge)
 # FAF sign-in, HTTP and WebSocket for the map editor and the in-game launcher (.plans/ingame-launcher).
 add_subdirectory(src/online)
 

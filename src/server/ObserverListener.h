@@ -16,10 +16,10 @@
 
 // Engine addition, dedicated server (plan WP13.1; design research/WP13.1-observer-stream.md): observers watch the game
 // as a live replay. A game client opens `gpgnet://<server>:<port>/<token>` with `/replay` (the engine's replay reader,
-// `OpenGPGNetSocket`): it connects, sends `'G'` and the path with its NUL, and reads the replay's bytes. This listener
-// answers those requests from its own thread: an allowed token gets the replay log from its start, each byte no sooner
-// than the observer delay after the server wrote it; when the game is over and everything has gone, the connection
-// closes. Linux only, as the server.
+// `OpenLinkStreamSocket`): it connects, sends `'G'` and the path with its NUL, and reads the replay's bytes. This
+// listener answers those requests from its own thread: an allowed token gets the replay log from its start, each byte
+// no sooner than the observer delay after the server wrote it; when the game is over and everything has gone, the
+// connection closes. Linux only, as the server.
 
 namespace faf::server
 {

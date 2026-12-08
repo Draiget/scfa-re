@@ -458,8 +458,6 @@ if(FAF_HEADLESS_LIVE)
   add_executable(faf_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp")
   target_link_libraries(faf_netlink_tests PRIVATE faf_netlink faf_codegen gtest)
   add_test(NAME netlink COMMAND faf_netlink_tests)
-  # --live-gpgnet: the player behind an ICE adapter speaks GPGNet with the codec src/online and faf-netbridge use.
-  target_sources(headless PRIVATE "${PROJECT_SOURCE_DIR}/src/netbridge/GpgNet.cpp")
   target_compile_definitions(headless PRIVATE FAF_HEADLESS_LIVE=1)
 endif()
 
@@ -570,7 +568,7 @@ add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/test
 target_link_libraries(faf_lobby_wire_tests PRIVATE faf_sim gtest_main)
 target_link_options(faf_lobby_wire_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)
-# The game's TCP stream (GPGNet's link, a live replay's stream) over loopback sockets, as Windows
+# The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(faf_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
 target_link_libraries(faf_tcp_stream_tests PRIVATE faf_sim gtest_main)

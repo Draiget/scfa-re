@@ -43,7 +43,7 @@
 // Engine addition: helpers shared with the file these functions came from.
 namespace
 {
-  using moho::EGpgNetOpenMode;
+  using moho::ELinkStreamMode;
 
   // Engine addition: /noversioncheck at runtime. The in-game launcher turns it on, so its replays screen plays
   // replays of any FAF game version, with the engine patches of the nearest version this engine models (their own
@@ -61,19 +61,19 @@ namespace
    *
    * What it does:
    * Opens one local file stream for replay/network URI fallback according to
-   * recovered GPGNet mode semantics.
+   * recovered launcher link mode semantics.
    */
-  [[nodiscard]] std::unique_ptr<gpg::Stream> OpenGPGNet(
+  [[nodiscard]] std::unique_ptr<gpg::Stream> OpenLinkStream(
     const gpg::StrArg filename,
-    const EGpgNetOpenMode mode
+    const ELinkStreamMode mode
   )
   {
     switch (mode) {
-    case EGpgNetOpenMode::Read: {
+    case ELinkStreamMode::Read: {
       fa::auto_ptr<gpg::Stream> openedStream = moho::DISK_OpenFileRead(filename);
       return std::unique_ptr<gpg::Stream>(openedStream.release());
     }
-    case EGpgNetOpenMode::Write: {
+    case ELinkStreamMode::Write: {
       fa::auto_ptr<gpg::Stream> openedStream = moho::DISK_OpenFileWrite(filename);
       return std::unique_ptr<gpg::Stream>(openedStream.release());
     }
@@ -85,21 +85,21 @@ namespace
    * Address: 0x008754D0 (FUN_008754D0, sub_8754D0)
    *
    * What it does:
-   * Connects to GPGNet host endpoint, emits one mode byte plus replay request
+   * Connects to launcher link host endpoint, emits one mode byte plus replay request
    * path payload, and returns the live TCP stream lane.
    */
   [[nodiscard]]
-  std::unique_ptr<gpg::Stream> OpenGPGNetSocket(
+  std::unique_ptr<gpg::Stream> OpenLinkStreamSocket(
     const gpg::StrArg host,
     const fa::string& requestPath,
-    const EGpgNetOpenMode mode
+    const ELinkStreamMode mode
   )
   {
-    constexpr u_short kDefaultGpgNetPort = 15000;
+    constexpr u_short kDefaultLauncherLinkPort = 15000;
 
     u_long address = 0;
     u_short port = 0;
-    if (!moho::NET_GetAddrInfo(host, kDefaultGpgNetPort, true, address, port)) {
+    if (!moho::NET_GetAddrInfo(host, kDefaultLauncherLinkPort, true, address, port)) {
       gpg::Logf("NET_GetAddrInfo(%s) failed: %s", host, moho::NET_GetWinsockErrorString());
       return {};
     }
@@ -115,9 +115,9 @@ namespace
 
     const char modeByte = [&]() -> char {
       switch (mode) {
-      case EGpgNetOpenMode::Read:
+      case ELinkStreamMode::Read:
         return 'G';
-      case EGpgNetOpenMode::Write:
+      case ELinkStreamMode::Write:
         return 'P';
       default:
         throw std::runtime_error("unexpected mode in OpenGPGNet.");
@@ -138,9 +138,9 @@ namespace
    * for plain/drive-letter paths.
    */
   [[nodiscard]]
-  std::unique_ptr<gpg::Stream> OpenGPGNetURI(
+  std::unique_ptr<gpg::Stream> OpenLinkStreamURI(
     const gpg::StrArg uri,
-    const EGpgNetOpenMode mode
+    const ELinkStreamMode mode
   )
   {
     fa::string scheme{};
@@ -149,16 +149,16 @@ namespace
     fa::string uriQuery{};
     fa::string uriFragment{};
     if (!moho::URI_Split(uri, &scheme, &authority, &uriPath, &uriQuery, &uriFragment)) {
-      return OpenGPGNet(uri, mode);
+      return OpenLinkStream(uri, mode);
     }
 
     if (gpg::STR_CompareNoCase(scheme.c_str(), "gpgnet:") == 0 && gpg::STR_StartsWith(authority.c_str(), "//")) {
       const fa::string requestPath = uriPath + uriQuery + uriFragment;
-      return OpenGPGNetSocket(authority.c_str() + 2, requestPath, mode);
+      return OpenLinkStreamSocket(authority.c_str() + 2, requestPath, mode);
     }
 
     if (scheme.size() == 2u) {
-      return OpenGPGNet(uri, mode);
+      return OpenLinkStream(uri, mode);
     }
 
     return {};
@@ -246,12 +246,12 @@ void moho::VCR_WriteReplayHeader(
   stream.Write(launchInfo->mInitSeed);
 }
 
-std::unique_ptr<gpg::Stream> moho::VCR_OpenGPGNetURI(
+std::unique_ptr<gpg::Stream> moho::VCR_OpenLinkStreamURI(
   const gpg::StrArg uri,
-  const EGpgNetOpenMode mode
+  const ELinkStreamMode mode
 )
 {
-  return OpenGPGNetURI(uri, mode);
+  return OpenLinkStreamURI(uri, mode);
 }
 
 namespace moho
@@ -380,7 +380,7 @@ namespace moho
 
     std::unique_ptr<gpg::Stream> replayStream{};
     try {
-      replayStream = OpenGPGNetURI(filename, EGpgNetOpenMode::Read);
+      replayStream = OpenLinkStreamURI(filename, ELinkStreamMode::Read);
     } catch (...) {
       return refuse("The file could not be opened.");
     }

@@ -40,8 +40,6 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/net/INetConnection.h"
-#include "netbridge/GpgNet.h"
-#include "netbridge/Socket.h"
 #include "netlink/EngineLinks.h"
 #include "netlink/Json.h"
 #include "netlink/Link.h"
@@ -121,30 +119,6 @@ namespace faf::headless
       bool placed = false;
     };
 
-    // --live-gpgnet: another player as the ICE adapter names it, a local address the adapter forwards from.
-    struct SAdapterPeer
-    {
-      std::int32_t uid = 0;
-      std::string name;
-      std::string endpoint; // "127.0.0.1:<port>", as the adapter sent it
-      u_long addrHost = 0;
-      u_short portHost = 0;
-      double upAfter = -1.0; // from ready-<uid>: seconds until the adapter's link to it was up
-      std::string how;       // from ready-<uid>: the adapter's selected candidate types
-      moho::INetConnection* connection = nullptr;
-    };
-
-    // --live-gpgnet: the GPGNet connection to the adapter. It stays open for the whole game: the adapter closes every
-    // peer when the game's GPGNet connection drops.
-    struct SGpgNet
-    {
-      faf::netbridge::SocketHandle socket = faf::netbridge::kInvalidSocket;
-      faf::netbridge::GpgDecoder decoder;
-      std::mutex sendMutex;
-      std::atomic<bool> readerStop{false};
-      std::thread reader;
-    };
-
     struct SLive
     {
       SLiveOptions options;
@@ -173,10 +147,6 @@ namespace faf::headless
       std::FILE* beatLog = nullptr;
       std::FILE* linkLog = nullptr;
       double nextLinkLog = 0.0;
-
-      bool adapter = false; // --live-gpgnet
-      std::vector<SAdapterPeer> adapterPeers;
-      SGpgNet gpgnet;
     };
 
     std::unique_ptr<SLive> sLive;
@@ -326,27 +296,6 @@ namespace faf::headless
       if (live.linkLog == nullptr) {
         return;
       }
-      if (live.adapter) {
-        // Behind an adapter this player has no links of its own: per peer, the game's own round trip through the
-        // adapters (the connection's ping), and the game datagrams it has sent to the adapter, which the adapter sends
-        // on with one more byte and its own UDP and IP headers.
-        const std::int64_t packets = moho::gNetTraffic.packets.load(std::memory_order_relaxed);
-        const std::int64_t bytes = moho::gNetTraffic.bytes.load(std::memory_order_relaxed);
-        for (const SAdapterPeer& peer : live.adapterPeers) {
-          const float ping = peer.connection != nullptr ? peer.connection->GetPing() : 0.0f;
-          std::println(
-            live.linkLog,
-            "{:.3f},{},connected,adapter,adapter,0,0,0,{:.1f},0.0,0,0,0,0,{},{}",
-            now,
-            peer.uid,
-            ping,
-            packets,
-            bytes
-          );
-        }
-        std::fflush(live.linkLog);
-        return;
-      }
       // What every link of this player has sent, headers aside: its upload.
       const nl::WireTotals wire = nl::GetWireTotals();
       for (const auto& peer : live.peers) {
@@ -375,278 +324,6 @@ namespace faf::headless
       std::fflush(live.linkLog);
     }
 
-    namespace nb = faf::netbridge;
-
-    [[nodiscard]] bool GpgSend(
-      SGpgNet& gpg,
-      const std::string& command,
-      std::vector<nb::GpgArg> args
-    )
-    {
-      nb::GpgMessage message;
-      message.command = command;
-      message.args = std::move(args);
-      const std::string bytes = nb::EncodeGpg(message);
-      std::lock_guard lock(gpg.sendMutex);
-      const bool sent = nb::SendAll(gpg.socket, bytes.data(), bytes.size());
-      std::println("LIVE: gpgnet to adapter: {}{}", nb::DescribeGpg(message), sent ? "" : " (send failed)");
-      return sent;
-    }
-
-    // The next message from the adapter, waiting until `deadline`; an error when the connection ends or the wait does.
-    [[nodiscard]] std::expected<nb::GpgMessage, std::string> GpgRead(
-      SGpgNet& gpg,
-      const Clock::time_point deadline
-    )
-    {
-      for (;;) {
-        bool bad = false;
-        if (auto message = gpg.decoder.Next(&bad); message) {
-          std::println("LIVE: gpgnet from adapter: {}", nb::DescribeGpg(*message));
-          return std::move(*message);
-        }
-        if (bad) {
-          return std::unexpected("the adapter's GPGNet stream is malformed");
-        }
-        if (Clock::now() >= deadline) {
-          return std::unexpected("no GPGNet message from the adapter in time");
-        }
-        const int ready = nb::WaitReadable(gpg.socket, 100);
-        if (ready < 0) {
-          return std::unexpected("the GPGNet connection failed");
-        }
-        if (ready == 0) {
-          continue;
-        }
-        char buffer[4096];
-        const auto got = recv(gpg.socket, buffer, sizeof(buffer), 0);
-        if (got <= 0) {
-          return std::unexpected("the adapter closed the GPGNet connection");
-        }
-        gpg.decoder.Feed(buffer, static_cast<std::size_t>(got));
-      }
-    }
-
-    [[nodiscard]] std::expected<nb::SocketHandle, std::string> GpgConnect(
-      const std::string& hostPort,
-      const Clock::time_point deadline
-    )
-    {
-      const std::size_t colon = hostPort.rfind(':');
-      if (colon == std::string::npos) {
-        return std::unexpected("--live-gpgnet wants host:port, not " + hostPort);
-      }
-      const std::string host = hostPort.substr(0, colon);
-      const auto port = static_cast<std::uint16_t>(std::atoi(hostPort.c_str() + colon + 1));
-      if (!nb::SocketsInit()) {
-        return std::unexpected("no sockets");
-      }
-      // The adapter (a JVM) may still be starting: try again until the deadline, as the FAF client does.
-      for (;;) {
-        nb::SocketHandle socket = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-        if (socket == nb::kInvalidSocket) {
-          return std::unexpected("socket() failed");
-        }
-        nb::NoSigPipe(socket);
-        const sockaddr_in address = nb::MakeAddress(host.c_str(), port);
-        if (::connect(socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0) {
-          const int noDelay = 1;
-          setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
-          return socket;
-        }
-        nb::CloseSocket(socket);
-        if (Clock::now() >= deadline) {
-          return std::unexpected("no GPGNet server at " + hostPort);
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-      }
-    }
-
-    [[nodiscard]] bool ParseEndpoint(
-      const std::string& endpoint,
-      u_long& addrHost,
-      u_short& portHost
-    )
-    {
-      const std::size_t colon = endpoint.rfind(':');
-      if (colon == std::string::npos) {
-        return false;
-      }
-      in_addr address{};
-      if (inet_pton(AF_INET, endpoint.substr(0, colon).c_str(), &address) != 1) {
-        return false;
-      }
-      addrHost = ntohl(address.s_addr);
-      portHost = static_cast<u_short>(std::atoi(endpoint.c_str() + colon + 1));
-      return portHost != 0;
-    }
-
-    // --live-gpgnet: the game's part of the shipped GPGNet exchange with its adapter, up to the launch. Opens the game
-    // port the adapter names in CreateLobby and learns every other player's local address on the adapter; returns once
-    // the FAF client's stand-in reports every adapter link up (ready-<uid>). The connection then stays open.
-    [[nodiscard]] std::expected<moho::INetConnector*, std::string> AdapterSetup(
-      SLive& live,
-      const std::vector<SHuman>& humans
-    )
-    {
-      const SLiveOptions& options = live.options;
-      const Clock::time_point start = Clock::now();
-      const Clock::time_point deadline =
-        start + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.connectSeconds));
-      auto socket = GpgConnect(options.gpgnet, deadline);
-      if (!socket) {
-        return std::unexpected(socket.error());
-      }
-      SGpgNet& gpg = live.gpgnet;
-      gpg.socket = *socket;
-      std::println("LIVE: GPGNet connected to the adapter at {}", options.gpgnet);
-
-      // As the shipped game does when it starts with /gpgnet: Idle, and the adapter answers with CreateLobby. The game
-      // sends it once its UI has loaded, well after it connected. Sent at once, it can reach the adapter (3.3.16)
-      // before its accept thread has recorded the connection: the adapter's telemetry then finds no game state and
-      // throws in the reading thread (TelemetryDebugger.gameStateChanged), which stops reading, and the lobby never
-      // opens.
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-      if (!GpgSend(gpg, "GameState", {nb::GpgArg::Str("Idle")})) {
-        return std::unexpected("GPGNet send failed");
-      }
-      moho::INetConnector* connector = nullptr;
-      while (connector == nullptr) {
-        auto message = GpgRead(gpg, deadline);
-        if (!message) {
-          return std::unexpected(message.error());
-        }
-        if (message->command != "CreateLobby") {
-          continue;
-        }
-        // CreateLobby <init mode> <game port> <login> <uid> <nat port> (CGpgNetInterface::CreateLobby).
-        if (message->args.size() != 5 || message->args[1].kind != nb::GpgArg::Kind::Int) {
-          return std::unexpected("CreateLobby has the wrong arguments: " + nb::DescribeGpg(*message));
-        }
-        const int port = message->args[1].number;
-        connector =
-          moho::NET_MakeUDPConnector(static_cast<u_short>(port), std::weak_ptr<moho::INetNATTraversalProvider>{});
-        if (connector == nullptr) {
-          return std::unexpected("the game port " + std::to_string(port) + " could not be opened");
-        }
-        std::println("LIVE: game port {} (from the adapter's CreateLobby)", port);
-      }
-      if (!GpgSend(gpg, "GameState", {nb::GpgArg::Str("Lobby")})) {
-        return std::unexpected("GPGNet send failed");
-      }
-
-      // HostGame for the host; JoinGame (the host) and ConnectToPeer (everyone else) give each peer's address.
-      for (const SHuman& human : humans) {
-        SAdapterPeer peer;
-        peer.uid = human.uid;
-        peer.name = human.name;
-        live.adapterPeers.push_back(peer);
-      }
-      auto known = [&live] {
-        return std::all_of(live.adapterPeers.begin(), live.adapterPeers.end(), [](const SAdapterPeer& peer) {
-          return peer.portHost != 0;
-        });
-      };
-      while (!known()) {
-        auto message = GpgRead(gpg, deadline);
-        if (!message) {
-          return std::unexpected(message.error());
-        }
-        if (message->command != "JoinGame" && message->command != "ConnectToPeer") {
-          continue;
-        }
-        if (message->args.size() != 3 || message->args[2].kind != nb::GpgArg::Kind::Int) {
-          return std::unexpected("unexpected arguments: " + nb::DescribeGpg(*message));
-        }
-        for (SAdapterPeer& peer : live.adapterPeers) {
-          if (peer.uid != message->args[2].number) {
-            continue;
-          }
-          peer.endpoint = message->args[0].text;
-          if (!ParseEndpoint(peer.endpoint, peer.addrHost, peer.portHost)) {
-            return std::unexpected("bad peer address " + peer.endpoint);
-          }
-        }
-      }
-
-      // The adapter tells the game nothing when its links come up; the lobby learns it from its own handshake. Here the
-      // FAF client's stand-in, which hears onConnected from the adapter, says when every link is up.
-      const std::string ready = options.signalDir + "/ready-" + std::to_string(options.uid);
-      for (;;) {
-        std::error_code error;
-        if (std::filesystem::exists(ready, error)) {
-          // One line per peer: "<uid> <seconds> <local type>-<remote type>" (adapter_client.py).
-          auto text = ReadText(ready);
-          if (text) {
-            std::istringstream lines(*text);
-            std::int32_t uid = 0;
-            double seconds = 0.0;
-            std::string how;
-            while (lines >> uid >> seconds >> how) {
-              for (SAdapterPeer& peer : live.adapterPeers) {
-                if (peer.uid == uid) {
-                  peer.upAfter = seconds;
-                  peer.how = how;
-                }
-              }
-            }
-          }
-          break;
-        }
-        if (Clock::now() >= deadline) {
-          return std::unexpected(
-            "the adapter's links were not all up after " + std::to_string(options.connectSeconds) + " s"
-          );
-        }
-        // Keep reading: the adapter's messages must not pile up unread.
-        bool bad = false;
-        while (nb::WaitReadable(gpg.socket, 0) > 0) {
-          char buffer[4096];
-          const auto got = recv(gpg.socket, buffer, sizeof(buffer), 0);
-          if (got <= 0) {
-            return std::unexpected("the adapter closed the GPGNet connection");
-          }
-          gpg.decoder.Feed(buffer, static_cast<std::size_t>(got));
-        }
-        while (auto message = gpg.decoder.Next(&bad)) {
-          std::println("LIVE: gpgnet from adapter: {}", nb::DescribeGpg(*message));
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      }
-      for (const SAdapterPeer& peer : live.adapterPeers) {
-        std::println(
-          "LIVE: link to {} up after {:.2f} s (adapter {}, {})", peer.uid, peer.upAfter, peer.endpoint, peer.how
-        );
-      }
-      // As the lobby does when the game launches.
-      (void)GpgSend(gpg, "GameState", {nb::GpgArg::Str("Launching")});
-
-      // From here on only drain and log what the adapter sends.
-      SGpgNet* const raw = &gpg;
-      gpg.reader = std::thread([raw] {
-        while (!raw->readerStop.load()) {
-          const int ready = nb::WaitReadable(raw->socket, 200);
-          if (ready < 0) {
-            return;
-          }
-          if (ready == 0) {
-            continue;
-          }
-          char buffer[4096];
-          const auto got = recv(raw->socket, buffer, sizeof(buffer), 0);
-          if (got <= 0) {
-            std::println("LIVE: the adapter closed the GPGNet connection");
-            return;
-          }
-          raw->decoder.Feed(buffer, static_cast<std::size_t>(got));
-          bool bad = false;
-          while (auto message = raw->decoder.Next(&bad)) {
-            std::println("LIVE: gpgnet from adapter: {}", nb::DescribeGpg(*message));
-          }
-        }
-      });
-      return connector;
-    }
   } // namespace
 
   bool LIVE_Available() noexcept
@@ -718,18 +395,7 @@ namespace faf::headless
     }
 
     moho::INetConnector* connector = nullptr;
-    if (!options.gpgnet.empty()) {
-      // Behind an ICE adapter: no links of our own, plain UDP to the adapter's local addresses.
-      live->adapter = true;
-      auto made = AdapterSetup(*live, humans);
-      if (!made) {
-        // The adapter closes every peer when the game's GPGNet connection drops; nothing else to undo here.
-        nb::CloseSocket(live->gpgnet.socket);
-        return std::unexpected(made.error());
-      }
-      connector = *made;
-      sLive = std::move(live);
-    } else {
+    {
       // Links to every other player, as native mode makes them (NetlinkPeers.cpp `AddPeer`): the lower id offers.
       std::vector<nl::IceServer> iceServers;
       if (!options.iceServersPath.empty()) {
@@ -857,17 +523,6 @@ namespace faf::headless
     );
     manager->CreateLocalClient(ownName.c_str(), build.localClientIndex, options.uid, build.localSourceId);
     for (const moho::SLaunchClient& client : roster.Remotes()) {
-      if (sLive->adapter) {
-        for (SAdapterPeer& entry : sLive->adapterPeers) {
-          if (entry.uid == client.uid && client.clientIndex >= 0) {
-            entry.connection = connector->Connect(entry.addrHost, entry.portHost);
-            manager->CreateNetClient(
-              client.name.c_str(), client.clientIndex, client.uid, client.commandSource, entry.connection
-            );
-          }
-        }
-        continue;
-      }
       SPeer* peer = nullptr;
       for (const auto& entry : sLive->peers) {
         if (entry->uid == client.uid) {
@@ -915,13 +570,12 @@ namespace faf::headless
       );
     }
     std::println(
-      "LIVE: player {} ({}), army {}, source {}, {} peer(s){}, {} scheduled order moments",
+      "LIVE: player {} ({}), army {}, source {}, {} peer(s), {} scheduled order moments",
       options.uid,
       ownName,
       setup.army,
       build.localSourceId,
-      sLive->adapter ? sLive->adapterPeers.size() : sLive->peers.size(),
-      sLive->adapter ? " behind the ICE adapter" : "",
+      sLive->peers.size(),
       sLive->schedule.size()
     );
     return setup;
@@ -1071,35 +725,6 @@ namespace faf::headless
       WriteLinkLine(live, SecondsSince(live.playStart));
       std::fclose(live.linkLog);
       live.linkLog = nullptr;
-    }
-    if (live.adapter) {
-      // What crossed the adapter from this player: every game datagram goes to the adapter's local ports.
-      std::println(
-        "LIVE: game datagrams sent to the adapter: {} ({} bytes, {} resends, {} copies, {} acks)",
-        moho::gNetTraffic.packets.load(),
-        moho::gNetTraffic.bytes.load(),
-        moho::gNetTraffic.resends.load(),
-        moho::gNetTraffic.duplicates.load(),
-        moho::gNetTraffic.acks.load()
-      );
-      for (const SAdapterPeer& peer : live.adapterPeers) {
-        std::println(
-          "LIVE: peer {} through the adapter at {}: ping {:.1f} ms",
-          peer.uid,
-          peer.endpoint,
-          peer.connection != nullptr ? peer.connection->GetPing() : 0.0f
-        );
-      }
-      // As the shipped game says when its game ends; the adapter then stops reconnecting.
-      (void)GpgSend(live.gpgnet, "GameEnded", {});
-      live.gpgnet.readerStop.store(true);
-      if (live.gpgnet.reader.joinable()) {
-        live.gpgnet.reader.join();
-      }
-      for (SAdapterPeer& peer : live.adapterPeers) {
-        peer.connection = nullptr; // the session owns them
-      }
-      nb::CloseSocket(live.gpgnet.socket);
     }
     live.tickerStop.store(true);
     if (live.ticker.joinable()) {

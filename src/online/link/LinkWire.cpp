@@ -1,8 +1,8 @@
-#include "netbridge/GpgNet.h"
+#include "online/link/LinkWire.h"
 
 #include <cstring>
 
-namespace faf::netbridge
+namespace faf::online::link
 {
   namespace
   {
@@ -54,16 +54,16 @@ namespace faf::netbridge
     }
   } // namespace
 
-  std::string EncodeGpg(
-    const GpgMessage& m
+  std::string EncodeLink(
+    const LinkMessage& m
   )
   {
     std::string out;
     PutString(out, m.command);
     PutInt(out, static_cast<std::int32_t>(m.args.size()));
-    for (const GpgArg& a : m.args) {
+    for (const LinkArg& a : m.args) {
       out += static_cast<char>(a.kind);
-      if (a.kind == GpgArg::Kind::Int) {
+      if (a.kind == LinkArg::Kind::Int) {
         PutInt(out, a.number);
       } else {
         PutString(out, a.text);
@@ -72,13 +72,13 @@ namespace faf::netbridge
     return out;
   }
 
-  std::optional<GpgMessage> GpgDecoder::Next(
+  std::optional<LinkMessage> LinkDecoder::Next(
     bool* bad
   )
   {
     *bad = false;
     std::size_t pos = 0;
-    GpgMessage m;
+    LinkMessage m;
     std::int32_t len = 0;
     if (!GetInt(mBuffer, pos, len)) {
       return std::nullopt;
@@ -105,14 +105,14 @@ namespace faf::netbridge
         return std::nullopt;
       }
       const auto kind = static_cast<std::uint8_t>(mBuffer[pos++]);
-      GpgArg a;
+      LinkArg a;
       if (kind == 0) {
-        a.kind = GpgArg::Kind::Int;
+        a.kind = LinkArg::Kind::Int;
         if (!GetInt(mBuffer, pos, a.number)) {
           return std::nullopt;
         }
       } else if (kind == 1 || kind == 2) {
-        a.kind = static_cast<GpgArg::Kind>(kind);
+        a.kind = static_cast<LinkArg::Kind>(kind);
         std::int32_t n = 0;
         if (!GetInt(mBuffer, pos, n)) {
           return std::nullopt;
@@ -136,16 +136,16 @@ namespace faf::netbridge
     return m;
   }
 
-  std::string DescribeGpg(
-    const GpgMessage& m
+  std::string DescribeLink(
+    const LinkMessage& m
   )
   {
     std::string s = m.command;
-    for (const GpgArg& a : m.args) {
+    for (const LinkArg& a : m.args) {
       s += ' ';
-      if (a.kind == GpgArg::Kind::Int) {
+      if (a.kind == LinkArg::Kind::Int) {
         s += std::to_string(a.number);
-      } else if (a.kind == GpgArg::Kind::Data) {
+      } else if (a.kind == LinkArg::Kind::Data) {
         s += "<data " + std::to_string(a.text.size()) + " bytes>";
       } else if (a.text.size() > 120) {
         s += '"' + a.text.substr(0, 120) + "\"...";
@@ -155,4 +155,4 @@ namespace faf::netbridge
     }
     return s;
   }
-} // namespace faf::netbridge
+} // namespace faf::online::link

@@ -102,7 +102,7 @@ namespace
       header.mGameIdPart3 == moho::APP_GetGameIdPart(2) && header.mGameIdPart4 == moho::APP_GetGameIdPart(3);
   }
 
-  using moho::EGpgNetOpenMode;
+  using moho::ELinkStreamMode;
 
   constexpr std::uint8_t kInvalidSourceIndex = 255u;
   constexpr const char* kSessionSendChatMessageHelpText = "SessionSendChatMessage([client-or-clients,] message)";
@@ -269,7 +269,7 @@ namespace moho
       replayPath = FILE_SuggestedExt((replayDirectory + name).c_str(), USER_GetReplayExt().c_str());
     }
 
-    std::unique_ptr<gpg::Stream> replayStream = moho::VCR_OpenGPGNetURI(replayPath.c_str(), EGpgNetOpenMode::Write);
+    std::unique_ptr<gpg::Stream> replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
     // Engine addition (issue #275): a peer back from a restart gets this recording from here.
     if (net_RejoinAccept != 0 && replayStream != nullptr) {
       replayStream = REJOIN_WrapRecording(std::move(replayStream));
