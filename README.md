@@ -18,12 +18,9 @@
 > [!IMPORTANT]
 > **The engine is developed here, and only here. Players are welcome to every release.**
 >
-> - **The rebuild.** About a year of work, close to all of it by one person (about 98 % of the commits), with help from the contributors credited [below](#credits). It started from IDA exports of the original binary made by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others, whose years of study made it possible. Today it plays FAF's games bit for bit like the original exe, and [faster](#performance).
-> - **The offer to FAF.** I offered the engine to Forged Alliance Forever for free and did the integration work in FAF's own projects. Thanks to the maintainers who reviewed it: two of the five game-code fixes were merged on 1 December ([fa#7414](https://github.com/FAForever/fa/pull/7414), [fa#7418](https://github.com/FAForever/fa/pull/7418)); [fa#7415](https://github.com/FAForever/fa/pull/7415), [fa#7416](https://github.com/FAForever/fa/pull/7416) and [fa#7417](https://github.com/FAForever/fa/pull/7417) are still open for anyone who wants them.
-> - **FAF's own copy.** FAF chose to keep its own copy of the code, [FAForever/faf-re](https://github.com/FAForever/faf-re), and to continue there rather than here. This repository doesn't support it: no license is granted for that copy or any other ([LEGAL.md](LEGAL.md)). FAF and its players are welcome to use the official release binaries, unmodified.
-> - **How the engine starts now.** Only from inside itself. Its own launcher signs in to FAF, lists FAF's games next to our servers' games and joins them through the same FAF services, so it doesn't split the player base. Outside launchers, FAF's client included, no longer start it.
->
-> Development continues here for everyone who wants it. The engine joins the same games through the same FAF services, so it doesn't split the player base. Its own launcher means work on the game, client and server together (the dedicated server above all) no longer waits on anyone's review. Anyone can host a FAF-compatible setup with it, including the client-server mode (a dedicated server that runs the game for every player), which FAF was sceptical of and never used.
+> - **The rebuild.** About a year of work, close to all of it by one person (about 98 % of the commits), with help from the contributors credited [below](#credits). It started from IDA exports of the original binary made by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others. Today it plays real games bit for bit like the original exe, and [faster](#performance).
+> - **Copies.** No license is granted for copies or forks of this code ([LEGAL.md](LEGAL.md)). The official release binaries are free to use, unmodified.
+> - **How the engine starts.** Only from inside itself: its own launcher signs in, lists the online games next to our servers' games and joins either. Outside launchers no longer start it.
 >
 > - This repository and its releases are the only official source.
 > - I don't make releases for forks, review their changes or answer for their builds.
@@ -31,7 +28,7 @@
 
 The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as readable, buildable C++23 so it can be maintained instead of staying frozen in a binary. The rebuild is complete: every engine function the game uses is source now, with FAF's own fixes to the exe ported, so the engine is ready to play on. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, builds for x86 and x64, and the x64 build simulates a 12-player game 1.8 times as fast as retail.
 
-> An independent preservation and interoperability effort, inspired by and indebted to the [Forged Alliance Forever](https://faforever.com) community. Not affiliated with, endorsed by, or supported by the original publisher or developer. See [LEGAL.md](LEGAL.md).
+> An independent preservation and interoperability effort. Not affiliated with, endorsed by, or supported by the original publisher or developer. See [LEGAL.md](LEGAL.md).
 
 ## Status
 
@@ -316,6 +313,6 @@ This rebuild took a lot of time and paid AI compute. If it is useful to you, don
 
 ## Credits
 
-Built on many years of engine study by the Forged Alliance Forever community. Particular thanks to [Hdt80bro](https://github.com/Hdt80bro) and [4z0t](https://github.com/4z0t).
+Built on years of engine study by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others.
 
 The map editor's terrain, texturing, generator, mission and unit tools are largely Marlo's work from his FAF Studio editor; [docs/MAP_EDITOR.md](docs/MAP_EDITOR.md#credits) lists what came from it.
