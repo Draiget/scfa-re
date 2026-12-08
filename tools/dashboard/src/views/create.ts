@@ -568,11 +568,13 @@ export function createView(): View {
     uiModsInput.hidden = uiModsMode !== "list";
     renderSummary();
     renderStepper();
+    renderFooter();
   });
   uiModsInput.addEventListener("input", () => {
     uiModsText = uiModsInput.value;
     renderSummary();
     renderStepper();
+    renderFooter();
   });
   countdownInput.addEventListener("input", () => {
     countdown = Math.max(0, Math.round(Number(countdownInput.value) || 0));
