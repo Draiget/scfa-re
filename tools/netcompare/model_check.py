@@ -202,6 +202,11 @@ def main():
             vl = view_minutes(d, run.get('seconds', 0)) if not a.mean_view else None
             if vl:
                 args['viewlist'] = ','.join('%.0f' % v for v in vl)
+            # The server's timeout copies (--timeout-copy-ms): as the run's --server-extra gave them. The lab's builds
+            # so far had them off unless asked.
+            extra = (run.get('server_extra') or '').split(',')
+            if '--timeout-copy-ms' in extra and extra.index('--timeout-copy-ms') + 1 < len(extra):
+                args['timeoutcopy'] = float(extra[extra.index('--timeout-copy-ms') + 1])
             gc = server_gc(d) if a.server_gc else None
             if gc:
                 args['servergclist'] = ','.join(':'.join('%.0f' % v for v in g) for g in gc)
