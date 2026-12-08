@@ -1,5 +1,5 @@
 // Dear ImGui's test-engine hooks for faf_imgui_core (built with IMGUI_ENABLE_TEST_ENGINE): they forward to what a program
-// set with faf::imgui_hooks::SetItemHooks, and do nothing otherwise. See faf_imgui_hooks.h.
+// set with scfa::imgui_hooks::SetItemHooks, and do nothing otherwise. See faf_imgui_hooks.h.
 
 #include "faf_imgui_hooks.h"
 
@@ -7,11 +7,11 @@
 
 namespace
 {
-  faf::imgui_hooks::ItemAddFn gAdd = nullptr;
-  faf::imgui_hooks::ItemInfoFn gInfo = nullptr;
+  scfa::imgui_hooks::ItemAddFn gAdd = nullptr;
+  scfa::imgui_hooks::ItemInfoFn gInfo = nullptr;
 } // namespace
 
-namespace faf::imgui_hooks
+namespace scfa::imgui_hooks
 {
   void SetItemHooks(
     const ItemAddFn add,
@@ -21,7 +21,7 @@ namespace faf::imgui_hooks
     gAdd = add;
     gInfo = info;
   }
-} // namespace faf::imgui_hooks
+} // namespace scfa::imgui_hooks
 
 void ImGuiTestEngineHook_ItemAdd(
   ImGuiContext* ctx,
