@@ -935,6 +935,26 @@ namespace
       gpg::diag::BuildVersion() + "\"\n";
   }
 
+  /**
+   * One entry per file: a featured mod's own file replaces faf's of the same group and name (its list comes after),
+   * as FAF's client lays them out. Two entries for one file would move it twice.
+   */
+  void KeepLastOfEach(
+    std::vector<ModFile>& files
+  )
+  {
+    std::vector<ModFile> kept;
+    for (auto it = files.rbegin(); it != files.rend(); ++it) {
+      const bool seen = std::ranges::any_of(kept, [&](const ModFile& k) {
+        return Lower(k.group) == Lower(it->group) && Lower(k.name) == Lower(it->name);
+      });
+      if (!seen) {
+        kept.push_back(*it);
+      }
+    }
+    files.assign(kept.rbegin(), kept.rend());
+  }
+
   /** FafGameFiles_Prepare's thread: the files of `mod` at `version` laid out as FAF does, and its init file. */
   std::expected<std::string, std::string> PrepareFiles(
     Task& task,
@@ -960,6 +980,7 @@ namespace
       return std::unexpected(own.error());
     }
     files.insert(files.end(), own->begin(), own->end());
+    KeepLastOfEach(files);
     // Not the exe and its libraries: this engine is the exe.
     std::erase_if(files, [](const ModFile& f) {
       const std::string name = Lower(f.name);
@@ -1083,6 +1104,7 @@ namespace
       version = std::max(version, file.version);
     }
     files.insert(files.end(), own->begin(), own->end());
+    KeepLastOfEach(files);
     std::erase_if(files, [](const ModFile& f) {
       const std::string name = Lower(f.name);
       return name.ends_with(".exe") || name.ends_with(".dll");

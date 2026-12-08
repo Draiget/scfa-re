@@ -282,6 +282,20 @@ std::string moho::GAMEFILES_ApplyStaged(
     return "FAF game files " + mod + " " + std::to_string(stage.version) + " dropped: the folder has " +
       std::to_string(version) + " already";
   }
+  // Nor over a folder that changed after the files were staged (FAF's client played another featured mod since,
+  // and brought faf's files to a version this stage may be older than): the launcher checks again.
+  {
+    const auto staged = std::filesystem::last_write_time(staging / kListName, error);
+    for (const std::string& entry : stage.files) {
+      std::error_code missing;
+      const std::filesystem::path to = EntryPath(fafData, entry);
+      if (!error && std::filesystem::exists(to, missing) && std::filesystem::last_write_time(to, missing) > staged) {
+        std::filesystem::remove_all(staging, error);
+        return "FAF game files " + mod + " " + std::to_string(stage.version) + " dropped: " + entry +
+          " changed after they were staged";
+      }
+    }
+  }
   gLastApply.tried = true;
   struct Move
   {
