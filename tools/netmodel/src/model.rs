@@ -1691,26 +1691,37 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
 /// Plays simulate_views through the client's display (`faf_netbench carrier=display`): (frozen ms a minute, the same
 /// from the shown beats less the made-up beats' cover, mean depth target, mean wait from a view's arrival to its beat
 /// being shown in beats).
-fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64, f64)> {
+fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<((f64, f64, f64, f64), Vec<f64>)> {
     // An hour of views has few freezes, and which datagrams are lost decides them: one hour's frozen time moves by
     // about 1.5 to 1.9 times between seeds (16 % loss: 44-81 ms a minute over five). The average of NETMODEL_SEEDS
     // hours (5) with different seeds; NETMODEL_SEED picks the first.
     let first: u64 = std::env::var("NETMODEL_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5eed);
     let n: u64 = std::env::var("NETMODEL_SEEDS").ok().and_then(|v| v.parse().ok()).unwrap_or(5).max(1);
-    let runs: Vec<(f64, f64, f64, f64)> = (0..n).filter_map(|i| display_sim_seed(bench, link, s, calib, first.wrapping_add(i))).collect();
+    let runs: Vec<((f64, f64, f64, f64), Vec<f64>)> =
+        (0..n).filter_map(|i| display_sim_seed(bench, link, s, calib, first.wrapping_add(i))).collect();
     if runs.is_empty() {
         return None;
     }
     let m = runs.len() as f64;
+    let delays: Vec<f64> = runs.iter().flat_map(|r| r.1.iter().copied()).collect();
     Some((
-        runs.iter().map(|r| r.0).sum::<f64>() / m,
-        runs.iter().map(|r| r.1).sum::<f64>() / m,
-        runs.iter().map(|r| r.2).sum::<f64>() / m,
-        runs.iter().map(|r| r.3).sum::<f64>() / m,
+        (
+            runs.iter().map(|r| r.0 .0).sum::<f64>() / m,
+            runs.iter().map(|r| r.0 .1).sum::<f64>() / m,
+            runs.iter().map(|r| r.0 .2).sum::<f64>() / m,
+            runs.iter().map(|r| r.0 .3).sum::<f64>() / m,
+        ),
+        delays,
     ))
 }
 
-fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u64) -> Option<(f64, f64, f64, f64)> {
+fn display_sim_seed(
+    bench: &str,
+    link: &Link,
+    s: &Server,
+    calib: &Calib,
+    seed: u64,
+) -> Option<((f64, f64, f64, f64), Vec<f64>)> {
     let beats = 36_000; // an hour
     let arrivals = simulate_views(link, s, calib, beats, seed);
     // NETMODEL_VIEW_TAIL=1 (diagnostic): how late the views come past their median, as the lab's beat-*.csv gives it
@@ -1761,7 +1772,10 @@ fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u
         .map(|(sh, a)| (sh - a) / BEAT_MS)
         .collect();
     let wait = if waits.is_empty() { f64::NAN } else { waits.iter().sum::<f64>() / waits.len() as f64 };
-    Some((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?, wait))
+    // Each real beat's delay from its server time (k beats) to its first moment on screen, from beat 50 on.
+    let delays: Vec<f64> =
+        shown.iter().enumerate().skip(50).filter(|(_, sh)| **sh >= 0.0).map(|(k, sh)| sh - k as f64 * BEAT_MS).collect();
+    Some(((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?, wait), delays))
 }
 
 fn seed_of(link: &Link, s: &Server) -> u64 {
@@ -1974,7 +1988,25 @@ pub fn server(link: &Link, s: &Server, calib: &Calib, event: Option<&Event>) -> 
         ..Default::default()
     };
     if let Some(bench) = DISPLAY_BENCH.get() {
-        out.sim = display_sim(bench, link, s, calib);
+        if let Some((sim, delays)) = display_sim(bench, link, s, calib) {
+            out.sim = Some(sim);
+            // The order on screen from the display itself: the way up, the wait for the next tick and the frame (base),
+            // the server's tick, and each beat's delay from its server time to the screen as the client's display
+            // code showed the model's views. The depth formula above misjudges the display's depth when losses come in
+            // runs (4.4 beats against the display's 3.3 and the lab's 3.3 at 12 % in runs of 4) and at steady loss
+            // (2.1 against 2.5 and 2.5 at 12 %). NETMODEL_ORDER_FORMULA=1 keeps the formula.
+            if !delays.is_empty() && std::env::var_os("NETMODEL_ORDER_FORMULA").is_none() {
+                let mut d = Dist::empty();
+                let w = 1.0 / delays.len() as f64;
+                for x in &delays {
+                    d.add_point(*x, w);
+                }
+                let o = base.convolve(&d).shift(calib.server_tick_ms);
+                out.order_p50 = o.quantile(0.5);
+                out.order_p99 = o.quantile(0.99);
+                out.order_q = qs().iter().map(|&q| o.quantile(q)).collect();
+            }
+        }
     }
     if let Some(ev) = event {
         if ev.outage_ms > 0.0 {
