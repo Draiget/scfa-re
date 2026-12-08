@@ -45,7 +45,7 @@ Existing test suites that were converted from legacy custom runners are grouped 
 
 ## Running Tests
 
-Build every test (`scfa_tests` collects each executable that links gtest, see `cmake/FafTests.cmake`) and run them all:
+Build every test (`scfa_tests` collects each executable that links gtest, see `cmake/ScfaTests.cmake`) and run them all:
 ```powershell
 cmake --build build/clang-x64-release --target scfa_tests
 ctest --test-dir build/clang-x64-release --output-on-failure
@@ -73,7 +73,7 @@ A replay that needs its own init file (the M28AI ones) is written `id:init`, for
 
 ## Coverage
 
-Line coverage of `src/` by these tests, from an instrumented build (`cmake/FafCoverage.cmake`):
+Line coverage of `src/` by these tests, from an instrumented build (`cmake/ScfaCoverage.cmake`):
 ```bash
 cmake --preset clang-x64-release-coverage
 cmake --build --preset clang-x64-release-coverage --target scfa_tests

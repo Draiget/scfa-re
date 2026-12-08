@@ -24,7 +24,7 @@ tanf moho::GeomCamera3::ViewInitPerspective(float, float, float, float)
 tanf moho::VEC_D3DProjectionMatrixFOV(float, float, float, float, float)
 
 # Effects and decals: visual state, not in the sim checksum. The sinf/cosf pairs were one sincosf
-# call each until math functions kept errno semantics (cmake/FafCodegen.cmake), which the gate
+# call each until math functions kept errno semantics (cmake/ScfaCodegen.cmake), which the gate
 # did not list.
 cosf moho::cfunc_CreateDecalL(LuaPlus::LuaState*)
 sinf moho::cfunc_CreateDecalL(LuaPlus::LuaState*)

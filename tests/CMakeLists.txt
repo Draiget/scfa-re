@@ -5,7 +5,7 @@
 #   cmake --build --preset clang-x64-release --target scfa_tests
 #   ctest --test-dir build/clang-x64-release --output-on-failure
 #
-# scfa_tests builds every executable here that links gtest (cmake/FafTests.cmake).
+# scfa_tests builds every executable here that links gtest (cmake/ScfaTests.cmake).
 
 add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp)
 target_link_libraries(scfa_net_tests PRIVATE scfa_engine gtest_main)
@@ -22,7 +22,7 @@ add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
 
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
-# waits on; Linux runs the same file on NetPosix.cpp (cmake/FafPosix.cmake).
+# waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
 target_link_libraries(scfa_platform_net_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_platform_net_tests PROPERTIES FOLDER "Tests/Net")
@@ -30,7 +30,7 @@ add_test(NAME platform_net COMMAND scfa_platform_net_tests)
 set_tests_properties(platform_net PROPERTIES LABELS "Net")
 
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer): the Windows game's
-# bytes; Linux runs the same file (cmake/FafPosix.cmake).
+# bytes; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL net/MatchLobbyWireTests.cpp)
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
@@ -38,7 +38,7 @@ add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
 # The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
-# a read takes straight from the socket counts; Linux runs the same file (cmake/FafPosix.cmake).
+# a read takes straight from the socket counts; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)
 target_link_libraries(scfa_tcp_stream_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_tcp_stream_tests PROPERTIES FOLDER "Tests/Net")
@@ -68,7 +68,7 @@ target_link_libraries(scfa_netbench PRIVATE scfa_engine)
 set_target_properties(scfa_netbench PROPERTIES FOLDER "Tools")
 
 # The end of a UDP connector: Destroy, its thread's goodbyes, then the connector deleted with its
-# socket and event; Linux runs the same file (cmake/FafPosix.cmake).
+# socket and event; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_udp_connector_lifetime_tests EXCLUDE_FROM_ALL net/UdpConnectorLifetimeTests.cpp)
 target_link_libraries(scfa_udp_connector_lifetime_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_udp_connector_lifetime_tests PROPERTIES FOLDER "Tests/Net")
@@ -219,28 +219,28 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp)
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
-set(_faf_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
+set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
 # The x86 build's recorded differences from the x64 golden (the file's header
 # gives the reason).
-set(_faf_sim_math_known "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/known_windows-${FAF_TARGET_ARCH}.txt")
+set(_scfa_sim_math_known "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/known_windows-${FAF_TARGET_ARCH}.txt")
 target_compile_definitions(scfa_sim_math_tests PRIVATE
-  SCFA_SIM_MATH_GOLDEN="${_faf_sim_math_golden}"
+  SCFA_SIM_MATH_GOLDEN="${_scfa_sim_math_golden}"
 )
-if(EXISTS "${_faf_sim_math_known}")
+if(EXISTS "${_scfa_sim_math_known}")
   target_compile_definitions(scfa_sim_math_tests PRIVATE
-    SCFA_SIM_MATH_KNOWN="${_faf_sim_math_known}"
+    SCFA_SIM_MATH_KNOWN="${_scfa_sim_math_known}"
   )
 endif()
-set(_faf_sim_math_args "${_faf_sim_math_golden}")
-if(EXISTS "${_faf_sim_math_known}")
-  list(APPEND _faf_sim_math_args --known "${_faf_sim_math_known}")
+set(_scfa_sim_math_args "${_scfa_sim_math_golden}")
+if(EXISTS "${_scfa_sim_math_known}")
+  list(APPEND _scfa_sim_math_args --known "${_scfa_sim_math_known}")
 endif()
-if(EXISTS "${_faf_sim_math_golden}")
+if(EXISTS "${_scfa_sim_math_golden}")
   add_custom_command(TARGET scfa_sim_math_tests POST_BUILD
-    COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_faf_sim_math_args}
+    COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
-  add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_faf_sim_math_args})
+  add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
@@ -281,7 +281,7 @@ set_tests_properties(zip_offset PROPERTIES LABELS "Existing")
 add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL zip/FafLuaOverridesTests.cpp)
 target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_engine gtest_main)
 # The archive the build ships, which the engine's zip reader must be able to read whole.
-include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
 target_compile_definitions(scfa_fa_lua_tests PRIVATE
   "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
@@ -425,7 +425,7 @@ if(WIN32)
 endif()
 
 # Group all existing test executables into a custom target.
-set(_faf_existing_test_targets
+set(_scfa_existing_test_targets
   scfa_net_tests
   scfa_peer_transport_tests
   scfa_fast_retransmit_tests
@@ -445,18 +445,18 @@ set(_faf_existing_test_targets
   scfa_tread_rotation_tests
 )
 if(TARGET scfa_netchannel_tests)
-  list(APPEND _faf_existing_test_targets scfa_netchannel_tests)
+  list(APPEND _scfa_existing_test_targets scfa_netchannel_tests)
 endif()
 if(TARGET scfa_gamelink_tests)
-  list(APPEND _faf_existing_test_targets scfa_gamelink_tests)
+  list(APPEND _scfa_existing_test_targets scfa_gamelink_tests)
 endif()
 if(TARGET scfa_remote_tests)
-  list(APPEND _faf_existing_test_targets scfa_remote_tests)
+  list(APPEND _scfa_existing_test_targets scfa_remote_tests)
 endif()
 if(TARGET scfa_msdf_safety_tests)
-  list(APPEND _faf_existing_test_targets scfa_msdf_safety_tests)
+  list(APPEND _scfa_existing_test_targets scfa_msdf_safety_tests)
 endif()
-add_custom_target(existing_tests DEPENDS ${_faf_existing_test_targets})
+add_custom_target(existing_tests DEPENDS ${_scfa_existing_test_targets})
 set_target_properties(existing_tests PROPERTIES FOLDER "Tests/Existing")
 
 add_subdirectory(vulkan)
@@ -611,7 +611,7 @@ add_test(NAME occupation_manager COMMAND scfa_occupation_manager_tests)
 set_tests_properties(occupation_manager PROPERTIES LABELS "Sim")
 
 include(${CMAKE_SOURCE_DIR}/src/editor/graph/presets/EmbedGraphs.cmake)
-faf_embed_terrain_graphs(_faf_terrain_graph_files)
+scfa_embed_terrain_graphs(_scfa_terrain_graph_files)
 # The map editor's terrain field library (src/editor/terrain, from FAF Studio): golden checksums at every thread count,
 # the Generate ops, the interop ops. Engine independent.
 add_executable(scfa_editor_field_tests EXCLUDE_FROM_ALL editor/FieldTests.cpp editor/FieldLandTests.cpp editor/FieldInteropTests.cpp editor/ErosionTests.cpp
@@ -645,7 +645,7 @@ add_executable(scfa_editor_field_tests EXCLUDE_FROM_ALL editor/FieldTests.cpp ed
   editor/ViewMenuTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/ui/EdViewMenu.cpp
   editor/ScenarioInfoTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdScenarioInfo.cpp
   editor/AssetCatalogTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/tools/EdAssetCatalog.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdEmitter.cpp
-  editor/TerrainGraphTests.cpp ${_faf_terrain_graph_files} ${CMAKE_SOURCE_DIR}/src/editor/graph/EdTerrainGraph.cpp ${CMAKE_SOURCE_DIR}/src/editor/graph/EdTerrainNodes.cpp
+  editor/TerrainGraphTests.cpp ${_scfa_terrain_graph_files} ${CMAKE_SOURCE_DIR}/src/editor/graph/EdTerrainGraph.cpp ${CMAKE_SOURCE_DIR}/src/editor/graph/EdTerrainNodes.cpp
   ${CMAKE_SOURCE_DIR}/src/editor/graph/EdNodeGraph.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdJson.cpp
   ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdErosion.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldEro2.cpp
   ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldCore.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldFilt.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldGen.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldLand.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldSc.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldPath.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldInterop.cpp)
@@ -808,7 +808,7 @@ endif()
 
 # scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket echo on
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
-# cmake/FafPosixClient.cmake.
+# cmake/ScfaPosixClient.cmake.
 if(FAFRE_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
@@ -874,5 +874,5 @@ set_tests_properties(formation_iunit PROPERTIES LABELS "Sim")
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest
 # reports it as Not Run.
-include(FafTests)
-faf_add_tests_target("${CMAKE_CURRENT_SOURCE_DIR}")
+include(ScfaTests)
+scfa_add_tests_target("${CMAKE_CURRENT_SOURCE_DIR}")

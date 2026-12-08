@@ -13,7 +13,7 @@ QuaternionMath.h, whose float results are millions of ulps from any rounding bou
 Usage: LibmGate.py <allowlist> <object>|@<file with one object per line>...
 
 FAF_NM and FAF_OBJDUMP name the tools (default nm and objdump); the Android build passes the
-NDK's llvm-nm and llvm-objdump (cmake/FafPosix.cmake), which read its AArch64 objects. A tool
+NDK's llvm-nm and llvm-objdump (cmake/ScfaPosix.cmake), which read its AArch64 objects. A tool
 named so must read every object it is given: its failure fails the gate. nm and objdump from
 PATH are not held to that: the PGO preset's objects are ThinLTO bitcode, which objdump cannot
 disassemble (it exits 1), so the gate reads no call from them.

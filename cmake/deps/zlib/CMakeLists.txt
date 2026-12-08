@@ -4,7 +4,7 @@
 # dependencies/zlib-1.2.3 is the madler/zlib submodule at v1.2.3 with
 # dependencies/patches/zlib_1_2_3_faf_required.patch applied (the FAF
 # HAVE_UNISTD_H change in zconf.h plus provenance comments); see
-# cmake/FafDependencies.cmake. The library is the same twelve objects the
+# cmake/ScfaDependencies.cmake. The library is the same twelve objects the
 # original prebuilt zlib.lib contained.
 
 set(_zlib_src "${FAF_DEPENDENCIES_DIR}/zlib-1.2.3")

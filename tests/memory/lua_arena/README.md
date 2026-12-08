@@ -12,4 +12,4 @@ The wrapper defaults to BUILD_CONFIG=Release. Set BUILD_CONFIG to choose another
 BUILD_CONFIG=Release bash tools/test-lua-arena.sh -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest
 ```
 
-Equivalent manual build/test commands after configuring are `cmake --build <build-dir> --config Release --target faf_lua_arena_large_run_tests faf_lua_arena_pressure_tests faf_lua_arena_reuse_tests` and `ctest --test-dir <build-dir> -C Release --output-on-failure -L LuaArenaHost`.
+Equivalent manual build/test commands after configuring are `cmake --build <build-dir> --config Release --target scfa_lua_arena_large_run_tests scfa_lua_arena_pressure_tests scfa_lua_arena_reuse_tests` and `ctest --test-dir <build-dir> -C Release --output-on-failure -L LuaArenaHost`.

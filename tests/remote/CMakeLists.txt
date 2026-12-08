@@ -16,7 +16,7 @@ if(TARGET scfa_netchannel)
   add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
   set_tests_properties(remote_netchannel PROPERTIES LABELS "Existing")
 
-  # The server's player links over real UDP sockets on loopback (plan WP10.1); Linux builds it in cmake/FafPosix.cmake.
+  # The server's player links over real UDP sockets on loopback (plan WP10.1); Linux builds it in cmake/ScfaPosix.cmake.
   if(WIN32)
     add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL net/GameLinkTests.cpp)
     target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)

@@ -1,5 +1,5 @@
 # Dear ImGui 1.92.4, docking branch (MIT, LICENSE.txt in the tree). dependencies/imgui is the tag's
-# source archive, pinned by SHA256 in cmake/FafDependencies.cmake.
+# source archive, pinned by SHA256 in cmake/ScfaDependencies.cmake.
 #
 #   scfa_imgui_core  the core, shared by both users below
 #   scfa_imgui       + the Win32 platform backend: the map editor's panels (src/editor), which it
@@ -7,7 +7,7 @@
 #   scfa_imgui_sdl   + the SDL3 platform backend and SDL's renderer: the developer windows
 #                   (src/platform/sdl/ToolWindow.cpp, issue #412), on every platform.
 #
-# The SDL3 targets (cmake/deps/sdl3, cmake/FafPosixClient.cmake) are named, not required here.
+# The SDL3 targets (cmake/deps/sdl3, cmake/ScfaPosixClient.cmake) are named, not required here.
 
 set(_imgui "${FAF_DEPENDENCIES_DIR}/imgui")
 if(NOT EXISTS "${_imgui}/imgui.cpp")

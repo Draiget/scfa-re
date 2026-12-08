@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// scfa_pack_zip: writes scfa-lua.nx2 (cmake/FafLuaArchive.cmake).
+// scfa_pack_zip: writes scfa-lua.nx2 (cmake/ScfaLuaArchive.cmake).
 //
 // The engine's zip reader, like the shipped game's, skips every entry whose local header leaves the
 // sizes to a data descriptor (moho/misc/CZipFile.cpp), and that is what CMake's own zip writer

@@ -2,7 +2,7 @@
 # #238): usrsctp (BSD-3-Clause) for SCTP, Mbed TLS 3.6.7 (Apache-2.0) for
 # DTLS, plog (MIT, headers only) for its log, and scfa_juice (libjuice 1.7.4,
 # the tag libdatachannel 0.24.6 pins) for ICE. Source archives and required
-# patches are pinned in cmake/FafDependencies.cmake; their own CMakeLists.txt files are
+# patches are pinned in cmake/ScfaDependencies.cmake; their own CMakeLists.txt files are
 # not used, so their options are the definitions below.
 #
 #   RTC_ENABLE_MEDIA=0       no media tracks, RTP or SRTP (libsrtp not needed)
@@ -20,7 +20,7 @@ set(_plog "${FAF_DEPENDENCIES_DIR}/plog")
 foreach(_probe "${_dc}/src/peerconnection.cpp" "${_sctp}/user_socket.c" "${_mbed}/library/ssl_tls.c"
                "${_plog}/include/plog/Log.h")
   if(NOT EXISTS "${_probe}")
-    message(FATAL_ERROR "${_probe} not found (cmake -P cmake/FafDependencies.cmake)")
+    message(FATAL_ERROR "${_probe} not found (cmake -P cmake/ScfaDependencies.cmake)")
   endif()
 endforeach()
 

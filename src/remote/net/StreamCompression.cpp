@@ -5,7 +5,7 @@
 #include <utility>
 #include <algorithm>
 
-// For `ZSTD_getCParams`: the library is linked in, at the version cmake/FafDependencies.cmake pins.
+// For `ZSTD_getCParams`: the library is linked in, at the version cmake/ScfaDependencies.cmake pins.
 #define ZSTD_STATIC_LINKING_ONLY
 #include <zstd.h>
 

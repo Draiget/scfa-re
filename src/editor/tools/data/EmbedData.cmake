@@ -1,8 +1,8 @@
 # Data files the editor ships as text (FAF Studio's generated tables), built into the editor so they need no data folder
-# beside the exe. faf_embed_editor_data(<var>) sets <var> to the generated source with EmbeddedEditorData(name): the
+# beside the exe. scfa_embed_editor_data(<var>) sets <var> to the generated source with EmbeddedEditorData(name): the
 # file's text, or empty. Written again only when a file changed.
 
-function(faf_embed_editor_data out_var)
+function(scfa_embed_editor_data out_var)
   set(_dir "${CMAKE_SOURCE_DIR}/src/editor/tools/data")
   set(_out "${CMAKE_BINARY_DIR}/generated/EdEditorData.cpp")
   file(GLOB _files RELATIVE "${_dir}" CONFIGURE_DEPENDS "${_dir}/*.lua")

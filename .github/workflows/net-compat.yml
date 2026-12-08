@@ -45,7 +45,7 @@ jobs:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           restore-keys: windows-downloads-${{ env.LLVM_VERSION }}-
       # Puts its Scripts folder on PATH, for the ninja pip install.
       - uses: actions/setup-python@v7

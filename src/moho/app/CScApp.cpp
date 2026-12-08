@@ -1773,7 +1773,7 @@ namespace
     }
     const auto explicitApi = [](const DeviceApi api) {
 #if FAFRE_PLATFORM_POSIX
-      // Vulkan is the POSIX clients' only renderer (cmake/FafPosixClient.cmake): no Direct3D 9 to fall back to.
+      // Vulkan is the POSIX clients' only renderer (cmake/ScfaPosixClient.cmake): no Direct3D 9 to fall back to.
       return std::vector<DeviceApi>{api};
 #else
       return (api == DeviceApi::Direct3D9) ? std::vector<DeviceApi>{api}
@@ -1814,7 +1814,7 @@ namespace
       }
     }
 #if FAFRE_PLATFORM_POSIX
-    // The Linux and macOS clients build the Vulkan renderer alone (cmake/FafPosixClient.cmake).
+    // The Linux and macOS clients build the Vulkan renderer alone (cmake/ScfaPosixClient.cmake).
     return {DeviceApi::Vulkan};
 #elif FAFRE_ARCH_X86
     // The 32-bit build starts Direct3D 11 first: Direct3D 12 there faults the

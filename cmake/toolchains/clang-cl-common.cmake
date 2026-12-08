@@ -48,18 +48,18 @@ if(NOT FAF_MSVC_TOOLS_DIR)
   if(DEFINED ENV{VCToolsInstallDir})
     set(FAF_MSVC_TOOLS_DIR "$ENV{VCToolsInstallDir}")
   else()
-    set(_faf_vswhere "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer/vswhere.exe")
-    if(EXISTS "${_faf_vswhere}")
+    set(_scfa_vswhere "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer/vswhere.exe")
+    if(EXISTS "${_scfa_vswhere}")
       execute_process(
-        COMMAND "${_faf_vswhere}" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64
+        COMMAND "${_scfa_vswhere}" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64
                 -property installationPath
-        OUTPUT_VARIABLE _faf_vs_root OUTPUT_STRIP_TRAILING_WHITESPACE)
+        OUTPUT_VARIABLE _scfa_vs_root OUTPUT_STRIP_TRAILING_WHITESPACE)
     endif()
-    if(_faf_vs_root)
-      file(TO_CMAKE_PATH "${_faf_vs_root}" _faf_vs_root)
-      file(STRINGS "${_faf_vs_root}/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt" _faf_vc_version LIMIT_COUNT 1)
-      string(STRIP "${_faf_vc_version}" _faf_vc_version)
-      set(FAF_MSVC_TOOLS_DIR "${_faf_vs_root}/VC/Tools/MSVC/${_faf_vc_version}")
+    if(_scfa_vs_root)
+      file(TO_CMAKE_PATH "${_scfa_vs_root}" _scfa_vs_root)
+      file(STRINGS "${_scfa_vs_root}/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt" _scfa_vc_version LIMIT_COUNT 1)
+      string(STRIP "${_scfa_vc_version}" _scfa_vc_version)
+      set(FAF_MSVC_TOOLS_DIR "${_scfa_vs_root}/VC/Tools/MSVC/${_scfa_vc_version}")
     endif()
   endif()
 endif()
@@ -88,9 +88,9 @@ if(NOT FAF_WINSDK_VERSION)
   if(DEFINED ENV{WindowsSDKVersion})
     string(REGEX REPLACE "[/\\\\]$" "" FAF_WINSDK_VERSION "$ENV{WindowsSDKVersion}")
   else()
-    file(GLOB _faf_sdk_versions RELATIVE "${FAF_WINSDK_DIR}/Include" "${FAF_WINSDK_DIR}/Include/10.*")
+    file(GLOB _scfa_sdk_versions RELATIVE "${FAF_WINSDK_DIR}/Include" "${FAF_WINSDK_DIR}/Include/10.*")
     set(FAF_WINSDK_VERSION "")
-    foreach(_v IN LISTS _faf_sdk_versions)
+    foreach(_v IN LISTS _scfa_sdk_versions)
       if(EXISTS "${FAF_WINSDK_DIR}/Include/${_v}/um/windows.h" AND _v VERSION_GREATER FAF_WINSDK_VERSION)
         set(FAF_WINSDK_VERSION "${_v}")
       endif()
@@ -118,21 +118,21 @@ endif()
 
 # Toolset and SDK locations for the compiler and the linker. Both derive the
 # include/library paths for the target architecture from these.
-set(_faf_cl_sysroot
+set(_scfa_cl_sysroot
   "/vctoolsdir \"${FAF_MSVC_TOOLS_DIR}\" /winsdkdir \"${FAF_WINSDK_DIR}\" /winsdkversion ${FAF_WINSDK_VERSION}")
-set(_faf_link_sysroot
+set(_scfa_link_sysroot
   "/vctoolsdir:\"${FAF_MSVC_TOOLS_DIR}\" /winsdkdir:\"${FAF_WINSDK_DIR}\" /winsdkversion:${FAF_WINSDK_VERSION}")
 
-string(APPEND CMAKE_C_FLAGS_INIT " ${_faf_cl_sysroot}")
-string(APPEND CMAKE_CXX_FLAGS_INIT " ${_faf_cl_sysroot}")
+string(APPEND CMAKE_C_FLAGS_INIT " ${_scfa_cl_sysroot}")
+string(APPEND CMAKE_CXX_FLAGS_INIT " ${_scfa_cl_sysroot}")
 foreach(_kind EXE SHARED MODULE)
-  string(APPEND CMAKE_${_kind}_LINKER_FLAGS_INIT " ${_faf_link_sysroot}")
+  string(APPEND CMAKE_${_kind}_LINKER_FLAGS_INIT " ${_scfa_link_sysroot}")
 endforeach()
 
 # llvm-rc preprocesses with clang, which does not take the toolset/SDK
 # locations; give it the SDK headers resource scripts include (windows.h,
 # winres.h) directly.
-set(_faf_sdk_inc "${FAF_WINSDK_DIR}/Include/${FAF_WINSDK_VERSION}")
+set(_scfa_sdk_inc "${FAF_WINSDK_DIR}/Include/${FAF_WINSDK_VERSION}")
 string(APPEND CMAKE_RC_FLAGS_INIT
-  " -I \"${_faf_sdk_inc}/um\" -I \"${_faf_sdk_inc}/shared\" -I \"${_faf_sdk_inc}/ucrt\""
+  " -I \"${_scfa_sdk_inc}/um\" -I \"${_scfa_sdk_inc}/shared\" -I \"${_scfa_sdk_inc}/ucrt\""
   " -I \"${FAF_MSVC_TOOLS_DIR}/include\"")

@@ -17,7 +17,7 @@
 
 // Engine addition (dedicated-server plan WPL.5): the Windows names the shared simulation
 // code uses from <Windows.h> and the MSVC CRT, for builds without them (Linux). The Linux
-// build force-includes this header (cmake/FafPosix.cmake); Windows builds never see it.
+// build force-includes this header (cmake/ScfaPosix.cmake); Windows builds never see it.
 // Each name means what it means on Windows.
 
 #if !FAFRE_PLATFORM_WINDOWS && defined(__cplusplus)

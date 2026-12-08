@@ -15,8 +15,8 @@
  *
  * Code only one POSIX platform has (/proc, prctl, Mach) asks for that platform, not for POSIX.
  *
- * Every build force-includes this header (src/CMakeLists.txt, cmake/FafPosix.cmake and
- * cmake/FafPosixClient.cmake), and compiles with -Werror=undef-prefix for FAFRE_PLATFORM_ and
+ * Every build force-includes this header (src/CMakeLists.txt, cmake/ScfaPosix.cmake and
+ * cmake/ScfaPosixClient.cmake), and compiles with -Werror=undef-prefix for FAFRE_PLATFORM_ and
  * FAFRE_ARCH_, so a file that reaches a `#if FAFRE_PLATFORM_...` or `#if FAFRE_ARCH_...` without
  * it fails to build instead of reading 0.
  */
@@ -121,7 +121,7 @@
 /**
  * The Microsoft keyword spellings the recovered code uses, as standard C++, for builds compiled as
  * plain native C++ without clang's Microsoft extensions (SCFA_NATIVE_DIALECT: the macOS build,
- * cmake/FafPosix.cmake). The sized integers are MSVC's: __int8 is char, __int64 is long long.
+ * cmake/ScfaPosix.cmake). The sized integers are MSVC's: __int8 is char, __int64 is long long.
  */
 #if !FAFRE_PLATFORM_WINDOWS && defined(SCFA_NATIVE_DIALECT)
 #define __int8 char

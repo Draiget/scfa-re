@@ -1,8 +1,8 @@
 # The terrain graphs the editor ships (FAF Studio's graphpresets: one Lua file per graph and index.lua), built into the
 # editor as text (EmbeddedTerrainGraphFiles() in the generated .cpp), so they need no data folder beside the exe.
-# faf_embed_terrain_graphs(<var>) sets <var> to the generated source; it is written again only when a file changed.
+# scfa_embed_terrain_graphs(<var>) sets <var> to the generated source; it is written again only when a file changed.
 
-function(faf_embed_terrain_graphs out_var)
+function(scfa_embed_terrain_graphs out_var)
   set(_dir "${CMAKE_SOURCE_DIR}/src/editor/graph/presets")
   set(_out "${CMAKE_BINARY_DIR}/generated/EdTerrainGraphFiles.cpp")
   file(GLOB _files RELATIVE "${_dir}" CONFIGURE_DEPENDS "${_dir}/*.lua")

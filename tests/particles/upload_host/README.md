@@ -11,7 +11,7 @@ patched WildMagic and GoogleTest dependencies. On a fresh checkout, prepare only
 the two needed dependencies with the existing repository helper:
 
 ```sh
-cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;googletest" -P cmake/FafDependencies.cmake
+cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;googletest" -P cmake/ScfaDependencies.cmake
 cmake -S tests/particles/upload_host -B build/particle-upload-host
 cmake --build build/particle-upload-host --parallel 2
 ctest --test-dir build/particle-upload-host -L ParticlesHost --output-on-failure

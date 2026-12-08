@@ -1,5 +1,5 @@
 #!/bin/bash
-# Line coverage of src/ by the GoogleTest suites, from a SCFA_COVERAGE build (cmake/FafCoverage.cmake).
+# Line coverage of src/ by the GoogleTest suites, from a SCFA_COVERAGE build (cmake/ScfaCoverage.cmake).
 #
 #   cmake --preset clang-x64-release-coverage            (Linux: linux-clang-x64-release-coverage)
 #   cmake --build --preset clang-x64-release-coverage --target scfa_tests

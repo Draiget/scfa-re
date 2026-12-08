@@ -63,7 +63,7 @@
 #include "platform/sdl/WindowSdlPlatform.h"
 
 // SDL's internal input entry points (src/events/SDL_mouse_c.h, SDL_keyboard_c.h): SDL is linked
-// statically on every platform (src/CMakeLists.txt, cmake/FafPosixClient.cmake).
+// statically on every platform (src/CMakeLists.txt, cmake/ScfaPosixClient.cmake).
 extern "C" void
 SDL_SendMouseMotion(Uint64 timestamp, SDL_Window* window, SDL_MouseID mouseID, bool relative, float x, float y);
 extern "C" void SDL_SendMouseButtonClicks(
