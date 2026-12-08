@@ -2915,11 +2915,23 @@ namespace
         for (const scfa::server::SControlRequest& request : requests) {
           const bool pending = gPauseRequests != pauseRequestsDone;
           if (request.op == "status") {
+            // Plan WP17.9: the requests to watch still waiting, for a page that opened after their events.
+            std::string waiting;
+            if (observers) {
+              waiting = ",\"observers_waiting\":[";
+              bool first = true;
+              for (const scfa::server::CObserverListener::SRequest& asked : observers->Waiting()) {
+                waiting += std::string(first ? "" : ",") + "{\"token\":" + scfa::server::JsonString(asked.token) +
+                  ",\"from\":" + scfa::server::JsonString(asked.from) + "}";
+                first = false;
+              }
+              waiting += "]";
+            }
             control->Reply(
               request.id,
               "\"phase\":\"game\",\"started\":" + std::string(started ? "true" : "false") +
                 ",\"beat\":" + std::to_string(end.lastBeat) +
-                ",\"paused\":" + std::string(pausedBy != -1 ? "true" : "false") + "," + controlSeats()
+                ",\"paused\":" + std::string(pausedBy != -1 ? "true" : "false") + waiting + "," + controlSeats()
             );
           } else if (request.op == "armies") {
             control->Reply(request.id, armyBoard.Json(end.lastBeat, boardPlayers()));

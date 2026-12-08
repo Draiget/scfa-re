@@ -59,6 +59,11 @@ namespace scfa::server
       std::string from;
     };
     [[nodiscard]] std::vector<SRequest> TakeRequests();
+    /**
+     * The held requests still waiting for the organiser's answer, oldest first (a request leaves the list when it is
+     * answered, its observer leaves, or 5 minutes pass): for a page opened after the `TakeRequests` report.
+     */
+    [[nodiscard]] std::vector<SRequest> Waiting() const;
     /** Watching now. */
     [[nodiscard]] std::size_t Observers() const noexcept
     {
@@ -85,11 +90,12 @@ namespace scfa::server
     std::atomic<bool> mStop{false};
     std::atomic<std::size_t> mObservers{0};
     std::atomic<bool> mAllSent{false};
-    std::mutex mLock; // the tokens and the news
+    mutable std::mutex mLock; // the tokens, the requests and the news
     std::set<std::string> mTokens;
     std::set<std::string> mRefused;
     std::set<std::string> mReferees;
     std::vector<SRequest> mRequests;
+    std::vector<SRequest> mWaiting;
     bool mHoldUnknown = false;
     std::vector<std::string> mNews;
   };

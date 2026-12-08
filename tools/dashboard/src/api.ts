@@ -38,6 +38,12 @@ export interface Seat {
   [key: string]: unknown;
 }
 
+/** A request to watch that waits for the organiser: the token it asked with and where it came from. */
+export interface ObserverRequest {
+  token: string;
+  from: string;
+}
+
 export interface Status {
   id: number;
   ok: true;
@@ -51,6 +57,8 @@ export interface Status {
   start_when_ready_seconds?: number;
   /** Seconds left of a running countdown; present only while one runs. */
   countdown_seconds?: number;
+  /** In the game, with observers: the requests to watch that wait for the organiser's answer, oldest first. */
+  observers_waiting?: ObserverRequest[];
   [key: string]: unknown;
 }
 
