@@ -395,6 +395,10 @@ pub struct Server {
     /// `timeoutcopy=g` (ms): the server copies each range it resends after a resend timeout once, g ms after the
     /// resend, unless acked by then (`--timeout-copy-ms`, 20 by default since 8 December); 0: none.
     pub timeout_copy: f64,
+    /// `beat=s`: the share of ticks whose beat message (ServerNet's ESeatMessage::Beat, unreliable) goes in a datagram
+    /// of its own, which the player acknowledges: 0.97 for the game server (lab link lines, C-131), 0 for a bench row
+    /// run with `beatmsg=none` and for the lockstep links, which have no such message.
+    pub beat: f64,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
     /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
@@ -544,6 +548,14 @@ impl Setup {
                         })
                         .unwrap_or_default(),
                     timeout_copy: f("timeoutcopy", f("tcopy", 0.0)), // the bench row's tcopy; rows before it had none
+                    // A bench row's beatmsg (0 none, 1 before the view, 2 after it); bench rows before it (they all
+                    // carry "partitions") had none. A lab game's server sends it: `beat`, 0.97 by default.
+                    beat: match r.get("beatmsg").and_then(Value::as_f64) {
+                        Some(m) if m == 0.0 => 0.0,
+                        Some(_) => 1.0,
+                        None if r.get("partitions").is_some() => 0.0,
+                        None => f("beat", 0.97),
+                    },
                     view_list: r
                         .get("viewlist")
                         .and_then(Value::as_str)
@@ -859,6 +871,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_list: Vec::new(),
                     view_list: Vec::new(),
                     timeout_copy: 0.0,
+                    beat: 0.0, // the beats are the stream's own; no separate message
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
                     foreign_rate: (link.share - 1.0).max(0.0) * per_link,
@@ -1359,6 +1372,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut views = 0.0;
     let mut gc_scale = 1.0;
     let mut ack_times: Vec<f64> = Vec::new();
+    let mut tick_at: Vec<f64> = Vec::with_capacity(beats); // each tick's view leaving (its beat plus any collection)
     const BEATS_PER_MINUTE: usize = (60_000.0 / BEAT_MS) as usize;
     for k in 0..beats {
         let z = inverse_normal(rng.unit().clamp(1e-9, 1.0 - 1e-9));
@@ -1394,6 +1408,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 _ => 0.0,
             }
         };
+        tick_at.push(k as f64 * BEAT_MS + late);
         for _ in 0..n {
             q.push(Ev(k as f64 * BEAT_MS + late, Kind::Down(pid_view.len())));
             pid_view.push(k);
@@ -1442,6 +1457,27 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     // stream (the server's Lua sync and tables share the reliable stream with the views), so each joins the next view
     // and a lost one holds the views behind it; otherwise they only move the loss chain.
     let extra_reliable = std::env::var_os("NETMODEL_EXTRA_RELIABLE").is_some();
+    // The server's beat message (ServerNet's ESeatMessage::Beat) goes in a datagram of its own nearly every tick, with
+    // the tick: unreliable only, no reliable data, acknowledged by the player. Lab link lines (`--link-stats`) of two
+    // 5-minute games: 2,892-2,917 of 8,715-8,962 datagrams a player, out of about 3,000 ticks (C-131). Its ack shows
+    // the server a view lost at the tick's end sooner: on the bench's real channel it cut frozen time 83 -> 9 ms a
+    // minute on the lab's lossy link (C-133). The rest of the link's other datagrams spread over the run as before.
+    // `beat` is the share of ticks that send it; NETMODEL_EXTRA_BEAT=<share> overrides it on a link that has it.
+    let extra_beat: f64 = if s.beat > 0.0 {
+        std::env::var("NETMODEL_EXTRA_BEAT").ok().and_then(|v| v.parse().ok()).unwrap_or(s.beat)
+    } else {
+        0.0
+    };
+    let extra = if extra_beat > 0.0 {
+        for &at in &tick_at {
+            if rng.unit() < extra_beat {
+                q.push(Ev(at, Kind::Down(usize::MAX)));
+            }
+        }
+        (extra - extra_beat * 1000.0 / BEAT_MS).max(0.0)
+    } else {
+        extra
+    };
     for i in 0..(extra * total_s).round() as usize {
         let t = (i as f64 + 0.5) * 1000.0 / extra.max(1e-9);
         let v = (t / BEAT_MS).ceil() as usize;
