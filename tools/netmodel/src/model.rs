@@ -1159,6 +1159,11 @@ pub static SIMPLE_LOSS_RULES: std::sync::OnceLock<bool> = std::sync::OnceLock::n
 /// The display bench, when given (`--display <faf_netbench>`).
 pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
+thread_local! {
+    // Diagnostic counts of the last simulate_views: datagrams counted lost by distance, by time, by the timeout; sent.
+    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 4]> = const { std::cell::RefCell::new([0; 4]) };
+}
+
 /// The server's views beat by beat, the model's own assumptions drawn in time order: tick k's view leaves at 100 k
 /// as n datagrams (n from the log-normal view size), the link's other datagrams evenly between; each moves the
 /// download's Gilbert-Elliott chain one step and is lost in its bad state, and one that gets through takes eps + delta
@@ -1226,6 +1231,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         pid: usize,
         arrive: f64, // INFINITY: lost
     }
+    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 4]);
     let mut rng = Rng::new(seed);
     let ow_dist = link.one_way_dist();
     let ow = ow_dist.cdf();
@@ -1331,18 +1337,30 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             views += 1.0;
         }
     }
-    // Each payload's earliest arrival over all its copies (on a reordering link a later copy can come first).
-    let mut pid_first = vec![f64::INFINITY; pid_view.len()];
-    let mut pid_acked = vec![false; pid_view.len()];
-    let mut pid_sent = vec![false; pid_view.len()];
     let total_s = beats as f64 * BEAT_MS / 1000.0;
     let extra = match s.down_rate {
         Some(r) => (r - views / total_s).max(0.0),
         None => calib.server_extra_down,
     };
+    // NETMODEL_EXTRA_RELIABLE=1 (diagnostic): the link's other datagrams are reliable data in the views' own ordered
+    // stream (the server's Lua sync and tables share the reliable stream with the views), so each joins the next view
+    // and a lost one holds the views behind it; otherwise they only move the loss chain.
+    let extra_reliable = std::env::var_os("NETMODEL_EXTRA_RELIABLE").is_some();
     for i in 0..(extra * total_s).round() as usize {
-        q.push(Ev((i as f64 + 0.5) * 1000.0 / extra.max(1e-9), Kind::Down(usize::MAX)));
+        let t = (i as f64 + 0.5) * 1000.0 / extra.max(1e-9);
+        let v = (t / BEAT_MS).ceil() as usize;
+        if extra_reliable && v < beats {
+            q.push(Ev(t, Kind::Down(pid_view.len())));
+            pid_view.push(v);
+            left[v] += 1;
+        } else {
+            q.push(Ev(t, Kind::Down(usize::MAX)));
+        }
     }
+    // Each payload's earliest arrival over all its copies (on a reordering link a later copy can come first).
+    let mut pid_first = vec![f64::INFINITY; pid_view.len()];
+    let mut pid_acked = vec![false; pid_view.len()];
+    let mut pid_sent = vec![false; pid_view.len()];
     let mut dgs: Vec<Dg> = Vec::new();
     let mut unresolved: BTreeSet<usize> = BTreeSet::new(); // the payload's datagrams neither acked nor counted lost
     let mut counted: BTreeMap<usize, (bool, usize)> = BTreeMap::new(); // counted lost: (by time, distance)
@@ -1391,6 +1409,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                 }
                 dgs.push(Dg { sent: t, pid, arrive });
+                LOSS_COUNTS.with(|c| c.borrow_mut()[3] += 1);
                 if pid != usize::MAX {
                     unresolved.insert(seq);
                     q.push(Ev(t + (rto * f64::from(1u32 << backoff)).min(2000.0), Kind::Timeout(seq)));
@@ -1452,6 +1471,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         unresolved.remove(&q2);
                         note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(q2, (false, d));
+                        LOSS_COUNTS.with(|c| c.borrow_mut()[0] += 1);
                         q.push(Ev(t, Kind::Down(dgs[q2].pid)));
                     } else if checking.insert(q2) {
                         q.push(Ev(t.max(dgs[q2].sent + eighths / 8.0 * rtt), Kind::Check(q2)));
@@ -1473,6 +1493,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         unresolved.remove(&seq);
                         note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(seq, (true, 0));
+                        LOSS_COUNTS.with(|c| c.borrow_mut()[1] += 1);
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                     } else if checking.insert(seq) {
                         q.push(Ev(dgs[seq].sent + eighths / 8.0 * rtt, Kind::Check(seq)));
@@ -1496,6 +1517,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         unresolved.remove(&seq);
                         note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                         counted.insert(seq, (true, 0));
+                        LOSS_COUNTS.with(|c| c.borrow_mut()[2] += 1);
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                         // Everything else as old goes in the same pass; the pass raises the backoff once.
                         let old: Vec<usize> = unresolved.iter().copied().filter(|&o| t - dgs[o].sent >= due - dgs[seq].sent - 1e-9).collect();
@@ -1503,6 +1525,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                             unresolved.remove(&o);
                             note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                             counted.insert(o, (true, 0));
+                            LOSS_COUNTS.with(|c| c.borrow_mut()[2] += 1);
                             q.push(Ev(t, Kind::Down(dgs[o].pid)));
                         }
                         backoff = (backoff + 1).min(6);
@@ -1546,6 +1569,7 @@ fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f
         let n = d.len() as f64;
         let f = |a: f64| 100.0 * d.iter().filter(|&&x| x > a).count() as f64 / n;
         eprintln!("view tail past the median: >50 {:.2}% >100 {:.2}% >200 {:.2}% >300 {:.3}% >500 {:.3}%", f(50.0), f(100.0), f(200.0), f(300.0), f(500.0));
+        LOSS_COUNTS.with(|c| { let c = c.borrow(); eprintln!("per 3 minutes: sent {:.0}, counted lost by distance {:.0}, by time {:.0}, by timeout {:.0}", c[3] as f64 / 20.0, c[0] as f64 / 20.0, c[1] as f64 / 20.0, c[2] as f64 / 20.0); });
     }
     let mut text = String::with_capacity(beats * 24);
     for (k, a) in arrivals.iter().enumerate() {
