@@ -677,6 +677,7 @@ function renderInfo(lobby: Lobby | undefined): void {
     fact("Map", h("span", {}, map?.name ?? map?.id ?? "unknown", isNumber(map?.km) ? h("span", { class: "dim" }, ` · ${map.km} km`) : null)),
     fact("Seats", `${plural(humans, "player")}${seats.length > humans ? ` + ${plural(seats.length - humans, "AI", "AIs")}` : ""}${observers.length > 0 ? ` · ${plural(observers.length, "observer")}` : ""}`),
     fact("Who starts it", lobby.control === "organiser" ? "the organiser (nobody hosts)" : lobby.control === "player" ? `the host player${host === "" ? "" : ` (${host})`}` : "–"),
+    contentFact(lobby),
     fact("CPUs", cpuChips(cpus, lobby.id)),
     fact(nodes.length > 1 ? "Nodes" : "Node", nodes.length === 0 ? "–" : `${nodes.join(", ")}${isPoolLobby(lobby) ? " · player pool" : ""}`),
     fact("Use now", RUNNING.has(lobby.state) ? usageLine(cpus.length, lobby.usage) : h("span", { class: "dim" }, "–"), true),
@@ -699,6 +700,16 @@ function renderInfo(lobby: Lobby | undefined): void {
     linesSignature = lsig;
     fill(infoLines, LIVE.has(lobby.state) ? joinBlock(lobby) : null, LIVE.has(lobby.state) && observers.length > 0 ? watchBlock(lobby) : null);
   }
+}
+
+/** The content policy the lobby was made with (plan WP17.8), or nothing for the server's defaults. */
+function contentFact(lobby: Lobby): HTMLElement | null {
+  const check = lobby.content_check ?? null;
+  const mods = lobby.ui_mods ?? null;
+  if (check === null && mods === null) return null;
+  const checkText = check === "refuse" ? "a player whose content differs is refused" : check === "off" ? "content not checked" : "a player whose content differs is warned of";
+  const modsText = mods === null ? "UI mods not judged" : mods.length === 0 ? "no UI mods allowed" : `UI mods allowed: ${mods.join(", ")}`;
+  return fact("Content", `${checkText}; ${modsText}`, true);
 }
 
 /** The lobby's game settings as it was made with them (the rest are the game's defaults), read-only. */
@@ -725,6 +736,7 @@ function renderServiceInfo(lobby: Lobby, sv: ServiceLobby): void {
     fact("Made", origin),
     sv.created_by ? fact("By", sv.created_by.name || `FAF user ${sv.created_by.uid}`) : null,
     fact("Who starts it", lobby.control === "organiser" ? "the organiser (nobody hosts)" : lobby.control === "player" ? `the host player${seats.find((seat) => seat.seat === 1)?.name ? ` (${seats.find((seat) => seat.seat === 1)?.name ?? ""})` : ""}` : "–"),
+    contentFact(lobby),
     // Those who run the lobby have the settings form; everyone else reads them here, as in the game's lobby screen.
     seesAll() ? null : fact("Game settings", settingsChips(lobby.options), true),
     cpus.length > 0 ? fact("CPUs", cpuChips(cpus, lobby.id)) : null,
