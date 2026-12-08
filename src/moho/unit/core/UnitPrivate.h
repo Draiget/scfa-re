@@ -4,7 +4,6 @@
 
 #include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
 #include "platform/Interlocked.h"
-// Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/unit/core/Unit.h"
 #include "gpg/core/profiling/Profiler.h"
 #include "legacy/math/X87Math.h"

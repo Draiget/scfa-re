@@ -1,4 +1,3 @@
-// Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/animation/AniPoseBones.h"
 #include "moho/core/PartSlab.h"
 #include "moho/ai/CAimManipulator.h"

@@ -1,5 +1,3 @@
-// Auto-generated from IDA VFTABLE/RTTI scan.
-// This header is a skeleton for reverse-engineering; adjust as needed.
 #pragma once
 
 #include "moho/lua/CScrLuaBinderFwd.h"
