@@ -1342,6 +1342,10 @@ namespace scfa::remote::client
       out.pose = it->second.pose;
       out.isUnit = record->isUnit;
       out.poseTracks = static_cast<std::uint32_t>(it->second.poseTracks.size());
+      out.poseClockStill = !it->second.poseTracks.empty() &&
+        std::all_of(it->second.poseTracks.begin(), it->second.poseTracks.end(), [](const SHeldEntity::STrack& t) {
+        return t.sent.step == 0.0f && t.sent.ramp == 0.0f;
+      });
       out.poseCoveredBones = static_cast<std::uint32_t>(
         std::count(it->second.poseCovered.begin(), it->second.poseCovered.end(), std::uint8_t{1})
       );

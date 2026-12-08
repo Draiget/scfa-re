@@ -109,7 +109,7 @@ namespace scfa::remote
       std::vector<std::uint8_t> covered;
       bool tracksChanged = false;
       bool tracksTimingOnly = false; // with `tracksChanged`: the same tracks, new timing
-      bool tracksBefore = false;     // it had tracks last beat (what its clients in step with it play)
+      bool stillBefore = true;       // last beat its clients' playback moved no bone (no tracks, or all at step 0)
       std::vector<std::uint16_t> flips;
     };
 
@@ -180,7 +180,7 @@ namespace scfa::remote
     {
       std::uint32_t id = 0;
       std::uint32_t since = 0;
-      bool still = false; // plan WP8.5: the client plays no tracks of it (as it last held it)
+      bool still = false; // plan WP8.5: the client's playback of it moves no bone (as it last held it)
     };
     /** Plan WP8.2: an owed unit this many beats old goes ahead of every camera-ordered one. */
     static constexpr std::uint32_t kOwedMaxBeats = 20;
@@ -190,10 +190,11 @@ namespace scfa::remote
      * `held` unit, lower first (the view's camera order). A unit left out becomes owed in `owed` (ascending ids,
      * this client's, kept between beats); an owed unit goes whole when it goes, which brings its client back in step
      * whatever it missed, and leaves `owed`. Order: units whose pose the client must drop, then owed units at least
-     * `kOwedMaxBeats` old (oldest first), then by `priority`; with `srv_PoseStillFirst`, a unit that plays tracks while
-     * its client plays none of it (new to the view, started walking, or owed since) goes ahead of the owed ones, by
-     * `priority`, as its client shows its limbs still until then while every other plays on what it holds; a unit
-     * that doesn't fit what's left is left out and
+     * `kOwedMaxBeats` old (oldest first), then by `priority`; with `srv_PoseStillFirst`, a unit whose tracks move its
+     * bones while its client's playback of it moves none (no tracks: new to the view, started walking, or owed since;
+     * or every track at step 0: it walks on after a pause) goes ahead of the owed ones, by `priority`, as its client
+     * shows its limbs still until then while every other plays on what it holds; a unit that doesn't fit what's left
+     * is left out and
      * the next tried (the lane's first goes even past the budget, so a big unit can't wait for good, and units the
      * client must drop always go). `budgetBytes` 0: `EncodeView`, and `owed` emptied.
      */
@@ -238,6 +239,8 @@ namespace scfa::remote
     static void ReadUnit(SUnit& unit);
     /** Every bone of `pose` into `unit`, whole (new, or another skeleton). */
     static void ReadWhole(SUnit& unit, const moho::CAniPose& pose);
+    /** Plan WP8.5: whether playing `tracks` moves no bone (none, or every one at step 0 without a ramp). */
+    [[nodiscard]] static bool PlaybackStill(std::span<const STrack> tracks) noexcept;
     /** Plan WP8.5: whether `unit` is read with its tracks (it has some, or its actor an animation manipulator). */
     [[nodiscard]] bool WantsTracks(const SUnit& unit) const noexcept;
     /** Plan WP8.5: `ReadUnit` with the unit's tracks: every bone read, a covered one sent only when it flips. */

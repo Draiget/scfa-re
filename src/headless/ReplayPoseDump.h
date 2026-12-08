@@ -131,7 +131,8 @@ namespace scfa::headless
       bool hasTransforms = false;
       const char* blueprint = nullptr; // client side: its blueprint id (static strings of the rules)
       std::uint32_t tracks = 0;        // client side, plan WP8.5: the animations it plays itself
-      std::uint32_t coveredBones = 0;  // and the bones it takes from them
+      std::uint32_t coveredBones = 0;
+      bool clockStill = false; // client side: every track it plays steps 0  // and the bones it takes from them
     };
 
   private:
@@ -236,6 +237,7 @@ namespace scfa::headless
       std::uint64_t frozenNoTracks = 0;
       std::uint64_t frozenNothingCovered = 0;
       std::uint64_t frozenCovered = 0;
+      std::uint64_t frozenCoveredClockStill = 0; // of those: every track the client plays steps 0
       double maxDrawnError = 0.0;  // drawn bones, world units
       double maxDrawnAngle = 0.0;  // degrees
       double maxLocalError = 0.0;  // bones under the pose's world transform, world units

@@ -312,6 +312,7 @@ namespace scfa::headless
           drawn.blueprint = held.blueprint->mBlueprintId.c_str();
           drawn.tracks = held.poseTracks;
           drawn.coveredBones = held.poseCoveredBones;
+          drawn.clockStill = held.poseClockStill;
         }
       }
       if (!unit.pose || !unit.prior) {
@@ -511,6 +512,7 @@ namespace scfa::headless
           ++t.frozenNothingCovered;
         } else {
           ++t.frozenCovered;
+          t.frozenCoveredClockStill += c.clockStill ? 1u : 0u;
         }
       }
       static constexpr double kBuckets[7] = {0.001, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0};
@@ -763,10 +765,11 @@ namespace scfa::headless
       line,
       sizeof(line),
       "  frozen on screen by the client's playback: no tracks %llu, tracks but no bone played %llu, bones played "
-      "%llu\n",
+      "%llu (every track at step 0 in %llu)\n",
       static_cast<unsigned long long>(t.frozenNoTracks),
       static_cast<unsigned long long>(t.frozenNothingCovered),
-      static_cast<unsigned long long>(t.frozenCovered)
+      static_cast<unsigned long long>(t.frozenCovered),
+      static_cast<unsigned long long>(t.frozenCoveredClockStill)
     );
     text += line;
     if (mCameraHalf > 0.0f) {
