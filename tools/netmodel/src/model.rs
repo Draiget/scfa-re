@@ -74,6 +74,10 @@ pub struct Link {
     /// Native ICE with the beat round: the acknowledgements ride in the beats' ordered stream (Server::stream_acks).
     /// `streamacks`, on by default with `ackround`; 0 gives the earlier model, beats alone in the stream.
     pub stream_acks: bool,
+    /// ChannelConfig::reorderPersist on native ICE's channels (`reorderpersist`, 16 when read from a predict line as
+    /// the game channel keeps the default; 0: the reordering allowance only grows, as in the lab's builds before
+    /// 2026-12-07).
+    pub reorder_persist: u32,
     /// The game's own beat round (CClientManagerImpl::EveryoneResponsiveSince): a beat runs once every player knows
     /// every other player has every player's beat, from their acks (CLIMSG_Ack) in the same streams; so two legs, the
     /// beat to B and B's ack on to the others. The lab's games; the bench sends beats alone.
@@ -156,6 +160,7 @@ impl Link {
             ack_round: r.get("ackround").and_then(Value::as_f64).unwrap_or(0.0) != 0.0,
             stream_acks: r.get("streamacks").and_then(Value::as_f64).map(|v| v != 0.0)
                 .unwrap_or(r.get("ackround").and_then(Value::as_f64).unwrap_or(0.0) != 0.0),
+            reorder_persist: r.get("reorderpersist").and_then(Value::as_f64).unwrap_or(16.0) as u32,
         }
     }
 
@@ -493,7 +498,9 @@ impl Setup {
                     repeats: 0,
                     repeat_gap: 30.0,
                     read_block: f("readblock", 0.0),
-                    reorder_persist: f("reorderpersist", 0.0) as u32,
+                    // ChannelConfig::reorderPersist, the server's default (--reorder-persist); 0: the allowance only grows,
+                    // as in the lab games before 2026-12-07.
+                    reorder_persist: f("reorderpersist", 16.0) as u32,
                     gc_ms: f("servergc", 0.0),
                     gc_next_ms: f("servergcnext", 0.0),
                     stream_acks: 0,
@@ -803,7 +810,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     repeats: c.repeats,
                     repeat_gap: c.gap,
                     read_block: 0.0,
-                    reorder_persist: 0,
+                    reorder_persist: link.reorder_persist,
                     gc_ms: 0.0, // lockstep: the orders leave from the game's thread, not the sim's
                     gc_next_ms: 0.0,
                     gc_spread: 0.0,
@@ -1412,7 +1419,10 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 LOSS_COUNTS.with(|c| c.borrow_mut()[3] += 1);
                 if pid != usize::MAX {
                     unresolved.insert(seq);
-                    q.push(Ev(t + (rto * f64::from(1u32 << backoff)).min(2000.0), Kind::Timeout(seq)));
+                    // The channel checks each datagram's age against the timeout with the backoff in force at the check
+                    // (NetChannel::DetectLoss), not the one in force when it was sent: the first check is at the plain
+                    // timeout, and Timeout puts it off while a backoff is up.
+                    q.push(Ev(t + rto.min(2000.0), Kind::Timeout(seq)));
                 }
             }
             Kind::AckSend => {
@@ -1439,6 +1449,15 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 // What the ack covers: every datagram in by the time it left.
                 let acked: Vec<usize> = unresolved.range(..=la).copied().filter(|&q2| dgs[q2].arrive <= u).collect();
                 if !acked.is_empty() {
+                    if backoff > 0 {
+                        // An ack puts the backoff back to 0 (NetChannel::ProcessAcks): whatever is older than the plain
+                        // timeout goes at the next check.
+                        for &o in unresolved.iter() {
+                            if dgs[o].sent + rto <= t {
+                                q.push(Ev(t, Kind::Timeout(o)));
+                            }
+                        }
+                    }
                     backoff = 0;
                 }
                 for &a in &acked {
