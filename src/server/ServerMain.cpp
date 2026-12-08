@@ -3433,6 +3433,22 @@ namespace
       constexpr double kDrainMinSeconds = 0.3;
       constexpr double kDrainMaxSeconds = 3.0;
       const auto drainStart = Clock::now();
+      // Each player is told the link closes for good, after what is queued to them, so their game doesn't try to
+      // connect again and report a lost link (`ESeatMessage::Closing`).
+      {
+        const std::string why = end.ended ? std::string("the game is over")
+          : !end.error.empty()            ? end.error
+          : !end.stoppedBy.empty()        ? "stopped by " + end.stoppedBy
+                                          : std::string("the game stopped");
+        std::vector<std::uint8_t> closing;
+        closing.push_back(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Closing));
+        closing.insert(closing.end(), why.begin(), why.end());
+        for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
+          if (!seat.gone) {
+            net->QueueView(seat.uid, closing);
+          }
+        }
+      }
       for (;;) {
         bool behind = false;
         for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
