@@ -386,6 +386,10 @@ pub struct Server {
     /// the send time once, at the first message). A beat flushes at once (net_FlushBeats), taking whatever waits with
     /// it in one datagram; acknowledgements that leave on the timer leave together, one datagram for all of them.
     pub stream_hold: f64,
+    /// Datagrams a second that share this link's download loss chain but belong to other channels (native ICE: the
+    /// sender's datagrams to its other peers through the same home line). They move the chain and nothing else: this
+    /// channel's receiver never acknowledges them, so they find none of its losses.
+    pub foreign_rate: f64,
     /// Native ICE with losses in runs: the four lines a link crosses (sender's upload, receiver's download, and back:
     /// receiver's upload, sender's download), shared with the other links on them; None: one chain per wire.
     pub lines: Option<[LineLoss; 4]>,
@@ -505,6 +509,7 @@ impl Setup {
                     gc_next_ms: f("servergcnext", 0.0),
                     stream_acks: 0,
                     stream_hold: 0.0,
+                    foreign_rate: 0.0,
                     lines: None,
                     gc_spread: f("servergcspread", 0.0),
                 }))
@@ -805,8 +810,8 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     max: 0,
                     synth: 0,
                     apm: 0.0,
-                    // This link's beats and acks, and the sender's other links on the same loss chain.
-                    down_rate: Some(10.0 + 10.0 + (link.share - 1.0).max(0.0) * per_link),
+                    // This link's beats and acks; the sender's other links on the same loss chain are foreign_rate.
+                    down_rate: Some(10.0 + 10.0),
                     repeats: c.repeats,
                     repeat_gap: c.gap,
                     read_block: 0.0,
@@ -816,6 +821,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_spread: 0.0,
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
+                    foreign_rate: (link.share - 1.0).max(0.0) * per_link,
                     // Wire w = A (n - 1) + j: A's datagrams to its j-th peer B (the numbering of the beat round).
                     lines: lines_by_player.as_ref().map(|l| {
                         let n = players as usize;
@@ -1168,7 +1174,7 @@ pub static DISPLAY_BENCH: std::sync::OnceLock<String> = std::sync::OnceLock::new
 
 thread_local! {
     // Diagnostic counts of the last simulate_views: datagrams counted lost by distance, by time, by the timeout; sent.
-    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 4]> = const { std::cell::RefCell::new([0; 4]) };
+    pub static LOSS_COUNTS: std::cell::RefCell<[usize; 7]> = const { std::cell::RefCell::new([0; 7]) };
 }
 
 /// The server's views beat by beat, the model's own assumptions drawn in time order: tick k's view leaves at 100 k
@@ -1190,6 +1196,9 @@ fn note_lost_with(persist: u32, start_eighths: f64, since: &mut u32, eighths: &m
     *since += 1;
     if *since >= persist {
         *since = 0;
+        if *thr != 3 || *eighths != start_eighths {
+            LOSS_COUNTS.with(|c| c.borrow_mut()[6] += 1);
+        }
         *eighths = start_eighths;
         *thr = 3;
     }
@@ -1206,6 +1215,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         Check(usize),      // the time rule for one sequence
         Timeout(usize),
         Repeat(usize, u32), // reliable repeat j of payload id
+        Foreign,            // another channel's datagram on the same download loss chain (Server::foreign_rate)
     }
     #[derive(PartialEq)]
     struct Ev(f64, Kind);
@@ -1238,7 +1248,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
         pid: usize,
         arrive: f64, // INFINITY: lost
     }
-    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 4]);
+    LOSS_COUNTS.with(|c| *c.borrow_mut() = [0; 7]);
     let mut rng = Rng::new(seed);
     let ow_dist = link.one_way_dist();
     let ow = ow_dist.cdf();
@@ -1364,6 +1374,11 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             q.push(Ev(t, Kind::Down(usize::MAX)));
         }
     }
+    if s.foreign_rate > 0.0 && s.lines.is_none() {
+        for i in 0..(s.foreign_rate * total_s).round() as usize {
+            q.push(Ev((i as f64 + 0.25) * 1000.0 / s.foreign_rate, Kind::Foreign));
+        }
+    }
     // Each payload's earliest arrival over all its copies (on a reordering link a later copy can come first).
     let mut pid_first = vec![f64::INFINITY; pid_view.len()];
     let mut pid_acked = vec![false; pid_view.len()];
@@ -1472,6 +1487,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     counted.range(..=la).filter(|(&q2, _)| dgs[q2].arrive <= u).map(|(&q2, &(by_time, d))| (q2, by_time, d)).collect();
                 for (q2, by_time, d) in spurious {
                     counted.remove(&q2);
+                    LOSS_COUNTS.with(|c| c.borrow_mut()[4] += 1);
                     lost_since_spurious = 0;
                     if by_time {
                         eighths = (eighths + 1.0).min(16.0);
@@ -1519,6 +1535,9 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                     }
                 }
             }
+            Kind::Foreign => {
+                let _ = down_chain.step(&mut rng);
+            }
             Kind::Repeat(pid, j) => {
                 if !pid_acked[pid] {
                     q.push(Ev(t, Kind::Down(pid)));
@@ -1548,6 +1567,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                             q.push(Ev(t, Kind::Down(dgs[o].pid)));
                         }
                         backoff = (backoff + 1).min(6);
+                        LOSS_COUNTS.with(|c| c.borrow_mut()[5] += 1);
                     }
                 }
             }
@@ -1559,6 +1579,19 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             done[v] = done[v].max(f);
             left[v] -= 1;
         }
+    }
+    // NETMODEL_LOSS_COUNTS=1 (diagnostic): this wire's counters per 3 minutes, as the game channel's CHANSTATS lines
+    // (net_GameChannelStatsSec) and the server's link stats give them.
+    if std::env::var_os("NETMODEL_LOSS_COUNTS").is_some() {
+        LOSS_COUNTS.with(|c| {
+            let c = c.borrow();
+            let per = 1800.0 / beats as f64;
+            eprintln!(
+                "wire per 3 minutes: sent {:.0}, lost {:.0} (distance {:.0}, time {:.0}, timeout {:.0}), spurious {:.0}, timeouts {:.0}, resets {:.0}",
+                c[3] as f64 * per, (c[0] + c[1] + c[2]) as f64 * per, c[0] as f64 * per, c[1] as f64 * per, c[2] as f64 * per,
+                c[4] as f64 * per, c[5] as f64 * per, c[6] as f64 * per
+            );
+        });
     }
     let mut prev = 0.0f64;
     (0..beats)
@@ -1977,9 +2010,10 @@ mod tests {
         let (clean_off, _) = frozen(0.0, false);
         let (clean_on, _) = frozen(0.0, true);
         assert_eq!((clean_off, clean_on), (0.0, 0.0));
-        let (off, bands_off) = frozen(0.36, false);
-        let (on, bands_on) = frozen(0.36, true);
-        assert!(on > 1.2 * off, "{} {}", on, off); // 79 against 57 ms a minute when written
+        // The acknowledgements' own datagrams also find the link's losses sooner, so the time frozen can come out either
+        // way (more with the other links' datagrams counted as this link's, as before 2026-12-08; less without them).
+        let (_, bands_off) = frozen(0.36, false);
+        let (_, bands_on) = frozen(0.36, true);
         assert!(bands_on[0] > bands_off[0] + 0.03, "{:?} {:?}", bands_on, bands_off); // more beats 80-200 ms late
     }
 
