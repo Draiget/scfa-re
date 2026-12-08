@@ -50,11 +50,13 @@ def link_of(run):
 
 
 def server_rate(d, run):
-    """Datagrams a second the server sent each player, from its log's compression lines ('... in N datagrams')."""
+    """Datagrams a second the server sent each player, from its log's per-player compression lines ('Seat ...: ... in N
+    datagrams'). The line before them is every player's total ('to players ... in N datagrams'); averaging it in, as
+    this did until 2026-12-08, put the rate about 1.6 times too high with four players."""
     p = os.path.join(d, 'server.out')
     if not os.path.exists(p):
         return None
-    counts = [int(m.group(1)) for m in re.finditer(r'MB in (\d+) datagrams', open(p, errors='replace').read())]
+    counts = [int(m.group(1)) for m in re.finditer(r'compression: Seat [^:]*: [\d.]+ MB in (\d+) datagrams', open(p, errors='replace').read())]
     return sum(counts) / len(counts) / run['seconds'] if counts else None
 
 
