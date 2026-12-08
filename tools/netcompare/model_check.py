@@ -67,6 +67,30 @@ def server_rate(d, run):
     return sum(counts) / len(counts) / run['seconds'] if counts else None
 
 
+def view_minutes(d, seconds):
+    """The game's mean view size (bytes) minute by minute, from the players' received wire KB/s in their probe logs
+    ("rate a-b s: ... wire in x"), as the run's mean is taken below: the game's whole minutes that every probe saw
+    for 30 s or more (the probes go on a few seconds after the game ends)."""
+    per = []
+    for f in sorted(glob.glob(os.path.join(d, 'probe-*.out'))):
+        mins, seen = {}, set()
+        for line in open(f, errors='replace'):
+            m = re.search(r'rate (\d+)-\d+ s: [\d.]+ KB/s, wire in ([\d.]+)', line)
+            if m and m.group(1) not in seen:
+                seen.add(m.group(1))
+                mins.setdefault(int(m.group(1)) // 60, []).append(float(m.group(2)))
+        per.append(mins)
+    if not per:
+        return None
+    out = []
+    for k in range(min(min(max(m) for m in per) + 1, int(seconds // 60)) if all(per) else 0):
+        if not all(len(m.get(k, [])) >= 30 for m in per):
+            break
+        kbs = sum(sum(m[k]) / len(m[k]) for m in per) / len(per)
+        out.append(max(200.0, kbs * 100.0 * 1168.0 / 1228.0))
+    return out or None
+
+
 def server_gc(d):
     """The server's full Lua collection, every 70th beat, from the game's own beat logs: how late that beat's view
     and the next one left, past the five beats before (server_s, the server's send time; arrived_s in games before it
@@ -125,6 +149,10 @@ def main():
                          'default: it explains the 150 ms game without loss, whose every freeze falls on one, but '
                          'raises the lossy games 1.3-1.6 times, where the freezes of the lab fall on collections no more '
                          'often than by chance')
+    ap.add_argument('--mean-view', action='store_true',
+                    help='give the model one mean view size for the whole game. By default it gets the game view size '
+                         'minute by minute (viewlist, from the probe logs): views grow from about 5 to 57 KB/s a player over 10 minutes, '
+                         'and with that 25 of 31 client-server games came within 2 times against 22 of 30')
     ap.add_argument('--display', help='faf_netbench where netmodel runs: client-server freezes from the client display code '
                     'over the views the model draws beat by beat')
     ap.add_argument('--server-tick', type=float, default=None,
@@ -156,6 +184,9 @@ def main():
             rate = server_rate(d, run)
             if rate:
                 args['downrate'] = round(rate, 1)
+            vl = view_minutes(d, run.get('seconds', 0)) if not a.mean_view else None
+            if vl:
+                args['viewlist'] = ','.join('%.0f' % v for v in vl)
             gc = server_gc(d) if a.server_gc else None
             if gc:
                 args['servergclist'] = ','.join(':'.join('%.0f' % v for v in g) for g in gc)
