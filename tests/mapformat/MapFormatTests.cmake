@@ -36,12 +36,21 @@ faf_mapformat_test(Golden Hash.cpp Inflate.cpp MapFormat.cpp MapContainer.cpp Ma
 faf_mapformat_test(ClassicExport Hash.cpp Inflate.cpp MapFormat.cpp MapContainer.cpp SimChunks.cpp RenderChunks.cpp
   ExtendedMap.cpp ClassicExport.cpp)
 
-find_package(Python3 3.8 COMPONENTS Interpreter QUIET)
+# The Python the build already found for its other Python tests (cmake/FafPosix.cmake: SCFA_PYTHON3), else CMake's.
+set(_mapformat_python "")
+if(SCFA_PYTHON3)
+  set(_mapformat_python ${SCFA_PYTHON3})
+else()
+  find_package(Python3 3.8 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    set(_mapformat_python ${Python3_EXECUTABLE})
+  endif()
+endif()
 set(_mapformat_golden_dir ${PROJECT_BINARY_DIR}/tests/mapformat/golden)
-if(Python3_Interpreter_FOUND)
+if(_mapformat_python)
   add_test(NAME mapformat_golden_maps
-    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/mapformat/make_golden.py --out ${_mapformat_golden_dir})
-  add_test(NAME mapformat_reference COMMAND ${Python3_EXECUTABLE} ${_mapformat_test_dir}/test_reference.py
+    COMMAND ${_mapformat_python} ${PROJECT_SOURCE_DIR}/tools/mapformat/make_golden.py --out ${_mapformat_golden_dir})
+  add_test(NAME mapformat_reference COMMAND ${_mapformat_python} ${_mapformat_test_dir}/test_reference.py
     WORKING_DIRECTORY ${_mapformat_test_dir})
   set_tests_properties(mapformat_golden_maps PROPERTIES FIXTURES_SETUP mapformat_golden LABELS "MapFormat")
   set_tests_properties(mapformat_Golden mapformat_ClassicExport mapformat_reference PROPERTIES

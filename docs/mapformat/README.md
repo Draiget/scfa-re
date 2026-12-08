@@ -1,6 +1,6 @@
 # Map formats
 
-Status: **revision 1, byte layouts of containers 3 and 4**. Two independent implementations (the C++ reader and the Python reference) agree on every golden map in `tests/mapformat/golden/`. The engine side is staged (FULL3D.md section 4); the first stage, the Classic bridge, is what the engine does today. A change to a byte layout from here on is a chunk version or revision bump.
+Status: **revision 1, byte layouts of containers 3 and 4**. Two independent implementations (the C++ reader and the Python reference) agree on every golden map (`tools/mapformat/make_golden.py` writes them; their expected dumps are in `tests/mapformat/golden/`). The engine side is staged (FULL3D.md section 4); the first stage, the Classic bridge, is what the engine does today. A change to a byte layout from here on is a chunk version or revision bump.
 
 The engine knows four map formats. It works out which one a file is before it parses any payload, logs it, and refuses
 what it cannot load with a reason instead of guessing.
@@ -102,6 +102,6 @@ The result is `SMapFormatInfo { id, container, revision, requiredFeatures, optio
 ## For writers (map editors, tools)
 
 - Reference implementation: `tools/mapformat/mapfmt/` (Python, standard library only): `container.py` writer/reader, one `encode_xxx / decode_xxx / dump_xxx` per chunk, `builder.py`, `loadmap.py`. Naming of every dumped field: `tools/mapformat/DUMP_NAMES.md`.
-- Check a file: `python tools/mapformat/mapinfo.py map.fmap --validate [--dump]`. Golden maps for every chunk and every failure class: `tests/mapformat/golden/` (README there). Regenerate/verify: `python tools/mapformat/make_golden.py [--check]`.
+- Check a file: `python tools/mapformat/mapinfo.py map.fmap --validate [--dump]`. Golden maps for every chunk and every failure class: `python tools/mapformat/make_golden.py --out <folder>` writes them (the tests do this themselves, `ctest -L MapFormat`); their expected dumps and the list are in `tests/mapformat/golden/` (README there). `make_golden.py --check` verifies the stored text files.
 - Rules a writer must follow: CONTAINER.md (sorting, alignment, CRCs, `simHash`, limits), EXTENDED.md Appendix A (clarifications), feature bits declared in `requiredFeatures` for every sim feature the data uses, markers still written to `_save.lua` (Appendix B), heights as `min + v * 2^k` (stock = `0`, `-7`).
 - Down-conversion to a Classic `.scmap` is `ExportClassic` (C++, `src/moho/sim/mapformat/ClassicExport.*`); the same function is how the engine loads container 3 / 4 maps today.
