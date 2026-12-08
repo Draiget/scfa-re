@@ -1,4 +1,3 @@
-// Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/core/PartSlab.h"
 #include "legacy/math/X87Math.h"

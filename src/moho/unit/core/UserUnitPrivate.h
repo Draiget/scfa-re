@@ -2,7 +2,6 @@
 
 // Private to moho/unit/core: helpers the pieces of the former UserUnit.cpp share.
 
-// Auto-generated from IDA VFTABLE/RTTI scan.
 #include "moho/unit/core/UserUnit.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 

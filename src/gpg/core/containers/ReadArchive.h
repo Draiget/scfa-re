@@ -1,5 +1,3 @@
-// Auto-generated from IDA VFTABLE/RTTI scan.
-// This header is a reconstruction target; keep address docs in sync with recovered bodies.
 #pragma once
 
 #include <cstddef>
