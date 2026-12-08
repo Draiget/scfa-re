@@ -16,13 +16,12 @@
 </div>
 
 > [!IMPORTANT]
-> **I've stopped working on FAF's integration. The engine itself stays supported here.**
+> **The engine is developed here, and only here. Players are welcome to every release.**
 >
-> - **I rebuilt the engine and offered it to FAF for free.** It plays FAF's games bit for bit like FAF's exe.
-> - **I did the integration work in FAF's projects myself.** Some of it was merged. The rest waits, including five game-code fixes ([fa#7414](https://github.com/FAForever/fa/pull/7414) to [fa#7418](https://github.com/FAForever/fa/pull/7418)) with no maintainer review since 16 November.
-> - **One maintainer decided the engine had to live in FAF's own fork, [FAForever/faf-re](https://github.com/FAForever/faf-re), after I told them I didn't want one.** They didn't rebuild it, but they forked it and handed me admin rights there, and every objection got the same answer: you have admin rights, go work there.
-> - **Some reports end at the report.** In [#488](https://github.com/Draiget/scfa-re/issues/488) the fixes shipped the next day, and the reporter would test them only once they're on FAF Develop.
-> - **From my side, they simply don't need it.** The engine is dismissed on principle because they didn't build it themselves. I'm not putting up with the toxicity that comes with it. I build this for the players who want it, not for the loudest few who seem to run the community.
+> - **The rebuild.** About a year of work, close to all of it by one person (about 98 % of the commits), with help from the contributors credited [below](#credits). It started from IDA exports of the original binary made by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others, whose years of study made it possible. Today it plays FAF's games bit for bit like the original exe, and [faster](#performance).
+> - **The offer to FAF.** I offered the engine to Forged Alliance Forever for free and did the integration work in FAF's own projects. Thanks to the maintainers who reviewed it: two of the five game-code fixes were merged on 1 December ([fa#7414](https://github.com/FAForever/fa/pull/7414), [fa#7418](https://github.com/FAForever/fa/pull/7418)); [fa#7415](https://github.com/FAForever/fa/pull/7415), [fa#7416](https://github.com/FAForever/fa/pull/7416) and [fa#7417](https://github.com/FAForever/fa/pull/7417) are still open for anyone who wants them.
+> - **FAF's own copy.** FAF chose to keep its own copy of the code, [FAForever/faf-re](https://github.com/FAForever/faf-re), and to continue there rather than here. That is theirs to decide, and I wish them well with it, but this repository can't support it: no license is granted for that copy or any other ([LEGAL.md](LEGAL.md)). FAF and its players are welcome to use the official release binaries, unmodified.
+> - **How the engine starts now.** Only from inside itself. Its own launcher signs in to FAF, lists FAF's games next to our servers' games and joins them through the same FAF services, so it doesn't split the player base. Outside launchers, FAF's client included, no longer start it.
 >
 > Development continues here for everyone who wants it. The engine joins the same games through the same FAF services, so it doesn't split the player base. Its own launcher means work on the game, client and server together (the dedicated server above all) no longer waits on anyone's review. Anyone can host a FAF-compatible setup with it, including the client-server mode (a dedicated server that runs the game for every player), which FAF was sceptical of and never used.
 >
@@ -195,7 +194,7 @@ cd scfa-re
 .\build.ps1
 ```
 
-This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `fafengine\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the exe the FAF client launches. Use `-Name` to keep that exe.
+This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `fafengine\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the `main_x64.exe` you play with. Use `-Name` to keep that exe.
 
 | Command | Result |
 |---|---|
@@ -260,7 +259,7 @@ A profile build adds [Tracy](https://github.com/wolfpld/tracy) 0.14.1 instrument
 .\run_tracy.bat         # the Tracy profiler; downloads it into tools\tracy\ on first run
 ```
 
-A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the exe the FAF client launches; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `FAF_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
+A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the `main_x64.exe` you play with; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `FAF_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
 
 The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): start the game, then connect from the profiler; it listens on port 8086. Engine code uses the `FAF_PROFILE_*` macros from `src/gpg/core/profiling/Profiler.h`. In every other build they compile to nothing, so release builds are unchanged.
 
