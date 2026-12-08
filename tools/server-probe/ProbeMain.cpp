@@ -307,6 +307,8 @@ namespace
     double lobbyOptionsAt = -1.0;
     std::string lobbyPlayerOptions; // plan WP17.6: `{Type = 'PlayerOptions', Slot = 1, Options = {...}}` broadcast
     double lobbyPlayerOptionsAt = -1.0;
+    std::string lobbyPlayerOptionsThen; // a second change of the same seat later, e.g. Ready=false after Ready=true
+    double lobbyPlayerOptionsThenAt = -1.0;
     std::string lobbyRequest; // and a request to the host: `{Type = <it>, RequestedSlot = 1}`
     double lobbyRequestAt = -1.0;
     int lobbyAssignSlot = 0; // plan WP17.2: as host, `{Type = 'SlotAssigned', Slot = <it>, Options = {OwnerID = ...}}`
@@ -456,6 +458,10 @@ namespace
         out.lobbyPlayerOptions = value;
       } else if (name == "--lobby-player-options-at") {
         out.lobbyPlayerOptionsAt = Argument(value);
+      } else if (name == "--lobby-player-options-then") {
+        out.lobbyPlayerOptionsThen = value;
+      } else if (name == "--lobby-player-options-then-at") {
+        out.lobbyPlayerOptionsThenAt = Argument(value);
       } else if (name == "--lobby-request") {
         out.lobbyRequest = value;
       } else if (name == "--lobby-assign-slot") {
@@ -1444,7 +1450,8 @@ int main(
       "[--break-alliance-at <s> --break-with <army>] [--save-views <file>] [--no-view-compression] [--damage-at <s>] "
       "[--lobby-name <name> [--lobby-say-to <uid> --lobby-say-at <s>] [--lobby-launch <match.lua> --lobby-launch-at "
       "<s>] [--lobby-options <key=value,...> --lobby-options-at <s>] [--lobby-player-options <key=value,...> "
-      "--lobby-player-options-at <s>] [--lobby-request <Type> --lobby-request-at <s>] [--lobby-assign-slot <n> "
+      "--lobby-player-options-at <s> [--lobby-player-options-then <key=value,...> --lobby-player-options-then-at <s>]] "
+      "[--lobby-request <Type> --lobby-request-at <s>] [--lobby-assign-slot <n> "
       "--lobby-assign-at <s>] [--lobby-eject-at <s>] [--lobby-established-at <s>]] [--speed-limit <step> "
       "--speed-limit-at <s>] [--focus-army <army> --focus-army-at <s>] [--cameras-every <s> [--camera-at "
       "<x,z,half-width>]] [--content-report rules|wrong] [--ui-mods <uid,...>|none] [--beat-ms <ms>] [--display-model "
@@ -1835,7 +1842,7 @@ int main(
         std::println("probe {}: {:.1f} s: lobby: {} to uid {}", options.uid, elapsed, what, options.lobbySayTo);
       }
     };
-    if (Due(options.lobbyPlayerOptionsAt, elapsed) && options.lobbySayTo != 0) {
+    const auto sendPlayerOptions = [&](const std::string& list) {
       static LuaPlus::LuaState sPlayerState(LuaPlus::LuaState::LIB_BASE);
       LuaPlus::LuaObject data;
       data.AssignNewTable(&sPlayerState, 0, 3u);
@@ -1843,7 +1850,6 @@ int main(
       data.SetInteger("Slot", 1);
       LuaPlus::LuaObject table;
       table.AssignNewTable(&sPlayerState, 0, 4u);
-      const std::string& list = options.lobbyPlayerOptions;
       for (std::size_t start = 0; start < list.size();) {
         const std::size_t comma = std::min(list.find(',', start), list.size());
         const std::string pair = list.substr(start, comma - start);
@@ -1861,6 +1867,12 @@ int main(
       data.SetObject("Options", table);
       const std::string what = "player options " + list;
       sendScript(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
+    };
+    if (Due(options.lobbyPlayerOptionsAt, elapsed) && options.lobbySayTo != 0) {
+      sendPlayerOptions(options.lobbyPlayerOptions);
+    }
+    if (Due(options.lobbyPlayerOptionsThenAt, elapsed) && options.lobbySayTo != 0) {
+      sendPlayerOptions(options.lobbyPlayerOptionsThen);
     }
     if (Due(options.lobbyAssignAt, elapsed) && options.lobbySayTo != 0 && options.lobbyAssignSlot > 0) {
       // Plan WP17.2: as the lobby's host, `HostUtils.TryAddPlayer`'s `SlotAssigned` for the participant told.
