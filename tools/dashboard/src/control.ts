@@ -14,6 +14,7 @@ import {
   ServerApi,
   type Answer,
   type Armies,
+  type ContentCheck,
   type Created,
   type Hint,
   type HostInfo,
@@ -137,6 +138,9 @@ export interface ServiceLobby {
   created_by?: { uid: number; name: string } | null;
   map?: LobbyMapRef | null;
   options?: Record<string, SettingKey> | null;
+  /** The content policy as the host made the lobby (every viewer sees it); absent: the server's defaults. */
+  content_check?: ContentCheck | null;
+  ui_mods?: string[] | null;
   seats: ServiceSeat[];
   observers: ServiceObserver[];
   observer_delay_seconds?: number;
@@ -187,6 +191,8 @@ export interface ServiceNewLobby {
   options?: Record<string, SettingKey>;
   observer_delay_seconds?: number;
   start_when_ready?: number;
+  content_check?: ContentCheck;
+  ui_mods?: string[];
   lobby_minutes?: number;
   cpus?: number[] | "auto";
   cores?: number;
@@ -270,6 +276,8 @@ export function lobbyFrom(view: ServiceLobby): Lobby {
     control: view.control ?? record?.control ?? null,
     map: view.map ?? record?.map ?? null,
     options: view.options ?? record?.options ?? null,
+    content_check: view.content_check ?? record?.content_check ?? null,
+    ui_mods: view.ui_mods ?? record?.ui_mods ?? null,
     seats: view.seats,
     observers: view.observers,
     observer_delay_seconds: view.observer_delay_seconds ?? null,

@@ -85,6 +85,11 @@ type lobbyView struct {
 	// MinConnectionKBps is the download each player needs (the host's hint, also in the server's MatchRules),
 	// left out when the host gave none. Every viewer sees it, so a player can tell before joining.
 	MinConnectionKBps int `json:"min_connection_kbps,omitempty"`
+
+	// The lobby's content policy as the host made it (plan WP17.8), for every viewer: a player can tell which UI mods
+	// the match allows before joining. Left out when the lobby has none (the server's defaults).
+	ContentCheck string    `json:"content_check,omitempty"`
+	UIMods       *[]string `json:"ui_mods,omitempty"`
 }
 
 type createdBy struct {
@@ -101,6 +106,8 @@ func viewLobby(cfg *Config, who Principal, s *LobbyState) lobbyView {
 		CanOperate: canOperate(cfg, who, s.Meta), Seats: []seatView{}, Observers: []observerView{}}
 	v.CanStop = v.CanOperate || isOwner(who, s.Meta)
 	v.MinConnectionKBps = l.Hint.MinConnectionKBps
+	v.ContentCheck = l.ContentCheck
+	v.UIMods = l.UIMods
 	if v.Options == nil {
 		v.Options = map[string]any{}
 	}
