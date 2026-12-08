@@ -28,8 +28,10 @@ namespace gpg::gal
   class RenderProfiler
   {
   public:
-    static constexpr std::uint32_t kMaxRegions = 64U;
-    static constexpr std::uint32_t kMaxCounters = 32U;
+    // Room for every pass and scope in src/ (about 84 region and 31 counter names in 2026-12) with headroom; a name
+    // past the limit is added to the last slot.
+    static constexpr std::uint32_t kMaxRegions = 128U;
+    static constexpr std::uint32_t kMaxCounters = 64U;
     static constexpr std::uint32_t kMaxReportHooks = 4U;
 
     /** True when FAF_GPU_PROFILE is set (read once). */
