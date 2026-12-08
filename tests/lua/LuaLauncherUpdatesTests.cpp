@@ -311,7 +311,7 @@ namespace
     EXPECT_EQ(Num("return checks"), 1.0);
   }
   // Every launcher file compiles in the game's Lua: one that doesn't takes the whole launcher with it.
-  class LuaLauncherFiles : public faf_lua_tests::LuaFixture
+  class LuaLauncherFiles : public scfa_lua_tests::LuaFixture
   {};
 
   TEST_F(
