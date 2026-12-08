@@ -91,6 +91,21 @@ def view_minutes(d, seconds):
     return out or None
 
 
+def lab_depth(d):
+    """The client display's buffer depth in a client-server game: how long each beat waited between arriving and being
+    shown (shown_s - arrived_s in the beat logs), in beats of 100 ms, the mean over every player's beats from beat 50."""
+    w = []
+    for f in sorted(glob.glob(os.path.join(d, 'beat-*.csv'))):
+        for r in csv.DictReader(open(f)):
+            try:
+                k, arrived, shown = int(r['beat']), float(r['arrived_s']), float(r['shown_s'])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if k >= 50 and shown >= arrived:
+                w.append((shown - arrived) / 0.1)
+    return statistics.mean(w) if w else None
+
+
 def server_gc(d):
     """The server's full Lua collection, every 70th beat, from the game's own beat logs: how late that beat's view
     and the next one left, past the five beats before (server_s, the server's send time; arrived_s in games before it
@@ -249,6 +264,11 @@ def main():
         row = {'run': tag, 'setup': setup, 'link': args,
                'model': {'order_p50': p['order_p50'], 'order_p99': p.get('order_p99'), 'stall_per_min': model_stall},
                'game': {'order_p50': al['shown_ms']['p50'], 'order_p99': al['shown_ms']['p99'], 'stall_per_min': meas_stall}}
+        if setup == 'server':
+            # The display's depth, beats waiting between arrival and display: the client's display code over the
+            # model's views when it ran (sim_wait), else the window formula's depth; the lab's from its beat logs.
+            row['model']['depth'] = p.get('sim_wait') if p.get('sim_wait') is not None else p.get('depth')
+            row['game']['depth'] = lab_depth(os.path.join(a.runs, tag))
         rows.append(row)
         print('%-16s %-8s %8s / %-8s %8s / %-8s %10s / %-10s' % (
             tag, setup, p['order_p50'], round(al['shown_ms']['p50'], 1), p.get('order_p99'), round(al['shown_ms']['p99'], 1),

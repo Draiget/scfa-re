@@ -412,6 +412,8 @@ The two charts show all 189 lab games against the model as it now stands: the 13
 
 ![Model against the lab: time frozen](images/net-comparison/lab_model_frozen.svg)
 
+The client's display buffer agrees as well. How long a beat waits between its view arriving and being shown (`shown_s` less `arrived_s` in the beat logs, in beats) comes within 0.25 beats of the lab in 55 of 59 client-server games, from 1.0 beat on clean links to 2.5-3.8 at 12 to 20 % loss and 3.8-4.0 on the worst network with 25 ms to the server. The model holds beats longer in the `wifi` games with no delay to the server (1.3-1.4 against 1.06-1.15) and with 120 ms of jitter (2.8 against 2.0).
+
 What the lab taught the model:
 
 - **Each beat waits for the acknowledgements too.** The bench's beat exchange alone predicted FAF retail at 95 ms a minute frozen on the 1 % loss network; the lab measured 394 to 648. The game runs a beat only once every player has confirmed to this player that it has everyone's beat (`CClientManagerImpl::EveryoneResponsiveSince`, `CClientBase::IsReadyForBeat`), a second trip with its own send delay and resends. A log of when each beat was issued and arrived (`net_DebugLevel 2`) showed the cause was not late beats: of 18,063 beat deliveries in one game only 6 came after 500 ms, yet the game froze 648 ms a minute. With that second trip in the model, FAF retail at 5 % loss is 13,230 against the lab's 12,710 ms a minute.
