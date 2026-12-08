@@ -59,10 +59,10 @@
 <circle cx='316.0' cy='270.6' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 3, 350</title></circle>
 <circle cx='484.0' cy='270.6' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 5, 350</title></circle>
 <circle cx='736.0' cy='270.6' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 8, 350</title></circle>
-<path d='M64.0,237.8 L148.0,253.0 L232.0,263.1 L316.0,270.6 L484.0,270.6 L736.0,270.6' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='237.8' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 0, 675</title></circle>
+<path d='M64.0,232.8 L148.0,253.0 L232.0,260.6 L316.0,270.6 L484.0,270.6 L736.0,270.6' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='232.8' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 0, 725</title></circle>
 <circle cx='148.0' cy='253.0' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 1, 525</title></circle>
-<circle cx='232.0' cy='263.1' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 2, 425</title></circle>
+<circle cx='232.0' cy='260.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 2, 450</title></circle>
 <circle cx='316.0' cy='270.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 3, 350</title></circle>
 <circle cx='484.0' cy='270.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 5, 350</title></circle>
 <circle cx='736.0' cy='270.6' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 8, 350</title></circle>
@@ -73,8 +73,8 @@
 <circle cx='316.0' cy='275.7' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 3, 300</title></circle>
 <circle cx='484.0' cy='275.7' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 5, 300</title></circle>
 <circle cx='736.0' cy='270.6' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 8, 350</title></circle>
-<path d='M64.0,159.6 L148.0,242.9 L232.0,263.1 L316.0,275.7 L484.0,275.7 L736.0,275.7' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='159.6' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 0, 1,450</title></circle>
+<path d='M64.0,164.6 L148.0,242.9 L232.0,263.1 L316.0,275.7 L484.0,275.7 L736.0,275.7' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='164.6' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 0, 1,400</title></circle>
 <circle cx='148.0' cy='242.9' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 1, 625</title></circle>
 <circle cx='232.0' cy='263.1' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 2, 425</title></circle>
 <circle cx='316.0' cy='275.7' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 3, 300</title></circle>
