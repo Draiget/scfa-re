@@ -46,6 +46,9 @@ impl Default for Calib {
 #[derive(Clone, Debug, Default)]
 pub struct Link {
     pub latency: f64,
+    /// `fixed`: the part of `latency` without jitter (client-server in the lab: the server's own line), so the lab's
+    /// netem floor at 0 ms applies to the home connections' share alone.
+    pub fixed: f64,
     pub jitter: f64,
     pub loss: f64,
     pub burst: f64,
@@ -103,7 +106,7 @@ impl Link {
             let (lo, hi) = self.one_way();
             return Dist::uniform(lo, hi);
         }
-        let per = self.latency / self.homes.len() as f64;
+        let per = (self.latency - self.fixed) / self.homes.len() as f64;
         let mut total: Option<Dist> = None;
         for &sigma in &self.homes {
             let mut d = Dist::empty();
@@ -116,7 +119,14 @@ impl Link {
                 Some(acc) => acc.convolve(&d),
             });
         }
-        total.unwrap()
+        let total = total.unwrap();
+        if self.fixed > 0.0 {
+            let mut f = Dist::empty();
+            f.add_point(self.fixed, 1.0);
+            total.convolve(&f)
+        } else {
+            total
+        }
     }
 
     /// The quickest one-way delay that still happens (the 0.5 % quantile): what a buffer measures lateness from.
@@ -141,6 +151,7 @@ impl Link {
             .unwrap_or_default();
         Link {
             latency: f("latency"),
+            fixed: f("fixed").clamp(0.0, f("latency")),
             jitter: f("jitter"),
             loss: f("loss"),
             burst: f("burst").max(1.0),
