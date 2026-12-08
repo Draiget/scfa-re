@@ -1246,7 +1246,7 @@ fn note_lost_with(persist: u32, start_eighths: f64, since: &mut u32, eighths: &m
 
 pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed: u64) -> Vec<f64> {
     use std::cmp::Ordering;
-    use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+    use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
     #[derive(Clone, Copy, PartialEq)]
     enum Kind {
         Down(usize), // a datagram leaving the server, of payload id (usize::MAX: the link's other datagrams)
@@ -1319,6 +1319,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     // 225 ms in the model, 195-210 in the lab server's counters, against 250 from the link's delay).
     // NETMODEL_FIXED_RTT=1 (diagnostic): the round trip and its spread from the link's delays, as before 2026-12-08.
     let live_rtt = std::env::var_os("NETMODEL_FIXED_RTT").is_none();
+    let rtt_from_lost = std::env::var_os("NETMODEL_RTT_LOST").is_some();
     let (mut srtt, mut svar, mut latest_rtt, mut samples) = (rtt, rttvar, rtt, 0u64);
     let time_rule_rtt = |srtt: f64, latest: f64| if live_rtt { srtt.max(latest) } else { rtt };
     let start_eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
@@ -1467,6 +1468,16 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     let mut arrived: BinaryHeap<std::cmp::Reverse<(u64, usize)>> = BinaryHeap::new();
     let mut newest_in: Option<usize> = None;
     let mut ack_due = f64::NEG_INFINITY;
+    // The client acks at once on a datagram out of turn (NetChannel::Receive: not the one after the newest so far, a gap
+    // or a late one), else after its ack delay. On a link that reorders, most acks go at once: more samples, and the
+    // first to arrive are the quick ones (lab, 120 ms jitter: srtt 63.5 ms over the game, var 16). The sends' arrival
+    // times are known in send order, so a datagram is out of turn when the one before it isn't in yet (gap), and it makes
+    // each earlier one still on its way late. Only on the client's link to the server: a lockstep link's acks wait for
+    // the send delay and leave with the next flush (stream_hold), and the native games fit that (with the rule there,
+    // native frozen time fell to 0.5x the lab's). NETMODEL_ACK_LATER=1 (diagnostic): every ack after the delay.
+    let ack_at_once = s.stream_hold == 0.0 && std::env::var_os("NETMODEL_ACK_LATER").is_none();
+    let mut on_way: VecDeque<(usize, f64)> = VecDeque::new(); // recent datagrams (seq, arrival), for the late rule
+    let mut out_of_turn: BTreeSet<usize> = BTreeSet::new();
     let key = |x: f64| (x * 1000.0).max(0.0) as u64;
     while let Some(Ev(t, kind)) = q.pop() {
         match kind {
@@ -1503,6 +1514,23 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         ack_due = a + s.ack_delay;
                         q.push(Ev(ack_due, Kind::AckSend));
                     }
+                    if ack_at_once {
+                        if seq > 0 && dgs[seq - 1].arrive > a && out_of_turn.insert(seq) {
+                            q.push(Ev(a, Kind::AckSend));
+                        }
+                        for &(e, ae) in on_way.iter() {
+                            if ae.is_finite() && ae > a && out_of_turn.insert(e) {
+                                q.push(Ev(ae, Kind::AckSend));
+                            }
+                        }
+                    }
+                }
+                if ack_at_once {
+                    on_way.push_back((seq, arrive));
+                    while on_way.len() > 256 || on_way.front().is_some_and(|&(_, ae)| ae.is_finite() && ae < t) {
+                        let (e, _) = on_way.pop_front().unwrap();
+                        out_of_turn.remove(&e);
+                    }
                 }
                 dgs.push(Dg { sent: t, pid, arrive });
                 LOSS_COUNTS.with(|c| c.borrow_mut()[3] += 1);
@@ -1534,7 +1562,12 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                 }
             }
             Kind::AckIn(u, newest) => {
-                if live_rtt && largest_acked.is_none_or(|l| newest > l) && dgs[newest].arrive.is_finite() {
+                // NetChannel::AckDown samples the round trip only on a datagram neither acked nor counted lost: one held
+                // up past the timeout or the time rule leaves the estimate, which keeps it (and the timeout) low on a
+                // link with heavy jitter (lab, 120 ms: srtt 60-71 ms, var 11-26). NETMODEL_RTT_LOST=1 (diagnostic): the
+                // old rule, which also sampled datagrams already counted lost.
+                if live_rtt && largest_acked.is_none_or(|l| newest > l) && dgs[newest].arrive.is_finite()
+                    && (rtt_from_lost || unresolved.contains(&newest)) {
                     let latest = t - dgs[newest].sent;
                     let adjusted = latest - (u - dgs[newest].arrive).clamp(0.0, 25.0);
                     if samples == 0 {
