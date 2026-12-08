@@ -1298,10 +1298,12 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
     };
     let _ = &ow_dist;
     let mut rto = (rtt + (4.0 * rttvar).max(1.0) + 25.0).max(s.min_rto); // ChannelConfig::minRtoUs (--minrto)
-    // NETMODEL_LIVE_RTT (trial): the channel's own estimate (NetChannel::SampleRtt, RFC 6298): each ack that names a new
-    // newest datagram samples its round trip less the receiver's hold (up to 25 ms); the resend timeout and the time
-    // rule follow it. On a reordering link the newest acked datagram is mostly a quick one, so the estimate sits low.
-    let live_rtt = std::env::var_os("NETMODEL_LIVE_RTT").is_some();
+    // The channel's own estimate (NetChannel::SampleRtt, RFC 6298): each ack that names a new newest datagram samples
+    // its round trip less the receiver's hold (up to 25 ms); the resend timeout and the time rule follow it. On a
+    // reordering link the newest acked datagram is mostly a quick one, so the estimate sits low (the worst network:
+    // 225 ms in the model, 195-210 in the lab server's counters, against 250 from the link's delay).
+    // NETMODEL_FIXED_RTT=1 (diagnostic): the round trip and its spread from the link's delays, as before 2026-12-08.
+    let live_rtt = std::env::var_os("NETMODEL_FIXED_RTT").is_none();
     let (mut srtt, mut svar, mut latest_rtt, mut samples) = (rtt, rttvar, rtt, 0u64);
     let time_rule_rtt = |srtt: f64, latest: f64| if live_rtt { srtt.max(latest) } else { rtt };
     let start_eighths = REORDER_EIGHTHS.get().copied().unwrap_or(9.0);
@@ -1673,8 +1675,26 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
 /// Plays simulate_views through the client's display (`faf_netbench carrier=display`): (frozen ms a minute, the same
 /// from the shown beats less the made-up beats' cover, mean depth).
 fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64)> {
+    // An hour of views has few freezes, and which datagrams are lost decides them: one hour's frozen time moves by
+    // about 1.5 to 1.9 times between seeds (16 % loss: 44-81 ms a minute over five). The average of NETMODEL_SEEDS
+    // hours (5) with different seeds; NETMODEL_SEED picks the first.
+    let first: u64 = std::env::var("NETMODEL_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5eed);
+    let n: u64 = std::env::var("NETMODEL_SEEDS").ok().and_then(|v| v.parse().ok()).unwrap_or(5).max(1);
+    let runs: Vec<(f64, f64, f64)> = (0..n).filter_map(|i| display_sim_seed(bench, link, s, calib, first.wrapping_add(i))).collect();
+    if runs.is_empty() {
+        return None;
+    }
+    let m = runs.len() as f64;
+    Some((
+        runs.iter().map(|r| r.0).sum::<f64>() / m,
+        runs.iter().map(|r| r.1).sum::<f64>() / m,
+        runs.iter().map(|r| r.2).sum::<f64>() / m,
+    ))
+}
+
+fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u64) -> Option<(f64, f64, f64)> {
     let beats = 36_000; // an hour
-    let arrivals = simulate_views(link, s, calib, beats, 0x5eed);
+    let arrivals = simulate_views(link, s, calib, beats, seed);
     // NETMODEL_VIEW_TAIL=1 (diagnostic): how late the views come past their median, as the lab's beat-*.csv gives it
     // (arrived_s against server_s).
     if std::env::var_os("NETMODEL_VIEW_TAIL").is_some() {
@@ -1694,7 +1714,7 @@ fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f
     for (k, a) in arrivals.iter().enumerate() {
         text.push_str(&format!("{} {:.3} {:.3}\n", k, k as f64 * BEAT_MS, a));
     }
-    let path = std::env::temp_dir().join(format!("netmodel-views-{}-{:x}.txt", std::process::id(), seed_of(link, s)));
+    let path = std::env::temp_dir().join(format!("netmodel-views-{}-{:x}-{:x}.txt", std::process::id(), seed_of(link, s), seed));
     std::fs::write(&path, text).ok()?;
     let out = std::process::Command::new(bench)
         .arg("carrier=display")

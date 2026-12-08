@@ -20,7 +20,7 @@ This document is the **bench**: one program that runs each setup's real network 
 - **How long after a click an order runs.** In the three lockstep setups (every player runs the whole game) each player's orders are sent a fixed time ahead, the *order delay*, so all players can run the same step together; the shipped game uses 500 ms on every connection. On a typical home connection (40 ms each way, give or take 10 ms, 0.5 % of packets lost) the bench stays smooth with 200 ms for FAF retail, 125 ms for our engine + FAF's ICE adapter and 75 ms for native ICE; an order then runs that long after the click, plus 50 ms on average. In client-server the order reached the screen 234 ms after the click (median).
 - **The bench understates lockstep freezes in whole games.** The bench sends each step's orders and nothing else. In a real game every step also waits until each player has confirmed it has everyone's orders, a second trip across the network; with it, whole games of FAF retail at 1 % loss froze 394 to 648 ms a minute, 4 to 7 times what the model gave for the same network without that trip (95) ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)). Read the lockstep figures below as the best case.
 - **Freezes on a bad connection** (80 ms each way, give or take 30 ms, 3 % of packets lost, usually two in a row), with the shipped 500 ms order delay: FAF retail froze 1,047 ms a minute, our engine + FAF's ICE adapter 325 ms, native ICE none; client-server 167 ms a minute, with orders on screen 389 ms after the click.
-- **The model** (a program that predicts lag and freezes from a network's numbers; formulas in [The model](#the-model)) agrees with the bench: in 88 % of 375 test cases its typical delay is within 25 ms or 10 % of the bench's, and its freezes are between half and double the bench's in 84 % of the FAF retail cases, 85 % for our engine + FAF's ICE adapter, 71 % for native ICE and 52 % for client-server (counting cases where either side froze 30 ms a minute or more). Against whole games it does well for the two setups through FAF's ICE adapter and poorly for native ICE (1 of 10 games) and client-server (2 of 12); [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab) has the detail.
+- **The model** (a program that predicts lag and freezes from a network's numbers; formulas in [The model](#the-model)) agrees with the bench: in 88 % of 375 test cases its typical delay is within 25 ms or 10 % of the bench's, and its freezes are between half and double the bench's in 84 % of the FAF retail cases, 85 % for our engine + FAF's ICE adapter, 73 % for native ICE and 49 % for client-server (counting cases where either side froze 30 ms a minute or more). Against whole lab games it does well for the two setups through FAF's ICE adapter, and its frozen time comes within 2 times in 10 of 14 native ICE games and 6 of 7 client-server games of the latest lab run (8 of 13 of the older client-server games); [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab) has the detail.
 - **Problems found:** a client-server player with a slow upload who sends one large order resends it 3 to 13 times over, and the server's updates to that player stall for seconds; a limit on unconfirmed data on the player's side removed it in every test run ([problem 1](#problems-found)). When packets are lost several in a row, client-server's wait before resending doubles each time and stretches the recovery ([problem 2](#problems-found)). After a connection cut, client-server catches up by running the picture up to 15 % fast for about 25 s ([problem 3](#problems-found)).
 - **Settings worth changing:** native ICE resending every 10 to 20 ms instead of every 30 lowers the order delay the bad connection needs from 350 to 250-275 ms, for more bytes sent ([Console variable sweeps](#console-variable-sweeps)); a client-server player on a lossy connection freezes less when the client may guess up to 4 steps ahead instead of 2 (`net_ClientExtrapolateBeats=4`: 17 against 167 ms a minute on the bad connection), with no extra delay.
 - **The bench's network names are not the lab's.** Here `bad` (or `typical`, `wifi`, `worst`) describes the whole path between two players. In NETWORK_COMPARISON.md the same name describes each player's home connection, and a path between players crosses two of them, so it loses about twice as many packets: the two documents' figures under one name are not the same network.
@@ -60,7 +60,7 @@ Every cell is 3 seeds of 60 s of play. Each lockstep figure is "model / bench": 
 | typical | Native ICE | 42 / 41 | 51 / 51 | 75 / 75 | 0.0 / 0.0 | 40.1 / 40.8 |
 | wifi | FAF retail | 57 / 54 | 303 / 174 | 675 / 400 | 96.6 / 0.0 | 20.5 / 21.3 |
 | wifi | Our engine + FAF's ICE adapter | 32 / 32 | 209 / 181 | 325 / 325 | 0.9 / 0.0 | 20.5 / 25.9 |
-| wifi | Native ICE | 32 / 34 | 107 / 103 | 250 / 200 | 0.0 / 0.0 | 30.3 / 34.6 |
+| wifi | Native ICE | 32 / 34 | 107 / 103 | 275 / 200 | 0.0 / 0.0 | 30.3 / 34.6 |
 | bad | FAF retail | 107 / 106 | 336 / 432 | 750 / 1,375 | 543.7 / 1,047.1 | 10.6 / 16.5 |
 | bad | Our engine + FAF's ICE adapter | 82 / 87 | 292 / 301 | 575 / 650 | 199.9 / 324.7 | 20.6 / 22.3 |
 | bad | Native ICE | 82 / 91 | 135 / 200 | 300 / 300 | 0.6 / 0.0 | 50.1 / 44.3 |
@@ -76,14 +76,14 @@ Every cell is 3 seeds of 60 s of play. Each lockstep figure is "model / bench": 
 | lan | Client-server, late game | 162 / 154 | 214 / 203 | 1.0 / 1.0 | 0.0 / 0.0 | 105.4 / 104.0 |
 | good | Client-server | 200 / 191 | 253 / 246 | 1.0 / 1.0 | 0.0 / 0.0 | 10.8 / 11.0 |
 | good | Client-server, late game | 200 / 192 | 253 / 250 | 1.0 / 1.0 | 0.0 / 0.0 | 105.5 / 104.0 |
-| typical | Client-server | 241 / 234 | 299 / 299 | 1.0 / 1.1 | 0.0 / 0.0 | 10.8 / 11.0 |
-| typical | Client-server, late game | 274 / 278 | 394 / 387 | 1.4 / 1.6 | 2.2 / 0.0 | 106.0 / 105.3 |
-| wifi | Client-server | 264 / 226 | 518 / 445 | 1.5 / 1.6 | 162.9 / 117.2 | 11.0 / 11.6 |
-| wifi | Client-server, late game | 314 / 317 | 555 / 393 | 1.8 / 1.6 | 7.3 / 8.4 | 107.5 / 107.4 |
-| bad | Client-server | 492 / 389 | 801 / 794 | 2.6 / 2.0 | 233.8 / 167.3 | 11.1 / 11.3 |
-| bad | Client-server, late game | 534 / 570 | 839 / 896 | 3.0 / 2.9 | 35.8 / 0.0 | 108.6 / 108.7 |
-| worst | Client-server | 780 / 798 | 1,175 / 1,246 | 4.0 / 4.0 | 289.1 / 83.4 | 11.3 / 11.4 |
-| worst | Client-server, late game | 911 / 926 | 1,353 / 1,354 | 3.1 / 3.4 | 672.6 / 657.4 | 110.7 / 110.3 |
+| typical | Client-server | 241 / 234 | 299 / 299 | 1.0 / 1.1 | 0.1 / 0.0 | 10.8 / 11.0 |
+| typical | Client-server, late game | 274 / 278 | 394 / 387 | 1.4 / 1.6 | 0.6 / 0.0 | 106.0 / 105.3 |
+| wifi | Client-server | 264 / 226 | 518 / 445 | 1.5 / 1.6 | 171.6 / 117.2 | 11.0 / 11.6 |
+| wifi | Client-server, late game | 314 / 317 | 555 / 393 | 1.8 / 1.6 | 6.3 / 8.4 | 107.5 / 107.4 |
+| bad | Client-server | 492 / 389 | 801 / 794 | 2.6 / 2.0 | 209.1 / 167.3 | 11.1 / 11.3 |
+| bad | Client-server, late game | 534 / 570 | 839 / 896 | 3.0 / 2.9 | 36.0 / 0.0 | 108.6 / 108.7 |
+| worst | Client-server | 780 / 798 | 1,175 / 1,246 | 4.0 / 4.0 | 267.1 / 83.4 | 11.3 / 11.4 |
+| worst | Client-server, late game | 911 / 926 | 1,353 / 1,354 | 3.1 / 3.4 | 666.3 / 657.4 | 110.7 / 110.3 |
 
 "Late game" sends views of 10,000 bytes instead of 1,000. Its views span more datagrams, so their arrival is steadier and the display buffer settles deeper; that is why it froze less than the early game on the wifi and bad links.
 
@@ -205,68 +205,68 @@ Each setting below was moved alone from the setup's default, 3 seeds of 60 s on 
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 5 (default) | 125 / 125 | 250 / 300 | 350 / 350 | 300 / 300 |
-| 0 | 225 / 225 | 350 / 575 | 775 / 725 | 1,200 / 1,400 |
+| 5 (default) | 125 / 125 | 250 / 325 | 350 / 350 | 300 / 300 |
+| 0 | 225 / 225 | 350 / 500 | 775 / 675 | 1,200 / 1,350 |
 | 1 | 125 / 125 | 325 / 450 | 475 / 525 | 625 / 625 |
-| 2 | 125 / 125 | 300 / 350 | 400 / 450 | 450 / 425 |
-| 3 | 125 / 125 | 275 / 300 | 350 / 350 | 300 / 300 |
-| 8 | 125 / 125 | 300 / 300 | 350 / 350 | 350 / 300 |
+| 2 | 125 / 125 | 300 / 350 | 400 / 425 | 450 / 500 |
+| 3 | 125 / 125 | 275 / 325 | 350 / 350 | 300 / 300 |
+| 8 | 125 / 125 | 300 / 325 | 350 / 350 | 350 / 300 |
 
 **Native ICE, `net_GameChannelRepeatMs`** (delay after a click needed, ms)
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 30 (default) | 125 / 125 | 250 / 300 | 350 / 350 | 300 / 300 |
-| 10 | 125 / 125 | 225 / 250 | 275 / 250 | 275 / 275 |
+| 30 (default) | 125 / 125 | 250 / 325 | 350 / 350 | 300 / 300 |
+| 10 | 125 / 125 | 225 / 250 | 275 / 275 | 275 / 275 |
 | 20 | 125 / 125 | 250 / 300 | 250 / 300 | 275 / 275 |
-| 60 | 150 / 150 | 275 / 350 | 350 / 375 | 375 / 400 |
+| 60 | 150 / 150 | 275 / 375 | 350 / 400 | 375 / 400 |
 | 100 | 200 / 200 | 300 / 375 | 450 / 400 | 525 / 525 |
 
 **Client-server, `net_ClientInterpTicks`** (delay after a click, median ms; frozen ms a minute)
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 1 (default, adaptive) | 234 / 241; 0 / 0 | 226 / 264; 117 / 163 | 389 / 492; 167 / 234 | 798 / 780; 83 / 289 |
-| 2 | 332 / 341; 0 / 0 | 320 / 324; 0 / 72 | 444 / 493; 260 / 158 | 829 / 780; 117 / 289 |
-| 3 | 432 / 441; 0 / 0 | 420 / 423; 0 / 32 | 533 / 526; 17 / 48 | 798 / 780; 108 / 289 |
-| 5 | 630 / 641; 0 / 0 | 621 / 623; 0 / 7 | 732 / 725; 0 / 3 | 898 / 879; 184 / 249 |
+| 1 (default, adaptive) | 234 / 241; 0 / 0 | 226 / 264; 117 / 172 | 389 / 492; 167 / 209 | 798 / 780; 83 / 267 |
+| 2 | 332 / 341; 0 / 0 | 320 / 324; 0 / 69 | 444 / 493; 260 / 148 | 829 / 780; 117 / 267 |
+| 3 | 432 / 441; 0 / 0 | 420 / 423; 0 / 30 | 533 / 526; 17 / 57 | 798 / 780; 108 / 267 |
+| 5 | 630 / 641; 0 / 0 | 621 / 623; 0 / 5 | 732 / 725; 0 / 6 | 898 / 879; 184 / 226 |
 
 **Client-server, `net_ClientInterpAdaptive`** (delay after a click, median ms; frozen ms a minute)
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 163 | 389 / 492; 167 / 234 | 798 / 780; 83 / 289 |
-| 0 | 235 / 241; 0 / 0 | 217 / 223; 75 / 170 | 322 / 325; 695 / 784 | 540 / 479; 1,355 / 2,827 |
+| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 172 | 389 / 492; 167 / 209 | 798 / 780; 83 / 267 |
+| 0 | 235 / 241; 0 / 0 | 217 / 223; 75 / 182 | 322 / 325; 695 / 812 | 540 / 479; 1,355 / 2,751 |
 
 **Client-server, `net_ClientExtrapolateBeats`** (delay after a click, median ms; frozen ms a minute)
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 2 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 163 | 389 / 492; 167 / 234 | 798 / 780; 83 / 289 |
-| 0 | 237 / 241; 100 / 133 | 235 / 264; 402 / 567 | 418 / 492; 920 / 605 | 838 / 780; 458 / 647 |
-| 1 | 230 / 241; 0 / 12 | 224 / 264; 226 / 392 | 390 / 492; 970 / 504 | 831 / 780; 134 / 465 |
-| 4 | 233 / 241; 0 / 0 | 233 / 264; 0 / 34 | 371 / 492; 17 / 31 | 816 / 780; 33 / 75 |
+| 2 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 172 | 389 / 492; 167 / 209 | 798 / 780; 83 / 267 |
+| 0 | 237 / 241; 100 / 138 | 235 / 264; 402 / 576 | 418 / 492; 920 / 600 | 838 / 780; 458 / 633 |
+| 1 | 230 / 241; 0 / 15 | 224 / 264; 226 / 407 | 390 / 492; 970 / 459 | 831 / 780; 134 / 446 |
+| 4 | 233 / 241; 0 / 0 | 233 / 264; 0 / 38 | 371 / 492; 17 / 38 | 816 / 780; 33 / 74 |
 
 **Client-server, `net_ClientInterp`** (delay after a click, median ms; frozen ms a minute)
 
 | Value | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 163 | 389 / 492; 167 / 234 | 798 / 780; 83 / 289 |
-| 0 | 154 / 141; 410 / 459 | 150 / 123; 854 / 1,102 | 325 / 225; 2,222 / 2,389 | 669 / 379; 4,020 / 5,213 |
+| 1 (default) | 234 / 241; 0 / 0 | 226 / 264; 117 / 172 | 389 / 492; 167 / 209 | 798 / 780; 83 / 267 |
+| 0 | 154 / 141; 410 / 456 | 150 / 123; 854 / 1,093 | 325 / 225; 2,222 / 2,494 | 669 / 379; 4,020 / 5,254 |
 
 **Client-server, the server's settings** (`cc`: the server's congestion window, `--congestion-control`; `ackdelay`, `minrto`: both channels' acknowledgement delay and least resend timeout in ms; `view`: a view's bytes; delay after a click, median ms; frozen ms a minute)
 
 | Setting | typical | wifi | bad | worst |
 |---|---|---|---|---|
-| defaults (cc 0, ackdelay 10, minrto 50, view 1,000) | 234 / 241; 0 / 0 | 226 / 264; 117 / 163 | 389 / 492; 167 / 234 | 798 / 780; 83 / 289 |
-| cc 1 | 233 / 241; 0 / 0 | 224 / 264; 75 / 163 | 381 / 492; 117 / 234 | 830 / 780; 17 / 289 |
-| ackdelay 2 | 234 / 241; 0 / 0 | 236 / 259; 8 / 151 | 372 / 485; 284 / 236 | 813 / 778; 58 / 259 |
-| ackdelay 25 | 232 / 241; 0 / 0 | 255 / 279; 109 / 182 | 418 / 503; 568 / 240 | 820 / 790; 17 / 290 |
-| minrto 20 | 233 / 241; 0 / 0 | 225 / 264; 0 / 163 | 355 / 492; 435 / 234 | 815 / 780; 117 / 289 |
-| minrto 100 | 232 / 241; 0 / 0 | 227 / 264; 34 / 163 | 387 / 492; 159 / 234 | 798 / 780; 125 / 289 |
-| view 300 | 229 / 241; 0 / 0 | 236 / 266; 117 / 208 | 350 / 481; 335 / 292 | 809 / 774; 150 / 321 |
-| view 3,000 | 237 / 241; 0 / 1 | 230 / 270; 34 / 60 | 522 / 519; 193 / 54 | 913 / 802; 116 / 224 |
-| view 30,000 | 351 / 342; 0 / 0 | 354 / 327; 0 / 2 | 610 / 490; 8 / 52 | 1,238 / 1,047; 755 / 277 |
+| defaults (cc 0, ackdelay 10, minrto 50, view 1,000) | 234 / 241; 0 / 0 | 226 / 264; 117 / 172 | 389 / 492; 167 / 209 | 798 / 780; 83 / 267 |
+| cc 1 | 233 / 241; 0 / 0 | 224 / 264; 75 / 172 | 381 / 492; 117 / 209 | 830 / 780; 17 / 267 |
+| ackdelay 2 | 234 / 241; 0 / 0 | 236 / 259; 8 / 141 | 372 / 485; 284 / 211 | 813 / 778; 58 / 275 |
+| ackdelay 25 | 232 / 241; 0 / 0 | 255 / 279; 109 / 184 | 418 / 503; 568 / 218 | 820 / 790; 17 / 258 |
+| minrto 20 | 233 / 241; 0 / 0 | 225 / 264; 0 / 172 | 355 / 492; 435 / 209 | 815 / 780; 117 / 267 |
+| minrto 100 | 232 / 241; 0 / 0 | 227 / 264; 34 / 172 | 387 / 492; 159 / 209 | 798 / 780; 125 / 267 |
+| view 300 | 229 / 241; 0 / 0 | 236 / 266; 117 / 195 | 350 / 481; 335 / 305 | 809 / 774; 150 / 294 |
+| view 3,000 | 237 / 241; 0 / 2 | 230 / 270; 34 / 72 | 522 / 519; 193 / 55 | 913 / 802; 116 / 198 |
+| view 30,000 | 351 / 342; 0 / 0 | 354 / 327; 0 / 4 | 610 / 490; 8 / 58 | 1,238 / 1,047; 755 / 236 |
 
 What the sweeps show:
 
@@ -331,7 +331,7 @@ $$F_A(x) = \prod_{j \ge 0} F_D(x + 100\,j)$$
 | Native ICE | 0 | repeats after $g, 3g, 7g, 15g, 31g$ while unacknowledged ($g$ = `net_GameChannelRepeatMs`, 30 ms; `net_GameChannelRepeats`, 5); then the channel's loss rules below |
 | Client-server | 0 | the channel's loss rules below |
 
-**The channel's loss rules** (native ICE and client-server, `NetChannel`). A datagram counts as lost, and its data goes again at once, when one sent $k$ later is acknowledged ($k$ starts at 3), or when one after it is acknowledged and it is $e/8$ of a round trip old ($e$ starts at 9), or when it is older than the resend timeout $\mathrm{RTO} = \mathrm{SRTT} + \max(4\,\mathrm{RTTVAR},\ 1) + 25$ ms (at least 50 ms; SRTT and RTTVAR are the smoothed round trip and its spread). The timeout doubles each time it fires, up to 64 times, and starts over at the next acknowledgement of anything new; each datagram in flight is held against the timeout of the moment, so a resend sent while it was doubled counts as lost at the plain timeout once an acknowledgement has come back. A datagram counted lost whose acknowledgement comes after all (it was only late) raises $k$ to its distance + 1 (up to 64) or $e$ by one (up to 16); in builds from 7 December 2026, 16 losses in a row with none of them late put both back to 3 and 9 (`ChannelConfig::reorderPersist`), and before that neither came down. The bench's 10-minute runs end with $k = 3$, $e = 9$ on a link that keeps order and $k = 5$ to $7$, $e = 16$ on one that reorders, as these rules predict.
+**The channel's loss rules** (native ICE and client-server, `NetChannel`). A datagram counts as lost, and its data goes again at once, when one sent $k$ later is acknowledged ($k$ starts at 3), or when one after it is acknowledged and it is $e/8$ of a round trip old ($e$ starts at 9), or when it is older than the resend timeout $\mathrm{RTO} = \mathrm{SRTT} + \max(4\,\mathrm{RTTVAR},\ 1) + 25$ ms (at least 50 ms; SRTT and RTTVAR are the smoothed round trip and its spread). The timeout doubles each time it fires, up to 64 times, and starts over at the next acknowledgement of anything new; the round trip is measured from the newest datagram acknowledged (RFC 6298: the smoothed value moves an eighth of the way to each sample, its variation a quarter), which on a link that reorders is mostly a quick one; each datagram in flight is held against the timeout of the moment, so a resend sent while it was doubled counts as lost at the plain timeout once an acknowledgement has come back. A datagram counted lost whose acknowledgement comes after all (it was only late) raises $k$ to its distance + 1 (up to 64) or $e$ by one (up to 16); in builds from 7 December 2026, 16 losses in a row with none of them late put both back to 3 and 9 (`ChannelConfig::reorderPersist`), and before that neither came down. The bench's 10-minute runs end with $k = 3$, $e = 9$ on a link that keeps order and $k = 5$ to $7$, $e = 16$ on one that reorders, as these rules predict.
 
 ### Lockstep: FAF retail, our engine + FAF's ICE adapter, native ICE
 
@@ -414,7 +414,7 @@ $$O = D_{\text{up}} + W + T_s + q + Q_{50} + 100\,d + F$$
 |---|---|---|---|---|
 | medians (beat delivery; an order to the screen for client-server) | 375 | 4.1 | 3.9 % | 88 % |
 | 99th percentiles (the same) | 375 | 15.0 | 7.5 % | 68 % |
-| order delay needed | 207 | 25.0 | 5.9 % | 66 % |
+| order delay needed | 207 | 25.0 | 5.9 % | 64 % |
 | traffic (datagrams a second per link; KB/s received for client-server) | 375 | 0.7 | 3.2 % | 100 % |
 
 Time frozen, in the cells where either side froze 30 ms a minute or more (lockstep at order delays of 200 and 300 ms; one-off events left out):
@@ -423,9 +423,9 @@ Time frozen, in the cells where either side froze 30 ms a minute or more (lockst
 |---|---|---|---|
 | FAF retail | 116 | 1.16 | 97 (84 %) |
 | Our engine + FAF's ICE adapter | 92 | 1.06 | 78 (85 %) |
-| Native ICE | 75 | 1.18 | 53 (71 %) |
-| Client-server | 69 | 1.47 | 36 (52 %) |
-| Client-server, late game | 16 | 1.03 | 10 (62 %) |
+| Native ICE | 75 | 1.21 | 55 (73 %) |
+| Client-server | 69 | 1.46 | 34 (49 %) |
+| Client-server, late game | 17 | 1.25 | 12 (71 %) |
 
 ![Model against bench: time frozen](images/net-measurements/model_frozen.svg)
 
@@ -439,8 +439,8 @@ Time frozen, in the cells where either side froze 30 ms a minute or more (lockst
 
 Where the model and the bench part, and why:
 
-- **Order delay needed** (66 % within 25 ms or 10 %): the bench's figure allows one pause in 10 minutes but each cell plays 3 minutes, so a single pause moves it by hundreds of ms (FAF retail on the bad network: 1,375 ms against the model's 750). The ten-minute runs below are the closer check.
-- **Client-server freezes** (median 1.47): most of the spread is from 3-minute cells with a few freezes each; the two settings the model gets systematically wrong are a fixed display buffer of 2 to 5 beats (`net_ClientInterpTicks`, the model up to 2.7 times the bench on the worst network) and the worst network itself (289 against 83 ms a minute at the defaults). Both are open.
+- **Order delay needed** (64 % within 25 ms or 10 %): the bench's figure allows one pause in 10 minutes but each cell plays 3 minutes, so a single pause moves it by hundreds of ms (FAF retail on the bad network: 1,375 ms against the model's 750). The ten-minute runs below are the closer check.
+- **Client-server freezes** (median 1.46): most of the spread is from 3-minute cells with a few freezes each; the two settings the model gets systematically wrong are a fixed display buffer of 2 to 5 beats (`net_ClientInterpTicks`, the model up to 2.5 times the bench on the worst network) and the worst network itself (267 against 83 ms a minute at the defaults). Both are open.
 - **FAF retail on wifi** (2 % loss in runs of 3): in 3-minute cells the model needs 675 ms and the bench 400; over 30 minutes the bench needs 775 (below), so the 3-minute figure was short of pauses. Its frozen time there is still 0.47 of the bench's.
 - **A large order on a slow uplink**: the model is 1.4 to 2.9 times low for native ICE and our engine + FAF's ICE adapter, and has nothing for the client-server late game, which [problem 1](#problems-found) explains.
 
@@ -452,27 +452,27 @@ The 3-minute cells above can't tell one pause in 10 minutes from none, which is 
 |---|---|---|---|---|
 | wifi | FAF retail | 675 / 775 | 96.6 / 203.4 | 303 / 238 |
 | wifi | Our engine + FAF's ICE adapter | 325 / 400 | 0.9 / 9.3 | 209 / 196 |
-| wifi | Native ICE | 250 / 250 | 0.0 / 0.0 | 107 / 117 |
-| wifi | Client-server | | 163 / 200 (with made-up beats) | 518 / 471 |
-| wifi | Client-server, late game | | 7.3 / 4.0 | 555 / 436 |
+| wifi | Native ICE | 275 / 250 | 0.0 / 0.0 | 107 / 117 |
+| wifi | Client-server | | 172 / 200 (with made-up beats) | 518 / 471 |
+| wifi | Client-server, late game | | 6.3 / 4.0 | 555 / 436 |
 | bad | FAF retail | 750 / 950 | 543.7 / 724.6 | 336 / 388 |
 | bad | Our engine + FAF's ICE adapter | 575 / 650 | 199.9 / 309.0 | 292 / 308 |
 | bad | Native ICE | 300 / 300 | 0.6 / 1.4 | 135 / 182 |
-| bad | Client-server | | 234 / 338 | 801 / 765 |
-| bad | Client-server, late game | | 35.8 / 20.1 | 839 / 829 |
+| bad | Client-server | | 209 / 338 | 801 / 765 |
+| bad | Client-server, late game | | 36.0 / 20.1 | 839 / 829 |
 | worst | FAF retail | - / - | 4,814 / 4,657 | 928 / 938 |
 | worst | Our engine + FAF's ICE adapter | 1,025 / 900 | 1,733 / 1,912 | 549 / 562 |
 | worst | Native ICE | 250 / 250 | 0.0 / 0.0 | 215 / 218 |
-| worst | Client-server | | 289 / 220 | 1,175 / 1,327 |
-| worst | Client-server, late game | | 673 / 533 | 1,353 / 1,428 |
+| worst | Client-server | | 267 / 220 | 1,175 / 1,327 |
+| worst | Client-server, late game | | 666 / 533 | 1,353 / 1,428 |
 
-- **The order delay needed settles.** FAF retail on the bad network needed 1,375 ms in the 3-minute cells and 950 in 30 minutes, against the model's 750; on wifi 400 in 3 minutes and 775 in 30, against 675. Native ICE's three cells match the model exactly. Every lockstep cell is within 200 ms of the model; where the two differ, the bench needs more in all but one (our engine + FAF's ICE adapter on the worst network, 900 against 1,025).
-- **Freezes agree within 2 times in every cell but one** where either side passes 30 ms a minute, client-server included. The exception is FAF retail on wifi, where the model gives 0.47 of the bench (96.6 against 203.4 ms a minute); the model is also low, within 2 times, for the shipped resend timing on the bad network (0.75) and for client-server on the bad network (0.69).
+- **The order delay needed settles.** FAF retail on the bad network needed 1,375 ms in the 3-minute cells and 950 in 30 minutes, against the model's 750; on wifi 400 in 3 minutes and 775 in 30, against 675. Native ICE's cells match the model on the bad and worst networks; on wifi the model needs 275 against 250. Every lockstep cell is within 200 ms of the model; where the two differ, the bench needs more in all but two (our engine + FAF's ICE adapter on the worst network, 900 against 1,025, and native ICE on wifi).
+- **Freezes agree within 2 times in every cell but one** where either side passes 30 ms a minute, client-server included. The exception is FAF retail on wifi, where the model gives 0.47 of the bench (96.6 against 203.4 ms a minute); the model is also low, within 2 times, for the shipped resend timing on the bad network (0.75) and for client-server on the bad network (0.62).
 
 ## Problems found
 
 1. **A large order on a slow uplink makes a client-server player's channel resend it many times over.** On a 256 kbit/s uplink (32 KB/s), a 44,891-byte order takes about 1.4 s to leave. The player's channel counts its datagrams lost when their acknowledgements don't come back within its resend timeout (about 130 ms), though they are only waiting in the uplink's queue, and sends them again, behind the rest. Each resend lengthens the queue, and the player's acknowledgements of the server's views wait behind all of it, so the server stops getting acknowledgements and its views stall. In a late game (views of 10,000 bytes), 7 of 8 one-minute bench runs went this way: the player counted 128 to 609 of its own datagrams lost on a link that lost 0.5 %, resent 131 to 574 KB (3 to 13 times the order), and views arrived up to 3.3 to 13.8 s late, with orders on screen up to 9.4 s after the click (median of the minute); with no loss at all, 3 of 4 runs. The one run in eight that stayed smooth resent nothing. The server's congestion window does not help (6 of 8 runs the same with `cc=1`), since the resends come from the player's side. A congestion window on the player's own channel (the bench's `clientcc=1`; the game client doesn't use one today) removes it: in the same 8 runs no view came more than 1.4 s late, orders reached the screen after 260 to 344 ms (median of the minute), and the player resent at most 109 KB. The model has no term for it: it predicts the order's own 1.5 s wait and nothing after. The same resends are the likely reason the slow-uplink figures of native ICE and our engine + FAF's ICE adapter are 1.4 and 2.9 times the model's.
-2. **Client-server's resend timeout doubles through a run of losses.** When a run of losses outlasts the resend timeout, the resend is lost in the same run, and each further timeout waits twice as long (up to 64 times) until an acknowledgement of something new comes back (`NetChannel.cpp`, the backoff). Recovery times on the bench cluster at 100, 165, 260, 365 and 465 ms. On 10 minutes of 10 % loss in runs of 3 this freezes the picture 356 ms a minute (bench; the model 318), on 6 % in runs of 3, 248 (203).
+2. **Client-server's resend timeout doubles through a run of losses.** When a run of losses outlasts the resend timeout, the resend is lost in the same run, and each further timeout waits twice as long (up to 64 times) until an acknowledgement of something new comes back (`NetChannel.cpp`, the backoff). Recovery times on the bench cluster at 100, 165, 260, 365 and 465 ms. On 10 minutes of 10 % loss in runs of 3 this freezes the picture 356 ms a minute (bench; the model 252, the average of five simulated hours), on 6 % in runs of 3, 248 (172).
 3. **After an outage, client-server catches up by running fast.** After 3 s with no connection, the orders given during the outage reach the screen up to 5.5 s after the click (99th percentile of the minute), and the display then runs up to 15 % fast, gaining about 0.115 s a second, until it is back at its usual distance behind the server about 25 s later. Lockstep freezes for the outage and then goes on at its usual pace.
 
 ![Client-server after a 3 s outage](images/net-measurements/outage_catchup.svg)
