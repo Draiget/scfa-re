@@ -43,6 +43,8 @@ _DIRECTIVE = re.compile(r"^\s*#\s*(if|elif|ifdef|ifndef|elifdef|elifndef)\b(?P<r
 _COMPILER = re.compile(r"\b(_WIN32|_WIN64|__linux__|__linux|__ANDROID__|__APPLE__|__MACH__|__unix__|__unix)\b")
 _COMPILER_ARCH = re.compile(r"\b(_M_IX86|__i386__|_M_X64|_M_AMD64|__x86_64__|_M_ARM64|__aarch64__|__arm64__)\b")
 _ONE_POSIX = re.compile(r"\bSCFA_PLATFORM_(LINUX|MACOS|ANDROID)\b")
+# The names before 2026-12-08, which PlatformDefines.h keeps as aliases for older branches only.
+_OLD_NAME = re.compile(r"\bFAFRE_((?:PLATFORM|ARCH)_[A-Z0-9_]+)")
 _COMMENT = re.compile(r"(//|/\*)\s*\S")
 
 
@@ -62,6 +64,10 @@ def check_line(line):
     rest = match.group("rest")
     comment = _COMMENT.search(rest)
     condition = rest[: comment.start()] if comment else rest
+    found = _OLD_NAME.search(condition)
+    if found:
+        return ("tests FAFRE_%s, the name before 2026-12-08; use SCFA_%s (src/platform/PlatformDefines.h)"
+                % (found.group(1), found.group(1)))
     found = _COMPILER.search(condition)
     if found:
         return ("tests the compiler macro %s; use SCFA_PLATFORM_WINDOWS / _POSIX / _LINUX / _MACOS / _ANDROID "

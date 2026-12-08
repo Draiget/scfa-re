@@ -1374,7 +1374,7 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // The state digest reads whole entity and unit records, as headless's --state-digests does (ReplayRunner), so
     // the short records of sim_SyncUnitDelta and sim_SyncEntityDelta are off. The player views turn them off too,
     // but a game with no player seats has none, and its packets would hold records the digest doesn't read.

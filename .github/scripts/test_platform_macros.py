@@ -29,6 +29,12 @@ class CheckLine(unittest.TestCase):
         self.assertFalse(self.refused("#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL"))
         self.assertFalse(self.refused("#if SCFA_PLATFORM_MACOS /* Mach ports */"))
 
+    def test_the_old_names_are_refused(self):
+        for line in ("#if FAFRE_PLATFORM_WINDOWS", "#elif FAFRE_ARCH_64BIT", "#if !FAFRE_PLATFORM_POSIX // old"):
+            with self.subTest(line=line):
+                self.assertIn("SCFA_", checker.check_line(line) or "")
+        self.assertFalse(self.refused("#if SCFA_PLATFORM_WINDOWS // was FAFRE_PLATFORM_WINDOWS"))
+
     def test_an_empty_comment_is_no_reason(self):
         self.assertTrue(self.refused("#if SCFA_PLATFORM_LINUX //"))
 
