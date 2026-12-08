@@ -11,6 +11,7 @@
 //
 // usage: scfa_fa_lua_tests
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -345,4 +346,59 @@ TEST_F(
   moho::SCFALUA_Apply(*mVfs, mRoot / "bin"); // bin holds no scfa-lua.nx2
   EXPECT_EQ(ReadMounted(*mVfs, "/lua/ui/uimain.lua"), kFafUiMain);
   EXPECT_TRUE(mVfs->mReplacements.empty());
+}
+
+// The launcher's game-file update without a restart (moho/misc/GameFilesUpdate.h, DISK_RemountGameData): a mounted
+// archive is open with FILE_SHARE_DELETE, so it can be renamed aside, and deleted, while it is mounted; a file system
+// built after that opens the new file at the same path, serves its entries, and reports the entries that changed.
+TEST(
+  ArchiveReplacedOnDisk,
+  AFileSystemBuiltAfterTheSwapReadsTheNewArchive
+)
+{
+  const std::filesystem::path root = std::filesystem::temp_directory_path() / "faf_archive_swap";
+  std::error_code error;
+  std::filesystem::remove_all(root, error);
+  std::filesystem::create_directories(root);
+  const std::filesystem::path archive = root / "lua.nx2";
+  WriteZip(archive, {{"lua/a.lua", "-- old a\n"}, {"lua/same.lua", "-- same\n"}, {"lua/gone.lua", "-- gone\n"}});
+  (void)moho::DISK_TakeReplacedArchiveEntries(); // nothing left from an earlier test
+
+  fa::vector<moho::SVFSMountPoint> mounts;
+  mounts.push_back(moho::SVFSMountPoint(archive.string().c_str(), "/"));
+  auto before = std::make_unique<moho::CVFSImpl>(mounts, root);
+  ASSERT_EQ(ReadMounted(*before, "/lua/a.lua"), "-- old a\n");
+
+  // The update: the mounted (open) archive goes aside and the new one takes its path.
+  const std::filesystem::path aside = root / "lua.nx2.scfa-old";
+  std::filesystem::rename(archive, aside, error);
+  ASSERT_FALSE(error) << "a mounted archive could not be renamed: " << error.message();
+  WriteZip(archive, {{"lua/a.lua", "-- new a, longer\n"}, {"lua/same.lua", "-- same\n"}, {"lua/new.lua", "-- new\n"}});
+
+  auto after = std::make_unique<moho::CVFSImpl>(mounts, root);
+  EXPECT_EQ(ReadMounted(*after, "/lua/a.lua"), "-- new a, longer\n");
+  EXPECT_EQ(ReadMounted(*after, "/lua/new.lua"), "-- new\n");
+  EXPECT_EQ(ReadMounted(*after, "/lua/gone.lua"), "");
+
+  // What changed: a.lua (other bytes), new.lua and gone.lua; same.lua is the same entry and loads nothing again.
+  std::vector<std::string> changed;
+  const fa::vector<fa::string> announced = moho::DISK_TakeReplacedArchiveEntries();
+  for (const fa::string& path : announced) {
+    const std::string text(path.view());
+    changed.push_back(text.substr(text.find_last_of("/\\") + 1));
+  }
+  std::sort(changed.begin(), changed.end());
+  EXPECT_EQ(changed, (std::vector<std::string>{"a.lua", "gone.lua", "new.lua"}));
+  // Each change is announced under the name the file system gives the file: the name textures, effects and the
+  // resource manager hold it by, so theirs is the one reloaded.
+  fa::string found;
+  (void)after->FindFile(&found, "/lua/a.lua", nullptr);
+  ASSERT_FALSE(found.empty());
+  EXPECT_NE(std::find(announced.begin(), announced.end(), found), announced.end()) << found.c_str();
+
+  // The old file, still open in the first file system, can be deleted as the update does.
+  EXPECT_TRUE(std::filesystem::remove(aside, error)) << error.message();
+  before.reset();
+  after.reset();
+  std::filesystem::remove_all(root, error);
 }

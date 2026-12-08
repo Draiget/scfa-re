@@ -48,13 +48,25 @@ namespace moho
     std::string message;
   };
 
+  /** How long GAMEFILES_ApplyStaged waits for a file another program holds before it refuses the update. */
+  enum class GameFilesApplyWait
+  {
+    GameBefore, // at start-up: the game this start replaces gets up to 10 seconds to close its files
+    None        // while the game runs (DISK_RemountGameData): one try, the frame doesn't stall
+  };
+
   /**
-   * At startup, with the init file the game is about to run (FAF's bin/init_<mod>.lua): moves a complete staged
-   * update of that featured mod into FAF's data folder and sets fa_path.lua's GameType and GameVersion. Every file it
-   * replaces is first moved aside; if one can't be (FAF's client or another game has it open), nothing changes and
-   * the update stays staged. Returns what it did, for the log; empty when nothing was staged.
+   * With the init file the game runs on (FAF's bin/init_<mod>.lua): moves a complete staged update of that featured
+   * mod into FAF's data folder and sets fa_path.lua's GameType and GameVersion. At start-up, before anything is
+   * mounted; or while the game runs, from DISK_RemountGameData, which mounts the new files after it (the game's own
+   * archives are open with FILE_SHARE_DELETE, so they move aside while mounted). Every file it replaces is first moved
+   * aside; if one can't be (FAF's client or another game has it open), nothing changes and the update stays staged.
+   * Returns what it did, for the log; empty when nothing was staged.
    */
-  std::string GAMEFILES_ApplyStaged(const std::filesystem::path& initScript);
+  std::string GAMEFILES_ApplyStaged(
+    const std::filesystem::path& initScript,
+    GameFilesApplyWait wait = GameFilesApplyWait::GameBefore
+  );
 
   /** This start's apply (GAMEFILES_ApplyStaged), for the launcher: a refused one isn't retried by a restart. */
   [[nodiscard]] const GameFilesApply& GAMEFILES_LastApply();

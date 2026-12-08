@@ -294,6 +294,14 @@ namespace moho
    */
   void DISK_UpdateWatcher();
 
+  /**
+   * Engine addition: tells every disk-watch listener that these disk paths changed (a "modified" event each, as the
+   * directory watch reports one), and drops their cached file info. The launcher's game-file update without a restart
+   * calls it for the entries of the archives it replaced, so the resources, effects and textures read from them load
+   * again. Main thread.
+   */
+  void DISK_NotifyChanged(const fa::vector<fa::string>& paths);
+
   SCFA_LAYOUT_ASSERT(sizeof(SDiskWatchEvent) == 0x28, "SDiskWatchEvent size must be 0x28");
   SCFA_LAYOUT_ASSERT(
     offsetof(SDiskWatchEvent, mActionCode) == 0x1C,

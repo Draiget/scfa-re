@@ -1882,11 +1882,19 @@ function Launcher:HostRequest(request)
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
+    -- FAF's newer game files staged (updates.lua): they go into place first, without a restart, and the front end
+    -- built on them hosts the request. Not possible now (a file in use): no game on the old files.
+    if self.updates then
+        local go, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { request } })
+        if not go then
+            return false, why
+        elseif go == 'later' then
+            return true
+        end
+    end
     local status = FafOnline_Status()
-    -- Another featured mod's files, or FAF's newer game files staged for the next start (updates.lua): the game
-    -- starts again on them first.
-    local staged = self.updates and self.updates.stagedGameVersion
-    if (request.mod and request.mod ~= '' and request.mod ~= status.loadedMod) or staged then
+    -- Another featured mod's files: the game starts again on them first.
+    if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
         local action = { kind = 'host' }
         for key, value in request do
             action[key] = value
@@ -2004,6 +2012,18 @@ function Launcher:StartTutorial(technicalName)
 end
 
 --- Starts the game again on `mod`'s files with `action` for the new start, and quits this one.
+--- FAF's staged game files into place without a restart (updates.lua ApplyGameFiles); the battle's pending action
+--- after it ended for them (battle.lua Leave) comes here.
+function Launcher:ApplyGameFiles(after)
+    if self.updates then
+        -- This runs after the battle ended for it: a Leave this launcher asked for while the battle's load flag still
+        -- stood (before Battle.FrontEnd) is over too.
+        self.updates.leavingBattle = false
+        return self.updates:ApplyGameFiles(after)
+    end
+    return false, 'no updates'
+end
+
 function Launcher:RestartOn(mod, action)
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, 'This build can\'t switch featured mod.'
@@ -2113,10 +2133,21 @@ function Launcher:Join(game, password)
         return true
     end
     local ok, why
+    -- FAF's newer game files staged (updates.lua): into place first, without a restart, then the join (as HostRequest).
+    if self.updates then
+        local go, updateWhy = self.updates:BeforeMatch({ method = 'Join', args = { game, password } })
+        if not go then
+            self.lastError = updateWhy
+            LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' waits for the game files: ' .. tostring(updateWhy))
+            self:Refresh()
+            return
+        elseif go == 'later' then
+            return
+        end
+    end
     local status = FafOnline_Status()
-    local staged = self.updates and self.updates.stagedGameVersion
     local mod = (game.featuredMod and game.featuredMod ~= '') and game.featuredMod or status.loadedMod
-    if game.source ~= 'server' and mod and mod ~= '' and (mod ~= status.loadedMod or staged) then
+    if game.source ~= 'server' and mod and mod ~= '' and mod ~= status.loadedMod then
         ok, why = self:RestartOn(mod, { kind = 'join', uid = game.uid, password = password or '', mod = mod })
         if not ok then
             self.lastError = why

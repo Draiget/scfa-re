@@ -77,6 +77,31 @@ namespace
     return aside;
   }
 
+  /**
+   * A name to put `file` aside under that nothing holds. The plain one can stay taken for the rest of the session: an
+   * earlier update's file put aside there is still open in the file system built before it (FILE_SHARE_DELETE), and
+   * where Windows can't drop the name of a deleted open file at once, the name goes only when the file closes.
+   * Leftovers of earlier updates are deleted on the way.
+   */
+  std::filesystem::path FreeAside(
+    const std::filesystem::path& file
+  )
+  {
+    std::filesystem::path chosen;
+    for (int n = 0; n < 10; ++n) {
+      std::filesystem::path candidate = Aside(file);
+      if (n > 0) {
+        candidate += "." + std::to_string(n);
+      }
+      std::error_code error;
+      std::filesystem::remove(candidate, error);
+      if (chosen.empty() && !std::filesystem::exists(candidate, error) && !error) {
+        chosen = candidate;
+      }
+    }
+    return chosen.empty() ? Aside(file) : chosen;
+  }
+
   /** The featured mod an init file runs: init_faf.lua -> faf; "" for any other name. */
   std::string InitMod(
     const std::filesystem::path& init
@@ -259,7 +284,8 @@ bool moho::GAMEFILES_ReadStage(
 }
 
 std::string moho::GAMEFILES_ApplyStaged(
-  const std::filesystem::path& initScript
+  const std::filesystem::path& initScript,
+  const GameFilesApplyWait wait
 )
 {
   gLastApply = {};
@@ -276,8 +302,11 @@ std::string moho::GAMEFILES_ApplyStaged(
   }
   const std::filesystem::path staging = GAMEFILES_StagingFolder(fafData);
   std::error_code error;
-  // FAF's client (or setup) may have brought the folder to this version or a newer one since: never go back.
-  if (const auto [type, version] = FaPathVersion(fafData); type == mod && version >= stage.version) {
+  // FAF's client (or setup) may have brought the folder to a newer version since: never go back. The same version
+  // goes in: the launcher staged files of the folder's own version that differ from FAF's (one damaged, removed or
+  // changed by hand), and dropping them would stage them again at every check, never to go in. FAF's client
+  // putting this version's files there after the staging is caught below by their write times.
+  if (const auto [type, version] = FaPathVersion(fafData); type == mod && version > stage.version) {
     std::filesystem::remove_all(staging, error);
     return "FAF game files " + mod + " " + std::to_string(stage.version) + " dropped: the folder has " +
       std::to_string(version) + " already";
@@ -303,6 +332,7 @@ std::string moho::GAMEFILES_ApplyStaged(
     std::filesystem::path from;
     std::filesystem::path to;
     bool replaces = false;
+    std::filesystem::path aside; // where the file it replaces waits until every file is in place
   };
   std::vector<Move> moves;
   for (const std::string& entry : stage.files) {
@@ -318,20 +348,22 @@ std::string moho::GAMEFILES_ApplyStaged(
     moves.push_back(std::move(move));
   }
   // First every file it replaces goes aside: Windows refuses that for a file another program has open, and then
-  // nothing has changed yet. The game this start replaces gets up to 10 seconds to close them.
-  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  // nothing has changed yet. At start-up the game this start replaces gets up to 10 seconds to close them; while
+  // the game runs there is one try (the game's own archives are open with FILE_SHARE_DELETE and move).
+  const auto until =
+    std::chrono::steady_clock::now() + std::chrono::seconds(wait == GameFilesApplyWait::GameBefore ? 10 : 0);
   std::size_t aside = 0;
   for (; aside < moves.size(); ++aside) {
     if (!moves[aside].replaces) {
       continue;
     }
-    std::filesystem::remove(Aside(moves[aside].to), error);
-    MovePatiently(moves[aside].to, Aside(moves[aside].to), until, error);
+    moves[aside].aside = FreeAside(moves[aside].to);
+    MovePatiently(moves[aside].to, moves[aside].aside, until, error);
     if (error) {
       const std::string why = Refused(stage, moves[aside].entry, error);
       for (std::size_t i = 0; i < aside; ++i) {
         if (moves[i].replaces) {
-          std::filesystem::rename(Aside(moves[i].to), moves[i].to, error);
+          std::filesystem::rename(moves[i].aside, moves[i].to, error);
         }
       }
       gLastApply.message = why;
@@ -349,7 +381,7 @@ std::string moho::GAMEFILES_ApplyStaged(
           std::filesystem::rename(moves[i].to, moves[i].from, error);
         }
         if (moves[i].replaces) {
-          std::filesystem::rename(Aside(moves[i].to), moves[i].to, error);
+          std::filesystem::rename(moves[i].aside, moves[i].to, error);
         }
       }
       gLastApply.message = why;
@@ -359,7 +391,7 @@ std::string moho::GAMEFILES_ApplyStaged(
   const std::filesystem::path startBin = std::filesystem::absolute(initScript, error).parent_path();
   for (const Move& move : moves) {
     if (move.replaces) {
-      std::filesystem::remove(Aside(move.to), error);
+      std::filesystem::remove(move.aside, error);
     }
     // A start from a folder of its own (scfa-launch) runs its copies of FAF's init files: this start takes the new.
     if (move.entry.starts_with("bin/") && !std::filesystem::equivalent(startBin, move.to.parent_path(), error)) {

@@ -1384,6 +1384,17 @@ namespace moho
   bool DISK_MountDirectoriesNow(const std::vector<std::pair<std::filesystem::path, std::string>>& folders);
 
   /**
+   * Engine addition (the launcher's game-file update without a restart): moves the FAF game files the launcher
+   * staged into place while the game runs (GAMEFILES_ApplyStaged, one try), runs the data-path script again and
+   * mounts a new file system over the same table, keeping folders mounted since start-up. Archives whose files
+   * changed are opened anew; the old file system is kept, as loader threads may still read through it. The entries
+   * that changed are announced to the disk-watch listeners, so resources, effects and textures read from them load
+   * again; the user interface's Lua is the caller's (EngineStartFrontEndUI). Main thread, and only with no game
+   * session running or loading. Empty when done, else why not (nothing staged, a file in use: then nothing changed).
+   */
+  [[nodiscard]] std::string DISK_RemountGameData();
+
+  /**
    * Engine addition (in-game launcher plan, WP6, removing a mod): takes every folder mounted at `mountpoint` (as
    * DISK_MountDirectoryNow or the init file mounted it; case and a trailing '/' aside) out of the file system, rebuilt
    * as DISK_MountDirectoryNow does. The number taken out; 0 changes nothing.
