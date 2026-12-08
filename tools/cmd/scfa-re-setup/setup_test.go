@@ -205,7 +205,7 @@ func TestExtractZip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"scfa/b.fx", "scfa/lua/a.lua", "main_x64.exe"}; !reflect.DeepEqual(files, want) {
+	if want := []string{"main_x64.exe", "scfa/b.fx", "scfa/lua/a.lua"}; !reflect.DeepEqual(files, want) {
 		t.Errorf("files %q, want %q", files, want)
 	}
 	if got := readAll(t, dest); got["scfa/b.fx"] != "B" || got["main_x64.exe"] != "EXE" {
@@ -281,6 +281,47 @@ func writeSums(t *testing.T, dir string, files ...string) {
 	os.WriteFile(filepath.Join(dir, sumsName), []byte(b.String()), 0o644)
 }
 
+// A release before 2026-12-08 put the engine's hook folder at fafengine/; later ones at scfa/. Updating from one to
+// the other leaves scfa/ and no trace of fafengine/, and the player's own files alone.
+func TestUpdateMovesHookFolderToScfa(t *testing.T) {
+	s := fakeSystem(t, "-x64.zip", "main_x64.exe")
+	o := options{noShortcut: true, yes: true}
+	src := t.TempDir()
+
+	v1 := filepath.Join(src, "faf-engine-1.0-x64.zip")
+	makeZip(t, v1, []entry{{name: "main_x64.exe", body: "v1"}, {name: "fafengine/lua/a.lua", body: "a1"},
+		{name: "fafengine/effects/b.fx", body: "b1"}})
+	writeSums(t, src, filepath.Base(v1))
+	p, err := localPackage(s, v1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := install(s, o, p); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(s.installDir, "mine.txt"), []byte("mine"), 0o644)
+
+	v2 := filepath.Join(src, "faf-engine-2.0-x64.zip")
+	makeZip(t, v2, []entry{{name: "main_x64.exe", body: "v2"}, {name: "scfa/lua/a.lua", body: "a2"},
+		{name: "scfa/effects/b.fx", body: "b2"}})
+	writeSums(t, src, filepath.Base(v1), filepath.Base(v2))
+	if p, err = localPackage(s, v2); err != nil {
+		t.Fatal(err)
+	}
+	if err := install(s, o, p); err != nil {
+		t.Fatal(err)
+	}
+	got := readAll(t, s.installDir)
+	delete(got, manifestName)
+	want := map[string]string{"main_x64.exe": "v2", "scfa/lua/a.lua": "a2", "scfa/effects/b.fx": "b2", "mine.txt": "mine"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("after the update: %v, want %v", got, want)
+	}
+	if _, err := os.Stat(filepath.Join(s.installDir, "fafengine")); !os.IsNotExist(err) {
+		t.Errorf("fafengine/ is still there after the update (%v)", err)
+	}
+}
+
 func TestInstallUpdateUninstall(t *testing.T) {
 	s := fakeSystem(t, "-x64.zip", "main_x64.exe")
 	o := options{noShortcut: true, yes: true}
@@ -352,7 +393,7 @@ func TestOriginalsKeptAndRestored(t *testing.T) {
 		}
 	}
 	m, _ := readManifest(s.installDir)
-	if want := []string{"scfa/x.lua", "main.exe"}; m == nil || !reflect.DeepEqual(m.Originals, want) {
+	if want := []string{"main.exe", "scfa/x.lua"}; m == nil || !reflect.DeepEqual(m.Originals, want) {
 		t.Fatalf("originals %+v, want %q", m, want)
 	}
 	if data, _ := os.ReadFile(filepath.Join(s.installDir, "main.exe")); string(data) != "v2" {
