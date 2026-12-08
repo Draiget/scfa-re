@@ -10,9 +10,9 @@
 struct ImRect;
 typedef int ImGuiItemStatusFlags;
 
-namespace faf::imgui_hooks
+namespace scfa::imgui_hooks
 {
   using ItemAddFn = void (*)(ImGuiContext* ctx, ImGuiID id, const ImRect& bb);
   using ItemInfoFn = void (*)(ImGuiContext* ctx, ImGuiID id, const char* label, ImGuiItemStatusFlags flags);
   void SetItemHooks(ItemAddFn add, ItemInfoFn info);
-} // namespace faf::imgui_hooks
+} // namespace scfa::imgui_hooks
