@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -43,6 +44,8 @@ type fakeFAF struct {
 	lists     int // file lists answered
 	gen       int // the download permission the content server takes: "tok<gen>"
 	expireAt  int // after this many downloads the permission runs out once (0: never)
+	breakOff  int // this many downloads break off halfway, as a dropped network does
+	busy      int // this many downloads are answered 503, as an overloaded server does
 }
 
 func newFakeFAF(t *testing.T) *fakeFAF {
@@ -128,7 +131,27 @@ func newFakeFAF(t *testing.T) *fakeFAF {
 		if f.expireAt > 0 && len(f.downloads) == f.expireAt {
 			f.gen++ // the permissions handed out so far run out
 		}
+		if f.busy > 0 {
+			f.busy--
+			f.mu.Unlock()
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		broken := f.breakOff > 0
+		if broken {
+			f.breakOff--
+		}
 		f.mu.Unlock()
+		if broken {
+			// Half the file, then the connection goes: the client reads an unexpected end of the body.
+			w.Header().Set("Content-Length", strconv.Itoa(len(f.files[key])))
+			w.WriteHeader(200)
+			w.Write(f.files[key][:len(f.files[key])/2])
+			if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
+				conn.Close()
+			}
+			return
+		}
 		w.Write(f.files[key])
 	})
 	f.srv = httptest.NewServer(mux)
@@ -321,6 +344,99 @@ func TestGameFilesRefuseBadMD5(t *testing.T) {
 	}
 	if fileExists(filepath.Join(fafData, "bin", "init_faf.lua")) || fileExists(filepath.Join(fafData, "bin", "init_faf.lua.scfa-re-part")) {
 		t.Error("the bad download was left behind")
+	}
+}
+
+// A download that breaks off goes again, up to downloadTries times, and nothing half-written stays behind.
+func TestGameFilesDownloadGoesAgainAfterABreak(t *testing.T) {
+	f := newFakeFAF(t)
+	f.add("gamedata/lua.nx2", 3842, strings.Repeat("lua archive ", 4000))
+	files, err := fetchFileList("access", "faf", "latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fafData := t.TempDir()
+	target := filepath.Join(fafData, "gamedata", "lua.nx2")
+	f.breakOff = downloadTries - 1
+	if n, err := downloadGameFiles(fafData, files); err != nil || n != 1 {
+		t.Fatalf("after %d breaks: %d downloaded, %v", downloadTries-1, n, err)
+	}
+	if fileMD5(target) != files[0].MD5 || len(f.downloads) != downloadTries {
+		t.Errorf("%d downloads, file right %v", len(f.downloads), fileMD5(target) == files[0].MD5)
+	}
+
+	// Every try breaks: setup gives up with the reason, and leaves no part file.
+	os.Remove(target)
+	f.breakOff = downloadTries
+	if _, err := downloadGameFiles(fafData, files); err == nil {
+		t.Fatal("a download that never completed was taken")
+	}
+	if fileExists(target) || fileExists(target+".scfa-re-part") {
+		t.Error("a broken download was left behind")
+	}
+}
+
+// A server error (503) is tried again like a dropped connection, and a part file a killed run left is written over.
+func TestGameFilesServerErrorAndLeftoverPart(t *testing.T) {
+	f := newFakeFAF(t)
+	f.add("gamedata/lua.nx2", 3842, strings.Repeat("lua archive ", 4000))
+	files, err := fetchFileList("access", "faf", "latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fafData := t.TempDir()
+	target := filepath.Join(fafData, "gamedata", "lua.nx2")
+	os.MkdirAll(filepath.Dir(target), 0o755)
+	os.WriteFile(target+".scfa-re-part", []byte("half a file from a run that was killed, longer than nothing"), 0o644)
+	f.busy = 1
+	if n, err := downloadGameFiles(fafData, files); err != nil || n != 1 {
+		t.Fatalf("after a 503: %d downloaded, %v", n, err)
+	}
+	if fileMD5(target) != files[0].MD5 || fileExists(target+".scfa-re-part") {
+		t.Errorf("file right %v, part file left %v", fileMD5(target) == files[0].MD5, fileExists(target+".scfa-re-part"))
+	}
+}
+
+// A download that stops part way (every try of one file broke off) leaves some files new and others missing: the
+// folder still counts as unready, and the next run finishes it, downloading only what isn't there yet.
+func TestAnUnfinishedDownloadIsFinishedNextRun(t *testing.T) {
+	f := newFakeFAF(t)
+	f.add("bin/init_faf.lua", 3842, "-- init")
+	f.add("gamedata/a.nx2", 3842, strings.Repeat("a", 5000))
+	f.add("gamedata/b.nx2", 3842, strings.Repeat("b", 5000))
+	fa := t.TempDir()
+	os.MkdirAll(filepath.Join(fa, "gamedata"), 0o755)
+	s := &system{goos: runtime.GOOS, fafData: filepath.Join(t.TempDir(), "FAForever"), faInstall: fa}
+	// Only b.nx2 is missing: the files are downloaded in list order, so the break lands on whichever comes first;
+	// put a and init_faf.lua in place so the one left is b.
+	os.MkdirAll(filepath.Join(s.fafData, "gamedata"), 0o755)
+	os.MkdirAll(filepath.Join(s.fafData, "bin"), 0o755)
+	os.WriteFile(filepath.Join(s.fafData, "bin", "init_faf.lua"), []byte("-- init"), 0o644)
+	os.WriteFile(filepath.Join(s.fafData, "gamedata", "a.nx2"), []byte(strings.Repeat("a", 5000)), 0o644)
+	f.breakOff = downloadTries
+	if err := getGameFiles(s); err == nil {
+		t.Fatal("a download that never completed counted as done")
+	}
+	why := needGameFiles(s.fafData)
+	if !strings.Contains(why, "did not finish") {
+		t.Fatalf("after the failed run the folder counts as %q", why)
+	}
+	if fileExists(filepath.Join(s.fafData, "fa_path.lua")) {
+		t.Error("fa_path.lua was written for an unfinished download")
+	}
+	s.needFiles = why
+	f.downloads = nil
+	if err := gameFilesStep(s, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.downloads, ","); got != "gamedata/b.nx2" {
+		t.Errorf("the next run downloaded %q, want only gamedata/b.nx2", got)
+	}
+	if why := needGameFiles(s.fafData); why != "" {
+		t.Errorf("after the next run: %q", why)
+	}
+	if fileExists(filepath.Join(s.fafData, unfinishedName)) {
+		t.Error("the unfinished mark stayed after a complete download")
 	}
 }
 

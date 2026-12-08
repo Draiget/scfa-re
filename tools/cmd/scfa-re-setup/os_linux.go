@@ -235,7 +235,7 @@ func desktopQuote(p string) string {
 	return `"` + r.Replace(p) + `"`
 }
 
-func afterInstall(s *system) {
+func afterInstall(s *system, shortcut bool) {
 	launch := filepath.Join(s.installDir, "scfa-launch")
 	out, err := exec.Command(launch, append([]string{"--show"}, launchArgs(s)...)...).CombinedOutput()
 	fmt.Println("\nWhat scfa-launch finds:")
@@ -246,8 +246,11 @@ func afterInstall(s *system) {
 		fmt.Printf("scfa-launch --show failed (%v); the game won't start until what it names is fixed.\n", err)
 		return
 	}
-	fmt.Printf("\nStart it from the menu (\"Forged Alliance (scfa-re)\") or with:\n  %s\n",
-		strings.Join(append([]string{launch}, launchArgs(s)...), " "))
+	how := "\nStart it with:\n  %s\n"
+	if shortcut {
+		how = "\nStart it from the menu (\"Forged Alliance (scfa-re)\") or with:\n  %s\n"
+	}
+	fmt.Printf(how, strings.Join(append([]string{launch}, launchArgs(s)...), " "))
 	fmt.Println("If the game crashes, please attach its crash report and log to an issue at")
 	fmt.Println("https://github.com/Draiget/scfa-re/issues.")
 }

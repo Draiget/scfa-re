@@ -47,6 +47,12 @@ const tokenDescription = "scfa-re game login"
 // sleep waits between sign-in polls; tests make it instant.
 var sleep = time.Sleep
 
+// A game file's download goes this many times before setup gives up, waiting downloadRetryWait times the try
+// between them; tests make the wait instant.
+const downloadTries = 3
+
+var downloadRetryWait = 2 * time.Second
+
 // gameDataFolder is the game's own data folder (OnlineLauncher.cpp DataFolder): LOCALAPPDATA, else XDG_DATA_HOME,
 // else ~/.local/share, then scfa-re/online. A build before 2026-12-08 kept it in faf-re/online: moved over the
 // first time like the game does, and used where it is when it can't be moved.
@@ -327,8 +333,18 @@ func downloadGameFiles(fafData string, files []gameFile) (int, error) {
 			return fetched, err
 		}
 		fmt.Printf("  %s/%s (%d of %d)\n", f.Group, f.Name, i+1, len(files))
-		if err := downloadChecked(f, target); err != nil {
-			return fetched, fmt.Errorf("%s: %w", f.Name, err)
+		// A download that broke off (the network dropped, a reset, a damaged transfer) goes again a few times before
+		// setup gives up; a spent download permission goes back to the caller, which asks for a fresh list.
+		for try := 1; ; try++ {
+			err := downloadChecked(f, target)
+			if err == nil {
+				break
+			}
+			if errors.Is(err, errTokenSpent) || try == downloadTries {
+				return fetched, fmt.Errorf("%s: %w", f.Name, err)
+			}
+			fmt.Printf("    broke off (%v); trying again (%d of %d)...\n", err, try+1, downloadTries)
+			sleep(downloadRetryWait * time.Duration(try))
 		}
 		fetched++
 	}
@@ -372,7 +388,20 @@ func downloadChecked(f gameFile, target string) error {
 		os.Remove(part)
 		return err
 	}
-	return os.Rename(part, target)
+	return renameNew(part, target)
+}
+
+// renameNew renames a file setup has just written. A virus scanner may hold a new file for a moment while it reads
+// it, and Windows then refuses the rename, so it is tried for up to 5 seconds.
+func renameNew(from, to string) error {
+	until := time.Now().Add(5 * time.Second)
+	for {
+		err := os.Rename(from, to)
+		if err == nil || time.Now().After(until) {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 // luaQuote writes a Lua string with forward slashes, as FAF's client writes paths.
@@ -427,9 +456,16 @@ func writeFaPath(s *system, mod string, gameVersion int) error {
 	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
+// unfinishedName marks FAF's data folder while setup downloads into it: written before the first file, removed once
+// every file and fa_path.lua are in place. Still there, an earlier download stopped part way (the network, the
+// player closing setup): some files are new and others missing, and the next run downloads again.
+const unfinishedName = ".scfa-re-setup-downloading"
+
 // needGameFiles says why FAF's data folder can't start a game yet, or "" when it can.
 func needGameFiles(fafData string) string {
 	switch {
+	case fileExists(filepath.Join(fafData, unfinishedName)):
+		return "an earlier download of FAF's game files into " + fafData + " did not finish"
 	case !fileExists(filepath.Join(fafData, "bin", "init_faf.lua")):
 		return filepath.Join(fafData, "bin", "init_faf.lua") + " is missing"
 	case countGlob(filepath.Join(fafData, "gamedata", "*.nx2")) == 0:
@@ -451,6 +487,13 @@ func getGameFiles(s *system) error {
 	}
 	v := gameVersion(files)
 	fmt.Printf("  FAF's game version %d: %d files; downloading those not on this computer yet...\n", v, len(files))
+	unfinished := filepath.Join(s.fafData, unfinishedName)
+	if err := os.MkdirAll(s.fafData, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(unfinished, []byte(strconv.Itoa(v)+"\n"), 0o644); err != nil {
+		return err
+	}
 	fetched := 0
 	for try := 1; ; try++ {
 		n, err := downloadGameFiles(s.fafData, files)
@@ -469,6 +512,9 @@ func getGameFiles(s *system) error {
 		}
 	}
 	if err := writeFaPath(s, "faf", v); err != nil {
+		return err
+	}
+	if err := os.Remove(unfinished); err != nil {
 		return err
 	}
 	fmt.Printf("  Game version %d is in %s (%d file(s) downloaded).\n", v, s.fafData, fetched)
@@ -538,7 +584,7 @@ func ensureUid(s *system) (string, bool, error) {
 		os.Remove(part)
 		return "", false, err
 	}
-	if err := os.Rename(part, target); err != nil {
+	if err := renameNew(part, target); err != nil {
 		return "", false, err
 	}
 	return name, true, nil
