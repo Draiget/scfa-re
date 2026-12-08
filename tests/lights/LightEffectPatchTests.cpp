@@ -163,7 +163,7 @@ namespace
     PCHECK(Count(text, "* DynFieldSunTerrain(") >= static_cast<std::size_t>(r.sunShadowSites));
     PCHECK(text.find("float DynFieldSunTerrain(") < text.find("* DynFieldSunTerrain("));
     // the sun dimming under water stays wrapped around the shadow
-    PCHECK(Count(text, "FafSunUnder(") >= 2);
+    PCHECK(Count(text, "ScfaSunUnder(") >= 2);
 
     std::string again = text;
     PCHECK(!PatchTerrainEffect(again).patched && again == text);

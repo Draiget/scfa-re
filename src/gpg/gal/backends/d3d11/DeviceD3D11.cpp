@@ -1287,13 +1287,13 @@ namespace gpg::gal
   {
     // A vertex shader that declares exactly the layout's elements, so its
     // input signature always matches the layout.
-    std::string source = "struct FafInput\n{\n";
+    std::string source = "struct ScfaInput\n{\n";
     std::size_t index = 0U;
     for (const D3D11_INPUT_ELEMENT_DESC& element : d3d11::VertexLayoutElements(formatCode)) {
       source += "  " + ElementType(element.Format) + " e" + std::to_string(index++) + " : " + element.SemanticName +
         std::to_string(element.SemanticIndex) + ";\n";
     }
-    source += "};\nfloat4 main(FafInput input) : SV_Position { return float4(0, 0, 0, 1); }\n";
+    source += "};\nfloat4 main(ScfaInput input) : SV_Position { return float4(0, 0, 0, 1); }\n";
 
     const char* const profile = (mFeatureLevel >= D3D_FEATURE_LEVEL_11_0) ? "vs_5_0"
       : (mFeatureLevel >= D3D_FEATURE_LEVEL_10_1)                         ? "vs_4_1"
@@ -1303,7 +1303,7 @@ namespace gpg::gal
     if (
       FAILED(
         ::D3DCompile(
-          source.data(), source.size(), "FafInputSignature", nullptr, nullptr, "main", profile, 0U, 0U, &code, &errors
+          source.data(), source.size(), "ScfaInputSignature", nullptr, nullptr, "main", profile, 0U, 0U, &code, &errors
         )
       )
     ) {
@@ -2400,7 +2400,7 @@ namespace gpg::gal
 
   void DeviceD3D11::CreateClearResources()
   {
-    static constexpr char kSource[] = "cbuffer FafClear : register(b0) { float4 faf_color; float4 faf_depth; };\n"
+    static constexpr char kSource[] = "cbuffer ScfaClear : register(b0) { float4 faf_color; float4 faf_depth; };\n"
                                       "float4 VSMain(uint id : SV_VertexID) : SV_Position\n"
                                       "{\n"
                                       "    float2 p = float2((id << 1) & 2, id & 2);\n"
@@ -2414,7 +2414,7 @@ namespace gpg::gal
       "DeviceD3D11.cpp",
       __LINE__,
       ::D3DCompile(
-        kSource, sizeof(kSource) - 1U, "FafClear", nullptr, nullptr, "VSMain", "vs_4_0", 0U, 0U, &code, &errors
+        kSource, sizeof(kSource) - 1U, "ScfaClear", nullptr, nullptr, "VSMain", "vs_4_0", 0U, 0U, &code, &errors
       )
     );
     CheckHresult(
@@ -2427,7 +2427,7 @@ namespace gpg::gal
       "DeviceD3D11.cpp",
       __LINE__,
       ::D3DCompile(
-        kSource, sizeof(kSource) - 1U, "FafClear", nullptr, nullptr, "PSMain", "ps_4_0", 0U, 0U, &code, &errors
+        kSource, sizeof(kSource) - 1U, "ScfaClear", nullptr, nullptr, "PSMain", "ps_4_0", 0U, 0U, &code, &errors
       )
     );
     CheckHresult(

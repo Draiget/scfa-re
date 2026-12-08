@@ -101,12 +101,12 @@ namespace
     }
     CHECK(text.size() > base.size());
     CHECK(Braces(text) == Braces(base));
-    CHECK(Count(text, "FafWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos)") == 1);
+    CHECK(Count(text, "ScfaWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos)") == 1);
     // the march is behind a branch (it is skipped where a steep view shows nothing of it), and so is the caustic web
     CHECK(Count(text, "[branch] if (waterSsrParams.x > 0.5 && dir.y > 0.02 && grazing > 0.0)") == 1);
     CHECK(Count(text, "[branch] if (fafCausticAmount > 0.0 && fafFoot < 1.0)") == 1);
-    CHECK(Count(text, "FafWaterPath(refractionPos, fafSurfaceZ, fafEye)") == 1);
-    CHECK(Count(text, "FafCaustic(fafBed.xz, fafVerticalDepth, fafFoot)") == 1);
+    CHECK(Count(text, "ScfaWaterPath(refractionPos, fafSurfaceZ, fafEye)") == 1);
+    CHECK(Count(text, "ScfaCaustic(fafBed.xz, fafVerticalDepth, fafFoot)") == 1);
     CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * fafShadow;") == 1);
     // the shadow map is read under the name the effect layer knows as a lighting shadow lookup, so the cascade atlas
     // applies to the water
@@ -118,7 +118,7 @@ namespace
     // without the simulation patch in the text the caustics see a flat surface
     CHECK(Count(text, "#define SCFA_WATER_SIM 1") == 0);
     // the declarations come before the pixel shader that calls them
-    const std::size_t helper = text.find("float4 FafWaterReflection(");
+    const std::size_t helper = text.find("float4 ScfaWaterReflection(");
     const std::size_t shader = text.find("float4 HighFidelityPS(");
     CHECK(helper != std::string::npos && shader != std::string::npos && helper < shader);
     // everything after the pixel shader is untouched
@@ -131,7 +131,8 @@ namespace
     // with the simulation's ripple function declared before the pixel shader the caustics follow the simulation
     std::string withSim = base;
     withSim.insert(
-      withSim.find("float4 HighFidelityPS("), "float4 FafWaterRipple(float2 xz)\n{\n    return float4(0, 0, 0, 0);\n}\n"
+      withSim.find("float4 HighFidelityPS("),
+      "float4 ScfaWaterRipple(float2 xz)\n{\n    return float4(0, 0, 0, 0);\n}\n"
     );
     CHECK(moho::water::PatchWaterReflections(withSim).patched);
     CHECK(Count(withSim, "#define SCFA_WATER_SIM 1") == 1);
@@ -157,13 +158,13 @@ namespace
     CHECK(Braces(text) == Braces(stock));
     CHECK(Count(text, "tex2D(ReflectionSampler, refractionPos)") == 0);
     CHECK(Count(text, "tex2D(RefractionSampler, refractionPos)") == 0);
-    CHECK(Count(text, "FafSampleReflection(refractionPos)") == 1);
-    CHECK(Count(text, "FafSampleRefraction(refractionPos, backGroundPixels)") == 1);
+    CHECK(Count(text, "ScfaSampleReflection(refractionPos)") == 1);
+    CHECK(Count(text, "ScfaSampleRefraction(refractionPos, backGroundPixels)") == 1);
     CHECK(Count(text, "float3 faf_WaterFilter") == 1);
     CHECK(Count(text, "returnPixels.rgb = water;") == 0);
-    CHECK(Count(text, "returnPixels.rgb = FafShoreline(water, screenPos);") == 1);
+    CHECK(Count(text, "returnPixels.rgb = ScfaShoreline(water, screenPos);") == 1);
     // the helpers come before the pixel shader that calls them, and after the samplers they read
-    const std::size_t helper = text.find("float4 FafSampleReflection(");
+    const std::size_t helper = text.find("float4 ScfaSampleReflection(");
     const std::size_t shader = text.find("float4 HighFidelityPS(");
     CHECK(helper != std::string::npos && shader != std::string::npos && helper < shader);
     CHECK(text.find("sampler ReflectionSampler") < helper);
@@ -212,11 +213,11 @@ namespace
     CHECK(Braces(text) == Braces(base));
     CHECK(Count(text, "tex2D(ReflectionSampler, refractionPos)") == 0);
     CHECK(Count(text, "tex2Dlod(RefractionSampler, float4(refractionPos, 0.0, 0.0))") == 0);
-    CHECK(Count(text, "FafSampleReflection(refractionPos)") == 1);
-    CHECK(Count(text, "FafSampleRefractionLod(refractionPos, backGroundPixels, fafFootprint)") == 1);
-    CHECK(Count(text, "returnPixels.rgb = FafShoreline(water, screenPos);") == 1);
+    CHECK(Count(text, "ScfaSampleReflection(refractionPos)") == 1);
+    CHECK(Count(text, "ScfaSampleRefractionLod(refractionPos, backGroundPixels, fafFootprint)") == 1);
+    CHECK(Count(text, "returnPixels.rgb = ScfaShoreline(water, screenPos);") == 1);
     // the footprint is taken outside the branch of the bent read, before it
-    const std::size_t footprint = text.find("const float2 fafFootprint = FafFootprint(refractionPos);");
+    const std::size_t footprint = text.find("const float2 fafFootprint = ScfaFootprint(refractionPos);");
     const std::size_t branch = text.find("[branch] if (dot(bend, bend)");
     CHECK(footprint != std::string::npos && branch != std::string::npos && footprint < branch);
     std::string again = text;
@@ -252,7 +253,7 @@ namespace
     const moho::water::ReflectionPatchResult result = moho::water::PatchWaterDetailReflections(text);
     ASSERT_TRUE(result.patched) << result.error;
     CHECK(Braces(text) == Braces(base));
-    CHECK(Count(text, "FafWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
+    CHECK(Count(text, "ScfaWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
     CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
     CHECK(Count(text, "WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow") == 1);
     CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * fafShadow;") == 1);

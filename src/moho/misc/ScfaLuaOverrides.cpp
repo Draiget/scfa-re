@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-#include "moho/misc/FafLuaOverrides.h"
+#include "moho/misc/ScfaLuaOverrides.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -62,7 +62,7 @@ namespace
   }
 } // namespace
 
-std::vector<moho::SFafLuaManifestEntry> moho::FAFLUA_ParseManifest(
+std::vector<moho::SFafLuaManifestEntry> moho::SCFALUA_ParseManifest(
   const std::string_view text,
   std::vector<std::string>* const problems
 )
@@ -107,7 +107,7 @@ std::vector<moho::SFafLuaManifestEntry> moho::FAFLUA_ParseManifest(
   return entries;
 }
 
-bool moho::FAFLUA_IsReplaceablePath(
+bool moho::SCFALUA_IsReplaceablePath(
   const std::string_view loweredMountedPath
 )
 {
@@ -124,7 +124,7 @@ bool moho::FAFLUA_IsReplaceablePath(
   return loweredMountedPath.starts_with("/lua/ui/") || loweredMountedPath.starts_with("/lua/keymap/");
 }
 
-std::string moho::FAFLUA_DigestHex(
+std::string moho::SCFALUA_DigestHex(
   const void* const data,
   const std::size_t size
 )
@@ -142,18 +142,18 @@ std::string moho::FAFLUA_DigestHex(
   return text;
 }
 
-void moho::FAFLUA_Apply(
+void moho::SCFALUA_Apply(
   CVFSImpl& vfs,
   const std::filesystem::path& executableDirectory
 )
 {
-  const std::filesystem::path archivePath = executableDirectory / kFafLuaArchiveName;
+  const std::filesystem::path archivePath = executableDirectory / kScfaLuaArchiveName;
   std::error_code error;
   if (!std::filesystem::is_regular_file(archivePath, error)) {
     return;
   }
   if (CFG_GetArgOption("/nofaflua", 0u, nullptr)) {
-    gpg::Logf("FAF Lua: %s not used (/nofaflua)", kFafLuaArchiveName);
+    gpg::Logf("FAF Lua: %s not used (/nofaflua)", kScfaLuaArchiveName);
     return;
   }
 
@@ -180,7 +180,7 @@ void moho::FAFLUA_Apply(
     return;
   }
   std::vector<std::string> problems;
-  const std::vector<SFafLuaManifestEntry> entries = FAFLUA_ParseManifest(
+  const std::vector<SFafLuaManifestEntry> entries = SCFALUA_ParseManifest(
     std::string_view(manifestFile.mBegin, static_cast<std::size_t>(manifestFile.mEnd - manifestFile.mBegin)), &problems
   );
   for (const std::string& problem : problems) {
@@ -190,7 +190,7 @@ void moho::FAFLUA_Apply(
   // One FAF file, read and hashed once, can have several entries (one per FAF version).
   std::map<std::string, std::vector<const SFafLuaManifestEntry*>> byPath;
   for (const SFafLuaManifestEntry& entry : entries) {
-    if (!FAFLUA_IsReplaceablePath(entry.mMountedPath)) {
+    if (!SCFALUA_IsReplaceablePath(entry.mMountedPath)) {
       gpg::Warnf(
         "FAF Lua: %s can't be replaced (only UI Lua under /lua/ui/ and /lua/keymap/)", entry.mMountedPath.c_str()
       );
@@ -211,7 +211,7 @@ void moho::FAFLUA_Apply(
       continue;
     }
     const gpg::MemBuffer<char> fafFile = DISK_ReadFile(fafDiskPath.c_str());
-    const std::string digest = FAFLUA_DigestHex(
+    const std::string digest = SCFALUA_DigestHex(
       fafFile.mBegin, fafFile.mBegin == nullptr ? 0u : static_cast<std::size_t>(fafFile.mEnd - fafFile.mBegin)
     );
     const auto match = std::find_if(candidates.begin(), candidates.end(), [&digest](const SFafLuaManifestEntry* entry) {
@@ -233,7 +233,7 @@ void moho::FAFLUA_Apply(
       ++kept;
       continue;
     }
-    gpg::Logf("FAF Lua: %s replaced from %s (%s)", mountedPath.c_str(), kFafLuaArchiveName, (*match)->mNotes.c_str());
+    gpg::Logf("FAF Lua: %s replaced from %s (%s)", mountedPath.c_str(), kScfaLuaArchiveName, (*match)->mNotes.c_str());
     replacements.push_back(CVFSImpl::SFileReplacement{fa::string(mountedPath.c_str()), fa::string(diskPath.c_str())});
   }
   gpg::Logf("FAF Lua: %zu files replaced, %zu kept as FAF has them", replacements.size(), kept);

@@ -94,10 +94,10 @@ wind-sea spectrum transformed by an FFT, not from the simulation's own swell.
   of depth and within 10 units of land, where the simulation's surf takes over. B8G8R8A8: red that amount, green the nearness of the shore, blue the
   depth.
 * **The water effect.** `PatchWaterOcean` continues from the simulation's patch of `water2.fx`: the projected grid's vertex keeps the undisplaced place
-  as its uv (the pixel shader reads the ocean there) and is then moved by the two longer cascades (`FafOceanOffset`): sideways by the displacement,
+  as its uv (the pixel shader reads the ocean there) and is then moved by the two longer cascades (`ScfaOceanOffset`): sideways by the displacement,
   which pulls the crests sharp, and up by the height. `HighFidelityPS` and `WaterHdPS` (`PatchWaterDetailOcean`) bend their normals with the slopes
   of all three cascades, each faded out where its samples are much smaller than a pixel (it would only shimmer), and take the whitecaps into the
-  simulation's foam. The simulation's own swell (`FafOceanSwell`) is not added to the lift while the ocean runs.
+  simulation's foam. The simulation's own swell (`ScfaOceanSwell`) is not added to the lift while the ocean runs.
 * **Hulls stay visible.** The 16 surface hulls nearest the middle of the view (any unit or building mesh whose sphere crosses the water level, moving or
   not, from the mesh feed) keep the water at the sea's level within 1.2 times their radius (`ren_WaterOceanHullCalm`); the normals keep the waves there.
   From high above (eye 80 to 300 units over the water) the lift is held back to 60 %. Mouse picking and the sim read the flat level: nothing changes for
@@ -216,7 +216,7 @@ With bodies the terrain computes the depth per pixel instead:
 * `WaterBodySurfaces::LevelTexture` makes one B8G8R8A8 texel per block (`WaterLevelTexel.h`): the level of the block's water in the low 16 bits and its abyss in
   the high 16 bits, 1/128 unit, 0xFFFF no water; rebuilt with the bodies (`Generation`). The terrain classes bind it to `UtilityTextureC` instead of the water map
   (`water::BindTerrainWaterMap`) and set `fafWaterLevelParams` (x: on, y z: size in texels).
-* `TerrainWaterLevelPatch` rewrites the twelve reads of the water map's depth in `terrain.fx` into `FafWaterDepth(shipped fetch, uv, height)`: the texel is read at
+* `TerrainWaterLevelPatch` rewrites the twelve reads of the water map's depth in `terrain.fx` into `ScfaWaterDepth(shipped fetch, uv, height)`: the texel is read at
   its centre (so the linear filter returns it unmixed, through the same sampler: **no new sampler**, which matters on Direct3D 11's 16) and the depth is
   `(level - height) / (level - abyss)` at the pixel's own terrain height, 0 above the water. Every use of the depth (the tint, the PBR `underwater` term, the decals)
   follows. `fafWaterLevelParams.x` 0 returns the shipped G channel: a map without bodies is the shipped shader.
@@ -251,7 +251,7 @@ A river (`River` key of a water body, `sim_FixRivers`; [projects/RIVERS.md](proj
 * **The pixel shader** (`PatchWaterRivers`, `RiverFlowPatch.cpp`, applied after the wave simulation patch, anchors on lines of the shipped shader exactly once, a no-op while `waterRiverParams.w` is 0, which a
   map without rivers keeps): for a pixel in a river the four normal layers are read again at `(xz - flow * phase) * repeat` in two phases of three seconds that run half a period apart, blended by
   `1 - |1 - 2 t|` (zero where a phase restarts, so nothing pops; the design text had the weight the other way round, which pops) with the contrast the blend takes put back, and faded in by the river's weight at the
-  edge. The clock is the game's (`Time`), so the flow stops with the pause. The white water is the shipped foam pattern (`FafFoamAmount`) at an amount of `turbulence^2 * ren_RiverFoam`, on coordinates that run with the
+  edge. The clock is the game's (`Time`), so the flow stops with the pause. The white water is the shipped foam pattern (`ScfaFoamAmount`) at an amount of `turbulence^2 * ren_RiverFoam`, on coordinates that run with the
   flow. 8 extra reads and one flow read per pixel of a river, one branch on a constant elsewhere.
 * The low and medium fidelity vertex shader has the same one-line patch, so those techniques should draw the sloped mesh too (they do not flow); this was not run.
 

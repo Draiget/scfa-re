@@ -22,7 +22,7 @@
 namespace
 {
   constexpr UINT_PTR kSubclassId = 0x46414653u; // 'FAFS'
-  constexpr wchar_t kChildWindowClass[] = L"FafChildWindow";
+  constexpr wchar_t kChildWindowClass[] = L"ScfaChildWindow";
 
   [[nodiscard]] bool IsChildHwnd(
     HWND const hwnd

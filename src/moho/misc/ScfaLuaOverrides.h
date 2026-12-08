@@ -19,9 +19,9 @@ namespace moho
    * each one with the SHA-256 of the FAF file it was made from. A replacement is used only while
    * the FAF file the init file mounted is exactly that file, so a FAF release that changes the
    * file, or takes our change, wins without anyone updating anything. Only UI Lua can be replaced
-   * (FAFLUA_IsReplaceablePath), never a file the simulation loads. `/nofaflua` turns it off.
+   * (SCFALUA_IsReplaceablePath), never a file the simulation loads. `/nofaflua` turns it off.
    */
-  inline constexpr const char* kFafLuaArchiveName = "scfa-lua.nx2";
+  inline constexpr const char* kScfaLuaArchiveName = "scfa-lua.nx2";
 
   /** One manifest.txt line: `<sha256 hex> <game path> <entry in the archive> [notes...]`. */
   struct SFafLuaManifestEntry
@@ -37,13 +37,13 @@ namespace moho
    * `<64 hex digits> /<path> <entry> ...` adds a message to `problems` (when given) and is skipped.
    */
   [[nodiscard]] std::vector<SFafLuaManifestEntry>
-  FAFLUA_ParseManifest(std::string_view text, std::vector<std::string>* problems);
+  SCFALUA_ParseManifest(std::string_view text, std::vector<std::string>* problems);
 
   /** True for a lowercase game path that may be replaced: UI Lua under /lua/ui/ or /lua/keymap/. */
-  [[nodiscard]] bool FAFLUA_IsReplaceablePath(std::string_view loweredMountedPath);
+  [[nodiscard]] bool SCFALUA_IsReplaceablePath(std::string_view loweredMountedPath);
 
   /** Lowercase hex SHA-256 of `size` bytes. */
-  [[nodiscard]] std::string FAFLUA_DigestHex(const void* data, std::size_t size);
+  [[nodiscard]] std::string SCFALUA_DigestHex(const void* data, std::size_t size);
 
   /**
    * Mounts `<executableDirectory>/scfa-lua.nx2` when it is there and installs, on `vfs`, every
@@ -51,5 +51,5 @@ namespace moho
    * `vfs` is a file system just built from the init file's mount table that no other thread
    * reads yet.
    */
-  void FAFLUA_Apply(CVFSImpl& vfs, const std::filesystem::path& executableDirectory);
+  void SCFALUA_Apply(CVFSImpl& vfs, const std::filesystem::path& executableDirectory);
 } // namespace moho

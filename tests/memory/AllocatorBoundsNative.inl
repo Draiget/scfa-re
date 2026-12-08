@@ -213,7 +213,7 @@ namespace
     BoundsCheck(::VirtualFree(p, 0, MEM_RELEASE) != 0 && ::VirtualFree(q, 0, MEM_RELEASE) != 0, "separate cleanup");
   }
 } // namespace
-extern "C" int FafRunAllocatorBoundsCase(
+extern "C" int ScfaRunAllocatorBoundsCase(
   const char* mode
 )
 {

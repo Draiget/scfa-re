@@ -44,7 +44,7 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/GameFilesUpdate.h"
-#include "moho/misc/FafLuaOverrides.h"
+#include "moho/misc/ScfaLuaOverrides.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
 #include "moho/misc/XFileError.h"
@@ -744,7 +744,7 @@ namespace
 
   /**
    * Engine addition: builds the file system over `mountPoints` and puts in the FAF UI Lua that
-   * faf-re ships (scfa-lua.nx2 next to the executable, moho/misc/FafLuaOverrides.h).
+   * faf-re ships (scfa-lua.nx2 next to the executable, moho/misc/ScfaLuaOverrides.h).
    */
   [[nodiscard]] moho::CVirtualFileSystem* CreateEngineFileSystem(
     const fa::vector<moho::SVFSMountPoint>& mountPoints,
@@ -754,7 +754,7 @@ namespace
     // VFS_Create makes a CVFSImpl (0x00467F90).
     auto* const vfs = static_cast<moho::CVFSImpl*>(moho::VFS_Create(mountPoints, launchDirectory));
     if (const std::filesystem::path executableDirectory = EngineExecutableDirectory(); !executableDirectory.empty()) {
-      moho::FAFLUA_Apply(*vfs, executableDirectory);
+      moho::SCFALUA_Apply(*vfs, executableDirectory);
     }
     return vfs;
   }
