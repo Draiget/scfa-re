@@ -1,7 +1,7 @@
 #pragma once
 
 // Engine addition (issue #321), not in the binary: a tray icon for the game's own
-// peer links (native mode #274, or in-engine links #233). FAF's ICE adapter had
+// peer links (native mode #274). FAF's ICE adapter had
 // one; with no adapter the game shows it. The tooltip counts links up, relayed
 // and lost; the menu lists the peers and can show the network panel (#322),
 // reconnect a peer, open the log folder and copy diagnostics for a bug report.

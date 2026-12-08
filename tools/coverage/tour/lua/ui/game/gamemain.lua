@@ -510,7 +510,6 @@ do
         { 'net_FastAckDelay', 1 },
         { 'net_FastResendPings', 1 },
         { 'net_FastRetransmit', 1 },
-        { 'net_InEngineLinks', 1 },
         { 'net_LobbyPeerFeatures', 1 },
         { 'net_LogBeatWaitMs', 0 },
         { 'net_LogShownBeatMs', 0 },

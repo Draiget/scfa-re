@@ -136,38 +136,6 @@ namespace moho
         mLauncherLink = gpgnet;
       }
 
-      void Configure(
-        const std::string& json
-      )
-      {
-        const std::expected<nl::JsonValue, std::string> config = nl::ParseJson(json);
-        if (!config || !config->IsObject()) {
-          gpg::Logf("NETLINK: bad NetlinkConfig (%s)", config ? "" : config.error().c_str());
-          return;
-        }
-        std::lock_guard lock(mMutex);
-        mLocalId = config->Get("localId").AsInt();
-        mIceServers = nl::ParseIceServers(config->Get("iceServers"));
-        mForceRelay = config->Get("forceRelay").AsBool();
-        mBindAddress = config->Get("bindAddress").AsString();
-        mDuplicateGapMs = static_cast<int>(config->Get("duplicateMs").AsInt(-1));
-        mWebRtc = config->Get("webrtc").AsBool();
-        mRedundancy = static_cast<int>(config->Get("redundancy").AsInt(0));
-        // Issue #289: an older bridge sends no "encrypt"; its links offered none.
-        const nl::JsonValue* encrypt = config->Find("encrypt");
-        mEncrypt = encrypt != nullptr && encrypt->AsBool();
-        mTestDropPercent = static_cast<int>(config->Get("testDropPercent").AsInt(0));
-        mConfigured = true;
-        gpg::Logf(
-          "NETLINK: configured, local id %lld, %d ICE server addresses%s",
-          static_cast<long long>(mLocalId),
-          static_cast<int>(mIceServers.size()),
-          mForceRelay ? ", relay only" : ""
-        );
-        StartTickerLocked();
-        NETTRAY_Start(); // issue #321
-      }
-
       // Issue #274: native mode, the launcher talks to the game directly. Link
       // options come from the command line and the launcher's messages.
       void StartNative(
@@ -212,7 +180,7 @@ namespace moho
         std::vector<Entry> entries;
         {
           std::lock_guard lock(mMutex);
-          out.mode = mNative ? "native" : mConfigured ? "in-engine" : "";
+          out.mode = mNative ? "native" : "";
           out.forceRelay = mForceRelay;
           for (const nl::IceServer& s : mIceServers) {
             (s.kind == nl::IceServer::Kind::Turn ? out.turnServers : out.stunServers).push_back(nl::IceServerName(s));
@@ -354,12 +322,12 @@ namespace moho
         cb.onSignal = [this, id](const nl::CandidatesMessage& m) {
           SNetCommandArg remote(static_cast<std::int32_t>(id));
           SNetCommandArg text(fa::string(nl::ToJson(m).c_str()));
-          Write(nl::kCmdIceMsg, &remote, &text);
+          Write(nl::kCmdNativeIceMsg, &remote, &text);
         };
         cb.onSignalText = [this, id](const std::string& text) {
           SNetCommandArg remote(static_cast<std::int32_t>(id));
           SNetCommandArg body(fa::string(text.c_str()));
-          Write(nl::kCmdIceMsg, &remote, &body);
+          Write(nl::kCmdNativeIceMsg, &remote, &body);
         };
         cb.onState = [this, id](const nl::LinkState) {
           ReportState(id);
@@ -482,7 +450,6 @@ namespace moho
         mStop = false;
         mGameEnded = false;
         mNative = false;
-        mConfigured = false;
       }
 
     private:
@@ -503,27 +470,13 @@ namespace moho
         if (!link) {
           return;
         }
-        if (IsNative()) {
-          // The lobby server has no message for it; the log keeps it.
-          gpg::Logf(
-            "NETLINK: peer %lld %s%s",
-            static_cast<long long>(id),
-            nl::LinkStateName(link->GetState()),
-            link->IsConnected() ? ", connected" : ""
-          );
-          return;
-        }
-        SNetCommandArg remote(static_cast<std::int32_t>(id));
-        SNetCommandArg state(fa::string(nl::LinkStateName(link->GetState())));
-        SNetCommandArg connected(link->IsConnected() ? 1 : 0);
-        std::shared_ptr<CLauncherLink> gpgnet = GpgNet();
-        if (gpgnet) {
-          try {
-            gpgnet->WriteCommandWith3Args(nl::kCmdState, &remote, &state, &connected);
-          } catch (const std::exception& ex) {
-            gpg::Logf("NETLINK: %s not sent: %s", nl::kCmdState, ex.what());
-          }
-        }
+        // The lobby server has no message for it; the log keeps it.
+        gpg::Logf(
+          "NETLINK: peer %lld %s%s",
+          static_cast<long long>(id),
+          nl::LinkStateName(link->GetState()),
+          link->IsConnected() ? ", connected" : ""
+        );
       }
 
       void Write(
@@ -535,9 +488,6 @@ namespace moho
         std::shared_ptr<CLauncherLink> gpgnet = GpgNet();
         if (!gpgnet) {
           return;
-        }
-        if (IsNative() && std::string_view(name) == nl::kCmdIceMsg) {
-          name = nl::kCmdNativeIceMsg; // the lobby server routes IceMsg to the peer
         }
         try {
           gpgnet->WriteCommandWith2Args(name, a, b);
@@ -599,7 +549,6 @@ namespace moho
       int mTestDropPercent = 0;
       bool mGameEnded = false;
       bool mNative = false;
-      bool mConfigured = false; // the bridge sent NetlinkConfig (in-engine links)
       std::map<std::int64_t, std::unique_ptr<EnginePeer>> mPeers;
     };
 
@@ -644,57 +593,6 @@ namespace moho
       return std::string(arg.mStr.c_str(), arg.mStr.size());
     }
   } // namespace
-
-  void NETLINK_SayHello(
-    CLauncherLink& gpgnet
-  )
-  {
-    // `/inenginelinks` on the command line: /con runs on the first frame,
-    // which may come after the adapter's Connected.
-    if (net_InEngineLinks == 0 && CFG_GetArgOption("/inenginelinks", 0u, nullptr)) {
-      net_InEngineLinks = 1;
-    }
-    if (net_InEngineLinks == 0) {
-      return;
-    }
-    std::weak_ptr<CLauncherLink> weak;
-    weak = LAUNCHLINK_GetPtr();
-    Links().SetLauncherLink(weak);
-    gpg::Logf("NETLINK: asking the adapter for in-engine links");
-    SNetCommandArg version(faf::netlink::kEngineLinksVersion);
-    gpgnet.WriteCommandWith1Arg(faf::netlink::kCmdHello, &version);
-  }
-
-  bool NETLINK_HandleCommand(
-    const fa::string& name,
-    const fa::vector<SNetCommandArg>& args
-  )
-  {
-    namespace nl = faf::netlink;
-    const auto command = name.view();
-    if (!command.starts_with("Netlink")) {
-      return false;
-    }
-    if (net_InEngineLinks == 0) {
-      gpg::Logf("NETLINK: %s ignored, net_InEngineLinks is 0", name.c_str());
-      return true;
-    }
-    if (command == nl::kCmdConfig && args.size() == 1) {
-      NETLINK_KeepLogLines(); // issue #322
-      Links().Configure(StrArg(args[0]));
-    } else if (command == nl::kCmdPeer && args.size() == 3) {
-      Links().AddPeer(IntArg(args[0]), StrArg(args[1]), IntArg(args[2]) != 0);
-    } else if (command == nl::kCmdIceMsg && args.size() == 2) {
-      Links().OnIceMsg(IntArg(args[0]), StrArg(args[1]));
-    } else if (command == nl::kCmdClose && args.size() == 1) {
-      Links().RemovePeer(IntArg(args[0]));
-    } else if (command == nl::kCmdGameEnded) {
-      Links().SetGameEnded();
-    } else {
-      gpg::Logf("NETLINK: unexpected %s with %d arguments", name.c_str(), static_cast<int>(args.size()));
-    }
-    return true;
-  }
 
   void NETLINK_Shutdown()
   {

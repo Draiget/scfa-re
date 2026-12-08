@@ -33,7 +33,6 @@ namespace moho
   extern int32_t net_DebugAlterOrdersTo;
   extern int32_t net_SocketRecvBuffer;
   extern int32_t net_SocketSendBuffer;
-  extern int32_t net_InEngineLinks;
   extern int32_t net_NativeNet;
   extern int32_t net_LogBeatWaitMs;
   extern int32_t net_LogTraffic;
@@ -72,7 +71,7 @@ namespace moho
     std::atomic<std::int64_t> pingMicrosSum{0};
   };
   extern NetTrafficTotals gNetTraffic;
-  // Set once in-engine links exist; the headless builds have none. Logs what they have sent.
+  // Set once native links exist; the headless builds have none. Logs what they have sent.
   extern void (*gNetLinkTrafficLog)(int beat);
   extern int32_t net_TestBurstBeat;
   extern int32_t net_TestBurstBytes;
