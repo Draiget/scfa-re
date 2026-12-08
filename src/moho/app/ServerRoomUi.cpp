@@ -154,7 +154,7 @@ namespace
     void PullTask();
 
   private:
-    /** FAF_SERVER_TEST_LOBBY (a test hook, unset for players): the lobby and the game played unattended. */
+    /** SCFA_SERVER_TEST_LOBBY (a test hook, unset for players): the lobby and the game played unattended. */
     void TestLobby();
 
     void Apply(const SRoomSignal& signal);
@@ -178,7 +178,7 @@ namespace
   };
 
   /**
-   * FAF_SERVER_TEST_LOBBY=<launch after s>:<leave after s> (a test hook, unset for players): a game started with
+   * SCFA_SERVER_TEST_LOBBY=<launch after s>:<leave after s> (a test hook, unset for players): a game started with
    * /connectserver plays its server lobby unattended. A joining player presses Ready every 3 s; the hosting player
    * presses Launch from <launch after> seconds on, every 10 s while the server refuses it (it does while too few
    * players are in); <leave after> seconds into the game it quits. Each press is logged.

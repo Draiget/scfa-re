@@ -519,7 +519,7 @@ namespace gpg
   } // namespace detail
 
   /**
-   * False with `/astartable 0` or FAF_ASTARTABLE=0: A* keeps the binary's hash_map node table. Decided once; every
+   * False with `/astartable 0` or SCFA_ASTARTABLE=0: A* keeps the binary's hash_map node table. Decided once; every
    * node-table call asks, so after the first answer this is one load.
    */
   [[nodiscard]] inline bool AStarFlatNodeTableEnabled() noexcept

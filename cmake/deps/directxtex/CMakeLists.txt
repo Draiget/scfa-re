@@ -4,7 +4,7 @@
 # its CPU code: no Direct3D 11/12 helpers, no GPU compressor (its shaders aren't built here), no
 # OpenMP. SCFA_DIRECTXTEX_DIR is for a tree that can't write to its dependencies folder.
 
-set(SCFA_DIRECTXTEX_DIR "${FAF_DEPENDENCIES_DIR}/DirectXTex" CACHE PATH "Where the DirectXTex release is unpacked")
+set(SCFA_DIRECTXTEX_DIR "${SCFA_DEPENDENCIES_DIR}/DirectXTex" CACHE PATH "Where the DirectXTex release is unpacked")
 set(_dxtex "${SCFA_DIRECTXTEX_DIR}/DirectXTex")
 if(NOT EXISTS "${_dxtex}/DirectXTex.h")
   message(FATAL_ERROR "Dependencies: DirectXTex not found in ${SCFA_DIRECTXTEX_DIR}")

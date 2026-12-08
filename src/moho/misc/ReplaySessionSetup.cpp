@@ -201,9 +201,9 @@ void moho::VCR_WriteReplayHeader(
   constexpr std::uint8_t kReplayUnitSourceListEnd = 0xFFu;
 
   const LaunchInfoNew* const launchInfo = sessionInfo.mLaunchInfo->GetNew();
-  // FAF addition: the build is the game version this session runs as (`FAF_BeginSession` ran
+  // FAF addition: the build is the game version this session runs as (`SCFA_BeginSession` ran
   // before the sink was opened), so a replay always names the patches it was recorded with.
-  stream.Write(gpg::STR_Printf("Supreme Commander v%1.2f.%4i", kReplayEngineVersion, FAF_GetSessionGameVersion()));
+  stream.Write(gpg::STR_Printf("Supreme Commander v%1.2f.%4i", kReplayEngineVersion, SCFA_GetSessionGameVersion()));
   stream.Write("\r\n");
   stream.Write(kReplayFormatBanner, kReplayFormatBannerBytes);
   stream.Write(sessionInfo.mMapName);
@@ -428,7 +428,7 @@ namespace moho
       // The binary accepts only its own build ("Supreme Commander v1.50.3835"). This engine
       // plays every FAF game version it models, each with that version's engine patches, so a
       // replay is accepted when its build lies in that range.
-      int recordedGameVersion = FAF_ParseReplayGameVersion(replayVersion.view());
+      int recordedGameVersion = SCFA_ParseReplayGameVersion(replayVersion.view());
       if (recordedGameVersion < kFafGameVersionOldestSupported || recordedGameVersion > kFafGameVersionLatest) {
         // FAF addition, not in the shipped binary: /noversioncheck plays a replay
         // whose header names another engine version instead of refusing it, with
@@ -463,9 +463,9 @@ namespace moho
       // refused before loading, with both versions named; only /noversioncheck overrides it, not rep_PlayAnyVersion,
       // which the launcher's Replays page leaves on for versions this engine doesn't model. A replay file is only
       // logged: the launcher plays files on their own version's files, and a file can be watched again.
-      if (const int dataVersion = FAF_GetGameDataVersion(); dataVersion != recordedGameVersion) {
-        if (filename != nullptr && FAF_IsLiveReplayStream(filename)) {
-          const std::string mismatch = FAF_LiveStreamDataMismatch(recordedGameVersion, dataVersion);
+      if (const int dataVersion = SCFA_GetGameDataVersion(); dataVersion != recordedGameVersion) {
+        if (filename != nullptr && SCFA_IsLiveReplayStream(filename)) {
+          const std::string mismatch = SCFA_LiveStreamDataMismatch(recordedGameVersion, dataVersion);
           if (!CFG_GetArgOption("/noversioncheck", 0, nullptr)) {
             gpg::Warnf("Live game %s refused: %s", filename, mismatch.c_str());
             return refuse(fa::string(mismatch.c_str()));
@@ -480,7 +480,7 @@ namespace moho
           );
         }
       }
-      FAF_SetReplayGameVersion(recordedGameVersion);
+      SCFA_SetReplayGameVersion(recordedGameVersion);
 
       fa::string ignoredString{};
       replayReader.ReadString(&ignoredString);

@@ -911,7 +911,7 @@ namespace moho
     ParticleMirrorStore sParticleMirror;
 
     /**
-     * Engine diagnostics (`ren_ParticleBatch`): FAF_PARTICLE_BATCH_DIAG=1 draws every gathered
+     * Engine diagnostics (`ren_ParticleBatch`): SCFA_PARTICLE_BATCH_DIAG=1 draws every gathered
      * work item on its own (same data, the per-buffer draw split), to tell a data difference from a
      * draw difference. 0 when unset.
      */

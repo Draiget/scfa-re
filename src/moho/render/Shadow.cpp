@@ -964,7 +964,7 @@ namespace moho
         }
       }
 
-      // Diagnostics: FAF_SHADOW_CASCADE_LOG=1 logs the finer tiles drawn whenever their number changes.
+      // Diagnostics: SCFA_SHADOW_CASCADE_LOG=1 logs the finer tiles drawn whenever their number changes.
       static const bool sLogTiles = [] {
         char value[8] = {};
         std::size_t length = 0;

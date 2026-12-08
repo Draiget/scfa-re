@@ -17,7 +17,7 @@ cmake --build build/particle-upload-host --parallel 2
 ctest --test-dir build/particle-upload-host -L ParticlesHost --output-on-failure
 ```
 
-`FAF_GTEST_DIR` can select an existing official GoogleTest 1.15.2 source tree.
+`SCFA_GTEST_DIR` can select an existing official GoogleTest 1.15.2 source tree.
 `SCFA_GTEST_LIBRARY_DIR` optionally selects matching prebuilt `libgtest.a` and
 `libgtest_main.a` archives, avoiding a duplicate framework build. Omit it to build
 GoogleTest normally. No dependency is downloaded by this standalone target.

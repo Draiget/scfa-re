@@ -246,7 +246,7 @@ namespace
   }
 
   // A save, replay or profile on another file system than the home trash (a second disk, a USB
-  // stick): FAF_TEST_OTHER_DISK or /dev/shm plays that disk, where it is a file system of its own (a container, most
+  // stick): SCFA_TEST_OTHER_DISK or /dev/shm plays that disk, where it is a file system of its own (a container, most
   // desktops); the home trash stays below the test's root in /tmp.
   class ShellFileOperationOtherDisk : public ShellFileOperation
   {
@@ -304,7 +304,7 @@ namespace
       mCleanUp.push_back(trash + "/info/" + name + ".trashinfo");
     }
 
-    /** The other disk's mount point: FAF_TEST_OTHER_DISK (a USB stick, a second drive), else /dev/shm. */
+    /** The other disk's mount point: SCFA_TEST_OTHER_DISK (a USB stick, a second drive), else /dev/shm. */
     static const char* Disk()
     {
       const char* const chosen = std::getenv(SCFA_ENV("TEST_OTHER_DISK"));

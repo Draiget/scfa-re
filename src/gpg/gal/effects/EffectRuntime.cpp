@@ -333,7 +333,7 @@ namespace gpg::gal::effects
     key.Add(mModern.hlsl);
     mSourceKey = key.Value();
 
-    // Diagnostics: FAF_EFFECT_DUMP_DIR=dir writes the translated source and
+    // Diagnostics: SCFA_EFFECT_DUMP_DIR=dir writes the translated source and
     // the generated HLSL of every effect there (local files, never shipped).
     if (
       const char* const dumpDirectory = std::getenv(SCFA_ENV("EFFECT_DUMP_DIR"));
@@ -487,7 +487,7 @@ namespace gpg::gal::effects
     if (prepared.succeeded) {
       prepared.textureSlots = (mTarget == ShaderTarget::Dxil) ? compiler.ReflectTextureSlots(prepared.code)
                                                               : ReflectSpirvTextureSlots(prepared.code);
-      // Diagnostics: FAF_TEXTURE_SLOTS_LOG=1 logs each prepared entry's texture registers.
+      // Diagnostics: SCFA_TEXTURE_SLOTS_LOG=1 logs each prepared entry's texture registers.
       static const bool logSlots = std::getenv(SCFA_ENV("TEXTURE_SLOTS_LOG")) != nullptr;
       if (logSlots) {
         gpg::Logf(
@@ -724,7 +724,7 @@ namespace gpg::gal
   {
     Device::GetInstance()->BeginTechnique();
     mBegun = true;
-    // Diagnostics: FAF_GAL_SKIP_TECHNIQUES=";A;B;" draws techniques A and B with no passes.
+    // Diagnostics: SCFA_GAL_SKIP_TECHNIQUES=";A;B;" draws techniques A and B with no passes.
     static const char* const skipped = std::getenv(SCFA_ENV("GAL_SKIP_TECHNIQUES"));
     if (skipped != nullptr && std::strstr(skipped, (";" + std::string(mName.c_str()) + ";").c_str()) != nullptr) {
       return 0;

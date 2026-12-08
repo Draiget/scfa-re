@@ -197,7 +197,7 @@ namespace
 
   constexpr std::size_t kHugePageCommitBytes = 2u * 1024u * 1024u;
 
-  /// lua_ArenaHugePages on Linux, unless FAF_LUA_HUGEPAGES=0 (read at the first commit).
+  /// lua_ArenaHugePages on Linux, unless SCFA_LUA_HUGEPAGES=0 (read at the first commit).
   [[nodiscard]] bool HugePagesWanted() noexcept
   {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature

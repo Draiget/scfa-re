@@ -182,7 +182,7 @@ namespace
     }
   } // namespace sweep_boundaries
 
-  /// FAF_LUAGC_TIMING: charges the time since the previous call to a named sub-phase of the collection.
+  /// SCFA_LUAGC_TIMING: charges the time since the previous call to a named sub-phase of the collection.
   class GcDetailLaps
   {
   public:
@@ -510,7 +510,7 @@ static void close_state(
   luaM_freearray<TObject>(state, state->stack, static_cast<lu_mem>(state->stacksize));
 
   if (globalState != nullptr) {
-    // x64 port test mode (plan 4.1a), not in the binary: FAF_LUAGC_LOG.
+    // x64 port test mode (plan 4.1a), not in the binary: SCFA_LUAGC_LOG.
     lua::GcEventLogUnregisterState(globalState);
     luaM_freelem<global_State>(&allocatorState, globalState);
   }

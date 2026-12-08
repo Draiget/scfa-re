@@ -12,7 +12,7 @@ QuaternionMath.h, whose float results are millions of ulps from any rounding bou
 
 Usage: LibmGate.py <allowlist> <object>|@<file with one object per line>...
 
-FAF_NM and FAF_OBJDUMP name the tools (default nm and objdump); the Android build passes the
+SCFA_NM and SCFA_OBJDUMP (FAF_NM and FAF_OBJDUMP before 2026-12-08) name the tools (default nm and objdump); the Android build passes the
 NDK's llvm-nm and llvm-objdump (cmake/ScfaPosix.cmake), which read its AArch64 objects. A tool
 named so must read every object it is given: its failure fails the gate. nm and objdump from
 PATH are not held to that: the PGO preset's objects are ThinLTO bitcode, which objdump cannot
@@ -23,9 +23,13 @@ import re
 import subprocess
 import sys
 
-NM = os.environ.get("FAF_NM") or "nm"
-OBJDUMP = os.environ.get("FAF_OBJDUMP") or "objdump"
-NAMED_TOOLS = {tool for tool in (os.environ.get("FAF_NM"), os.environ.get("FAF_OBJDUMP")) if tool}
+def _tool(name):
+    return os.environ.get("SCFA_" + name) or os.environ.get("FAF_" + name)
+
+
+NM = _tool("NM") or "nm"
+OBJDUMP = _tool("OBJDUMP") or "objdump"
+NAMED_TOOLS = {tool for tool in (_tool("NM"), _tool("OBJDUMP")) if tool}
 
 TRANSCENDENTALS = {
     "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "exp2", "expm1", "log", "log2",

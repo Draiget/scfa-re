@@ -13,10 +13,10 @@
 #                            through AF_CONN, as its CMakeLists.txt sets
 #                            sctp_inet / sctp_inet6 OFF
 
-set(_dc "${FAF_DEPENDENCIES_DIR}/libdatachannel")
-set(_sctp "${FAF_DEPENDENCIES_DIR}/usrsctp/usrsctplib")
-set(_mbed "${FAF_DEPENDENCIES_DIR}/mbedtls")
-set(_plog "${FAF_DEPENDENCIES_DIR}/plog")
+set(_dc "${SCFA_DEPENDENCIES_DIR}/libdatachannel")
+set(_sctp "${SCFA_DEPENDENCIES_DIR}/usrsctp/usrsctplib")
+set(_mbed "${SCFA_DEPENDENCIES_DIR}/mbedtls")
+set(_plog "${SCFA_DEPENDENCIES_DIR}/plog")
 foreach(_probe "${_dc}/src/peerconnection.cpp" "${_sctp}/user_socket.c" "${_mbed}/library/ssl_tls.c"
                "${_plog}/include/plog/Log.h")
   if(NOT EXISTS "${_probe}")

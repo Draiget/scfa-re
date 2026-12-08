@@ -15,7 +15,7 @@ if(NOT EXISTS "${_scfa_fa_lua_dir}/manifest.txt")
 endif()
 # A cache entry, not a plain variable: include_guard keeps a second include() (tests/) from
 # running this file again, and a plain variable would exist only in the first one's directory.
-set(FAF_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
+set(SCFA_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
 file(GLOB_RECURSE _scfa_fa_lua_files CONFIGURE_DEPENDS "${_scfa_fa_lua_dir}/files/*")
 
 # Sorted names and a fixed time stamp (scfa_pack_zip), so the same files give the same archive.
@@ -32,21 +32,21 @@ add_executable(scfa_pack_zip "${PROJECT_SOURCE_DIR}/tools/fa-lua/pack_zip.cpp")
 set_target_properties(scfa_pack_zip PROPERTIES FOLDER "Tools")
 
 add_custom_command(
-  OUTPUT "${FAF_FA_LUA_ARCHIVE}"
+  OUTPUT "${SCFA_FA_LUA_ARCHIVE}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/fa-lua"
-  COMMAND "$<TARGET_FILE:scfa_pack_zip>" "${FAF_FA_LUA_ARCHIVE}" "${_scfa_fa_lua_dir}" ${_scfa_fa_lua_entries}
+  COMMAND "$<TARGET_FILE:scfa_pack_zip>" "${SCFA_FA_LUA_ARCHIVE}" "${_scfa_fa_lua_dir}" ${_scfa_fa_lua_entries}
   DEPENDS scfa_pack_zip "${_scfa_fa_lua_dir}/manifest.txt" ${_scfa_fa_lua_files}
   COMMENT "Packing scfa-lua.nx2"
   VERBATIM)
-add_custom_target(scfa_fa_lua_archive DEPENDS "${FAF_FA_LUA_ARCHIVE}")
+add_custom_target(scfa_fa_lua_archive DEPENDS "${SCFA_FA_LUA_ARCHIVE}")
 # Puts the archive in `directory` (the folder `target`'s executable is built into) on every build,
 # also when only the Lua changed and the executable isn't linked again.
 function(scfa_stage_fa_lua_archive target directory)
   set(_staged "${directory}/scfa-lua.nx2")
   add_custom_command(
     OUTPUT "${_staged}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${FAF_FA_LUA_ARCHIVE}" "${_staged}"
-    DEPENDS "${FAF_FA_LUA_ARCHIVE}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${SCFA_FA_LUA_ARCHIVE}" "${_staged}"
+    DEPENDS "${SCFA_FA_LUA_ARCHIVE}"
     VERBATIM)
   add_custom_target(${target}_fa_lua DEPENDS "${_staged}")
   add_dependencies(${target} ${target}_fa_lua)

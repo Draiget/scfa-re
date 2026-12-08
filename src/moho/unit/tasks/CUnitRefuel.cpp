@@ -58,7 +58,7 @@ namespace
     const moho::Unit& unit
   ) noexcept
   {
-    if (moho::FAF_IsSimFixActive(moho::EFafSimFix::RefuelUndockAboveMaxHealth)) {
+    if (moho::SCFA_IsSimFixActive(moho::EFafSimFix::RefuelUndockAboveMaxHealth)) {
       return unit.mVarDat.mHealth >= unit.mVarDat.mMaxHealth;
     }
     return unit.mVarDat.mHealth == unit.mVarDat.mMaxHealth;

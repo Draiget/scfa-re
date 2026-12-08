@@ -295,7 +295,7 @@ namespace gpg::diag
       constexpr DWORD kCppException = 0xE06D7363u;
 
       // A C++ throw is an ordinary control-flow event in this engine, so it is
-      // opt-in (FAF_LOGTHROW=1) - useful for pinning the bad_alloc, far too noisy
+      // opt-in (SCFA_LOGTHROW=1) - useful for pinning the bad_alloc, far too noisy
       // by default.
       static int sThrowBudget = 0;
       static const bool sLogThrows = ::GetEnvironmentVariableA(SCFA_ENV("LOGTHROW"), nullptr, 0) != 0u;
@@ -387,7 +387,7 @@ namespace gpg::diag
     if (options.enableHeapCheck) {
       // _CRTDBG_CHECK_ALWAYS_DF walks every live block on every alloc and free.
       // On this engine that never gets past mounting the archives, so the
-      // interval is selectable: FAF_HEAPCHECK_EVERY=1/16/128/1024 (default
+      // interval is selectable: SCFA_HEAPCHECK_EVERY=1/16/128/1024 (default
       // 1024) still narrows an overrun to the allocations either side of it,
       // at a cost the run survives.
       char interval[16]{};

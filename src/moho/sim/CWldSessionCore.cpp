@@ -324,7 +324,7 @@ namespace moho
 
     // Engine addition (water bodies, .plans/water-levels/PLAN.md): the session's own map gets
     // the bodies the sim fills from the same scenario under the same game version
-    // (FAF_BeginSession ran before this), so the water is drawn and queried where the sim has it.
+    // (SCFA_BeginSession ran before this), so the water is drawn and queried where the sim has it.
     // The water map was built at load with the sea only; it is built again with the bodies.
     if (mWldMap != nullptr && mWldMap->mTerrainRes != nullptr && mWldMap->mTerrainRes->mMap != nullptr) {
       IWldTerrainRes* const terrainRes = mWldMap->mTerrainRes;

@@ -11344,7 +11344,7 @@ namespace scfa::editor
       }
       mScene.SetCursorInView(MouseOverView());
       {
-        // FAF_GPU_PROFILE=<frames> lists the editor's own frame stages beside the render passes.
+        // SCFA_GPU_PROFILE=<frames> lists the editor's own frame stages beside the render passes.
         const gpg::gal::RenderProfileScope profileScene("EdSceneUpdate");
         const EdPerf::Scope perfScene("scene update");
         mScene.Update(

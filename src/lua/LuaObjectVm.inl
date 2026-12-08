@@ -2748,7 +2748,7 @@ static size_t mark(
   // the sim VM marks, so the two cannot share one set (see parallel_mark::WeakSets).
   parallel_mark::WeakSets weakSets;
 
-  GcDetailLaps lap; // FAF_LUAGC_TIMING only
+  GcDetailLaps lap; // SCFA_LUAGC_TIMING only
 
   // Engine addition (lua_GcVerify, debug only): the serial reference of the first propagation.
   const bool verify = parallel && gc_verify::Enabled();
@@ -2903,10 +2903,10 @@ void luaC_collectgarbage(
   RunLuaCallGate(nullptr); // engine addition, LuaCallGate.h: finalizers may reach the engine
   SCFA_PROFILE_ZONE_TRANSIENT(moho::IsSimThread() ? "Sim::LuaGC" : "UI::LuaGC");
 
-  // x64 port test mode (plan 4.1a), not in the binary: FAF_LUAGC_LOG.
+  // x64 port test mode (plan 4.1a), not in the binary: SCFA_LUAGC_LOG.
   lua::GcEventLogCollection(state->l_G, state->l_G->nblocks, state->l_G->GCthreshold);
 
-  lua::GcTimer timer(state->l_G, state->l_G->nblocks); // engine addition: FAF_LUAGC_TIMING
+  lua::GcTimer timer(state->l_G, state->l_G->nblocks); // engine addition: SCFA_LUAGC_TIMING
   const size_t deadmem = mark(state);
   timer.Lap(lua::GcTimer::kMark);
 
@@ -3548,7 +3548,7 @@ void f_luaopen(
   }
 
   state->l_G = globalState;
-  // x64 port test mode (plan 4.1a), not in the binary: FAF_LUAGC_LOG.
+  // x64 port test mode (plan 4.1a), not in the binary: SCFA_LUAGC_LOG.
   lua::GcEventLogRegisterState(globalState);
 
   globalState->strt.hash = nullptr;

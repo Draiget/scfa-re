@@ -13,7 +13,7 @@ namespace fa
 {
   /**
    * Engine addition: whether 64-bit trees take their nodes from per-tree slabs (`local_slab_allocator`).
-   * `/treeslabs 0` on the command line or FAF_TREESLABS=0 turns it off; read once, at the first tree.
+   * `/treeslabs 0` on the command line or SCFA_TREESLABS=0 turns it off; read once, at the first tree.
    * Each allocator keeps the value it was constructed with, so a tree never mixes slab and heap nodes.
    */
   [[nodiscard]] bool TreeSlabsEnabled() noexcept;

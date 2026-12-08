@@ -116,7 +116,7 @@ namespace moho::water
   static TConVar<int> gTConVar_ren_WaterRec(
     "ren_WaterRec",
     "Recorder: write the next N captures of the wave simulation (height, foam, land, hulls, sources around the action) "
-    "to the folder of FAF_WATERREC_DIR "
+    "to the folder of SCFA_WATERREC_DIR "
     "(default logs/waterrec); tools/waterrec.py reads them. 0 (the default) off.",
     &ren_WaterRec
   );

@@ -306,7 +306,7 @@ end
     EXPECT_TRUE(scfa::editor::SpawnTargets(kScript, kOptions, "ARMY_1", {}).empty());
   }
 
-  // The real map, when its folder is given (FAF_DUALGAP_DIR: dualgap_adaptive.v0014).
+  // The real map, when its folder is given (SCFA_DUALGAP_DIR: dualgap_adaptive.v0014).
   TEST(
     GroupOptions,
     DualGapAdaptive
@@ -314,7 +314,7 @@ end
   {
     const std::string dir = scfa::editor::test::EnvText(SCFA_ENV("DUALGAP_DIR"));
     if (dir.empty()) {
-      GTEST_SKIP() << "FAF_DUALGAP_DIR is not set (the folder of dualgap_adaptive.v0014)";
+      GTEST_SKIP() << "SCFA_DUALGAP_DIR is not set (the folder of dualgap_adaptive.v0014)";
     }
     const auto read = [&](const char* const name) {
       std::ifstream in(dir + "/" + name, std::ios::binary);

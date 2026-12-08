@@ -325,7 +325,7 @@ namespace moho
         if (shieldEntity != nullptr) {
           // FAF FA-Binary-Patches #175 (Fix free shield repair and repairing
           // disabled shields), for game versions that carry it.
-          const bool shieldRepairFix = FAF_IsSimFixActive(EFafSimFix::ShieldRepair);
+          const bool shieldRepairFix = SCFA_IsSimFixActive(EFafSimFix::ShieldRepair);
 
           // The binary asks `ShieldIsOn` only for an undamaged unit, so
           // repairing a damaged unit regenerated its shield while the shield

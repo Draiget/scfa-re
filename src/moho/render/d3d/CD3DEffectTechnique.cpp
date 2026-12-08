@@ -1397,7 +1397,7 @@ technique EditorMeshFill
       // Engine addition (TerrainWaterLevelPatch.h): terrain.fx computes the tint under the water per pixel on a map
       // with water bodies. It is the first patch of the chain (the shadow filter and the light patch continue from its
       // text, which keeps all their anchors), independent of both; the cache name carries a tag.
-      // FAF_NO_RENDER_ADDITIONS=1 leaves the effect alone.
+      // SCFA_NO_RENDER_ADDITIONS=1 leaves the effect alone.
       std::string terrainLevelVariant;
       // Engine addition (ren_PropsGgx, PropsMaterialPatch.h, #512): mesh.fx's NormalMappedPS (props, trees) takes the
       // sun's GGX lobe. Also the first patch of its chain (the light patch continues from its text); a tag of its own.
@@ -1548,8 +1548,8 @@ technique EditorMeshFill
       // techniques and the soft-particle pixel shaders on the Direct3D 10 dialect backends, while the soft particles or
       // the large-particle quality are on (particlelowres::PatchWanted; the live switch builds it again when that
       // changes). With both off, with a viewport too small for the low-resolution path, with /noparticlelowres or
-      // FAF_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not build, the original does
-      // (below).
+      // SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not build, the original
+      // does (below).
       bool patchedParticles = false;
       const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
       if (

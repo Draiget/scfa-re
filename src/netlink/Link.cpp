@@ -261,7 +261,7 @@ namespace scfa::netlink
       std::thread mThread;
     };
 
-    // Tests only (issue #242): when FAF_NETLINK_TEST_SHAPING names a file, every
+    // Tests only (issue #242): when SCFA_NETLINK_TEST_SHAPING names a file, every
     // link delays, drops or holds back what it sends as the file's one line
     // says: "<latency us> <jitter us> <loss 0-1> <blocked 0|1> [<burst> [<only>]]".
     // Burst: losses come in runs of this many sends, loss stays the long-run share.

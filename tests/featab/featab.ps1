@@ -26,10 +26,10 @@ Set-Content "$test\dynlights_test.lua" ($sceneHeader + (Get-Content "$here\feata
 $camHeader = "AB_START = $Start`nAB_HOLD = $Hold`nAB_TX = $Tx`nAB_TY = $Ty`nAB_TZ = $Tz`nAB_PAUSE_AT = $PauseAt`nAB_FOCUS = $Focus`nAB_SELECT = $($Select -ne 0 ? 'true' : 'false')`n"
 if ($Scene -eq 'scan') { $camHeader += "AB_STEPS = {}`nAB_PRESETS = {}`n"; $stepsText = '' } else { $stepsText = Get-Content "$here\$Steps" -Raw }
 Set-Content "$test\dynlights_camera.lua" ($camHeader + $stepsText + "`n" + (Get-Content "$here\featab_camera.lua" -Raw)) -Encoding ascii
-$env:FAF_CRASH_NO_DIALOG = '1'
-$env:FAF_GAL_DUMP_DIR = $dump
-$env:FAF_GAL_DUMP_SECONDS = $(if ($env:FEATAB_DUMP) { $env:FEATAB_DUMP } else { '1' })
-if ($env:FEATAB_DUMP_MS) { $env:FAF_GAL_DUMP_MS = $env:FEATAB_DUMP_MS } else { $env:FAF_GAL_DUMP_MS = $null }
+$env:SCFA_CRASH_NO_DIALOG = '1'
+$env:SCFA_GAL_DUMP_DIR = $dump
+$env:SCFA_GAL_DUMP_SECONDS = $(if ($env:FEATAB_DUMP) { $env:FEATAB_DUMP } else { '1' })
+if ($env:FEATAB_DUMP_MS) { $env:SCFA_GAL_DUMP_MS = $env:FEATAB_DUMP_MS } else { $env:SCFA_GAL_DUMP_MS = $null }
 $log = "$logs\featab_${Tag}_$Api.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 $prefsArgs = if ($Prefs) { @('/prefs', $Prefs) } else { @() }

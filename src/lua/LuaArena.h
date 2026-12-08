@@ -50,7 +50,7 @@ namespace lua
     return reinterpret_cast<void*>(bits != 0 ? gArenaBias + bits : 0);
   }
 
-  /** Reserves the range, once. Allocating does it too; FAF_HIGHMEM has to do it before it takes the rest. */
+  /** Reserves the range, once. Allocating does it too; SCFA_HIGHMEM has to do it before it takes the rest. */
   void ArenaReserve() noexcept;
 
   /** A block of at least `bytes`, 8-byte aligned, from the range. Null when the range is full. */
@@ -104,7 +104,7 @@ namespace lua
    *   size, so the next allocation finds its list link in cache. The same blocks in the same order.
    * - `gArenaHugePages` (lua_ArenaHugePages, Linux): the range is committed in 2 MB steps and advised
    *   for transparent huge pages, so table and string reads miss the TLB less. Addresses are unchanged.
-   *   The environment variable FAF_LUA_HUGEPAGES=0 turns it off before the first commit.
+   *   The environment variable SCFA_LUA_HUGEPAGES=0 turns it off before the first commit.
    */
   extern bool gArenaPrefetch;
   extern bool gArenaHugePages;

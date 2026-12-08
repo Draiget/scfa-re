@@ -33,7 +33,7 @@ namespace moho::lights
     int gFrameWorkerLoads = 0;
     int gWorkerLogBudget = 100;
 
-    // FAF_LIGHT_TEXTURES_SYNC=1 reads the textures on the render thread again (A/B tests, bisecting).
+    // SCFA_LIGHT_TEXTURES_SYNC=1 reads the textures on the render thread again (A/B tests, bisecting).
     [[nodiscard]] bool WorkerWanted()
     {
       static const bool wanted = [] {

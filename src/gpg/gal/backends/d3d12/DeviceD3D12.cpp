@@ -944,7 +944,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     mBlitVertexShader = std::move(vs.code);
     mBlitPixelShader = std::move(ps.code);
-    // Diagnostics: FAF_GAL_SOLID_PS=1 draws every pass in magenta (geometry check).
+    // Diagnostics: SCFA_GAL_SOLID_PS=1 draws every pass in magenta (geometry check).
     if (const char* const solid = std::getenv(SCFA_ENV("GAL_SOLID_PS")); solid != nullptr && solid[0] == '1') {
       effects::ShaderEntry solidEntry{effects::ShaderStage::Pixel, "SolidPS", "", "SolidPS"};
       effects::CompiledShader solidShader = compiler.Compile(kBlitSource, solidEntry, effects::ShaderTarget::Dxil);
@@ -999,7 +999,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mLog.clear();
 
     if (backend::SetupFailureRequested("d3d12")) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "device creation failed on request (FAF_GAL_FAIL_SETUP)");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "device creation failed on request (SCFA_GAL_FAIL_SETUP)");
     }
     if (!mLibrary.Load()) {
       (void)TakeEarlyDevice(LUID{}); // engine addition (ren_PrepareDeviceEarly): nothing will take it
@@ -1557,7 +1557,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     constexpr std::uint64_t kDefaultSubmitAfter = 96ULL << 20U;
     constexpr std::uint64_t kWaitAbove = 384ULL << 20U;
 #endif
-    // Diagnostics: FAF_GAL_UPLOAD_SUBMIT_KB=<n> hands the GPU the recorded
+    // Diagnostics: SCFA_GAL_UPLOAD_SUBMIT_KB=<n> hands the GPU the recorded
     // commands after every n KB of uploads instead, which exercises the
     // mid-frame submission paths.
     static const std::uint64_t kSubmitAfter = [] {
@@ -2172,7 +2172,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
 
     /**
-     * Diagnostics: FAF_TEXTURE_TIMING=1 logs every file texture whose decode, resource creation
+     * Diagnostics: SCFA_TEXTURE_TIMING=1 logs every file texture whose decode, resource creation
      * and upload took 4 ms or more together, with the time of each step and how it was decoded.
      */
     void LogTextureTiming(
@@ -3035,7 +3035,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::LogMemoryIfDue()
   {
-    // Diagnostics: with FAF_GAL_MEMORY_LOG=<seconds>, the backend's CPU-side
+    // Diagnostics: with SCFA_GAL_MEMORY_LOG=<seconds>, the backend's CPU-side
     // memory (buffer and texture copies, upload pages) and the process's
     // private bytes are logged that often.
     static const DWORD interval = [] {
@@ -3100,13 +3100,13 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::DumpBackBufferIfDue()
   {
-    // Diagnostics: with FAF_GAL_DUMP_DIR set, head 0's back buffer is written
-    // there as a BMP every FAF_GAL_DUMP_SECONDS (default 10) seconds.
+    // Diagnostics: with SCFA_GAL_DUMP_DIR set, head 0's back buffer is written
+    // there as a BMP every SCFA_GAL_DUMP_SECONDS (default 10) seconds.
     static const char* const directory = std::getenv(SCFA_ENV("GAL_DUMP_DIR"));
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty()) {
       return;
     }
-    // FAF_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
+    // SCFA_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
     // by the second.
     static const long intervalMs = [] {
       const char* const milliseconds = std::getenv(SCFA_ENV("GAL_DUMP_MS"));
@@ -3158,7 +3158,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }();
       mTracing =
         start >= 0L && static_cast<long>(mFrameNumber) >= start && static_cast<long>(mFrameNumber) < start + frames;
-      // FAF_GAL_TRACE_FILE=path: the frame after that file appears is traced (and the file removed).
+      // SCFA_GAL_TRACE_FILE=path: the frame after that file appears is traced (and the file removed).
       static const char* const traceFile = std::getenv(SCFA_ENV("GAL_TRACE_FILE"));
       if (
         traceFile != nullptr && (mFrameNumber % 30U) == 0U && ::GetFileAttributesA(traceFile) != INVALID_FILE_ATTRIBUTES
@@ -3962,7 +3962,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // state packs (d3d10states.compat) turn depth clipping off, which in the
     // shadow pass lets casters outside the light's depth range clamp onto
     // the map as extra shadows; the D3D9 behaviour is kept. Diagnostics:
-    // FAF_GAL_D3D10_DEPTH_CLIP=1 takes the packs' setting instead.
+    // SCFA_GAL_D3D10_DEPTH_CLIP=1 takes the packs' setting instead.
     static const bool packDepthClip = std::getenv(SCFA_ENV("GAL_D3D10_DEPTH_CLIP")) != nullptr;
     desc.RasterizerState.DepthClipEnable = (!packDepthClip || rasterizer.depthClipEnable) ? TRUE : FALSE;
     desc.RasterizerState.MultisampleEnable = rasterizer.multisampleEnable ? TRUE : FALSE;

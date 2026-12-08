@@ -81,7 +81,7 @@ namespace gpg::diag
       std::deque<Window> windows;
       std::unordered_map<std::uintptr_t, std::pair<std::uintptr_t, std::string>>
         symbols;                                             // address -> function start, name
-      std::string dumpPath;                                  // FAF_FRAME_SAMPLER_DUMP, empty when off
+      std::string dumpPath;                                  // SCFA_FRAME_SAMPLER_DUMP, empty when off
       int dumpPhase = 0;                                     // the phase `folded` counts belong to
       std::unordered_map<std::string, std::uint32_t> folded; // whole stack, root first -> samples
     };

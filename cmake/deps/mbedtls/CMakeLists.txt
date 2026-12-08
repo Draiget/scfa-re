@@ -2,7 +2,7 @@
 # (cmake/deps/libdatachannel) and scfa_online's HTTPS and WebSocket on Linux and macOS (src/platform/posix/HttpPosix.cpp)
 # use it. Built only for what links it.
 
-set(_mbed "${FAF_DEPENDENCIES_DIR}/mbedtls")
+set(_mbed "${SCFA_DEPENDENCIES_DIR}/mbedtls")
 if(NOT EXISTS "${_mbed}/library/ssl_tls.c")
   message(FATAL_ERROR "${_mbed}/library/ssl_tls.c not found (cmake -P cmake/ScfaDependencies.cmake)")
 endif()

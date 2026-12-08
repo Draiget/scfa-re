@@ -3409,7 +3409,7 @@ void CMatchLobby::LaunchGame(
 {
   // Engine addition (experimental flow-field pathing): every player of a game plays with the same choice, so a
   // game with players who differ doesn't start. A game with it on says so in its options, which the launch (and
-  // the replay's header) carries to every sim that plays it (`FAF_BeginSession`).
+  // the replay's header) carries to every sim that plays it (`SCFA_BeginSession`).
   if (std::string reason; !FlowFieldLaunchAllowed(reason)) {
     gpg::Logf("LOBBY: launch refused: %s", reason.c_str());
     Msg(reason.c_str());

@@ -258,8 +258,8 @@ namespace moho
 
   int NAV_AssistSpread() noexcept
   {
-    return FAF_FlowFieldTestSwitches() ? path_AssistSpread
-                                       : (kAssistSpreadOuterSpot | kAssistSpreadRangeStop | kCrowdArrival);
+    return SCFA_FlowFieldTestSwitches() ? path_AssistSpread
+                                        : (kAssistSpreadOuterSpot | kAssistSpreadRangeStop | kCrowdArrival);
   }
 
   float NAV_BuildRangeGap(

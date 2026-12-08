@@ -99,7 +99,7 @@ namespace gpg::gal::vulkan
     using Clock = std::chrono::steady_clock;
 
     /**
-     * Diagnostics: FAF_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds, and the window has
+     * Diagnostics: SCFA_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds, and the window has
      * none for a second after it: the route an Android activity's surface takes when the activity goes to the back
      * and comes again (DeviceVulkan::TestCooperativeLevel). Zero without it, which leaves the surface alone. One
      * clock serves every window.

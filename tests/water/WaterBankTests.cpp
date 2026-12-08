@@ -3,7 +3,7 @@
 // Host test of the banks of water bodies (src/moho/terrain/water/WaterBanks.h, docs/WATER_SIMULATION.md, "Banks"): the
 // growth of a river's water over the pits beside it (up to the ground, never past the rings, the river's own reach, the
 // sea or another body) and the source patch of water2.fx (it must refuse text it does not recognise and leave it
-// untouched; with FAF_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely, once, leave
+// untouched; with SCFA_STOCK_FX_DIR naming a folder with FAF's stock water2.fx it must patch it completely, once, leave
 // the other techniques alone and apply to the text the river patch makes of it as well). Pure C++, no engine objects.
 
 #include <algorithm>
@@ -423,7 +423,7 @@ TEST(
 {
   const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr || *directory == '\0') {
-    GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
+    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }
   std::string stock;
   ASSERT_TRUE(ReadFile(std::string(directory) + "/water2.fx", stock));

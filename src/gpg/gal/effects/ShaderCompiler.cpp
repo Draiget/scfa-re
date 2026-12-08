@@ -24,7 +24,7 @@
 #include "dxcapi.h"
 #else
 // The Linux client (issue #255): DXC through platform/posix/dxc/DxcGlue, which alone includes
-// DXC's headers; libdxcompiler.so from the executable's directory or FAF_DXC_DIR.
+// DXC's headers; libdxcompiler.so from the executable's directory or SCFA_DXC_DIR.
 #include "platform/posix/dxc/DxcGlue.h"
 #endif
 
@@ -169,7 +169,7 @@ namespace gpg::gal::effects
       }
     }
     if (library->compiler == nullptr) {
-      mLoadError = "dxcompiler.dll not found next to the executable, in FAF_DXC_DIR or in the executable";
+      mLoadError = "dxcompiler.dll not found next to the executable, in SCFA_DXC_DIR or in the executable";
       delete library;
       return;
     }
@@ -247,19 +247,19 @@ namespace gpg::gal::effects
 
     const std::wstring entryName = Widen(entry.name);
     const wchar_t* profile = L"ps_6_0";
-    const wchar_t* stageDefine = L"FAF_PIXEL_STAGE=1";
+    const wchar_t* stageDefine = L"SCFA_PIXEL_STAGE=1";
     switch (entry.stage) {
     case ShaderStage::Vertex:
       profile = L"vs_6_0";
-      stageDefine = L"FAF_VERTEX_STAGE=1";
+      stageDefine = L"SCFA_VERTEX_STAGE=1";
       break;
     case ShaderStage::Hull:
       profile = L"hs_6_0";
-      stageDefine = L"FAF_HULL_STAGE=1";
+      stageDefine = L"SCFA_HULL_STAGE=1";
       break;
     case ShaderStage::Domain:
       profile = L"ds_6_0";
-      stageDefine = L"FAF_DOMAIN_STAGE=1";
+      stageDefine = L"SCFA_DOMAIN_STAGE=1";
       break;
     case ShaderStage::Pixel:
       break;

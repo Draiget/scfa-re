@@ -41,7 +41,7 @@ namespace moho::water
 
   namespace
   {
-    // FAF_NO_RENDER_ADDITIONS=1 (the same switch as the post passes): the shipped edge
+    // SCFA_NO_RENDER_ADDITIONS=1 (the same switch as the post passes): the shipped edge
     [[nodiscard]] bool AdditionsDisabled()
     {
       static const bool disabled = [] {

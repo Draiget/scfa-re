@@ -57,8 +57,8 @@ if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
 endif()
 
-# FAF_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
-if(FAF_TARGET_ARCH STREQUAL "x64")
+# SCFA_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
+if(SCFA_TARGET_ARCH STREQUAL "x64")
   enable_language(ASM_MASM)
   # CMake maps the Embedded debug format to ml64's -Zi, which llvm-ml64 does
   # not support and ignores with a warning; the object is the same without it.
@@ -109,7 +109,7 @@ foreach(_kind EXE SHARED MODULE)
 endforeach()
 
 # --- Locations ------------------------------------------------------------------------
-set(FAF_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
+set(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
     "Third-party tree (dependencies/ in the repository)")
 # Submodules, pinned downloads and patches: see cmake/ScfaDependencies.cmake.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)

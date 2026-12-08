@@ -30,7 +30,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
-  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
+  "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\"")
 set_target_properties(scfa_lua_tests PROPERTIES FOLDER "Tests/Lua")

@@ -281,7 +281,7 @@ namespace gpg::gal
     CheckHresult("EffectTechniqueD3D11.cpp", __LINE__, mTechnique->GetDesc(&desc));
     mBegun = true;
 
-    // Diagnostics: FAF_GAL_SKIP_TECHNIQUES=";A;B;" draws techniques A and B with no passes.
+    // Diagnostics: SCFA_GAL_SKIP_TECHNIQUES=";A;B;" draws techniques A and B with no passes.
     static const char* const skipped = std::getenv(SCFA_ENV("GAL_SKIP_TECHNIQUES"));
     if (skipped != nullptr && std::strstr(skipped, (";" + std::string(mName.c_str()) + ";").c_str()) != nullptr) {
       return 0;

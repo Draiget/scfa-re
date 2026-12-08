@@ -482,7 +482,7 @@ bool moho::CUIManager::SetNewLuaState(
   delete GetCursor();
   mLuaState = state;
 
-  // FAF instrumentation (FAF_GPU_PROFILE): the profiler counts this state's Lua allocations.
+  // FAF instrumentation (SCFA_GPU_PROFILE): the profiler counts this state's Lua allocations.
   if (gpg::gal::RenderProfiler::Enabled()) {
     lua::gProfiledAllocations.state =
       mLuaState != nullptr && mLuaState->m_state != nullptr ? mLuaState->m_state->l_G : nullptr;
@@ -592,7 +592,7 @@ void moho::CUIManager::UpdateFrameRate(
 )
 {
   SCFA_PROFILE_ZONE_NAMED("UI");
-  // FAF instrumentation (FAF_GPU_PROFILE): the tick's time, and the UI Lua state's
+  // FAF instrumentation (SCFA_GPU_PROFILE): the tick's time, and the UI Lua state's
   // allocations and size, for the whole frame and for its OnFrame callbacks apart.
   const gpg::gal::CpuProfileScope profileTick("UiTick");
   ReleaseRetiredFrames();

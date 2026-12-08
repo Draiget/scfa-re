@@ -79,7 +79,7 @@ namespace
   }
 
   /**
-   * FAF's faf-uid program: FAF_UID, else in the working folder or next to the exe (where setup puts it), else the
+   * FAF's faf-uid program: SCFA_UID, else in the working folder or next to the exe (where setup puts it), else the
    * official client's copy (Windows).
    */
   std::string UidProgram()
@@ -123,7 +123,7 @@ namespace
   /**
    * Our control services (docs/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games: one address
    * per line in control-services.txt in DataFolder() ('#' starts a comment), else kBuiltInControlService; then
-   * FAF_ONLINE_CONTROL (a test hook, comma-separated). An empty file lists none. The player's FAF access token goes
+   * SCFA_ONLINE_CONTROL (a test hook, comma-separated). An empty file lists none. The player's FAF access token goes
    * to each of them, so the list is a file Lua can't write: a UI mod can't send the token elsewhere.
    */
   std::vector<std::string> ControlServiceAddresses()
@@ -210,10 +210,10 @@ namespace
   }
 
   /**
-   * Test hooks, unset for players: FAF_ONLINE_OAUTH, FAF_ONLINE_API, FAF_ONLINE_USER_SERVICE and FAF_ONLINE_WS point
-   * the launcher at another FAF stack (a local one); FAF_ONLINE_ACCESS_TOKEN_FILE uses that access token instead of a
-   * sign-in; FAF_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafServerSession refuses it for faforever.com);
-   * FAF_ONLINE_AUTOTEST=host:<map>:<seconds> hosts a game once in the lobby and presses Exit after that long in FAF's
+   * Test hooks, unset for players: SCFA_ONLINE_OAUTH, SCFA_ONLINE_API, SCFA_ONLINE_USER_SERVICE and SCFA_ONLINE_WS
+   * point the launcher at another FAF stack (a local one); SCFA_ONLINE_ACCESS_TOKEN_FILE uses that access token instead
+   * of a sign-in; SCFA_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafServerSession refuses it for faforever.com);
+   * SCFA_ONLINE_AUTOTEST=host:<map>:<seconds> hosts a game once in the lobby and presses Exit after that long in FAF's
    * lobby; with :game after it, presses Launch there and leaves the game after that long as the score screen does.
    * Either way it quits for real once back in the launcher.
    */
@@ -348,7 +348,7 @@ namespace
     return settings;
   }
 
-  /** FAF's chat on the chosen server (FAF_ONLINE_CHAT, a test hook, points it at another one). */
+  /** FAF's chat on the chosen server (SCFA_ONLINE_CHAT, a test hook, points it at another one). */
   FafChatSettings GameChatSettings()
   {
     FafChatSettings settings;
@@ -520,12 +520,12 @@ namespace
     /// FAF.
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
-    std::string fixedToken; ///< FAF_ONLINE_ACCESS_TOKEN_FILE's, a test hook
+    std::string fixedToken;    ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
     std::string accountWritten; ///< the name last written to this server's account file
     /// Our control services (ControlServiceAddresses), followed while the player is signed in to FAF.
     std::vector<std::unique_ptr<ControlServiceClient>> controls;
 
-    // FAF_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
+    // SCFA_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
     // launcher lists through its Join (join:<seconds>); leave after <seconds> in the lobby or the game, quit after.
     std::string autotestMap; ///< the map to host; "join" for the join test
     bool autotestJoin = false;
@@ -572,7 +572,7 @@ namespace
         while (!fixedToken.empty() && (fixedToken.back() == '\r' || fixedToken.back() == ' ')) {
           fixedToken.pop_back();
         }
-        LogLine(fixedToken.empty() ? "test: FAF_ONLINE_ACCESS_TOKEN_FILE is empty" : "test: a fixed access token");
+        LogLine(fixedToken.empty() ? "test: SCFA_ONLINE_ACCESS_TOKEN_FILE is empty" : "test: a fixed access token");
       }
       if (
         const std::string test = TestSetting(SCFA_ENV("ONLINE_AUTOTEST"));
@@ -3480,7 +3480,7 @@ namespace
 
 void moho::ONLINE_Frame()
 {
-  // FAF_ONLINE_AUTOTEST=screens (a test hook): the launcher walks through every screen it opens and back, then quits
+  // SCFA_ONLINE_AUTOTEST=screens (a test hook): the launcher walks through every screen it opens and back, then quits
   // (launcher.lua TestWalk, which runs once per Lua state).
   static const bool screensTest = TestSetting(SCFA_ENV("ONLINE_AUTOTEST")) == "screens";
   if (moho::WLD_GetActiveSession() != nullptr) {

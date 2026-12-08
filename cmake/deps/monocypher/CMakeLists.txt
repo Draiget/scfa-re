@@ -2,7 +2,7 @@
 # authenticated encryption (src/remote/net, issue #145). dependencies/monocypher is the
 # tag's source archive, pinned by SHA256 in cmake/ScfaDependencies.cmake. One C file.
 
-set(_monocypher_src "${FAF_DEPENDENCIES_DIR}/monocypher/src")
+set(_monocypher_src "${SCFA_DEPENDENCIES_DIR}/monocypher/src")
 if(NOT EXISTS "${_monocypher_src}/monocypher.c")
   # Nothing in the engine needs the net channel yet, so a tree fetched before it existed
   # (or configured with SCFA_FETCH_DEPENDENCIES=OFF) still builds; the channel is left out.

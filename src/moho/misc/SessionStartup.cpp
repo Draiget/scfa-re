@@ -208,7 +208,7 @@ namespace moho
     // The build in the replay header is the FAF game version (0xEFB / 3835 in the target binary,
     // stamped there by the FAF client; FUN_00875B60 writer, FUN_008765E0 reader). The writer now
     // records the version the session runs as, and the reader accepts every version
-    // `FafGameVersion.h` models -- see `FAF_SetReplayGameVersion`.
+    // `FafGameVersion.h` models -- see `SCFA_SetReplayGameVersion`.
     /// Terminates one army's unit-source list; no source index can reach it.
   } // namespace
 
@@ -360,7 +360,7 @@ namespace moho
     const LuaPlus::LuaObject scenarioInfo = launchData["scenarioInfo"];
     // Engine addition (experimental flow-field pathing): a single-player game plays with the player's choice,
     // and its options say so, as a lobby's do (CMatchLobby::LaunchGame), so its replay plays with it too.
-    if (FAF_FlowFieldWanted()) {
+    if (SCFA_FlowFieldWanted()) {
       LuaPlus::LuaObject options = scenarioInfo["Options"];
       if (options.IsTable()) {
         options.SetBoolean(kFafFlowFieldOption, true);

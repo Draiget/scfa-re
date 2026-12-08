@@ -401,7 +401,7 @@ namespace moho
       out.clear();
       return false;
     }
-    // FAF_ENVPREFILTER_DUMP=<folder>: the result is also written there as <file name>, to check the levels.
+    // SCFA_ENVPREFILTER_DUMP=<folder>: the result is also written there as <file name>, to check the levels.
     char dumpFolder[512] = {};
     std::size_t dumpLength = 0U;
     if (

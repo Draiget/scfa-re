@@ -18,8 +18,8 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(FAF_LAUNCHER_UPDATES_LUA, std::ios::binary);
-      ASSERT_TRUE(in.good()) << FAF_LAUNCHER_UPDATES_LUA;
+      std::ifstream in(SCFA_LAUNCHER_UPDATES_LUA, std::ios::binary);
+      ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_UPDATES_LUA;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // What the file imports and calls, and the engine's side of updates as a test sets it.
       Run(R"(

@@ -35,7 +35,7 @@ namespace
     LONGLONG mFrequency = 1;      // QueryPerformanceFrequency
     LONGLONG mCounterAtStart = 0; // system counter when the first engine was created
     DWORD mTicksAtStart = 0;      // system GetTickCount at the same moment
-    double mTestOffsetDays = 0.0; // FAF_TEST_TICK_OFFSET_DAYS
+    double mTestOffsetDays = 0.0; // SCFA_TEST_TICK_OFFSET_DAYS
     LONGLONG mTestCounterOffset = 0;
     DWORD mTestTickOffset = 0;
   };
@@ -69,7 +69,7 @@ namespace
     return ReadSystemTicks() - sOrigin.mTicksAtStart + static_cast<DWORD>(kClockBaseSeconds * 1000);
   }
 
-  /// Test only (`/realtickcount` with FAF_TEST_TICK_OFFSET_DAYS): the system
+  /// Test only (`/realtickcount` with SCFA_TEST_TICK_OFFSET_DAYS): the system
   /// clock as a machine up that many days longer would report it.
   BOOL WINAPI QueryShiftedSystemCounter(
     LARGE_INTEGER* const counter
@@ -248,7 +248,7 @@ namespace moho
     if (systemClock) {
       gpg::Logf(
         "SND: /realtickcount: %s times itself with the system uptime clock, shifted %.2f days by "
-        "FAF_TEST_TICK_OFFSET_DAYS (%d imports)",
+        "SCFA_TEST_TICK_OFFSET_DAYS (%d imports)",
         moduleName,
         sOrigin.mTestOffsetDays,
         patched
@@ -262,7 +262,7 @@ namespace moho
       moduleName,
       replacements[0].mPatched ? "yes" : "no",
       replacements[1].mPatched ? "yes" : "no",
-      sOrigin.mTestOffsetDays != 0.0 ? ", system clock shifted by FAF_TEST_TICK_OFFSET_DAYS" : ""
+      sOrigin.mTestOffsetDays != 0.0 ? ", system clock shifted by SCFA_TEST_TICK_OFFSET_DAYS" : ""
     );
 #endif
   }

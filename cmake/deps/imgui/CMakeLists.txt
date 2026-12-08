@@ -9,7 +9,7 @@
 #
 # The SDL3 targets (cmake/deps/sdl3, cmake/ScfaPosixClient.cmake) are named, not required here.
 
-set(_imgui "${FAF_DEPENDENCIES_DIR}/imgui")
+set(_imgui "${SCFA_DEPENDENCIES_DIR}/imgui")
 if(NOT EXISTS "${_imgui}/imgui.cpp")
   message(STATUS "Dependencies: Dear ImGui not found in ${_imgui}; the map editor and the developer windows are not built")
   return()

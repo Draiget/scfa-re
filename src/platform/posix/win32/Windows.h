@@ -566,7 +566,7 @@ BOOL CreateDirectoryA(const char* path, void* attributes);
 char* _fullpath(char* absolutePath, const char* relativePath, std::size_t maxLength);
 /// Plan WPR.23 (headless `--path-spelling`): from now on `file` gets one `requested<TAB>on disk` line
 /// for each path found on disk only by ignoring case, each once.
-void FAF_SetPathSpellingTrace(std::FILE* file);
+void SCFA_SetPathSpellingTrace(std::FILE* file);
 
 // Code pages: the ANSI and OEM code pages are UTF-8 here.
 #define CP_ACP 0u

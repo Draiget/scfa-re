@@ -46,8 +46,8 @@ elseif(SCFA_PGO_PROFILE)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SCFA_PGO_PROFILE}")
   file(MD5 "${SCFA_PGO_PROFILE}" _scfa_pgo_profile_md5)
   add_compile_definitions(SCFA_PGO_PROFILE_ID=${_scfa_pgo_profile_md5})
-  find_program(SCFA_LLVM_AR NAMES llvm-ar HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
-  find_program(SCFA_LLVM_RANLIB NAMES llvm-ranlib HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
+  find_program(SCFA_LLVM_AR NAMES llvm-ar HINTS "${SCFA_LINUX_LLVM_ROOT}/bin")
+  find_program(SCFA_LLVM_RANLIB NAMES llvm-ranlib HINTS "${SCFA_LINUX_LLVM_ROOT}/bin")
   if(NOT SCFA_LLVM_AR OR NOT SCFA_LLVM_RANLIB)
     message(FATAL_ERROR "A profile-guided build needs llvm-ar and llvm-ranlib: install llvm-18, or use the linux-clang-x64-release-plain preset.")
   endif()
@@ -77,11 +77,11 @@ endif()
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
   message(FATAL_ERROR "The POSIX build expects clang with the GNU driver: use a linux-clang-*, macos-clang-* or android-* preset.")
 endif()
-# The combinations the build is made for. FAF_TARGET_ARCH comes from cmake/ScfaPlatform.cmake;
+# The combinations the build is made for. SCFA_TARGET_ARCH comes from cmake/ScfaPlatform.cmake;
 # Android is Linux there, as in platform/PlatformDefines.h.
 if(NOT ((SCFA_PLATFORM_LINUX AND SCFA_ARCH_X64) OR SCFA_PLATFORM_MACOS_ARM64 OR
         (SCFA_PLATFORM_ANDROID AND SCFA_ARCH_ARM64)))
-  message(FATAL_ERROR "The POSIX build targets Linux x86_64, macOS arm64 and Android arm64 and x86_64 (this is ${CMAKE_SYSTEM_NAME} ${FAF_TARGET_ARCH}).")
+  message(FATAL_ERROR "The POSIX build targets Linux x86_64, macOS arm64 and Android arm64 and x86_64 (this is ${CMAKE_SYSTEM_NAME} ${SCFA_TARGET_ARCH}).")
 endif()
 
 # Every executable links with its whole list of undefined symbols rather than the first few (lld);
@@ -120,7 +120,7 @@ if(SCFA_PLATFORM_ANDROID)
 endif()
 
 # --- Locations ------------------------------------------------------------------------
-set(FAF_DEPENDENCIES_DIR "${PROJECT_SOURCE_DIR}/dependencies" CACHE PATH
+set(SCFA_DEPENDENCIES_DIR "${PROJECT_SOURCE_DIR}/dependencies" CACHE PATH
     "Third-party tree (dependencies/ in the repository)")
 
 include(ScfaCoverage)
@@ -240,11 +240,11 @@ target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
 # The git commit for gpg/core/diagnostics/BuildInfo.cpp, read on every build.
 include(ScfaBuildInfo)
 if(SCFA_PLATFORM_MACOS)
-  scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-macos)
+  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-macos)
 elseif(SCFA_PLATFORM_ANDROID)
-  scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-android)
+  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-android)
 else()
-  scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-linux)
+  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-linux)
 endif()
 
 # The 64-bit half of legacy/math/X87Math.cpp (the msvc8_x87_* routines, legacy/math/X87Routines.h):
@@ -303,7 +303,7 @@ target_include_directories(scfa_sim_settings INTERFACE
   # spelling some files use (the file system is case-sensitive here).
   "${PROJECT_SOURCE_DIR}/src/platform/posix/win32"
   "${CMAKE_BINARY_DIR}/win32-alias"
-  "${FAF_DEPENDENCIES_DIR}/zlib-1.2.3")
+  "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
 target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 target_link_libraries(scfa_sim PUBLIC Wm3Headers zlib123 scfa_monocypher scfa_zstd)
 # The client half of server mode (remote/client/ServerConnect.cpp, /connectserver) holds the channel to the server:
@@ -350,7 +350,7 @@ endif()
 # build, built only for what asks for it (scfa_online_tests, scfa_online_probe, and the client once it links them).
 # Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out,
 # as the net channel above; the client links scfa_online, so there cmake/deps/mbedtls stops with what to fetch.
-if(TARGET scfa_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
+if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
    OR SCFA_LINUX_CLIENT)
   if(NOT TARGET scfa_mbedtls)
     add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
@@ -362,7 +362,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tl
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_mbedtls gtest_main zlib123 scfa_zstd)
   add_test(NAME online COMMAND scfa_online_tests)
 else()
-  message(STATUS "scfa_online: left out, no Mbed TLS in ${FAF_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/ScfaDependencies.cmake)")
+  message(STATUS "scfa_online: left out, no Mbed TLS in ${SCFA_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/ScfaDependencies.cmake)")
 endif()
 
 # --- scfa_sim_math_tests (plan WPL.23) ---------------------------------------------------
@@ -375,11 +375,11 @@ target_compile_definitions(scfa_sim_math_tests PRIVATE
 )
 # The platform's recorded differences from the golden file, named as the test names the platform.
 if(SCFA_PLATFORM_MACOS)
-  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_macos-${FAF_TARGET_ARCH}.txt")
+  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_macos-${SCFA_TARGET_ARCH}.txt")
 elseif(SCFA_PLATFORM_ANDROID)
-  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_android-${FAF_TARGET_ARCH}.txt")
+  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_android-${SCFA_TARGET_ARCH}.txt")
 else()
-  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_linux-${FAF_TARGET_ARCH}.txt")
+  set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_linux-${SCFA_TARGET_ARCH}.txt")
 endif()
 if(EXISTS "${_scfa_sim_math_known}")
   target_compile_definitions(scfa_sim_math_tests PRIVATE SCFA_SIM_MATH_KNOWN="${_scfa_sim_math_known}")
@@ -629,7 +629,7 @@ if(SCFA_PLATFORM_ANDROID)
   set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/faf_sim_objects-$<CONFIG>.rsp")
   file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
        CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,\\.pch$>,\n>\n")
-  set(_scfa_libm_gate_command "${CMAKE_COMMAND}" -E env "FAF_NM=${CMAKE_NM}" "FAF_OBJDUMP=${CMAKE_OBJDUMP}"
+  set(_scfa_libm_gate_command "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
       "${SCFA_PYTHON3}")
   set(_scfa_libm_gate_objects "@${_scfa_libm_gate_list}")
 else()
@@ -759,7 +759,7 @@ target_link_libraries(scfa_reflection_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_reflection_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME reflection COMMAND scfa_reflection_tests)
 
-# Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without FAF_REPLAY_DATA.
+# Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without SCFA_REPLAY_DATA.
 add_executable(scfa_replay_playback_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/replay/ReplayPlaybackTests.cpp")
 target_link_libraries(scfa_replay_playback_tests PRIVATE scfa_codegen gtest_main)
 # scfa_codegen brings no include path: the test includes platform/PlatformDefines.h from src.
@@ -776,7 +776,7 @@ file(GLOB _scfa_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources})
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
-  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
+  "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\"")
 target_link_options(scfa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})

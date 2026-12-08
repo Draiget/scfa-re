@@ -8,10 +8,10 @@
 // stack and links LuaObject temporaries into its object list. Without USER_PreferencesLock, the
 // threads here corrupt the state within seconds; with it, every value they wrote reads back.
 //
-// FAF_PREFS_ITERATIONS=<n> sets the iterations per thread (default 20000); the command line
+// SCFA_PREFS_ITERATIONS=<n> sets the iterations per thread (default 20000); the command line
 // belongs to GoogleTest.
 //
-// FAF_PREFS_NOLOCK=1 gives each thread a lock of its own (USER_PreferencesLock), which brings the
+// SCFA_PREFS_NOLOCK=1 gives each thread a lock of its own (USER_PreferencesLock), which brings the
 // race back: on 2026-11-01 four such runs ended in 0xC0000409 (a stack cookie overwritten) twice,
 // 0xC0000005 once and a hang once, each within 4 s; with the lock every run passed in 0.5 s.
 

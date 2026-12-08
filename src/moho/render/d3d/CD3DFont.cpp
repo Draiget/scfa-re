@@ -789,7 +789,7 @@ namespace moho
         primBatcher.SetTexture(std::static_pointer_cast<ID3DTextureSheet>(sheet));
       }
 
-      std::uint32_t profileDrawn = 0U; // FAF_GPU_PROFILE: glyph quads this string adds
+      std::uint32_t profileDrawn = 0U; // SCFA_GPU_PROFILE: glyph quads this string adds
       const float inverseWidth = 1.0f / static_cast<float>(kMsdfPageWidth);
       const float inverseHeight = 1.0f / static_cast<float>(kMsdfPageHeight);
       const auto corner = [&](const Vector3f& pen, const float x, const float y) {
@@ -1903,7 +1903,7 @@ namespace moho
       return charInfo;
     }
 
-    // FAF_GPU_PROFILE: a glyph built now, from the persistent cache or rasterised through GDI.
+    // SCFA_GPU_PROFILE: a glyph built now, from the persistent cache or rasterised through GDI.
     gpg::gal::CpuProfileScope profileBuild("FontGlyphBuild");
     SCFA_PROFILE_COUNT("font.glyphbuilds", 1);
 

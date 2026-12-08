@@ -4,7 +4,7 @@ Calls a function in the **retail** `bin\2025.7.1\ForgedAlliance.exe` and the **r
 
 ```
 tools\difffuzz\build.bat                 # builds build\difffuzz_release.exe + build\difffuzz_debug.exe
-                                         # (a worktree without dependencies\: set FAF_DEPENDENCIES_DIR first)
+                                         # (a worktree without dependencies\: set SCFA_DEPENDENCIES_DIR first)
 tools\difffuzz\build\difffuzz_release.exe                       # every target, 1e6 iterations
 tools\difffuzz\build\difffuzz_release.exe --filter SLERP,VecSet --iters 5000000
 tools\difffuzz\build\difffuzz_release.exe --list                # targets, retail VA, our source

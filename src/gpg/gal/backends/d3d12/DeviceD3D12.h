@@ -497,7 +497,7 @@ namespace gpg::gal
     std::string mBlitShaderKey;
     std::vector<std::uint8_t> mBlitVertexShader;
     std::vector<std::uint8_t> mBlitPixelShader;
-    std::vector<std::uint8_t> mSolidPixelShader; // diagnostics (FAF_GAL_SOLID_PS)
+    std::vector<std::uint8_t> mSolidPixelShader; // diagnostics (SCFA_GAL_SOLID_PS)
     std::map<DXGI_FORMAT, Microsoft::WRL::ComPtr<ID3D12PipelineState>> mBlitPipelines;
     D3D12_GPU_DESCRIPTOR_HANDLE mBlitSamplers{};
     // What was last bound to the output merger and rasterizer (skips repeats).
@@ -647,7 +647,7 @@ namespace gpg::gal
     volatile std::uint32_t* mDrawMarkers = nullptr;
     std::uint32_t mDrawMarkerId = 0;
     std::string mDrawMarkerNames[4096];
-    std::uint64_t mUploadSubmits = 0; // submissions forced by upload pressure (FAF_GAL_MEMORY_LOG)
+    std::uint64_t mUploadSubmits = 0; // submissions forced by upload pressure (SCFA_GAL_MEMORY_LOG)
     std::uint64_t mCarriedPasses = 0; // bound passes whose constants followed them into the next submission
     std::uint64_t mMostInFlight = 0;  // submissions the GPU had not finished, at most, since the last memory log
     DWORD mFirstDumpTick = 0;

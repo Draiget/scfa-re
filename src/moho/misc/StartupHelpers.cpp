@@ -1191,7 +1191,7 @@ namespace
 namespace moho
 {
   /// See the declaration (#247): one lock for every thread that touches the preferences state.
-  /// FAF_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the
+  /// SCFA_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the
   /// threads no longer exclude each other and the race the lock prevents comes back.
   std::recursive_mutex& USER_PreferencesLock()
   {

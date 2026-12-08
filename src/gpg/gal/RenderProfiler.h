@@ -4,7 +4,7 @@
 
 // FAF instrumentation, not in the shipped binary.
 //
-// Per-pass render timings. With FAF_GPU_PROFILE=<frames> in the environment,
+// Per-pass render timings. With SCFA_GPU_PROFILE=<frames> in the environment,
 // every `RenderProfileScope` measures the CPU time of its pass on the render
 // thread and asks the active backend to measure its GPU time
 // (`Device::BeginProfileRegion` / `EndProfileRegion`; a backend without
@@ -34,7 +34,7 @@ namespace gpg::gal
     static constexpr std::uint32_t kMaxCounters = 64U;
     static constexpr std::uint32_t kMaxReportHooks = 4U;
 
-    /** True when FAF_GPU_PROFILE is set (read once). */
+    /** True when SCFA_GPU_PROFILE is set (read once). */
     [[nodiscard]] static bool Enabled() noexcept
     {
       static const bool sEnabled = ReadInterval() > 0;
@@ -79,11 +79,11 @@ namespace gpg::gal
     void AddGpuTime(std::uint32_t region, double milliseconds) noexcept;
     /**
      * Pixel-shader invocations and rasterised primitives of one region call
-     * (FAF_GPU_PROFILE_PIXELS=1 and a backend that measures them).
+     * (SCFA_GPU_PROFILE_PIXELS=1 and a backend that measures them).
      */
     void
     AddGpuPipelineStatistics(std::uint32_t region, std::uint64_t pixelInvocations, std::uint64_t primitives) noexcept;
-    /** FAF_GPU_PROFILE_PIXELS=1: backends also count pixels and primitives per region (read once). */
+    /** SCFA_GPU_PROFILE_PIXELS=1: backends also count pixels and primitives per region (read once). */
     [[nodiscard]] static bool PixelStatisticsEnabled() noexcept;
     /** GPU time of one whole frame (first command to Present), possibly frames later. */
     void AddGpuFrameTime(double milliseconds) noexcept;
@@ -93,7 +93,7 @@ namespace gpg::gal
 
     /**
      * What `ren_Info` shows. The last frame's draw statistics and wall time are
-     * kept with or without FAF_GPU_PROFILE; the render CPU and GPU times exist
+     * kept with or without SCFA_GPU_PROFILE; the render CPU and GPU times exist
      * only with it, as averages over the last completed interval.
      */
     struct Summary
@@ -226,7 +226,7 @@ namespace gpg::gal
 
 /**
  * Adds `amount` to the profiler counter `name` (a string literal) when
- * FAF_GPU_PROFILE is set; one well-predicted branch otherwise. Main thread only.
+ * SCFA_GPU_PROFILE is set; one well-predicted branch otherwise. Main thread only.
  */
 #define SCFA_PROFILE_COUNT(name, amount)                                                                               \
   do {                                                                                                                 \

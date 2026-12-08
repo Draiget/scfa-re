@@ -7,7 +7,7 @@
 # cmake/ScfaDependencies.cmake. The library is the same twelve objects the
 # original prebuilt zlib.lib contained.
 
-set(_zlib_src "${FAF_DEPENDENCIES_DIR}/zlib-1.2.3")
+set(_zlib_src "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
 if(NOT EXISTS "${_zlib_src}/deflate.c")
   message(FATAL_ERROR "zlib 1.2.3 sources not found in ${_zlib_src} (git submodule update --init)")
 endif()

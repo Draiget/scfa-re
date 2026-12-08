@@ -6,7 +6,7 @@
 # register before any dependent type's Init() runs). Objects are passed to the
 # linker in this order.
 #
-# Paths are relative to src/. ${FAF_DEPENDENCIES_DIR} is the dependencies/
+# Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).
 
 set(SCFA_ENGINE_SOURCES
@@ -113,12 +113,12 @@ set(SCFA_ENGINE_SOURCES
   gpg/gal/PipelineDiskCache.cpp
   gpg/gal/backends/dxgi/DxgiFactory.cpp
   gpg/gal/backends/dxgi/DxgiSwapChain.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/d3dxGlobal.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/EffectAPI.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/EffectLoad.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/EffectNonRuntime.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/EffectReflection.cpp
-  ${FAF_DEPENDENCIES_DIR}/FX11/EffectRuntime.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/d3dxGlobal.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectAPI.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectLoad.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectNonRuntime.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectReflection.cpp
+  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectRuntime.cpp
   gpg/core/reflection/Reflection.cpp
   gpg/core/reflection/ReflectionRefAdapters.cpp
   gpg/core/reflection/ReflectionPointerTypes.cpp

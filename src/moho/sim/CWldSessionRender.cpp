@@ -2163,7 +2163,7 @@ namespace moho
       EmitUnitIcon(icon, PlaceUnitIcon(icon, aux), aux);
     }
     /**
-     * Engine diagnostics (`ui_IconRecords`): with FAF_ICON_RECORDS_CHECK=1 in the environment,
+     * Engine diagnostics (`ui_IconRecords`): with SCFA_ICON_RECORDS_CHECK=1 in the environment,
      * every frame classifies the in-view list both ways - from the units, as the original pass,
      * and from the records - and compares what each stores (run, unit, position bits, flags,
      * texture), logging the totals every 300 calls and the first few differences.
@@ -2260,7 +2260,7 @@ namespace moho
     }
 
     /**
-     * Engine diagnostics (`ren_GpuIconClassify`): with FAF_ICON_GPU_CHECK=<n> in the environment,
+     * Engine diagnostics (`ren_GpuIconClassify`): with SCFA_ICON_GPU_CHECK=<n> in the environment,
      * every n-th GPU-classified draw of a view also classifies that frame on the CPU, builds the
      * records the CPU path would draw, reads back what the GPU drew, and compares the two - count
      * and every record, bit for bit. Returns 0 when off.

@@ -339,7 +339,7 @@ namespace moho
       sun[2]
     );
 
-    // Diagnostics: FAF_TERRAIN_SHADOW_DUMP=<folder> writes the heightfield, the baked visibility and the sun
+    // Diagnostics: SCFA_TERRAIN_SHADOW_DUMP=<folder> writes the heightfield, the baked visibility and the sun
     // there, so a CPU march can check the bake cell by cell.
     std::size_t length = 0;
     char folder[512] = {};

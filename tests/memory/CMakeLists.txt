@@ -3,7 +3,7 @@
 #
 #   cmake --build --preset clang-x86-release --target scfa_allocator_bounds_tests
 #   ctest --test-dir build/clang-x86-release -R "^allocator_bounds_"
-if(WIN32 AND FAF_TARGET_ARCH STREQUAL "x86")
+if(WIN32 AND SCFA_TARGET_ARCH STREQUAL "x86")
   add_executable(scfa_allocator_bounds_tests EXCLUDE_FROM_ALL AllocatorBoundsNative.cpp)
   target_link_libraries(scfa_allocator_bounds_tests PRIVATE scfa_engine gtest_main)
   target_link_options(scfa_allocator_bounds_tests PRIVATE /LARGEADDRESSAWARE)

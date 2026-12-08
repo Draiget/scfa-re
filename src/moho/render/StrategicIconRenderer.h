@@ -117,7 +117,7 @@ namespace moho
     );
 
     /**
-     * Diagnostics (FAF_ICON_GPU_CHECK): the records the last `DrawClassified`
+     * Diagnostics (SCFA_ICON_GPU_CHECK): the records the last `DrawClassified`
      * drew, in draw order, read back from the GPU. Waits for the GPU; false when
      * the backend cannot read buffers back.
      */

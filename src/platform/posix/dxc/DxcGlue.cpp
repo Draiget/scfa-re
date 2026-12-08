@@ -169,7 +169,7 @@ std::string platform::posix::dxc::Load(
     }
   }
   if (gLibrary.compiler == nullptr) {
-    return std::string(kCompilerFile) + " not found next to the executable, in FAF_DXC_DIR or on the library path";
+    return std::string(kCompilerFile) + " not found next to the executable, in SCFA_DXC_DIR or on the library path";
   }
   const auto create = reinterpret_cast<DxcCreateInstanceProc>(::dlsym(gLibrary.compiler, "DxcCreateInstance"));
   CComPtr<IDxcCompiler3> probe;

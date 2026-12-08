@@ -141,7 +141,7 @@ namespace
   {
     const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
-      GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set";
+      GTEST_SKIP() << "SCFA_RETAIL_EMITTERS is not set";
     }
     int checked = 0;
     for (const auto& entry : std::filesystem::directory_iterator(folder)) {

@@ -690,7 +690,7 @@ void CScriptObject::LogScriptWarning(
 
   gpg::Warnf("Error running %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
   if (IsSimThread()) {
-    gpg::diag::NoteSimLuaError(message); // engine addition: FAF_DUMP_ON_SIM_LUA_ERROR (default off)
+    gpg::diag::NoteSimLuaError(message); // engine addition: SCFA_DUMP_ON_SIM_LUA_ERROR (default off)
   }
 }
 

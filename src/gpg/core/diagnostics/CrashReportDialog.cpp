@@ -307,7 +307,7 @@ namespace gpg::diag
     const char* const reportPath
   )
   {
-    // Unattended runs (test scripts): FAF_CRASH_NO_DIALOG=1 keeps the report
+    // Unattended runs (test scripts): SCFA_CRASH_NO_DIALOG=1 keeps the report
     // and minidump but lets the process end instead of waiting on the dialog.
     if (
       const char* const noDialog = std::getenv(SCFA_ENV("CRASH_NO_DIALOG")); noDialog != nullptr && noDialog[0] == '1'

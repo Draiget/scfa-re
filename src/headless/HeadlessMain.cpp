@@ -652,7 +652,7 @@ int HEADLESS_Main(
       std::printf("[%s] --path-spelling: cannot write %s\n", gLabel.c_str(), pathSpellingPath.c_str());
       return kExitBadInput;
     }
-    FAF_SetPathSpellingTrace(pathSpelling);
+    SCFA_SetPathSpellingTrace(pathSpelling);
   }
 #endif
 

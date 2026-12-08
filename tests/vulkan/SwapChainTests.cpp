@@ -83,7 +83,7 @@ TEST(
   SurfaceFormatWithoutBgraIsRgbaOrNone
 )
 {
-  // FAF_GAL_NO_BGRA on a desktop surface that has both takes Android's route.
+  // SCFA_GAL_NO_BGRA on a desktop surface that has both takes Android's route.
   const std::vector<VkSurfaceFormatKHR> desktop = {
     {VK_FORMAT_B8G8R8A8_UNORM, kSrgb}, {VK_FORMAT_R8G8B8A8_UNORM, kSrgb}
   };

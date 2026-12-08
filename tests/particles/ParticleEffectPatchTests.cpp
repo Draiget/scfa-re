@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // Host test of the particle.fx source patch (src/moho/particles/ParticleEffectPatch): it must refuse text it does not
 // recognise and leave it untouched, patch a minimal source that has the shape the patch relies on, and, when
-// FAF_STOCK_FX_DIR names a folder with FAF's stock particle.fx (extract it from effects.nx2; the file is not part of
+// SCFA_STOCK_FX_DIR names a folder with FAF's stock particle.fx (extract it from effects.nx2; the file is not part of
 // this repository), patch it completely and consistently.
 
 #include <cstdlib>
@@ -233,7 +233,7 @@ TEST(
 {
   const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr) {
-    std::printf("particle.fx check skipped (FAF_STOCK_FX_DIR is not set)\n");
+    std::printf("particle.fx check skipped (SCFA_STOCK_FX_DIR is not set)\n");
     return;
   }
   std::ifstream in(std::string(directory) + "/particle.fx", std::ios::binary);

@@ -67,7 +67,7 @@ set(_scfa_client_only_patterns
   # The crash dialog (window, clipboard, shell; CrashReport.cpp writes the
   # report and the minidump without it).
   "^gpg/core/diagnostics/CrashReportDialog\\.cpp$"
-  # The frame-stall sampler (FAF_FRAME_SAMPLER; the client's frame loop marks it).
+  # The frame-stall sampler (SCFA_FRAME_SAMPLER; the client's frame loop marks it).
   "^gpg/core/diagnostics/FrameSampler\\.cpp$"
   # The application shell, its windows and the developer windows on SDL3 (issues #407, #412).
   "^platform/(shell|sdl)/"

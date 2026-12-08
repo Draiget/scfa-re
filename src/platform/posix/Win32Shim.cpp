@@ -2087,7 +2087,7 @@ BOOL CreateDirectoryA(
   return TRUE;
 }
 
-void FAF_SetPathSpellingTrace(
+void SCFA_SetPathSpellingTrace(
   std::FILE* const file
 )
 {

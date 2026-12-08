@@ -4359,12 +4359,12 @@ function Current()
     return current
 end
 
--- A join test (FAF_ONLINE_AUTOTEST=join:<seconds>, called by the engine every 2 s until a match starts): picks the
+-- A join test (SCFA_ONLINE_AUTOTEST=join:<seconds>, called by the engine every 2 s until a match starts): picks the
 -- first game the online page lists as joinable and presses Join, as a player does. Once per Lua state.
 local testJoinDone = false
 local testJoinSeen = false
 local testFriendDone = false
--- FAF_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp calls this every 2 s until a
+-- SCFA_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp calls this every 2 s until a
 -- match starts): Create game, Our server, AI seats, <map>, Create, as a player does. The launcher joins the lobby itself.
 local testServerAsked = false
 local testServerRejoined = false
@@ -4409,7 +4409,7 @@ function TestServerHost(map)
     cover.createButton.onClick(cover.createButton)
 end
 
--- FAF_ONLINE_AUTOTEST=...:then-preview (a test hook): the changelog's unit preview, a single-player session, as
+-- SCFA_ONLINE_AUTOTEST=...:then-preview (a test hook): the changelog's unit preview, a single-player session, as
 -- /launcherpreviewtest starts it; its overlay walks on by itself and comes back to the launcher.
 function TestPreviewNow()
     if not current then
@@ -4463,7 +4463,7 @@ function TestJoin()
     end
 end
 
--- A test walk (FAF_ONLINE_AUTOTEST=screens, started by the engine): every screen the launcher opens, opened and
+-- A test walk (SCFA_ONLINE_AUTOTEST=screens, started by the engine): every screen the launcher opens, opened and
 -- closed again, each step logged, then FAF's menu and back, then quit. Once per Lua state.
 local testWalkStarted = false
 function TestWalk()
@@ -4610,7 +4610,7 @@ function TestWalk()
             return
         end
         -- /launchersignintest: Sign in with FAF on the online page; the engine hands the page to the browser, Copy link
-        -- puts its address on the clipboard. The test run points the sign-in at a local stand-in (FAF_ONLINE_OAUTH).
+        -- puts its address on the clipboard. The test run points the sign-in at a local stand-in (SCFA_ONLINE_OAUTH).
         local signInTest = GetCommandLineArg('/launchersignintest', 0)
         if signInTest and Online() then
             current:ShowPage('online')

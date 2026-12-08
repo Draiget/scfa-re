@@ -132,7 +132,7 @@ namespace gpg::gal::imaging
       ::getenv_s(&forcedLength, forced, sizeof(forced), SCFA_ENV("IMAGECODEC_DIRECTXTEX")) == 0 && forcedLength != 0U &&
       forced[0] == '1'
     ) {
-      gpg::Logf("imaging: FAF_IMAGECODEC_DIRECTXTEX=1, d3dx11_43.dll not used");
+      gpg::Logf("imaging: SCFA_IMAGECODEC_DIRECTXTEX=1, d3dx11_43.dll not used");
       return nullptr;
     }
     auto state = std::make_unique<State>();

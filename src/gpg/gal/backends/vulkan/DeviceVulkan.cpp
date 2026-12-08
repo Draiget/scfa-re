@@ -704,7 +704,7 @@ namespace gpg::gal
     features.features.fillModeNonSolid = available.features.fillModeNonSolid;
     // Without BC textures (phones' GPUs mostly: the Galaxy S22's Xclipse 920 has ETC2 and ASTC), BC1 to BC3,
     // the game's DXT1 to DXT5, are held as R8G8B8A8 and decoded on the CPU (CreateTexture). Diagnostics:
-    // FAF_GAL_NO_BC=1 takes that route on a device that has them, which is then made without them.
+    // SCFA_GAL_NO_BC=1 takes that route on a device that has them, which is then made without them.
     const char* const noBc = std::getenv(SCFA_ENV("GAL_NO_BC"));
     mBlockCompression = available.features.textureCompressionBC == VK_TRUE && (noBc == nullptr || noBc[0] != '1');
     features.features.textureCompressionBC = mBlockCompression ? VK_TRUE : VK_FALSE;
@@ -715,7 +715,7 @@ namespace gpg::gal
     if (!mBlockCompression) {
       gpg::Logf(
         "Vulkan: no BC textures%s: BC1 to BC3 textures decode on the CPU, other BC formats don't load",
-        (available.features.textureCompressionBC == VK_TRUE) ? " (FAF_GAL_NO_BC)" : ""
+        (available.features.textureCompressionBC == VK_TRUE) ? " (SCFA_GAL_NO_BC)" : ""
       );
     }
     // A software rasterizer (llvmpipe, as in a virtual machine without 3D, issue #256) gets no ray
@@ -1030,7 +1030,7 @@ namespace gpg::gal
     Vk().vkGetPhysicalDeviceSurfaceFormatsKHR(mPhysical, swapChain.surface, &count, nullptr);
     std::vector<VkSurfaceFormatKHR> formats(count);
     Vk().vkGetPhysicalDeviceSurfaceFormatsKHR(mPhysical, swapChain.surface, &count, formats.data());
-    // Android's window surfaces have R8G8B8A8 where desktop ones have B8G8R8A8. Diagnostics: FAF_GAL_NO_BGRA=1
+    // Android's window surfaces have R8G8B8A8 where desktop ones have B8G8R8A8. Diagnostics: SCFA_GAL_NO_BGRA=1
     // leaves B8G8R8A8 out, which takes Android's route on a desktop surface that has both.
     static const bool noBgra = [] {
       const char* const value = std::getenv(SCFA_ENV("GAL_NO_BGRA"));
@@ -1041,7 +1041,7 @@ namespace gpg::gal
       ThrowError(
         "DeviceVulkan.cpp",
         __LINE__,
-        noBgra ? "the window surface has no R8G8B8A8_UNORM format, and FAF_GAL_NO_BGRA leaves B8G8R8A8_UNORM out"
+        noBgra ? "the window surface has no R8G8B8A8_UNORM format, and SCFA_GAL_NO_BGRA leaves B8G8R8A8_UNORM out"
                : "the window surface has neither B8G8R8A8_UNORM nor R8G8B8A8_UNORM"
       );
     }
@@ -1542,7 +1542,7 @@ namespace gpg::gal
     mCurThreadId = static_cast<int>(::GetCurrentThreadId());
     mLog.clear();
     if (backend::SetupFailureRequested("vulkan")) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "device creation failed on request (FAF_GAL_FAIL_SETUP)");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "device creation failed on request (SCFA_GAL_FAIL_SETUP)");
     }
     if (!Vk().LoadGlobal()) {
       ThrowError("DeviceVulkan.cpp", __LINE__, "Vulkan is not available (vulkan-1.dll)");
@@ -3390,7 +3390,7 @@ namespace gpg::gal
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty() || !mSwapChains.front().hasImage) {
       return;
     }
-    // FAF_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
+    // SCFA_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
     // by the second.
     static const long intervalMs = [] {
       const char* const milliseconds = std::getenv(SCFA_ENV("GAL_DUMP_MS"));
@@ -3429,7 +3429,7 @@ namespace gpg::gal
 
   void DeviceVulkan::LogMemoryIfDue()
   {
-    // Diagnostics: with FAF_GAL_MEMORY_LOG=<seconds>, as Direct3D 12 logs it.
+    // Diagnostics: with SCFA_GAL_MEMORY_LOG=<seconds>, as Direct3D 12 logs it.
     static const DWORD interval = [] {
       const char* const value = std::getenv(SCFA_ENV("GAL_MEMORY_LOG"));
       const long seconds = (value != nullptr) ? std::strtol(value, nullptr, 10) : 0L;

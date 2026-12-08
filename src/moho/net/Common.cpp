@@ -1136,7 +1136,7 @@ std::uint32_t moho::NET_TestLocalAddress()
     for (int part = 0; part < 4; ++part) {
       if (part > 0) {
         if (at == end || *at != '.') {
-          gpg::Warnf("FAF_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+          gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
           return std::uint32_t{0};
         }
         ++at;
@@ -1144,17 +1144,17 @@ std::uint32_t moho::NET_TestLocalAddress()
       unsigned octet = 0;
       const auto read = std::from_chars(at, end, octet);
       if (read.ec != std::errc{} || octet > 255u) {
-        gpg::Warnf("FAF_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+        gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
         return std::uint32_t{0};
       }
       value = (value << 8u) | octet;
       at = read.ptr;
     }
     if (at != end) {
-      gpg::Warnf("FAF_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+      gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
       return std::uint32_t{0};
     }
-    gpg::Logf("NET: lobby and discovery sockets on %s (FAF_NET_LOCAL_ADDRESS, a test hook)", text);
+    gpg::Logf("NET: lobby and discovery sockets on %s (SCFA_NET_LOCAL_ADDRESS, a test hook)", text);
     return static_cast<std::uint32_t>(htonl(value));
   }();
   return address;

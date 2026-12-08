@@ -9,7 +9,7 @@ namespace gpg
 {
   /**
    * Engine addition: the directory the engine keeps its caches in (compiled shaders, translated
-   * effects, compiled scripts): FAF_SHADER_CACHE_DIR, else %LOCALAPPDATA%\FAForever\ShaderCache,
+   * effects, compiled scripts): SCFA_SHADER_CACHE_DIR, else %LOCALAPPDATA%\FAForever\ShaderCache,
    * with a trailing separator; created on first use, empty when it cannot be.
    */
   [[nodiscard]] const std::string& LocalCacheDirectory();
