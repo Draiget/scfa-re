@@ -16,7 +16,7 @@ backends build the pieces (`backends/d3d12/RayTracingD3D12.cpp`, `backends/vulka
 ## What was measured here (2026-11-12)
 
 Machine: Radeon RX 7900 XTX, windowed 1600 x 900, `adaptive_acid_lakes`, the staged scene of `tests/featab` (`AB_SCENE rays`: the census structures of four factions, eight idle units, a wall, four gunships and 14
-trees, 814 ray instances), game paused so frames compare, GPU times from the render profile (`FAF_GPU_PROFILE`, the minimum over the blocks of a step; other sessions used the GPU, so the absolute numbers are noisy and the order of magnitude is the point).
+trees, 814 ray instances), game paused so frames compare, GPU times from the render profile (`SCFA_GPU_PROFILE`, the minimum over the blocks of a step; other sessions used the GPU, so the absolute numbers are noisy and the order of magnitude is the point).
 Arms: **cas** the shipped cascades at 2048; **ref** the best the shadow map does (`ren_ShadowSize 4096`, `ren_ShadowFilter 4`); **hard** `ren_RayTracedShadows 1`, `ren_RaySunAngle 0`; **soft** the same with `ren_RaySunAngle 3` (what
 the option "Soft ray-traced shadows" did by default). The sun is the map's (34 degrees) or set with `ren_SunTestElevation` / `ren_SunTestAzimuth`.
 

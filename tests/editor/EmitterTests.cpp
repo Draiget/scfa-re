@@ -4,6 +4,7 @@
 // back.
 
 #include "editor/doc/EdEmitter.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -131,7 +132,7 @@ EmitterBlueprint {
     TheGamesEmittersReadAndWriteBack
   )
   {
-    const std::string folder = scfa::editor::test::EnvText("FAF_RETAIL_EMITTERS");
+    const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
       GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set (a folder of the game's effects/emitters/*.bp)";
     }
@@ -283,7 +284,7 @@ EmitterBlueprint {
     TheGamesBeamsAndTrailsReadAndWriteBack
   )
   {
-    const std::string folder = scfa::editor::test::EnvText("FAF_RETAIL_EMITTERS");
+    const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
       GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set";
     }

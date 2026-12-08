@@ -5,6 +5,7 @@
 // retail `_save.lua` round-trips byte for byte.
 
 #include "editor/doc/EdSaveFile.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 #include "editor/doc/EdUnits.h"
 
@@ -130,7 +131,7 @@ namespace
     EveryRetailArmyRoundTrips
   )
   {
-    const std::string folderText = scfa::editor::test::EnvText("FAF_RETAIL_MAPS");
+    const std::string folderText = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_MAPS"));
     const char* const folder = folderText.empty() ? nullptr : folderText.c_str();
     if (folder == nullptr) {
       GTEST_SKIP() << "FAF_RETAIL_MAPS is not set";

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "remote/client/ServerConnect.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <array>
@@ -602,7 +603,9 @@ namespace scfa::remote
       // FAF_SERVER_LOCAL_ADDRESS (a test hook, unset for players): the client's socket on that one address (IPv4, or
       // IPv6 in brackets) instead of every address, for a test machine that drops what any-address sockets send.
       net::SEndpoint local;
-      if (const char* const address = std::getenv("FAF_SERVER_LOCAL_ADDRESS"); address != nullptr && *address != 0) {
+      if (
+        const char* const address = std::getenv(SCFA_ENV("SERVER_LOCAL_ADDRESS")); address != nullptr && *address != 0
+      ) {
         if (!net::ParseEndpoint(std::string(address) + ":1", local)) { // the parser wants a port; the system picks one
           return std::string("FAF_SERVER_LOCAL_ADDRESS isn't an address: ") + address;
         }

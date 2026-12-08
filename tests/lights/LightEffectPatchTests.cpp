@@ -6,6 +6,7 @@
 // Called from main() in LightCollectorTests.cpp.
 
 #include <cstdint>
+#include "platform/EnvNames.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -208,7 +209,7 @@ int RunPatchTests(
 )
 {
   TestRefusesUnknownText();
-  if (const char* const dir = std::getenv("FAF_STOCK_FX_DIR"); dir != nullptr && *dir != '\0') {
+  if (const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR")); dir != nullptr && *dir != '\0') {
     TestStockMesh(dir);
     TestStockTerrain(dir);
     TestStockWater(dir);

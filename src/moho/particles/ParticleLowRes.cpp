@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/particles/ParticleLowRes.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <chrono>
@@ -302,7 +303,7 @@ namespace moho
     {
       static const bool debugging = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES_DEBUG", value) && value != 0.0;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES_DEBUG"), value) && value != 0.0;
       }();
       return debugging;
     }
@@ -311,7 +312,7 @@ namespace moho
     {
       static const int envMode = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES", value) ? static_cast<int>(value) : -1;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES"), value) ? static_cast<int>(value) : -1;
       }();
       return envMode >= 0 ? envMode : ren_ParticleLowRes;
     }
@@ -320,7 +321,7 @@ namespace moho
     {
       static const float envSize = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES_SIZE", value) ? static_cast<float>(value) : -1.0f;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES_SIZE"), value) ? static_cast<float>(value) : -1.0f;
       }();
       return envSize > 0.0f ? envSize : ren_ParticleLowResSize;
     }
@@ -332,7 +333,7 @@ namespace moho
     {
       static const float pull = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_FLASH_PULL", value) ? std::max(static_cast<float>(value), 0.0f) : 0.9f;
+        return EnvironmentValue(SCFA_ENV("FLASH_PULL"), value) ? std::max(static_cast<float>(value), 0.0f) : 0.9f;
       }();
       return pull;
     }
@@ -346,7 +347,7 @@ namespace moho
     {
       static const float envViewport = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES_MINVIEWPORT", value) ? static_cast<float>(value) : -1.0f;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES_MINVIEWPORT"), value) ? static_cast<float>(value) : -1.0f;
       }();
       return envViewport >= 0.0f ? envViewport : ren_ParticleLowResMinViewport;
     }
@@ -361,7 +362,7 @@ namespace moho
     {
       static const int envLevel = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_SOFT_PARTICLES", value) ? static_cast<int>(value) : -1;
+        return EnvironmentValue(SCFA_ENV("SOFT_PARTICLES"), value) ? static_cast<int>(value) : -1;
       }();
       return std::clamp(envLevel >= 0 ? envLevel : ren_SoftParticles, 0, 2);
     }
@@ -371,7 +372,7 @@ namespace moho
     {
       static const float envScale = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_SOFT_PARTICLE_SCALE", value) ? static_cast<float>(value) : -1.0f;
+        return EnvironmentValue(SCFA_ENV("SOFT_PARTICLE_SCALE"), value) ? static_cast<float>(value) : -1.0f;
       }();
       const float scale = envScale >= 0.0f ? envScale : ren_SoftParticleScale;
       return kSoftDistance[SoftLevel()] * std::max(scale, 0.0f);
@@ -935,11 +936,11 @@ namespace moho
     {
       static const float envMinimum = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES_MINMPIX", value) ? static_cast<float>(value) : -1.0f;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES_MINMPIX"), value) ? static_cast<float>(value) : -1.0f;
       }();
       static const float envOverdraw = [] {
         double value = 0.0;
-        return EnvironmentValue("FAF_PARTICLE_LOWRES_MINOVERDRAW", value) ? static_cast<float>(value) : -1.0f;
+        return EnvironmentValue(SCFA_ENV("PARTICLE_LOWRES_MINOVERDRAW"), value) ? static_cast<float>(value) : -1.0f;
       }();
       const float minimum = envMinimum >= 0.0f ? envMinimum : ren_ParticleLowResMinMpix;
       const float overdraw = envOverdraw >= 0.0f ? envOverdraw : ren_ParticleLowResMinOverdraw;

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "Global.h"
+#include "platform/EnvNames.h"
 #include "gpg/core/profiling/Profiler.h"
 #include "lua/LuaArena.h"
 
@@ -320,7 +321,7 @@ namespace
   [[nodiscard]] bool HighMemoryModeRequested() noexcept
   {
     char value[4] = {};
-    const DWORD written = ::GetEnvironmentVariableA("FAF_HIGHMEM", value, static_cast<DWORD>(sizeof(value)));
+    const DWORD written = ::GetEnvironmentVariableA(SCFA_ENV("HIGHMEM"), value, static_cast<DWORD>(sizeof(value)));
     return written == 1u && value[0] == '1';
   }
 
@@ -550,7 +551,7 @@ namespace
 #endif
 #endif
       char value[4] = {};
-      const DWORD written = ::GetEnvironmentVariableA("FAF_SMALLPOOL", value, static_cast<DWORD>(sizeof(value)));
+      const DWORD written = ::GetEnvironmentVariableA(SCFA_ENV("SMALLPOOL"), value, static_cast<DWORD>(sizeof(value)));
       if (written == 1u && value[0] == '0') {
         return true;
       }
@@ -572,7 +573,7 @@ namespace
     {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
       static const bool wanted = [] {
-        const char* const value = std::getenv("FAF_SMALLPOOL_HUGEPAGES");
+        const char* const value = std::getenv(SCFA_ENV("SMALLPOOL_HUGEPAGES"));
         return value == nullptr || value[0] != '0';
       }();
       return wanted;

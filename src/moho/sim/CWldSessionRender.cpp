@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/sim/CWldSessionPrivate.h"
+#include "platform/EnvNames.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include <ranges>
 
@@ -2177,7 +2178,7 @@ namespace moho
       static const bool sEnabled = [] {
         char value[8] = {};
         std::size_t length = 0u;
-        return ::getenv_s(&length, value, sizeof(value), "FAF_ICON_RECORDS_CHECK") == 0 && length != 0u &&
+        return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("ICON_RECORDS_CHECK")) == 0 && length != 0u &&
           value[0] == '1';
       }();
       if (!sEnabled) {
@@ -2269,7 +2270,7 @@ namespace moho
       static const std::uint32_t sInterval = [] {
         char value[16] = {};
         std::size_t length = 0u;
-        if (::getenv_s(&length, value, sizeof(value), "FAF_ICON_GPU_CHECK") != 0 || length == 0u) {
+        if (::getenv_s(&length, value, sizeof(value), SCFA_ENV("ICON_GPU_CHECK")) != 0 || length == 0u) {
           return 0u;
         }
         return static_cast<std::uint32_t>(std::max(0, std::atoi(value)));

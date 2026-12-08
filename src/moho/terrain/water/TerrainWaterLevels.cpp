@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/terrain/water/TerrainWaterLevels.h"
+#include "platform/EnvNames.h"
 
 #include <cstdlib>
 #include <memory>
@@ -59,7 +60,7 @@ namespace moho::water
     static const bool disabled = [] {
       std::size_t length = 0U;
       char value[8] = {};
-      return ::getenv_s(&length, value, sizeof(value), "FAF_NO_RENDER_ADDITIONS") == 0 && length != 0U &&
+      return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_RENDER_ADDITIONS")) == 0 && length != 0U &&
         value[0] == '1';
     }();
     return disabled;

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/terrain/water/WaterSimulation.h"
+#include "platform/EnvNames.h"
 #include "moho/terrain/water/ShoreField.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterDomains.h"
@@ -1829,7 +1830,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         cz0 = std::min(std::max(cz0, originZ), originZ + static_cast<int>(kN) - kCrop);
         std::vector<float> all(static_cast<std::size_t>(kN) * kN * 4U);
         if (device->ReadGpuBuffer(*s.state[s.current], 0U, kN * kN, all.data())) {
-          const char* const dirEnv = std::getenv("FAF_WATERREC_DIR");
+          const char* const dirEnv = std::getenv(SCFA_ENV("WATERREC_DIR"));
           const std::string dir = dirEnv != nullptr ? dirEnv : "C:/ProgramData/FAForever/logs/waterrec";
           std::error_code ec;
           std::filesystem::create_directories(dir, ec);

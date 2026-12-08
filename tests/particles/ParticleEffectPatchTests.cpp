@@ -6,6 +6,7 @@
 // this repository), patch it completely and consistently.
 
 #include <cstdlib>
+#include "platform/EnvNames.h"
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -230,7 +231,7 @@ TEST(
   StockParticleFx
 )
 {
-  const char* const directory = std::getenv("FAF_STOCK_FX_DIR");
+  const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr) {
     std::printf("particle.fx check skipped (FAF_STOCK_FX_DIR is not set)\n");
     return;

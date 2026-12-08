@@ -6,6 +6,7 @@
 // effect takes the level of the sun-under-water dimming from the field. Called from main() in LightCollectorTests.cpp.
 
 #include <cmath>
+#include "platform/EnvNames.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -234,7 +235,7 @@ int RunWaterLevelTests(
   TestPacking();
   TestTableAndLookup();
   TestPathFraction();
-  if (const char* const dir = std::getenv("FAF_STOCK_FX_DIR"); dir != nullptr && *dir != '\0') {
+  if (const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR")); dir != nullptr && *dir != '\0') {
     TestTerrainPatch(dir);
   }
   checks += gLevelChecks;

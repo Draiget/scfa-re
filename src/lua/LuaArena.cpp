@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "lua/LuaArena.h"
+#include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 
 #if INTPTR_MAX != INT32_MAX
@@ -201,7 +202,7 @@ namespace
   {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
     static const bool allowed = [] {
-      const char* const value = std::getenv("FAF_LUA_HUGEPAGES");
+      const char* const value = std::getenv(SCFA_ENV("LUA_HUGEPAGES"));
       return value == nullptr || std::strcmp(value, "0") != 0;
     }();
     return allowed && lua::gArenaHugePages;

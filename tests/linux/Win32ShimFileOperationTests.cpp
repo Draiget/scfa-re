@@ -6,6 +6,7 @@
 // backslashes below the documents folder, and Windows finds a file whatever the case of its name.
 
 #include <gtest/gtest.h>
+#include "platform/EnvNames.h"
 
 #include <Windows.h>
 
@@ -306,7 +307,7 @@ namespace
     /** The other disk's mount point: FAF_TEST_OTHER_DISK (a USB stick, a second drive), else /dev/shm. */
     static const char* Disk()
     {
-      const char* const chosen = std::getenv("FAF_TEST_OTHER_DISK");
+      const char* const chosen = std::getenv(SCFA_ENV("TEST_OTHER_DISK"));
       return chosen != nullptr && chosen[0] == '/' ? chosen : "/dev/shm";
     }
     std::string mDiskFolder;

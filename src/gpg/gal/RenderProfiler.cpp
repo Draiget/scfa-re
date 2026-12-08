@@ -3,6 +3,7 @@
 // FAF instrumentation, not in the shipped binary (see RenderProfiler.h).
 
 #include "RenderProfiler.h"
+#include "platform/EnvNames.h"
 #include "gpg/core/profiling/Profiler.h"
 
 #include <algorithm>
@@ -45,7 +46,7 @@ namespace gpg::gal
   {
     char text[16] = {};
     std::size_t length = 0;
-    if (::getenv_s(&length, text, sizeof(text), "FAF_GPU_PROFILE") != 0 || length == 0U) {
+    if (::getenv_s(&length, text, sizeof(text), SCFA_ENV("GPU_PROFILE")) != 0 || length == 0U) {
       return 0;
     }
     return std::max(0, std::atoi(text));
@@ -193,7 +194,8 @@ namespace gpg::gal
     static const bool sEnabled = [] {
       char text[8] = {};
       std::size_t length = 0;
-      return ::getenv_s(&length, text, sizeof(text), "FAF_GPU_PROFILE_PIXELS") == 0 && length != 0U && text[0] == '1';
+      return ::getenv_s(&length, text, sizeof(text), SCFA_ENV("GPU_PROFILE_PIXELS")) == 0 && length != 0U &&
+        text[0] == '1';
     }();
     return sEnabled;
   }

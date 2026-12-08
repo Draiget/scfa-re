@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see XactClock.h.
 
 #include "moho/audio/XactClock.h"
+#include "platform/EnvNames.h"
 
 #include <array>
 #include <cstdlib>
@@ -90,7 +91,7 @@ namespace
       sOrigin.mFrequency = frequency.QuadPart;
     }
 
-    if (const char* const days = std::getenv("FAF_TEST_TICK_OFFSET_DAYS"); days != nullptr && *days != '\0') {
+    if (const char* const days = std::getenv(SCFA_ENV("TEST_TICK_OFFSET_DAYS")); days != nullptr && *days != '\0') {
       sOrigin.mTestOffsetDays = std::strtod(days, nullptr);
       const double seconds = sOrigin.mTestOffsetDays * 86400.0;
       sOrigin.mTestCounterOffset = static_cast<LONGLONG>(seconds * static_cast<double>(sOrigin.mFrequency));

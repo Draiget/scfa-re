@@ -9,6 +9,7 @@
 // bootstrap registers its user-set forms in the order StartupHelpers.cpp did.
 
 #include "moho/lua/CScrLuaInitForm.h"
+#include "platform/EnvNames.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
 #include "moho/misc/StartupHelpers.h"
 #include "legacy/containers/AutoPtr.h"
@@ -322,7 +323,7 @@ namespace
     static const bool sRaised = [] {
       bool enabled = true;
       char value[4] = {};
-      const DWORD written = ::GetEnvironmentVariableA("FAF_HRTIMER", value, static_cast<DWORD>(sizeof(value)));
+      const DWORD written = ::GetEnvironmentVariableA(SCFA_ENV("HRTIMER"), value, static_cast<DWORD>(sizeof(value)));
       if (written == 1u && value[0] == '0') {
         enabled = false;
       } else {

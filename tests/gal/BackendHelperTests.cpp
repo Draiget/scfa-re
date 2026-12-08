@@ -8,6 +8,7 @@
 // 0x00408450 and 0x008EA3B0) and the D3D9 state cache (StateCache.h).
 
 #include <gtest/gtest.h>
+#include "platform/EnvNames.h"
 
 #include <windows.h>
 
@@ -126,17 +127,17 @@ TEST(
 )
 {
   {
-    const ScopedEnvironment unset("FAF_GAL_FAIL_SETUP", "");
+    const ScopedEnvironment unset(SCFA_ENV("GAL_FAIL_SETUP"), "");
     EXPECT_FALSE(backend::SetupFailureRequested("d3d12"));
   }
   {
-    const ScopedEnvironment every("FAF_GAL_FAIL_SETUP", "1");
+    const ScopedEnvironment every(SCFA_ENV("GAL_FAIL_SETUP"), "1");
     EXPECT_TRUE(backend::SetupFailureRequested("d3d12"));
     EXPECT_TRUE(backend::SetupFailureRequested("vulkan"));
     EXPECT_FALSE(backend::SetupFailureRequested(nullptr));
   }
   {
-    const ScopedEnvironment list("FAF_GAL_FAIL_SETUP", "d3d12,vulkan");
+    const ScopedEnvironment list(SCFA_ENV("GAL_FAIL_SETUP"), "d3d12,vulkan");
     EXPECT_TRUE(backend::SetupFailureRequested("d3d12"));
     EXPECT_TRUE(backend::SetupFailureRequested("vulkan"));
     EXPECT_FALSE(backend::SetupFailureRequested("d3d11"));
@@ -144,13 +145,13 @@ TEST(
     EXPECT_FALSE(backend::SetupFailureRequested("vulk"));
   }
   {
-    const ScopedEnvironment separators("FAF_GAL_FAIL_SETUP", "xd3d12; vulkan d3d11");
+    const ScopedEnvironment separators(SCFA_ENV("GAL_FAIL_SETUP"), "xd3d12; vulkan d3d11");
     EXPECT_FALSE(backend::SetupFailureRequested("d3d12")) << "part of a longer name";
     EXPECT_TRUE(backend::SetupFailureRequested("vulkan"));
     EXPECT_TRUE(backend::SetupFailureRequested("d3d11"));
   }
   {
-    const ScopedEnvironment other("FAF_GAL_FAIL_SETUP", "10");
+    const ScopedEnvironment other(SCFA_ENV("GAL_FAIL_SETUP"), "10");
     EXPECT_FALSE(backend::SetupFailureRequested("d3d12")) << "only a lone 1 means every backend";
   }
 }
@@ -161,11 +162,11 @@ TEST(
 )
 {
   // Both are read once per process; they only differ when the switches were set at start.
-  const char* const centres = std::getenv("FAF_GAL_D3D10_PIXEL_CENTRES");
+  const char* const centres = std::getenv(SCFA_ENV("GAL_D3D10_PIXEL_CENTRES"));
   if (centres == nullptr || centres[0] != '1') {
     EXPECT_EQ(backend::Direct3D9PixelCentreShift(), 0.5f);
   }
-  const char* const cull = std::getenv("FAF_GAL_D3D10_CULL");
+  const char* const cull = std::getenv(SCFA_ENV("GAL_D3D10_CULL"));
   if (cull == nullptr || cull[0] != '1') {
     EXPECT_FALSE(backend::Direct3D10TechniqueCull());
   }

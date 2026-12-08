@@ -79,7 +79,7 @@ point (G, R, the distance to the caster, the coordinate).
 
 ## Tests
 
-`tests/water/WaterEffectPatchTests.cpp` (`scfa_water_tests`, `FAF_STOCK_FX_DIR` = the folder with the stock `water2.fx`) patches the stock text and the Water Quality
+`tests/water/WaterEffectPatchTests.cpp` (`scfa_water_tests`, `SCFA_STOCK_FX_DIR` = the folder with the stock `water2.fx`) patches the stock text and the Water Quality
 filtered text, checks that the additions are in place once, that the braces balance, that the shadow texture has the cascade name, that the techniques after the
 pixel shader are untouched, and that a patched text is not patched again. `python tools/watersimlab.py caustic --check` measures the caustic web
 (build the lab with `tools/watersimlab/build.ps1`).

@@ -16,6 +16,7 @@
 // 0xC0000005 once and a hang once, each within 4 s; with the lock every run passed in 0.5 s.
 
 #include <atomic>
+#include "platform/EnvNames.h"
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
@@ -47,7 +48,7 @@ TEST(
   MultiThreadConcurrentAccess
 )
 {
-  const char* const iterationsEnv = std::getenv("FAF_PREFS_ITERATIONS");
+  const char* const iterationsEnv = std::getenv(SCFA_ENV("PREFS_ITERATIONS"));
   const int iterations = iterationsEnv != nullptr && std::atoi(iterationsEnv) > 0 ? std::atoi(iterationsEnv) : 20000;
   moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
   ASSERT_NE(prefs, nullptr) << "no preferences object";

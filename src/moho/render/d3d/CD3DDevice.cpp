@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "CD3DDevice.h"
+#include "platform/EnvNames.h"
 #include "gpg/core/profiling/Profiler.h"
 
 #include <Windows.h>
@@ -339,7 +340,7 @@ namespace
     {
       char text[16] = {};
       std::size_t length = 0;
-      if (::getenv_s(&length, text, sizeof(text), "FAF_DRAW_STATS_LOG") != 0 || length == 0u) {
+      if (::getenv_s(&length, text, sizeof(text), SCFA_ENV("DRAW_STATS_LOG")) != 0 || length == 0u) {
         return 0;
       }
       return std::max(0, std::atoi(text));

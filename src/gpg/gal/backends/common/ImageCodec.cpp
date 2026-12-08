@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see ImageCodec.h.
 
 #include "ImageCodec.h"
+#include "platform/EnvNames.h"
 #include "ImageCodecDirectXTex.h"
 #include "TextureQuality.h"
 
@@ -128,7 +129,7 @@ namespace gpg::gal::imaging
     char forced[8]{};
     std::size_t forcedLength = 0U;
     if (
-      ::getenv_s(&forcedLength, forced, sizeof(forced), "FAF_IMAGECODEC_DIRECTXTEX") == 0 && forcedLength != 0U &&
+      ::getenv_s(&forcedLength, forced, sizeof(forced), SCFA_ENV("IMAGECODEC_DIRECTXTEX")) == 0 && forcedLength != 0U &&
       forced[0] == '1'
     ) {
       gpg::Logf("imaging: FAF_IMAGECODEC_DIRECTXTEX=1, d3dx11_43.dll not used");
@@ -655,7 +656,7 @@ namespace gpg::gal::imaging
 
     [[nodiscard]] bool VerifyRequested()
     {
-      static const bool verify = EnvironmentFlag("FAF_IMAGECODEC_VERIFY");
+      static const bool verify = EnvironmentFlag(SCFA_ENV("IMAGECODEC_VERIFY"));
       return verify;
     }
 
@@ -663,7 +664,7 @@ namespace gpg::gal::imaging
 
     [[nodiscard]] bool OwnDdsRequested()
     {
-      static const bool own = EnvironmentFlag("FAF_IMAGECODEC_OWN_DDS");
+      static const bool own = EnvironmentFlag(SCFA_ENV("IMAGECODEC_OWN_DDS"));
       return own || sOwnDdsPreferred.load(std::memory_order_relaxed);
     }
   } // namespace

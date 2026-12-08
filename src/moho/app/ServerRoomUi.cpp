@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/app/ServerRoomUi.h"
+#include "platform/EnvNames.h"
 
 #if SCFA_SERVER_MODE
 
@@ -185,7 +186,7 @@ namespace
   void CServerRoomTask::TestLobby()
   {
     static const std::string setting = [] {
-      const char* const value = std::getenv("FAF_SERVER_TEST_LOBBY");
+      const char* const value = std::getenv(SCFA_ENV("SERVER_TEST_LOBBY"));
       return std::string(value != nullptr ? value : "");
     }();
     if (setting.empty() || mTestQuit) {

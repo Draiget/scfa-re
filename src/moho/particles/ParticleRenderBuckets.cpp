@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/particles/ParticleRenderBuckets.h"
+#include "platform/EnvNames.h"
 
 #include <utility>
 #include <algorithm>
@@ -919,7 +920,7 @@ namespace moho
       static const int sMode = [] {
         char value[8] = {};
         std::size_t length = 0U;
-        return (::getenv_s(&length, value, sizeof(value), "FAF_PARTICLE_BATCH_DIAG") == 0 && length != 0U)
+        return (::getenv_s(&length, value, sizeof(value), SCFA_ENV("PARTICLE_BATCH_DIAG")) == 0 && length != 0U)
           ? std::atoi(value)
           : 0;
       }();

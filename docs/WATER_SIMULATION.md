@@ -117,7 +117,7 @@ Measured (SCMP_009, 1920 x 1080, paused, a sandbox with a line of ships; frames 
 open sea up close, 45 to 47 % at mid zoom, 12.6 to 13.6 % of a coast view and 10.5 to 10.7 % at play zoom over the ships, on Direct3D 12 and Vulkan; off
 against off again 0.05 to 0.30 % (the water's wall-clock animation). The hulls show whole in the close views.
 
-Cost (the same scene at 1920 x 1080, the ships at mid zoom, the ocean switched every 8 s, `FAF_GPU_PROFILE=60`, 54 and 31
+Cost (the same scene at 1920 x 1080, the ships at mid zoom, the ocean switched every 8 s, `SCFA_GPU_PROFILE=60`, 54 and 31
 profile blocks on Direct3D 12, 39 and 44 on Vulkan): the `WaterOcean` pass (the spectrum's two FFT passes and the atlas copy)
 0.68 ms on Direct3D 12 and 0.11 ms on Vulkan; the whole frame's median GPU time +0.235 ms and +0.230 ms. Not measured at
 3840 x 2160 (the test monitor is 1920 x 1080).
@@ -225,7 +225,7 @@ With bodies the terrain computes the depth per pixel instead:
   always-patched effect changed the Vulkan frames of sea maps slightly: the compiler turns the same lines into other instructions). The rebuild is
   one effect compile (tens of milliseconds on Direct3D 12, longer on Direct3D 11) and the 100 ms `Sleep` that retail's effect reload keeps, at the start of such a map.
 * The patch is the first of the terrain chain (the shadow filter and the light patch continue from its text), independent of Dynamic Lights, on the Direct3D 10
-  dialect backends; `FAF_NO_RENDER_ADDITIONS=1` leaves terrain.fx alone, and so does a source it does not recognise. `ren_TerrainWaterLevels 0` brings back the
+  dialect backends; `SCFA_NO_RENDER_ADDITIONS=1` leaves terrain.fx alone, and so does a source it does not recognise. `ren_TerrainWaterLevels 0` brings back the
   baked depth live. The water surface keeps reading the baked water map (its depth, foam and flatness).
 
 ## Rivers
@@ -303,7 +303,7 @@ What it does now:
 | 1 | The mask of a lake or a river is the depth test alone (live) |
 | 2 (default) | And the mesh of a river or a lake reaches the ground below its level beside the water (read when a map's bodies are first drawn) |
 
-`FAF_NO_RENDER_ADDITIONS=1` turns both parts off at run time (the patch is still compiled in, the variable stays 0 and nothing grows).
+`SCFA_NO_RENDER_ADDITIONS=1` turns both parts off at run time (the patch is still compiled in, the variable stays 0 and nothing grows).
 
 ### Checked in a game (2026-11-12)
 
@@ -408,7 +408,7 @@ watersimlab.exe --src src/moho/terrain/water/WaterSimulation.cpp --dxbc
 `WATERSIMLAB_ONLY=fetch,brute,centre,parity,basins,dry,beach,gate` runs part of it. `--dxbc` shows that the old and the new source (without `SCFA_DOMAINS`) compile
 to the same instructions, `SimCS` 52,536 bytes and `SimCopyPS` 18,004 bytes of code; only the constants block that names the new `sG` differs.
 `WATERSIMLAB_OUT` (default: a folder in the temp directory), `WATERSIMLAB_EXE` and `WATERSIMLAB_SRC` move the output, the executable and the shader source.
-`tests/water/WaterEffectPatchTests.cpp` (target `scfa_water_tests`, `FAF_STOCK_FX_DIR` = the folder with the stock `water2.fx`) checks the filter patch against the real
+`tests/water/WaterEffectPatchTests.cpp` (target `scfa_water_tests`, `SCFA_STOCK_FX_DIR` = the folder with the stock `water2.fx`) checks the filter patch against the real
 shader.
 
 ## Not part of this change
@@ -428,7 +428,7 @@ Run for the per-water simulation and grids (Direct3D 11, 12 and Vulkan, windowed
   pixels, as two runs of the old build differ from each other (0.1 to 0.26 percent); before the two variants of `SimCS` they differed in 2 to 9 percent.
 * **Vulkan on a map without water bodies, against the base build (checked 2026-11-12, `fix/left`).** An earlier check on Vulkan found 0.07 to 0.29 percent sparse pixels
   different from the base build (`visuals`) with `ren_WaterSim 0`, where Direct3D 11 and 12 gave 0.000. It is not a water effect and not a Vulkan compile difference. The
-  effect text of the new build differs from the base's on this map in `mesh.fx`, `particle.fx`, `terrain.fx` and `water2.fx` (`FAF_EFFECT_DUMP_DIR`, the generated HLSL, 0.2 to 0.9 KB each), and what
+  effect text of the new build differs from the base's on this map in `mesh.fx`, `particle.fx`, `terrain.fx` and `water2.fx` (`SCFA_EFFECT_DUMP_DIR`, the generated HLSL, 0.2 to 0.9 KB each), and what
   differs in `terrain.fx` is the shadow filter patch (the terrain depth written as z / w, the ground's own margin and receiver plane, the lookups) and the lights patch
   (`DynFieldWaterLevel`, a branch that returns `WaterElevation` where the field carries no levels), none of it reached with the filter and the lights Off; the water
   levels patch of `terrain.fx` is not applied on a map without bodies (`TerrainWaterLevelsWanted`). The pixel difference sits inside the noise of one build: on the same

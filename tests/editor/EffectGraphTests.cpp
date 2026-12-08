@@ -4,6 +4,7 @@
 // nodes, the pins' kinds, FAF's effect templates.
 
 #include "editor/graph/EdEffectGraph.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -138,7 +139,7 @@ namespace
     TheGamesEmittersAndTemplates
   )
   {
-    const std::string folder = scfa::editor::test::EnvText("FAF_RETAIL_EMITTERS");
+    const std::string folder = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_EMITTERS"));
     if (folder.empty()) {
       GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set";
     }

@@ -6,6 +6,7 @@
 // simulation keeps CWldMap, its props and preview, and IWldTerrainRes; without a client
 // it loads maps into moho/sim/WldTerrainResHeadless.cpp's resource.
 #include "moho/terrain/CWldTerrainRes.h"
+#include "platform/EnvNames.h"
 #include "legacy/math/X87Math.h"
 #include <cstdio>
 
@@ -4254,7 +4255,7 @@ namespace moho
     // FAF_STRATUM_MASK_TEST=1 fills the loaded masks with a fine test pattern before they are copied: the resolution
     // the copy keeps is then visible on any map.
     if (
-      const char* const testSwitch = std::getenv("FAF_STRATUM_MASK_TEST");
+      const char* const testSwitch = std::getenv(SCFA_ENV("STRATUM_MASK_TEST"));
       testSwitch != nullptr && testSwitch[0] != '\0' && testSwitch[0] != '0'
     ) {
       // The loaded sheets are not lockable: the pattern goes into a lockable sheet of the same size that takes the

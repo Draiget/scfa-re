@@ -64,7 +64,7 @@ Frame order (`WRenViewport::RenderWorldView`): shadows, then `SetSunShadowCamera
 | unit and projectile meshes | `FeedMeshes` after `MeshRenderer::Batch`, tracked per instance | glow colour of the albedo, army colour where it glows | glow area of the albedo / specular maps (`LightMeshEmission.h`) |
 | Lua lights | `SWorldLight` lane of the sim particle buffer | what the script gave | what the script gave |
 
-The colour comes from the textures: `LightTexture.cpp` reads the DDS file itself (DXT1/3/5 and uncompressed 16/24/32 bit, the first mip that fits 256 x 256), `LightTextureCache.cpp` finds the file the way `InitEffectFromFile` does, on a worker thread (the first call for a texture queues it, a mesh has no glow and an effect source gives no light until it is read; `FAF_LIGHT_TEXTURES_SYNC=1` reads on the render thread). A light takes the hue of its texture (brightness-weighted mean colour, brightest channel 1) times the ramp at the particle age. Limits: 4096 lights per frame (the data texture), 16384 in the pool; beams and trails are capsules; spotlights have a direction and a cone.
+The colour comes from the textures: `LightTexture.cpp` reads the DDS file itself (DXT1/3/5 and uncompressed 16/24/32 bit, the first mip that fits 256 x 256), `LightTextureCache.cpp` finds the file the way `InitEffectFromFile` does, on a worker thread (the first call for a texture queues it, a mesh has no glow and an effect source gives no light until it is read; `SCFA_LIGHT_TEXTURES_SYNC=1` reads on the render thread). A light takes the hue of its texture (brightness-weighted mean colour, brightest channel 1) times the ramp at the particle age. Limits: 4096 lights per frame (the data texture), 16384 in the pool; beams and trails are capsules; spotlights have a direction and a cone.
 
 ### Quality levels
 
@@ -72,7 +72,7 @@ Off / Low / Medium / High / Ultra = `ren_DynLights` 0..4 (importance classes by 
 
 ### The shader side
 
-`LightEffectPatch.cpp` is a source-level patch: pure text in, text out. A source it does not recognise is left untouched and `error` says why, so the effect still compiles, without lights. The effect files are the game's own data and are never copied into this repository: the host test reads the stock files from `FAF_STOCK_FX_DIR` (extract `effects/mesh.fx`, `terrain.fx`, `water2.fx` from `gamedata/effects.nx2`).
+`LightEffectPatch.cpp` is a source-level patch: pure text in, text out. A source it does not recognise is left untouched and `error` says why, so the effect still compiles, without lights. The effect files are the game's own data and are never copied into this repository: the host test reads the stock files from `SCFA_STOCK_FX_DIR` (extract `effects/mesh.fx`, `terrain.fx`, `water2.fx` from `gamedata/effects.nx2`).
 
 - **mesh.fx:** the view distance goes into an unused interpolator of the lit techniques' vertex shaders, 19 single-pass techniques get `pass PDynLight` (additive, same vertex shader), the world position is `dynLightCamera - viewDir * distance`.
 - **terrain.fx:** 33 composite techniques get a last pass; `CalculateLighting` adds the lights to the sun term, so decals and splats are lit. The terrain's shadow-map reads are multiplied by the field's sun visibility (`DynFieldSun`).
@@ -99,7 +99,7 @@ The option can be turned on without a restart. `lights::ApplyLiveLevel` (called 
 | `ren_DynLightsTerrainSunShadow` | 0 | 1: the terrain itself also takes that march (the old look; hill faces got blocky, axis-aligned dark patches); 0: only meshes, props and water do |
 | `ren_DynLightsTest N` | 0 | every N ticks a flash on the ground, or over the water that covers it, in the middle of the view. A flash lives by the sim's clock: on a paused game it stays lit after the switch goes back to 0, so a frame A/B across a test flash compares two lit scenes (measured 2026-11-13: mean 4.5 levels, and it looks like a dependence on whatever else was toggled) |
 | `ren_DynLightsWaterLevels` | 1 | a map with water bodies: the field and the sun under water use the level of each cell's water (0: the sea level for all) |
-| `ren_DynLightsLog N` | 0 | log the pool every N frames (`FAF_DYNLIGHT_DUMP=1` adds one line per light) |
+| `ren_DynLightsLog N` | 0 | log the pool every N frames (`SCFA_DYNLIGHT_DUMP=1` adds one line per light) |
 | `ren_DynLightsCensus N` | 0 | log which textures, beams, trails and meshes the feeds saw and whether they became lights |
 | `ren_DynLightsView` | 0 | debug view of the light grid |
 | `/dynlights`, `/dynlightsflood`, `/dynlightsflood2` | | command line: build the effects lit whatever the option says; paint the light passes magenta / the world position as a checker |
@@ -120,7 +120,7 @@ The Lua globals `CreateLight`, `SetLight`, `SetLightOffset`, `SetLightPosition`,
 
 ## Tests
 
-- `scfa_light_tests` (`tests/lights`, pure C++ on the host: pool, grid, texture reader, mesh emission, effect patches; `FAF_STOCK_FX_DIR` adds the stock-file checks of the three effect patches): `cmake --build --preset clang-x64-release --target scfa_light_tests`.
+- `scfa_light_tests` (`tests/lights`, pure C++ on the host: pool, grid, texture reader, mesh emission, effect patches; `SCFA_STOCK_FX_DIR` adds the stock-file checks of the three effect patches): `cmake --build --preset clang-x64-release --target scfa_light_tests`.
 - In-game (`tests/lights/ingame`, `tests/featab`): `dynlights_test.lua` and `dynlights_camera.lua` are scene scripts, run by the hooks in `tests/lights/ingame/hooks` (append them to `<exe folder>/scfa/lua/simInit.lua` and `.../ui/game/gamemain.lua`; a normal install has neither). `tests/featab/featab.ps1` drives a scene and writes the back buffer as BMP per second; `steps_livelights.lua` switches the lights Off, On, Off, On and shows the live switch (`-Prefs Game_nolights.prefs -Scene static`). The log lines to look for: `DynLights: <effect> patched`, `DynLights: switched on in the running game, 3 effects rebuilt in N ms`.
 
 ## Not part of this change

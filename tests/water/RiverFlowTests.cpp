@@ -8,6 +8,7 @@
 // once, and also the text the wave simulation patch makes of it). Pure C++, no engine objects.
 
 #include <vector>
+#include "platform/EnvNames.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -467,7 +468,7 @@ TEST(
   StockEffect
 )
 {
-  const char* const directory = std::getenv("FAF_STOCK_FX_DIR");
+  const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (directory == nullptr || *directory == '\0') {
     GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
   }

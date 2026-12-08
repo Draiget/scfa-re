@@ -45,7 +45,7 @@ Both features patch `mesh.fx` and `terrain.fx` as the text is read (`CD3DEffect:
 1. `CD3DEffect::InitEffectFromFile` (`CD3DEffectTechnique.cpp`) builds the text of an effect. It runs the shadow patch first and hands its output to the lights patch (`LightEffectPatch`), which only needs its own anchors (and knows the lookups the shadow patch leaves: `ShadowLookup(`). A source with CRLF line ends is normalised to LF by the shadow patch (the lights patch's anchors are LF).
 2. Each patch that was applied adds a tag to the cache name (`mesh.dynlights.shadowf.<version>`), so every combination compiles to its own cached effect.
 3. A patch that does not recognise the source (a FAF update moved something) leaves the text as it was and logs why; the effect then compiles without it (`ShadowFilter: mesh not patched: ...`). If the filtered effect does not compile on a device (Direct3D 11 compiles at load), the effect is built again without the filter and with the lights patch alone, and the filter stays off (`Active()` needs both effects patched).
-4. The host test (`tests/shadow/ShadowEffectPatchTests.cpp`, `FAF_STOCK_FX_DIR`) applies both patches in both orders and checks the result.
+4. The host test (`tests/shadow/ShadowEffectPatchTests.cpp`, `SCFA_STOCK_FX_DIR`) applies both patches in both orders and checks the result.
 
 The patch is applied on the backends that take the Direct3D 10 effect dialect (Direct3D 11, 12, Vulkan) only while the level is not Off when the effects load (`shadowfilter::EffectPatchWanted`): with the filter Off the shipped effects are compiled and cached untouched. Switching it on in a running game rebuilds mesh.fx and terrain.fx once, together with the lights' effects when both are switched on (`lights::ApplyLiveLevel`: 91 ms on Direct3D 12, on Direct3D 11 12.6 s compiled on worker threads while the game goes on, then 49 ms; measured). Between levels the shader parameter (`shadowFilter.x` / `ShadowFilter.x` = tap count; 0 runs the shipped code) switches live. One frame costs two `float4` parameter writes per effect.
 
@@ -94,5 +94,5 @@ Direct3D 9 and 10; several viewports; other maps, steep slopes; a hill outside t
 | `src/gpg/gal/effects/ModernHlsl.cpp` | `tex2Dtile`, `tex2Dtilesize`, `tex2Dtileload` for the atlas and for plain textures |
 | `src/moho/render/lights/LightFeeds.cpp` | `ApplyLiveLevel` rebuilds the effects for either feature |
 | `src/gpg/gal/backends/d3d11/DeviceD3D11.cpp` | The compile error list of a failed effect starts with its errors (a long effect printed only warnings in the first 1500 characters) |
-| `tests/shadow/ShadowEffectPatchTests.cpp` | Host test (`scfa_shadow_tests`; set `FAF_STOCK_FX_DIR`) |
+| `tests/shadow/ShadowEffectPatchTests.cpp` | Host test (`scfa_shadow_tests`; set `SCFA_STOCK_FX_DIR`) |
 | `tests/shadow/ingame/` | The staged scenes and cycling scripts used above |

@@ -785,7 +785,8 @@ add_test(NAME lua COMMAND scfa_lua_tests)
 # The startup helpers' path tests (tests/startup), as Windows runs them: scfa_sim compiles
 # moho/misc/StartupHelpers.cpp. StartupArgsTests.cpp swaps the MSVC CRT's __argc and __argv, which
 # only Windows' <cstdlib> declares.
-add_executable(scfa_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/startup/StartupPathTests.cpp")
+add_executable(scfa_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/startup/StartupPathTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/startup/EnvNamesTests.cpp")
 target_link_libraries(scfa_startup_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_startup_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND scfa_startup_tests)

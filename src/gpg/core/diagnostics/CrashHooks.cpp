@@ -7,6 +7,7 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#include "platform/EnvNames.h"
 
 #include <crtdbg.h>
 #include <csignal>
@@ -297,7 +298,7 @@ namespace gpg::diag
       // opt-in (FAF_LOGTHROW=1) - useful for pinning the bad_alloc, far too noisy
       // by default.
       static int sThrowBudget = 0;
-      static const bool sLogThrows = ::GetEnvironmentVariableA("FAF_LOGTHROW", nullptr, 0) != 0u;
+      static const bool sLogThrows = ::GetEnvironmentVariableA(SCFA_ENV("LOGTHROW"), nullptr, 0) != 0u;
 
       static int sFaultBudget = 0;
 
@@ -390,7 +391,7 @@ namespace gpg::diag
       // 1024) still narrows an overrun to the allocations either side of it,
       // at a cost the run survives.
       char interval[16]{};
-      const DWORD intervalLen = ::GetEnvironmentVariableA("FAF_HEAPCHECK_EVERY", interval, sizeof(interval));
+      const DWORD intervalLen = ::GetEnvironmentVariableA(SCFA_ENV("HEAPCHECK_EVERY"), interval, sizeof(interval));
       int checkFlag = _CRTDBG_CHECK_EVERY_1024_DF;
       const char* checkName = "every 1024 allocations";
       if (intervalLen != 0U && intervalLen < sizeof(interval)) {

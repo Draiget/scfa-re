@@ -7,6 +7,7 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#include "platform/EnvNames.h"
 
 #include <dbghelp.h>
 #include <intrin.h>
@@ -978,7 +979,7 @@ namespace gpg::diag
     // FAF_MINIDUMP=0 disables; anything else (including unset) leaves the
     // dump on. Default-on per operator decision.
     char overrideValue[8]{};
-    const DWORD overrideLen = ::GetEnvironmentVariableA("FAF_MINIDUMP", overrideValue, sizeof(overrideValue));
+    const DWORD overrideLen = ::GetEnvironmentVariableA(SCFA_ENV("MINIDUMP"), overrideValue, sizeof(overrideValue));
     if (overrideLen != 0u && overrideLen < sizeof(overrideValue) && std::strcmp(overrideValue, "0") == 0) {
       return false;
     }
@@ -1047,12 +1048,12 @@ namespace gpg::diag
     static SDumpOnErrorConfig sConfig = [] {
       SDumpOnErrorConfig config{};
       char value[16] = {};
-      const DWORD length = ::GetEnvironmentVariableA("FAF_DUMP_ON_SIM_LUA_ERROR", value, sizeof(value));
+      const DWORD length = ::GetEnvironmentVariableA(SCFA_ENV("DUMP_ON_SIM_LUA_ERROR"), value, sizeof(value));
       if (length != 0u && length < sizeof(value)) {
         config.budget = std::atoi(value);
       }
       const DWORD ignoreLength =
-        ::GetEnvironmentVariableA("FAF_DUMP_ON_SIM_LUA_ERROR_IGNORE", config.ignore, sizeof(config.ignore));
+        ::GetEnvironmentVariableA(SCFA_ENV("DUMP_ON_SIM_LUA_ERROR_IGNORE"), config.ignore, sizeof(config.ignore));
       if (ignoreLength >= sizeof(config.ignore)) {
         config.ignore[0] = '\0';
       }

@@ -67,7 +67,7 @@ up to 14 ms, 25 to 40 ms in a live switch; now on a worker thread, 7.8).
 
 **Builds.** `perf.exe`: branch `perf/audit` (the stack `visuals-all` at 64499d718 on upstream 432a9df09). `perfbase.exe`: upstream 432a9df09 itself, built with the same compiler and preset (clang-cl, Ninja, `clang-x64-release`) in its own worktree. Both run from one folder (`bin_x64_perf`) with the data folder `scfa` of their own tree swapped in before each run (plus the same two test hooks), the same maps, the same seed.
 
-**Measurement.** `FAF_GPU_PROFILE=<frames>` (120 to 500 frames per window, the engine's own per-pass GPU timestamps and CPU scopes). One window gives `ms/frame wall`, GPU ms (the `Frame` region: first to last timestamp of the frame), render-thread CPU ms (`Frame` CPU), frame wall p50/p99/max and the same for each pass. A step of a test lasts 3 s (10 s for the parity runs), the first 1.2 s of each step are dropped (a switch rebuilds effects), the step's value is the median of its windows. A feature is measured in the same session as its reference: `off, level 1, level 2, ..., off` repeated three times; the table shows the median of the three differences to the `off` step that precedes it and the range of the three. Everything else is at its off value while a feature is measured. Process private bytes, the GPU counter `GPU Process Memory` and `ren_Info` give memory.
+**Measurement.** `SCFA_GPU_PROFILE=<frames>` (120 to 500 frames per window, the engine's own per-pass GPU timestamps and CPU scopes). One window gives `ms/frame wall`, GPU ms (the `Frame` region: first to last timestamp of the frame), render-thread CPU ms (`Frame` CPU), frame wall p50/p99/max and the same for each pass. A step of a test lasts 3 s (10 s for the parity runs), the first 1.2 s of each step are dropped (a switch rebuilds effects), the step's value is the median of its windows. A feature is measured in the same session as its reference: `off, level 1, level 2, ..., off` repeated three times; the table shows the median of the three differences to the `off` step that precedes it and the range of the three. Everything else is at its off value while a feature is measured. Process private bytes, the GPU counter `GPU Process Memory` and `ren_Info` give memory.
 
 **Scenes** (map `adaptive_acid_lakes`, seed 7, no AI, the test hooks of `tests/featab` create the content):
 
@@ -325,7 +325,7 @@ Where the memory of the default configuration goes (Direct3D 12, lake, settled, 
 |---|---|---|---|---|
 | baseline, defaults | 1080 | 544 | 14.8 | 17.6 |
 | ours, defaults | 1158 | 614 | 18.2 | 20.4 |
-| ours, FAF_NO_RENDER_ADDITIONS=1 | 1135 | 601 | 18.2 | 20.4 |
+| ours, SCFA_NO_RENDER_ADDITIONS=1 | 1135 | 601 | 18.2 | 20.4 |
 | ours, /noparticlelowres (particle.fx unpatched) | 1134 | 601 | 18.2 | 20.4 |
 | ours, ren_WaterSim=0 at startup | 1152 | 570 | 16.2 | 19.1 |
 | ours, water features off + /noparticlelowres | 1085 | 557 | 16.2 | 19.1 |
@@ -1088,7 +1088,7 @@ paused nuke frames cannot be compared byte for byte: the pause lands on another 
 The logs of the three APIs have no warning the baseline's does not have.
 
 What changes for a player: with Soft Particles Off and no Large Particle Quality that can run, the muzzle-flash depth pull
-(`FAF_FLASH_PULL`) that the patched vertex shader carried is gone with the patch (upstream has none).
+(`SCFA_FLASH_PULL`) that the patched vertex shader carried is gone with the patch (upstream has none).
 
 ### 7.6 Water: a body that has not moved is only kept (Stack PR: water)
 
@@ -1157,7 +1157,7 @@ decode and the colour summary) on the render thread: 13 to 14 frames in the 80 a
 cache once a frame in `TrimTextureCache`, where no feed holds a pointer into it, and the worker owns nothing else. While a
 texture is pending a mesh has no glow (`GlowOf` asks again next frame; its analysis is cached only when the textures are
 there), and an effect source gives no light for that beat (a light made with a guessed colour would keep it for its whole life; the
-next beat, 0.1 s later, has the texture). `FAF_LIGHT_TEXTURES_SYNC=1` reads on the render thread as before. Render only; nothing
+next beat, 0.1 s later, has the texture). `SCFA_LIGHT_TEXTURES_SYNC=1` reads on the render thread as before. Render only; nothing
 the simulation sees.
 
 Direct3D 12, 80 against 80 firing units, lights switched on to Ultra in the running game, three runs of each build alternated
@@ -1171,7 +1171,7 @@ Direct3D 12, 80 against 80 firing units, lights switched on to Ultra in the runn
 The worker needed 15 to 16 batches, none more than 23 ms of its own time. Over the held steps the longest frame is 19 to 21 ms
 before and 20 to 23 ms after, no change (a 64 ms frame in one of the earlier runs of the audit's build, a switch back to Ultra, did
 not occur again in the runs of the new one). The paused frames of the battle are the same
-to the pixel at the same pause tick with and without the worker (`FAF_LIGHT_TEXTURES_SYNC=1`), on Direct3D 12 (59 frames, 0.12 % of the
+to the pixel at the same pause tick with and without the worker (`SCFA_LIGHT_TEXTURES_SYNC=1`), on Direct3D 12 (59 frames, 0.12 % of the
 pixels: the HUD clock) and Vulkan (the Vulkan run against the audit's build as well).
 
 ### 7.9 Dynamic lights: the pool is ranked through compact keys (Stack PR: lights)

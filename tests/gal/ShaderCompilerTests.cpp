@@ -8,6 +8,7 @@
 // skips when DXC cannot be loaded.
 
 #include <gtest/gtest.h>
+#include "platform/EnvNames.h"
 
 #include <windows.h>
 
@@ -592,7 +593,7 @@ TEST(
   // first program asks for it.
   const std::filesystem::path folder =
     std::filesystem::temp_directory_path() / ("faf_gal_tests_" + std::to_string(::GetCurrentProcessId()));
-  ASSERT_EQ(_putenv_s("FAF_SHADER_CACHE_DIR", folder.string().c_str()), 0);
+  ASSERT_EQ(_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), folder.string().c_str()), 0);
   ASSERT_EQ(ShaderCacheDirectory().rfind(folder.string(), 0U), 0U) << ShaderCacheDirectory();
 
   const std::shared_ptr<EffectProgram> program =

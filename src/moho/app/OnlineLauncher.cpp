@@ -4,6 +4,7 @@
 // (src/moho/app/OnlineLauncher.h).
 
 #include "moho/app/OnlineLauncher.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <atomic>
@@ -83,7 +84,7 @@ namespace
    */
   std::string UidProgram()
   {
-    if (const std::filesystem::path set = moho::PathFromEnv("FAF_UID"); !set.empty()) {
+    if (const std::filesystem::path set = moho::PathFromEnv(SCFA_ENV("UID")); !set.empty()) {
       return moho::PathToUtf8(set);
     }
 #if SCFA_PLATFORM_WINDOWS
@@ -156,7 +157,7 @@ namespace
     } else {
       add(kBuiltInControlService);
     }
-    if (const char* const test = std::getenv("FAF_ONLINE_CONTROL"); test != nullptr) {
+    if (const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTROL")); test != nullptr) {
       std::string all = test;
       for (std::size_t start = 0; start <= all.size();) {
         const std::size_t comma = all.find(',', start);
@@ -320,10 +321,10 @@ namespace
     FafEndpoints endpoints;
     endpoints.oauthUrl = CurrentServer().oauth;
     endpoints.apiUrl = CurrentServer().api;
-    if (const std::string oauth = TestSetting("FAF_ONLINE_OAUTH"); !oauth.empty()) {
+    if (const std::string oauth = TestSetting(SCFA_ENV("ONLINE_OAUTH")); !oauth.empty()) {
       endpoints.oauthUrl = oauth;
     }
-    if (const std::string api = TestSetting("FAF_ONLINE_API"); !api.empty()) {
+    if (const std::string api = TestSetting(SCFA_ENV("ONLINE_API")); !api.empty()) {
       endpoints.apiUrl = api;
     }
     endpoints.scopes = "openid offline public_profile lobby";
@@ -339,11 +340,11 @@ namespace
     settings.version = gpg::diag::BuildVersion();
     settings.uidProgram = UidProgram();
     settings.userServiceUrl = CurrentServer().user;
-    if (const std::string service = TestSetting("FAF_ONLINE_USER_SERVICE"); !service.empty()) {
+    if (const std::string service = TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")); !service.empty()) {
       settings.userServiceUrl = service;
     }
-    settings.webSocketUrl = TestSetting("FAF_ONLINE_WS");
-    settings.testUniqueId = TestSetting("FAF_ONLINE_TEST_UNIQUE_ID");
+    settings.webSocketUrl = TestSetting(SCFA_ENV("ONLINE_WS"));
+    settings.testUniqueId = TestSetting(SCFA_ENV("ONLINE_TEST_UNIQUE_ID"));
     return settings;
   }
 
@@ -352,7 +353,7 @@ namespace
   {
     FafChatSettings settings;
     settings.webSocketUrl = CurrentServer().chat;
-    if (const std::string chat = TestSetting("FAF_ONLINE_CHAT"); !chat.empty()) {
+    if (const std::string chat = TestSetting(SCFA_ENV("ONLINE_CHAT")); !chat.empty()) {
       settings.webSocketUrl = chat;
     }
     settings.userAgent = "faf-re-client/" + std::string(gpg::diag::BuildVersion());
@@ -565,7 +566,7 @@ namespace
                            : ("no /init; the data-path script runs " + realInit).c_str()
         );
       }
-      if (const std::string file = TestSetting("FAF_ONLINE_ACCESS_TOKEN_FILE"); !file.empty()) {
+      if (const std::string file = TestSetting(SCFA_ENV("ONLINE_ACCESS_TOKEN_FILE")); !file.empty()) {
         std::ifstream in(file, std::ios::binary);
         std::getline(in, fixedToken);
         while (!fixedToken.empty() && (fixedToken.back() == '\r' || fixedToken.back() == ' ')) {
@@ -574,7 +575,7 @@ namespace
         LogLine(fixedToken.empty() ? "test: FAF_ONLINE_ACCESS_TOKEN_FILE is empty" : "test: a fixed access token");
       }
       if (
-        const std::string test = TestSetting("FAF_ONLINE_AUTOTEST");
+        const std::string test = TestSetting(SCFA_ENV("ONLINE_AUTOTEST"));
         test.starts_with("host:") || test.starts_with("server:")
       ) {
         autotestServer = test.starts_with("server:");
@@ -1473,7 +1474,8 @@ namespace
       nick = s.lobby.Login();
     }
     if (nick.empty() && !s.fixedToken.empty()) {
-      nick = TestSetting("FAF_ONLINE_TEST_NICK"); // a test hook: a fixed token names nobody, and no lobby may answer
+      nick =
+        TestSetting(SCFA_ENV("ONLINE_TEST_NICK")); // a test hook: a fixed token names nobody, and no lobby may answer
     }
     std::expected<void, std::string> result;
     if (!s.SignedIn()) {
@@ -3480,7 +3482,7 @@ void moho::ONLINE_Frame()
 {
   // FAF_ONLINE_AUTOTEST=screens (a test hook): the launcher walks through every screen it opens and back, then quits
   // (launcher.lua TestWalk, which runs once per Lua state).
-  static const bool screensTest = TestSetting("FAF_ONLINE_AUTOTEST") == "screens";
+  static const bool screensTest = TestSetting(SCFA_ENV("ONLINE_AUTOTEST")) == "screens";
   if (moho::WLD_GetActiveSession() != nullptr) {
     gSessionSeen = true; // FafOnline_ReplayFilesDone
   }
@@ -3499,9 +3501,9 @@ void moho::ONLINE_Frame()
   }
   if (!gService) {
     // An autotest (a test hook) starts the service on its own, as the launcher's screen would.
-    static const bool autotest = TestSetting("FAF_ONLINE_AUTOTEST").starts_with("host:") ||
-      TestSetting("FAF_ONLINE_AUTOTEST").starts_with("join:") ||
-      TestSetting("FAF_ONLINE_AUTOTEST").starts_with("server:");
+    static const bool autotest = TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("host:") ||
+      TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("join:") ||
+      TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("server:");
     if (!autotest || moho::USER_GetLuaState() == nullptr) {
       return;
     }

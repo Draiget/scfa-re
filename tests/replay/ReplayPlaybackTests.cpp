@@ -14,6 +14,7 @@
 // tools/coverage/report.sh.
 
 #include "platform/PlatformDefines.h"
+#include "platform/EnvNames.h"
 #include <gtest/gtest.h>
 
 #include <cstdio>
@@ -153,13 +154,13 @@ namespace
   std::vector<SReplay> Replays()
   {
     std::vector<SReplay> replays;
-    const std::string data = Environment("FAF_REPLAY_DATA", "");
+    const std::string data = Environment(SCFA_ENV("REPLAY_DATA"), "");
     if (data.empty()) {
       return replays;
     }
     const std::filesystem::path root(data);
-    const std::string defaultInit = Environment("FAF_REPLAY_INIT", "init_replay.lua");
-    for (const std::string& item : Split(Environment("FAF_REPLAY_IDS", "26930624"))) {
+    const std::string defaultInit = Environment(SCFA_ENV("REPLAY_INIT"), "init_replay.lua");
+    for (const std::string& item : Split(Environment(SCFA_ENV("REPLAY_IDS"), "26930624"))) {
       const std::size_t colon = item.find(':');
       SReplay replay;
       replay.id = item.substr(0, colon);
@@ -242,7 +243,7 @@ TEST(
     replay,
     "ctest_seek_" + replay.id,
     " --keyframe-every 300 --keyframe-dir " + Quoted(keyframes) + " --seek " +
-      Environment("FAF_REPLAY_SEEK", "3000,900,6000")
+      Environment(SCFA_ENV("REPLAY_SEEK"), "3000,900,6000")
   );
   ExpectMatchedToTheEnd(run);
   ASSERT_FALSE(run.keyframes.empty()) << "no keyframe summary\n" << run.tail;
@@ -269,7 +270,7 @@ TEST(
   const SReplay& replay = replays.front();
   SCOPED_TRACE("replay " + replay.id);
   std::vector<std::string> plan;
-  std::stringstream stream(Environment("FAF_REPLAY_REJOIN", "0:0:1500"));
+  std::stringstream stream(Environment(SCFA_ENV("REPLAY_REJOIN"), "0:0:1500"));
   for (std::string item; std::getline(stream, item, ':');) {
     plan.push_back(item);
   }

@@ -17,7 +17,7 @@ ctest --test-dir build/clang-x64-release -L Vulkan --output-on-failure
 
 ## Swap chain
 
-`scfa_vulkan_swapchain_tests` checks `src/gpg/gal/backends/vulkan/VulkanSwapChain.h`, what `DeviceVulkan::CreateSwapChain` makes a window's swap chain with from what its surface supports: the format (B8G8R8A8, else R8G8B8A8 as Android's surfaces have; R8G8B8A8 or none with `FAF_GAL_NO_BGRA`), the usage the back buffer needs and what of it a surface lacks, the composite alpha (opaque, else one the surface has, as Android's INHERIT), the pre-transform (the identity, which a phone's turned panel also allows), the extent (the surface's, within its bounds), when a scaled head's suboptimal swap chain is made again (an upright one on a turned panel only for a new size) and which formats differ only in the order of red and blue. Like the barrier tests, it needs only the pinned Vulkan headers.
+`scfa_vulkan_swapchain_tests` checks `src/gpg/gal/backends/vulkan/VulkanSwapChain.h`, what `DeviceVulkan::CreateSwapChain` makes a window's swap chain with from what its surface supports: the format (B8G8R8A8, else R8G8B8A8 as Android's surfaces have; R8G8B8A8 or none with `SCFA_GAL_NO_BGRA`), the usage the back buffer needs and what of it a surface lacks, the composite alpha (opaque, else one the surface has, as Android's INHERIT), the pre-transform (the identity, which a phone's turned panel also allows), the extent (the surface's, within its bounds), when a scaled head's suboptimal swap chain is made again (an upright one on a turned panel only for a new size) and which formats differ only in the order of red and blue. Like the barrier tests, it needs only the pinned Vulkan headers.
 
 ## Allocator
 
