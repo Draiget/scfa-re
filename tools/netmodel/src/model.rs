@@ -392,6 +392,9 @@ pub struct Server {
     /// beat by beat, replayed in turn and over again. The server's views grow as a game goes on (5 KB/s a player in
     /// minute 2 to 57 KB/s in minute 10 of the lab's 4-player games), and a view of more datagrams is more often hit.
     pub view_list: Vec<f64>,
+    /// `timeoutcopy=g` (ms): the server copies each range it resends after a resend timeout once, g ms after the
+    /// resend, unless acked by then (`--timeout-copy-ms`, 20 by default since 8 December); 0: none.
+    pub timeout_copy: f64,
     /// Lockstep on native ICE only: the other players' acknowledgements on this link, each a reliable message in the
     /// same ordered stream as the beats (`CClientBase`: a client acks a peer's beat when that beat is queued, to every
     /// other client). This many per beat, each written when one other player's previous beat reaches the sender: a
@@ -540,6 +543,7 @@ impl Setup {
                                 .collect()
                         })
                         .unwrap_or_default(),
+                    timeout_copy: f("timeoutcopy", 0.0),
                     view_list: r
                         .get("viewlist")
                         .and_then(Value::as_str)
@@ -854,6 +858,7 @@ pub fn lockstep(link: &Link, setup: &Setup, players: u32, calib: &Calib, event: 
                     gc_spread: 0.0,
                     gc_list: Vec::new(),
                     view_list: Vec::new(),
+                    timeout_copy: 0.0,
                     // NETMODEL_STREAM_ACKS=n (diagnostic): n acknowledgement messages a beat instead of one per other player.
                     stream_hold: sh.send_delay,
                     foreign_rate: (link.share - 1.0).max(0.0) * per_link,
@@ -1625,7 +1630,7 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
             Kind::Repeat(pid, j) => {
                 if !pid_acked[pid] {
                     q.push(Ev(t, Kind::Down(pid)));
-                    if j + 1 < s.repeats {
+                    if j < u32::MAX - 1 && j + 1 < s.repeats {
                         q.push(Ev(t + s.repeat_gap * f64::from(1u32 << (j + 1)), Kind::Repeat(pid, j + 1)));
                     }
                 }
@@ -1643,12 +1648,25 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
                         q.push(Ev(t, Kind::Down(dgs[seq].pid)));
                         // Everything else as old goes in the same pass; the pass raises the backoff once.
                         let old: Vec<usize> = unresolved.iter().copied().filter(|&o| t - dgs[o].sent >= due - dgs[seq].sent - 1e-9).collect();
-                        for o in old {
+                        for &o in &old {
                             unresolved.remove(&o);
                             note_lost_with(s.reorder_persist, start_eighths, &mut lost_since_spurious, &mut eighths, &mut thr);
                             counted.insert(o, (true, 0));
                             LOSS_COUNTS.with(|c| c.borrow_mut()[2] += 1);
                             q.push(Ev(t, Kind::Down(dgs[o].pid)));
+                        }
+                        // Timeout copies (`timeoutcopy`, the server's --timeout-copy-ms; NETMODEL_TIMEOUT_COPY_MS overrides):
+                        // each datagram a timeout resends goes once more g ms later if still unacknowledged, so a resend
+                        // lost in the same run of losses needn't wait for the doubled timeout.
+                        let g = std::env::var("NETMODEL_TIMEOUT_COPY_MS").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(s.timeout_copy);
+                        if g > 0.0 {
+                            let mut pids: Vec<usize> = vec![dgs[seq].pid];
+                            pids.extend(old.iter().map(|&o| dgs[o].pid));
+                            pids.sort_unstable();
+                            pids.dedup();
+                            for pid in pids {
+                                q.push(Ev(t + g, Kind::Repeat(pid, u32::MAX - 1)));
+                            }
                         }
                         backoff = (backoff + 1).min(6);
                         LOSS_COUNTS.with(|c| c.borrow_mut()[5] += 1);
