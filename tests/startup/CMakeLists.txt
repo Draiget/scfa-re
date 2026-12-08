@@ -5,6 +5,7 @@
 #   ctest --test-dir build/clang-x64-release -L Startup --output-on-failure
 add_executable(scfa_startup_tests EXCLUDE_FROM_ALL
   StartupPathTests.cpp
+  EnvNamesTests.cpp
   StartupArgsTests.cpp
 )
 target_link_libraries(scfa_startup_tests PRIVATE scfa_engine gtest_main)

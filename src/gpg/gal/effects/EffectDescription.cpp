@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see EffectDescription.h.
 
 #include "EffectDescription.h"
+#include "platform/EnvNames.h"
 #include "EffectText.h"
 
 #include <algorithm>
@@ -278,7 +279,7 @@ namespace gpg::gal::effects
     [[nodiscard]] bool UseDirect3D9AlphaBlend() noexcept
     {
       static const bool keepPacks = [] {
-        const char* const value = std::getenv("FAF_GAL_D3D10_ALPHA_BLEND");
+        const char* const value = std::getenv(SCFA_ENV("GAL_D3D10_ALPHA_BLEND"));
         return value != nullptr && value[0] == '1';
       }();
       return !keepPacks;

@@ -5,6 +5,7 @@
 // letters: only 'A' passes the letter check (`sub bl, 41h; jne fail`), and it then counts as 'A' - 'W' = -22.
 
 #include <cstdint>
+#include "platform/EnvNames.h"
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -185,13 +186,13 @@ namespace
     const scfa_core_tests::TempDir folder;
     const std::filesystem::path wanted = folder.Path() / "cache";
 #if SCFA_PLATFORM_WINDOWS
-    ASSERT_EQ(_putenv_s("FAF_SHADER_CACHE_DIR", wanted.string().c_str()), 0);
+    ASSERT_EQ(_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), wanted.string().c_str()), 0);
     const std::string& directory = gpg::LocalCacheDirectory();
-    (void)_putenv_s("FAF_SHADER_CACHE_DIR", "");
+    (void)_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), "");
 #else
-    ASSERT_EQ(setenv("FAF_SHADER_CACHE_DIR", wanted.string().c_str(), 1), 0);
+    ASSERT_EQ(setenv(SCFA_ENV("SHADER_CACHE_DIR"), wanted.string().c_str(), 1), 0);
     const std::string& directory = gpg::LocalCacheDirectory();
-    (void)unsetenv("FAF_SHADER_CACHE_DIR");
+    (void)unsetenv(SCFA_ENV("SHADER_CACHE_DIR"));
 #endif
     EXPECT_EQ(directory, wanted.string() + static_cast<char>(std::filesystem::path::preferred_separator));
     EXPECT_TRUE(std::filesystem::is_directory(wanted));

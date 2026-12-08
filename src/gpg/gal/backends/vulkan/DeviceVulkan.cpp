@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: the Vulkan gal device.
 
 #include "DeviceVulkan.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <cctype>
@@ -704,7 +705,7 @@ namespace gpg::gal
     // Without BC textures (phones' GPUs mostly: the Galaxy S22's Xclipse 920 has ETC2 and ASTC), BC1 to BC3,
     // the game's DXT1 to DXT5, are held as R8G8B8A8 and decoded on the CPU (CreateTexture). Diagnostics:
     // FAF_GAL_NO_BC=1 takes that route on a device that has them, which is then made without them.
-    const char* const noBc = std::getenv("FAF_GAL_NO_BC");
+    const char* const noBc = std::getenv(SCFA_ENV("GAL_NO_BC"));
     mBlockCompression = available.features.textureCompressionBC == VK_TRUE && (noBc == nullptr || noBc[0] != '1');
     features.features.textureCompressionBC = mBlockCompression ? VK_TRUE : VK_FALSE;
     features.features.tessellationShader = available.features.tessellationShader;
@@ -1032,7 +1033,7 @@ namespace gpg::gal
     // Android's window surfaces have R8G8B8A8 where desktop ones have B8G8R8A8. Diagnostics: FAF_GAL_NO_BGRA=1
     // leaves B8G8R8A8 out, which takes Android's route on a desktop surface that has both.
     static const bool noBgra = [] {
-      const char* const value = std::getenv("FAF_GAL_NO_BGRA");
+      const char* const value = std::getenv(SCFA_ENV("GAL_NO_BGRA"));
       return value != nullptr && value[0] == '1';
     }();
     const VkSurfaceFormatKHR chosen = vulkan::ChooseSurfaceFormat(formats, !noBgra);
@@ -2568,7 +2569,8 @@ namespace gpg::gal
       ThrowError("DeviceVulkan.cpp", __LINE__, message.c_str());
     }
     if (
-      const char* const precompile = std::getenv("FAF_SHADER_PRECOMPILE"); precompile != nullptr && precompile[0] == '1'
+      const char* const precompile = std::getenv(SCFA_ENV("SHADER_PRECOMPILE"));
+      precompile != nullptr && precompile[0] == '1'
     ) {
       program->CompileAll();
     } else if (effects::gBackgroundShaders) {
@@ -3384,21 +3386,21 @@ namespace gpg::gal
 
   void DeviceVulkan::DumpBackBufferIfDue()
   {
-    static const char* const directory = std::getenv("FAF_GAL_DUMP_DIR");
+    static const char* const directory = std::getenv(SCFA_ENV("GAL_DUMP_DIR"));
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty() || !mSwapChains.front().hasImage) {
       return;
     }
     // FAF_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
     // by the second.
     static const long intervalMs = [] {
-      const char* const milliseconds = std::getenv("FAF_GAL_DUMP_MS");
+      const char* const milliseconds = std::getenv(SCFA_ENV("GAL_DUMP_MS"));
       return (milliseconds != nullptr) ? std::strtol(milliseconds, nullptr, 10) : 0L;
     }();
     static const DWORD interval = [] {
       if (intervalMs > 0L) {
         return static_cast<DWORD>(intervalMs);
       }
-      const char* const seconds = std::getenv("FAF_GAL_DUMP_SECONDS");
+      const char* const seconds = std::getenv(SCFA_ENV("GAL_DUMP_SECONDS"));
       const long value = (seconds != nullptr) ? std::strtol(seconds, nullptr, 10) : 10L;
       return static_cast<DWORD>((value > 0L) ? value * 1000L : 10000L);
     }();
@@ -3429,7 +3431,7 @@ namespace gpg::gal
   {
     // Diagnostics: with FAF_GAL_MEMORY_LOG=<seconds>, as Direct3D 12 logs it.
     static const DWORD interval = [] {
-      const char* const value = std::getenv("FAF_GAL_MEMORY_LOG");
+      const char* const value = std::getenv(SCFA_ENV("GAL_MEMORY_LOG"));
       const long seconds = (value != nullptr) ? std::strtol(value, nullptr, 10) : 0L;
       return static_cast<DWORD>((seconds > 0L) ? seconds * 1000L : 0L);
     }();
@@ -3456,11 +3458,11 @@ namespace gpg::gal
     mPipelineCacheFile.OnFrame(mDevice, mPipelineCache);
     {
       static const long start = [] {
-        const char* const value = std::getenv("FAF_GAL_TRACE_START");
+        const char* const value = std::getenv(SCFA_ENV("GAL_TRACE_START"));
         return (value != nullptr) ? std::strtol(value, nullptr, 10) : -1L;
       }();
       static const long frames = [] {
-        const char* const value = std::getenv("FAF_GAL_TRACE_FRAMES");
+        const char* const value = std::getenv(SCFA_ENV("GAL_TRACE_FRAMES"));
         return (value != nullptr) ? std::strtol(value, nullptr, 10) : 1L;
       }();
       mTracing =

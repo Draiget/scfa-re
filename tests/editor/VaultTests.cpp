@@ -4,6 +4,7 @@
 // archive into the maps folder (and refusing archives that would write elsewhere).
 
 #include "editor/doc/EdVault.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <cstdlib>
@@ -119,7 +120,7 @@ namespace
     RealVaultArchiveInstalls
   )
   {
-    const std::string fileText = scfa::editor::test::EnvText("FAF_VAULT_ZIP");
+    const std::string fileText = scfa::editor::test::EnvText(SCFA_ENV("VAULT_ZIP"));
     const char* const file = fileText.empty() ? nullptr : fileText.c_str();
     if (file == nullptr) {
       GTEST_SKIP() << "FAF_VAULT_ZIP is not set";

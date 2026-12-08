@@ -6,6 +6,7 @@
 // which the pages ask after each frame (FafLibrary_Job). Nothing here runs until the launcher's Lua calls it.
 
 #include <algorithm>
+#include "platform/EnvNames.h"
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -69,7 +70,7 @@ namespace
   /** Where FAF's replays download from: the replay host, which sends the request on to the file (no sign-in). */
   std::string ReplayBase()
   {
-    const char* const test = std::getenv("FAF_ONLINE_REPLAY"); // a test hook, unset for players
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_REPLAY")); // a test hook, unset for players
     return test != nullptr && test[0] != '\0' ? test : moho::ONLINE_ReplayBase();
   }
 
@@ -721,7 +722,7 @@ namespace
    */
   std::filesystem::path VaultFolder()
   {
-    if (const std::filesystem::path test = moho::PathFromEnv("FAF_ONLINE_VAULT"); !test.empty()) {
+    if (const std::filesystem::path test = moho::PathFromEnv(SCFA_ENV("ONLINE_VAULT")); !test.empty()) {
       return test; // a test hook, unset for players
     }
     if (const std::filesystem::path init = moho::ONLINE_InitFile(); !init.empty()) {
@@ -752,14 +753,14 @@ namespace
     if (url.rfind(moho::ONLINE_ContentBase() + "/", 0) == 0) {
       return true;
     }
-    const char* const test = std::getenv("FAF_ONLINE_CONTENT"); // a test hook, unset for players
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
     return test != nullptr && test[0] != '\0' && url.rfind(test, 0) == 0;
   }
 
   /** FAF's website for its news: the chosen server's, or FAF_ONLINE_NEWS (a test hook, unset for players). */
   std::string NewsBase()
   {
-    const char* const test = std::getenv("FAF_ONLINE_NEWS");
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_NEWS"));
     return test != nullptr && test[0] != '\0' ? std::string(test) : moho::ONLINE_WebsiteBase();
   }
 
@@ -1172,7 +1173,8 @@ namespace
   )
   {
     std::string url = UrlOr(
-      "FAF_EVENTS_CATALOGUE_URL", "https://raw.githubusercontent.com/FAForeverRustClient/events/main/calendar.json"
+      SCFA_ENV("EVENTS_CATALOGUE_URL"),
+      "https://raw.githubusercontent.com/FAForeverRustClient/events/main/calendar.json"
     );
     // The CDN keeps a copy for minutes; a changing query asks for the current one, as that client does.
     url += (url.find('?') == std::string::npos ? "?t=" : "&t=") + std::to_string(std::time(nullptr));
@@ -1862,7 +1864,7 @@ namespace
     if (name.empty() || name.size() > 200 || name.rfind("neroxis_map_generator", 0) == 0) {
       return {};
     }
-    const char* const test = std::getenv("FAF_ONLINE_CONTENT"); // a test hook, unset for players
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
     std::string url = (test != nullptr && test[0] != '\0') ? std::string(test) : moho::ONLINE_ContentBase();
     url += "/maps/previews/small/";
     for (const unsigned char c : name) {

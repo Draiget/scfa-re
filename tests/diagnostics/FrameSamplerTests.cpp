@@ -7,6 +7,7 @@
 // (tests/diagnostics/CMakeLists.txt), since the threshold is read once per process.
 
 #include "gpg/core/diagnostics/FrameSampler.h"
+#include "platform/EnvNames.h"
 #include "gpg/core/utils/Logging.h"
 
 #include <gtest/gtest.h>
@@ -87,8 +88,8 @@ TEST(
   ReportsSlowFramesAndDumpsEachPhase
 )
 {
-  const char* const dump = std::getenv("FAF_FRAME_SAMPLER_DUMP");
-  ASSERT_NE(std::getenv("FAF_FRAME_SAMPLER"), nullptr) << "run through ctest, which sets FAF_FRAME_SAMPLER";
+  const char* const dump = std::getenv(SCFA_ENV("FRAME_SAMPLER_DUMP"));
+  ASSERT_NE(std::getenv(SCFA_ENV("FRAME_SAMPLER")), nullptr) << "run through ctest, which sets FAF_FRAME_SAMPLER";
   ASSERT_NE(dump, nullptr);
   const std::filesystem::path folded = std::string(dump) + ".1.folded";
   std::filesystem::remove(folded);

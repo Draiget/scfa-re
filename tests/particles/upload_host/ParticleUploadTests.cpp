@@ -3,6 +3,7 @@
 // Source-bound host checks for pending particle upload. Graphics operations and
 // texture destruction use synchronous adapters; this is not a GPU/game test.
 #include <gtest/gtest.h>
+#include "platform/EnvNames.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -500,7 +501,7 @@ namespace
       beforeMirror = {};
       beforeAppend = {};
       failLock = false;
-      ASSERT_EQ(std::getenv("FAF_PARTICLE_BATCH_DIAG"), nullptr) << "Unset diagnostics for ordinary batching";
+      ASSERT_EQ(std::getenv(SCFA_ENV("PARTICLE_BATCH_DIAG")), nullptr) << "Unset diagnostics for ordinary batching";
       sParticleGather = {};
       sParticleMirror = {};
       gpg::gal::Device::current = &device;

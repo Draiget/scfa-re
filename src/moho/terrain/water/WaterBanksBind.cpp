@@ -3,6 +3,7 @@
 // Engine addition, not in the binary: the console variables and the shader variable of the banks of water bodies, see
 // WaterBanks.h and WaterBanksBind.h.
 #include "moho/terrain/water/WaterBanksBind.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -46,7 +47,7 @@ namespace moho::water
       static const bool disabled = [] {
         std::size_t length = 0u;
         char value[8] = {};
-        return ::getenv_s(&length, value, sizeof(value), "FAF_NO_RENDER_ADDITIONS") == 0 && length != 0u &&
+        return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_RENDER_ADDITIONS")) == 0 && length != 0u &&
           value[0] == '1';
       }();
       return disabled;

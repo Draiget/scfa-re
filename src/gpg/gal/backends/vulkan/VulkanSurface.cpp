@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see VulkanSurface.h.
 
 #include <chrono>
+#include "platform/EnvNames.h"
 #include <cstdlib>
 #include <thread>
 
@@ -106,7 +107,7 @@ namespace gpg::gal::vulkan
     [[nodiscard]] Clock::duration SurfaceLifetime() noexcept
     {
       static const Clock::duration lifetime = [] {
-        const char* const value = std::getenv("FAF_GAL_SURFACE_LOSS");
+        const char* const value = std::getenv(SCFA_ENV("GAL_SURFACE_LOSS"));
         const long seconds = (value != nullptr) ? std::strtol(value, nullptr, 10) : 0L;
         return Clock::duration(std::chrono::seconds((seconds > 0L) ? seconds : 0L));
       }();

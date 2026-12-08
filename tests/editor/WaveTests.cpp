@@ -5,6 +5,7 @@
 // to the game's maps folder, every retail map's wave section reads and writes back byte for byte.
 
 #include "editor/tools/EdWaves.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -74,7 +75,7 @@ namespace
     RetailMapsWaveSectionsRoundTrip
   )
   {
-    const std::string folderText = scfa::editor::test::EnvText("FAF_RETAIL_MAPS");
+    const std::string folderText = scfa::editor::test::EnvText(SCFA_ENV("RETAIL_MAPS"));
     const char* const folder = folderText.empty() ? nullptr : folderText.c_str();
     if (folder == nullptr) {
       GTEST_SKIP() << "FAF_RETAIL_MAPS is not set";

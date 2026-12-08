@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: the Direct3D 12 gal device.
 
 #include "DeviceD3D12.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <cctype>
@@ -944,7 +945,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mBlitVertexShader = std::move(vs.code);
     mBlitPixelShader = std::move(ps.code);
     // Diagnostics: FAF_GAL_SOLID_PS=1 draws every pass in magenta (geometry check).
-    if (const char* const solid = std::getenv("FAF_GAL_SOLID_PS"); solid != nullptr && solid[0] == '1') {
+    if (const char* const solid = std::getenv(SCFA_ENV("GAL_SOLID_PS")); solid != nullptr && solid[0] == '1') {
       effects::ShaderEntry solidEntry{effects::ShaderStage::Pixel, "SolidPS", "", "SolidPS"};
       effects::CompiledShader solidShader = compiler.Compile(kBlitSource, solidEntry, effects::ShaderTarget::Dxil);
       if (solidShader.succeeded) {
@@ -1560,7 +1561,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // commands after every n KB of uploads instead, which exercises the
     // mid-frame submission paths.
     static const std::uint64_t kSubmitAfter = [] {
-      const char* const value = std::getenv("FAF_GAL_UPLOAD_SUBMIT_KB");
+      const char* const value = std::getenv(SCFA_ENV("GAL_UPLOAD_SUBMIT_KB"));
       const long kilobytes = (value != nullptr) ? std::strtol(value, nullptr, 10) : 0L;
       return (kilobytes > 0L) ? static_cast<std::uint64_t>(kilobytes) << 10U : kDefaultSubmitAfter;
     }();
@@ -2143,7 +2144,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ThrowError("DeviceD3D12.cpp", __LINE__, message.c_str());
     }
     if (
-      const char* const precompile = std::getenv("FAF_SHADER_PRECOMPILE"); precompile != nullptr && precompile[0] == '1'
+      const char* const precompile = std::getenv(SCFA_ENV("SHADER_PRECOMPILE"));
+      precompile != nullptr && precompile[0] == '1'
     ) {
       program->CompileAll();
     } else if (effects::gBackgroundShaders) {
@@ -2184,7 +2186,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     )
     {
       static const bool enabled = [] {
-        const char* const value = std::getenv("FAF_TEXTURE_TIMING");
+        const char* const value = std::getenv(SCFA_ENV("TEXTURE_TIMING"));
         return value != nullptr && value[0] == '1';
       }();
       if (!enabled) {
@@ -3037,7 +3039,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // memory (buffer and texture copies, upload pages) and the process's
     // private bytes are logged that often.
     static const DWORD interval = [] {
-      const char* const value = std::getenv("FAF_GAL_MEMORY_LOG");
+      const char* const value = std::getenv(SCFA_ENV("GAL_MEMORY_LOG"));
       const long seconds = (value != nullptr) ? std::strtol(value, nullptr, 10) : 0L;
       return static_cast<DWORD>((seconds > 0L) ? seconds * 1000L : 0L);
     }();
@@ -3100,21 +3102,21 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     // Diagnostics: with FAF_GAL_DUMP_DIR set, head 0's back buffer is written
     // there as a BMP every FAF_GAL_DUMP_SECONDS (default 10) seconds.
-    static const char* const directory = std::getenv("FAF_GAL_DUMP_DIR");
+    static const char* const directory = std::getenv(SCFA_ENV("GAL_DUMP_DIR"));
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty()) {
       return;
     }
     // FAF_GAL_DUMP_MS (diagnostics): an interval in milliseconds, which also numbers the files 0, 1, 2, ... instead of
     // by the second.
     static const long intervalMs = [] {
-      const char* const milliseconds = std::getenv("FAF_GAL_DUMP_MS");
+      const char* const milliseconds = std::getenv(SCFA_ENV("GAL_DUMP_MS"));
       return (milliseconds != nullptr) ? std::strtol(milliseconds, nullptr, 10) : 0L;
     }();
     static const DWORD interval = [] {
       if (intervalMs > 0L) {
         return static_cast<DWORD>(intervalMs);
       }
-      const char* const seconds = std::getenv("FAF_GAL_DUMP_SECONDS");
+      const char* const seconds = std::getenv(SCFA_ENV("GAL_DUMP_SECONDS"));
       const long value = (seconds != nullptr) ? std::strtol(seconds, nullptr, 10) : 10L;
       return static_cast<DWORD>((value > 0L) ? value * 1000L : 10000L);
     }();
@@ -3147,17 +3149,17 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mPipelineCache.OnFrame();
     {
       static const long start = [] {
-        const char* const value = std::getenv("FAF_GAL_TRACE_START");
+        const char* const value = std::getenv(SCFA_ENV("GAL_TRACE_START"));
         return (value != nullptr) ? std::strtol(value, nullptr, 10) : -1L;
       }();
       static const long frames = [] {
-        const char* const value = std::getenv("FAF_GAL_TRACE_FRAMES");
+        const char* const value = std::getenv(SCFA_ENV("GAL_TRACE_FRAMES"));
         return (value != nullptr) ? std::strtol(value, nullptr, 10) : 1L;
       }();
       mTracing =
         start >= 0L && static_cast<long>(mFrameNumber) >= start && static_cast<long>(mFrameNumber) < start + frames;
       // FAF_GAL_TRACE_FILE=path: the frame after that file appears is traced (and the file removed).
-      static const char* const traceFile = std::getenv("FAF_GAL_TRACE_FILE");
+      static const char* const traceFile = std::getenv(SCFA_ENV("GAL_TRACE_FILE"));
       if (
         traceFile != nullptr && (mFrameNumber % 30U) == 0U && ::GetFileAttributesA(traceFile) != INVALID_FILE_ATTRIBUTES
       ) {
@@ -3372,7 +3374,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     constexpr float kScale = 1.0f / 255.0f;
-    static const bool clearTest = std::getenv("FAF_GAL_CLEAR_TEST") != nullptr;
+    static const bool clearTest = std::getenv(SCFA_ENV("GAL_CLEAR_TEST")) != nullptr;
     const std::uint32_t shownColor = clearTest ? 0xFF00FF00U : packedColor;
     static_cast<void>(shownColor);
     const float rgba[4] = {
@@ -3961,7 +3963,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // shadow pass lets casters outside the light's depth range clamp onto
     // the map as extra shadows; the D3D9 behaviour is kept. Diagnostics:
     // FAF_GAL_D3D10_DEPTH_CLIP=1 takes the packs' setting instead.
-    static const bool packDepthClip = std::getenv("FAF_GAL_D3D10_DEPTH_CLIP") != nullptr;
+    static const bool packDepthClip = std::getenv(SCFA_ENV("GAL_D3D10_DEPTH_CLIP")) != nullptr;
     desc.RasterizerState.DepthClipEnable = (!packDepthClip || rasterizer.depthClipEnable) ? TRUE : FALSE;
     desc.RasterizerState.MultisampleEnable = rasterizer.multisampleEnable ? TRUE : FALSE;
     desc.RasterizerState.AntialiasedLineEnable = rasterizer.antialiasedLineEnable ? TRUE : FALSE;

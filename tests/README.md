@@ -64,7 +64,7 @@ ctest --test-dir build/clang-x64-release -L Existing --output-on-failure
 `replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. It needs the game data and is skipped without it:
 
 ```bash
-FAF_REPLAY_DATA=<folder with replays/ and faf/bin/> FAF_REPLAY_INIT=init_replay.lua FAF_REPLAY_IDS=26930624,26902315 ctest -R replay_playback
+SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 ctest -R replay_playback
 ```
 
 A replay that needs its own init file (the M28AI ones) is written `id:init`, for example `26943656:init_replay_noaff_m28_v0294.lua`.

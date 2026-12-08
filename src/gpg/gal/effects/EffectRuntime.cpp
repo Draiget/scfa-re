@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see EffectRuntime.h.
 
 #include "EffectRuntime.h"
+#include "platform/EnvNames.h"
 #include "gpg/gal/DynLightPass.h"
 
 #include <Windows.h>
@@ -335,7 +336,7 @@ namespace gpg::gal::effects
     // Diagnostics: FAF_EFFECT_DUMP_DIR=dir writes the translated source and
     // the generated HLSL of every effect there (local files, never shipped).
     if (
-      const char* const dumpDirectory = std::getenv("FAF_EFFECT_DUMP_DIR");
+      const char* const dumpDirectory = std::getenv(SCFA_ENV("EFFECT_DUMP_DIR"));
       dumpDirectory != nullptr && dumpDirectory[0] != '\0'
     ) {
       const std::size_t slash = mName.find_last_of("\\/");
@@ -487,7 +488,7 @@ namespace gpg::gal::effects
       prepared.textureSlots = (mTarget == ShaderTarget::Dxil) ? compiler.ReflectTextureSlots(prepared.code)
                                                               : ReflectSpirvTextureSlots(prepared.code);
       // Diagnostics: FAF_TEXTURE_SLOTS_LOG=1 logs each prepared entry's texture registers.
-      static const bool logSlots = std::getenv("FAF_TEXTURE_SLOTS_LOG") != nullptr;
+      static const bool logSlots = std::getenv(SCFA_ENV("TEXTURE_SLOTS_LOG")) != nullptr;
       if (logSlots) {
         gpg::Logf(
           "effects: %s: %s (%s %s) reads textures %016llx",
@@ -724,7 +725,7 @@ namespace gpg::gal
     Device::GetInstance()->BeginTechnique();
     mBegun = true;
     // Diagnostics: FAF_GAL_SKIP_TECHNIQUES=";A;B;" draws techniques A and B with no passes.
-    static const char* const skipped = std::getenv("FAF_GAL_SKIP_TECHNIQUES");
+    static const char* const skipped = std::getenv(SCFA_ENV("GAL_SKIP_TECHNIQUES"));
     if (skipped != nullptr && std::strstr(skipped, (";" + std::string(mName.c_str()) + ";").c_str()) != nullptr) {
       return 0;
     }

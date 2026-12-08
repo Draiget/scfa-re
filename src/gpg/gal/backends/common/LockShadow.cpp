@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see LockShadow.h.
 
 #include "LockShadow.h"
+#include "platform/EnvNames.h"
 
 #include <Windows.h>
 
@@ -43,7 +44,7 @@ namespace gpg::gal::backend
     [[nodiscard]] bool BreakRequested() noexcept
     {
       static const bool requested = [] {
-        const char* const value = std::getenv("FAF_GAL_LOCK_BREAK");
+        const char* const value = std::getenv(SCFA_ENV("GAL_LOCK_BREAK"));
         return value != nullptr && value[0] == '1';
       }();
       return requested;

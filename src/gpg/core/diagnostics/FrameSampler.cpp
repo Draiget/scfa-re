@@ -3,6 +3,7 @@
 // Engine addition, not in the shipped binary (see FrameSampler.h).
 
 #include "gpg/core/diagnostics/FrameSampler.h"
+#include "platform/EnvNames.h"
 
 #if !SCFA_PLATFORM_WINDOWS
 // The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
@@ -341,7 +342,7 @@ namespace gpg::diag
       {
         char value[MAX_PATH]{};
         std::size_t length = 0U;
-        if (::getenv_s(&length, value, sizeof(value), "FAF_FRAME_SAMPLER_DUMP") == 0 && length > 1U) {
+        if (::getenv_s(&length, value, sizeof(value), SCFA_ENV("FRAME_SAMPLER_DUMP")) == 0 && length > 1U) {
           state.dumpPath = value;
         }
       }
@@ -389,7 +390,7 @@ namespace gpg::diag
     static const double threshold = [] {
       char value[16]{};
       std::size_t length = 0U;
-      if (::getenv_s(&length, value, sizeof(value), "FAF_FRAME_SAMPLER") != 0 || length == 0U) {
+      if (::getenv_s(&length, value, sizeof(value), SCFA_ENV("FRAME_SAMPLER")) != 0 || length == 0U) {
         return 0.0;
       }
       return std::atof(value);

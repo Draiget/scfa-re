@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see ModernHlsl.h.
 
 #include "ModernHlsl.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <cctype>
@@ -835,7 +836,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
     [[nodiscard]] bool UseDirect3D9Math() noexcept
     {
       static const bool keepModern = [] {
-        const char* const value = std::getenv("FAF_GAL_D3D10_MATH");
+        const char* const value = std::getenv(SCFA_ENV("GAL_D3D10_MATH"));
         return value != nullptr && value[0] == '1';
       }();
       return !keepModern;
@@ -845,7 +846,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
     [[nodiscard]] bool NanCheckRequested() noexcept
     {
       static const bool requested = [] {
-        const char* const value = std::getenv("FAF_GAL_NAN_CHECK");
+        const char* const value = std::getenv(SCFA_ENV("GAL_NAN_CHECK"));
         return value != nullptr && value[0] == '1';
       }();
       return requested;

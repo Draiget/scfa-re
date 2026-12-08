@@ -6,6 +6,7 @@
 // consistently, and chain with the dynamic light patch in either order.
 
 #include <cstdio>
+#include "platform/EnvNames.h"
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -182,7 +183,7 @@ int main()
 {
   TestRefusesUnknownText();
 
-  const char* const dir = std::getenv("FAF_STOCK_FX_DIR");
+  const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   std::string mesh;
   std::string terrain;
   if (

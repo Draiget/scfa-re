@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see ShaderCompiler.h.
 
 #include "ShaderCompiler.h"
+#include "platform/EnvNames.h"
 #include "gpg/core/utils/EmbeddedFiles.h"
 
 #include <Windows.h>
@@ -123,7 +124,9 @@ namespace gpg::gal::effects
       }
       directories.push_back(narrow);
     }
-    if (const char* const configured = std::getenv("FAF_DXC_DIR"); configured != nullptr && configured[0] != '\0') {
+    if (
+      const char* const configured = std::getenv(SCFA_ENV("DXC_DIR")); configured != nullptr && configured[0] != '\0'
+    ) {
       directories.emplace_back(configured);
     }
     mLoadError = platform::posix::dxc::Load(directories, mVersion);
@@ -137,7 +140,9 @@ namespace gpg::gal::effects
   ShaderCompiler::ShaderCompiler()
   {
     std::vector<std::wstring> directories{ExecutableDirectory()};
-    if (const char* const configured = std::getenv("FAF_DXC_DIR"); configured != nullptr && configured[0] != '\0') {
+    if (
+      const char* const configured = std::getenv(SCFA_ENV("DXC_DIR")); configured != nullptr && configured[0] != '\0'
+    ) {
       std::wstring directory = Widen(configured);
       if (directory.back() != L'\\' && directory.back() != L'/') {
         directory += L'\\';

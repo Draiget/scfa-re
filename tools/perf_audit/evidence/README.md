@@ -2,7 +2,7 @@
 
 The scripts behind the "Evidence for a render change" sections of the render PRs (#492 to #500): the same replay
 paused at the same tick, played by builds of master and of a PR, on Direct3D 11, 12 and Vulkan, the frames dumped with
-`FAF_GAL_DUMP_DIR` and compared, and the cost of a running replay segment from the render profile (`FAF_GPU_PROFILE`).
+`SCFA_GAL_DUMP_DIR` and compared, and the cost of a running replay segment from the render profile (`SCFA_GPU_PROFILE`).
 Windows, PowerShell 7, Python 3 with Pillow. Nothing here is part of the engine.
 
 ## Set-up

@@ -4,6 +4,7 @@
 // written.
 
 #include "editor/doc/EdAdaptiveTables.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -187,7 +188,7 @@ crazyrushOneMexes = {}
     DualGapsGeneratedFileChangesOneLine
   )
   {
-    const std::string dir = scfa::editor::test::EnvText("FAF_DUALGAP_DIR");
+    const std::string dir = scfa::editor::test::EnvText(SCFA_ENV("DUALGAP_DIR"));
     if (dir.empty()) {
       GTEST_SKIP() << "FAF_DUALGAP_DIR is not set";
     }

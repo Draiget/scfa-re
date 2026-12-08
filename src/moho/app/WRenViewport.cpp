@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "gpg/gal/PipelineDefer.h"
+#include "platform/EnvNames.h"
 #include "moho/app/NetworkPanel.h"
 #include "moho/app/AppPrivate.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
@@ -1844,7 +1845,7 @@ namespace
     static const bool disabled = [] {
       std::size_t length = 0u;
       char value[8] = {};
-      return ::getenv_s(&length, value, sizeof(value), "FAF_NO_SHADOWS") == 0 && length != 0u && value[0] == '1';
+      return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_SHADOWS")) == 0 && length != 0u && value[0] == '1';
     }();
     // Runtime toggle: "<FAF_TOGGLE_DIR>\noshadow.on" while it exists.
     static char sToggleDir[512] = {};
@@ -1852,7 +1853,7 @@ namespace
     if (!sToggleDirResolved) {
       sToggleDirResolved = true;
       std::size_t length = 0u;
-      if (::getenv_s(&length, sToggleDir, sizeof(sToggleDir), "FAF_TOGGLE_DIR") != 0 || length == 0u) {
+      if (::getenv_s(&length, sToggleDir, sizeof(sToggleDir), SCFA_ENV("TOGGLE_DIR")) != 0 || length == 0u) {
         sToggleDir[0] = 0;
       }
     }
@@ -1871,7 +1872,7 @@ namespace
     static const bool disabled = [] {
       std::size_t length = 0u;
       char value[8] = {};
-      return ::getenv_s(&length, value, sizeof(value), "FAF_NO_RENDER_ADDITIONS") == 0 && length != 0u &&
+      return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_RENDER_ADDITIONS")) == 0 && length != 0u &&
         value[0] == '1';
     }();
     return disabled;
@@ -2129,7 +2130,7 @@ void moho::WRenViewport::RenderWorldView(
   static const bool sClutterDisabled = [] {
     std::size_t length = 0u;
     char value[8] = {};
-    return ::getenv_s(&length, value, sizeof(value), "FAF_NO_CLUTTER") == 0 && length != 0u && value[0] == '1';
+    return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_CLUTTER")) == 0 && length != 0u && value[0] == '1';
   }();
   if (moho::ren_Clutter && worldView == begin && !RenderAdditionsDisabled() && !sClutterDisabled) {
     mClutter.UpdateCurrent(mCam);
@@ -3225,7 +3226,7 @@ void moho::WRenViewport::RenderReflections()
   static const bool sReflectionDisabled = [] {
     std::size_t length = 0u;
     char value[8] = {};
-    return ::getenv_s(&length, value, sizeof(value), "FAF_NO_REFLECTION") == 0 && length != 0u && value[0] == '1';
+    return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_REFLECTION")) == 0 && length != 0u && value[0] == '1';
   }();
   {
     static int sReflBudget = 0;

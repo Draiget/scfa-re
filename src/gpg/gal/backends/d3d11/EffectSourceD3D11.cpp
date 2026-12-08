@@ -3,6 +3,7 @@
 // FAF addition, not in the shipped binary: see EffectSourceD3D11.h.
 
 #include "EffectSourceD3D11.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <cctype>
@@ -2175,7 +2176,7 @@ namespace gpg::gal::d3d11
       Translator(StripDirectives(preprocessed), shaderModel41, original, functionMath).Run();
 
     static const bool sVerify = [] {
-      const char* const value = std::getenv("FAF_FX_SCAN_VERIFY");
+      const char* const value = std::getenv(SCFA_ENV("FX_SCAN_VERIFY"));
       return value != nullptr && value[0] == '1';
     }();
     if (sVerify) {

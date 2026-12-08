@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "platform/EnvNames.h"
 
 #include <vector>
 
@@ -407,7 +408,7 @@ namespace
   [[nodiscard]] bool HookProbeVerify()
   {
     static const bool verify = [] {
-      const char* const value = std::getenv("FAF_HOOK_PROBE_VERIFY");
+      const char* const value = std::getenv(SCFA_ENV("HOOK_PROBE_VERIFY"));
       return value != nullptr && value[0] == '1';
     }();
     return verify;

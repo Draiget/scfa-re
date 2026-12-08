@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "Common.h"
+#include "platform/EnvNames.h"
 
 #include <utility>
 #include <algorithm>
@@ -1125,7 +1126,7 @@ ENetProtocolType moho::NET_ProtocolFromString(
 std::uint32_t moho::NET_TestLocalAddress()
 {
   static const std::uint32_t address = [] {
-    const char* const text = std::getenv("FAF_NET_LOCAL_ADDRESS");
+    const char* const text = std::getenv(SCFA_ENV("NET_LOCAL_ADDRESS"));
     if (text == nullptr || *text == 0) {
       return std::uint32_t{0};
     }

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/misc/StartupHelpers.h"
+#include "platform/EnvNames.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
 #include "legacy/containers/AutoPtr.h"
@@ -1196,7 +1197,7 @@ namespace moho
   {
     static const bool sPerThread = [] {
       char value[4] = {};
-      return ::GetEnvironmentVariableA("FAF_PREFS_NOLOCK", value, sizeof(value)) == 1u && value[0] == '1';
+      return ::GetEnvironmentVariableA(SCFA_ENV("PREFS_NOLOCK"), value, sizeof(value)) == 1u && value[0] == '1';
     }();
     if (sPerThread) {
       thread_local std::recursive_mutex tLock;

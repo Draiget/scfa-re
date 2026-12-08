@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "headless/LiveLockstep.h"
+#include "platform/EnvNames.h"
 
 // The setup holds a unique_ptr to it, destroyed in both builds (with and without SCFA_HEADLESS_LIVE).
 #include "moho/sim/WldSessionInfo.h"
@@ -340,7 +341,7 @@ namespace scfa::headless
     auto live = std::make_unique<SLive>();
     live->options = options;
     // FAF_JUICE_LOG=debug|info: libjuice's own log (stdout) at that level, to see why ICE drops a link.
-    if (const char* level = std::getenv("FAF_JUICE_LOG"); level != nullptr) {
+    if (const char* level = std::getenv(SCFA_ENV("JUICE_LOG")); level != nullptr) {
       const std::string_view name(level);
       juice_set_log_level(
         name == "debug"       ? JUICE_LOG_LEVEL_DEBUG

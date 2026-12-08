@@ -7,6 +7,7 @@
 // balanced, no stacking.
 
 #include <cmath>
+#include "platform/EnvNames.h"
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -234,7 +235,7 @@ TEST(
   PatchesStockEffect
 )
 {
-  const char* const dir = std::getenv("FAF_STOCK_FX_DIR");
+  const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
   if (dir == nullptr || *dir == '\0') {
     GTEST_SKIP() << "FAF_STOCK_FX_DIR not set: the stock terrain.fx checks are skipped";
   }

@@ -3,6 +3,7 @@
 // Engine addition, not in the shipped binary: the switch for per-tree node slabs (SlabAllocator.h).
 
 #include "legacy/containers/SlabAllocator.h"
+#include "platform/EnvNames.h"
 
 #include <Windows.h>
 
@@ -22,7 +23,7 @@ namespace
 #endif
 #endif
     char value[4] = {};
-    const DWORD written = ::GetEnvironmentVariableA("FAF_TREESLABS", value, static_cast<DWORD>(sizeof(value)));
+    const DWORD written = ::GetEnvironmentVariableA(SCFA_ENV("TREESLABS"), value, static_cast<DWORD>(sizeof(value)));
     if (written == 1u && value[0] == '0') {
       return true;
     }

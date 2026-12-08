@@ -4,6 +4,7 @@
 // script's blocks and the map's _options.lua. The texts follow DualGap Adaptive v14's script and options.
 
 #include "editor/doc/EdGroupOptions.h"
+#include "platform/EnvNames.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -311,7 +312,7 @@ end
     DualGapAdaptive
   )
   {
-    const std::string dir = scfa::editor::test::EnvText("FAF_DUALGAP_DIR");
+    const std::string dir = scfa::editor::test::EnvText(SCFA_ENV("DUALGAP_DIR"));
     if (dir.empty()) {
       GTEST_SKIP() << "FAF_DUALGAP_DIR is not set (the folder of dualgap_adaptive.v0014)";
     }

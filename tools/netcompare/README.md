@@ -54,7 +54,7 @@ python3 tools/netcompare/report.py table runs/A-*/
 python3 tools/netcompare/charts.py runs docs/images/net-comparison
 ```
 
-`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. The adapter designs need `--adapter-jar <faf-ice-adapter-*.jar>` (3.3.x needs Java 25 and JavaFX on its class path, both in the image) and the image built from this folder's Dockerfile; `--relay` gives the adapters `--force-relay`. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`FAF_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
+`--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. The adapter designs need `--adapter-jar <faf-ice-adapter-*.jar>` (3.3.x needs Java 25 and JavaFX on its class path, both in the image) and the image built from this folder's Dockerfile; `--relay` gives the adapters `--force-relay`. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`SCFA_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
 
 ## What each run folder holds
 

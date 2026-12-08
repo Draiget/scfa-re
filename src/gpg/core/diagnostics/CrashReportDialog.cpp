@@ -14,6 +14,7 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#include "platform/EnvNames.h"
 
 #include <shellapi.h>
 
@@ -308,7 +309,9 @@ namespace gpg::diag
   {
     // Unattended runs (test scripts): FAF_CRASH_NO_DIALOG=1 keeps the report
     // and minidump but lets the process end instead of waiting on the dialog.
-    if (const char* const noDialog = std::getenv("FAF_CRASH_NO_DIALOG"); noDialog != nullptr && noDialog[0] == '1') {
+    if (
+      const char* const noDialog = std::getenv(SCFA_ENV("CRASH_NO_DIALOG")); noDialog != nullptr && noDialog[0] == '1'
+    ) {
       return;
     }
     const char* const path = (reportPath != nullptr) ? reportPath : CrashReportPath();

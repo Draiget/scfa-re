@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/render/EnvPrefilter.h"
+#include "platform/EnvNames.h"
 
 #include <algorithm>
 #include <array>
@@ -403,7 +404,9 @@ namespace moho
     // FAF_ENVPREFILTER_DUMP=<folder>: the result is also written there as <file name>, to check the levels.
     char dumpFolder[512] = {};
     std::size_t dumpLength = 0U;
-    if (::getenv_s(&dumpLength, dumpFolder, sizeof(dumpFolder), "FAF_ENVPREFILTER_DUMP") == 0 && dumpLength > 1U) {
+    if (
+      ::getenv_s(&dumpLength, dumpFolder, sizeof(dumpFolder), SCFA_ENV("ENVPREFILTER_DUMP")) == 0 && dumpLength > 1U
+    ) {
       const char* const slash = std::strrchr(path, '/');
       const std::string dumpPath = std::string(dumpFolder) + "/" + (slash != nullptr ? slash + 1 : path);
       if (std::FILE* const dump = std::fopen(dumpPath.c_str(), "wb"); dump != nullptr) {

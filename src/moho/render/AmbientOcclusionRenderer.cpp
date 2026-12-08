@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "moho/render/AmbientOcclusionRenderer.h"
+#include "platform/EnvNames.h"
 #include "moho/render/camera/EyeRelative.h"
 
 #include <chrono>
@@ -342,7 +343,7 @@ namespace moho
     // there, so a CPU march can check the bake cell by cell.
     std::size_t length = 0;
     char folder[512] = {};
-    if (::getenv_s(&length, folder, sizeof(folder), "FAF_TERRAIN_SHADOW_DUMP") == 0 && length > 1U) {
+    if (::getenv_s(&length, folder, sizeof(folder), SCFA_ENV("TERRAIN_SHADOW_DUMP")) == 0 && length > 1U) {
       std::vector<float> visibility(static_cast<std::size_t>(mShadowAcross) * mShadowDown);
       if (
         mDevice->ReadGpuBuffer(*mTerrainShadow, 0U, static_cast<std::uint32_t>(visibility.size()), visibility.data())

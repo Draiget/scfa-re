@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "netlink/Link.h"
+#include "platform/EnvNames.h"
 #include "netlink/WebRtc.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/NetChannel.h"
@@ -336,7 +337,7 @@ namespace scfa::netlink
     private:
       TestShaping()
       {
-        if (const char* path = std::getenv("FAF_NETLINK_TEST_SHAPING"); path != nullptr) {
+        if (const char* path = std::getenv(SCFA_ENV("NETLINK_TEST_SHAPING")); path != nullptr) {
           mPath = path;
         }
       }

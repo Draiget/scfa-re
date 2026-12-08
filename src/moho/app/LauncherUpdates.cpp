@@ -20,6 +20,7 @@
 // (FafOnline_PlayReplayOn).
 
 #include <algorithm>
+#include "platform/EnvNames.h"
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -470,7 +471,7 @@ namespace
     if (PackageSystem()[0] == '\0') {
       return std::unexpected(std::string("releases have no package for this system"));
     }
-    const char* const any = std::getenv("FAF_UPDATE_ANY_BUILD"); // tests: a build of any commit installs too
+    const char* const any = std::getenv(SCFA_ENV("UPDATE_ANY_BUILD")); // tests: a build of any commit installs too
     if (!moho::IsReleaseVersion(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
       return std::unexpected(
         "this is a development build (" + std::string(gpg::diag::BuildVersion()) + "), not a release"
