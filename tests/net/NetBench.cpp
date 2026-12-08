@@ -129,6 +129,7 @@ namespace
     scfa::remote::client::SInterpConfig interp;
     std::string out;
     std::string arrivals;
+    std::string arrivalsOut; // carrier=server: each beat's tick and view arrival, in the arrivals= format
     std::vector<std::pair<std::string, std::string>> convars;
   };
 
@@ -609,6 +610,8 @@ namespace
         o.out = v;
       else if (k == "arrivals")
         o.arrivals = v;
+      else if (k == "arrivalsout")
+        o.arrivalsOut = v;
       else if (k.rfind("net_", 0) == 0) {
         if (!SetConVar(k, v)) {
           std::fprintf(stderr, "unknown console variable %s\n", k.c_str());
@@ -875,6 +878,15 @@ namespace
         break; // the display needs them in order; a view that never came ends the run there
       }
       arrivals.push_back({b, tickAt[b] / 1000.0, viewAt[b] / 1000.0});
+    }
+    if (!o.arrivalsOut.empty()) {
+      // Issue #529: the same arrivals the display gets, to set the model's views beside the bench's.
+      if (std::FILE* f = std::fopen(o.arrivalsOut.c_str(), "w"); f != nullptr) {
+        for (const rc::SViewArrival& a : arrivals) {
+          std::fprintf(f, "%d %.3f %.3f\n", a.beat, a.serverSeconds * 1000.0, a.localSeconds * 1000.0);
+        }
+        std::fclose(f);
+      }
     }
     const rc::SDisplayRun run = rc::RunDisplayModel(arrivals, rc::EDisplayPolicy::Buffered, o.interp);
     std::vector<double> shownMs(static_cast<std::size_t>(beats), -1);
