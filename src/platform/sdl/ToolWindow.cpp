@@ -32,7 +32,7 @@ namespace platform::tools
     )
     {
       static const char* const kCandidates[] = {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
         "C:\\Windows\\Fonts\\consola.ttf",
         "C:\\Windows\\Fonts\\cour.ttf",
 #else

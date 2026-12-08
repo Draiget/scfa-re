@@ -3,7 +3,7 @@
 #include "CHostManager.h"
 
 #include <cstring>
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <winsock2.h> // platform/posix/win32: the BSD socket and resolver calls
 #endif
 

@@ -35,7 +35,7 @@ namespace moho
     bool mStaged;       // 0x18
     // 0x19..0x1B: layout alignment bytes (no direct task-path field accesses recovered).
     std::uint8_t mAlignmentPad19[3];
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (task_WalkAhead): the thread and its task that came a few places behind this one in the last
     // walk. Only the prefetch instruction gets them, so it does not matter whether they still exist.
     const void* mAheadThread = nullptr;

@@ -172,7 +172,7 @@ namespace
     const gpg::RType* const type
   )
   {
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
     return type != nullptr && gpg::REF_FindTypeNamed(type->GetName()) != type;
 #else
     (void)type;
@@ -180,7 +180,7 @@ namespace
 #endif
   }
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   TEST(
     ReflectionPointerTypes,
     DISABLED_EveryPointerTypeIsFinished

@@ -187,7 +187,7 @@ namespace moho
 
     /// Engine addition (sim_PoseSteadySkip): whether the update that just ran blended keys into the pose.
     [[nodiscard]] std::uint8_t PoseWriteKindOfLastUpdate() const;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseSteadySkip): this tick's update would change nothing and blend the keys of the last
     /// one (see the definition). Writes nothing.
     [[nodiscard]] bool IsPoseSteady() const;

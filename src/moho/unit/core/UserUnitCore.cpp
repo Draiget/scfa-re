@@ -1406,7 +1406,7 @@ void UserUnit::UpdateUnitData(
   FinishUnitDataLinks();
 }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 void UserUnit::UpdateUnitHotData(
   const SSTIUnitHotData& payload,
   const std::uint32_t intelStateFlags

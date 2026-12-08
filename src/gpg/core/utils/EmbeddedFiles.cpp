@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 
 #include <zstd.h>
@@ -21,7 +21,7 @@
 
 namespace gpg
 {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // Linux (the dedicated server and headless): an executable there carries no resources, so nothing
   // is embedded and the loose files are used, as the header says for an exe without the resource.
   std::wstring EmbeddedDxcDirectory()

@@ -4,7 +4,7 @@
 
 #include "platform/PlatformDefines.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <cstdint>
 
 namespace moho

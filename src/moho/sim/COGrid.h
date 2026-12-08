@@ -87,7 +87,7 @@ namespace moho
     EntityCollisionCellNode* mFreeNodeHead;          // +0x1C
     std::int32_t mFreeNodeCount;                     // +0x20
     fa::vector<EntityCollisionCellNode*> mAllBlocks; // +0x24
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /**
      * Engine addition, 64-bit builds only (x64 and Apple silicon; x86 keeps the binary's layout): one bit per bucket
      * for each family (units, props, entities and projectiles, in `SelectBucketArray`'s order), set while the bucket

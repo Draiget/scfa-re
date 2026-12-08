@@ -1182,7 +1182,7 @@ TEST(
   DefaultAllocatorMatchesArchitecture
 )
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   EXPECT_TRUE((std::is_same_v<fa::set<int>::allocator_type, fa::local_slab_allocator<int, 32>>));
   EXPECT_TRUE((std::is_same_v<fa::multiset<int>::allocator_type, fa::local_slab_allocator<int, 32>>));
   EXPECT_TRUE((
@@ -1211,12 +1211,12 @@ TEST(
   constexpr std::size_t kFields = (SCFA_RETAIL_LAYOUT ? 3u : 2u) * sizeof(void*);
   EXPECT_LE(sizeof(StdSet), kFields + sizeof(void*));
   EXPECT_EQ(sizeof(StdSet), sizeof(StdMap));
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   EXPECT_EQ(sizeof(StdSet), SCFA_RETAIL_LAYOUT ? 12u : 8u);
 #endif
 }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 namespace
 {
   using SlabAlloc = fa::local_slab_allocator<std::uint64_t, 32>;

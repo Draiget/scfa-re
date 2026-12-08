@@ -193,7 +193,7 @@ namespace moho
     /// Engine addition (sim_PoseSteadySkip): a setter changed what the next update writes into the pose.
     void ForgetPoseWrites() noexcept
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mPoseWriteKind = kPoseWriteUnknown;
 #endif
     }
@@ -213,7 +213,7 @@ namespace moho
      */
     SCFA_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
     SCFA_PACKED_PLACE(bool mEnabled);                                       // +0x4C
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this manipulator's place
     // among the enabled ones in its actor's last full pose update (`CAniActor::mFullPoseUpdates` then, and the
     // index), and what that update wrote into the pose (a type's own code, kPoseWriteUnknown when not known).
@@ -833,7 +833,7 @@ namespace moho
     "IAniManipulator::mWatchBones offset must be 0x60"
   );
   SCFA_LAYOUT_ASSERT(sizeof(IAniManipulator) == 0x80, "IAniManipulator size must be 0x80");
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   static_assert(
     offsetof(IAniManipulator, mOwnerActor) == offsetof(IAniManipulator, mEnabled) + 8u,
     "sim_PoseSteadySkip's fields stay in the padding behind mEnabled"

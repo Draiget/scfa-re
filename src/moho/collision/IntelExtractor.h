@@ -37,7 +37,7 @@ namespace moho
     Extract(SRangeExtractionPayload* outRange, const UserEntity* userEntity, float interpolationAlpha) const override;
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(IntelExtractor) == 0x04, "IntelExtractor size must be 0x04");
 #endif
 } // namespace moho

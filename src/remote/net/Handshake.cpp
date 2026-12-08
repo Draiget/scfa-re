@@ -9,7 +9,7 @@
 
 #include "monocypher.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -20,7 +20,7 @@
 #include <Windows.h>
 #include <bcrypt.h>
 // clang-format on
-#elif FAFRE_PLATFORM_ANDROID // arc4random_buf; bionic declares getentropy from API level 28 only
+#elif SCFA_PLATFORM_ANDROID // arc4random_buf; bionic declares getentropy from API level 28 only
 #include <stdlib.h>
 #else
 #include <sys/random.h>
@@ -150,11 +150,11 @@ namespace scfa::remote::net
     const std::size_t size
   ) noexcept
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return BCryptGenRandom(
              nullptr, static_cast<PUCHAR>(out), static_cast<ULONG>(size), BCRYPT_USE_SYSTEM_PREFERRED_RNG
            ) == 0;
-#elif FAFRE_PLATFORM_ANDROID // bionic's arc4random_buf: a ChaCha20 stream the kernel seeds, and it cannot fail
+#elif SCFA_PLATFORM_ANDROID // bionic's arc4random_buf: a ChaCha20 stream the kernel seeds, and it cannot fail
     ::arc4random_buf(out, size);
     return true;
 #else

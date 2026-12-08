@@ -374,7 +374,7 @@ namespace
       return 1;
     }
     std::tm local{};
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const bool converted = localtime_s(&local, &when) == 0;
 #else
     const bool converted = localtime_r(&when, &local) != nullptr;

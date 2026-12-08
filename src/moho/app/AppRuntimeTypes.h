@@ -94,7 +94,7 @@ public:
    */
   void OnSize(ShellSizeEvent& event);
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   /**
    * Engine addition: OnSize on POSIX only marks the size as pending; the main loop calls this
    * between frames, and the device follows once the size has stopped changing for 150 ms. A bind

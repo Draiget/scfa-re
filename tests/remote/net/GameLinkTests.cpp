@@ -1083,7 +1083,7 @@ namespace
     const SEndpoint& listen
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     (void)listen;
     GTEST_SKIP() << "the server answers from the address asked on POSIX only (it runs on Linux)";
 #else

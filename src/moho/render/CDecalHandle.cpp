@@ -195,7 +195,7 @@ namespace moho
     return CDecalHandleList::owner_from_member<CDecalHandle, CDecalHandleListNode, &CDecalHandle::mListNode>(node);
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   CDecalHandle* CDecalHandle::FromActiveNode(
     CDecalActiveNode* const node
   ) noexcept

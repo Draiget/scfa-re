@@ -16,7 +16,7 @@
 // Write the `;` after the macro, not in it: SCFA_PACKED_PLACE(bool mFlag);
 #include "PlatformDefines.h"
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 #define SCFA_RETAIL_PLACE(...)
 #define SCFA_PACKED_PLACE(...) __VA_ARGS__
 #else

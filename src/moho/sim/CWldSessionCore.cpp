@@ -1953,7 +1953,7 @@ namespace moho
         unit->UpdateUnitData(unitUpdate.mVariableData, unitUpdate.mReconFlags);
       }
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_SyncUnitDelta: short records, over the unit's last whole one.
     for (const SUnitHotUpdateEntry& hotUpdate : beat.mUnitHotUpdates) {
       auto* const unit = static_cast<UserUnit*>(LookupEntityId(hotUpdate.mEntityId));
@@ -1966,7 +1966,7 @@ namespace moho
         LookupEntityId(entityUpdate.mEntityId)->UpdateEntityData(entityUpdate.mVariableData);
       }
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_SyncEntityDelta: short records, over the entity's last whole one.
     for (const SEntityHotUpdateEntry& hotUpdate : beat.mEntityHotUpdates) {
       LookupEntityId(hotUpdate.mEntityId)->UpdateEntityHotData(hotUpdate.mData);

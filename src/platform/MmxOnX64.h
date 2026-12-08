@@ -13,7 +13,7 @@
 // rounding averages. Nothing here is compiled on x86, where the real
 // intrinsics are used.
 
-#if FAFRE_ARCH_X64
+#if SCFA_ARCH_X64
 
 #include <mmintrin.h>
 

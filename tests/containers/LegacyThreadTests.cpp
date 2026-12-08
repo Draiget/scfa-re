@@ -128,7 +128,7 @@ TEST(
   }
   ASSERT_TRUE(WaitFor(done));
   waiter.join();
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   EXPECT_EQ(wakes, 1);
 #else
   EXPECT_GE(wakes, 1); // pthread_cond_wait may wake spuriously, as boost's POSIX build did

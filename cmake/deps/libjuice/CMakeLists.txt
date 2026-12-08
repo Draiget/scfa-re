@@ -27,7 +27,7 @@ target_compile_definitions(scfa_juice PUBLIC JUICE_STATIC)
 target_compile_definitions(scfa_juice PRIVATE JUICE_EXPORTS USE_NETTLE=0 NO_SERVER
   $<$<CONFIG:Release>:RELEASE=1>)
 set_target_properties(scfa_juice PROPERTIES C_STANDARD 11 FOLDER "dependencies")
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_juice PRIVATE -w)
   find_package(Threads REQUIRED)
   target_link_libraries(scfa_juice PRIVATE Threads::Threads)

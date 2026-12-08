@@ -10,7 +10,7 @@
 #include <print>
 #include <unordered_map>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #include <DbgHelp.h>
 
@@ -102,7 +102,7 @@ namespace scfa::headless
       const void* const function
     )
     {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       if (!gpg::diag::DiagSymbolsReady()) {
         return {};
       }

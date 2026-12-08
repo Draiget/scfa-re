@@ -16,7 +16,7 @@ file(GLOB _zstd_sources CONFIGURE_DEPENDS
 add_library(scfa_zstd STATIC ${_zstd_sources})
 target_include_directories(scfa_zstd SYSTEM PUBLIC "${SCFA_ZSTD_DIR}/lib")
 target_compile_definitions(scfa_zstd PRIVATE ZSTD_DISABLE_ASM=1 ZSTD_LEGACY_SUPPORT=0)
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_zstd PRIVATE -w)
 else()
   target_compile_options(scfa_zstd PRIVATE /W0)

@@ -31,7 +31,7 @@
 #include <thread>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #else
 #include <pthread.h>
@@ -219,7 +219,7 @@ TEST(
   EXPECT_TRUE(PortFree(guestPort, kConnectorGoneWithin));
 }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 namespace
 {
   /// A connector made, destroyed at once and gone (its port bound again).
@@ -261,7 +261,7 @@ TEST(
 }
 #endif
 
-#if FAFRE_PLATFORM_LINUX && defined(__GLIBC__) // pthread_setattr_default_np is glibc's
+#if SCFA_PLATFORM_LINUX && defined(__GLIBC__) // pthread_setattr_default_np is glibc's
 namespace
 {
   /// In the death test's child: a connector whose thread cannot start, as every thread started from then on asks

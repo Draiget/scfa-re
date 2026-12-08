@@ -70,7 +70,7 @@ target_compile_definitions(scfa_datachannel PRIVATE RTC_EXPORTS USE_MBEDTLS=1 US
 set_target_properties(scfa_datachannel PROPERTIES CXX_STANDARD 17 FOLDER "dependencies")
 target_link_libraries(scfa_datachannel PRIVATE scfa_usrsctp scfa_mbedtls scfa_juice)
 
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   foreach(_t scfa_usrsctp scfa_datachannel)
     target_compile_options(${_t} PRIVATE -w)
   endforeach()

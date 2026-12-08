@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <string>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -32,7 +32,7 @@
 
 namespace scfa::online::link
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   using SocketHandle = SOCKET;
   constexpr SocketHandle kInvalidSocket = INVALID_SOCKET;
 #else
@@ -42,7 +42,7 @@ namespace scfa::online::link
 
   inline bool SocketsInit()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     WSADATA data;
     return WSAStartup(MAKEWORD(2, 2), &data) == 0;
 #else
@@ -57,7 +57,7 @@ namespace scfa::online::link
     if (s == kInvalidSocket) {
       return;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     closesocket(s);
 #else
     close(s);
@@ -67,7 +67,7 @@ namespace scfa::online::link
 
   inline int LastSocketError()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return WSAGetLastError();
 #else
     return errno;
@@ -78,7 +78,7 @@ namespace scfa::online::link
     const int err
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return err == WSAEWOULDBLOCK;
 #else
     return err == EWOULDBLOCK || err == EAGAIN;
@@ -91,7 +91,7 @@ namespace scfa::online::link
     const int err
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return err == WSAECONNRESET || err == WSAEWOULDBLOCK || err == WSAEMSGSIZE;
 #else
     return err == ECONNREFUSED || err == EWOULDBLOCK || err == EAGAIN;
@@ -102,7 +102,7 @@ namespace scfa::online::link
     const SocketHandle s
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     u_long on = 1;
     ioctlsocket(s, FIONBIO, &on);
 #else
@@ -144,7 +144,7 @@ namespace scfa::online::link
     if (s == kInvalidSocket) {
       return s;
     }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     int reuse = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
 #endif
@@ -171,7 +171,7 @@ namespace scfa::online::link
       CloseSocket(s);
       return kInvalidSocket;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // Don't let an ICMP port unreachable turn into WSAECONNRESET on recvfrom.
     BOOL off = FALSE;
     DWORD bytes = 0;
@@ -194,7 +194,7 @@ namespace scfa::online::link
   // A send to a closed connection fails instead of raising SIGPIPE, which would end the program (as
   // src/platform/posix/NetPosix.cpp does it): a send flag on Linux, a socket option on macOS (NoSigPipe).
   constexpr int kSendFlags =
-#if FAFRE_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
     MSG_NOSIGNAL;
 #else
     0;
@@ -205,7 +205,7 @@ namespace scfa::online::link
     [[maybe_unused]] const SocketHandle s
   )
   {
-#if FAFRE_PLATFORM_MACOS // SO_NOSIGPIPE, the socket option only macOS has
+#if SCFA_PLATFORM_MACOS // SO_NOSIGPIPE, the socket option only macOS has
     const int on = 1;
     (void)setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
 #endif
@@ -228,7 +228,7 @@ namespace scfa::online::link
     FD_ZERO(&read);
     FD_SET(s, &read);
     timeval timeout{ms / 1000, (ms % 1000) * 1000};
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const int ready = select(0, &read, nullptr, nullptr, &timeout);
 #else
     const int ready = select(s + 1, &read, nullptr, nullptr, &timeout);

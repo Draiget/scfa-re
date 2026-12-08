@@ -229,7 +229,7 @@ SCFA_LAYOUT_ASSERT(offsetof(Node, i_key) == 0x00, "Node::i_key must be at +0x00"
 SCFA_LAYOUT_ASSERT(offsetof(Node, i_val) == 0x08, "Node::i_val must be at +0x08");
 SCFA_LAYOUT_ASSERT(offsetof(Node, next) == 0x10, "Node::next must be at +0x10");
 SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14");
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 static_assert(sizeof(Node) == 0x10, "Node size must be 0x10 on 64-bit");
 #endif
 

@@ -195,7 +195,7 @@ namespace moho
     const std::int32_t tick
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (
       sim_IntelSettledSkip && mSettledValid != 0u && tick < mSettledDue &&
       std::memcmp(&position, &mSettledPos, sizeof(position)) == 0
@@ -213,7 +213,7 @@ namespace moho
 
       handle->UpdatePos(tick, position);
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (sim_IntelSettledSkip) {
       bool valid = true;
       std::int32_t due = std::numeric_limits<std::int32_t>::max();
@@ -252,7 +252,7 @@ namespace moho
     const std::int32_t tick
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     DropSettled();
 #endif
 
@@ -290,7 +290,7 @@ namespace moho
   )
   {
     const gpg::RRef ownerRef{};
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     DropSettled();
 #endif
     for (std::size_t i = 0; i < kHandleCount; ++i) {
@@ -346,7 +346,7 @@ namespace moho
     Sim* const sim
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     DropSettled();
 #endif
     switch (intelType) {

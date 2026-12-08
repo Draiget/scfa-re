@@ -233,7 +233,7 @@ namespace moho
     "SEntityVariableUpdateEntry size must be 0xD8"
   );
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /// Engine addition (sim_SyncEntityDelta, 64-bit): one record of `SSyncData::mEntityHotUpdates`, 124 bytes where a
   /// whole `SEntityVariableUpdateEntry` is 272.
   struct SEntityHotUpdateEntry
@@ -329,7 +329,7 @@ namespace moho
     std::shared_ptr<CDebugCanvas> mTickDebugCanvas;     // +0x2A4
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;     // +0x2AC
     std::uint8_t pad_02B4_02B8[0x04]{};                 // +0x2B4
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_SyncUnitDelta): unit records that carry only what changes from beat to beat
     /// (SUnitHotUpdateEntry, Unit.h); the client applies them after mUnitUpdates.
     fa::vector<SUnitHotUpdateEntry> mUnitHotUpdates;

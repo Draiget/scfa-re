@@ -14,7 +14,7 @@ target_include_directories(scfa_mbedtls PRIVATE "${_mbed}/library")
 target_compile_definitions(scfa_mbedtls PUBLIC
   "MBEDTLS_USER_CONFIG_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/faf_mbedtls_config.h\"")
 set_target_properties(scfa_mbedtls PROPERTIES C_STANDARD 99 FOLDER "dependencies")
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_mbedtls PRIVATE -w)
 else()
   target_compile_definitions(scfa_mbedtls PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)

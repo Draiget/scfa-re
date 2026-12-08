@@ -25,7 +25,7 @@ void Unit::CreateInterface(
   }
 
   mInterfaceCreated = 1u;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   NoteSyncColdChanged(); // sim_SyncUnitDelta: a new client unit gets a whole record first
 #endif
 }
@@ -73,7 +73,7 @@ void Unit::SyncInterface(
     varData.mDidRefresh = true;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_SyncUnitDelta: nothing the short record leaves out has changed since the last whole one.
   if (syncData != nullptr && mSyncColdSent != 0u && !varData.mDidRefresh && SyncUnitDeltaForPacket()) {
     QueueUnitHotUpdate(syncData, id_, varData);
@@ -120,7 +120,7 @@ void Unit::PrepareSyncWalk(
 
   result.mKind = SSyncWalkResult::EKind::Records;
   result.mRequestRefreshUI = mVarDat.mRequestRefreshUI;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   result.mUnitHot = mSyncColdSent != 0u && SyncUnitDeltaForPacket(); // mDidRefresh is false here
   // sim_SyncEntityDelta: no attachments in this lane; the whole-record flag is set when queued.
   result.mEntityHot = result.mUnitHot && mEntityColdSent != 0u && SyncEntityDeltaForPacket();

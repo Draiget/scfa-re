@@ -18,7 +18,7 @@
 #include <unordered_set>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <d3d11.h>
 #include <wrl/client.h>
 // D3DX11 (DirectX SDK, June 2010): only the declarations come from the
@@ -34,7 +34,7 @@
 
 namespace gpg::gal::imaging
 {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   struct ImageCodec::State
   {};
 #else
@@ -122,7 +122,7 @@ namespace gpg::gal::imaging
 
   std::unique_ptr<ImageCodec::State> ImageCodec::LoadD3dx()
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     return nullptr;
 #else
     char forced[8]{};
@@ -181,7 +181,7 @@ namespace gpg::gal::imaging
 
   bool ImageCodec::UsesD3dx() const noexcept
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     return false;
 #else
     return mState->createTexture != nullptr;
@@ -509,7 +509,7 @@ namespace gpg::gal::imaging
           }
         } while (::FindNextFileA(search, &found) != FALSE);
         ::FindClose(search);
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
         if (gTextureCacheWarm && !mKeys.empty()) {
           std::thread([directory, keys = std::vector<std::uint64_t>(mKeys.begin(), mKeys.end())] {
             WarmFiles(directory, keys);
@@ -518,7 +518,7 @@ namespace gpg::gal::imaging
 #endif
       }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       /** Opens and closes every cached file once, on a background thread (`gTextureCacheWarm`). */
       static void WarmFiles(
         const std::string& directory,
@@ -818,7 +818,7 @@ namespace gpg::gal::imaging
     if (!UsesD3dx()) {
       return GetImageSizeWithDirectXTex(data, bytes, outWidth, outHeight);
     }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     return E_NOTIMPL;
 #else
     const std::lock_guard<std::mutex> lock(mMutex);
@@ -832,7 +832,7 @@ namespace gpg::gal::imaging
 #endif
   }
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   HRESULT ImageCodec::DecodeWithD3dx(
     const void* const data,
     const std::size_t bytes,
@@ -986,7 +986,7 @@ namespace gpg::gal::imaging
 
   namespace
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     HRESULT CreateEncodable(
       ID3D11Device* const device,
       const Image& image,
@@ -1216,7 +1216,7 @@ namespace gpg::gal::imaging
     if (!UsesD3dx()) {
       return EncodeWithDirectXTex(image, format, outBytes);
     }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     return E_NOTIMPL;
 #else
     const std::lock_guard<std::mutex> lock(mMutex);
@@ -1345,7 +1345,7 @@ namespace gpg::gal::imaging
       }
       return result;
     }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     return E_NOTIMPL;
 #else
     const std::lock_guard<std::mutex> lock(mMutex);

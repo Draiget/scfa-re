@@ -6,7 +6,7 @@
 
 #include <mutex>
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <pthread.h>
 #endif
 
@@ -46,7 +46,7 @@ namespace fa
     /** After a condition wait: takes the lock back where begin_wait released it. */
     void end_wait(cv_state& state);
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     [[nodiscard]] pthread_mutex_t* native_handle() noexcept
     {
       return &mMutex;
@@ -54,7 +54,7 @@ namespace fa
 #endif
 
   private:
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     void* mCriticalSection;    // CRITICAL_SECTION*, boost's m_mutex
     [[maybe_unused]] bool mUsesCriticalSection; // boost's m_critical_section, always true in its Win32 build
 #else
@@ -93,7 +93,7 @@ namespace fa
     void begin_wait(cv_state& state);
     void end_wait(cv_state& state);
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     [[nodiscard]] pthread_mutex_t* native_handle() noexcept
     {
       return &mMutex;
@@ -101,7 +101,7 @@ namespace fa
 #endif
 
   private:
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     void* mCriticalSection;    // CRITICAL_SECTION*, boost's m_mutex
     [[maybe_unused]] bool mUsesCriticalSection; // boost's m_critical_section
 #else
@@ -110,7 +110,7 @@ namespace fa
     unsigned long mCount; // boost's m_count: how often the owner holds it
   };
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   SCFA_LAYOUT_ASSERT(sizeof(void*) != 4 || sizeof(mutex) == 0x08, "fa::mutex keeps boost::mutex's x86 size");
   SCFA_LAYOUT_ASSERT(
     sizeof(void*) != 4 || sizeof(recursive_mutex) == 0x0C,

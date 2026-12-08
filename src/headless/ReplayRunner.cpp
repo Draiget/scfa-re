@@ -12,7 +12,7 @@
 #endif
 
 #include <Windows.h>
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Psapi.h>
 #endif
 
@@ -104,7 +104,7 @@ namespace scfa::headless
     /** This process's private bytes (Linux: resident), in MB. */
     [[nodiscard]] double ProcessMegabytes()
     {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       PROCESS_MEMORY_COUNTERS_EX counters{};
       counters.cb = sizeof(counters);
       if (
@@ -317,7 +317,7 @@ namespace scfa::headless
     SReplayResult result{};
     const Clock::time_point loadStart = Clock::now();
     const char* const label = options.label.c_str();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_SyncUnitDelta: these read every unit's whole record from the packets.
     if (
       options.changeSetCheck || options.loopback || !options.viewPacketsPath.empty() ||

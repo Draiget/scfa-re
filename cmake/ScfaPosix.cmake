@@ -71,7 +71,7 @@ if(SCFA_ASAN)
   add_link_options(-fsanitize=address)
 endif()
 
-if(NOT FAFRE_PLATFORM_POSIX)
+if(NOT SCFA_PLATFORM_POSIX)
   message(FATAL_ERROR "cmake/ScfaPosix.cmake needs a Linux, macOS or Android toolchain (cmake/toolchains/linux-clang-x64.cmake, macos-clang-arm64.cmake, android-*.cmake).")
 endif()
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
@@ -79,14 +79,14 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$" OR NOT CMAKE_CXX_COMPILER
 endif()
 # The combinations the build is made for. FAF_TARGET_ARCH comes from cmake/ScfaPlatform.cmake;
 # Android is Linux there, as in platform/PlatformDefines.h.
-if(NOT ((FAFRE_PLATFORM_LINUX AND FAFRE_ARCH_X64) OR FAFRE_PLATFORM_MACOS_ARM64 OR
-        (FAFRE_PLATFORM_ANDROID AND FAFRE_ARCH_ARM64)))
+if(NOT ((SCFA_PLATFORM_LINUX AND SCFA_ARCH_X64) OR SCFA_PLATFORM_MACOS_ARM64 OR
+        (SCFA_PLATFORM_ANDROID AND SCFA_ARCH_ARM64)))
   message(FATAL_ERROR "The POSIX build targets Linux x86_64, macOS arm64 and Android arm64 and x86_64 (this is ${CMAKE_SYSTEM_NAME} ${FAF_TARGET_ARCH}).")
 endif()
 
 # Every executable links with its whole list of undefined symbols rather than the first few (lld);
 # Apple's ld always lists them all and has no such option.
-if(FAFRE_PLATFORM_LINUX)
+if(SCFA_PLATFORM_LINUX)
   set(SCFA_LINK_ALL_ERRORS -Wl,--error-limit=0)
 else()
   set(SCFA_LINK_ALL_ERRORS "")
@@ -108,7 +108,7 @@ foreach(_lang C CXX ASM)
   string(REPLACE "-O2 -DNDEBUG -O2 -DNDEBUG" "-O2 -DNDEBUG" CMAKE_${_lang}_FLAGS_RELEASE "${CMAKE_${_lang}_FLAGS_RELEASE}")
 endforeach()
 
-if(FAFRE_PLATFORM_ANDROID)
+if(SCFA_PLATFORM_ANDROID)
   # Android's executables link bionic dynamically, as every program on a device does (the
   # emulator's ARM translation runs no other kind). SCFA_ANDROID_STATIC_EXECUTABLES links it
   # statically, so the same file also runs on a Linux host of its architecture, which has
@@ -153,7 +153,7 @@ add_test(NAME linux_toolchain COMMAND faf-linux-toolchain-check)
 # Microsoft spellings are defined in platform/PlatformDefines.h and PosixCompat.h instead.
 # -fms-volatile stays on both: a volatile access is acquire/release, as MSVC makes it, which
 # matters on ARM64's weaker memory ordering for code that publishes through volatile fields.
-if(FAFRE_PLATFORM_MACOS)
+if(SCFA_PLATFORM_MACOS)
   set(SCFA_POSIX_MS_DIALECT -fms-volatile -DSCFA_NATIVE_DIALECT=1)
 else()
   set(SCFA_POSIX_MS_DIALECT -fms-extensions -fms-volatile)
@@ -239,9 +239,9 @@ target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
 
 # The git commit for gpg/core/diagnostics/BuildInfo.cpp, read on every build.
 include(ScfaBuildInfo)
-if(FAFRE_PLATFORM_MACOS)
+if(SCFA_PLATFORM_MACOS)
   scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-macos)
-elseif(FAFRE_PLATFORM_ANDROID)
+elseif(SCFA_PLATFORM_ANDROID)
   scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-android)
 else()
   scfa_build_info(scfa_sim ${FAF_TARGET_ARCH}-linux)
@@ -252,7 +252,7 @@ endif()
 # X87Math64.asm, plan WPL.10); without one (ARM64) they are software, bit for bit the same
 # (legacy/math/X87Soft.cpp, #262). SCFA_SOFT_X87 takes the software on x86-64 too, to compare.
 option(SCFA_SOFT_X87 "Run legacy/math's x87 routines in software even where an x87 unit exists" OFF)
-if(FAFRE_ARCH_X87 AND NOT SCFA_SOFT_X87)
+if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
   enable_language(ASM)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
 else()
@@ -269,7 +269,7 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/System
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
 # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
 # only (platform/posix/Backtrace.h).
-if(FAFRE_PLATFORM_ANDROID)
+if(SCFA_PLATFORM_ANDROID)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
 endif()
 # The crash diagnostics' headers on POSIX (plan WPL.5).
@@ -286,7 +286,7 @@ target_sources(scfa_sim PRIVATE
 # default, and on Linux (Android) its creator's, which is 0 for the engine's threads; every
 # simulation thread loads it again (platform/X87Precision.h).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FpEnvPosix.cpp")
-if(FAFRE_ARCH_X64)
+if(SCFA_ARCH_X64)
   target_link_options(scfa_sim_settings INTERFACE "-Wl,--wrap=pthread_create")
 endif()
 
@@ -313,7 +313,7 @@ if(TARGET scfa_netchannel)
 endif()
 # dlopen/dlsym (Win32Shim's LoadLibrary) and dladdr (symbol names in call stacks): part of
 # glibc's libc since 2.34 and of macOS's libSystem, libdl on bionic.
-if(FAFRE_PLATFORM_ANDROID)
+if(SCFA_PLATFORM_ANDROID)
   target_link_libraries(scfa_sim_settings INTERFACE ${CMAKE_DL_LIBS})
 endif()
 
@@ -321,7 +321,7 @@ set(_scfa_sim_options
   # The recovered tree's x86 layout asserts, off as on Windows x64 (see the
   # header).
   "SHELL:-include platform/LayoutAsserts.h"
-  # FAFRE_PLATFORM_LINUX and the other platform macros (see the header).
+  # SCFA_PLATFORM_LINUX and the other platform macros (see the header).
   "SHELL:-include platform/PlatformDefines.h"
   # The Windows names the shared code uses (plan WPL.5).
   "SHELL:-include platform/PosixCompat.h"
@@ -374,9 +374,9 @@ target_compile_definitions(scfa_sim_math_tests PRIVATE
   SCFA_SIM_MATH_GOLDEN="${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
 )
 # The platform's recorded differences from the golden file, named as the test names the platform.
-if(FAFRE_PLATFORM_MACOS)
+if(SCFA_PLATFORM_MACOS)
   set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_macos-${FAF_TARGET_ARCH}.txt")
-elseif(FAFRE_PLATFORM_ANDROID)
+elseif(SCFA_PLATFORM_ANDROID)
   set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_android-${FAF_TARGET_ARCH}.txt")
 else()
   set(_scfa_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_linux-${FAF_TARGET_ARCH}.txt")
@@ -391,7 +391,7 @@ endif()
 # An Android build checks after the build only with a CMAKE_CROSSCOMPILING_EMULATOR. Otherwise its
 # tests run where the target runs: a device, the emulator, or a Linux host of its architecture
 # with SCFA_ANDROID_STATIC_EXECUTABLES, as CI runs them.
-if(NOT FAFRE_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
+if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
   add_custom_command(TARGET scfa_sim_math_tests POST_BUILD
     COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
@@ -619,7 +619,7 @@ target_link_options(scfa_netbench PRIVATE ${SCFA_LINK_ALL_ERRORS})
 # read its objects (AArch64's, and a Windows host has no nm or objdump), so a failure of either
 # fails the gate (LibmGate.py), and with the Python sync_policy_gen runs; the object list goes in
 # a response file, as on a Windows host it is longer than a command line may be.
-if(FAFRE_PLATFORM_ANDROID)
+if(SCFA_PLATFORM_ANDROID)
   if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP OR NOT SCFA_PYTHON3)
     message(FATAL_ERROR "The libm gate needs the NDK's llvm-nm and llvm-objdump and Python 3 (CMAKE_NM "
                         "'${CMAKE_NM}', CMAKE_OBJDUMP '${CMAKE_OBJDUMP}', SCFA_PYTHON3 '${SCFA_PYTHON3}').")
@@ -660,7 +660,7 @@ set_tests_properties(damage_callback_stack PROPERTIES LABELS "Sim")
 
 # Occupation manager lifecycle, plus a linker-wrap trace of which new/delete
 # overloads it calls; no game data required. Linux only: Apple's ld has no --wrap.
-if(FAFRE_PLATFORM_LINUX)
+if(SCFA_PLATFORM_LINUX)
   add_executable(scfa_occupation_manager_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/collision_allocator/OccupationManagerTests.cpp")
   target_link_libraries(scfa_occupation_manager_tests PRIVATE scfa_sim gtest_main)
   set_target_properties(scfa_occupation_manager_tests PROPERTIES FOLDER "Tests/Sim")
@@ -726,7 +726,7 @@ target_compile_options(scfa_x87_soft_digest PRIVATE "SHELL:-include platform/Pla
 target_link_libraries(scfa_x87_soft_digest PRIVATE scfa_codegen -pthread)
 # The same routines against the x87 unit itself (legacy/math/X87Math64.S), where there is one: all
 # 2^32 inputs of the one-argument routines and random corpora of the rest (tools/x87-oracle/X87Oracle.cpp).
-if(FAFRE_ARCH_X87)
+if(SCFA_ARCH_X87)
   enable_language(ASM)
   add_executable(scfa_x87_oracle EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Oracle.cpp"
     "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp" "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")

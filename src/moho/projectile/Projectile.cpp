@@ -640,7 +640,7 @@ namespace moho
     }
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   static_assert(sizeof(Projectile) <= SimBlockLane::kBlockBytes);
 
   void* Projectile::operator new(

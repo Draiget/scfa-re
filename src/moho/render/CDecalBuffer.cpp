@@ -41,7 +41,7 @@ namespace
     const SDecalInfo& decalInfo
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // 6 entries of 0x90 bytes land in the binary's 896-byte class (0x0077ACC0).
     const void* const oldStorage = visibleDecals.begin();
     visibleDecals.push_back(decalInfo);
@@ -215,7 +215,7 @@ CDecalHandle* CDecalBuffer::CreateHandle(
   }
 
   handle->mListNode.ListLinkBefore(&mHandleListHead);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   handle->mActiveNode.ListLinkBefore(&mActiveHead); // sim_DecalSettledSkip: a new decal is visited
 #endif
 
@@ -299,7 +299,7 @@ void CDecalBuffer::ReadDecalHandles(
     }
 
     handle->mListNode.ListLinkBefore(&mHandleListHead);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mActiveValid = false; // sim_DecalSettledSkip: loaded decals are all visited again
 #endif
 
@@ -459,7 +459,7 @@ void CDecalBuffer::CleanupTick()
     CDecalBucketSet expired;
     expired.swap(first->second);
     mStartTickBuckets.erase(first);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // The set is sorted by pointer, and each release can grow the id set's words, whose storage takes blocks
     // (`SimBlockLane`). Retail's heap gives this order nearly always: 26992801, ticks 4155 to 4157, has 2 of 204 ids
     // out of it, and it takes the same blocks retail does at all three.
@@ -540,7 +540,7 @@ void CDecalBuffer::CleanupTick()
         return shouldBeVisible;
       };
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (sim_DecalSettledSkip) {
         // Every bit a visit can set: rotating army r (non-civilian, index < 32) sets the bit of each army allied
         // with it. A decal holding all of them, whose focus state matches, is left as it is by every visit.
@@ -593,7 +593,7 @@ void CDecalBuffer::CleanupTick()
       } else
 #endif
       {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         mActiveValid = false; // decals settle untracked while the switch is off
 #endif
         for (CDecalHandleListNode* node = mHandleListHead.mNext; node != listHeadNode; node = node->mNext) {

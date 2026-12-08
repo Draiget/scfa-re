@@ -169,7 +169,7 @@ bool IWinApp::AppInitCommonServices()
   gpg::Logf("Engine build: %s", gpg::diag::BuildIdentity());
   gpg::Logf("Engine replay-tested on FAF game versions: %s", gpg::diag::BuildTestedGameVersions());
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // x64 port test mode, not in the binary; see gpg::LogHighMemoryReservation.
   // After the `/log` target exists so the line lands in the .sclog.
   gpg::LogHighMemoryReservation();

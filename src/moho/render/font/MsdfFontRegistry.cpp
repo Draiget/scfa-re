@@ -18,7 +18,7 @@
 #include <string>
 #include <thread>
 #include <vector>
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <cerrno>
 #include <csignal>
 #endif
@@ -209,7 +209,7 @@ namespace moho
       const unsigned long processId
     )
     {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
       // The Linux client (issue #255): signal 0 only checks the process exists (EPERM: it does,
       // under another user).
       return ::kill(static_cast<pid_t>(processId), 0) == 0 || errno == EPERM;

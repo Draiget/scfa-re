@@ -61,7 +61,7 @@ namespace moho
     archive->ReadInt(&mGridSize);
     archive->Read(gpg::CachedLookup<fa::map<std::uint32_t, std::int32_t>>(gBlipCellMapType), &mBlipCells, owner);
     archive->Read(gpg::CachedLookup<fa::vector<moho::InfluenceGrid>>(gInfluenceGridVectorType), &mMapEntries, owner);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mBlipIndexValid = false;  // sim_ThreatBlipIndex: rebuilt from the loaded trees
     mCellThreatsZero.clear(); // sim_ThreatZeroCells: the loaded rows are unknown
 #endif

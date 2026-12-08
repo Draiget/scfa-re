@@ -159,7 +159,7 @@ namespace
     if (!statItem) {
       return;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     statItem->AddPrimaryBits(delta);
 #else
     statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
@@ -1833,7 +1833,7 @@ namespace moho
       rumbleSound = *func_GetCObj_CSndParams(rumbleObject);
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     entity->NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
     entity->mVarDat.mAmbientSound = ambientSound;

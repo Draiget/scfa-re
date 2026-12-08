@@ -25,7 +25,7 @@
 #include <mmsystem.h>
 #include <dsound.h>
 #include "gpg/core/utils/SharedPtrUtils.h"
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 // The Linux client's XACT and X3DAudio: FAudio (issue #258).
 #include <F3DAudio.h>
 #include "platform/posix/XactOverFact.h"
@@ -94,7 +94,7 @@ namespace
 
   const X3DAudioFunctions& X3DAudio()
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // The Linux client (issue #258): FAudio's F3DAudio, built in, with X3DAudio's structures.
     static const X3DAudioFunctions functions = [] {
       X3DAudioFunctions linked;
@@ -188,7 +188,7 @@ namespace
     1.57079637f,
   };
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   // Engine addition (output recovery, defined with its state below): keeps a copy of a sound bank's
   // bytes as read from its file.
   void KeepSoundBankFile(const moho::AudioEngineImpl* engine, const void* loader, const char* begin, const char* end);
@@ -478,7 +478,7 @@ namespace
 
     mName = moho::FILE_Base(soundBankPath, true);
     gpg::Debugf("SND: Loaded SoundBank '%s'", mName.c_str());
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // Engine addition (output recovery): the bank's bytes as read, to make it again later.
     KeepSoundBankFile(mEngine, this, mBuffer.mBegin, mBuffer.mEnd);
 #endif
@@ -1032,7 +1032,7 @@ namespace
     return QuaternionFromBasis(right, up, forward);
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   /**
    * Engine addition (output recovery, see `SND_RecoverOutput`): what an engine needs, besides its
    * recovered fields, to come back on a new sound output.
@@ -1099,7 +1099,7 @@ namespace moho
 {
   namespace
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // XACT's COM class and interface ids, for CoCreateInstance; the Linux client has FAudio (#258).
     const IID kXactAuditionComInterfaceClsid =
       {0xcedde475u, 0x50b5u, 0x47efu, {0x91u, 0xa7u, 0x3bu, 0x49u, 0xa0u, 0xe8u, 0xe5u, 0x88u}};
@@ -1130,7 +1130,7 @@ namespace moho
   )
   {
     *outEngineClass = nullptr;
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // The Linux client (issue #258): XACT on FAudio's FACT; it has no debug or audition engine.
     (void)mode;
     return platform::posix::CreateXactEngineOverFact(outEngine);
@@ -1900,7 +1900,7 @@ namespace moho
       }
     }
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // The Linux client (issue #258) has no DirectSound to ask: stereo, the default the Windows
     // code falls back to as well. The cues' matrices follow FAudio's final mix format.
     sSoundConfiguration->mSpeakerConfiguration = 3u;
@@ -1962,7 +1962,7 @@ namespace moho
       return;
     }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // Engine addition (output recovery): no DoWork while SND_RecoverOutput replaces an engine.
     const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
 #endif
@@ -1975,7 +1975,7 @@ namespace moho
         AudioEngineImpl* const impl = configuration->EngineImplAt(index); impl != nullptr && impl->mInstance != nullptr
       ) {
         const int workResult = impl->mInstance->DoWork();
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
         if (IsOutputLostResult(workResult)) {
           sOutputLost.store(true, std::memory_order_release);
         }
@@ -2159,7 +2159,7 @@ namespace moho
     if (engine->mImpl->mInstance->SetGlobalVariable(varIndex, value) < 0) {
       gpg::Warnf("SND: Error setting global variable [index:%i]", varIndex);
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // Engine addition (output recovery): a rebuilt engine starts from the defaults again.
     const std::lock_guard<std::mutex> guard(sOutputRecoveryLock);
     OutputRecovery()[engine->mImpl].mGlobalVariables[varIndex] = value;
@@ -2439,7 +2439,7 @@ namespace moho
    */
   AudioEngineImpl::~AudioEngineImpl()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // Engine addition (output recovery): the XACT cues behind this engine's recoverable cues go
     // with it; the game may still hold those cues and destroy them later.
     {
@@ -2524,7 +2524,7 @@ namespace moho
     const int result =
       preloadOnly != 0 ? loader->mBank->Prepare(cueId, 0u, 0u, outCue) : loader->mBank->Play(cueId, 0u, 0u, outCue);
     if (result >= 0) {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       // Engine addition (output recovery): the caller keeps a cue that outlives a rebuild of this
       // engine on another output (SND_RecoverOutput). A play with no cue back has nothing to keep.
       if (outCue != nullptr && *outCue != nullptr) {
@@ -2974,7 +2974,7 @@ namespace moho
     return cueState == 0x20;
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   namespace
   {
     // A rebuild waits this long after the last change Windows reported: one change of the default

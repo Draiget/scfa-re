@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #define SCFA_POPEN _popen
 #define SCFA_PCLOSE _pclose
 #else
@@ -98,7 +98,7 @@ namespace
   )
   {
     SRun run;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     // cmd /c drops the outer quotes of a line that starts with one.
     const std::string line = "\"" + commandLine + " 2>&1\"";
 #else
@@ -128,7 +128,7 @@ namespace
       }
     }
     const int status = SCFA_PCLOSE(pipe);
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     run.exitCode = status;
 #else
     run.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;

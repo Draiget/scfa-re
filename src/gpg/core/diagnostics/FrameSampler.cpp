@@ -4,7 +4,7 @@
 
 #include "gpg/core/diagnostics/FrameSampler.h"
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 // The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
 // client (issue #255) marks frames for nothing.
 void gpg::diag::FrameSamplerMark() {}
@@ -104,7 +104,7 @@ namespace gpg::diag
       std::uintptr_t* const frames
     )
     {
-#if FAFRE_ARCH_X64
+#if SCFA_ARCH_X64
       std::uint32_t depth = 0;
       while (depth < kMaxDepth && context.Rip != 0) {
         frames[depth++] = static_cast<std::uintptr_t>(context.Rip);
@@ -442,4 +442,4 @@ namespace gpg::diag
     state.lastMark = now;
   }
 } // namespace gpg::diag
-#endif // FAFRE_PLATFORM_WINDOWS
+#endif // SCFA_PLATFORM_WINDOWS

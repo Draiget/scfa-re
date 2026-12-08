@@ -830,7 +830,7 @@ ReconBlip::ReconBlip(
     if (sourceUnit) {
       // Address: 0x005BDDB0 (FUN_005BDDB0 -- a `boost::shared_ptr<RScmResource>` copy of the source entity's mesh,
       // retaining its count; formerly `CopyEntityMeshSharedRetained` here, which had no callers.)
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
       mVarDat.mScmResource = sourceUnit->mVarDat.mScmResource;
@@ -843,7 +843,7 @@ ReconBlip::ReconBlip(
     mVarDat.mLayerMask = sourceUnit->mVarDat.mLayerMask;
   }
   mUnitConstDat.mFake = static_cast<std::uint8_t>(fake ? 1u : 0u);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   mFakeHot = mUnitConstDat.mFake; // sim_BlipHotFlags
 #endif
 
@@ -1052,7 +1052,7 @@ void ReconBlip::Refresh()
   SetStrategicUnderlay(sourceUnit->GetStrategicUnderlay());
 #if SCFA_SERVER_MODE
   // sim_BlipHotFlags: the copy does nothing without paths; asked first, the two ids (a line each) are not read.
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   const bool copyPath = !sim_BlipHotFlags || scfa::remote::HasUnderlayPaths();
 #else
   const bool copyPath = true;
@@ -1066,7 +1066,7 @@ void ReconBlip::Refresh()
   // (which the UI reads back as "attached and hidden"), and +0x208/+0x209 are
   // `mAttributes.mReclaimable` / `mAttributes.mCapturable`.
   const bool sourceBusy = sourceUnit->mAttachInfo.HasAttachTarget();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_HotHints: the unit's reclaimable/capturable flags from its hint byte while valid (the writable attribute
   // accessor clears it); refreshes of other armies may run at once, so the byte is accessed atomically.
   std::uint8_t attrFlags = std::atomic_ref<std::uint8_t>(sourceUnit->mAttrFlagsHint).load(std::memory_order_relaxed);
@@ -1085,7 +1085,7 @@ void ReconBlip::Refresh()
   const bool sourceReclaimable = sourceAttributes.mReclaimable;
   const bool sourceCapturable = sourceAttributes.mCapturable;
 #endif
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_BlipRefreshShadow: the three values below are rewritten only when one changed (the same bytes either way).
   const std::uint8_t shadow = static_cast<std::uint8_t>(
     1u | (sourceBusy ? 2u : 0u) | (sourceReclaimable ? 4u : 0u) | (sourceCapturable ? 8u : 0u)
@@ -1108,7 +1108,7 @@ void ReconBlip::RefreshUnitDataCopies(
 )
 {
   mUnitVarDat.mIsBusy = sourceBusy;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_SyncUnitDelta: the flags are part of the whole record only; a change sends one.
   if (
     mUnitVarDat.mAttributes.mReclaimable != sourceReclaimable || mUnitVarDat.mAttributes.mCapturable != sourceCapturable
@@ -1120,7 +1120,7 @@ void ReconBlip::RefreshUnitDataCopies(
   mUnitVarDat.mAttributes.mCapturable = sourceCapturable;
 }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 bool moho::sim_BlipRefreshShadow = true;
 moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
   "sim_BlipRefreshShadow",
@@ -1130,7 +1130,7 @@ moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
 );
 #endif
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 bool moho::sim_BlipHotFlags = true;
 moho::TConVar<bool> gTConVar_sim_BlipHotFlags(
   "sim_BlipHotFlags",
@@ -1180,7 +1180,7 @@ void ReconBlip::SetReconFlags(
   }
   const bool changed = record->mReconFlags != flags;
   record->mReconFlags = flags;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   if (changed) {
     ClearReconSynced(armyIndex); // sim_ReconRefreshSkip: other fields of the record are written for these flags
   }
@@ -1198,7 +1198,7 @@ void ReconBlip::SetReconFlags(
 
 void ReconBlip::RebuildKnownByArmies() noexcept
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   mFakeHot = mUnitConstDat.mFake; // sim_BlipHotFlags: the loaded flag
   mNameKnownEmpty = 0u;
   mKnownByArmies = 0u;
@@ -1293,7 +1293,7 @@ EReconFlags ReconBlip::GetFlags(
 
 bool ReconBlip::IsFake() const noexcept
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   return (sim_BlipHotFlags ? mFakeHot : mUnitConstDat.mFake) != 0u;
 #else
   return mUnitConstDat.mFake != 0u;
@@ -1338,7 +1338,7 @@ void ReconBlip::CreateInterface(
   createParams.mConstDat.mFake = mUnitConstDat.mFake;
   (void)QueueCreateUnitParams(syncData, createParams);
   mInterfaceCreated = 1u;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   mSyncColdSent = 0u; // sim_SyncUnitDelta: a new client unit gets a whole record first
 #endif
 }
@@ -1376,7 +1376,7 @@ void ReconBlip::SyncInterface(
     // 0x005BF01F are both Entity::IntelAttributes.
     const std::uint32_t creatorVisionRange =
       static_cast<Entity*>(creator)->mVarDat.mIntelAttributes.GetRange(ENTATTR_Vision);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
     mVarDat.mIntelAttributes.SetIntelRadius(ENTATTR_Vision, static_cast<int>(creatorVisionRange));
@@ -1387,7 +1387,7 @@ void ReconBlip::SyncInterface(
   const std::int32_t creatorStunTicks =
     creatorAlive ? static_cast<std::int32_t>(creator->mUnitVarDat.mStunTicks != 0) : 0;
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_SyncUnitDelta: nothing the short record leaves out has changed since the last whole one.
   if (syncData != nullptr && mSyncColdSent != 0u && !varData.mDidRefresh && SyncUnitDeltaForPacket()) {
     SUnitHotUpdateEntry& hot = syncData->mUnitHotUpdates.emplace_back();

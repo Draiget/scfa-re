@@ -23,7 +23,7 @@ namespace platform
     const std::size_t x86Bytes
   ) noexcept
   {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
     return x86Bytes;
 #else
     if constexpr (std::is_void_v<T>) {

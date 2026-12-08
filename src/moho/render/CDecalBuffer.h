@@ -174,7 +174,7 @@ namespace moho
     fa::vector<SDecalInfo> mVisibleDecals;           // +0x0CCC
     fa::vector<std::uint32_t> mPendingHideObjectIds; // +0x0CDC
     std::uint32_t mPendingHideObjectIdsAux;          // +0x0CEC
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in handle-list order. A decal
     /// leaves it once its flags hold every bit a visit could set (`mSettledMask`) and its focus state is what a visit
     /// would leave; then a visit changes nothing until the alliances, the army list or the focus army change, which

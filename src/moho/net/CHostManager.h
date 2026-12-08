@@ -53,7 +53,7 @@ namespace moho
     static void DestroyHeapNode(Host* host) noexcept;
   };
 
-#if FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_X86
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(Host) == 0x28, "Host size must be 0x28");
 #endif
 

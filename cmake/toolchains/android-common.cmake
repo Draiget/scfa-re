@@ -6,7 +6,7 @@
 #   cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
 #
 # Android is Linux with another C library, so the top-level CMakeLists.txt
-# builds the Linux project (cmake/ScfaPosix.cmake) for it; FAFRE_PLATFORM_ANDROID
+# builds the Linux project (cmake/ScfaPosix.cmake) for it; SCFA_PLATFORM_ANDROID
 # (cmake/ScfaPlatform.cmake, from the NDK's CMAKE_SYSTEM_NAME) selects what
 # differs there (bionic, the ABI, tests that cannot run on the build host).
 #

@@ -678,7 +678,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(SUnitVariableUpdateEntry) == 0x238, "SUnitVariableUpdateEntry size must be 0x238");
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /**
    * Engine addition (sim_SyncUnitDelta, 64-bit): the members of `SSTIUnitVariableData` that a unit's record
    * carries when the rest has not changed since its last whole record. The rest (custom name, command and
@@ -760,7 +760,7 @@ namespace moho
   // `final` is an engine addition: nothing derives from it, and calls through a `Unit*` need no vtable.
   class Unit final : public IUnit, public Entity, public InstanceCounter<Unit>
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   public:
     /// Engine addition (`sim_UnitParts`): the block behind every unit that its parts are placed in.
     static constexpr std::size_t kPartBytes = 4096u;
@@ -2161,7 +2161,7 @@ namespace moho
     SCFA_RETAIL_PLACE(char pad_068F[1]);               // 0x068F
     std::int32_t CaptorCount;                          // 0x0690
     char pad_0694[0x14];                               // 0x0694
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added to mProduced or
     /// mResourcesSpent since the last start of a tick).
     bool mInBeatAccumulated = false;
@@ -5024,7 +5024,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(CScrLuaMetatableFactory<Unit>) == 0x08, "CScrLuaMetatableFactory<Unit> size must be 0x08");
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   constexpr std::size_t Unit::PartOffset() noexcept
   {
     return (sizeof(Unit) + 15u) & ~std::size_t{15u};

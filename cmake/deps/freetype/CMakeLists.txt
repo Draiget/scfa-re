@@ -46,7 +46,7 @@ target_include_directories(scfa_freetype SYSTEM PUBLIC
 target_compile_definitions(scfa_freetype
   PUBLIC "FT_CONFIG_OPTIONS_H=<faf_ftoption.h>" "FT_CONFIG_MODULES_H=<faf_ftmodule.h>"
   PRIVATE FT2_BUILD_LIBRARY)
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_freetype PRIVATE -w)
 else()
   target_compile_options(scfa_freetype PRIVATE /W0)

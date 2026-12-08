@@ -46,7 +46,7 @@
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/sim/STIMap.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
 #include "gpg/core/reflection/StaticInitPhase.h"
@@ -1605,7 +1605,7 @@ namespace
 
   [[nodiscard]] bool IsGenPathEnabled()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const char* const commandLine = ::GetCommandLineA();
     return commandLine && std::strstr(commandLine, "/genpath");
 #else

@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -45,7 +45,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#elif FAFRE_PLATFORM_POSIX
+#elif SCFA_PLATFORM_POSIX
 #include <unistd.h>
 #endif
 
@@ -613,17 +613,17 @@ namespace
 
   const char* PlatformName()
   {
-#if FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_X64
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
     return "windows-x64";
-#elif FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_X86
+#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X86
     return "windows-x86";
-#elif FAFRE_PLATFORM_ANDROID && FAFRE_ARCH_ARM64 // Android, which is Linux to the other macros
+#elif SCFA_PLATFORM_ANDROID && SCFA_ARCH_ARM64 // Android, which is Linux to the other macros
     return "android-arm64";
-#elif FAFRE_PLATFORM_ANDROID && FAFRE_ARCH_X64   // Android's own name, as above
+#elif SCFA_PLATFORM_ANDROID && SCFA_ARCH_X64   // Android's own name, as above
     return "android-x64";
-#elif FAFRE_PLATFORM_LINUX && FAFRE_ARCH_X64 // the platform's own name, for its known_*.txt
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_X64     // the platform's own name, for its known_*.txt
     return "linux-x64";
-#elif FAFRE_PLATFORM_MACOS_ARM64             // the platform's own name, for its known_*.txt
+#elif SCFA_PLATFORM_MACOS_ARM64                // the platform's own name, for its known_*.txt
     return "macos-arm64";
 #else
     return "unknown";
@@ -830,13 +830,13 @@ namespace
   std::filesystem::path GetExecutableDir()
   {
     std::error_code ec;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     char buffer[MAX_PATH];
     const DWORD len = GetModuleFileNameA(nullptr, buffer, static_cast<DWORD>(sizeof(buffer)));
     if (len > 0 && len < sizeof(buffer)) {
       return std::filesystem::path(buffer).parent_path();
     }
-#elif FAFRE_PLATFORM_LINUX // /proc/self/exe
+#elif SCFA_PLATFORM_LINUX // /proc/self/exe
     char buffer[1024];
     const ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
     if (len > 0) {

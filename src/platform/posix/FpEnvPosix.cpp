@@ -24,7 +24,7 @@
 //                    either); the main thread is set here, and every simulation thread loads it
 //                    again in platform::SetX87PrecisionControl.
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 
 #include "platform/posix/FpEnvPosix.h"
 
@@ -40,7 +40,7 @@ namespace platform::posix
 {
   void SetSimFloatingPointEnvironment() noexcept
   {
-#if FAFRE_ARCH_X64
+#if SCFA_ARCH_X64
     const std::uint16_t controlWord = kSimX87ControlWord;
     asm volatile("fldcw %0" : : "m"(controlWord));
     platform::WriteMxcsr(kSimMxcsr);
@@ -52,7 +52,7 @@ namespace platform::posix
   FloatingPointState ReadFloatingPointEnvironment() noexcept
   {
     FloatingPointState state{};
-#if FAFRE_ARCH_X64
+#if SCFA_ARCH_X64
     std::uint16_t controlWord = 0;
     asm volatile("fnstcw %0" : "=m"(controlWord));
     state.x87ControlWord = controlWord;
@@ -75,7 +75,7 @@ namespace
 #pragma clang diagnostic pop
 } // namespace
 
-#if FAFRE_ARCH_X64
+#if SCFA_ARCH_X64
 namespace
 {
   struct ThreadStart
@@ -116,9 +116,9 @@ extern "C" int __wrap_pthread_create(
   }
   return result;
 }
-#endif // FAFRE_ARCH_X64
+#endif // SCFA_ARCH_X64
 
-#if FAFRE_PLATFORM_MACOS || FAFRE_PLATFORM_ANDROID // small default stacks (PosixCompat.h redirects here)
+#if SCFA_PLATFORM_MACOS || SCFA_PLATFORM_ANDROID // small default stacks (PosixCompat.h redirects here)
 #undef pthread_create
 extern "C" int pthread_create(pthread_t*, const pthread_attr_t*, void* (*)(void*), void*);
 
@@ -146,4 +146,4 @@ extern "C" int faf_pthread_create(
 }
 #endif
 
-#endif // !FAFRE_PLATFORM_WINDOWS
+#endif // !SCFA_PLATFORM_WINDOWS

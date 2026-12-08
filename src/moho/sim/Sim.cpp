@@ -102,7 +102,7 @@ namespace moho
     ~CPrfTimeLogItem();
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(CPrfTimeLogItem) == 0x18, "CPrfTimeLogItem size must be 0x18");
 #endif
 } // namespace moho

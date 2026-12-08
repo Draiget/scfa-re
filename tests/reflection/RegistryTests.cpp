@@ -27,7 +27,7 @@
 #include "moho/entity/Prop.h"
 #include "moho/unit/core/Unit.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include "moho/ui/UiStateTypes.h"
 #endif
 
@@ -839,7 +839,7 @@ namespace
     EXPECT_FALSE(gpg::RTypeOf<ReflFlags>()->SetLexical(gpg::RRef{nullptr, gpg::RTypeOf<ReflFlags>()}, "Beta"));
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   TEST(
     ReflectionEnum,
     CurrentUiStateRefNamesTheEngineEnum

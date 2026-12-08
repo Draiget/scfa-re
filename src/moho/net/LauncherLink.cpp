@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <spawn.h>
 
 #include "platform/posix/SystemPosix.h" // Environment
@@ -1827,7 +1827,7 @@ void CLauncherLink::ConnectThread(
   const fa::string listenerAddress = gpg::STR_Printf("127.0.0.1:%d", static_cast<int>(localPort));
   const fa::string launchCommand = gpg::STR_Printf(launchCommandTemplate.c_str(), listenerAddress.c_str());
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // The Linux client (issue #255): the command line through the shell, as CreateProcess takes one
   // command string; the child isn't waited for, as on Windows.
   {
@@ -1975,7 +1975,7 @@ namespace
 {
   constexpr const char* kLaunchLegacyClientName = "LaunchGPGNet";
   constexpr const char* kLaunchLegacyClientHelpText = "LaunchGPGNet()";
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   constexpr const wchar_t* kLegacyClientDefaultPath =
     L"c:\\Program Files\\THQ\\Gas Powered Games\\GPGNet\\GPG.Multiplayer.Client.exe";
   constexpr const wchar_t* kLegacyClientDevExePath =
@@ -2002,7 +2002,7 @@ namespace
 
     return GetFileAttributesW(outPath.c_str()) != INVALID_FILE_ATTRIBUTES;
   }
-#endif // FAFRE_PLATFORM_WINDOWS: launcher link is a Windows program
+#endif // SCFA_PLATFORM_WINDOWS: launcher link is a Windows program
 } // namespace
 
 /**
@@ -2027,7 +2027,7 @@ int moho::cfunc_LaunchLegacyClientL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 0, kLaunchLegacyClientHelpText);
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // GPG's launcher link client is a Windows program; the Linux client (issue #255) has none to start.
   gpg::Warnf("LaunchGPGNet: GPGNet is not available in the Linux client");
   lua_pushboolean(rawState, 0);

@@ -155,7 +155,7 @@ namespace moho
     std::shared_ptr<CIntelGrid> mGrid; // +0x1C (px, pi)
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(CIntelPosHandle) == 0x24, "CIntelPosHandle size must be 0x24");
   SCFA_LAYOUT_ASSERT(offsetof(CIntelPosHandle, mGrid) == 0x1C, "CIntelPosHandle::mGrid offset must be 0x1C");
 #endif

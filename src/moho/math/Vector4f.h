@@ -15,7 +15,7 @@
 // kernels below run: the same IEEE multiplies and adds in the same order per lane, so the same
 // bits, which the compiler vectorizes itself.
 #ifndef MOHO_USE_SSE2
-#if FAFRE_ARCH_X86 || FAFRE_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
 #define MOHO_USE_SSE2 1
 #else
 #define MOHO_USE_SSE2 0

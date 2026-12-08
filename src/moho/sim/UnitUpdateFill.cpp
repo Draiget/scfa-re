@@ -413,7 +413,7 @@ namespace moho
     return sSyncEntityDeltaForPacket;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   namespace
   {
     template <class TSet>

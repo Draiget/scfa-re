@@ -225,7 +225,7 @@ namespace moho
     EntityAttributes mIntelAttributes;                    // 0xB0
   };
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /**
    * Engine addition (sim_SyncEntityDelta, 64-bit): every member of `SSTIEntityVariableData` that its assignment
    * copies, except the seven that change only through the paths that clear `Entity::mEntityColdSent`: the mesh and

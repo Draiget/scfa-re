@@ -12,11 +12,11 @@
 // (name, ==, hash). No object of these classes exists in the Linux programs, so nothing
 // dynamic_casts through them.
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 
 // SCFA_CLIENT_TYPEINFO(mangled name): typeinfo `_ZTI<name>` and its name string `_ZTS<name>`, weak so
 // a client build that has the real ones keeps those.
-#if FAFRE_PLATFORM_MACOS // Mach-O: C symbols carry a leading '_', weak definitions instead of COMDAT groups
+#if SCFA_PLATFORM_MACOS // Mach-O: C symbols carry a leading '_', weak definitions instead of COMDAT groups
 #define SCFA_CLIENT_TYPEINFO(NAME)                                                                                     \
   asm(".section __TEXT,__const\n"                                                                                      \
       ".globl __ZTS" NAME "\n"                                                                                         \

@@ -271,9 +271,9 @@ namespace gpg::diag
     {
       // Restore the original byte, rewind to the instruction, trap after it.
       RestoreInt3(probe.address, probe.originalByte);
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       context.Eip = static_cast<DWORD>(probe.address);
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       context.Rip = probe.address;
 #endif
       context.EFlags |= 0x100; // TF
@@ -305,7 +305,7 @@ namespace gpg::diag
       buffer[length] = '\0';
 
       auto regValue = [&](const char* const name, std::uintptr_t& value) -> bool {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
         struct
         {
           const char* name;
@@ -320,7 +320,7 @@ namespace gpg::diag
           {"esp", context.Esp},
           {"ebp", context.Ebp},
         };
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
         struct
         {
           const char* name;
@@ -447,9 +447,9 @@ namespace gpg::diag
         writtenValue = *reinterpret_cast<std::uintptr_t*>(watch.address);
       }
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       const std::uintptr_t pc = context.Eip;
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       const std::uintptr_t pc = context.Rip;
 #else
       const std::uintptr_t pc = 0;
@@ -537,9 +537,9 @@ namespace gpg::diag
       }
 
       if (code == EXCEPTION_BREAKPOINT) {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
         const std::uintptr_t site = context.Eip - 1;
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
         const std::uintptr_t site = context.Rip - 1;
 #else
         const std::uintptr_t site = 0;

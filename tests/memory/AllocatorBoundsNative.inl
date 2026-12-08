@@ -4,7 +4,7 @@
 // No copied allocator bodies, OS stubs, live-state reset, or fake addresses.
 #include "platform/PlatformDefines.h"
 
-#if !FAFRE_PLATFORM_WINDOWS || FAFRE_ARCH_64BIT
+#if !SCFA_PLATFORM_WINDOWS || SCFA_ARCH_64BIT
 #error Allocator boundary acceptance requires native Windows x86
 #endif
 #include <cstdio>

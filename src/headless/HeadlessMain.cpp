@@ -9,7 +9,7 @@
 // out every window, device, audio and UI step.
 
 #include <Windows.h>
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <objbase.h>
 #else
 #include <csignal>
@@ -83,7 +83,7 @@ namespace
 #endif
     // The sim and loader threads are still running; nothing after the verdict is observed,
     // so the process ends here instead of tearing them down.
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     ::TerminateProcess(::GetCurrentProcess(), static_cast<UINT>(exitCode));
 #endif
     std::_Exit(exitCode);
@@ -98,7 +98,7 @@ namespace
     EndProcess(kExitCrash);
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   LONG WINAPI ReplayCrashFilter(
     EXCEPTION_POINTERS* const info
   )
@@ -337,7 +337,7 @@ int HEADLESS_Main(
 {
   (void)argc;
   (void)argv;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   ::SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
   ::SetUnhandledExceptionFilter(&ReplayCrashFilter);
 #else
@@ -435,7 +435,7 @@ int HEADLESS_Main(
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
   options.keyframePrepare = moho::CFG_GetArgOption("--keyframe-prepare", 0, nullptr);
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // The replay viewer's preparer (moho/sim/ReplayTimeline.cpp) ends with the game that started it;
   // on Windows the game's job object does that.
   if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad)) {
@@ -644,7 +644,7 @@ int HEADLESS_Main(
     }
     moho::DISK_SetAccessTrace(diskTrace);
   }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   std::string pathSpellingPath;
   if (ReadOption("--path-spelling", pathSpellingPath)) {
     std::FILE* const pathSpelling = std::fopen(pathSpellingPath.c_str(), "w");
@@ -671,7 +671,7 @@ int HEADLESS_Main(
 
   // `WIN_AppExecute` builds the window library's application object here; headless links only the
   // simulation and has no window shell.
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   (void)::CoInitialize(nullptr);
 #endif
   moho::PLAT_Init();

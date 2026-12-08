@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <filesystem>
 #include <system_error>
 #endif
@@ -26,7 +26,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/GpuPathSettings.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #pragma comment(lib, "psapi.lib")
 #endif
 
@@ -84,7 +84,7 @@ namespace moho
     {
       files = 0U;
       bytes = 0U;
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
       // The Linux client (issue #255).
       std::error_code error;
       for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {

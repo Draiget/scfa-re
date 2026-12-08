@@ -106,7 +106,7 @@ namespace moho
 
     [[nodiscard]]
     static const CDecalHandle* FromListNode(const CDecalHandleListNode* node) noexcept;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     [[nodiscard]] static CDecalHandle* FromActiveNode(CDecalActiveNode* node) noexcept;
 #endif
 

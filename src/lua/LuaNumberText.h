@@ -35,7 +35,7 @@ namespace lua
     const double value
   )
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     std::uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
     if (bits == 0xFFF8000000000000ull) {
@@ -71,7 +71,7 @@ namespace lua
     char** const end
   )
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     const char* cursor = text;
     while (*cursor == ' ' || (*cursor >= '\t' && *cursor <= '\r')) {
       ++cursor;

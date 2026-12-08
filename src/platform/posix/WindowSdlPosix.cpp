@@ -326,7 +326,7 @@ namespace platform::window::sdl
     const unsigned int sdlModifiers
   )
   {
-#if FAFRE_PLATFORM_MACOS // Command-key shortcuts belong to macOS and the app menu
+#if SCFA_PLATFORM_MACOS // Command-key shortcuts belong to macOS and the app menu
     // Command itself still reaches the game (its key state, a binding of its own); what is pressed
     // while it is held doesn't, so Cmd+S never fires the game's S binding.
     return (sdlModifiers & SDL_KMOD_GUI) != 0u && virtualKey != VK_LWIN && virtualKey != VK_RWIN;

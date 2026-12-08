@@ -12,7 +12,7 @@
 #include <mutex>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -140,7 +140,7 @@ namespace
     const std::size_t bytes
   ) noexcept
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return reinterpret_cast<std::uintptr_t>(
       ::VirtualAlloc(reinterpret_cast<void*>(address), bytes, MEM_RESERVE, PAGE_NOACCESS)
     );
@@ -161,7 +161,7 @@ namespace
 
   void Reserve() noexcept
   {
-#if FAFRE_PLATFORM_MACOS // __PAGEZERO covers the low 4 GB: the range lies anywhere, read back with a bias
+#if SCFA_PLATFORM_MACOS // __PAGEZERO covers the low 4 GB: the range lies anywhere, read back with a bias
     // Every span's offset plus 16 MB reads back from 32 bits (lua::PointerBits).
     for (std::size_t bytes = kMaxReserveBytes; bytes >= kMinReserveBytes && gBase == 0; bytes /= 2u) {
       void* const mapped = ::mmap(nullptr, bytes, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
@@ -199,7 +199,7 @@ namespace
   /// lua_ArenaHugePages on Linux, unless FAF_LUA_HUGEPAGES=0 (read at the first commit).
   [[nodiscard]] bool HugePagesWanted() noexcept
   {
-#if FAFRE_PLATFORM_LINUX // transparent huge pages are a Linux feature
+#if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
     static const bool allowed = [] {
       const char* const value = std::getenv("FAF_LUA_HUGEPAGES");
       return value == nullptr || std::strcmp(value, "0") != 0;
@@ -226,7 +226,7 @@ namespace
     const std::size_t want = (endBytes + chunk - 1u) / chunk * chunk - gCommittedBytes;
     const std::size_t commit = (want > gReserveBytes - gCommittedBytes) ? gReserveBytes - gCommittedBytes : want;
     void* const start = reinterpret_cast<void*>(gBase + gCommittedBytes);
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     if (::VirtualAlloc(start, commit, MEM_COMMIT, PAGE_READWRITE) == nullptr) {
       return false;
     }
@@ -234,7 +234,7 @@ namespace
     if (::mprotect(start, commit, PROT_READ | PROT_WRITE) != 0) {
       return false;
     }
-#if FAFRE_PLATFORM_LINUX // MADV_HUGEPAGE is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // MADV_HUGEPAGE is Linux's transparent huge page advice
     if (hugePages) {
       (void)::madvise(start, commit, MADV_HUGEPAGE);
     }

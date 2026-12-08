@@ -229,7 +229,7 @@ namespace moho
     mGrid.reset(new std::int8_t[cellCount + chunks]);
     std::memset(mGrid.get(), 0, cellCount);
     std::memset(mGrid.get() + cellCount, 1, chunks);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_IntelGridBits: every cell is 0, so every bit is clear.
     mBitWords = (mWidth + 63u) / 64u;
     const std::size_t bitWordCount = static_cast<std::size_t>(mBitWords) * mHeight;
@@ -239,7 +239,7 @@ namespace moho
     mGridSize = size;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   void CIntelGrid::RefreshBits(
     const std::uint32_t z,
     const std::uint32_t first,
@@ -307,7 +307,7 @@ namespace moho
   {
     const std::uint32_t x = static_cast<std::uint32_t>(gridCell.x);
     const std::uint32_t z = static_cast<std::uint32_t>(gridCell.y);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (sim_IntelGridBits) {
       return x < mWidth && z < mHeight && CellBit(x, z);
     }
@@ -615,7 +615,7 @@ namespace moho
         for (std::int32_t column = first; column < last; ++column) {
           row[column] = static_cast<std::int8_t>(row[column] + cellDelta);
         }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         if (first < last) {
           RefreshBits(
             static_cast<std::uint32_t>(z), static_cast<std::uint32_t>(x + first), static_cast<std::uint32_t>(x + last)
@@ -634,7 +634,7 @@ namespace moho
       for (; z < zMax; ++z) {
         std::int8_t& cell = mGrid[x + z * width];
         cell = static_cast<std::int8_t>(cell + cellDelta);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         RefreshBits(static_cast<std::uint32_t>(z), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(x) + 1u);
 #endif
       }

@@ -18,7 +18,7 @@
 #include "PlatformDefines.h"
 
 #if defined(__cplusplus)
-#if FAFRE_ARCH_X86 && (!defined(SCFA_RETAIL_LAYOUT) || SCFA_RETAIL_LAYOUT != 0)
+#if SCFA_ARCH_X86 && (!defined(SCFA_RETAIL_LAYOUT) || SCFA_RETAIL_LAYOUT != 0)
 #define SCFA_LAYOUT_ASSERT(...) static_assert(__VA_ARGS__)
 #else
 #define SCFA_LAYOUT_ASSERT(...) static_assert(true, "x86 layout assert, not checked in this build")

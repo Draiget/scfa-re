@@ -11,7 +11,7 @@
 // on stderr. Minidumps are the system's core dumps; memory watches and code probes are not
 // available.
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/diagnostics/CrashHooks.h"

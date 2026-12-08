@@ -47,7 +47,7 @@ namespace moho
   };
 } // namespace moho
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 #define SCFA_PART_SLAB_ALLOCATED                                                                                       \
   static void* operator new(std::size_t size)                                                                          \
   {                                                                                                                    \

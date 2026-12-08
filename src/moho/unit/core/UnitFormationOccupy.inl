@@ -611,7 +611,7 @@ bool Unit::CanReserveOgridRect(
 // 0x006A4990
 UnitAttributes& Unit::GetAttributes()
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   NoteSyncColdChanged(); // sim_SyncUnitDelta: a caller may write them
   std::atomic_ref<std::uint8_t>(mAttrFlagsHint).store(0u, std::memory_order_relaxed); // sim_HotHints
 #endif

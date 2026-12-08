@@ -25,7 +25,7 @@ namespace platform
     const unsigned int precision
   ) noexcept
   {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
     (void)::_controlfp(precision, _MCW_PC);
 #else
     (void)precision;

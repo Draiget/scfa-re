@@ -307,7 +307,7 @@ void Unit::SetMesh(
   }
 
   SSTIUnitVariableData& varDat = VarDat();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // Engine addition (sim_PoseDeltaRest): the pose and its use count in one block (see CAniActor::UpdateManipulators).
   if (sim_PoseDeltaRest && (skeleton == nullptr || skeleton->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones)) {
     varDat.mSharedPose = std::make_shared<CAniPose>(skeleton, GetUniformScale());

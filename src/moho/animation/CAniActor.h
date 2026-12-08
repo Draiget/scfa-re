@@ -236,7 +236,7 @@ namespace moho
     std::shared_ptr<CAniPose> mPose;                           // +0x00
     std::shared_ptr<CAniPose> mPriorPose;                      // +0x08
     TDatList<IAniManipulator, void> mManipulatorsByPrecedence; // +0x10
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition: `mPose` has the binary lane's bone count. Kept so that asking does not read the pose, which a
     /// worker has just written; every assignment of `mPose` is followed by RememberPoseLane.
     bool mPoseInBinaryLane = false;
@@ -267,7 +267,7 @@ namespace moho
     void RememberPoseLane() noexcept;
 
   private:
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseSteadySkip): this update would give the pose of the last one (see the definition).
     [[nodiscard]] bool IsSteadyPoseStep(const VTransform& worldTransform) const;
 #endif

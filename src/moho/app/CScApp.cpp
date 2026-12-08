@@ -26,7 +26,7 @@
 #include "gpg/gal/Device.hpp"
 #include "gpg/gal/DeviceContext.hpp"
 #include "gpg/gal/Error.hpp"
-#if FAFRE_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
+#if SCFA_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
 #include "gpg/gal/backends/d3d12/DeviceD3D12.h"
 #endif
 #include "moho/audio/AudioEngine.h"
@@ -1039,7 +1039,7 @@ namespace
     HWND const windowHandle
   )
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // Windows' fullscreen-presentation shared memory; nothing reads it elsewhere (issue #255).
     (void)windowHandle;
 #else
@@ -1071,7 +1071,7 @@ namespace
     HWND const windowHandle
   )
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // No window system menu, and the Lua debugger is a window-library window (issue #260).
     (void)windowHandle;
     return FALSE;
@@ -1772,7 +1772,7 @@ namespace
       return moho::gAppRenderers;
     }
     const auto explicitApi = [](const DeviceApi api) {
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
       // Vulkan is the POSIX clients' only renderer (cmake/ScfaPosixClient.cmake): no Direct3D 9 to fall back to.
       return std::vector<DeviceApi>{api};
 #else
@@ -1813,10 +1813,10 @@ namespace
         return explicitApi(api);
       }
     }
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
     // The Linux and macOS clients build the Vulkan renderer alone (cmake/ScfaPosixClient.cmake).
     return {DeviceApi::Vulkan};
-#elif FAFRE_ARCH_X86
+#elif SCFA_ARCH_X86
     // The 32-bit build starts Direct3D 11 first: Direct3D 12 there faults the
     // GPU (an SM MMU fault, "device hung") on NVIDIA's 32-bit driver after
     // minutes of play, which the x64 build of the same code does not. It
@@ -1845,7 +1845,7 @@ namespace
     if (moho::CFG_GetArgOption("/nodeviceearly", 0, nullptr)) {
       ren_PrepareDeviceEarly = false;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     if (ren_PrepareDeviceEarly && RendererAttemptOrder(false).front() == gpg::gal::DeviceApi::Direct3D12) {
       gpg::gal::D3D12_PrepareDeviceEarly();
     }

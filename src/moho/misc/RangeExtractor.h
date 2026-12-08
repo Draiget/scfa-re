@@ -137,7 +137,7 @@ namespace moho
    */
   [[nodiscard]] RangeExtractor* GetRangeExtractor(const fa::string& extractorName);
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(RangeExtractor) == 0x04, "RangeExtractor size must be 0x04");
 #endif
 } // namespace moho

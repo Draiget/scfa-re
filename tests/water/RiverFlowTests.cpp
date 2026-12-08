@@ -481,8 +481,8 @@ TEST(
   DetailedWaterFlows
 )
 {
-  std::ifstream in(FAFRE_WATER_HD_FX, std::ios::binary);
-  ASSERT_TRUE(in) << FAFRE_WATER_HD_FX;
+  std::ifstream in(SCFA_WATER_HD_FX, std::ios::binary);
+  ASSERT_TRUE(in) << SCFA_WATER_HD_FX;
   const std::string original((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   std::string text = original;
   const RiverPatchResult result = PatchWaterDetailRivers(text);

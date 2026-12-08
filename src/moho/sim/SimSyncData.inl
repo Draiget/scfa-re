@@ -802,7 +802,7 @@ void moho::SIM_PrepareLuaState(
   if (rules == nullptr || !sim_PrepareLuaStateEarly) {
     return;
   }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // A table array the sim thread sizes into the binary's 896-byte class passes a block of the
   // sim's free list (SimBlockLane::PassTopBlock), and a helper thread never does. The list is
   // empty until a sim frees a formation or projectile; one a previous game in this process left

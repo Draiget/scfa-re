@@ -254,7 +254,7 @@ namespace fa
     bool slabsOn_ = true;
   };
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /** 64-bit trees use per-tree slabs (switch: `TreeSlabsEnabled`). */
   template <class T>
   using default_rb_allocator = local_slab_allocator<T, 32>;

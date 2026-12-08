@@ -57,7 +57,7 @@ namespace moho
     std::uint8_t mPad19[3];
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(EntityPositionWatchEntry) == 0x1C, "EntityPositionWatchEntry size must be 0x1C");
   SCFA_LAYOUT_ASSERT(
     offsetof(EntityPositionWatchEntry, mLastPos) == 0x04,

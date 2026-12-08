@@ -8,7 +8,7 @@
 // (platform/posix/Win32Shim.cpp) and the diagnostics need, with one body per system in
 // platform/posix/SystemPosix.cpp: Linux reads /proc, macOS asks Mach and the BSD calls.
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 
 #include <cstddef>
 #include <cstdint>

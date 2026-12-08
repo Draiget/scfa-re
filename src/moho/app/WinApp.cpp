@@ -93,12 +93,12 @@ namespace
   constexpr float kInfiniteWakeupMs = std::numeric_limits<float>::infinity();
 
   moho::IWinApp* sSupComApp = nullptr;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   HHOOK sWindowHook = nullptr;
 #endif
   gpg::time::Timer wakeupTimer;
   float wakeupTimerDur = kInfiniteWakeupMs;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   [[maybe_unused]] constexpr DWORD kPlatformSymbolHandlerOptions =
     SYMOPT_FAIL_CRITICAL_ERRORS | // suppress critical-error UI while probing symbols.
     SYMOPT_LOAD_LINES |           // include source line records for resolved addresses.
@@ -119,10 +119,10 @@ namespace
     return true;
   }();
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   constexpr wchar_t kDxdiagOutputFileName[] = L"dxdiag.txt";
   constexpr wchar_t kDxdiagCommandPrefix[] = L"dxdiag.exe ";
-#endif // FAFRE_PLATFORM_WINDOWS: dxdiag
+#endif // SCFA_PLATFORM_WINDOWS: dxdiag
 
   /**
    * Address: 0x004A1BF0 (FUN_004A1BF0)
@@ -163,7 +163,7 @@ namespace
 
   // The registry, dxdiag, the Windows-key hook, the crash dialog and the structured-exception
   // filter are Windows' (the Linux client, issue #255).
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   /**
    * Address: 0x004A1E10 (FUN_004A1E10, j__strrchr)
    *
@@ -250,7 +250,7 @@ namespace
     parsed.valueName = valueName;
     return parsed;
   }
-#endif // FAFRE_PLATFORM_WINDOWS: the registry
+#endif // SCFA_PLATFORM_WINDOWS: the registry
 
   [[nodiscard]]
   std::wstring GetErrorReportOutputDirSnapshot()
@@ -260,7 +260,7 @@ namespace
     return moho::PLAT_GetErrorReportOutputDir();
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   /**
    * Address: 0x004A1CA0 (FUN_004A1CA0, sub_4A1CA0)
    *
@@ -319,7 +319,7 @@ namespace
       moho::PLAT_RegisterFileForErrorReport(outputPath.c_str());
     }
   }
-#endif // FAFRE_PLATFORM_WINDOWS: dxdiag
+#endif // SCFA_PLATFORM_WINDOWS: dxdiag
 
   /**
    * Address: 0x004F2000 (FUN_004F2000, func_HasCorrectPlatform)
@@ -399,7 +399,7 @@ namespace
    * Suppresses left/right Windows keys for low-level keyboard hook events when
    * app-level key suppression is enabled; otherwise forwards to next hook.
    */
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   LRESULT CALLBACK WindowHook(
     const int code,
     const WPARAM wParam,
@@ -756,7 +756,7 @@ namespace
     gpg::diag::ShowCrashReportDialog(gpg::diag::CrashLatestReportPath());
     return EXCEPTION_CONTINUE_SEARCH;
   }
-#endif // FAFRE_PLATFORM_WINDOWS: the Windows-key hook, the crash dialog and the exception filter
+#endif // SCFA_PLATFORM_WINDOWS: the Windows-key hook, the crash dialog and the exception filter
 
 } // namespace
 
@@ -957,7 +957,7 @@ void moho::WIN_AppExecute(
     sSupComApp = nullptr;
     return;
   }
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // No low-level keyboard hook: the window system keeps the desktop's keys (issue #256).
   HMODULE const selfModule = ::GetModuleHandleW(nullptr);
 #else
@@ -1020,7 +1020,7 @@ void moho::WIN_AppExecute(
       continue;
     }
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
     // Engine addition: a window size that has settled reaches the device between frames.
     WSupComFrame::ApplyPendingResize();
 #endif
@@ -1080,7 +1080,7 @@ void moho::WIN_AppExecute(
     ShellApp::CleanUp();
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   if (sWindowHook != nullptr) {
     ::UnhookWindowsHookEx(sWindowHook);
     sWindowHook = nullptr;
@@ -1100,7 +1100,7 @@ void moho::WIN_AppExecute(
  */
 void moho::PLAT_CatchStructuredExceptions()
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   (void)::SetUnhandledExceptionFilter(&TopLevelExceptionFilter);
 #endif
   // Elsewhere crashes are signals, which gpg/core/diagnostics/posix/DiagnosticsPosix.cpp reports.
@@ -1184,7 +1184,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
     return 0;
   }
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   // No registry: nothing to read, as for a key Windows doesn't have (the Linux client, issue #255).
   gpg::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
   return 0;

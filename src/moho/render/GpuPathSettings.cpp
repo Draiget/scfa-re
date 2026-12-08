@@ -40,7 +40,7 @@ namespace moho
     );
 
     // The Direct3D 12 backend's switches; it is Windows-only (the Linux client, issue #255).
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 
     /** Engine addition: `d3d_PlacedResources` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_d3d_PlacedResources(

@@ -386,7 +386,7 @@ namespace moho
     const IAniManipulator& manipulator
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Descriptor addresses, as in IsOwnPoseManipulator.
     const std::type_info* const type = &typeid(manipulator);
     if (type == &typeid(CAimManipulator)) {
