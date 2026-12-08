@@ -138,6 +138,12 @@ namespace scfa::server
     return std::exchange(mRequests, {});
   }
 
+  std::vector<CObserverListener::SRequest> CObserverListener::Waiting() const
+  {
+    const std::scoped_lock lock(mLock);
+    return mWaiting;
+  }
+
   std::vector<std::string> CObserverListener::TakeNews()
   {
     const std::scoped_lock lock(mLock);
@@ -196,6 +202,12 @@ namespace scfa::server
         };
         if (connection.held) {
           // Plan WP17.9: waiting for the organiser.
+          const auto stopWaiting = [&] {
+            const std::scoped_lock lock(mLock);
+            std::erase_if(mWaiting, [&](const SRequest& waiting) {
+              return waiting.token == connection.token && waiting.from == connection.peer;
+            });
+          };
           bool allowed = false;
           bool refused = false;
           {
@@ -206,19 +218,23 @@ namespace scfa::server
           char probe = 0;
           const ssize_t got = ::recv(connection.socket, &probe, 1, MSG_PEEK | MSG_DONTWAIT);
           if (got == 0 || (got < 0 && !WouldBlock())) {
+            stopWaiting();
             close("left while waiting for the organiser");
             continue;
           }
           if (refused) {
+            stopWaiting();
             close("refused by the organiser");
             continue;
           }
           if (!allowed) {
             if (now - connection.heldUs > kHeldUs) {
+              stopWaiting();
               close("closed: the organiser didn't answer in 5 minutes");
             }
             continue;
           }
+          stopWaiting();
           connection.held = false;
           connection.watching = true;
           connection.delayUs = mDelayUs; // an approved observer is no referee
@@ -268,6 +284,7 @@ namespace scfa::server
             {
               const std::scoped_lock lock(mLock);
               mRequests.push_back(SRequest{token, connection.peer});
+              mWaiting.push_back(SRequest{token, connection.peer});
             }
             Say("observe: " + connection.peer + " asks to watch; waiting for the organiser");
             continue;

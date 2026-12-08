@@ -14,7 +14,7 @@ import { followLobbyLog, LogView } from "../logview.ts";
 import { service } from "../service.ts";
 import { toast } from "../ui.ts";
 import { LobbyCharts } from "../views/metrics.ts";
-import { bindControls, enableControls, followLobby, optionsChanged, renderSeatPicker, resetControls, showPhase, showSelection } from "./controls.ts";
+import { bindControls, enableControls, followLobby, observerAsked, optionsChanged, syncObserverRequests, renderSeatPicker, resetControls, showPhase, showSelection } from "./controls.ts";
 import { cpuChips, fact, forgetLobby, joinBlock, kindChip, stateChip, stopLobby, timeOf, usageLine, warningSummary, watchBlock, yourBlock } from "./parts.ts";
 import { colour, displayName, isPoolLobby, LIVE, lobbyById, on, plural, RUNNING, store } from "./store.ts";
 
@@ -433,6 +433,7 @@ function showStatus(status: Status): void {
   renderSeats(status);
   enableControls(mayRun(), "not yours to run");
   showPhase(status);
+  syncObserverRequests(status.observers_waiting);
   if (status.phase !== "game") armiesCard.hidden = true;
 }
 
@@ -587,6 +588,9 @@ function addEvent(event: ServerEvent): void {
       break;
     case "options":
       if (typeof event.options === "string") optionsChanged(event.options);
+      break;
+    case "observer_request":
+      if (typeof event.token === "string") observerAsked(event.token, typeof event.from === "string" ? event.from : "");
       break;
   }
   const item = eventItem(event, context, new Date());
