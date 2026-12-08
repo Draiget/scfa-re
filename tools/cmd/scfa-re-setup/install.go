@@ -179,7 +179,7 @@ func install(s *system, o options, p *pkgSource) error {
 		return err
 	}
 	fmt.Printf("\n%s is installed in %s.\n", p.tag, s.installDir)
-	afterInstall(s)
+	afterInstall(s, len(m.Shortcuts) > 0)
 	return nil
 }
 
