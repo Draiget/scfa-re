@@ -51,6 +51,8 @@ type manifest struct {
 	// or FAF's bin for --x86). They are kept in originalsName and put back by --uninstall.
 	Originals []string `json:"originals,omitempty"`
 	Shortcuts []string `json:"shortcuts,omitempty"`
+	// Extras are files setup added that no package holds (FAF's faf-uid): kept by updates, removed by --uninstall.
+	Extras []string `json:"extras,omitempty"`
 }
 
 func readManifest(dir string) (*manifest, error) {
@@ -125,7 +127,7 @@ func install(s *system, o options, p *pkgSource) error {
 	}
 
 	m := &manifest{Version: p.tag, Installed: time.Now().UTC().Truncate(time.Second), Files: files,
-		Originals: old.Originals, Shortcuts: old.Shortcuts}
+		Originals: old.Originals, Shortcuts: old.Shortcuts, Extras: old.Extras}
 	// A replaced file setup didn't put there is someone else's: keep it for --uninstall.
 	originals := filepath.Join(s.installDir, originalsName)
 	for _, rel := range replaced {
@@ -167,6 +169,11 @@ func install(s *system, o options, p *pkgSource) error {
 				fmt.Printf("  Shortcut: %s\n", l)
 			}
 		}
+	}
+	if name, fetched, err := ensureUid(s); err != nil {
+		fmt.Printf("  faf-uid could not be downloaded (%v); FAF's lobby needs it to sign in.\n", err)
+	} else if fetched && !contains(m.Extras, name) {
+		m.Extras = append(m.Extras, name)
 	}
 	if err := writeManifest(s.installDir, m); err != nil {
 		return err
@@ -397,6 +404,9 @@ func uninstall(s *system, o options) error {
 		removeEmptyDirs(originals, m.Originals)
 		os.Remove(originals)
 		fmt.Printf("Put back %d file(s) that were there before setup.\n", len(m.Originals))
+	}
+	for _, f := range m.Extras {
+		os.Remove(filepath.Join(s.installDir, filepath.FromSlash(f)))
 	}
 	removeEmptyDirs(s.installDir, m.Files)
 	for _, l := range m.Shortcuts {

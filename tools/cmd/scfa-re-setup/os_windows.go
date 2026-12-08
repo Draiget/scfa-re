@@ -80,6 +80,46 @@ func steamRoots() []string {
 	return append(roots, `C:\Program Files (x86)\Steam`)
 }
 
+// findFAInGOG looks for Forged Alliance among the games GOG Galaxy and GOG's installers record in the registry
+// (HKLM\SOFTWARE\[WOW6432Node\]GOG.com\Games\<id>: path, gameName).
+func findFAInGOG() string {
+	for _, base := range []string{`SOFTWARE\WOW6432Node\GOG.com\Games`, `SOFTWARE\GOG.com\Games`} {
+		games, err := registry.OpenKey(registry.LOCAL_MACHINE, base, registry.ENUMERATE_SUB_KEYS)
+		if err != nil {
+			continue
+		}
+		ids, _ := games.ReadSubKeyNames(-1)
+		games.Close()
+		for _, id := range ids {
+			key, err := registry.OpenKey(registry.LOCAL_MACHINE, base+`\`+id, registry.QUERY_VALUE)
+			if err != nil {
+				continue
+			}
+			name, _, _ := key.GetStringValue("gameName")
+			dir, _, _ := key.GetStringValue("path")
+			key.Close()
+			if strings.Contains(strings.ToLower(name), "forged alliance") && isFAInstall(dir) {
+				return filepath.Clean(dir)
+			}
+		}
+	}
+	return ""
+}
+
+// documentsFolder is the user's Documents folder, where FA and FAF's client keep the vault (maps, mods).
+func documentsFolder() string {
+	dir, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+	if err != nil {
+		return ""
+	}
+	return dir
+}
+
+// openBrowser opens a page in the default browser, if there is one; setup prints the address either way.
+func openBrowser(page string) {
+	exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", page).Start()
+}
+
 func freeBytes(dir string) (uint64, error) {
 	p, err := windows.UTF16PtrFromString(dir)
 	if err != nil {
