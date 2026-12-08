@@ -816,6 +816,8 @@ namespace scfa::remote
     case EServerConnectArgs::Absent:
       return EServerSessionStart::NotRequested;
     case EServerConnectArgs::Invalid:
+      // Issue #536: the reason goes to the log first; the box waits for a click that an unattended run never gives.
+      gpg::Warnf("Server session: %s", error.c_str());
       moho::WIN_OkBox("Ack!", error.c_str());
       return EServerSessionStart::Failed;
     case EServerConnectArgs::Valid:
@@ -863,6 +865,8 @@ namespace scfa::remote
     }
     gpg::Logf("Server session requested: %s as player %d", request.endpoint.c_str(), request.uid);
     const auto fail = [&](std::string text) {
+      // Issue #536: logged before the box, which waits for a click.
+      gpg::Warnf("Server session: %s", text.c_str());
       moho::WIN_OkBox("Ack!", text.c_str());
       error = std::move(text);
       sSession.reset();
