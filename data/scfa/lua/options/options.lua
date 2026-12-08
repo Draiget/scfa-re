@@ -955,6 +955,38 @@ do
     end
 end
 
+-- The battle's sound (/scfa/modules/lua/ui/launcher/battle.lua): off, the battle behind the launcher is silent
+-- (its weapons, explosions, voices and music); on, it plays them. Inserted after the update toggle, which goes
+-- under the battle behind the launcher too, so this one ends right under the battle.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_menu_battle_sound') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_menu_battle' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Battle sound",
+                    key = 'scfa_menu_battle_sound',
+                    type = 'toggle',
+                    default = false,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Water quality (ren_WaterQuality): the size of the reflection target and the filtered reflection and refraction lookups of the water.
 -- It takes effect at once: the water shader patch is always in the effect on the renderers that can run it, the tap counts are shader
 -- constants set every frame and the reflection target is made again when its size changes, so changing it needs no restart. Shown only

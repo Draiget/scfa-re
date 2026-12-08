@@ -332,4 +332,175 @@ namespace
     }
     EXPECT_GT(files, 20);
   }
+
+  // The battle behind the launcher (battle.lua): silent unless Options > Battle sound plays it, and the player's
+  // volumes back once it ends.
+  class LuaLauncherBattleSound : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/battle.lua", std::ios::binary);
+      ASSERT_TRUE(in.good());
+      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      Run(R"(
+        function LOG() end
+        function WARN() end
+        function HasCommandLineArg() return false end
+        options = {}
+        music = { NotifyBattle = 'faf', StartBattleMusic = 'faf', StartPeaceMusic = 'faf', PlayMusic = 'faf' }
+        function import(path)
+          if path == '/lua/user/prefs.lua' then
+            return { GetOption = function(key) return options[key] end }
+          elseif path == '/lua/UserMusic.lua' then
+            return music
+          end
+          return {}
+        end
+        volumes = { World = 0.8, VO = 0.6, Music = 0.5, Interface = 0.7 }
+        function GetVolume(category) return volumes[category] end
+        function SetVolume(category, value) volumes[category] = value end
+        frontEnd = {}
+        function GetFrontEndData(key) return frontEnd[key] end
+        function SetFrontEndData(key, value) frontEnd[key] = value end
+        -- Forked threads run one wait at a time: Step() resumes each live one once.
+        threads = {}
+        function ForkThread(fn) table.insert(threads, coroutine.create(fn)) end
+        function WaitSeconds() coroutine.yield() end
+        function Step()
+          for _, thread in threads do
+            if coroutine.status(thread) ~= 'dead' then
+              local ok, why = coroutine.resume(thread)
+              if not ok then error(why) end
+            end
+          end
+        end
+        function Alive()
+          for _, thread in threads do
+            if coroutine.status(thread) ~= 'dead' then return true end
+          end
+          return false
+        end
+        inBattle = true
+        function SessionIsActive() return inBattle end
+        function SessionGetScenarioInfo() return { Options = { FafreMenuBattle = true } } end
+        function ExitGame() end)");
+      Run(source);
+    }
+  };
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    SilentByDefaultAndBackAfterwards
+  )
+  {
+    Run("SilenceBattle()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    EXPECT_EQ(Num("return volumes.VO"), 0.0);
+    EXPECT_EQ(Num("return volumes.Music"), 0.5);                      // the launcher's own menu music
+    EXPECT_NEAR(Num("return volumes.Interface"), 0.7, 1e-6);          // its clicks
+    EXPECT_EQ(Str("return type(music.StartPeaceMusic)"), "function"); // FAF's game music no longer plays
+    Run("SilenceBattle()"); // a second build of the game's UI keeps the player's values, not the zeros
+    Run("RestoreSound()");
+    EXPECT_NEAR(Num("return volumes.World"), 0.8, 1e-6);
+    EXPECT_NEAR(Num("return volumes.VO"), 0.6, 1e-6);
+    Run("volumes.World = 0.3 RestoreSound()"); // nothing kept any more: nothing changes
+    EXPECT_NEAR(Num("return volumes.World"), 0.3, 1e-6);
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    TheOptionPlaysTheBattle
+  )
+  {
+    Run("options.scfa_menu_battle_sound = true SilenceBattle()");
+    EXPECT_NEAR(Num("return volumes.World"), 0.8, 1e-6);
+    EXPECT_EQ(Str("return music.StartPeaceMusic"), "faf");
+    EXPECT_TRUE(Bool("return frontEnd.scfa_battle_volumes == nil"));
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    TheFrontEndPutsTheVolumesBack
+  )
+  {
+    // The battle ended some other way (the game closed it): the front end's launcher restores them.
+    Run("SilenceBattle() FrontEnd()");
+    EXPECT_NEAR(Num("return volumes.World"), 0.8, 1e-6);
+    EXPECT_NEAR(Num("return volumes.VO"), 0.6, 1e-6);
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    TheWatchFollowsTheOptionsPage
+  )
+  {
+    Run("SilenceBattle() Step()"); // the watch waits its first second
+    // Options > Apply during the battle sets the effects volume again (and saves it): down again at once.
+    Run("options.fx_volume = 50 volumes.World = 0.5 Step()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    EXPECT_NEAR(Num("return frontEnd.scfa_battle_volumes.World"), 0.5, 1e-6);
+    // Battle sound turned on while the battle runs: sound and FAF's music come back at once.
+    Run("options.scfa_menu_battle_sound = true Step()");
+    EXPECT_NEAR(Num("return volumes.World"), 0.5, 1e-6);
+    EXPECT_NEAR(Num("return volumes.VO"), 0.6, 1e-6);
+    EXPECT_EQ(Str("return music.StartPeaceMusic"), "faf");
+    // And off again: silent again.
+    Run("options.scfa_menu_battle_sound = false Step()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    EXPECT_EQ(Str("return type(music.StartPeaceMusic)"), "function");
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    AMatchEndsTheWatch
+  )
+  {
+    // A FAF match ends the battle: silent while its session closes, the watch stops, and the match's UI (the
+    // gamemain hook) puts the player's volumes and FAF's music back.
+    Run("SilenceBattle() Step() EndForMatch() Step()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    EXPECT_FALSE(Bool("return Alive()"));
+    Run("OnOtherGameUI()");
+    EXPECT_NEAR(Num("return volumes.World"), 0.8, 1e-6);
+    EXPECT_NEAR(Num("return volumes.VO"), 0.6, 1e-6);
+    EXPECT_EQ(Str("return music.StartPeaceMusic"), "faf");
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    AZeroSetDuringTheBattleStays
+  )
+  {
+    // The player turns effects off in Options while the battle runs: 0 is what comes back, not the old 0.8.
+    Run("SilenceBattle() Step() options.fx_volume = 0 options.vo_volume = 40 Step() Leave('Join') Step()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    Run("FrontEnd()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0);
+    EXPECT_NEAR(Num("return volumes.VO"), 0.4, 1e-6);
+  }
+
+  TEST_F(
+    LuaLauncherBattleSound,
+    NoSoundGivesNoVolumes
+  )
+  {
+    // With /nosound the engine's GetVolume pushes nothing and hands back its argument.
+    Run("function GetVolume(category) return category end SilenceBattle() Step() Step() RestoreSound()");
+    EXPECT_EQ(Num("return volumes.World"), 0.0); // the stub keeps the last SetVolume: never a string
+    EXPECT_TRUE(Bool("return frontEnd.scfa_battle_volumes == false"));
+    EXPECT_TRUE(Bool("return Alive()"));
+  }
+
+  TEST_F(
+    LuaLauncherFiles,
+    TheOptionsFileCompiles
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::string message;
+    EXPECT_EQ(Load(source, &message), 0) << message;
+  }
 } // namespace
