@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include <algorithm>
+#include <atomic>
 
 #include "moho/core/PartSlab.h"
 #include "moho/sim/Sim.h"
@@ -42,6 +43,64 @@ namespace moho
   void Unit::NotePoseLane() noexcept
   {
     mPoseInBinaryLane = AniActor != nullptr && AniActor->mPoseInBinaryLane;
+  }
+
+  bool sim_QueueHint = true;
+  TConVar<bool> gTConVar_sim_QueueHint(
+    "sim_QueueHint",
+    "64-bit: a unit keeps a hint byte that its command and factory queues update when they change, so the movement "
+    "update, the formation lookup, the order dispatcher and the sync skip reading an empty or unchanged queue (same "
+    "results).",
+    &sim_QueueHint
+  );
+
+  void Unit::NoteQueueChanged(
+    const bool hasCommands
+  ) noexcept
+  {
+    std::atomic_ref<std::uint8_t> hint(mQueueHint);
+    if (hasCommands) {
+      hint.fetch_or(5u, std::memory_order_relaxed);
+    } else {
+      hint.fetch_or(1u, std::memory_order_relaxed);
+      hint.fetch_and(static_cast<std::uint8_t>(~4u), std::memory_order_relaxed);
+    }
+  }
+
+  void Unit::NoteFactoryQueueDirty() noexcept
+  {
+    std::atomic_ref<std::uint8_t>(mQueueHint).fetch_or(2u, std::memory_order_relaxed);
+  }
+
+  bool Unit::QueueMayHaveCommands() const noexcept
+  {
+    if (!sim_QueueHint || (mQueueHint & 4u) != 0u) {
+      return true;
+    }
+    if (sim_SyncUnitDeltaCheck && CommandQueue != nullptr && !CommandQueue->mCommandVec.empty()) {
+      static std::uint32_t sMismatches = 0u;
+      if (++sMismatches <= 50u) {
+        gpg::Warnf(
+          "QUEUEHINT mismatch: unit 0x%08x has %u commands, hint says empty",
+          static_cast<unsigned>(id_),
+          static_cast<unsigned>(CommandQueue->mCommandVec.size())
+        );
+      }
+      return true;
+    }
+    return false;
+  }
+
+  bool Unit::QueueNeedsSyncRefresh() const noexcept
+  {
+    const std::uint8_t hint = sim_QueueHint ? mQueueHint : 3u;
+    return ((hint & 1u) != 0u && CommandQueue != nullptr && CommandQueue->mNeedsRefresh) ||
+      ((hint & 2u) != 0u && AiBuilder != nullptr && AiBuilder->BuilderIsFactoryQueueDirty());
+  }
+
+  void Unit::ClearQueueSyncHint() noexcept
+  {
+    std::atomic_ref<std::uint8_t>(mQueueHint).fetch_and(static_cast<std::uint8_t>(~3u), std::memory_order_relaxed);
   }
 
   bool Unit::HoldsClientPoseHandles() const noexcept

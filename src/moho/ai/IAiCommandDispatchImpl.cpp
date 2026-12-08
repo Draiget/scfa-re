@@ -946,7 +946,11 @@ int IAiCommandDispatchImpl::Execute()
       return static_cast<ETaskStatus>(1);
     }
 
+#if SCFA_ARCH_64BIT
+    if (!mUnit->QueueMayHaveCommands() || mCommandQueue->Finished()) { // sim_QueueHint: the unit's hint first
+#else
     if (mCommandQueue->Finished()) {
+#endif
       return static_cast<ETaskStatus>(1);
     }
 

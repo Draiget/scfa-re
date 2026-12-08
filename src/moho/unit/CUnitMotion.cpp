@@ -4278,7 +4278,15 @@ namespace moho
     }
 
     CUnitCommandQueue* const commandQueue = mUnit->CommandQueue;
-    if (commandQueue != nullptr && !commandQueue->mCommandVec.empty() && commandQueue->mCommandVec.front().HasValue()) {
+#if SCFA_ARCH_64BIT
+    const bool mayHaveCommands = mUnit->QueueMayHaveCommands(); // sim_QueueHint: an idle unit's queue is not read
+#else
+    const bool mayHaveCommands = true;
+#endif
+    if (
+      commandQueue != nullptr && mayHaveCommands && !commandQueue->mCommandVec.empty() &&
+      commandQueue->mCommandVec.front().HasValue()
+    ) {
       mPreparationTick = 0;
     } else if (mPreparationTick == 0) {
       mPreparationTick = static_cast<std::int32_t>(mUnit->SimulationRef->mCurTick);

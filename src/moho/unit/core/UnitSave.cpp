@@ -1107,6 +1107,9 @@ namespace moho
       if (AiBuilder != nullptr) {
         AiBuilder->BuilderSetFactoryQueueDirty(factoryDirty);
       }
+#if SCFA_ARCH_64BIT
+      mQueueHint = 7u; // engine addition (sim_QueueHint): a loaded unit starts like a new one
+#endif
     }
 
     // Post-load fixups: re-occupy ground, re-mark the occupation rect on the

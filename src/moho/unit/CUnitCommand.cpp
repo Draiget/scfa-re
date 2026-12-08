@@ -166,7 +166,7 @@ namespace
 
     for (CUnitCommand* const command : unreachableCommands) {
       command->RemoveUnit(queue.mUnit, queue.mCommandVec);
-      queue.mNeedsRefresh = true;
+      queue.MarkNeedsRefresh();
     }
   }
 

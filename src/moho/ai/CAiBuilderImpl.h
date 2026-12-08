@@ -142,6 +142,8 @@ namespace moho
      * VFTable SLOT: 7
      */
     void BuilderSetFactoryQueueDirty(bool dirty) override;
+    /// `mFactoryQueueDirty = 1`, and the owner unit's queue hint (engine addition, sim_QueueHint).
+    void MarkFactoryQueueDirty() noexcept;
 
     /**
      * Address: 0x0059F470 (FUN_0059F470)

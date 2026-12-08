@@ -238,6 +238,10 @@ namespace moho
      */
     void SetCommandTarget(unsigned int index, Entity* targetEntity);
 
+    /// `mNeedsRefresh = true`, and (engine addition, sim_QueueHint) the owner unit's queue hint: called after every
+    /// change of `mCommandVec`, so the hint knows whether the queue holds commands.
+    void MarkNeedsRefresh() noexcept;
+
   private:
     /**
      * Address: 0x006EE260 (FUN_006EE260, ?NeedsUIRefresh@CUnitCommandQueue@Moho@@AAE_NXZ)

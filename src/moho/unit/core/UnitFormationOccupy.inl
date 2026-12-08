@@ -53,7 +53,12 @@ IFormationInstance* Unit::GetFormation() const
   }
 
   const CUnitCommandQueue* const commandQueue = CommandQueue;
-  if (commandQueue != nullptr && !commandQueue->mCommandVec.empty()) {
+#if SCFA_ARCH_64BIT
+  const bool mayHaveCommands = QueueMayHaveCommands(); // sim_QueueHint: an idle unit's queue is not read
+#else
+  const bool mayHaveCommands = true;
+#endif
+  if (commandQueue != nullptr && mayHaveCommands && !commandQueue->mCommandVec.empty()) {
     CUnitCommand* const currentCommand = commandQueue->mCommandVec.front().GetObjectPtr();
     if (currentCommand != nullptr) {
       CAiFormationInstance* const commandFormation = currentCommand->mFormationInstance;
