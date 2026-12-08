@@ -17,6 +17,13 @@ or, for runs made elsewhere, compare files alone:
 
     python tools/server-i2/i2.py --compare <server digests> <other digests> [--compare ...]
 
+The original game (retail `ForgedAlliance.exe`, which has no headless) plays the replay in a window with
+`/synclog <folder>`; each beat's log ends with "beat N final checksum: <md5>". --retail-synclog reads those lines into
+a digest file and compares it with the server's checksum digests. Retail checksums at its own `sim_ChecksumPeriod`
+(50), so that server game runs with `--checksum-period 50`:
+
+    python tools/server-i2/i2.py --server-dir <server --out folder> --period 50 --retail-synclog retail=<synclog folder>
+
 The exit code is 0 when every comparison found at least one common beat and no difference, 1 otherwise.
 
 As the post-game verification job (plan WPR.24): run it on a Windows machine with the server's out folder (replay,
@@ -43,6 +50,26 @@ def read_digests(path):
 
 
 SUMMARIES = []  # one per comparison, for --result
+
+
+def read_synclog_checksums(folder):
+    """{beat: md5} from a `/synclog` folder's beat logs (or the newest run folder in it); beats that weren't
+    checksummed log zeros and are left out."""
+    import glob
+    import re
+    if not glob.glob(os.path.join(folder, "beat*.log")):
+        runs = sorted(path for path in glob.glob(os.path.join(folder, "*")) if os.path.isdir(path))
+        if runs:
+            folder = runs[-1]
+    pattern = re.compile(rb"^beat (\d+) final checksum: ([0-9a-f]{32})\s*$")
+    checksums = {}
+    for path in sorted(glob.glob(os.path.join(folder, "beat*.log"))):
+        with open(path, "rb") as handle:
+            for line in handle:
+                match = pattern.match(line)
+                if match and match.group(2) != b"0" * 32:
+                    checksums[int(match.group(1))] = match.group(2).decode("ascii")
+    return checksums
 
 
 def compare(label, ours_path, theirs_path):
@@ -101,6 +128,9 @@ def main():
     parser.add_argument("--work", help="folder for the builds' digests and logs (default: <server-dir>/i2)")
     parser.add_argument("--timeout", type=int, default=60, help="headless --timeout in whole minutes (default 60)")
     parser.add_argument("--args", default="", help="more headless arguments, one string")
+    parser.add_argument("--retail-synclog", action="append", default=[], metavar="LABEL=FOLDER",
+                        help="the original game's /synclog folder from playing the server's replay; its checksums are "
+                             "compared with the server's checksum digests (same period); repeat for each")
     parser.add_argument("--compare", nargs=2, action="append", default=[], metavar=("FIRST", "SECOND"),
                         help="only compare two digest files of the same kind")
     parser.add_argument("--result", help="plan WPR.24: write the verdict into this result.json (the server's) as "
@@ -140,8 +170,23 @@ def main():
             results.append(compare(f"{label} checksum digests", server_digests, digests))
             results.append(compare(f"{label} state digests", server_states, states))
 
+    for entry in options.retail_synclog:
+        label, _, folder = entry.partition("=")
+        if not folder or not options.server_dir:
+            parser.error(f"--retail-synclog takes LABEL=FOLDER and needs --server-dir, not {entry}")
+        server_digests = options.digests or os.path.join(options.server_dir, "digests.txt")
+        work = options.work or os.path.join(options.server_dir, "i2")
+        os.makedirs(work, exist_ok=True)
+        digests = os.path.join(work, f"{label}-digests.txt")
+        checksums = read_synclog_checksums(folder)
+        with open(digests, "w", encoding="utf-8", newline="\n") as handle:
+            for beat in sorted(checksums):
+                handle.write(f"{beat} {checksums[beat]}\n")
+        print(f"{label}: {len(checksums)} checksummed beats in its sync log")
+        results.append(compare(f"{label} checksum digests", server_digests, digests))
+
     if not results:
-        parser.error("nothing to do: give --headless or --compare")
+        parser.error("nothing to do: give --headless, --retail-synclog or --compare")
     print("I2 PASS" if all(results) else "I2 FAIL")
     result_path = options.result
     if result_path is None and options.server_dir and os.path.isfile(os.path.join(options.server_dir, "result.json")):
