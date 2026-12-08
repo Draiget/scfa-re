@@ -101,6 +101,12 @@ namespace scfa::remote::net
      * most for good, and every later loss waited for the time rule or the timeout. 0: it only grows.
      */
     std::uint32_t reorderPersist = 16;
+    /**
+     * Issue #529: reliable bytes resent after a resend timeout go once more this long after the resend unless acked by
+     * then (ReliableSender::SetTimeoutCopy). In a run of losses the resend is often lost too, and without a copy the
+     * next try waits for the doubled timeout. 0: no copies.
+     */
+    std::uint64_t timeoutCopyUs = 0;
     std::uint64_t initialRttUs = 100'000;
     std::uint64_t minRtoUs = 50'000;
     std::uint64_t maxRtoUs = 2'000'000;
@@ -176,6 +182,8 @@ namespace scfa::remote::net
     std::uint64_t reliableBytesResent = 0;
     /** Reliable bytes sent again as repeats (ChannelConfig::reliableRepeats). */
     std::uint64_t reliableBytesRepeated = 0;
+    /** Issue #529: reliable bytes sent again as timeout copies (ChannelConfig::timeoutCopyUs). */
+    std::uint64_t reliableBytesCopied = 0;
     /** Times a datagram ended a silence of resendAfterSilenceUs and everything in flight went again. */
     std::uint64_t silenceRecoveries = 0;
     /** Whether reliable repeats are on now (reliableRepeatHoldUs). */
@@ -271,6 +279,7 @@ namespace scfa::remote::net
       bool acked = false;
       bool lost = false; // kept a while: a late ack takes the loss back
       bool lostByTime = false;
+      bool lostByTimeout = false;   // issue #529: counted lost by the resend timeout (its resend gets a timeout copy)
       std::uint32_t lostBehind = 0; // how far behind the largest acked it was counted lost
       std::vector<StreamRange> reliable;
       std::uint64_t reliableBytes = 0;      // plan WP10.7: the reliable bytes it carried, in flight until resolved

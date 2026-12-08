@@ -75,6 +75,8 @@ namespace scfa::server
     double linkStatsSeconds = 0.0;
     /** Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`. */
     std::uint32_t reorderPersist = remote::net::ChannelConfig{}.reorderPersist;
+    /** Issue #529 (`--timeout-copy-ms <ms>`): each player's `ChannelConfig::timeoutCopyUs`, in ms; 0: no copies. */
+    double timeoutCopyMs = 0.0;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**

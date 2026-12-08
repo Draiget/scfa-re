@@ -33,6 +33,7 @@
 //   carries them, and the spread of their log-normal sizes)
 //   cc=0 ackdelay=10 minrto=50 (carrier=server: the server's congestion window (--congestion-control), the channels'
 //   ack delay and least resend timeout in ms) clientcc=0 (carrier=server: the same window on the player's channel)
+//   tcopy=0 (carrier=server: the server's timeout copies in ms, --timeout-copy-ms; 0 none)
 //   net_ClientInterp=1 net_ClientInterpAdaptive=1 net_ClientInterpTicks=1 net_ClientInterpMaxTicks=10
 //   net_ClientExtrapolateBeats=2 (carrier=server: the client's display buffer, as its console variables)
 //   flush=0 (1: the sender flushes its connections as soon as a beat is written, instead of waiting for net_SendDelay)
@@ -122,6 +123,7 @@ namespace
     double viewSpread = 0.5;
     bool congestionControl = false;
     bool clientCongestionControl = false;
+    double timeoutCopyMs = 0;
     double ackDelayMs = 10;
     double minRtoMs = 50;
     scfa::remote::client::SInterpConfig interp;
@@ -587,6 +589,8 @@ namespace
         o.congestionControl = v != "0";
       else if (k == "clientcc")
         o.clientCongestionControl = v != "0";
+      else if (k == "tcopy")
+        o.timeoutCopyMs = std::stod(v);
       else if (k == "ackdelay")
         o.ackDelayMs = std::stod(v);
       else if (k == "minrto")
@@ -693,6 +697,7 @@ namespace
     config.minRtoUs = static_cast<std::uint64_t>(o.minRtoMs * 1000.0);
     rn::ChannelConfig serverConfig = config; // CServerNet's: the defaults and --congestion-control
     serverConfig.congestionControl = o.congestionControl;
+    serverConfig.timeoutCopyUs = static_cast<std::uint64_t>(o.timeoutCopyMs * 1000.0);
     config.congestionControl = o.clientCongestionControl;
     rn::NetChannel server(serverConfig);
     rn::NetChannel client(config);
@@ -906,10 +911,11 @@ namespace
        << ",\"burst\":" << o.burst << ",\"bandwidth\":" << o.bandwidthKbps << ",\"apm\":" << o.apm
        << ",\"burstat\":" << o.burstAtS << ",\"burstbytes\":" << o.burstBytes << ",\"view\":" << o.viewBytes
        << ",\"viewspread\":" << o.viewSpread << ",\"cc\":" << (o.congestionControl ? 1 : 0)
-       << ",\"clientcc\":" << (o.clientCongestionControl ? 1 : 0) << ",\"ackdelay\":" << o.ackDelayMs
-       << ",\"minrto\":" << o.minRtoMs << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0)
-       << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0) << ",\"floor\":" << o.interp.floorBeats
-       << ",\"max\":" << o.interp.maxBeats << ",\"synth\":" << o.interp.synthBeats << "},\"partitions\":[";
+       << ",\"clientcc\":" << (o.clientCongestionControl ? 1 : 0) << ",\"tcopy\":" << o.timeoutCopyMs
+       << ",\"ackdelay\":" << o.ackDelayMs << ",\"minrto\":" << o.minRtoMs
+       << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0) << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0)
+       << ",\"floor\":" << o.interp.floorBeats << ",\"max\":" << o.interp.maxBeats
+       << ",\"synth\":" << o.interp.synthBeats << "},\"partitions\":[";
     for (std::size_t p = 0; p < o.partitions.size(); ++p) {
       js << (p ? "," : "") << "[" << o.partitions[p].first << "," << o.partitions[p].second << "]";
     }
@@ -937,9 +943,11 @@ namespace
       js << ",\"" << name << "\":{\"datagramsSent\":" << st.datagramsSent << ",\"datagramsAcked\":" << st.datagramsAcked
          << ",\"datagramsLost\":" << st.datagramsLost << ",\"spuriousLosses\":" << st.spuriousLosses
          << ",\"reorderThreshold\":" << st.reorderThreshold << ",\"reorderTimeEighths\":" << st.reorderTimeEighths
-         << ",\"reliableBytesResent\":" << st.reliableBytesResent << ",\"inboundMissing\":" << st.inboundMissing
-         << ",\"inboundReordered\":" << st.inboundReordered << ",\"rttSmoothedUs\":" << st.rttSmoothedUs
-         << ",\"rttVarUs\":" << st.rttVarUs << ",\"rtoUs\":" << st.rtoUs << "}";
+         << ",\"reliableBytesResent\":" << st.reliableBytesResent
+         << ",\"reliableBytesCopied\":" << st.reliableBytesCopied << ",\"rtoTimeouts\":" << st.rtoTimeouts
+         << ",\"inboundMissing\":" << st.inboundMissing << ",\"inboundReordered\":" << st.inboundReordered
+         << ",\"rttSmoothedUs\":" << st.rttSmoothedUs << ",\"rttVarUs\":" << st.rttVarUs << ",\"rtoUs\":" << st.rtoUs
+         << "}";
     };
     stats("serverChannel", server.Stats());
     stats("clientChannel", client.Stats());

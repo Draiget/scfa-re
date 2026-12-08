@@ -85,7 +85,8 @@ namespace scfa::remote::net
     /** Something to write now (lost ranges, or new bytes the in-flight limit allows). */
     [[nodiscard]] bool HasPending() const noexcept;
     void OnAcked(const std::vector<StreamRange>& ranges);
-    void OnLost(const std::vector<StreamRange>& ranges);
+    /** `timedOut`: counted lost by the resend timeout (SetTimeoutCopy copies their resends). */
+    void OnLost(const std::vector<StreamRange>& ranges, bool timedOut = false);
 
     /** Bytes sent past the acked prefix (acked ranges above it included). */
     [[nodiscard]] std::uint64_t InFlight() const noexcept
@@ -153,6 +154,31 @@ namespace scfa::remote::net
       return mBytesRepeated;
     }
 
+    /**
+     * Issue #529, timeout copies: a range counted lost by the resend timeout goes once more `gapUs` after its resend
+     * unless acked by then, so a resend lost in the same run of losses arrives a gap later instead of after the doubled
+     * timeout. Unlike repeats it has no in-flight limit (a server's views are kilobytes), and it costs datagrams only
+     * after a timeout. 0 (the default) copies nothing.
+     */
+    void SetTimeoutCopy(
+      const std::uint64_t gapUs
+    ) noexcept
+    {
+      mCopyGapUs = gapUs;
+      if (gapUs == 0) {
+        mCopyQueue.clear();
+        mLostTimedOut = RangeSet{};
+      }
+    }
+    /** Some timeout copy is due at `nowUs`. */
+    [[nodiscard]] bool CopyDue(std::uint64_t nowUs) const noexcept;
+    /** Appends the timeout copies due at `nowUs` until `budget` is used; `sent` receives the ranges written. */
+    void WriteCopies(ByteWriter& out, std::size_t budget, std::vector<StreamRange>& sent, std::uint64_t nowUs);
+    [[nodiscard]] std::uint64_t BytesCopied() const noexcept
+    {
+      return mBytesCopied;
+    }
+
   private:
     void Compact();
 
@@ -173,6 +199,18 @@ namespace scfa::remote::net
     std::uint64_t mRepeatMaxInFlight = 0;
     std::deque<Repeat> mRepeatQueue;
     std::uint64_t mBytesRepeated = 0;
+    // Issue #529, timeout copies (SetTimeoutCopy): lost ranges counted by the timeout and not yet resent, and the
+    // resent ones waiting for their copy.
+    struct Copy
+    {
+      std::uint64_t begin = 0;
+      std::uint64_t end = 0;
+      std::uint64_t dueUs = 0;
+    };
+    std::uint64_t mCopyGapUs = 0;
+    RangeSet mLostTimedOut;
+    std::deque<Copy> mCopyQueue;
+    std::uint64_t mBytesCopied = 0;
 
     std::size_t mMaxInFlight;
     std::uint64_t mCongestionWindow =

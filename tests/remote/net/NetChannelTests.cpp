@@ -1568,3 +1568,118 @@ TEST(
   EXPECT_EQ(kept.reorderResets, 0u);
   EXPECT_GT(kept.reorderThreshold, ChannelConfig{}.lossThreshold);
 }
+
+namespace
+{
+  // Issue #529 (ChannelConfig::timeoutCopyUs): a message is sent, the link is cut until a few ms after the first resend
+  // timeout, so the resend is lost in the cut too. With a timeout copy 20 ms after the resend the message arrives a
+  // gap later; without one it waits for the doubled timeout. Returns when it arrived at B (ms), and A's stats.
+  struct CopyRun
+  {
+    std::uint64_t arrivedMs = 0;
+    std::uint64_t firstTimeoutMs = 0;
+    ChannelStats stats;
+  };
+
+  CopyRun CutThroughFirstTimeout(
+    const std::uint64_t copyUs,
+    const std::uint64_t cutEndMs
+  )
+  {
+    ChannelConfig config;
+    config.timeoutCopyUs = copyUs;
+    LinkConfig link;
+    Pair pair(config, link, 31);
+    // A clean second so the round trip settles, with a message every 100 ms both ways.
+    Bytes drop;
+    for (int ms = 0; ms < 1000; ++ms) {
+      if (ms % 100 == 0) {
+        const Bytes ping = {1, 2, 3};
+        EXPECT_TRUE(pair.a.SendReliable(ping.data(), ping.size()));
+        EXPECT_TRUE(pair.b.SendReliable(ping.data(), ping.size()));
+      }
+      pair.Step();
+      while (pair.a.TakeReliable(drop)) {}
+      while (pair.b.TakeReliable(drop)) {}
+    }
+    pair.link.partitions.push_back({pair.now, cutEndMs * 1000});
+    const Bytes message = {9, 9, 9, 9};
+    EXPECT_TRUE(pair.a.SendReliable(message.data(), message.size()));
+    CopyRun run;
+    for (int ms = 0; ms < 3000 && run.arrivedMs == 0; ++ms) {
+      pair.Step();
+      if (run.firstTimeoutMs == 0 && pair.a.Stats().rtoTimeouts > 0) {
+        run.firstTimeoutMs = pair.now / 1000;
+      }
+      while (pair.b.TakeReliable(drop)) {
+        if (drop == message) {
+          run.arrivedMs = pair.now / 1000;
+        }
+      }
+      while (pair.a.TakeReliable(drop)) {}
+    }
+    run.stats = pair.a.Stats();
+    return run;
+  }
+} // namespace
+
+TEST(
+  Existing_NetChannel,
+  TimeoutCopyEscapesTheRunOfLosses
+)
+{
+  // Where the first timeout falls on this link, from a run without copies and a long cut.
+  const CopyRun probe = CutThroughFirstTimeout(0, 100'000);
+  ASSERT_GT(probe.firstTimeoutMs, 0u) << "the cut makes the resend timeout fire";
+  const std::uint64_t cutEnd = probe.firstTimeoutMs + 5;
+  const CopyRun plain = CutThroughFirstTimeout(0, cutEnd);
+  const CopyRun copied = CutThroughFirstTimeout(20'000, cutEnd);
+  std::println(
+    "timeout copies: first timeout at {} ms, cut until {} ms; arrived at {} ms without copies, {} ms with (copied {} "
+    "bytes)",
+    probe.firstTimeoutMs,
+    cutEnd,
+    plain.arrivedMs,
+    copied.arrivedMs,
+    copied.stats.reliableBytesCopied
+  );
+  ASSERT_GT(plain.arrivedMs, 0u);
+  ASSERT_GT(copied.arrivedMs, 0u);
+  EXPECT_EQ(plain.stats.reliableBytesCopied, 0u) << "no copies when they are off";
+  EXPECT_GT(copied.stats.reliableBytesCopied, 0u) << "the resend after the timeout was copied";
+  EXPECT_LE(copied.arrivedMs, cutEnd + 20 + 60) << "the copy, 20 ms after the resend, gets through";
+  EXPECT_GE(plain.arrivedMs, copied.arrivedMs + 50) << "without a copy the doubled timeout comes later";
+}
+
+TEST(
+  Existing_NetChannel,
+  TimeoutCopyNothingOnACleanLink
+)
+{
+  ChannelConfig config;
+  config.timeoutCopyUs = 20'000;
+  LinkConfig link;
+  link.loss = 0.05; // losses found by distance and time, no timeout: nothing to copy
+  Pair pair(config, link, 32);
+  std::mt19937_64 sizes(6);
+  Bytes drop;
+  for (int ms = 0; ms < 5000; ++ms) {
+    if (ms % 10 == 0) {
+      const Bytes message = RandomBytes(sizes, 200);
+      EXPECT_TRUE(pair.a.SendReliable(message.data(), message.size()));
+    }
+    pair.Step();
+    while (pair.b.TakeReliable(drop)) {}
+  }
+  const ChannelStats stats = pair.a.Stats();
+  std::println(
+    "timeout copies on 5 % loss: {} timeouts, {} bytes copied, {} resent",
+    stats.rtoTimeouts,
+    stats.reliableBytesCopied,
+    stats.reliableBytesResent
+  );
+  if (stats.rtoTimeouts == 0) {
+    EXPECT_EQ(stats.reliableBytesCopied, 0u) << "copies only follow a timeout";
+  }
+  EXPECT_LE(stats.reliableBytesCopied, stats.reliableBytesResent) << "a copy is at most each resend once more";
+}
