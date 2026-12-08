@@ -46,7 +46,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiBuilderTypeInfo) == 0x64, "IAiBuilderTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiBuilderTypeInfo) == 0x64, "IAiBuilderTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCC2A0 (FUN_00BCC2A0)

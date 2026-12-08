@@ -71,7 +71,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CFormationInstanceTypeInfo) == 0x64, "CFormationInstanceTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CFormationInstanceTypeInfo) == 0x64, "CFormationInstanceTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCAC20 (FUN_00BCAC20, register_CFormationInstanceTypeInfo)

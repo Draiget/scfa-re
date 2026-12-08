@@ -36,7 +36,7 @@ namespace
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAiBuilderRebuildMapTypeInfo) == 0x64, "CAiBuilderRebuildMapTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderRebuildMapTypeInfo) == 0x64, "CAiBuilderRebuildMapTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BF6A60 (FUN_00BF6A60, atexit destructor of the CAiBuilderImplTypeInfo object)

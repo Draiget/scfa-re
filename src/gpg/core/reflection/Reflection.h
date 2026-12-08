@@ -327,7 +327,7 @@ namespace gpg
     // Address: 0x00F8ECB8 - process-global pending helper intrusive-list root.
     static DList<SerHelperBase>* sNewHelpers;
   };
-  FAF_LAYOUT_ASSERT(sizeof(SerHelperBase) == 0xC, "SerHelperBase size must be 0xC");
+  SCFA_LAYOUT_ASSERT(sizeof(SerHelperBase) == 0xC, "SerHelperBase size must be 0xC");
 
   /**
    * C-string comparator for map keys.
@@ -421,7 +421,7 @@ namespace gpg
      */
     virtual ~RObject() noexcept;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RObject) == 0x04, "RObject must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(RObject) == 0x04, "RObject must be 0x04");
 
   // template<class T>
   class RRef
@@ -1015,7 +1015,7 @@ namespace gpg
      */
     static RRef* CurrentUIState(RRef* out);
   };
-  FAF_LAYOUT_ASSERT(sizeof(RRef) == 0x08, "RRef must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(RRef) == 0x08, "RRef must be 0x08");
 
   /**
    * Global registries (original: func_GetRTypeMap / func_GetRTypeVec).
@@ -2291,7 +2291,7 @@ namespace gpg
     RField(const char* name, RType* type, int offset);
     RField(const char* name, RType* type, int offset, int v, const char* desc);
   };
-  FAF_LAYOUT_ASSERT(sizeof(RField) == 0x14, "RField must be 0x14");
+  SCFA_LAYOUT_ASSERT(sizeof(RField) == 0x14, "RField must be 0x14");
 
   class RType : public RObject
   {
@@ -2748,7 +2748,7 @@ namespace gpg
       this->AddBase(RField{type->GetName(), type, gpg::BaseSubobjectOffset<T, B>()});
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(RType) == 0x64, "RType must be 0x64 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(RType) == 0x64, "RType must be 0x64 bytes on x86");
 
   /**
    * VFTABLE: 0x00D44B4C
@@ -2791,7 +2791,7 @@ namespace gpg
      */
     void Init() override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(Rect2iTypeInfo) == 0x64, "Rect2iTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(Rect2iTypeInfo) == 0x64, "Rect2iTypeInfo size must be 0x64");
 
   /**
    * VFTABLE: 0x00D44B84
@@ -2834,7 +2834,7 @@ namespace gpg
      */
     void Init() override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(Rect2fTypeInfo) == 0x64, "Rect2fTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(Rect2fTypeInfo) == 0x64, "Rect2fTypeInfo size must be 0x64");
 
   namespace detail
   {
@@ -3591,7 +3591,7 @@ namespace gpg
     const char* mPrefix;
     fa::vector<ROptionValue> mEnumNames;
   };
-  FAF_LAYOUT_ASSERT(sizeof(REnumType) == 0x78, "REnumType must be 0x78 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(REnumType) == 0x78, "REnumType must be 0x78 bytes on x86");
 
   class RIndexed
   {
@@ -3645,7 +3645,7 @@ namespace gpg
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerTypeBase) == 0x68, "RPointerTypeBase size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerTypeBase) == 0x68, "RPointerTypeBase size must be 0x68");
 
   /**
    * VFTABLE: 0x00E0043C
@@ -3707,7 +3707,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CTaskThread>) == 0x68, "RPointerType<CTaskThread> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CTaskThread>) == 0x68, "RPointerType<CTaskThread> size must be 0x68");
 
   /**
    * VFTABLE: 0x00E1E7CC
@@ -3773,7 +3773,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RPointerType<moho::CAcquireTargetTask>) == 0x68,
     "RPointerType<CAcquireTargetTask> size must be 0x68"
   );
@@ -3855,7 +3855,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::SimArmy>) == 0x68, "RPointerType<SimArmy> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::SimArmy>) == 0x68, "RPointerType<SimArmy> size must be 0x68");
 
   /**
    * VFTABLE: 0x00E348A8 (primary) / 0x00E348D8 (RIndexed subobject @ +0x64)
@@ -3934,7 +3934,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::Shield>) == 0x68, "RPointerType<Shield> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Shield>) == 0x68, "RPointerType<Shield> size must be 0x68");
 
   /**
    * Source hints:
@@ -4012,7 +4012,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CDecalHandle>) == 0x68, "RPointerType<CDecalHandle> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CDecalHandle>) == 0x68, "RPointerType<CDecalHandle> size must be 0x68");
 
   /**
    * Source hints:
@@ -4098,7 +4098,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::RBlueprint>) == 0x68, "RPointerType<RBlueprint> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::RBlueprint>) == 0x68, "RPointerType<RBlueprint> size must be 0x68");
 
   /**
    * Source hints:
@@ -4184,7 +4184,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::UnitWeapon>) == 0x68, "RPointerType<UnitWeapon> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::UnitWeapon>) == 0x68, "RPointerType<UnitWeapon> size must be 0x68");
 
   /**
    * Source hints:
@@ -4248,7 +4248,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RPointerType<moho::IAniManipulator>) == 0x68,
     "RPointerType<IAniManipulator> size must be 0x68"
   );
@@ -4326,7 +4326,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::IEffect>) == 0x68, "RPointerType<IEffect> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::IEffect>) == 0x68, "RPointerType<IEffect> size must be 0x68");
 
   /**
    * Source hints:
@@ -4390,7 +4390,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CUnitCommand>) == 0x68, "RPointerType<CUnitCommand> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CUnitCommand>) == 0x68, "RPointerType<CUnitCommand> size must be 0x68");
 
   /**
    * Source hints:
@@ -4454,7 +4454,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::Entity>) == 0x68, "RPointerType<Entity> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Entity>) == 0x68, "RPointerType<Entity> size must be 0x68");
 
   /**
    * Source hints:
@@ -4518,7 +4518,10 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CEconomyEvent>) == 0x68, "RPointerType<CEconomyEvent> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RPointerType<moho::CEconomyEvent>) == 0x68,
+    "RPointerType<CEconomyEvent> size must be 0x68"
+  );
 
   /**
    * VFTABLE: 0x00E017C0
@@ -4583,7 +4586,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RPointerType<moho::CLuaConOutputHandler>) == 0x68,
     "RPointerType<CLuaConOutputHandler> size must be 0x68"
   );
@@ -4666,7 +4669,10 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CScriptObject>) == 0x68, "RPointerType<CScriptObject> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RPointerType<moho::CScriptObject>) == 0x68,
+    "RPointerType<CScriptObject> size must be 0x68"
+  );
 
   /**
    * VFTABLE: 0x00E0BAF8
@@ -4742,7 +4748,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CSndParams>) == 0x68, "RPointerType<CSndParams> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CSndParams>) == 0x68, "RPointerType<CSndParams> size must be 0x68");
 
   /**
    * Source hints:
@@ -4806,7 +4812,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RPointerType<moho::IFormationInstance>) == 0x68,
     "RPointerType<IFormationInstance> size must be 0x68"
   );
@@ -4895,7 +4901,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RPointerType<moho::RUnitBlueprint>) == 0x68,
     "RPointerType<RUnitBlueprint> size must be 0x68"
   );
@@ -4962,7 +4968,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::ReconBlip>) == 0x68, "RPointerType<ReconBlip> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::ReconBlip>) == 0x68, "RPointerType<ReconBlip> size must be 0x68");
 
   /**
    * Source hints:
@@ -5026,7 +5032,10 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RPointerType<moho::CArmyStatItem>) == 0x68, "RPointerType<CArmyStatItem> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RPointerType<moho::CArmyStatItem>) == 0x68,
+    "RPointerType<CArmyStatItem> size must be 0x68"
+  );
 
   template <class T>
   class RVectorType;
@@ -5063,7 +5072,7 @@ namespace gpg
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RVectorTypeBase) == 0x68, "RVectorTypeBase size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RVectorTypeBase) == 0x68, "RVectorTypeBase size must be 0x68");
 
   /**
    * VFTABLE: 0x00E34778 (primary, 11 slots) / 0x00E347A8 (RIndexed subobject @ +0x64, 4 slots)
@@ -5181,7 +5190,7 @@ namespace gpg
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(RVectorType<moho::SimArmy*>) == 0x68, "RVectorType<SimArmy*> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::SimArmy*>) == 0x68, "RVectorType<SimArmy*> size must be 0x68");
 
   /**
    * Address: 0x005F1A20 (FUN_005F1A20)

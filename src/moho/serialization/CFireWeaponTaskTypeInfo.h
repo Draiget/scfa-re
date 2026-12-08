@@ -82,5 +82,5 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CFireWeaponTaskTypeInfo) == 0x64, "CFireWeaponTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CFireWeaponTaskTypeInfo) == 0x64, "CFireWeaponTaskTypeInfo size must be 0x64");
 } // namespace moho

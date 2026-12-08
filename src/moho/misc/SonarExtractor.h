@@ -38,6 +38,6 @@ namespace moho
   };
 
 #if FAFRE_ARCH_X86
-  FAF_LAYOUT_ASSERT(sizeof(SonarExtractor) == 0x04, "SonarExtractor size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(SonarExtractor) == 0x04, "SonarExtractor size must be 0x04");
 #endif
 } // namespace moho

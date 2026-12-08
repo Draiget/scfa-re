@@ -136,7 +136,7 @@ namespace moho
       return *this;
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(SNetCommandArg) == 0x24, "SNetCommandArg size must be 0x24");
+  SCFA_LAYOUT_ASSERT(sizeof(SNetCommandArg) == 0x24, "SNetCommandArg size must be 0x24");
 
   struct SNetCommand
   {
@@ -171,7 +171,7 @@ namespace moho
      */
     ~SNetCommand();
   };
-  FAF_LAYOUT_ASSERT(sizeof(SNetCommand) == 0x30, "SNetCommand size must be 0x30");
+  SCFA_LAYOUT_ASSERT(sizeof(SNetCommand) == 0x30, "SNetCommand size must be 0x30");
 
   class CLauncherLink :
     public CPullTask<CLauncherLink>,
@@ -507,8 +507,8 @@ namespace moho
     LuaPlus::LuaObject mLobbyObject;
     std::weak_ptr<INetNATTraversalHandler> mNATHandler;
   };
-  FAF_LAYOUT_ASSERT(sizeof(CLauncherLink) == 0x70, "CLauncherLink size must be 0x70");
-  FAF_LAYOUT_ASSERT(sizeof(CPullTask<CLauncherLink>) == 0x18, "CPullTask<CLauncherLink> size must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(CLauncherLink) == 0x70, "CLauncherLink size must be 0x70");
+  SCFA_LAYOUT_ASSERT(sizeof(CPullTask<CLauncherLink>) == 0x18, "CPullTask<CLauncherLink> size must be 0x18");
 
   // FUN_007BB4E0 (boost::weak_ptr<INetNATTraversalHandler>(const shared_ptr&))
   // and FUN_007BC5C0 (the CGpgNetInterface->INetNATTraversalProvider aliasing

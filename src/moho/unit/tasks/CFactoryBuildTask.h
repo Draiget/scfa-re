@@ -37,7 +37,7 @@ namespace moho
   class CFactoryBuildTask : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CFactoryBuildTask
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -137,42 +137,45 @@ namespace moho
     void InheritQueuedCommandsTo(Entity* builtUnit);
 
   public:
-    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x38  (0x44 bytes, ends at 0x7C)
-    FAF_PACKED_PLACE(std::int32_t mBuildCount);       // 0x84
-    FAF_PACKED_PLACE(bool mHasCommand);               // 0x88
-    FAF_PACKED_PLACE(std::uint8_t mPad89[3]);         // 0x89
-    FAF_PACKED_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
+    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x38  (0x44 bytes, ends at 0x7C)
+    SCFA_PACKED_PLACE(std::int32_t mBuildCount);       // 0x84
+    SCFA_PACKED_PLACE(bool mHasCommand);               // 0x88
+    SCFA_PACKED_PLACE(std::uint8_t mPad89[3]);         // 0x89
+    SCFA_PACKED_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
     IAiCommandDispatchImpl* mDispatch; // 0x30
     const RUnitBlueprint* mBlueprint;  // 0x34
-    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x38  (0x44 bytes, ends at 0x7C)
+    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x38  (0x44 bytes, ends at 0x7C)
     WeakPtr<Unit> mRallyPointUnit;     // 0x7C  (0x08 bytes)
-    FAF_RETAIL_PLACE(std::int32_t mBuildCount);       // 0x84
-    FAF_RETAIL_PLACE(bool mHasCommand);               // 0x88
-    FAF_RETAIL_PLACE(std::uint8_t mPad89[3]);         // 0x89
-    FAF_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
+    SCFA_RETAIL_PLACE(std::int32_t mBuildCount);       // 0x84
+    SCFA_RETAIL_PLACE(bool mHasCommand);               // 0x88
+    SCFA_RETAIL_PLACE(std::uint8_t mPad89[3]);         // 0x89
+    SCFA_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommand); // 0x8C  (0x08 bytes)
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CFactoryBuildTask) == 0x94, "CFactoryBuildTask size must be 0x94");
-  FAF_LAYOUT_ASSERT(offsetof(CFactoryBuildTask, mDispatch) == 0x30, "CFactoryBuildTask::mDispatch offset must be 0x30");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CFactoryBuildTask) == 0x94, "CFactoryBuildTask size must be 0x94");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CFactoryBuildTask, mDispatch) == 0x30,
+    "CFactoryBuildTask::mDispatch offset must be 0x30"
+  );
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTask, mBlueprint) == 0x34,
     "CFactoryBuildTask::mBlueprint offset must be 0x34"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTask, mBuildHelper) == 0x38,
     "CFactoryBuildTask::mBuildHelper offset must be 0x38"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTask, mRallyPointUnit) == 0x7C,
     "CFactoryBuildTask::mRallyPointUnit offset must be 0x7C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTask, mBuildCount) == 0x84,
     "CFactoryBuildTask::mBuildCount offset must be 0x84"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CFactoryBuildTask, mHasCommand) == 0x88,
     "CFactoryBuildTask::mHasCommand offset must be 0x88"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CFactoryBuildTask, mCommand) == 0x8C, "CFactoryBuildTask::mCommand offset must be 0x8C");
+  SCFA_LAYOUT_ASSERT(offsetof(CFactoryBuildTask, mCommand) == 0x8C, "CFactoryBuildTask::mCommand offset must be 0x8C");
 } // namespace moho

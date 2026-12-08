@@ -63,7 +63,7 @@ namespace gpg::gal
     ) override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(Float16HardwareVertexFormatterD3D10) == 0x4,
     "Float16HardwareVertexFormatterD3D10 size must be 0x4"
   );

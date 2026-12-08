@@ -654,10 +654,10 @@ namespace moho
     void RunScriptObj(LuaPlus::LuaObject& out, const char* name);
 
   public:
-    FAF_PACKED_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
-    FAF_PACKED_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
-    FAF_RETAIL_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
-    FAF_RETAIL_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
+    SCFA_PACKED_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
+    SCFA_PACKED_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
+    SCFA_RETAIL_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
+    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
   };
 
   /**
@@ -831,9 +831,9 @@ namespace moho
    */
   CScrLuaInitForm* register_doscript_LuaFuncDef();
 
-  FAF_LAYOUT_ASSERT(sizeof(CScriptObject) == 0x34, "CScriptObject must be 0x34");
-  FAF_LAYOUT_ASSERT(offsetof(CScriptObject, cObject) == 0x0C, "CScriptObject::cObject must be +0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(CScriptObject, mLuaObj) == 0x20, "CScriptObject::mLuaObj must be +0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(CScriptObject) == 0x34, "CScriptObject must be 0x34");
+  SCFA_LAYOUT_ASSERT(offsetof(CScriptObject, cObject) == 0x0C, "CScriptObject::cObject must be +0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(CScriptObject, mLuaObj) == 0x20, "CScriptObject::mLuaObj must be +0x20");
   /**
    * Engine addition: the `CScriptObject*` slot of a Lua object, or of its
    * `_c_object` field when it is a table; null when it holds none.

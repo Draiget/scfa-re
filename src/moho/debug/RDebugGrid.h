@@ -72,5 +72,5 @@ namespace moho
     void Tick(Sim* sim) override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RDebugGrid) == 0x0C, "RDebugGrid size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(RDebugGrid) == 0x0C, "RDebugGrid size must be 0x0C");
 } // namespace moho

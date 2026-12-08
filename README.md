@@ -224,7 +224,7 @@ cmake --preset linux-clang-x64-release
 cmake --build --preset linux-clang-x64-release --target headless server
 
 # The game client, in a build tree of its own (`tools/linux/toolchain.sh --client` adds the headers SDL3 builds against).
-cmake --preset linux-clang-x64-release -B build/linux-client -DFAF_POSIX_CLIENT=ON
+cmake --preset linux-clang-x64-release -B build/linux-client -DSCFA_POSIX_CLIENT=ON
 cmake --build build/linux-client --target faf_client
 ```
 
@@ -237,7 +237,7 @@ cmake --preset macos-clang-arm64-release
 cmake --build --preset macos-clang-arm64-release --target headless   # build/macos-clang-arm64-release/headless
 
 # The game client, in a build tree of its own: Vulkan through MoltenVK, shaders through DXC built from source.
-cmake --preset macos-clang-arm64-release -B build/macos-client -DFAF_POSIX_CLIENT=ON
+cmake --preset macos-clang-arm64-release -B build/macos-client -DSCFA_POSIX_CLIENT=ON
 cmake --build build/macos-client --target faf_client   # faf_client, libMoltenVK.dylib, libdxcompiler.dylib
 ```
 
@@ -259,7 +259,7 @@ A profile build adds [Tracy](https://github.com/wolfpld/tracy) 0.14.1 instrument
 .\run_tracy.bat         # the Tracy profiler; downloads it into tools\tracy\ on first run
 ```
 
-A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the `main_x64.exe` you play with; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `FAF_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
+A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the `main_x64.exe` you play with; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `SCFA_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
 
 The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): start the game, then connect from the profiler; it listens on port 8086. Engine code uses the `FAF_PROFILE_*` macros from `src/gpg/core/profiling/Profiler.h`. In every other build they compile to nothing, so release builds are unchanged.
 
@@ -276,7 +276,7 @@ The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): star
 | `data/scfa/` | Engine-owned Lua hooks copied next to the exe (for example the Graphics API option) |
 | `tools/` | Go multiplayer test harness (`mpemu`) and checkers; see [tools/README.md](tools/README.md) |
 | `scripts/` | Sampling profiler, benchmark and replay helpers (`perf/`), shader and texture checks (`effects/`), and the hang stack dumper (`stackdump.cpp`) |
-| `docs/` | [Performance](docs/PERFORMANCE.md), [Simulation bottlenecks](docs/RESEARCH_PERF_BOTTLENECKS.md), [Switches](docs/SWITCHES.md), [Retail replay parity](docs/RETAIL_REPLAY_PARITY.md), [PR replay check](docs/PR_REPLAY_CHECK.md), [Renderer backends](docs/RENDERER_BACKENDS.md), [SFD compatibility](docs/FAF_SFD_COMPATIBILITY.md), [Desync diagnostics](docs/DESYNC_DIAGNOSTICS.md), [Replay viewer](docs/REPLAY_VIEWER.md) |
+| `docs/` | [Performance](docs/PERFORMANCE.md), [Simulation bottlenecks](docs/RESEARCH_PERF_BOTTLENECKS.md), [Switches](docs/SWITCHES.md), [Retail replay parity](docs/RETAIL_REPLAY_PARITY.md), [PR replay check](docs/PR_REPLAY_CHECK.md), [Renderer backends](docs/RENDERER_BACKENDS.md), [SFD compatibility](docs/SCFA_SFD_COMPATIBILITY.md), [Desync diagnostics](docs/DESYNC_DIAGNOSTICS.md), [Replay viewer](docs/REPLAY_VIEWER.md) |
 
 ## Libraries the engine uses
 
@@ -288,7 +288,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | none; built static by `cmake/deps/sdl3` (Windows) and `cmake/FafPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_faf_required` |
-| FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/FAF_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
+| FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
 | FX11 | bec3b8fc | [microsoft/FX11](https://github.com/microsoft/FX11) (submodule) | none |
 | Vulkan headers | 1.4.304 | [KhronosGroup/Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) (submodule) | none |
 | libjuice | 1.7.4 (MPL-2.0) | [v1.7.4 source archive](https://github.com/paullouisageneau/libjuice/archive/refs/tags/v1.7.4.tar.gz) | none; built by `cmake/deps/libjuice` as the ICE agent of `src/netlink` |
@@ -306,7 +306,7 @@ Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlu
 
 ## SFD movie playback
 
-The engine does not use or distribute the CRI Sofdec/ADX runtime. `.sfd` support is an independent implementation with FFmpeg and a bounded FAF metadata parser. The legacy `mwPly*`/`ADXM_*` names remain only as a compatibility facade for the recovered call sites. Embedded audio and optional external XACT sound/voice cues stay separate. Profile, dependency setup, validation and unsupported composition modes: [docs/FAF_SFD_COMPATIBILITY.md](docs/FAF_SFD_COMPATIBILITY.md).
+The engine does not use or distribute the CRI Sofdec/ADX runtime. `.sfd` support is an independent implementation with FFmpeg and a bounded FAF metadata parser. The legacy `mwPly*`/`ADXM_*` names remain only as a compatibility facade for the recovered call sites. Embedded audio and optional external XACT sound/voice cues stay separate. Profile, dependency setup, validation and unsupported composition modes: [docs/SCFA_SFD_COMPATIBILITY.md](docs/SCFA_SFD_COMPATIBILITY.md).
 
 ## Donations
 

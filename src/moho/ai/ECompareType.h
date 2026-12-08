@@ -14,5 +14,5 @@ namespace moho
     COMPARE_LeastDefended = 4,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ECompareType) == 0x04, "ECompareType size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(ECompareType) == 0x04, "ECompareType size must be 0x04");
 } // namespace moho

@@ -55,6 +55,6 @@ namespace moho
     gpg::fastvector_n<ResourceWatch*, 2> mWatches; // +0x08
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CResourceWatcher, mWatches) == 0x08, "CResourceWatcher::mWatches offset must be 0x08");
-  FAF_LAYOUT_ASSERT(sizeof(CResourceWatcher) == 0x20, "CResourceWatcher size must be 0x20");
+  SCFA_LAYOUT_ASSERT(offsetof(CResourceWatcher, mWatches) == 0x08, "CResourceWatcher::mWatches offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(CResourceWatcher) == 0x20, "CResourceWatcher size must be 0x20");
 } // namespace moho

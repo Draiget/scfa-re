@@ -284,29 +284,29 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CCollisionManipulator, mOwnerUnit) == 0x80,
     "CCollisionManipulator::mOwnerUnit offset must be 0x80"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CCollisionManipulator, mCollisionCallbacksEnabled) == 0x84,
     "CCollisionManipulator::mCollisionCallbacksEnabled offset must be 0x84"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CCollisionManipulator, mTerrainCollisionCheckEnabled) == 0x85,
     "CCollisionManipulator::mTerrainCollisionCheckEnabled offset must be 0x85"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CCollisionManipulator) == 0x88, "CCollisionManipulator size must be 0x88");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CCollisionManipulator) == 0x88, "CCollisionManipulator size must be 0x88");
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CCollisionManipulator>) == 0x8,
     "CScrLuaMetatableFactory<CCollisionManipulator> size must be 0x8"
   );
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CCollisionManipulatorSerializer) == 0x14,
     "CCollisionManipulatorSerializer size must be 0x14"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CCollisionManipulatorTypeInfo) == 0x64, "CCollisionManipulatorTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CCollisionManipulatorTypeInfo) == 0x64, "CCollisionManipulatorTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00638950 (FUN_00638950, func_CreateCollisionManipulatorObject)

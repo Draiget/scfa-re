@@ -7,7 +7,7 @@ name: Android simulation
 # arm64 runner, where the x87 routines are the software ones (legacy/math/X87Soft.cpp). The whole
 # x86_64 build and its tests run on master pushes and manual runs; on a pull request the Linux
 # client workflow already builds and tests the simulation for x86_64. The programs are linked
-# statically (FAF_ANDROID_STATIC_EXECUTABLES), as a Linux runner has no Android dynamic linker. The
+# statically (SCFA_ANDROID_STATIC_EXECUTABLES), as a Linux runner has no Android dynamic linker. The
 # NDK runs on x86_64 hosts only, so the arm64 programs are built there and run on the arm64 runner.
 # A pull request's code runs here with a read-only token and no secrets, and only restores the caches.
 on:
@@ -59,8 +59,8 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
-      - run: cmake -DFAF_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
-      - run: cmake --preset android-${{ matrix.abi }}-release -DFAF_ANDROID_STATIC_EXECUTABLES=ON
+      - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
+      - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
       # The preset's targets: headless, faf_sim_math_tests, faf_x87_soft_tests, faf-sim-link and the
       # toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release

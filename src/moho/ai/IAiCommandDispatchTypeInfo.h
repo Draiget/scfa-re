@@ -38,7 +38,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiCommandDispatchTypeInfo) == 0x64, "IAiCommandDispatchTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatchTypeInfo) == 0x64, "IAiCommandDispatchTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCBE80 (FUN_00BCBE80, register_IAiCommandDispatchTypeInfo)

@@ -69,7 +69,7 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RVectorType_RUnitBlueprintWeapon) == 0x68,
     "RVectorType_RUnitBlueprintWeapon size must be 0x68"
   );

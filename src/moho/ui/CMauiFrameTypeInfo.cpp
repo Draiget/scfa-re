@@ -94,7 +94,7 @@ const char* CMauiFrameTypeInfo::GetName() const
  */
 void CMauiFrameTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(moho::CMauiFrame) == 0x134, "moho::CMauiFrame is 0x134 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiFrame) == 0x134, "moho::CMauiFrame is 0x134 bytes on x86");
   size_ = sizeof(moho::CMauiFrame);
   AddCMauiControlBase(*this);
   gpg::RType::Init();

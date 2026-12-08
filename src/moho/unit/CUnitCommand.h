@@ -43,7 +43,7 @@ namespace moho
   class CUnitCommand : public CScriptObject, public Broadcaster<ECommandEvent>, public InstanceCounter<CUnitCommand>
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitCommand
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -340,27 +340,27 @@ namespace moho
     // +0x3C..+0x3F is the compiler's: `InstanceCounter<CUnitCommand>` sits at
     // +0x3D (RTTI), padded away from the `Broadcaster` ring that ends with an
     // empty `boost::noncopyable`, so the first member lands at +0x40.
-    FAF_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
-    FAF_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
-    FAF_PACKED_PLACE(CmdId mInstanceSerial);
-    FAF_PACKED_PLACE(bool mHasPublishedCommandEvent);
-    FAF_PACKED_PLACE(bool mNeedsUpdate);
-    FAF_PACKED_PLACE(bool mUnknownFlag142);
-    FAF_PACKED_PLACE(bool mUnknownFlag143);
+    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
+    SCFA_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
+    SCFA_PACKED_PLACE(CmdId mInstanceSerial);
+    SCFA_PACKED_PLACE(bool mHasPublishedCommandEvent);
+    SCFA_PACKED_PLACE(bool mNeedsUpdate);
+    SCFA_PACKED_PLACE(bool mUnknownFlag142);
+    SCFA_PACKED_PLACE(bool mUnknownFlag143);
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    FAF_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
+    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's `Entity`),
     /// kept in entity-id order by the set's `Add` 0x0057DDD0 / `Remove` 0x005E8960.
     EntitySetTemplate<Unit> mUnitSet;
-    FAF_RETAIL_PLACE(CAiFormationInstance* mFormationInstance);
+    SCFA_RETAIL_PLACE(CAiFormationInstance* mFormationInstance);
     CAiTarget mTarget;
     // Monotonic per-command serial assigned from Sim counter (not mConstDat.cmd).
-    FAF_RETAIL_PLACE(CmdId mInstanceSerial);
-    FAF_RETAIL_PLACE(bool mHasPublishedCommandEvent);
-    FAF_RETAIL_PLACE(bool mNeedsUpdate);
-    FAF_RETAIL_PLACE(bool mUnknownFlag142);
-    FAF_RETAIL_PLACE(bool mUnknownFlag143);
+    SCFA_RETAIL_PLACE(CmdId mInstanceSerial);
+    SCFA_RETAIL_PLACE(bool mHasPublishedCommandEvent);
+    SCFA_RETAIL_PLACE(bool mNeedsUpdate);
+    SCFA_RETAIL_PLACE(bool mUnknownFlag142);
+    SCFA_RETAIL_PLACE(bool mUnknownFlag143);
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;
     bool mUnknownFlag154;
     /**
@@ -381,16 +381,16 @@ namespace moho
   // unconditional, not MOHO_ABI_MSVC8_COMPAT-guarded: that macro is never
   // defined anywhere in this tree (checked, zero /D definitions), so a
   // guarded assert here would silently never compile-check this layout.
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCommand) == 0x178, "CUnitCommand size must be 0x178");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommand) == 0x178, "CUnitCommand size must be 0x178");
   // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon (+0x158).
-  FAF_LAYOUT_ASSERT(offsetof(CUnitCommand, mUnit) == 0x158, "CUnitCommand::mUnit offset must be 0x158");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mUnit) == 0x158, "CUnitCommand::mUnit offset must be 0x158");
   // DestroyInternal (0x006E8500) releases [+0x118] and unlinks the weak node at
   // [+0x120], which is mTarget's targetEntity (CAiTarget +0x04).
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCommand, mFormationInstance) == 0x118,
     "CUnitCommand::mFormationInstance offset must be 0x118"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CUnitCommand, mTarget) == 0x11C, "CUnitCommand::mTarget offset must be 0x11C");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mTarget) == 0x11C, "CUnitCommand::mTarget offset must be 0x11C");
 
   /**
    * Address: 0x0129173D (FAF patch section; called from 0x006CE3BA)

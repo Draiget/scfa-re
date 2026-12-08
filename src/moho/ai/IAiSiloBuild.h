@@ -129,7 +129,7 @@ namespace moho
     static gpg::RType* sType;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiSiloBuild) == 0x04, "IAiSiloBuild size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiSiloBuild) == 0x04, "IAiSiloBuild size must be 0x04");
 
   /**
    * Address: 0x005CF980 (FUN_005CF980, ?AI_CreateSiloBuilder@Moho@@YAPAVIAiSiloBuild@1@PAVUnit@1@@Z)

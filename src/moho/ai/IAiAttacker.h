@@ -127,8 +127,8 @@ namespace moho
     static gpg::RType* sType;
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(IAiAttacker, mListeners) == 0x04, "IAiAttacker::mListeners offset must be 0x04");
-  FAF_LAYOUT_ASSERT(sizeof(IAiAttacker) == 0x0C, "IAiAttacker size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(IAiAttacker, mListeners) == 0x04, "IAiAttacker::mListeners offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiAttacker) == 0x0C, "IAiAttacker size must be 0x0C");
 
   /**
    * Address: 0x005DF860 (FUN_005DF860, preregister_RBroadcasterRType_EAiAttackerEvent)

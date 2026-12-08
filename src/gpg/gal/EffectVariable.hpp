@@ -180,5 +180,5 @@ namespace gpg::gal
     }
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EffectVariable) == 0x4, "gpg::gal::EffectVariable size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(EffectVariable) == 0x4, "gpg::gal::EffectVariable size must be 0x4");
 } // namespace gpg::gal

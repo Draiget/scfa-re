@@ -61,7 +61,10 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RVectorType_SSavedGameArmyInfo) == 0x68, "RVectorType_SSavedGameArmyInfo size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RVectorType_SSavedGameArmyInfo) == 0x68,
+    "RVectorType_SSavedGameArmyInfo size must be 0x68"
+  );
 
   /**
    * Address: 0x00884040 (FUN_00884040)

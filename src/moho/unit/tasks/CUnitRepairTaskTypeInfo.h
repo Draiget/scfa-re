@@ -107,5 +107,5 @@ namespace moho
    */
   void register_CUnitRepairTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitRepairTaskTypeInfo) == 0x64, "CUnitRepairTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitRepairTaskTypeInfo) == 0x64, "CUnitRepairTaskTypeInfo size must be 0x64");
 } // namespace moho

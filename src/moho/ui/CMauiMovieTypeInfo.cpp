@@ -85,7 +85,7 @@ const char* CMauiMovieTypeInfo::GetName() const
  */
 void CMauiMovieTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(moho::CMauiMovie) == 0x168, "moho::CMauiMovie is 0x168 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiMovie) == 0x168, "moho::CMauiMovie is 0x168 bytes on x86");
   size_ = sizeof(moho::CMauiMovie);
   AddCMauiControlBase(*this);
   gpg::RType::Init();

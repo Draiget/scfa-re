@@ -47,7 +47,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(EUnitCommandQueueStatusTypeInfo) == 0x78,
     "EUnitCommandQueueStatusTypeInfo size must be 0x78"
   );

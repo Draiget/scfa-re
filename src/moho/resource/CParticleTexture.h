@@ -81,17 +81,17 @@ namespace moho
     TextureResourceHandle mTextureResource; // +0x24
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CParticleTexture::TextureResourceHandle) == 0x08,
     "CParticleTexture::TextureResourceHandle size must be 0x08"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CParticleTexture, mTexturePath) == 0x08,
     "CParticleTexture::mTexturePath offset must be 0x08"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CParticleTexture, mTextureResource) == 0x24,
     "CParticleTexture::mTextureResource offset must be 0x24"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CParticleTexture) == 0x2C, "CParticleTexture size must be 0x2C");
+  SCFA_LAYOUT_ASSERT(sizeof(CParticleTexture) == 0x2C, "CParticleTexture size must be 0x2C");
 } // namespace moho

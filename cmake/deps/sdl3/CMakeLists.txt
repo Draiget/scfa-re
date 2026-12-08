@@ -6,7 +6,7 @@
 
 set(_sdl "${FAF_DEPENDENCIES_DIR}/SDL3")
 if(NOT EXISTS "${_sdl}/CMakeLists.txt")
-  message(FATAL_ERROR "SDL3 sources not found in ${_sdl} (configure with FAF_FETCH_DEPENDENCIES=ON)")
+  message(FATAL_ERROR "SDL3 sources not found in ${_sdl} (configure with SCFA_FETCH_DEPENDENCIES=ON)")
 endif()
 
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)

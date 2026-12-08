@@ -46,5 +46,5 @@ namespace moho
    */
   void register_IAiSiloBuildTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiSiloBuildTypeInfo) == 0x64, "IAiSiloBuildTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiSiloBuildTypeInfo) == 0x64, "IAiSiloBuildTypeInfo size must be 0x64");
 } // namespace moho

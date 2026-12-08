@@ -15,7 +15,7 @@
  *   x86-64 Windows   legacy/math/X87Math64.asm (MASM, Windows x64 calling convention)
  *   x86-64 Linux     legacy/math/X87Math64.S (System V)
  *   ARM64            legacy/math/X87Soft.cpp: software, bit for bit what the x87 unit stores
- *                    (#262). FAF_SOFT_X87 builds it on x86-64 in their place, to compare.
+ *                    (#262). SCFA_SOFT_X87 builds it on x86-64 in their place, to compare.
  */
 #if FAFRE_ARCH_64BIT
 extern "C" float __cdecl msvc8_x87_sinf(float x);

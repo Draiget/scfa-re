@@ -25,7 +25,7 @@ namespace moho
   class MOHO_CLANG_EMPTY_BASE_LAYOUT LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       LAiAttackerImpl
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -72,11 +72,11 @@ namespace moho
     int Execute() override;
 
   public:
-    FAF_PACKED_PLACE(CAiAttackerImpl* cImpl); // +0x1C
+    SCFA_PACKED_PLACE(CAiAttackerImpl* cImpl); // +0x1C
     std::uint32_t mReserved18; // +0x18
-    FAF_RETAIL_PLACE(CAiAttackerImpl* cImpl); // +0x1C
+    SCFA_RETAIL_PLACE(CAiAttackerImpl* cImpl); // +0x1C
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(LAiAttackerImpl, cImpl) == 0x1C, "LAiAttackerImpl::cImpl offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(sizeof(LAiAttackerImpl) == 0x20, "LAiAttackerImpl size must be 0x20");
+  SCFA_LAYOUT_ASSERT(offsetof(LAiAttackerImpl, cImpl) == 0x1C, "LAiAttackerImpl::cImpl offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(LAiAttackerImpl) == 0x20, "LAiAttackerImpl size must be 0x20");
 } // namespace moho

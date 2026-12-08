@@ -83,7 +83,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CPlatoon>) == 0x08,
     "CScrLuaMetatableFactory<CPlatoon> size must be 0x08"
   );
@@ -105,7 +105,7 @@ namespace
     moho::Unit* unit = nullptr; // +0x00
     float distanceSq = 0.0f;    // +0x04
   };
-  FAF_LAYOUT_ASSERT(sizeof(PlatoonUnitSearchEntry) == 0x8, "PlatoonUnitSearchEntry size must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(PlatoonUnitSearchEntry) == 0x8, "PlatoonUnitSearchEntry size must be 0x8");
 
   [[nodiscard]] moho::CScrLuaInitFormSet& SimLuaInitSet()
   {

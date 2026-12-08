@@ -50,6 +50,6 @@ namespace scfa::editor
     case EdStepMode::Run:
       return atBreakpoint;
     }
-    FAF_UNREACHABLE();
+    SCFA_UNREACHABLE();
   }
 } // namespace scfa::editor

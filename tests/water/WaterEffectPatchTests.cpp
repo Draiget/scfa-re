@@ -116,7 +116,7 @@ namespace
     // the caustic web stays one block the lab compiles on its own
     CHECK(Count(text, "// ---- CAUSTIC WEB BEGIN") == 1 && Count(text, "// ---- CAUSTIC WEB END") == 1);
     // without the simulation patch in the text the caustics see a flat surface
-    CHECK(Count(text, "#define FAF_WATER_SIM 1") == 0);
+    CHECK(Count(text, "#define SCFA_WATER_SIM 1") == 0);
     // the declarations come before the pixel shader that calls them
     const std::size_t helper = text.find("float4 FafWaterReflection(");
     const std::size_t shader = text.find("float4 HighFidelityPS(");
@@ -134,7 +134,7 @@ namespace
       withSim.find("float4 HighFidelityPS("), "float4 FafWaterRipple(float2 xz)\n{\n    return float4(0, 0, 0, 0);\n}\n"
     );
     CHECK(moho::water::PatchWaterReflections(withSim).patched);
-    CHECK(Count(withSim, "#define FAF_WATER_SIM 1") == 1);
+    CHECK(Count(withSim, "#define SCFA_WATER_SIM 1") == 1);
   }
 
   void TestStockEffect(
@@ -276,7 +276,7 @@ namespace
     }
     // the file the game ships, also after the other patch of it that is pure text
     std::string detail;
-    ASSERT_TRUE(ReadFile(FAF_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
     CheckDetailReflections(detail, "water_hd.fx");
     CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
     CheckDetailReflections(detail, "water_hd.fx with Water Quality");
@@ -298,7 +298,7 @@ namespace
     }
     // the file the game ships
     std::string detail;
-    ASSERT_TRUE(ReadFile(FAF_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
     CheckDetailQuality(detail, "water_hd.fx");
   }
 } // namespace

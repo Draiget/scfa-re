@@ -15,12 +15,12 @@ endif()
 include(sources.cmake)
 include(graph/presets/EmbedGraphs.cmake)
 faf_embed_terrain_graphs(_faf_terrain_graph_files)
-list(APPEND FAF_EDITOR_SOURCES "${_faf_terrain_graph_files}")
+list(APPEND SCFA_EDITOR_SOURCES "${_faf_terrain_graph_files}")
 include(tools/data/EmbedData.cmake)
 faf_embed_editor_data(_faf_editor_data_files)
-list(APPEND FAF_EDITOR_SOURCES "${_faf_editor_data_files}")
+list(APPEND SCFA_EDITOR_SOURCES "${_faf_editor_data_files}")
 
-add_executable(faf_editor WIN32 ${FAF_EDITOR_SOURCES})
+add_executable(faf_editor WIN32 ${SCFA_EDITOR_SOURCES})
 if(FAF_TARGET_ARCH STREQUAL "x64")
   set_target_properties(faf_editor PROPERTIES OUTPUT_NAME ScfaEditor_x64)
 else()
@@ -48,9 +48,9 @@ target_link_options(faf_editor PRIVATE
   /DELAYLOAD:d3d9.dll /DELAYLOAD:d3dx9_43.dll /DELAYLOAD:d3d10.dll /DELAYLOAD:d3d11.dll)
 target_link_libraries(faf_editor PRIVATE delayimp)
 
-# With FAF_SERVER_MODE faf_engine's objects include the client's channel to the server
+# With SCFA_SERVER_MODE faf_engine's objects include the client's channel to the server
 # (src/remote/client), which needs these, as faf_main links them.
-if(FAF_SERVER_MODE)
+if(SCFA_SERVER_MODE)
   target_link_libraries(faf_editor PRIVATE faf_netchannel faf_monocypher)
 endif()
 

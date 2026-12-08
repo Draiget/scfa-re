@@ -20,7 +20,7 @@ namespace moho
   class CUnitGetBuiltTask : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitGetBuiltTask
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -75,5 +75,5 @@ namespace moho
     ~CUnitGetBuiltTask() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitGetBuiltTask) == 0x30, "CUnitGetBuiltTask size must be 0x30");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitGetBuiltTask) == 0x30, "CUnitGetBuiltTask size must be 0x30");
 } // namespace moho

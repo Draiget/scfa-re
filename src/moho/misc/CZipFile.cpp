@@ -115,8 +115,11 @@ namespace
     return walks;
   }
 
-  FAF_LAYOUT_ASSERT(sizeof(SZipCentralDirectoryFileHeader) == 0x2E, "SZipCentralDirectoryFileHeader size must be 0x2E");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
+    sizeof(SZipCentralDirectoryFileHeader) == 0x2E,
+    "SZipCentralDirectoryFileHeader size must be 0x2E"
+  );
+  SCFA_LAYOUT_ASSERT(
     sizeof(SZipEndOfCentralDirectoryRecord) == 0x16,
     "SZipEndOfCentralDirectoryRecord size must be 0x16"
   );
@@ -406,19 +409,19 @@ namespace moho
       cachedEntry.mEntry = parsedEntry;
       mEntries.push_back(cachedEntry);
 
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
       if (!mEntryByCanonicalPath.insert({parsedEntry->mName, newEntryIndex}).second) {
         gpg::Logf("%s: duplicate entries for %s.", archivePath, parsedEntry->mName.c_str());
       }
 #endif
     }
 
-#if !FAF_RETAIL_LAYOUT
+#if !SCFA_RETAIL_LAYOUT
     BuildEntryIndex(archivePath);
 #endif
   }
 
-#if !FAF_RETAIL_LAYOUT
+#if !SCFA_RETAIL_LAYOUT
   /**
    * What it does:
    * Sorts the entries' indices by name. As with the binary's map, the first entry of a name wins and
@@ -500,7 +503,7 @@ namespace moho
     const fa::string& canonicalPath
   ) const
   {
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
     const SZipFileNameIndexMap::const_iterator matched = mEntryByCanonicalPath.find(canonicalPath);
     return matched == mEntryByCanonicalPath.end() ? kInvalidEntryIndex : matched->second;
 #else

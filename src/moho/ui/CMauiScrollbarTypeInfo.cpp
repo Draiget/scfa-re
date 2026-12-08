@@ -85,7 +85,7 @@ const char* CMauiScrollbarTypeInfo::GetName() const
  */
 void CMauiScrollbarTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(moho::CMauiScrollbar) == 0x158, "moho::CMauiScrollbar is 0x158 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiScrollbar) == 0x158, "moho::CMauiScrollbar is 0x158 bytes on x86");
   size_ = sizeof(moho::CMauiScrollbar);
   AddCMauiControlBase(*this);
   gpg::RType::Init();

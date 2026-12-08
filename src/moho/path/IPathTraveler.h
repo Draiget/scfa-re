@@ -159,5 +159,5 @@ namespace moho
     [[nodiscard]] virtual bool ShouldSearchGoalRect(const gpg::Rect2i& rect) const;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IPathTraveler) == 0x0C, "IPathTraveler size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(IPathTraveler) == 0x0C, "IPathTraveler size must be 0x0C");
 } // namespace moho

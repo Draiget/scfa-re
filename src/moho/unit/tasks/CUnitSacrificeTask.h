@@ -114,9 +114,12 @@ namespace moho
     WeakPtr<Unit> mTargetUnit; // +0x44
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitSacrificeTask) == 0x4C, "CUnitSacrificeTask size must be 0x4C");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitSacrificeTask, mCommand) == 0x40, "CUnitSacrificeTask::mCommand offset must be 0x40");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitSacrificeTask) == 0x4C, "CUnitSacrificeTask size must be 0x4C");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CUnitSacrificeTask, mCommand) == 0x40,
+    "CUnitSacrificeTask::mCommand offset must be 0x40"
+  );
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitSacrificeTask, mTargetUnit) == 0x44,
     "CUnitSacrificeTask::mTargetUnit offset must be 0x44"
   );

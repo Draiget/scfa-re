@@ -387,7 +387,10 @@ namespace moho
    */
   class CUnitFormAndMoveTaskSerializer : public gpg::SerSaveLoadHelper<CUnitFormAndMoveTask>
   {};
-  FAF_LAYOUT_ASSERT(sizeof(CUnitFormAndMoveTaskSerializer) == 0x14, "CUnitFormAndMoveTaskSerializer size must be 0x14");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(CUnitFormAndMoveTaskSerializer) == 0x14,
+    "CUnitFormAndMoveTaskSerializer size must be 0x14"
+  );
 } // namespace moho
 
 namespace

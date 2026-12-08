@@ -80,7 +80,7 @@ namespace moho
     static void Destruct(void* objectPtr);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SPhysConstantsTypeInfo) == 0x64, "SPhysConstantsTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SPhysConstantsTypeInfo) == 0x64, "SPhysConstantsTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BD6030 (FUN_00BD6030, register_SPhysConstantsTypeInfo)

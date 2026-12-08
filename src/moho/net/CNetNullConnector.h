@@ -114,5 +114,5 @@ namespace moho
     SSendStampWindow SnapshotSendStamps(int32_t since) override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CNetNullConnector) == 0x4, "CNetNullConnector size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(CNetNullConnector) == 0x4, "CNetNullConnector size must be 0x4");
 } // namespace moho

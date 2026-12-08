@@ -44,7 +44,7 @@
 #include "headless/ReplayRunner.h"
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "remote/AnimationTracks.h"
 #include "remote/SyncRouting.h"
 #include "remote/ViewAudit.h"
@@ -66,7 +66,7 @@ namespace
 
   std::string gLabel = "headless";
 
-#if defined(FAF_COVERAGE_PROFILE)
+#if defined(SCFA_COVERAGE_PROFILE)
   extern "C" int __llvm_profile_write_file(void);
 #endif
 
@@ -76,7 +76,7 @@ namespace
   {
     // Every output stream: stdout, stderr and the --disk-trace file.
     std::fflush(nullptr);
-#if defined(FAF_COVERAGE_PROFILE)
+#if defined(SCFA_COVERAGE_PROFILE)
     // A build with -fprofile-instr-generate writes its counters from an atexit
     // handler, which TerminateProcess skips.
     (void)__llvm_profile_write_file();
@@ -596,8 +596,8 @@ int HEADLESS_Main(
     PrintUsage();
     return kExitBadInput;
   }
-#if !FAF_SERVER_MODE
-  // The wire format and the remote client (src/remote) are built only with FAF_SERVER_MODE.
+#if !SCFA_SERVER_MODE
+  // The wire format and the remote client (src/remote) are built only with SCFA_SERVER_MODE.
   if (
     !options.wireStatsPath.empty() || options.loopback || options.commandCheck || options.seats ||
     options.oracleCheck || options.changeSetCheck || !options.viewPacketsPath.empty() ||
@@ -605,7 +605,7 @@ int HEADLESS_Main(
   ) {
     std::println(
       "[{}] --wire-stats, --loopback, --command-check, --seats, --oracle-check, --changeset-check, --view-packets, "
-      "--view-frames and --view-bench need a server-mode build (FAF_SERVER_MODE, on unless built without it)",
+      "--view-frames and --view-bench need a server-mode build (SCFA_SERVER_MODE, on unless built without it)",
       gLabel
     );
     return kExitBadInput;

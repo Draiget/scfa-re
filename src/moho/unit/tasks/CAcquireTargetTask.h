@@ -31,7 +31,7 @@ namespace moho
   public:
     // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
     // behind the unit (moho/core/PartSlab.h).
-    FAF_PART_SLAB_ALLOCATED
+    SCFA_PART_SLAB_ALLOCATED
     static gpg::RType* sType;
     static gpg::RType* sPointerType;
 
@@ -161,26 +161,26 @@ namespace moho
     std::uint8_t mPad39[3]{};
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(ManyToOneListener_EProjectileImpactEvent) == 0x08,
     "ManyToOneListener<EProjectileImpactEvent> size must be 0x08"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(ManyToOneListener_ECollisionBeamEvent) == 0x08,
     "ManyToOneListener<ECollisionBeamEvent> size must be 0x08"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CAcquireTargetTask) == 0x3C, "CAcquireTargetTask size must be 0x3C");
-  FAF_LAYOUT_ASSERT(offsetof(CAcquireTargetTask, mWeapon) == 0x28, "CAcquireTargetTask::mWeapon offset must be 0x28");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CAcquireTargetTask) == 0x3C, "CAcquireTargetTask size must be 0x3C");
+  SCFA_LAYOUT_ASSERT(offsetof(CAcquireTargetTask, mWeapon) == 0x28, "CAcquireTargetTask::mWeapon offset must be 0x28");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAcquireTargetTask, mAttacker) == 0x2C,
     "CAcquireTargetTask::mAttacker offset must be 0x2C"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CAcquireTargetTask, mUnit) == 0x30, "CAcquireTargetTask::mUnit offset must be 0x30");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAcquireTargetTask, mUnit) == 0x30, "CAcquireTargetTask::mUnit offset must be 0x30");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAcquireTargetTask, mTargetCooldown) == 0x34,
     "CAcquireTargetTask::mTargetCooldown offset must be 0x34"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAcquireTargetTask, mUpdateAttackerState) == 0x38,
     "CAcquireTargetTask::mUpdateAttackerState offset must be 0x38"
   );

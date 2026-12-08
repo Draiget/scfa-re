@@ -224,11 +224,11 @@ set(_faf_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
 # gives the reason).
 set(_faf_sim_math_known "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/known_windows-${FAF_TARGET_ARCH}.txt")
 target_compile_definitions(faf_sim_math_tests PRIVATE
-  FAF_SIM_MATH_GOLDEN="${_faf_sim_math_golden}"
+  SCFA_SIM_MATH_GOLDEN="${_faf_sim_math_golden}"
 )
 if(EXISTS "${_faf_sim_math_known}")
   target_compile_definitions(faf_sim_math_tests PRIVATE
-    FAF_SIM_MATH_KNOWN="${_faf_sim_math_known}"
+    SCFA_SIM_MATH_KNOWN="${_faf_sim_math_known}"
   )
 endif()
 set(_faf_sim_math_args "${_faf_sim_math_golden}")
@@ -258,11 +258,11 @@ add_executable(faf_replay_playback_tests EXCLUDE_FROM_ALL replay/ReplayPlaybackT
 target_link_libraries(faf_replay_playback_tests PRIVATE gtest_main)
 # No engine library, so no force-included platform/PlatformDefines.h: the test includes it from src.
 target_include_directories(faf_replay_playback_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_definitions(faf_replay_playback_tests PRIVATE FAF_HEADLESS_EXE="$<TARGET_FILE:headless>"
-  FAF_REPLAY_ZOO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replay/zoo")
-if(FAF_SERVER_MODE)
+target_compile_definitions(faf_replay_playback_tests PRIVATE SCFA_HEADLESS_EXE="$<TARGET_FILE:headless>"
+  SCFA_REPLAY_ZOO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replay/zoo")
+if(SCFA_SERVER_MODE)
   # The server's checks (--seats, --oracle-check, --view-frames, ...) exist only in a server-mode headless.
-  target_compile_definitions(faf_replay_playback_tests PRIVATE FAF_HEADLESS_SERVER_MODE=1)
+  target_compile_definitions(faf_replay_playback_tests PRIVATE SCFA_HEADLESS_SERVER_MODE=1)
 endif()
 add_dependencies(faf_replay_playback_tests headless)
 set_target_properties(faf_replay_playback_tests PROPERTIES FOLDER "Tests/Replay")
@@ -284,7 +284,7 @@ target_link_libraries(faf_fa_lua_tests PRIVATE faf_engine gtest_main)
 include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
 add_dependencies(faf_fa_lua_tests faf_fa_lua_archive)
 target_compile_definitions(faf_fa_lua_tests PRIVATE
-  "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${FAF_FA_LUA_DIR}\"")
+  "FAF_FA_LUA_ARCHIVE=\"${FAF_FA_LUA_ARCHIVE}\"" "FAF_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
 set_target_properties(faf_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
 add_test(NAME fa_lua_overrides COMMAND faf_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
@@ -321,7 +321,7 @@ set_target_properties(faf_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 # Engine addition (dedicated-server plan WPR.21): the difffuzz targets on the
 # engine's objects, checked against retail's outputs (tests/math_dump/golden.txt)
 # after every build (tools/difffuzz/dump.cmake).
-set(FAF_MATH_DUMP_ENGINE faf_engine)
+set(SCFA_MATH_DUMP_ENGINE faf_engine)
 include("${CMAKE_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 add_subdirectory(remote)
 
@@ -397,15 +397,15 @@ set_target_properties(faf_msdf_cook_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME msdf_font_cook COMMAND faf_msdf_cook_tests)
 set_tests_properties(msdf_font_cook PROPERTIES LABELS "Existing")
 
-# Engine addition: fuzzes what a mod's font goes through (issue #305). FAF_FONTFUZZ_SANITIZE adds
+# Engine addition: fuzzes what a mod's font goes through (issue #305). SCFA_FONTFUZZ_SANITIZE adds
 # AddressSanitizer to it and to the two font libraries, so build it in a folder of its own.
-option(FAF_FONTFUZZ_SANITIZE "Build faf_fontfuzz and the font libraries with AddressSanitizer" OFF)
+option(SCFA_FONTFUZZ_SANITIZE "Build faf_fontfuzz and the font libraries with AddressSanitizer" OFF)
 add_executable(faf_fontfuzz EXCLUDE_FROM_ALL ${CMAKE_SOURCE_DIR}/tools/fontfuzz/FontFuzz.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/font/MsdfFontCheck.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/font/MsdfFontCook.cpp)
 target_include_directories(faf_fontfuzz PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(faf_fontfuzz PRIVATE faf_freetype faf_msdfgen faf_zstd)
-if(FAF_FONTFUZZ_SANITIZE)
+if(SCFA_FONTFUZZ_SANITIZE)
   foreach(_target faf_fontfuzz faf_freetype faf_msdfgen)
     target_compile_options(${_target} PRIVATE -fsanitize=address -fno-omit-frame-pointer -g)
   endforeach()
@@ -469,7 +469,7 @@ add_executable(faf_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
 target_include_directories(faf_water_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_compile_definitions(faf_water_tests PRIVATE FAF_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+target_compile_definitions(faf_water_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_compile_features(faf_water_tests PRIVATE cxx_std_20)
 target_link_libraries(faf_water_tests PRIVATE gtest_main)
 
@@ -650,9 +650,9 @@ add_executable(faf_editor_field_tests EXCLUDE_FROM_ALL editor/FieldTests.cpp edi
   ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdErosion.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldEro2.cpp
   ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldCore.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldFilt.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldGen.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldLand.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldSc.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldPath.cpp ${CMAKE_SOURCE_DIR}/src/editor/terrain/EdFieldInterop.cpp)
 target_include_directories(faf_editor_field_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_compile_definitions(faf_editor_field_tests PRIVATE FAF_FIELD_CASES="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/field_cases.lua"
-  FAF_EROSION_CASES="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/erosion_cases.lua"
-  FAF_TERRAIN_GRAPHS="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/graphs")
+target_compile_definitions(faf_editor_field_tests PRIVATE SCFA_FIELD_CASES="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/field_cases.lua"
+  SCFA_EROSION_CASES="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/erosion_cases.lua"
+  SCFA_TERRAIN_GRAPHS="${CMAKE_CURRENT_SOURCE_DIR}/editor/data/graphs")
 target_compile_options(faf_editor_field_tests PRIVATE /EHsc -Wno-unused-function)
 target_link_libraries(faf_editor_field_tests PRIVATE gtest_main)
 set_target_properties(faf_editor_field_tests PROPERTIES FOLDER "Tests/Editor")
@@ -750,8 +750,8 @@ add_executable(faf_editor_brush_tests EXCLUDE_FROM_ALL editor/HeightBrushTests.c
   ${CMAKE_SOURCE_DIR}/src/editor/tools/EdHeightFile.cpp
   ${CMAKE_SOURCE_DIR}/src/editor/undo/EdHeightHistory.cpp)
 target_include_directories(faf_editor_brush_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_compile_definitions(faf_editor_brush_tests PRIVATE FAF_UNITWIZ_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/unitwizdata.lua"
-  FAF_THEMES_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/envlib_themes.lua")
+target_compile_definitions(faf_editor_brush_tests PRIVATE SCFA_UNITWIZ_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/unitwizdata.lua"
+  SCFA_THEMES_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/envlib_themes.lua")
 # The terrain library (Water erode, Rain and Deposit) turns running out of memory into an op error.
 target_compile_options(faf_editor_brush_tests PRIVATE /EHsc)
 # The zlib the engine links: 1.2.3 on both architectures (src/CMakeLists.txt).

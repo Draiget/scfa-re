@@ -95,11 +95,11 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RFastVectorType<moho::SAudioRequest>) == 0x68,
     "RFastVectorType<SAudioRequest> size must be 0x68"
   );
-  FAF_LAYOUT_ASSERT(sizeof(moho::SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");
 } // namespace gpg
 
 namespace
@@ -249,7 +249,7 @@ namespace gpg
    */
   void RFastVectorType<moho::SAudioRequest>::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(gpg::core::FastVectorInline<moho::SAudioRequest>) == 0x10,
       "gpg::core::FastVectorInline<moho::SAudioRequest> is 0x10 bytes on x86"
     );

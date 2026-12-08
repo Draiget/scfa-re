@@ -1590,7 +1590,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
  */
 void moho::WRenViewport::D3DWindowOnDeviceRender()
 {
-  FAF_PROFILE_ZONE_NAMED("Render");
+  SCFA_PROFILE_ZONE_NAMED("Render");
   moho::CTimeBarSection renderSection("Render");
   if (gRenderLock) {
     return;
@@ -2820,7 +2820,7 @@ void moho::WRenViewport::Render(
   // tree - the entire front end - was never drawn.
   if (moho::ren_Ui) {
     if (moho::IUIManager* const uiManager = moho::UI_GetManager(); uiManager != nullptr) {
-      FAF_PROFILE_ZONE_NAMED("UI");
+      SCFA_PROFILE_ZONE_NAMED("UI");
       const gpg::gal::RenderProfileScope profileDrawUi("DrawUi");
       uiManager->DrawUI(mHead, mPrimBatcher.get());
     }

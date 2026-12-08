@@ -577,7 +577,7 @@ namespace moho
 
     /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_`
     /// one, and every engine switch docs/SWITCHES.md lists, whatever its area (render, UI, net,
-    /// memory...). The build reads the names from that file (FAF_ENGINE_SWITCHES); `telemetry_*`
+    /// memory...). The build reads the names from that file (SCFA_ENGINE_SWITCHES); `telemetry_*`
     /// is never among them, as it holds the endpoints and the token.
     [[nodiscard]] bool ReportedSwitch(
       const std::string& name
@@ -585,7 +585,7 @@ namespace moho
     {
       static const std::set<std::string> sEngineSwitches = [] {
         std::set<std::string> names;
-        const std::string all = FAF_ENGINE_SWITCHES;
+        const std::string all = SCFA_ENGINE_SWITCHES;
         for (std::size_t begin = 0; begin < all.size();) {
           const std::size_t end = all.find('\n', begin);
           names.insert(all.substr(begin, end - begin));

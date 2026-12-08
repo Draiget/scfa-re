@@ -223,5 +223,5 @@ namespace moho
    */
   [[nodiscard]] IAiBuilder* AI_CreateBuilder(Unit* unit);
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiBuilder) == 0x04, "IAiBuilder size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiBuilder) == 0x04, "IAiBuilder size must be 0x04");
 } // namespace moho

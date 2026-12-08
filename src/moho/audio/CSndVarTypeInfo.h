@@ -38,5 +38,5 @@ namespace moho
    */
   void register_CSndVarTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CSndVarTypeInfo) == 0x64, "CSndVarTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CSndVarTypeInfo) == 0x64, "CSndVarTypeInfo size must be 0x64");
 } // namespace moho

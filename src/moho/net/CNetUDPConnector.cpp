@@ -535,7 +535,7 @@ int32_t CNetUDPConnector::ChooseTimeout(
  */
 void CNetUDPConnector::ReceiveData()
 {
-  FAF_PROFILE_ZONE_NAMED("CNetUDPConnector::ReceiveData");
+  SCFA_PROFILE_ZONE_NAMED("CNetUDPConnector::ReceiveData");
   TDatList<SNetPacket, void> acquiredPackets{};
 
   // Every packet of the batch stays allocated until the batch ends, so a
@@ -1095,7 +1095,7 @@ void CNetUDPConnector::Entry()
  */
 int32_t CNetUDPConnector::SendData()
 {
-  FAF_PROFILE_ZONE_NAMED("CNetUDPConnector::SendData");
+  SCFA_PROFILE_ZONE_NAMED("CNetUDPConnector::SendData");
   int timeout = -1;
   int64_t curTime = GetTime();
 

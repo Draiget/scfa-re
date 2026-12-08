@@ -2504,7 +2504,7 @@ StkId luaD_precall(
 
 #if defined(TRACY_ENABLE)
   // Profile builds: one zone per engine function Lua calls, named by its binder.
-  FAF_PROFILE_ZONE_TRANSIENT(gpg::profiling::LuaCFunctionName(reinterpret_cast<const void*>(closure->c.f)));
+  SCFA_PROFILE_ZONE_TRANSIENT(gpg::profiling::LuaCFunctionName(reinterpret_cast<const void*>(closure->c.f)));
 #endif
   RunLuaCallGate(closure->c.f); // engine addition, LuaCallGate.h
   if (const LuaCFunctionCallHook hook = gLuaCFunctionCallHook; hook != nullptr) {
@@ -2901,7 +2901,7 @@ void luaC_collectgarbage(
     return;
   }
   RunLuaCallGate(nullptr); // engine addition, LuaCallGate.h: finalizers may reach the engine
-  FAF_PROFILE_ZONE_TRANSIENT(moho::IsSimThread() ? "Sim::LuaGC" : "UI::LuaGC");
+  SCFA_PROFILE_ZONE_TRANSIENT(moho::IsSimThread() ? "Sim::LuaGC" : "UI::LuaGC");
 
   // x64 port test mode (plan 4.1a), not in the binary: FAF_LUAGC_LOG.
   lua::GcEventLogCollection(state->l_G, state->l_G->nblocks, state->l_G->GCthreshold);

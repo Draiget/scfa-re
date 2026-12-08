@@ -66,7 +66,7 @@
 #include "moho/ui/IUIManager.h"
 #include "moho/ui/UiWorldShapes.h"
 #include "platform/Window.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include "remote/client/OracleGolden.h"
 #include "remote/client/ServerConnect.h"
 #include "moho/app/ServerRoomUi.h"
@@ -511,7 +511,7 @@ namespace
    */
   void StartCommandLineSessionEarly()
   {
-#if !FAF_SERVER_MODE
+#if !SCFA_SERVER_MODE
     if (moho::CFG_GetArgOption("/noearlysession", 0, nullptr)) {
       wld_EarlyCommandLineSession = false;
     }
@@ -740,7 +740,7 @@ namespace
 
     RunCommandLinePrologue();
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     // Engine addition, server mode: `/oraclegolden <file>`, the visibility oracle's golden test
     // (remote/client/OracleGolden.h), for whatever session starts below.
     (void)scfa::remote::client::InstallOracleGoldenFromCommandLine();
@@ -1496,7 +1496,7 @@ namespace
 
 void CScApp::Main()
 {
-  FAF_PROFILE_ZONE_NAMED("AppFrame");
+  SCFA_PROFILE_ZONE_NAMED("AppFrame");
   moho::CTimeBarSection appFrameSection("AppFrame");
   PublishAllocatorHeapStats();
   UpdateAddressSpaceMonitor();
@@ -1603,7 +1603,7 @@ void CScApp::Main()
     moho::CAM_GetManager()->Frame(simDeltaSeconds, frameSeconds);
   }
   if (moho::sUserStage != nullptr) {
-    FAF_PROFILE_ZONE_NAMED("UserStage");
+    SCFA_PROFILE_ZONE_NAMED("UserStage");
     moho::sUserStage->UserFrame();
   }
   ::ADXM_ExecMain();

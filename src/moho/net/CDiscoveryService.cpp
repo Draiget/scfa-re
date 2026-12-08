@@ -212,8 +212,8 @@ namespace
     }
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CDiscoveryServicePullTask) == 0x18, "CDiscoveryServicePullTask size must be 0x18");
-  FAF_LAYOUT_ASSERT(sizeof(CDiscoveryServicePushTask) == 0x1C, "CDiscoveryServicePushTask size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServicePullTask) == 0x18, "CDiscoveryServicePullTask size must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServicePushTask) == 0x1C, "CDiscoveryServicePushTask size must be 0x1C");
   // The tasks are built in place in the service's storage, on every build.
   static_assert(
     sizeof(moho::CDiscoveryService::mPullTaskStorage) >= sizeof(CDiscoveryServicePullTask),

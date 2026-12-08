@@ -18,5 +18,5 @@ namespace moho
    */
   enum ECommandEvent : std::int32_t;
 
-  FAF_LAYOUT_ASSERT(sizeof(ECommandEvent) == 0x04, "ECommandEvent size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(ECommandEvent) == 0x04, "ECommandEvent size must be 0x04");
 } // namespace moho

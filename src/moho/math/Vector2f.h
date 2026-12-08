@@ -32,5 +32,5 @@ namespace moho
    */
   [[nodiscard]] bool IsValidVector2f(const Wm3::Vector2f& value) noexcept;
 
-  FAF_LAYOUT_ASSERT(sizeof(Vector2f) == 0x08, "moho::Vector2f size must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(Vector2f) == 0x08, "moho::Vector2f size must be 0x08");
 } // namespace moho

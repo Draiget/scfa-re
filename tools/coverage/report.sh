@@ -1,5 +1,5 @@
 #!/bin/bash
-# Line coverage of src/ by the GoogleTest suites, from a FAF_COVERAGE build (cmake/FafCoverage.cmake).
+# Line coverage of src/ by the GoogleTest suites, from a SCFA_COVERAGE build (cmake/FafCoverage.cmake).
 #
 #   cmake --preset clang-x64-release-coverage            (Linux: linux-clang-x64-release-coverage)
 #   cmake --build --preset clang-x64-release-coverage --target faf_tests
@@ -48,7 +48,7 @@ else
 fi
 
 RAW=$(find "$OUT/raw" -name '*.profraw' | wc -l)
-[ "$RAW" -gt 0 ] || { echo "report.sh: no counters written; is $BUILD a FAF_COVERAGE build?"; exit 3; }
+[ "$RAW" -gt 0 ] || { echo "report.sh: no counters written; is $BUILD a SCFA_COVERAGE build?"; exit 3; }
 PROFILES=("$OUT"/raw/*.profraw)
 EXTRA=0
 if [ -n "${FAF_COVERAGE_EXTRA_RAW:-}" ]; then

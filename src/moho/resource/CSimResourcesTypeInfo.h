@@ -101,5 +101,5 @@ namespace moho
    */
   void register_CSimResourcesTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CSimResourcesTypeInfo) == 0x64, "CSimResourcesTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CSimResourcesTypeInfo) == 0x64, "CSimResourcesTypeInfo size must be 0x64");
 } // namespace moho

@@ -136,12 +136,12 @@ namespace moho
   };
 
 #if FAFRE_ARCH_X86
-  FAF_LAYOUT_ASSERT(sizeof(CIntelCounterHandle) == 0x30, "CIntelCounterHandle size must be 0x30");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelCounterHandle, mSim) == 0x24, "CIntelCounterHandle::mSim offset must be 0x24");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CIntelCounterHandle) == 0x30, "CIntelCounterHandle size must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelCounterHandle, mSim) == 0x24, "CIntelCounterHandle::mSim offset must be 0x24");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CIntelCounterHandle, mReconDB) == 0x28,
     "CIntelCounterHandle::mReconDB offset must be 0x28"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CIntelCounterHandle, mType) == 0x2C, "CIntelCounterHandle::mType offset must be 0x2C");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelCounterHandle, mType) == 0x2C, "CIntelCounterHandle::mType offset must be 0x2C");
 #endif
 } // namespace moho

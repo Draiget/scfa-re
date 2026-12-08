@@ -45,7 +45,7 @@ namespace moho
   public:
     // Engine addition (sim_UnitParts, 64-bit): a unit's own one sits in the block behind the unit
     // (moho/core/PartSlab.h).
-    FAF_PART_SLAB_ALLOCATED
+    SCFA_PART_SLAB_ALLOCATED
 
     /**
      * Address: 0x005990B0 (FUN_005990B0, ??0IAiCommandDispatchImpl@Moho@@AAE@XZ)
@@ -216,12 +216,12 @@ namespace moho
     CUnitCommandQueue* mCommandQueue; // +0x44
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiCommandDispatchImpl) == 0x48, "IAiCommandDispatchImpl size must be 0x48");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatchImpl) == 0x48, "IAiCommandDispatchImpl size must be 0x48");
+  SCFA_LAYOUT_ASSERT(
     offsetof(IAiCommandDispatchImpl, mState) == 0x40,
     "IAiCommandDispatchImpl::mState offset must be 0x40"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(IAiCommandDispatchImpl, mCommandQueue) == 0x44,
     "IAiCommandDispatchImpl::mCommandQueue offset must be 0x44"
   );

@@ -36,7 +36,7 @@ namespace domains
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<ID3D11ComputeShader> cs;        // the step as it was before water bodies
-    ComPtr<ID3D11ComputeShader> csDomains; // the step with FAF_DOMAINS defined (a map with water bodies)
+    ComPtr<ID3D11ComputeShader> csDomains; // the step with SCFA_DOMAINS defined (a map with water bodies)
     struct Buf
     {
       ComPtr<ID3D11Buffer> buffer;
@@ -98,7 +98,7 @@ namespace domains
         return false;
       }
       for (const bool withDomains : {false, true}) {
-        const std::string text = (withDomains ? std::string("#define FAF_DOMAINS 1\n") : std::string()) + hlsl;
+        const std::string text = (withDomains ? std::string("#define SCFA_DOMAINS 1\n") : std::string()) + hlsl;
         ComPtr<ID3DBlob> code, errors;
         if (
           FAILED(D3DCompile(

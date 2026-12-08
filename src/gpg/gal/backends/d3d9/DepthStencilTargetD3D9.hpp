@@ -82,13 +82,13 @@ namespace gpg::gal
     IDirect3DSurface9* depthStencilSurface_ = nullptr; // +0x18
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(DepthStencilTargetD3D9, context_) == 0x04,
     "DepthStencilTargetD3D9::context_ offset must be 0x04"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(DepthStencilTargetD3D9, depthStencilSurface_) == 0x18,
     "DepthStencilTargetD3D9::depthStencilSurface_ offset must be 0x18"
   );
-  FAF_LAYOUT_ASSERT(sizeof(DepthStencilTargetD3D9) == 0x1C, "DepthStencilTargetD3D9 size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(DepthStencilTargetD3D9) == 0x1C, "DepthStencilTargetD3D9 size must be 0x1C");
 } // namespace gpg::gal

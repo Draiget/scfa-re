@@ -61,5 +61,5 @@ namespace moho
    */
   void register_EAiAttackerEventTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(EAiAttackerEventTypeInfo) == 0x78, "EAiAttackerEventTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EAiAttackerEventTypeInfo) == 0x78, "EAiAttackerEventTypeInfo size must be 0x78");
 } // namespace moho

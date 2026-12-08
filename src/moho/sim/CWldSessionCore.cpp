@@ -1614,7 +1614,7 @@ namespace moho
     return mBeatDebugCanvas;
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   namespace
   {
     CWldSession::BeatObserver sBeatObserver = nullptr;
@@ -1768,7 +1768,7 @@ namespace moho
 
     ReportBeatDesyncs(beat);
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     // Engine addition, server mode: `/sessionsummary` (WP11.6 check). Without it, nothing.
     scfa::remote::client::NoteSessionBeat(*this, beat);
 #endif
@@ -1793,7 +1793,7 @@ namespace moho
     PlannedFactoryManager::Get().Update(*this);
 
     UpdateOrphansAndVisibility();
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     if (sBeatObserver != nullptr) {
       sBeatObserver(*this, beat.mCurBeat, sBeatObserverContext);
     }

@@ -84,7 +84,7 @@ namespace
      */
     void SetCount(void* obj, int count) const override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(ReconBlipPointerVectorType) == 0x68, "ReconBlipPointerVectorType size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipPointerVectorType) == 0x68, "ReconBlipPointerVectorType size must be 0x68");
 
   class ReconBlipMapType final : public gpg::RType
   {
@@ -110,7 +110,7 @@ namespace
      */
     void Init() override;
   };
-  FAF_LAYOUT_ASSERT(sizeof(ReconBlipMapType) == 0x64, "ReconBlipMapType size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipMapType) == 0x64, "ReconBlipMapType size must be 0x64");
 
   gpg::RType* gReconBlipType = nullptr;
   gpg::RType* gReconBlipPtrType = nullptr;

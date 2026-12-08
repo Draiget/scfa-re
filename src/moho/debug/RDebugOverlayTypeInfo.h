@@ -52,5 +52,5 @@ namespace moho
     static void AddBase_RObject(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RDebugOverlayTypeInfo) == 0x64, "RDebugOverlayTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RDebugOverlayTypeInfo) == 0x64, "RDebugOverlayTypeInfo size must be 0x64");
 } // namespace moho

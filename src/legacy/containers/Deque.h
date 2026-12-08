@@ -27,8 +27,8 @@ namespace fa
   template <class T, class Alloc = std::allocator<T>>
   class deque
   {
-    FAF_LAYOUT_ASSERT(sizeof(void*) == 4, "This layout targets 32-bit x86.");
-    FAF_LAYOUT_ASSERT(sizeof(std::size_t) == 4, "This layout targets 32-bit x86.");
+    SCFA_LAYOUT_ASSERT(sizeof(void*) == 4, "This layout targets 32-bit x86.");
+    SCFA_LAYOUT_ASSERT(sizeof(std::size_t) == 4, "This layout targets 32-bit x86.");
 
   public:
     using value_type = T;
@@ -591,7 +591,7 @@ namespace fa
 
   private:
     // ---- Exact layout (keep order!) ----
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
     void* _Myproxy = nullptr; // +0x00
 #endif
     T** _Map;           // +0x04
@@ -764,6 +764,6 @@ namespace fa
     }
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(deque<int>) == 0x14, "fa::deque must be 20 bytes on x86.");
-  FAF_LAYOUT_ASSERT(sizeof(deque<void*>) == 0x14, "fa::deque must be 20 bytes on x86.");
+  SCFA_LAYOUT_ASSERT(sizeof(deque<int>) == 0x14, "fa::deque must be 20 bytes on x86.");
+  SCFA_LAYOUT_ASSERT(sizeof(deque<void*>) == 0x14, "fa::deque must be 20 bytes on x86.");
 } // namespace fa

@@ -48,7 +48,7 @@ namespace moho
     static void AddEnums(gpg::REnumType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CDamageEMethodTypeInfo) == 0x78, "CDamageEMethodTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(CDamageEMethodTypeInfo) == 0x78, "CDamageEMethodTypeInfo size must be 0x78");
 
   /**
    * Address: 0x007383B0 (FUN_007383B0, preregister_CDamageEMethodTypeInfo)

@@ -99,8 +99,8 @@ namespace moho
   };
 
 #if defined(MOHO_ABI_MSVC8_COMPAT)
-  FAF_LAYOUT_ASSERT(offsetof(MapImager, mMeshInstances) == 0x04);
-  FAF_LAYOUT_ASSERT(sizeof(MapImager) == 0x14, "MapImager size must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(MapImager, mMeshInstances) == 0x04);
+  SCFA_LAYOUT_ASSERT(sizeof(MapImager) == 0x14, "MapImager size must be 0x14");
 #endif
 
   /**

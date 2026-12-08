@@ -69,7 +69,7 @@ namespace scfa::editor::gpu
       Job& j
     )
     {
-      FAF_GPU_TRY(UploadGrid(ex, *j.src, j.in));
+      SCFA_GPU_TRY(UploadGrid(ex, *j.src, j.in));
       return MakeField(ex, j.shape.w, j.shape.h, j.res);
     }
 
@@ -80,7 +80,7 @@ namespace scfa::editor::gpu
     )
     {
       Grid result = NewGrid(j.shape);
-      FAF_GPU_TRY(DownloadGrid(ex, j.res, result));
+      SCFA_GPU_TRY(DownloadGrid(ex, j.res, result));
       out = std::move(result);
       return OpResult::Done;
     }
@@ -121,8 +121,8 @@ namespace scfa::editor::gpu
         return std::unexpected("kernel filt_occlusion is missing");
       }
       std::unique_ptr<Resource> rayBuf;
-      FAF_GPU_TRY(Upload(ex, j));
-      FAF_GPU_TRY(UploadVec(ex, ray, rayBuf));
+      SCFA_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(UploadVec(ex, ray, rayBuf));
       hk::OcclusionParams p{};
       p.w = static_cast<std::uint32_t>(src.w);
       p.h = static_cast<std::uint32_t>(src.h);
@@ -133,7 +133,9 @@ namespace scfa::editor::gpu
       p.gain = gain;
       Bindings b;
       b.Srv(1, *rayBuf).Srv(2, j.in.R()).Uav(0, j.res.R());
-      FAF_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, static_cast<double>(dirs) * static_cast<double>(steps) * 0.12, p, b));
+      SCFA_GPU_TRY(
+        DispatchBands(ex, *k, p.w, p.h, static_cast<double>(dirs) * static_cast<double>(steps) * 0.12, p, b)
+      );
       return Finish(ex, j, out);
     }
 
@@ -166,9 +168,9 @@ namespace scfa::editor::gpu
       }
       std::unique_ptr<Resource> wsBuf;
       MaskBind mask;
-      FAF_GPU_TRY(Upload(ex, j));
-      FAF_GPU_TRY(UploadVec(ex, ws, wsBuf));
-      FAF_GPU_TRY(BindMask(ex, a, mask));
+      SCFA_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(UploadVec(ex, ws, wsBuf));
+      SCFA_GPU_TRY(BindMask(ex, a, mask));
       hk::BilateralParams p{};
       p.w = static_cast<std::uint32_t>(src.w);
       p.h = static_cast<std::uint32_t>(src.h);
@@ -177,7 +179,7 @@ namespace scfa::editor::gpu
       p.inv = 1.0f / (sr * sr);
       Bindings b;
       b.Srv(1, *wsBuf).Srv(2, j.in.R()).Srv(3, mask.R()).Uav(0, j.res.R());
-      FAF_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, static_cast<double>((2 * r + 1) * (2 * r + 1)) * 0.1, p, b));
+      SCFA_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, static_cast<double>((2 * r + 1) * (2 * r + 1)) * 0.1, p, b));
       return Finish(ex, j, out);
     }
 
@@ -205,9 +207,9 @@ namespace scfa::editor::gpu
       }
       PingPong pp;
       MaskBind mask;
-      FAF_GPU_TRY(UploadGrid(ex, src, pp.f[0]));
-      FAF_GPU_TRY(MakeField(ex, src.w, src.h, pp.f[1]));
-      FAF_GPU_TRY(BindMask(ex, a, mask));
+      SCFA_GPU_TRY(UploadGrid(ex, src, pp.f[0]));
+      SCFA_GPU_TRY(MakeField(ex, src.w, src.h, pp.f[1]));
+      SCFA_GPU_TRY(BindMask(ex, a, mask));
       hk::DiffuseParams p{};
       p.w = static_cast<std::uint32_t>(src.w);
       p.h = static_cast<std::uint32_t>(src.h);
@@ -221,14 +223,14 @@ namespace scfa::editor::gpu
         RunIterations(ex, static_cast<u32>(iterations), 60.0, [&](const u32) -> std::expected<void, std::string> {
         Bindings b;
         b.Srv(1, pp.Src().R()).Srv(2, mask.R()).Uav(0, pp.Dst().R());
-        FAF_GPU_TRY(DispatchGrid(ex, *k, p.w, p.h, p, b));
+        SCFA_GPU_TRY(DispatchGrid(ex, *k, p.w, p.h, p, b));
         pp.Flip();
         return {};
       });
       if (!ok)
         return std::unexpected(ok.error());
       Grid result = NewGrid(j.shape);
-      FAF_GPU_TRY(DownloadGrid(ex, pp.Src(), result));
+      SCFA_GPU_TRY(DownloadGrid(ex, pp.Src(), result));
       out = std::move(result);
       return OpResult::Done;
     }
@@ -271,9 +273,9 @@ namespace scfa::editor::gpu
       }
       std::unique_ptr<Resource> wtBuf;
       MaskBind mask;
-      FAF_GPU_TRY(Upload(ex, j));
-      FAF_GPU_TRY(UploadVec(ex, wt, wtBuf));
-      FAF_GPU_TRY(BindMask(ex, a, mask));
+      SCFA_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(UploadVec(ex, wt, wtBuf));
+      SCFA_GPU_TRY(BindMask(ex, a, mask));
       hk::BlurDirParams p{};
       p.w = static_cast<std::uint32_t>(src.w);
       p.h = static_cast<std::uint32_t>(src.h);
@@ -284,7 +286,7 @@ namespace scfa::editor::gpu
       p.wsum = wsum;
       Bindings b;
       b.Srv(1, *wtBuf).Srv(2, j.in.R()).Srv(3, mask.R()).Uav(0, j.res.R());
-      FAF_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, static_cast<double>(2 * half + 1) * 0.08, p, b));
+      SCFA_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, static_cast<double>(2 * half + 1) * 0.08, p, b));
       return Finish(ex, j, out);
     }
 
@@ -351,14 +353,14 @@ namespace scfa::editor::gpu
       }
       std::unique_ptr<Resource> octBuf;
       MaskBind mask;
-      FAF_GPU_TRY(Upload(ex, j));
-      FAF_GPU_TRY(UploadVec(ex, tab, octBuf));
-      FAF_GPU_TRY(BindMask(ex, a, mask));
+      SCFA_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(UploadVec(ex, tab, octBuf));
+      SCFA_GPU_TRY(BindMask(ex, a, mask));
       p.hasMask = mask.has ? 1u : 0u;
       Bindings b;
       b.Srv(1, *octBuf).Srv(2, j.in.R()).Srv(3, mask.R()).Uav(0, j.res.R());
       const double units = k == 0 ? 2.0 * p.iters * p.octaves : (k == 1 ? static_cast<double>(p.octaves) : 1.0);
-      FAF_GPU_TRY(DispatchBands(ex, *ki, p.w, p.h, units, p, b));
+      SCFA_GPU_TRY(DispatchBands(ex, *ki, p.w, p.h, units, p, b));
       return Finish(ex, j, out);
     }
 
@@ -386,13 +388,13 @@ namespace scfa::editor::gpu
       if (k == nullptr) {
         return std::unexpected("kernel filt_terrain is missing");
       }
-      FAF_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(Upload(ex, j));
       p.w = static_cast<std::uint32_t>(j.src->w);
       p.h = static_cast<std::uint32_t>(j.src->h);
       p.cell = j.src->cell;
       Bindings b;
       b.Srv(1, j.in.R()).Uav(0, j.res.R());
-      FAF_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, units, p, b));
+      SCFA_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, units, p, b));
       return Finish(ex, j, out);
     }
 
@@ -518,20 +520,20 @@ namespace scfa::editor::gpu
         return std::unexpected("kernel filt_normal is missing");
       }
       Field fy, fz;
-      FAF_GPU_TRY(Upload(ex, j));
-      FAF_GPU_TRY(MakeField(ex, src.w, src.h, fy));
-      FAF_GPU_TRY(MakeField(ex, src.w, src.h, fz));
+      SCFA_GPU_TRY(Upload(ex, j));
+      SCFA_GPU_TRY(MakeField(ex, src.w, src.h, fy));
+      SCFA_GPU_TRY(MakeField(ex, src.w, src.h, fz));
       Bindings b;
       b.Srv(1, j.in.R()).Uav(0, j.res.R()).Uav(1, fy.R()).Uav(2, fz.R());
-      FAF_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, 0.25, p, b));
+      SCFA_GPU_TRY(DispatchBands(ex, *k, p.w, p.h, 0.25, p, b));
       Grid gx = NewGrid(j.shape);
       gx.ox = src.ox + shiftUnits; // the result lies where it was computed (as on the CPU)
       gx.oz = src.oz + shiftUnits;
       Grid gy(gx.w, gx.h, gx.cell, gx.ox, gx.oz), gz = gy;
-      FAF_GPU_TRY(DownloadGrid(ex, j.res, gx));
+      SCFA_GPU_TRY(DownloadGrid(ex, j.res, gx));
       if (a.extra != nullptr) {
-        FAF_GPU_TRY(DownloadGrid(ex, fy, gy));
-        FAF_GPU_TRY(DownloadGrid(ex, fz, gz));
+        SCFA_GPU_TRY(DownloadGrid(ex, fy, gy));
+        SCFA_GPU_TRY(DownloadGrid(ex, fz, gz));
         (*a.extra)["y"] = std::move(gy);
         (*a.extra)["z"] = std::move(gz);
       }

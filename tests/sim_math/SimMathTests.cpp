@@ -55,10 +55,10 @@
 #include "moho/ai/NavigatorCellMath.h"
 #include "platform/X87Precision.h"
 
-// FAF_SIM_MATH_SUBSET (the Linux build until every faf_sim object links): only
+// SCFA_SIM_MATH_SUBSET (the Linux build until every faf_sim object links): only
 // the cases whose code builds there run, and the check reports the golden
 // cases it skipped instead of failing on them.
-#if !defined(FAF_SIM_MATH_SUBSET)
+#if !defined(SCFA_SIM_MATH_SUBSET)
 #include "gpg/core/algorithms/Cluster.h"
 #include "moho/sim/CRandomStream.h"
 #endif
@@ -526,7 +526,7 @@ namespace
       return Hex(std::sqrt(static_cast<double>(x)));
     });
 
-#if !defined(FAF_SIM_MATH_SUBSET)
+#if !defined(SCFA_SIM_MATH_SUBSET)
     // Pathfinder edge-cost bucket: ceil(ln(cost / distance) * 6), clamped.
     RunFloats(r, "QuantizeEdgeCost", 2, [](const float* a) {
       return Hex(gpg::HaStar::Cluster::QuantizeEdgeCost(a[0], a[1]));
@@ -580,7 +580,7 @@ namespace
       }
     }
 
-#if !defined(FAF_SIM_MATH_SUBSET)
+#if !defined(SCFA_SIM_MATH_SUBSET)
     // The random stream: twister words, uniform and Gaussian samples from fixed seeds.
     {
       const std::uint32_t seeds[] = {0u, 1u, moho::CRandomStream::kDefaultSeed, 0x12345678u, 123456789u, 0xFFFFFFFFu};
@@ -817,7 +817,7 @@ namespace
       known
     );
     const std::size_t skipped = golden.size() - (results.order.size() - static_cast<std::size_t>(missing));
-#if defined(FAF_SIM_MATH_SUBSET)
+#if defined(SCFA_SIM_MATH_SUBSET)
     std::printf("subset build: %zu golden case(s) not run here (pathfinder, random stream)\n", skipped);
     EXPECT_EQ(total, 0);
     EXPECT_EQ(missing, 0);
@@ -874,8 +874,8 @@ namespace
       return gGoldenPath;
     }
     std::error_code ec;
-#if defined(FAF_SIM_MATH_GOLDEN)
-    const std::filesystem::path compiledGolden(FAF_SIM_MATH_GOLDEN);
+#if defined(SCFA_SIM_MATH_GOLDEN)
+    const std::filesystem::path compiledGolden(SCFA_SIM_MATH_GOLDEN);
     if (std::filesystem::exists(compiledGolden, ec)) {
       return compiledGolden.string();
     }
@@ -905,8 +905,8 @@ namespace
       return gKnownPath;
     }
     std::error_code ec;
-#if defined(FAF_SIM_MATH_KNOWN)
-    const std::filesystem::path compiledKnown(FAF_SIM_MATH_KNOWN);
+#if defined(SCFA_SIM_MATH_KNOWN)
+    const std::filesystem::path compiledKnown(SCFA_SIM_MATH_KNOWN);
     if (std::filesystem::exists(compiledKnown, ec)) {
       return compiledKnown.string();
     }

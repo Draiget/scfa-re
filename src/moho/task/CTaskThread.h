@@ -135,11 +135,11 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
   };
-  FAF_LAYOUT_ASSERT(sizeof(CTaskThread) == 0x1C, "CTaskThread == 0x1C");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskThread, mStage) == 0x0C, "CTaskThread::mStage offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskThread, mTaskTop) == 0x10, "CTaskThread::mTaskTop offset must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskThread, mPendingFrames) == 0x14, "CTaskThread::mPendingFrames offset must be 0x14");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskThread, mStaged) == 0x18, "CTaskThread::mStaged offset must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(CTaskThread) == 0x1C, "CTaskThread == 0x1C");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStage) == 0x0C, "CTaskThread::mStage offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mTaskTop) == 0x10, "CTaskThread::mTaskTop offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mPendingFrames) == 0x14, "CTaskThread::mPendingFrames offset must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStaged) == 0x18, "CTaskThread::mStaged offset must be 0x18");
 
   class CTaskThreadTypeInfo : public gpg::RType
   {
@@ -273,12 +273,12 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CTaskThreadTypeInfo) == 0x64, "CTaskThreadTypeInfo size must be 0x64");
-  FAF_LAYOUT_ASSERT(sizeof(CTaskStage) == 0x14, "CTaskStage size must be 0x14");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskStage, mThreads) == 0x00, "CTaskStage::mThreads offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskStage, mStagedThreads) == 0x08, "CTaskStage::mStagedThreads offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(CTaskStage, mActive) == 0x10, "CTaskStage::mActive offset must be 0x10");
-  FAF_LAYOUT_ASSERT(sizeof(CTaskStageTypeInfo) == 0x64, "CTaskStageTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CTaskThreadTypeInfo) == 0x64, "CTaskThreadTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CTaskStage) == 0x14, "CTaskStage size must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mThreads) == 0x00, "CTaskStage::mThreads offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mStagedThreads) == 0x08, "CTaskStage::mStagedThreads offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mActive) == 0x10, "CTaskStage::mActive offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(CTaskStageTypeInfo) == 0x64, "CTaskStageTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC3020 (FUN_00BC3020, register_CTaskThreadTypeInfo)

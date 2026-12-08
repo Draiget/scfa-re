@@ -41,5 +41,5 @@ namespace moho
    */
   void register_ESiloBuildStageTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(ESiloBuildStageTypeInfo) == 0x78, "ESiloBuildStageTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ESiloBuildStageTypeInfo) == 0x78, "ESiloBuildStageTypeInfo size must be 0x78");
 } // namespace moho

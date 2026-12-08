@@ -52,7 +52,7 @@ namespace moho
     static void AddBase_CEffectImpl(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CEfxBeamTypeInfo) == 0x64, "CEfxBeamTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CEfxBeamTypeInfo) == 0x64, "CEfxBeamTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00655E00 (FUN_00655E00)

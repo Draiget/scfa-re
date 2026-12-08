@@ -54,5 +54,5 @@ namespace moho
    */
   [[nodiscard]] gpg::RType* preregister_CUnitUnloadUnitsTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsTypeInfo) == 0x64, "CUnitUnloadUnitsTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsTypeInfo) == 0x64, "CUnitUnloadUnitsTypeInfo size must be 0x64");
 } // namespace moho

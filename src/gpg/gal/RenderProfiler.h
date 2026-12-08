@@ -15,7 +15,7 @@
 // Work outside the render passes (UI script, input, garbage collection) uses
 // `CpuProfileScope`: CPU time only, reported with its time per call and its
 // slowest call, so a one-off hitch such as a selection change shows beside the
-// per-frame average. `FAF_PROFILE_COUNT` adds to a named counter reported per
+// per-frame average. `SCFA_PROFILE_COUNT` adds to a named counter reported per
 // frame. Both run on the main thread, where the render passes run too.
 
 #include <cstdint>
@@ -228,7 +228,7 @@ namespace gpg::gal
  * Adds `amount` to the profiler counter `name` (a string literal) when
  * FAF_GPU_PROFILE is set; one well-predicted branch otherwise. Main thread only.
  */
-#define FAF_PROFILE_COUNT(name, amount)                                                                                \
+#define SCFA_PROFILE_COUNT(name, amount)                                                                               \
   do {                                                                                                                 \
     if (::gpg::gal::RenderProfiler::Enabled()) {                                                                       \
       static const std::uint32_t sFafProfileCounter = ::gpg::gal::RenderProfiler::Get().Counter(name);                 \

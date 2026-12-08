@@ -120,10 +120,10 @@
 
 /**
  * The Microsoft keyword spellings the recovered code uses, as standard C++, for builds compiled as
- * plain native C++ without clang's Microsoft extensions (FAF_NATIVE_DIALECT: the macOS build,
+ * plain native C++ without clang's Microsoft extensions (SCFA_NATIVE_DIALECT: the macOS build,
  * cmake/FafPosix.cmake). The sized integers are MSVC's: __int8 is char, __int64 is long long.
  */
-#if !FAFRE_PLATFORM_WINDOWS && defined(FAF_NATIVE_DIALECT)
+#if !FAFRE_PLATFORM_WINDOWS && defined(SCFA_NATIVE_DIALECT)
 #define __int8 char
 #define __int16 short
 #define __int32 int

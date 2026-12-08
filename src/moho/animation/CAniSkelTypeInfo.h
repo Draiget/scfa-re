@@ -31,7 +31,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAniSkelTypeInfo) == 0x64, "CAniSkelTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniSkelTypeInfo) == 0x64, "CAniSkelTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00549F60 (FUN_00549F60, preregister_CAniSkelTypeInfo)

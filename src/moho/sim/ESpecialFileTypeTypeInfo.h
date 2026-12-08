@@ -48,7 +48,7 @@ namespace moho
     static void AddEnums(gpg::REnumType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ESpecialFileTypeTypeInfo) == 0x78, "ESpecialFileTypeTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ESpecialFileTypeTypeInfo) == 0x78, "ESpecialFileTypeTypeInfo size must be 0x78");
 
   /**
    * Address: 0x008CA1C0 (FUN_008CA1C0, preregister_ESpecialFileTypeTypeInfo)

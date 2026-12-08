@@ -69,5 +69,5 @@ namespace moho
     static void AddBase_RDebugOverlay(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RDebugNavWaypointsTypeInfo) == 0xA8, "RDebugNavWaypointsTypeInfo size must be 0xA8");
+  SCFA_LAYOUT_ASSERT(sizeof(RDebugNavWaypointsTypeInfo) == 0xA8, "RDebugNavWaypointsTypeInfo size must be 0xA8");
 } // namespace moho

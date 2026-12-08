@@ -44,5 +44,5 @@ namespace moho
     static gpg::RType* sType;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiCommandDispatch) == 0x04, "IAiCommandDispatch size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatch) == 0x04, "IAiCommandDispatch size must be 0x04");
 } // namespace moho

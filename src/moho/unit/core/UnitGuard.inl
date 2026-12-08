@@ -399,13 +399,13 @@ Unit::Unit(
 #if FAFRE_ARCH_64BIT
   mPartNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
   char* const partEnd = reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
-#define FAF_UNIT_PART(statement)                                                                                       \
+#define SCFA_UNIT_PART(statement)                                                                                      \
   {                                                                                                                    \
     const CPartSlab::CScope partScope(mPartNext, partEnd);                                                             \
     statement;                                                                                                         \
   }
 #else
-#define FAF_UNIT_PART(statement) statement;
+#define SCFA_UNIT_PART(statement) statement;
 #endif
   Sim* const sim = SimulationRef;
   const RUnitBlueprint& blueprint = *params.mBlueprint;
@@ -517,7 +517,7 @@ Unit::Unit(
   // --- intel manager -----------------------------------------------------
   // The slot was nulled by the Entity base a moment ago, so the binary's
   // release-the-previous-manager branch cannot be taken here.
-  FAF_UNIT_PART(mIntelManager = new CIntel(&blueprint.Intel, sim, ArmyRef->GetReconDB()))
+  SCFA_UNIT_PART(mIntelManager = new CIntel(&blueprint.Intel, sim, ArmyRef->GetReconDB()))
 
   // --- spawn transform ---------------------------------------------------
   VTransform spawnTransform = params.mTransform;
@@ -554,7 +554,9 @@ Unit::Unit(
 
   // A null pointee means nothing has claimed the mesh lane yet.
   if (mVarDat.mScmResource.get() == nullptr) {
-    FAF_UNIT_PART(SetMesh(blueprint.Display.MeshBlueprint, placeholderMesh, true)) // the actor goes into the part block
+    SCFA_UNIT_PART(
+      SetMesh(blueprint.Display.MeshBlueprint, placeholderMesh, true)
+    ) // the actor goes into the part block
   }
 
   // --- layer, terrain type and spawn elevation ---------------------------
@@ -587,11 +589,11 @@ Unit::Unit(
   // between them gets a navigator, and only RULEUMT_Air gets the air one.
   const ERuleBPUnitMovementType motionType = blueprint.Physics.MotionType;
   if (motionType >= RULEUMT_Land && motionType <= RULEUMT_AmphibiousFloating) {
-    FAF_UNIT_PART(UnitMotion = new CUnitMotion(this))
-    FAF_UNIT_PART(
+    SCFA_UNIT_PART(UnitMotion = new CUnitMotion(this))
+    SCFA_UNIT_PART(
       AiNavigator = motionType == RULEUMT_Air ? AI_CreateAirNavigator(this) : AI_CreatePathingNavigator(this)
     )
-    FAF_UNIT_PART(AiSteering = AI_CreateSteering(this, UnitMotion, mVarDat.mLayerMask))
+    SCFA_UNIT_PART(AiSteering = AI_CreateSteering(this, UnitMotion, mVarDat.mLayerMask))
   } else {
     // Immobile units claim their footprint at spawn. Ferry beacons and in-place
     // upgrades are the exceptions: both sit on ground another unit already owns.
@@ -608,15 +610,15 @@ Unit::Unit(
     }
 
     if (AiAttacker == nullptr) {
-      FAF_UNIT_PART(AiAttacker = AI_CreateAttacker(this))
+      SCFA_UNIT_PART(AiAttacker = AI_CreateAttacker(this))
       mConstDat.mBuildStateTag = 1;
     }
-    FAF_UNIT_PART((void)AiAttacker->CreateWeapon(const_cast<RUnitBlueprintWeapon*>(&weaponBlueprint)))
+    SCFA_UNIT_PART((void)AiAttacker->CreateWeapon(const_cast<RUnitBlueprintWeapon*>(&weaponBlueprint)))
   }
 
   // --- builder -----------------------------------------------------------
   if (!blueprint.Economy.BuildableCategories.empty() || IsInCategory("REBUILDER")) {
-    FAF_UNIT_PART(AiBuilder = AI_CreateBuilder(this))
+    SCFA_UNIT_PART(AiBuilder = AI_CreateBuilder(this))
 
     if (IsInCategory("FACTORY")) {
       AiBuilder->BuilderSetIsFactory(true);
@@ -630,17 +632,17 @@ Unit::Unit(
 
   // --- silo builder and transport ----------------------------------------
   if (IsInCategory("SILO")) {
-    FAF_UNIT_PART(AiSiloBuild = static_cast<CAiSiloBuildImpl*>(AI_CreateSiloBuilder(this)))
+    SCFA_UNIT_PART(AiSiloBuild = static_cast<CAiSiloBuildImpl*>(AI_CreateSiloBuilder(this)))
   }
 
   if ((VarDat().mAttributes.commandCapsMask & RULEUCC_Transport) != 0 || IsInCategory("PODSTAGINGPLATFORM")) {
-    FAF_UNIT_PART(AiTransport = AI_CreateTransport(this))
+    SCFA_UNIT_PART(AiTransport = AI_CreateTransport(this))
   }
 
   // --- command plumbing --------------------------------------------------
-  FAF_UNIT_PART(CommandQueue = new CUnitCommandQueue(this))
-  FAF_UNIT_PART(AiCommandDispatch = static_cast<IAiCommandDispatchImpl*>(AI_CreateCommandDispatch(this)))
-#undef FAF_UNIT_PART
+  SCFA_UNIT_PART(CommandQueue = new CUnitCommandQueue(this))
+  SCFA_UNIT_PART(AiCommandDispatch = static_cast<IAiCommandDispatchImpl*>(AI_CreateCommandDispatch(this)))
+#undef SCFA_UNIT_PART
 
   // --- publish into the army pool ----------------------------------------
   {

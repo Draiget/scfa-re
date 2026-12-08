@@ -41,5 +41,5 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CRandomStreamTypeInfo) == 0x64, "CRandomStreamTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CRandomStreamTypeInfo) == 0x64, "CRandomStreamTypeInfo size must be 0x64");
 } // namespace moho

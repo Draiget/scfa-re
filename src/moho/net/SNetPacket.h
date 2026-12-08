@@ -28,7 +28,7 @@ namespace moho
     using EnumByte::EnumByte;
     PacketTypeByte() noexcept = default;
   };
-  FAF_LAYOUT_ASSERT(sizeof(PacketTypeByte) == 0x1, "PacketTypeByte size must be 0x1");
+  SCFA_LAYOUT_ASSERT(sizeof(PacketTypeByte) == 0x1, "PacketTypeByte size must be 0x1");
 
   static constexpr std::size_t kPacketMaxSize = 512;
 
@@ -194,7 +194,7 @@ namespace moho
      */
     void LogPacket(const char* dirType, int64_t receiveOrSentTime) const;
   };
-  FAF_LAYOUT_ASSERT(sizeof(SNetPacket) == 0x218, "SNetPacket size must be 0x218");
+  SCFA_LAYOUT_ASSERT(sizeof(SNetPacket) == 0x218, "SNetPacket size must be 0x218");
 #pragma pack(pop)
 
   /**

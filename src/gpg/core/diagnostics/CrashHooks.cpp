@@ -43,7 +43,7 @@ namespace gpg::diag
     // Note this only covers the *CRT* heap. `gpg/core/utils/Global.cpp` replaces
     // `malloc`/`free` with the engine's own small-block allocator, so most engine
     // allocations never reach the CRT heap at all. The switch for that one is the
-    // environment variable FAF_HEAPWATCH=1, which makes the allocator's existing
+    // environment variable SCFA_HEAPWATCH=1, which makes the allocator's existing
     // stamp/validate probe watch every size class instead of the single stale
     // class it was pinned to. For an engine-side corruption that is the switch
     // that matters; this one is the backstop for whatever does reach the CRT.

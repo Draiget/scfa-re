@@ -1098,7 +1098,7 @@ void moho::CRotateManipulatorTypeInfo::Init()
 gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
 {
   auto* const storage =
-    static_cast<moho::CRotateManipulator*>(FAF_PART_SLAB_RAW_NEW(moho::CRotateManipulator, std::nothrow));
+    static_cast<moho::CRotateManipulator*>(SCFA_PART_SLAB_RAW_NEW(moho::CRotateManipulator, std::nothrow));
   moho::CRotateManipulator* object = nullptr;
   if (storage) {
     object = new (storage) moho::CRotateManipulator();

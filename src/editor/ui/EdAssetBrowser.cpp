@@ -337,7 +337,7 @@ namespace scfa::editor
             ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)
           ) {
             const std::size_t index = found[static_cast<std::size_t>(row)];
-            ImGui::SetDragDropPayload("FAF_ASSET", &index, sizeof(index));
+            ImGui::SetDragDropPayload("SCFA_ASSET", &index, sizeof(index));
             ImGui::TextUnformatted(e.name.c_str());
             ImGui::TextDisabled("Let go over the map to place it");
             mDragging = true;
@@ -428,7 +428,7 @@ namespace scfa::editor
             ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)
           ) {
             const std::size_t index = found[at];
-            ImGui::SetDragDropPayload("FAF_ASSET", &index, sizeof(index));
+            ImGui::SetDragDropPayload("SCFA_ASSET", &index, sizeof(index));
             ImGui::TextUnformatted(e.name.c_str());
             ImGui::TextDisabled("Let go over the map to place it");
             mDragging = true;

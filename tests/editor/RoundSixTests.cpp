@@ -173,8 +173,8 @@ namespace
     TheShippedThemeLibraryReads
   )
   {
-#ifdef FAF_THEMES_DATA
-    std::FILE* const file = std::fopen(FAF_THEMES_DATA, "rb");
+#ifdef SCFA_THEMES_DATA
+    std::FILE* const file = std::fopen(SCFA_THEMES_DATA, "rb");
     ASSERT_NE(file, nullptr);
     std::string text;
     char buffer[4096];

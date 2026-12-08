@@ -19,17 +19,18 @@
 #   * The DirectX SDK (June 2010): an installed one, else its headers and libraries
 #     extracted from Microsoft's installer (see faf_dependency_dxsdk).
 #
-# FAF_DEPENDENCIES_ONLY, a list of names (dxsdk for the DirectX SDK), limits a run to those;
+# SCFA_DEPENDENCIES_ONLY, a list of names (dxsdk for the DirectX SDK), limits a run to those;
 # the Linux build (cmake/FafPosix.cmake) needs three:
-#   cmake -DFAF_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
+#   cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
 #
 # FFmpeg (dependencies/ffmpeg, Draiget/ffmpeg-mirror) is the unmodified 7.1.3 source
 # with a faf/ CMake build; src/CMakeLists.txt compiles it into static libraries
-# (see docs/FAF_SFD_COMPATIBILITY.md).
+# (see docs/SCFA_SFD_COMPATIBILITY.md).
 
 if(CMAKE_SCRIPT_MODE_FILE)
   cmake_minimum_required(VERSION 3.25)  # standalone (cmake -P): no project policies yet
 endif()
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaLegacyNames.cmake")
 
 get_filename_component(_faf_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 if(NOT FAF_DEPENDENCIES_DIR)
@@ -37,7 +38,7 @@ if(NOT FAF_DEPENDENCIES_DIR)
 endif()
 set(_faf_patches "${FAF_DEPENDENCIES_DIR}/patches")
 set(_faf_downloads "${FAF_DEPENDENCIES_DIR}/.downloads")
-find_program(FAF_GIT git REQUIRED)
+find_program(SCFA_GIT git REQUIRED)
 
 function(_faf_git dir out_rc)
   get_filename_component(_parent "${dir}" DIRECTORY)
@@ -45,7 +46,7 @@ function(_faf_git dir out_rc)
   # of this repository, so patch paths resolve against the tree itself.
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${_parent}"
-            "${FAF_GIT}" -c core.autocrlf=false ${ARGN}
+            "${SCFA_GIT}" -c core.autocrlf=false ${ARGN}
     WORKING_DIRECTORY "${dir}"
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
   set(${out_rc} "${_rc}" PARENT_SCOPE)
@@ -86,7 +87,7 @@ endfunction()
 
 # Applies the patches of one tree, see the header.
 function(faf_dependency_patches name kind)
-  if(FAF_DEPENDENCIES_ONLY AND NOT name IN_LIST FAF_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
     return()
   endif()
   set(_dir "${FAF_DEPENDENCIES_DIR}/${name}")
@@ -137,7 +138,7 @@ endfunction()
 
 # --- Submodules -----------------------------------------------------------------------
 function(faf_dependency_submodule name)
-  if(FAF_DEPENDENCIES_ONLY AND NOT name IN_LIST FAF_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
     return()
   endif()
   set(_dir "${FAF_DEPENDENCIES_DIR}/${name}")
@@ -158,7 +159,7 @@ function(faf_dependency_submodule name)
     message(STATUS "Dependencies: fetching submodule dependencies/${name}")
   endif()
   execute_process(
-    COMMAND "${FAF_GIT}" -c core.autocrlf=false submodule update --init -- "dependencies/${name}"
+    COMMAND "${SCFA_GIT}" -c core.autocrlf=false submodule update --init -- "dependencies/${name}"
     WORKING_DIRECTORY "${_faf_root}" RESULT_VARIABLE _rc ERROR_VARIABLE _err)
   if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "Dependencies: git submodule update failed for dependencies/${name}:\n${_err}")
@@ -410,7 +411,7 @@ function(_faf_download_tree name)
 endfunction()
 
 function(faf_dependency_download name)
-  if(FAF_DEPENDENCIES_ONLY AND NOT name IN_LIST FAF_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
     return()
   endif()
   if(EXISTS "${FAF_DEPENDENCIES_DIR}/${name}")
@@ -439,13 +440,13 @@ function(_faf_dxsdk_is_june2010 dir out)
 endfunction()
 
 function(faf_dependency_dxsdk)
-  if(FAF_DEPENDENCIES_ONLY AND NOT "dxsdk" IN_LIST FAF_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY AND NOT "dxsdk" IN_LIST SCFA_DEPENDENCIES_ONLY)
     return()
   endif()
   set(_candidates "")
-  if(NOT FAF_DXSDK_FORCE_DOWNLOAD)  # FAF_DXSDK_FORCE_DOWNLOAD=ON tests the fallback
-    if(FAF_DXSDK_DIR)
-      list(APPEND _candidates "${FAF_DXSDK_DIR}")
+  if(NOT SCFA_DXSDK_FORCE_DOWNLOAD)  # SCFA_DXSDK_FORCE_DOWNLOAD=ON tests the fallback
+    if(SCFA_DXSDK_DIR)
+      list(APPEND _candidates "${SCFA_DXSDK_DIR}")
     endif()
     if(DEFINED ENV{DXSDK_DIR})
       file(TO_CMAKE_PATH "$ENV{DXSDK_DIR}" _env)
@@ -488,7 +489,7 @@ function(faf_dependency_dxsdk)
   endif()
   message(STATUS "Dependencies: DirectX SDK (June 2010): ${_found}")
   if(NOT CMAKE_SCRIPT_MODE_FILE)
-    set(FAF_DXSDK_DIR "${_found}" CACHE PATH "DirectX SDK (June 2010): D3DX9, XACT3, X3DAudio" FORCE)
+    set(SCFA_DXSDK_DIR "${_found}" CACHE PATH "DirectX SDK (June 2010): D3DX9, XACT3, X3DAudio" FORCE)
   endif()
 endfunction()
 
@@ -509,7 +510,7 @@ faf_dependency_download(monocypher)
 faf_dependency_download(DirectXTex)
 faf_dependency_download(imgui)
 faf_dependency_download(SDL3)
-if(FAF_DEPENDENCIES_ONLY)
+if(SCFA_DEPENDENCIES_ONLY)
   # Linux only (see their entries above): a run that doesn't name them skips them.
   faf_dependency_download(DirectX-Headers)
   faf_dependency_download(FAudio)
@@ -529,7 +530,7 @@ endif()
 if(NOT FAF_MSDFGEN_DIR AND NOT DEFINED ENV{FAF_MSDFGEN_DIR})
   faf_dependency_download(msdfgen)
 endif()
-if(NOT FAF_ZSTD_DIR)
+if(NOT SCFA_ZSTD_DIR)
   faf_dependency_download(zstd)
 endif()
 if(NOT DEFINED ENV{FAF_GTEST_DIR} AND NOT (FAF_GTEST_DIR AND EXISTS "${FAF_GTEST_DIR}/CMakeLists.txt"))
@@ -552,7 +553,7 @@ if(NOT FAF_FREETYPE_DIR AND NOT DEFINED ENV{FAF_FREETYPE_DIR})
   faf_dependency_patches(freetype download
     freetype_2_15_0_faf_oom.patch)
 endif()
-if(FAF_DEPENDENCIES_ONLY)
+if(SCFA_DEPENDENCIES_ONLY)
   # Linux only, as its download above.
   faf_dependency_patches(FAudio download
     faudio_26_10_faf_instance_count.patch)

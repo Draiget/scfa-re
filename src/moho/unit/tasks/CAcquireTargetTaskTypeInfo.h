@@ -90,5 +90,5 @@ namespace moho
    */
   void register_CAcquireTargetTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CAcquireTargetTaskTypeInfo) == 0x64, "CAcquireTargetTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAcquireTargetTaskTypeInfo) == 0x64, "CAcquireTargetTaskTypeInfo size must be 0x64");
 } // namespace moho

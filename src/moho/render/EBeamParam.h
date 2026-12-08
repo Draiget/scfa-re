@@ -42,5 +42,5 @@ namespace moho
     BEAM_LASTPARAM = 21,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EBeamParam) == 0x4, "EBeamParam size must be 4 bytes");
+  SCFA_LAYOUT_ASSERT(sizeof(EBeamParam) == 0x4, "EBeamParam size must be 4 bytes");
 } // namespace moho

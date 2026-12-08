@@ -40,7 +40,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SReconKeyTypeInfo) == 0x64, "SReconKeyTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SReconKeyTypeInfo) == 0x64, "SReconKeyTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCDD20 (FUN_00BCDD20, register_SReconKeyTypeInfo)

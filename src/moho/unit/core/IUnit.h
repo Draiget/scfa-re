@@ -267,5 +267,5 @@ namespace moho
     CalcSpawnElevation(const STIMap* map, ELayer layer, VTransform transform, const UnitAttributes& attributes);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IUnit) == 0x08, "IUnit head must be 8 bytes");
+  SCFA_LAYOUT_ASSERT(sizeof(IUnit) == 0x08, "IUnit head must be 8 bytes");
 } // namespace moho

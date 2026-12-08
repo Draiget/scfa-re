@@ -144,7 +144,7 @@ namespace moho
     [[nodiscard]] static CUIManager* Create();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IUIManager) == 0x4, "moho::IUIManager size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(IUIManager) == 0x4, "moho::IUIManager size must be 0x4");
 
   extern CUIManager* g_UIManager;
 
@@ -179,8 +179,8 @@ namespace moho
     ~UICommandModeData();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(UICommandModeData) == 0x30, "moho::UICommandModeData size must be 0x30");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(UICommandModeData) == 0x30, "moho::UICommandModeData size must be 0x30");
+  SCFA_LAYOUT_ASSERT(
     offsetof(UICommandModeData, mPayload) == 0x1C,
     "moho::UICommandModeData::mPayload offset must be 0x1C"
   );

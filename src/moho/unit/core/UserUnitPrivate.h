@@ -74,7 +74,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<UserUnit>) == 0x08,
     "CScrLuaMetatableFactory<UserUnit> size must be 0x08"
   );

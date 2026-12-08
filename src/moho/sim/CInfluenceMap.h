@@ -50,7 +50,7 @@ namespace moho
     THREATTYPE_Economy = 13,
     THREATTYPE_Unknown = 14,
   };
-  FAF_LAYOUT_ASSERT(sizeof(EThreatType) == 0x04, "EThreatType size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(EThreatType) == 0x04, "EThreatType size must be 0x04");
 
   /**
    * 16-byte threat-sample record filled by
@@ -70,7 +70,7 @@ namespace moho
     float z;      // +0x08
     float threat; // +0x0C
   };
-  FAF_LAYOUT_ASSERT(sizeof(SPositionThreat) == 0x10, "SPositionThreat size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(SPositionThreat) == 0x10, "SPositionThreat size must be 0x10");
 
   struct SThreat
   {
@@ -503,14 +503,14 @@ namespace moho
   /// Engine addition: see `CInfluenceMap::mCellThreatsZero` (64-bit).
   extern bool sim_ThreatZeroCells;
 
-  FAF_LAYOUT_ASSERT(sizeof(SThreat) == 0x38, "SThreat size must be 0x38");
-  FAF_LAYOUT_ASSERT(sizeof(InfluenceMapEntry) == 0x2C, "InfluenceMapEntry size must be 0x2C");
-  FAF_LAYOUT_ASSERT(sizeof(InfluenceGrid) == 0x8C, "InfluenceGrid size must be 0x8C");
-  FAF_LAYOUT_ASSERT(offsetof(InfluenceGrid, entries) == 0x00, "InfluenceGrid::entries offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(InfluenceGrid, threats) == 0x0C, "InfluenceGrid::threats offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(InfluenceGrid, threat) == 0x1C, "InfluenceGrid::threat offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(offsetof(InfluenceGrid, decay) == 0x54, "InfluenceGrid::decay offset must be 0x54");
-  FAF_LAYOUT_ASSERT(sizeof(CInfluenceMap) == 0x30, "CInfluenceMap size must be 0x30");
-  FAF_LAYOUT_ASSERT(offsetof(CInfluenceMap, mBlipCells) == 0x14, "CInfluenceMap::mBlipCells offset must be 0x14");
-  FAF_LAYOUT_ASSERT(offsetof(CInfluenceMap, mMapEntries) == 0x20, "CInfluenceMap::mMapEntries offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(SThreat) == 0x38, "SThreat size must be 0x38");
+  SCFA_LAYOUT_ASSERT(sizeof(InfluenceMapEntry) == 0x2C, "InfluenceMapEntry size must be 0x2C");
+  SCFA_LAYOUT_ASSERT(sizeof(InfluenceGrid) == 0x8C, "InfluenceGrid size must be 0x8C");
+  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, entries) == 0x00, "InfluenceGrid::entries offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, threats) == 0x0C, "InfluenceGrid::threats offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, threat) == 0x1C, "InfluenceGrid::threat offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, decay) == 0x54, "InfluenceGrid::decay offset must be 0x54");
+  SCFA_LAYOUT_ASSERT(sizeof(CInfluenceMap) == 0x30, "CInfluenceMap size must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(CInfluenceMap, mBlipCells) == 0x14, "CInfluenceMap::mBlipCells offset must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(CInfluenceMap, mMapEntries) == 0x20, "CInfluenceMap::mMapEntries offset must be 0x20");
 } // namespace moho

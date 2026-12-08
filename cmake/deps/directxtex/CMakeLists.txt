@@ -2,12 +2,12 @@
 # is missing (gpg/gal/backends/common/ImageCodecDirectXTex.cpp, issue #318). dependencies/DirectXTex
 # is the tag's source archive, pinned by SHA256 in cmake/FafDependencies.cmake. A static library of
 # its CPU code: no Direct3D 11/12 helpers, no GPU compressor (its shaders aren't built here), no
-# OpenMP. FAF_DIRECTXTEX_DIR is for a tree that can't write to its dependencies folder.
+# OpenMP. SCFA_DIRECTXTEX_DIR is for a tree that can't write to its dependencies folder.
 
-set(FAF_DIRECTXTEX_DIR "${FAF_DEPENDENCIES_DIR}/DirectXTex" CACHE PATH "Where the DirectXTex release is unpacked")
-set(_dxtex "${FAF_DIRECTXTEX_DIR}/DirectXTex")
+set(SCFA_DIRECTXTEX_DIR "${FAF_DEPENDENCIES_DIR}/DirectXTex" CACHE PATH "Where the DirectXTex release is unpacked")
+set(_dxtex "${SCFA_DIRECTXTEX_DIR}/DirectXTex")
 if(NOT EXISTS "${_dxtex}/DirectXTex.h")
-  message(FATAL_ERROR "Dependencies: DirectXTex not found in ${FAF_DIRECTXTEX_DIR}")
+  message(FATAL_ERROR "Dependencies: DirectXTex not found in ${SCFA_DIRECTXTEX_DIR}")
 endif()
 
 add_library(faf_directxtex STATIC

@@ -47,5 +47,5 @@ namespace moho
    */
   void register_IAiSteeringTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(IAiSteeringTypeInfo) == 0x64, "IAiSteeringTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IAiSteeringTypeInfo) == 0x64, "IAiSteeringTypeInfo size must be 0x64");
 } // namespace moho

@@ -183,7 +183,7 @@ namespace
     return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
   }
 
-  FAF_LAYOUT_ASSERT(sizeof(Wm3::Vector2f) == 0x8, "Wm3::Vector2f size must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(Wm3::Vector2f) == 0x8, "Wm3::Vector2f size must be 0x8");
 
   [[nodiscard]]
   fa::string JoinConCommandTokens(

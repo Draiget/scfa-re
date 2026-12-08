@@ -119,5 +119,5 @@ namespace moho
     virtual void WriteToStream(gpg::BinaryWriter& writer) = 0;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IDecalGroup) == 0x04, "IDecalGroup size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(IDecalGroup) == 0x04, "IDecalGroup size must be 0x04");
 } // namespace moho

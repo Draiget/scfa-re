@@ -770,8 +770,8 @@ struct faf_tess_factors
     float edges[3] : SV_TessFactor;
     float inside : SV_InsideTessFactor;
 };
-#ifndef FAF_TESS_TOPOLOGY
-#define FAF_TESS_TOPOLOGY "triangle_cw"
+#ifndef SCFA_TESS_TOPOLOGY
+#define SCFA_TESS_TOPOLOGY "triangle_cw"
 #endif
 #if defined(FAF_VERTEX_STAGE) || defined(FAF_HULL_STAGE) || defined(FAF_DOMAIN_STAGE)
 // Vertex shaders have no derivatives: Direct3D 9 sampled mip 0 (hull and domain
@@ -1877,7 +1877,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
                 "    faf_r.edges[2] = faf_f.z;\n    faf_r.inside = faf_f.w;\n    return faf_r;\n}\n";
               wrappers +=
                 std::string(
-                  "[domain(\"tri\")]\n[partitioning(\"fractional_odd\")]\n[outputtopology(FAF_TESS_TOPOLOGY)]\n"
+                  "[domain(\"tri\")]\n[partitioning(\"fractional_odd\")]\n[outputtopology(SCFA_TESS_TOPOLOGY)]\n"
                   "[outputcontrolpoints(3)]\n[patchconstantfunc(\""
                 ) +
                 constants + "\")]\n[maxtessfactor(64.0)]\n" + pointType + " " + name + "(" + patch +

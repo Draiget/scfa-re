@@ -20,7 +20,7 @@ namespace moho
     std::uint8_t mPad05[0x03];   // +0x05
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SD3DDeviceEvent) == 0x08, "SD3DDeviceEvent size must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(SD3DDeviceEvent) == 0x08, "SD3DDeviceEvent size must be 0x08");
 
   /**
    * VFTABLE: 0x00E02ABC
@@ -66,7 +66,7 @@ namespace moho
     gpg::DList<CD3DBatchTexture> mTrackedTextures; // +0x0C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(DeviceExitListener) == 0x14, "DeviceExitListener size must be 0x14");
+  SCFA_LAYOUT_ASSERT(sizeof(DeviceExitListener) == 0x14, "DeviceExitListener size must be 0x14");
 
   /**
    * The process-wide listener (0x010A7AC0), created by the first batch

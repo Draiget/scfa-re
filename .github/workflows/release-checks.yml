@@ -51,7 +51,7 @@ jobs:
           go-version-file: tools/go.mod
           cache: false
       - name: The version a build reports
-        run: cmake "-DFAF_ROOT=${{ github.workspace }}" "-DWORK=${{ runner.temp }}/build-info" -P tests/release/BuildInfoTests.cmake
+        run: cmake "-DSCFA_ROOT=${{ github.workspace }}" "-DWORK=${{ runner.temp }}/build-info" -P tests/release/BuildInfoTests.cmake
       - name: The release scripts
         run: python -m unittest discover -s tools/release -p "test_*.py"
       - name: Setup and its signature check

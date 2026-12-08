@@ -69,7 +69,7 @@ const char* SSessionSaveDataTypeInfo::GetName() const
  */
 void SSessionSaveDataTypeInfo::Init()
 {
-  FAF_LAYOUT_ASSERT(sizeof(moho::SSessionSaveData) == 0x0C, "moho::SSessionSaveData is 0x0C bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::SSessionSaveData) == 0x0C, "moho::SSessionSaveData is 0x0C bytes on x86");
   size_ = sizeof(moho::SSessionSaveData);
   gpg::RType::Init();
   (void)gpg::BindRTypeLifecycleCallbacks(

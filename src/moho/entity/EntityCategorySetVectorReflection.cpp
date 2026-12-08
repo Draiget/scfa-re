@@ -160,7 +160,7 @@ const gpg::RIndexed* gpg::RVectorType<moho::EntityCategorySet>::IsIndexed() cons
  */
 void gpg::RVectorType<moho::EntityCategorySet>::Init()
 {
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(fa::vector<moho::EntityCategorySet>) == 0x10, "fa::vector<moho::EntityCategorySet> is 0x10 bytes on x86"
   );
   size_ = sizeof(fa::vector<moho::EntityCategorySet>);

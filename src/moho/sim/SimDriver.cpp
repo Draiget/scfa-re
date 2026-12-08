@@ -536,7 +536,7 @@ namespace
     StatItem* mStat;         // +0x00
     gpg::time::Timer mTimer; // +0x08
   };
-  FAF_LAYOUT_ASSERT(sizeof(ScopedStatTimer) == 0x10, "ScopedStatTimer size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(ScopedStatTimer) == 0x10, "ScopedStatTimer size must be 0x10");
 
   bool IsZeroDigest(
     const gpg::MD5Digest& digest
@@ -1124,7 +1124,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   // driver lock is re-taken.
   SSyncData* syncData = nullptr;
   {
-    FAF_PROFILE_ZONE_NAMED("SyncDispatch::SimSync");
+    SCFA_PROFILE_ZONE_NAMED("SyncDispatch::SimSync");
     CTimeBarSection timebar("Sim - Sync");
     if (gEngineStatSimSync == nullptr) {
       gEngineStatSimSync = GetEngineStats()->GetItem3("Sim_Sync");
@@ -1149,7 +1149,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
 
   const int32_t oldestRetainedBeat = currentBeat - 128;
   if (syncBeat >= oldestRetainedBeat && syncBeat < currentBeat) {
-    FAF_PROFILE_ZONE_NAMED("SyncDispatch::VerifyChecksum");
+    SCFA_PROFILE_ZONE_NAMED("SyncDispatch::VerifyChecksum");
     const gpg::MD5Digest& expectedDigest = mSim->mSimHashes[syncBeat & 0x7F];
     if (!IsZeroDigest(expectedDigest)) {
       mMarshaller->VerifyChecksum(expectedDigest, syncBeat);
@@ -1187,7 +1187,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
   fa::mutex::scoped_lock& lock
 )
 {
-  FAF_PROFILE_ZONE_NAMED("SimTick");
+  SCFA_PROFILE_ZONE_NAMED("SimTick");
   const int32_t beatToDispatch = mDispatchBeat;
   ++mDispatchBeat;
 
@@ -1195,16 +1195,16 @@ void CSimDriver::ExecuteDispatchStepLocked(
 
   lock.unlock();
   {
-    FAF_PROFILE_ZONE_NAMED("SimTick::UpdateStates");
+    SCFA_PROFILE_ZONE_NAMED("SimTick::UpdateStates");
     mClientManager->UpdateStates(beatToDispatch);
   }
   lock.lock();
 
   {
-    FAF_PROFILE_ZONE_NAMED("SimTick::SyncDispatch");
+    SCFA_PROFILE_ZONE_NAMED("SimTick::SyncDispatch");
     FinalizeSyncDispatchLocked(lock);
   }
-  FAF_PROFILE_FRAME("Sim Beat");
+  SCFA_PROFILE_FRAME("Sim Beat");
 
   if (mSimBusy) {
     return;

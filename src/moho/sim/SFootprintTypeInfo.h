@@ -64,5 +64,5 @@ namespace moho
    */
   void register_SFootprintTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(SFootprintTypeInfo) == 0x64, "SFootprintTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SFootprintTypeInfo) == 0x64, "SFootprintTypeInfo size must be 0x64");
 } // namespace moho

@@ -543,7 +543,7 @@ void Sim::Sync(
     // republishes every unit.
     // sim_SyncEntityDelta uses the same gate: the game's own session reads short entity records too.
     bool shortAllowed = !SyncUnitDeltaBlocked() && !focusArmyChanged;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     {
       const std::lock_guard<std::mutex> deltaLock(sSyncObserverLock);
       shortAllowed = shortAllowed && sSyncObserver == nullptr;
@@ -568,7 +568,7 @@ void Sim::Sync(
     sSyncUnits.clear();
     sSyncWalk.clear();
     bool prepareWalk = sim_ParallelSyncWalk && sim_ParallelSync && !focusArmyChanged;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     {
       const std::lock_guard<std::mutex> walkLock(sSyncObserverLock);
       prepareWalk = prepareWalk && sSyncObserver == nullptr;
@@ -604,7 +604,7 @@ void Sim::Sync(
       walkPrepared = true;
     }
   }
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   std::unique_lock<std::mutex> observerLock(sSyncObserverLock);
   CSyncObserver* const observer = sSyncObserver;
 #endif
@@ -616,14 +616,14 @@ void Sim::Sync(
     // replay viewer switching focus army changed the sim checksum.
     for (const auto& idAndEntity : mEntityDB->mAllUnits) {
       if (Entity* const entity = idAndEntity.second; entity != nullptr) {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
         if (observer != nullptr) {
           observer->OnEntityWillSync(*entity);
         }
 #endif
         entity->Sync(outSyncData);
         ++syncedEntityCount;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
         if (observer != nullptr) {
           observer->OnEntitySynced(*entity);
         }
@@ -692,14 +692,14 @@ void Sim::Sync(
       ++it;
       PrefetchDirtyEntity(it, dirtyEntities.end());
       if (entity != nullptr) {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
         if (observer != nullptr) {
           observer->OnEntityWillSync(*entity);
         }
 #endif
         entity->Sync(outSyncData);
         ++syncedEntityCount;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
         if (observer != nullptr) {
           observer->OnEntitySynced(*entity);
         }
@@ -715,7 +715,7 @@ void Sim::Sync(
   }
 #endif
   StoreSyncEntityCountStat(syncedEntityCount);
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   if (observer != nullptr) {
     observer->OnSyncWalkDone(*this, *outSyncData);
   }
@@ -765,7 +765,7 @@ void Sim::Sync(
   if (mCommandDB != nullptr) {
     mCommandDB->PublishSyncData(outSyncData, focusArmyChanged);
   }
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // Engine addition (plan WP5.14): a server's views take the beat's command records from here. Only read.
   {
     const std::lock_guard<std::mutex> commandsLock(sSyncObserverLock);
@@ -852,7 +852,7 @@ void Sim::Sync(
     // tagged payload. The previous stream is released only when it is not the
     // one being installed; the packet is freshly built each beat so it is
     // normally null, but that is the shape the binary has.
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     if (sSyncRouting != nullptr) {
       sSyncRouting->OnSyncTable(*this, syncTable, *outSyncData);
     }
@@ -1490,7 +1490,7 @@ void Sim::AdvanceBeat(
 
   Logf("********** beat %u **********\n", mCurBeat);
   {
-    FAF_PROFILE_ZONE_NAMED("Sim::RulesUpdate");
+    SCFA_PROFILE_ZONE_NAMED("Sim::RulesUpdate");
     RulesUpdateLuaState(mRules, mLuaState);
   }
 
@@ -1503,7 +1503,7 @@ void Sim::AdvanceBeat(
     Logf("  tick number %u\n", mCurTick);
 
     if (ReadSimConVarBool(this, &gSimConVar_path_BackgroundUpdate, false)) {
-      FAF_PROFILE_ZONE_NAMED("Sim::PathUpdate");
+      SCFA_PROFILE_ZONE_NAMED("Sim::PathUpdate");
       const int pathBudget = ReadSimConVarInt(this, &gSimConVar_path_BackgroundBudget, 0);
       UpdatePaths(mPathTables, pathBudget);
     }
@@ -1545,7 +1545,7 @@ void Sim::AdvanceBeat(
       });
 
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
+      SCFA_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
       GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
       for (CArmyImpl* army : mArmiesList) {
         if (army) {
@@ -1561,26 +1561,26 @@ void Sim::AdvanceBeat(
     // within the same beat. Ticking A first reversed that and let the air
     // navigator declare arrival from stale state (see IAiCommandDispatchImpl).
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::TaskStages");
+      SCFA_PROFILE_ZONE_NAMED("Sim::TaskStages");
       {
-        FAF_PROFILE_ZONE_NAMED("Sim::TaskStageB");
+        SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageB");
         TickTaskStage(&mTaskStageB);
       }
       {
         // The sim Lua state's m_taskStage is this stage (Sim::Setup), so its Lua threads run here too.
-        FAF_PROFILE_ZONE_NAMED("Sim::LuaThreadsAndDiskWatcher");
+        SCFA_PROFILE_ZONE_NAMED("Sim::LuaThreadsAndDiskWatcher");
         TickTaskStage(&mDiskWatcherTaskStage);
       }
       {
-        FAF_PROFILE_ZONE_NAMED("Sim::TaskStageA");
+        SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         TickTaskStage(&mTaskStageA);
         POSE_FinishStage(); // engine addition (sim_ParallelPose): every queued pose update done here
       }
     }
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::Recon");
+      SCFA_PROFILE_ZONE_NAMED("Sim::Recon");
       {
-        FAF_PROFILE_ZONE_NAMED("Recon::RefreshBlips");
+        SCFA_PROFILE_ZONE_NAMED("Recon::RefreshBlips");
         RefreshBlips();
       }
 
@@ -1588,10 +1588,10 @@ void Sim::AdvanceBeat(
         !mArmiesList.empty() && sim_ParallelRecon && mArmiesList.size() <= kMaxParallelReconArmies &&
         CSimWorkerPool::ParallelEnabled()
       ) {
-        FAF_PROFILE_ZONE_NAMED("Recon::Parallel");
+        SCFA_PROFILE_ZONE_NAMED("Recon::Parallel");
         RunReconPhaseParallel(*this);
       } else if (!mArmiesList.empty()) {
-        FAF_PROFILE_ZONE_NAMED("Recon::Serial");
+        SCFA_PROFILE_ZONE_NAMED("Recon::Serial");
         const std::size_t armyCount = mArmiesList.size();
         const std::size_t reconTickIndex = static_cast<std::size_t>(mCurTick) % armyCount;
         RefreshReconArmiesSerially(*this, 0u, reconTickIndex);
@@ -1604,17 +1604,17 @@ void Sim::AdvanceBeat(
     }
 
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::EffectManager");
+      SCFA_PROFILE_ZONE_NAMED("Sim::EffectManager");
       TickEffectManager(mEffectManager);
     }
     lights::SimLightsTick(this); // dynamic lights (visual only), docs/DYNAMIC_LIGHTS.md
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::FormationDb");
+      SCFA_PROFILE_ZONE_NAMED("Sim::FormationDb");
       UpdateFormationDb(mFormationDB);
     }
 
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::KillCleanup");
+      SCFA_PROFILE_ZONE_NAMED("Sim::KillCleanup");
 #if FAFRE_ARCH_64BIT
       if (flagLists) {
         RunKillCleanupList();
@@ -1631,7 +1631,7 @@ void Sim::AdvanceBeat(
     }
 
     {
-      FAF_PROFILE_ZONE_NAMED("Sim::AdvanceCoords");
+      SCFA_PROFILE_ZONE_NAMED("Sim::AdvanceCoords");
       if (!AdvanceCoordsParallel(*this)) {
         const auto coordList = mCoordEntities.owners();
         for (auto it = coordList.begin(); it != coordList.end(); ++it) {
@@ -1656,7 +1656,7 @@ void Sim::AdvanceBeat(
     // then filled in place through the returned `back()` reference, so its
     // inline pair storage is anchored inside the vector element rather
     // than aliasing a temporary that could be relocated by a later grow.
-    FAF_PROFILE_ZONE_NAMED("Sim::ExtraUnitData");
+    SCFA_PROFILE_ZONE_NAMED("Sim::ExtraUnitData");
     mSyncFilter.maskA.ForEachValue([this](const unsigned int entityId) {
       Entity* const entity = mEntityDB->FindEntityById(entityId);
       if (entity == nullptr) {
@@ -1682,7 +1682,7 @@ void Sim::AdvanceBeat(
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Sim::DeletionQueue");
+    SCFA_PROFILE_ZONE_NAMED("Sim::DeletionQueue");
     while (!mDeletionQueue.empty()) {
       void* queuedObject = mDeletionQueue.front();
       mDeletionQueue.pop_front();
@@ -1691,14 +1691,14 @@ void Sim::AdvanceBeat(
   }
 
   {
-    FAF_PROFILE_ZONE_NAMED("Sim::EffectDecalCleanup");
+    SCFA_PROFILE_ZONE_NAMED("Sim::EffectDecalCleanup");
     PurgeDestroyedEffects(mEffectManager);
     CleanupDecals(mDecalBuffer);
   }
 
   const int checksumPeriod = ReadSimConVarInt(this, &gSimConVar_sim_ChecksumPeriod, 1);
   if (checksumPeriod > 0 && (mCurBeat % static_cast<uint32_t>(checksumPeriod)) == 0u) {
-    FAF_PROFILE_ZONE_NAMED("Sim::Checksum");
+    SCFA_PROFILE_ZONE_NAMED("Sim::Checksum");
     SIM_ApplyDesyncTestNudge(*this); // engine addition (issue #216), test only, off by default
     UpdateChecksum();
   }
@@ -1711,7 +1711,7 @@ void Sim::AdvanceBeat(
   if (mLuaState && mLuaState->m_state && (mCurTick % 70u) == 0u) {
     // The sim stays on the shipped 70-tick full cycle while the incremental
     // collector is being brought up for the user VM.
-    FAF_PROFILE_ZONE_NAMED("Sim::LuaGC");
+    SCFA_PROFILE_ZONE_NAMED("Sim::LuaGC");
     lua_setgcthreshold(mLuaState->m_state, 0);
   }
 

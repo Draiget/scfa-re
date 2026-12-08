@@ -57,16 +57,16 @@ namespace scfa::editor::gpu
       Field inv; // wetness: 1 / sum of the weights, flow: the target index (a 4 byte element either way)
       PingPong pp;
       std::unique_ptr<Resource> order, changed;
-      FAF_GPU_TRY(MakeField(ex, w, h, inv));
-      FAF_GPU_TRY(MakeBuffer(ex, tiles * 1024u, order));
-      FAF_GPU_TRY(MakeBuffer(ex, 1, changed));
-      FAF_GPU_TRY(MakeField(ex, w, h, pp.f[0]));
-      FAF_GPU_TRY(MakeField(ex, w, h, pp.f[1]));
-      FAF_GPU_TRY(FillBuffer(ex, pp.f[0].R(), 0u));
+      SCFA_GPU_TRY(MakeField(ex, w, h, inv));
+      SCFA_GPU_TRY(MakeBuffer(ex, tiles * 1024u, order));
+      SCFA_GPU_TRY(MakeBuffer(ex, 1, changed));
+      SCFA_GPU_TRY(MakeField(ex, w, h, pp.f[0]));
+      SCFA_GPU_TRY(MakeField(ex, w, h, pp.f[1]));
+      SCFA_GPU_TRY(FillBuffer(ex, pp.f[0].R(), 0u));
       {
         Bindings b;
         b.Srv(0, hgt.R()).Uav(0, inv.R());
-        FAF_GPU_TRY(DispatchGrid(ex, *kprep, p.w, p.h, p, b));
+        SCFA_GPU_TRY(DispatchGrid(ex, *kprep, p.w, p.h, p, b));
       }
       {
         // the rank sort: 1M comparisons per tile, in bands of 512 tiles per submission
@@ -89,15 +89,15 @@ namespace scfa::editor::gpu
       constexpr int kMaxSweeps = 6000;
       bool converged = false;
       for (int done = 0; done < kMaxSweeps && !converged; done += kBatch) {
-        FAF_GPU_TRY(FillBuffer(ex, *changed, 0u));
+        SCFA_GPU_TRY(FillBuffer(ex, *changed, 0u));
         for (int s = 0; s < kBatch; ++s) {
           Bindings b;
           b.Srv(0, hgt.R()).Srv(1, inv.R()).Srv(2, *order).Srv(3, pp.Src().R()).Uav(0, pp.Dst().R()).Uav(1, *changed);
-          FAF_GPU_TRY(DispatchGrid(ex, *ksweep, tiles, 1, p, b));
+          SCFA_GPU_TRY(DispatchGrid(ex, *ksweep, tiles, 1, p, b));
           pp.Flip();
         }
         std::uint32_t flag = 1;
-        FAF_GPU_TRY(ex.Download(*changed, &flag, 4));
+        SCFA_GPU_TRY(ex.Download(*changed, &flag, 4));
         converged = flag == 0;
       }
       if (!converged) {
@@ -134,8 +134,8 @@ namespace scfa::editor::gpu
       if (smooth && !BlurAffordable(w, h, sm))
         return OpResult::Unsupported;
       Field hgt, area, twi, tmp, sg, res;
-      FAF_GPU_TRY(UploadGrid(ex, *src, hgt));
-      FAF_GPU_TRY(FlowAccumulate(ex, hgt, area, w, h, false, pf));
+      SCFA_GPU_TRY(UploadGrid(ex, *src, hgt));
+      SCFA_GPU_TRY(FlowAccumulate(ex, hgt, area, w, h, false, pf));
       hk::WetParams p{};
       p.w = static_cast<std::uint32_t>(w);
       p.h = static_cast<std::uint32_t>(h);
@@ -143,29 +143,29 @@ namespace scfa::editor::gpu
       p.lo = static_cast<float>(a.p.N("lo", 3.0));
       p.hi = static_cast<float>(a.p.N("hi", 11.0));
       p.mode = mode == "twi" ? 1u : (mode == "area" ? 2u : 0u);
-      FAF_GPU_TRY(MakeField(ex, w, h, twi));
-      FAF_GPU_TRY(MakeField(ex, w, h, res));
+      SCFA_GPU_TRY(MakeField(ex, w, h, twi));
+      SCFA_GPU_TRY(MakeField(ex, w, h, res));
       p.stage = 0;
       {
         Bindings b;
         b.Srv(0, hgt.R()).Srv(1, area.R()).Srv(2, hgt.R()).Uav(0, twi.R());
-        FAF_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
+        SCFA_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
       }
       const Field* t = &twi;
       if (smooth) {
-        FAF_GPU_TRY(MakeField(ex, w, h, tmp));
-        FAF_GPU_TRY(MakeField(ex, w, h, sg));
-        FAF_GPU_TRY(BlurDevice(ex, twi.R(), tmp.R(), sg.R(), w, h, sm));
+        SCFA_GPU_TRY(MakeField(ex, w, h, tmp));
+        SCFA_GPU_TRY(MakeField(ex, w, h, sg));
+        SCFA_GPU_TRY(BlurDevice(ex, twi.R(), tmp.R(), sg.R(), w, h, sm));
         t = &sg;
       }
       p.stage = 1;
       {
         Bindings b;
         b.Srv(0, hgt.R()).Srv(1, area.R()).Srv(2, t->R()).Uav(0, res.R());
-        FAF_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
+        SCFA_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
       }
       Grid g = NewGrid(shape);
-      FAF_GPU_TRY(DownloadGrid(ex, res, g));
+      SCFA_GPU_TRY(DownloadGrid(ex, res, g));
       out = std::move(g);
       return OpResult::Done;
     }
@@ -192,9 +192,9 @@ namespace scfa::editor::gpu
       }
       const int w = src->w, h = src->h;
       Field hgt, cells, res;
-      FAF_GPU_TRY(UploadGrid(ex, *src, hgt));
-      FAF_GPU_TRY(FlowAccumulate(ex, hgt, cells, w, h, true, 1.0f));
-      FAF_GPU_TRY(MakeField(ex, w, h, res));
+      SCFA_GPU_TRY(UploadGrid(ex, *src, hgt));
+      SCFA_GPU_TRY(FlowAccumulate(ex, hgt, cells, w, h, true, 1.0f));
+      SCFA_GPU_TRY(MakeField(ex, w, h, res));
       hk::WetParams p{};
       p.w = static_cast<std::uint32_t>(w);
       p.h = static_cast<std::uint32_t>(h);
@@ -204,9 +204,9 @@ namespace scfa::editor::gpu
       p.lo = static_cast<float>(1.0 / std::log(range));
       Bindings b;
       b.Srv(0, cells.R()).Uav(0, res.R());
-      FAF_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
+      SCFA_GPU_TRY(DispatchGrid(ex, *kfin, p.w, p.h, p, b));
       Grid g = NewGrid(shape);
-      FAF_GPU_TRY(DownloadGrid(ex, res, g));
+      SCFA_GPU_TRY(DownloadGrid(ex, res, g));
       out = std::move(g);
       return OpResult::Done;
     }

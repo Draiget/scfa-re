@@ -185,7 +185,7 @@ does there, **as built**:
   keeps the last centre). On a map without bodies it is the point where the ray meets the sea plane, as before.
 * **A map without water bodies is simulated as before, to the instruction.** `SimCS` has two variants. The text compiled for such a map has no part of the
   domains in it: `watersimlab --dxbc` shows that the code of the compute shader and of the copy pixel shader compile to the same bytes as the source before
-  water bodies. The variant with `FAF_DOMAINS` is made the first time a map with bodies is played. (Without this the same lines compiled to other instructions
+  water bodies. The variant with `SCFA_DOMAINS` is made the first time a map with bodies is played. (Without this the same lines compiled to other instructions
   and the GPU's last bits changed: a sea map's frames differed from the old build's in 2 to 9 percent of their pixels.)
 * **One projected grid per water.** The surface pass of such a map draws, for each water in view (at most six a frame; the cap keeps a map with a great many
   small lakes from drawing a great many grids), the 255 x 255 grid at the level of that water, in the part of the screen that holds the rectangle of its blocks
@@ -405,7 +405,7 @@ watersimlab.exe --src src/moho/terrain/water/WaterSimulation.cpp --dxbc
 | 8 | `WaterWindowCentre`: the sea only, above a raised lake, a ray that goes up, meets no water, meets a ridge | the plane intersection to 2e-5 units; on the lake's surface (level 40) not at the sea plane; the others keep the last centre |
 | 9 | The source gate against the shader's land test on 10,000 random places | every mismatch is within a cell of a contour or a block border (20 of 10,000, none further) |
 
-`WATERSIMLAB_ONLY=fetch,brute,centre,parity,basins,dry,beach,gate` runs part of it. `--dxbc` shows that the old and the new source (without `FAF_DOMAINS`) compile
+`WATERSIMLAB_ONLY=fetch,brute,centre,parity,basins,dry,beach,gate` runs part of it. `--dxbc` shows that the old and the new source (without `SCFA_DOMAINS`) compile
 to the same instructions, `SimCS` 52,536 bytes and `SimCopyPS` 18,004 bytes of code; only the constants block that names the new `sG` differs.
 `WATERSIMLAB_OUT` (default: a folder in the temp directory), `WATERSIMLAB_EXE` and `WATERSIMLAB_SRC` move the output, the executable and the shader source.
 `tests/water/WaterEffectPatchTests.cpp` (target `faf_water_tests`, `FAF_STOCK_FX_DIR` = the folder with the stock `water2.fx`) checks the filter patch against the real

@@ -46,5 +46,5 @@ namespace gpg::gal
     virtual CubeRenderTargetContext* GetContext() = 0;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CubeRenderTarget) == 0x04, "CubeRenderTarget size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(CubeRenderTarget) == 0x04, "CubeRenderTarget size must be 0x04");
 } // namespace gpg::gal

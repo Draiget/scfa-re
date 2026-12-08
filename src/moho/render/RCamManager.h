@@ -87,8 +87,8 @@ namespace moho
     fa::vector<CameraImpl*> mCams; // +0x00
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RCamManager) == 0x10, "RCamManager size must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(RCamManager, mCams) == 0x00, "RCamManager::mCams offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(sizeof(RCamManager) == 0x10, "RCamManager size must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(RCamManager, mCams) == 0x00, "RCamManager::mCams offset must be 0x00");
 
   /**
    * Address: 0x007AAC00 (FUN_007AAC00, ?CAM_GetManager@Moho@@YAPAVRCamManager@1@XZ)

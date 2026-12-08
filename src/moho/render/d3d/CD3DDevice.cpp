@@ -1905,7 +1905,7 @@ namespace moho
 
       const auto presentStart = std::chrono::steady_clock::now();
       {
-        FAF_PROFILE_ZONE_NAMED("Present");
+        SCFA_PROFILE_ZONE_NAMED("Present");
         device->Present();
       }
       sPresentSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - presentStart).count();

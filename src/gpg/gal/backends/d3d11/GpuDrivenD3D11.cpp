@@ -96,7 +96,7 @@ namespace gpg::gal
       case GpuStencilOp::Keep:
         return D3D11_STENCIL_OP_KEEP;
       }
-      FAF_UNREACHABLE();
+      SCFA_UNREACHABLE();
     }
 
     [[nodiscard]] D3D11_DEPTH_STENCILOP_DESC ToD3D11(

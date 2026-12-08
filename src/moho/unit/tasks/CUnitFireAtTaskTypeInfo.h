@@ -71,5 +71,5 @@ namespace moho
    */
   void register_CUnitFireAtTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitFireAtTaskTypeInfo) == 0x64, "CUnitFireAtTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitFireAtTaskTypeInfo) == 0x64, "CUnitFireAtTaskTypeInfo size must be 0x64");
 } // namespace moho

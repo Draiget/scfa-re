@@ -461,7 +461,7 @@ void moho::CMauiFrame::RenderChildControls(
       continue;
     }
 
-    FAF_PROFILE_COUNT("ui.rendered", 1);
+    SCFA_PROFILE_COUNT("ui.rendered", 1);
     childControl->DoRender(primBatcher, drawMask);
   }
 }
@@ -654,9 +654,9 @@ void moho::CMauiFrame::Frame(
     }
   }
 
-  FAF_PROFILE_COUNT("ui.controls", visited);
-  FAF_PROFILE_COUNT("ui.controls.invisible", invisible);
-  FAF_PROFILE_COUNT("ui.onframe.calls", ticked);
+  SCFA_PROFILE_COUNT("ui.controls", visited);
+  SCFA_PROFILE_COUNT("ui.controls.invisible", invisible);
+  SCFA_PROFILE_COUNT("ui.onframe.calls", ticked);
 
   PurgeDeleted();
   // selfLock dtor releases the pin here.

@@ -37,6 +37,6 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EAiResultTypeInfo) == 0x78, "EAiResultTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EAiResultTypeInfo) == 0x78, "EAiResultTypeInfo size must be 0x78");
 
 } // namespace moho

@@ -1,9 +1,9 @@
 # Engine addition (issue #255, milestone "Linux client"): the game client on Linux.
 #
-# Included by cmake/FafPosix.cmake when FAF_LINUX_CLIENT is ON (default OFF while the client
+# Included by cmake/FafPosix.cmake when SCFA_LINUX_CLIENT is ON (default OFF while the client
 # doesn't build yet; the headless and server targets are unchanged either way):
 #
-#   cmake --preset linux-clang-x64-release-plain -DFAF_LINUX_CLIENT=ON
+#   cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
 #   cmake --build --preset linux-clang-x64-release-plain --target faf_client_objs -- -k 0
 #
 # The client's translation units are faf_engine's sources that faf_sim leaves out
@@ -44,7 +44,7 @@ list(APPEND _faf_client_windows_only
   "^gpg/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
 set(_faf_client_files "")
-foreach(_src IN LISTS FAF_ENGINE_SOURCES)
+foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   set(_client FALSE)
   foreach(_pattern IN LISTS _faf_client_only_patterns)
     if(_src MATCHES "${_pattern}")
@@ -80,11 +80,11 @@ message(STATUS "faf_client: ${_faf_client_count} client translation units")
 # The client's downloads (cmake/FafDependencies.cmake): DirectX-Headers for the DXGI format numbers
 # the Vulkan backend and the texture code use (<dxgiformat.h>); SDL3 for the window, input and
 # audio output; FAudio for XACT and X3DAudio (issue #258).
-if(FAF_FETCH_DEPENDENCIES)
-  set(FAF_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen
+if(SCFA_FETCH_DEPENDENCIES)
+  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen
     libjuice libdatachannel usrsctp plog mbedtls imgui)
   if(FAFRE_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
-    list(APPEND FAF_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+    list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   endif()
   include(FafDependencies)
 endif()
@@ -206,7 +206,7 @@ add_test(NAME block_compression COMMAND faf_block_compression_tests)
 
 # Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
-# build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
+# build the same components (SCFA_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
 # libraries, with the pinned compiler, position-independent code for the executable, and no
 # autodetection, so no library of the build machine is picked up.
 include(ExternalProject)
@@ -215,7 +215,7 @@ set(_faf_ffmpeg "${FAF_DEPENDENCIES_DIR}/ffmpeg")
 if(NOT EXISTS "${_faf_ffmpeg}/configure")
   message(FATAL_ERROR "FFmpeg sources not found in ${_faf_ffmpeg} (git submodule update --init dependencies/ffmpeg)")
 endif()
-find_program(FAF_MAKE make REQUIRED)
+find_program(SCFA_MAKE make REQUIRED)
 ProcessorCount(_faf_ffmpeg_jobs)
 if(_faf_ffmpeg_jobs EQUAL 0)
   set(_faf_ffmpeg_jobs 2)
@@ -265,8 +265,8 @@ ExternalProject_Add(faf_ffmpeg_build
     --enable-parser=mpegvideo,mpegaudio,adx
     --enable-demuxer=mpegps,mpegvideo,adx,mp3
     --enable-protocol=file
-  BUILD_COMMAND ${_faf_ffmpeg_env} "${FAF_MAKE}" -j${_faf_ffmpeg_jobs}
-  INSTALL_COMMAND ${_faf_ffmpeg_env} "${FAF_MAKE}" install-headers install-libs
+  BUILD_COMMAND ${_faf_ffmpeg_env} "${SCFA_MAKE}" -j${_faf_ffmpeg_jobs}
+  INSTALL_COMMAND ${_faf_ffmpeg_env} "${SCFA_MAKE}" install-headers install-libs
   BUILD_BYPRODUCTS ${_faf_ffmpeg_archives})
 file(MAKE_DIRECTORY "${_faf_ffmpeg_prefix}/include")
 add_library(faf_ffmpeg INTERFACE)
@@ -296,9 +296,9 @@ if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand
 endif()
 # The application shell's event tables cast their handlers as the 2.4 window library's did; the
 # same per-source exception as the Windows build (cmake/FafWarnings.cmake, src/CMakeLists.txt).
-foreach(_src IN LISTS FAF_SHELL_EVENT_TABLE_SOURCES)
+foreach(_src IN LISTS SCFA_SHELL_EVENT_TABLE_SOURCES)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY faf_client_objs
-    APPEND PROPERTY COMPILE_OPTIONS ${FAF_SHELL_EVENT_TABLE_OPTIONS})
+    APPEND PROPERTY COMPILE_OPTIONS ${SCFA_SHELL_EVENT_TABLE_OPTIONS})
 endforeach()
 add_dependencies(faf_client_objs faf_client_dxc faf_client_imaging faf_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; faf_online, cmake/FafPosix.cmake).
@@ -326,7 +326,7 @@ add_executable(faf_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/p
 # program again with `/replaykeyframes` to prepare keyframes ahead, with no window
 # (moho/sim/ReplayTimeline.cpp). headless/sources.cmake without headless's own entry point.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
-foreach(_src IN LISTS FAF_HEADLESS_SOURCES)
+foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
   if(NOT _src STREQUAL "headless/HeadlessEntry.cpp")
     target_sources(faf_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
   endif()
@@ -337,7 +337,7 @@ target_sources(faf_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.
 # SBatchTextureData, whose type info faf_sim registers). The sim's never need the client's, as
 # headless links faf_sim alone.
 target_link_libraries(faf_client PRIVATE faf_sim faf_client_objs faf_client_dxc faf_client_imaging faf_directxtex_linux)
-target_link_options(faf_client PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET faf_client POST_BUILD

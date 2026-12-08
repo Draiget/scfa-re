@@ -14,10 +14,10 @@
 
 #if !FAFRE_PLATFORM_WINDOWS
 
-// FAF_CLIENT_TYPEINFO(mangled name): typeinfo `_ZTI<name>` and its name string `_ZTS<name>`, weak so
+// SCFA_CLIENT_TYPEINFO(mangled name): typeinfo `_ZTI<name>` and its name string `_ZTS<name>`, weak so
 // a client build that has the real ones keeps those.
 #if FAFRE_PLATFORM_MACOS // Mach-O: C symbols carry a leading '_', weak definitions instead of COMDAT groups
-#define FAF_CLIENT_TYPEINFO(NAME)                                                                                      \
+#define SCFA_CLIENT_TYPEINFO(NAME)                                                                                     \
   asm(".section __TEXT,__const\n"                                                                                      \
       ".globl __ZTS" NAME "\n"                                                                                         \
       ".weak_definition __ZTS" NAME "\n"                                                                               \
@@ -32,7 +32,7 @@
       ".quad __ZTS" NAME "\n"                                                                                          \
       ".text\n");
 #else
-#define FAF_CLIENT_TYPEINFO(NAME)                                                                                      \
+#define SCFA_CLIENT_TYPEINFO(NAME)                                                                                     \
   asm(".section .rodata._ZTS" NAME ",\"aG\",@progbits,_ZTS" NAME ",comdat\n"                                           \
       ".weak _ZTS" NAME "\n"                                                                                           \
       "_ZTS" NAME ":\n"                                                                                                \
@@ -46,7 +46,7 @@
       ".text\n");
 #endif
 
-FAF_CLIENT_TYPEINFO(
+SCFA_CLIENT_TYPEINFO(
   "N4moho8UserUnitE"
 )
 

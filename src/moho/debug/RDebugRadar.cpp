@@ -100,8 +100,8 @@ namespace
       return CoverageAt(cellX, cellZ) != 0 ? color : 0u;
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(ReconCoverageDecalPass) == 0x0C, "ReconCoverageDecalPass size must be 0x0C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(ReconCoverageDecalPass) == 0x0C, "ReconCoverageDecalPass size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(ReconCoverageDecalPass, color) == 0x08,
     "ReconCoverageDecalPass::color offset must be 0x08"
   );

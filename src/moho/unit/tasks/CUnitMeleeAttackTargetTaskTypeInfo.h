@@ -109,7 +109,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CUnitMeleeAttackTargetTaskTypeInfo) == 0x64,
     "CUnitMeleeAttackTargetTaskTypeInfo size must be 0x64"
   );

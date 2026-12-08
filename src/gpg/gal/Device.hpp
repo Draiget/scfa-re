@@ -692,7 +692,7 @@ namespace gpg::gal
     OutputContext outputContext_{}; // +0x04 the bound targets (`ClearTarget` / `GetContext`)
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(Device) == 0x24, "Device size must be 0x24");
+  SCFA_LAYOUT_ASSERT(sizeof(Device) == 0x24, "Device size must be 0x24");
 
   /**
    * FAF addition, not in the shipped binary.

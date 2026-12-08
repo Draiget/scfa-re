@@ -157,7 +157,7 @@ namespace moho
 #endif
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(Vector4f) == 0x10, "Vector4f size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(Vector4f) == 0x10, "Vector4f size must be 0x10");
   static_assert(alignof(Vector4f) == 0x4, "Vector4f alignment must be 4");
 
   /**

@@ -68,7 +68,7 @@ Texture2D<float> SceneDepth : register(t6);
 // The sun's shadow texture the terrain samples: green is 1 in sunlight, 0 in shadow (terrain.fx).
 Texture2D<float4> ShadowMap : register(t4);
 
-#ifdef FAF_RAY_QUERY
+#ifdef SCFA_RAY_QUERY
 // Engine addition (ren_RayAo): the device's ray-traced scene (gpg/gal/RayTracing.h, moho/render/RayScene.h).
 #ifdef __spirv__
 [[vk::binding(0, 2)]]
@@ -358,7 +358,7 @@ void AoCS(uint3 id : SV_DispatchThreadID)
 
     // Interleaved gradient noise turns the spiral per sample; the composite blur averages it out.
     const float spin = frac(52.9829189 * frac(dot(float2(id.xy), float2(0.06711056, 0.00583715)))) * 6.2831853;
-#ifdef FAF_RAY_QUERY
+#ifdef SCFA_RAY_QUERY
     if (RayParams.x > 0.0) {
         // Traced: the sun's shadows are traced in the lit passes too, so no contact shadow or terrain bake here.
         AoTerms[index] = float2(lerp(1.0, TracedOcclusion(center, normal, spin, distance), fade) * terrain, distance);

@@ -21,7 +21,7 @@ namespace moho
   class CDecalHandle : public CScriptObject, public InstanceCounter<CDecalHandle>
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CDecalHandle
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -111,21 +111,21 @@ namespace moho
 #endif
 
   public:
-    FAF_PACKED_PLACE(CDecalHandleListNode mListNode);     // +0x34
-    FAF_PACKED_PLACE(SDecalInfo mInfo);                   // +0x3C
+    SCFA_PACKED_PLACE(CDecalHandleListNode mListNode); // +0x34
+    SCFA_PACKED_PLACE(SDecalInfo mInfo);               // +0x3C
     /// Engine addition (sim_DecalSettledSkip): linked into `CDecalBuffer::mActiveHead` while the decal's visibility
     /// can still change; next to the flags the walk reads, so a visit reads one cache line.
-    FAF_PACKED_PLACE(CDecalActiveNode mActiveNode);
-    FAF_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
-    FAF_PACKED_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
-    FAF_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
-    FAF_PACKED_PLACE(std::uint32_t mCreatedAtTick);       // +0xD4
-    FAF_RETAIL_PLACE(CDecalHandleListNode mListNode);     // +0x34
-    FAF_RETAIL_PLACE(SDecalInfo mInfo);                   // +0x3C
-    FAF_RETAIL_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
-    FAF_RETAIL_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
-    FAF_RETAIL_PLACE(std::uint8_t mPadD1[0x03]);
-    FAF_RETAIL_PLACE(std::uint32_t mCreatedAtTick); // +0xD4
+    SCFA_PACKED_PLACE(CDecalActiveNode mActiveNode);
+    SCFA_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
+    SCFA_PACKED_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
+    SCFA_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
+    SCFA_PACKED_PLACE(std::uint32_t mCreatedAtTick);       // +0xD4
+    SCFA_RETAIL_PLACE(CDecalHandleListNode mListNode);     // +0x34
+    SCFA_RETAIL_PLACE(SDecalInfo mInfo);                   // +0x3C
+    SCFA_RETAIL_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
+    SCFA_RETAIL_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
+    SCFA_RETAIL_PLACE(std::uint8_t mPadD1[0x03]);
+    SCFA_RETAIL_PLACE(std::uint32_t mCreatedAtTick); // +0xD4
   };
 
   template <>
@@ -142,7 +142,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CDecalHandle>) == 0x08,
     "CScrLuaMetatableFactory<CDecalHandle> size must be 0x08"
   );
@@ -162,16 +162,19 @@ namespace moho
    */
   using CDecalHandleDestroy_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  FAF_LAYOUT_ASSERT(offsetof(CDecalHandle, mListNode) == 0x34, "CDecalHandle::mListNode offset must be 0x34");
-  FAF_LAYOUT_ASSERT(offsetof(CDecalHandle, mInfo) == 0x3C, "CDecalHandle::mInfo offset must be 0x3C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CDecalHandle, mListNode) == 0x34, "CDecalHandle::mListNode offset must be 0x34");
+  SCFA_LAYOUT_ASSERT(offsetof(CDecalHandle, mInfo) == 0x3C, "CDecalHandle::mInfo offset must be 0x3C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CDecalHandle, mArmyVisibilityFlags) == 0xCC,
     "CDecalHandle::mArmyVisibilityFlags offset must be 0xCC"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CDecalHandle, mVisibleInFocus) == 0xD0,
     "CDecalHandle::mVisibleInFocus offset must be 0xD0"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CDecalHandle, mCreatedAtTick) == 0xD4, "CDecalHandle::mCreatedAtTick offset must be 0xD4");
-  FAF_LAYOUT_ASSERT(sizeof(CDecalHandle) == 0xD8, "CDecalHandle size must be 0xD8");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CDecalHandle, mCreatedAtTick) == 0xD4,
+    "CDecalHandle::mCreatedAtTick offset must be 0xD4"
+  );
+  SCFA_LAYOUT_ASSERT(sizeof(CDecalHandle) == 0xD8, "CDecalHandle size must be 0xD8");
 } // namespace moho

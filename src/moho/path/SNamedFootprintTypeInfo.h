@@ -70,7 +70,7 @@ namespace moho
     static void AddFields(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SNamedFootprintTypeInfo) == 0x64, "SNamedFootprintTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SNamedFootprintTypeInfo) == 0x64, "SNamedFootprintTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00513CF0 (FUN_00513CF0, preregister_SNamedFootprintTypeInfo)

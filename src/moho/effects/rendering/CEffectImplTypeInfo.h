@@ -32,7 +32,7 @@ namespace moho
     static void AddBase_IEffect(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CEffectImplTypeInfo) == 0x64, "CEffectImplTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CEffectImplTypeInfo) == 0x64, "CEffectImplTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00659750 (FUN_00659750, register_CEffectImplTypeInfo_00)

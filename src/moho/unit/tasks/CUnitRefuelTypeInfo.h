@@ -68,5 +68,5 @@ namespace moho
    */
   void register_CUnitRefuelTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitRefuelTypeInfo) == 0x64, "CUnitRefuelTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitRefuelTypeInfo) == 0x64, "CUnitRefuelTypeInfo size must be 0x64");
 } // namespace moho

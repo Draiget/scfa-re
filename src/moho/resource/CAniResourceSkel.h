@@ -77,6 +77,6 @@ namespace moho
     fa::string mName; // +0x2C
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CAniResourceSkel, mName) == 0x2C, "CAniResourceSkel::mName offset must be 0x2C");
-  FAF_LAYOUT_ASSERT(sizeof(CAniResourceSkel) == 0x48, "CAniResourceSkel size must be 0x48");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniResourceSkel, mName) == 0x2C, "CAniResourceSkel::mName offset must be 0x2C");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniResourceSkel) == 0x48, "CAniResourceSkel size must be 0x48");
 } // namespace moho

@@ -17,7 +17,7 @@
 
 namespace moho
 {
-  FAF_LAYOUT_ASSERT(sizeof(IdleUnitSelector) == 0x20, "IdleUnitSelector complete-object size must be 0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(IdleUnitSelector) == 0x20, "IdleUnitSelector complete-object size must be 0x20");
 
   namespace
   {

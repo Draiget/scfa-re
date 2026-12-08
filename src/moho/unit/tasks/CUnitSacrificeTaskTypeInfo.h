@@ -99,5 +99,5 @@ namespace moho
    */
   void register_CUnitSacrificeTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitSacrificeTaskTypeInfo) == 0x64, "CUnitSacrificeTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitSacrificeTaskTypeInfo) == 0x64, "CUnitSacrificeTaskTypeInfo size must be 0x64");
 } // namespace moho

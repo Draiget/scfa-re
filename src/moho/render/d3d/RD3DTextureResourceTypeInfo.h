@@ -64,5 +64,5 @@ namespace moho
    */
   void register_RD3DTextureResourceTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(RD3DTextureResourceTypeInfo) == 0x64, "RD3DTextureResourceTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(RD3DTextureResourceTypeInfo) == 0x64, "RD3DTextureResourceTypeInfo size must be 0x64");
 } // namespace moho

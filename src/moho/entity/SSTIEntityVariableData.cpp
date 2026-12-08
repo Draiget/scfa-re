@@ -120,15 +120,15 @@ namespace
     gpg::RType::load_func_t mLoadCallback = nullptr;
     gpg::RType::save_func_t mSaveCallback = nullptr;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(EntityAttributesSerializerHelper, mLoadCallback) == 0x0C,
     "EntityAttributesSerializerHelper::mLoadCallback offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(EntityAttributesSerializerHelper, mSaveCallback) == 0x10,
     "EntityAttributesSerializerHelper::mSaveCallback offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(EntityAttributesSerializerHelper) == 0x14,
     "EntityAttributesSerializerHelper size must be 0x14"
   );
@@ -193,15 +193,15 @@ namespace
     gpg::RType::load_func_t mLoadCallback = nullptr;
     gpg::RType::save_func_t mSaveCallback = nullptr;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SSTIEntityAttachInfoSerializerHelper, mLoadCallback) == 0x0C,
     "SSTIEntityAttachInfoSerializerHelper::mLoadCallback offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SSTIEntityAttachInfoSerializerHelper, mSaveCallback) == 0x10,
     "SSTIEntityAttachInfoSerializerHelper::mSaveCallback offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(SSTIEntityAttachInfoSerializerHelper) == 0x14,
     "SSTIEntityAttachInfoSerializerHelper size must be 0x14"
   );

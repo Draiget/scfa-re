@@ -29,5 +29,5 @@ namespace gpg::gal
     virtual ~Class();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(Class) == 0x4, "Class size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(Class) == 0x4, "Class size must be 0x4");
 } // namespace gpg::gal

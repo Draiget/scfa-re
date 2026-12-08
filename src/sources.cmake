@@ -9,7 +9,7 @@
 # Paths are relative to src/. ${FAF_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).
 
-set(FAF_ENGINE_SOURCES
+set(SCFA_ENGINE_SOURCES
   gpg/core/algorithms/Cluster.cpp
   gpg/core/algorithms/MD5.cpp
   gpg/core/algorithms/SHA256.cpp

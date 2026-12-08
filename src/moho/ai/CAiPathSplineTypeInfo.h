@@ -40,7 +40,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CAiPathSplineTypeInfo) == 0x64, "CAiPathSplineTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAiPathSplineTypeInfo) == 0x64, "CAiPathSplineTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BCD330 (FUN_00BCD330, register_CAiPathSplineTypeInfo)

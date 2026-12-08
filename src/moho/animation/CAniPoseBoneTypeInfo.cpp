@@ -247,7 +247,7 @@ namespace gpg
    */
   void RFastVectorType<moho::CAniPoseBone>::Init()
   {
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       sizeof(gpg::core::FastVectorInline<moho::CAniPoseBone>) == 0x10,
       "gpg::core::FastVectorInline<moho::CAniPoseBone> is 0x10 bytes on x86"
     );

@@ -210,7 +210,7 @@ namespace gpg::gal
     const DrawStatistics& frame
   ) noexcept
   {
-    FAF_PROFILE_FRAME_DEFAULT();
+    SCFA_PROFILE_FRAME_DEFAULT();
     const std::int64_t now = NowTicks();
     ++mSummary.frames;
     mSummary.lastFrame = frame;

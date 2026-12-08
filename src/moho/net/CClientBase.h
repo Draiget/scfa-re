@@ -28,7 +28,7 @@ namespace moho
     const CClientBase* mRequester{nullptr};
     int mAfterBeat{0};
   };
-  FAF_LAYOUT_ASSERT(sizeof(SEjectRequest) == 0x8, "SEjectRequest size must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(SEjectRequest) == 0x8, "SEjectRequest size must be 0x8");
 
   struct SClientBottleneckInfo
   {
@@ -314,5 +314,5 @@ namespace moho
     fa::vector<SEjectRequest> mEjectRequests; // 0x0C4
     int32_t mSimRate{0};                      // 0x0D4
   };
-  FAF_LAYOUT_ASSERT(sizeof(CClientBase) == 0xD8, "CClientBase size must be 0xD8");
+  SCFA_LAYOUT_ASSERT(sizeof(CClientBase) == 0xD8, "CClientBase size must be 0xD8");
 } // namespace moho

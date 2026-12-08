@@ -144,41 +144,47 @@ namespace moho
     [[nodiscard]] bool CanRepair();
 
   public:
-    FAF_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
-    FAF_PACKED_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
-    FAF_PACKED_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
-    FAF_PACKED_PLACE(bool mInPosition);               // 0x98
-    FAF_PACKED_PLACE(bool mIsSilo);                   // 0x99
-    FAF_PACKED_PLACE(bool mGuardAssistMode);          // 0x9A
-    FAF_PACKED_PLACE(bool mInheritingWork);           // 0x9B
-    FAF_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
+    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
+    SCFA_PACKED_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
+    SCFA_PACKED_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
+    SCFA_PACKED_PLACE(bool mInPosition);               // 0x98
+    SCFA_PACKED_PLACE(bool mIsSilo);                   // 0x99
+    SCFA_PACKED_PLACE(bool mGuardAssistMode);          // 0x9A
+    SCFA_PACKED_PLACE(bool mInheritingWork);           // 0x9B
+    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
     CUnitCommand* mCommand;         // 0x84
-    FAF_RETAIL_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
-    FAF_RETAIL_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
-    FAF_RETAIL_PLACE(bool mInPosition);               // 0x98
-    FAF_RETAIL_PLACE(bool mIsSilo);                   // 0x99
-    FAF_RETAIL_PLACE(bool mGuardAssistMode);          // 0x9A
-    FAF_RETAIL_PLACE(bool mInheritingWork);           // 0x9B
+    SCFA_RETAIL_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
+    SCFA_RETAIL_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
+    SCFA_RETAIL_PLACE(bool mInPosition);               // 0x98
+    SCFA_RETAIL_PLACE(bool mIsSilo);                   // 0x99
+    SCFA_RETAIL_PLACE(bool mGuardAssistMode);          // 0x9A
+    SCFA_RETAIL_PLACE(bool mInheritingWork);           // 0x9B
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitRepairTask) == 0x9C, "CUnitRepairTask size must be 0x9C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitRepairTask) == 0x9C, "CUnitRepairTask size must be 0x9C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitRepairTask, mBuildHelper) == 0x40,
     "CUnitRepairTask::mBuildHelper offset must be 0x40"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mCommand) == 0x84, "CUnitRepairTask::mCommand offset must be 0x84");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mTargetUnit) == 0x88, "CUnitRepairTask::mTargetUnit offset must be 0x88");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mCommand) == 0x84, "CUnitRepairTask::mCommand offset must be 0x84");
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CUnitRepairTask, mTargetUnit) == 0x88,
+    "CUnitRepairTask::mTargetUnit offset must be 0x88"
+  );
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitRepairTask, mBuildTargetUnit) == 0x90,
     "CUnitRepairTask::mBuildTargetUnit offset must be 0x90"
   );
-  FAF_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mInPosition) == 0x98, "CUnitRepairTask::mInPosition offset must be 0x98");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mIsSilo) == 0x99, "CUnitRepairTask::mIsSilo offset must be 0x99");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
+    offsetof(CUnitRepairTask, mInPosition) == 0x98,
+    "CUnitRepairTask::mInPosition offset must be 0x98"
+  );
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mIsSilo) == 0x99, "CUnitRepairTask::mIsSilo offset must be 0x99");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitRepairTask, mGuardAssistMode) == 0x9A,
     "CUnitRepairTask::mGuardAssistMode offset must be 0x9A"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitRepairTask, mInheritingWork) == 0x9B,
     "CUnitRepairTask::mInheritingWork offset must be 0x9B"
   );

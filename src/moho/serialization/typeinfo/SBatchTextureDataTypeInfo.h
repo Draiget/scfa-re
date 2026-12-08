@@ -39,7 +39,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SBatchTextureDataTypeInfo) == 0x64, "SBatchTextureDataTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SBatchTextureDataTypeInfo) == 0x64, "SBatchTextureDataTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC4400 (FUN_00BC4400, register_SBatchTextureDataTypeInfo)

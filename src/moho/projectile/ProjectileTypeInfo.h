@@ -36,7 +36,7 @@ namespace moho
     static void AddBase_Entity(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ProjectileTypeInfo) == 0x64, "ProjectileTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(ProjectileTypeInfo) == 0x64, "ProjectileTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BD63F0 (FUN_00BD63F0, register_ProjectileTypeInfo)

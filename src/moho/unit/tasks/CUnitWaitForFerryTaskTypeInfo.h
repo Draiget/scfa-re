@@ -71,5 +71,5 @@ namespace moho
    */
   void register_CUnitWaitForFerryTaskTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitWaitForFerryTaskTypeInfo) == 0x64, "CUnitWaitForFerryTaskTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitWaitForFerryTaskTypeInfo) == 0x64, "CUnitWaitForFerryTaskTypeInfo size must be 0x64");
 } // namespace moho

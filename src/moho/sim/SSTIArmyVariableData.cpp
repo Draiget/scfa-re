@@ -31,7 +31,7 @@ namespace
     std::uint8_t reserved00_7F[0x80]{};
     moho::SSTIArmyVariableData variableData;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(SSTIArmyVariableDataOwnerSlot, variableData) == 0x80,
     "SSTIArmyVariableDataOwnerSlot::variableData offset must be 0x80"
   );

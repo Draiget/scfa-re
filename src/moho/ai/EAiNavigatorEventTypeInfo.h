@@ -56,7 +56,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EAiNavigatorEventTypeInfo) == 0x78, "EAiNavigatorEventTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(EAiNavigatorEventTypeInfo) == 0x78, "EAiNavigatorEventTypeInfo size must be 0x78");
 
   /**
    * Address: 0x00BCC640 (FUN_00BCC640, register_EAiNavigatorEventTypeInfo)

@@ -797,7 +797,7 @@ void moho::CAimManipulator::operator_delete(
 {
   this->~CAimManipulator();
   if ((deleteFlags & 1) != 0) {
-    FAF_PART_SLAB_FREE(this);
+    SCFA_PART_SLAB_FREE(this);
   }
 }
 

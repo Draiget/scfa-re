@@ -108,7 +108,7 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(CMersenneTwister, state) == 0x0000, "CMersenneTwister::state offset must be 0x0000");
-  FAF_LAYOUT_ASSERT(offsetof(CMersenneTwister, k) == 0x09C0, "CMersenneTwister::k offset must be 0x09C0");
-  FAF_LAYOUT_ASSERT(sizeof(CMersenneTwister) == 0x9C4, "CMersenneTwister size must be 0x9C4");
+  SCFA_LAYOUT_ASSERT(offsetof(CMersenneTwister, state) == 0x0000, "CMersenneTwister::state offset must be 0x0000");
+  SCFA_LAYOUT_ASSERT(offsetof(CMersenneTwister, k) == 0x09C0, "CMersenneTwister::k offset must be 0x09C0");
+  SCFA_LAYOUT_ASSERT(sizeof(CMersenneTwister) == 0x9C4, "CMersenneTwister size must be 0x9C4");
 } // namespace moho

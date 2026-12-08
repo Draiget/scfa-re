@@ -78,7 +78,7 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RFastVectorType<moho::SOCellPos>) == 0x68,
     "RFastVectorType<Moho::SOCellPos> size must be 0x68"
   );

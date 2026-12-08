@@ -252,7 +252,7 @@ namespace moho
 
   inline const VMatrix4 VMatrix4::sIdentity = VMatrix4::Identity();
 
-  FAF_LAYOUT_ASSERT(sizeof(VMatrix4) == 0x40, "VMatrix4 size must be 0x40");
+  SCFA_LAYOUT_ASSERT(sizeof(VMatrix4) == 0x40, "VMatrix4 size must be 0x40");
   static_assert(alignof(VMatrix4) == 0x4, "VMatrix4 alignment must be 4");
 
   /**

@@ -100,15 +100,18 @@ namespace
     gpg::RType::load_func_t mLoadCallback;
     gpg::RType::save_func_t mSaveCallback;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitGuardTaskSerializerHelper, mLoadCallback) == 0x0C,
     "CUnitGuardTaskSerializerHelper::mLoadCallback offset must be 0x0C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitGuardTaskSerializerHelper, mSaveCallback) == 0x10,
     "CUnitGuardTaskSerializerHelper::mSaveCallback offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CUnitGuardTaskSerializerHelper) == 0x14, "CUnitGuardTaskSerializerHelper size must be 0x14");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(CUnitGuardTaskSerializerHelper) == 0x14,
+    "CUnitGuardTaskSerializerHelper size must be 0x14"
+  );
 
   CUnitGuardTaskSerializerHelper gCUnitGuardTaskSerializer;
 

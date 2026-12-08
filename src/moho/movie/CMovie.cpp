@@ -45,7 +45,7 @@ namespace moho
       std::int32_t noSupply = 0;    // +0x10
     };
 
-    FAF_LAYOUT_ASSERT(sizeof(MoviePlaybackInfoDebug) == 0x14, "MoviePlaybackInfoDebug size must be 0x14");
+    SCFA_LAYOUT_ASSERT(sizeof(MoviePlaybackInfoDebug) == 0x14, "MoviePlaybackInfoDebug size must be 0x14");
 
     // Legacy compatibility parameters. The independent backend ignores the
     // caller arena; CMovie retains its work-buffer field to preserve layout.

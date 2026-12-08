@@ -63,7 +63,7 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(IdPoolTypeInfo) == 0x64, "IdPoolTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(IdPoolTypeInfo) == 0x64, "IdPoolTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC2D80 (FUN_00BC2D80, register_IdPoolTypeInfo)

@@ -43,4 +43,4 @@ Reading a `DIFFERS` row: with equal call counts it is a real lead. With differen
 
 A hash hides its values. To see them, add `RETAIL_RECORDER_WATCH=<file>` and `RETAIL_RECORDER_WATCH_IDS=<retail address>,<retail address>` to a run: each recorded call of those functions goes to the file as `id values -> result`, and two runs' files line up call by call. `RETAIL_RECORDER_WATCH_TEXT_ARG=<n>` adds the text that stack word n points at, `RETAIL_RECORDER_WATCH_WORD_ARG=<n>` the word it points at. A spec cut down to these functions and `Sim::AdvanceBeat` runs far faster, and the output is large: 15 million `sweeplist` calls took 490 MB.
 
-The functions that compare the same are stored in `tests/replay_sets`, which checks a build with no original game (its README has the steps). The `FAF_CALL_HASH_BUILD` CMake option sets the build flags above.
+The functions that compare the same are stored in `tests/replay_sets`, which checks a build with no original game (its README has the steps). The `SCFA_CALL_HASH_BUILD` CMake option sets the build flags above.

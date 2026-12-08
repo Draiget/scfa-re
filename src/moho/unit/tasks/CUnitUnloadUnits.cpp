@@ -490,7 +490,7 @@ namespace moho
    */
   class CUnitUnloadUnitsSerializer : public gpg::SerSaveLoadHelper<CUnitUnloadUnits>
   {};
-  FAF_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsSerializer) == 0x14, "CUnitUnloadUnitsSerializer size must be 0x14");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsSerializer) == 0x14, "CUnitUnloadUnitsSerializer size must be 0x14");
 } // namespace moho
 
 namespace

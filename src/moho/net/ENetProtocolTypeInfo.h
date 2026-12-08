@@ -58,7 +58,7 @@ namespace moho
     void AddEnums();
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ENetProtocolTypeInfo) == 0x78, "ENetProtocolTypeInfo size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(ENetProtocolTypeInfo) == 0x78, "ENetProtocolTypeInfo size must be 0x78");
 
   /**
    * Address: 0x00BC4D50 (FUN_00BC4D50, register_ENetProtocolTypeInfo)

@@ -54,7 +54,7 @@ namespace moho
    */
   void register_RUnitBlueprintDefenseShieldTypeInfo();
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(RUnitBlueprintDefenseShieldTypeInfo) == 0x64,
     "RUnitBlueprintDefenseShieldTypeInfo size must be 0x64"
   );

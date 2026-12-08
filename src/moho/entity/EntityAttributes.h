@@ -74,7 +74,7 @@ namespace moho
 
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EEntityAttribute) == 0x04, "EEntityAttribute size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(EEntityAttribute) == 0x04, "EEntityAttribute size must be 0x04");
 
   /**
    * The eight intel lanes an entity publishes to the recon grid. Each word is a
@@ -83,22 +83,22 @@ namespace moho
    */
   struct SSTIIntelAttributes
   {
-    FAF_PACKED_PLACE(std::uint32_t vision);
-    FAF_PACKED_PLACE(std::uint32_t waterVision);
-    FAF_PACKED_PLACE(std::uint32_t omni);
-    FAF_PACKED_PLACE(std::uint32_t radarStealth);
-    FAF_PACKED_PLACE(std::uint32_t cloak);
-    FAF_RETAIL_PLACE(std::uint32_t vision);
-    FAF_RETAIL_PLACE(std::uint32_t waterVision);
+    SCFA_PACKED_PLACE(std::uint32_t vision);
+    SCFA_PACKED_PLACE(std::uint32_t waterVision);
+    SCFA_PACKED_PLACE(std::uint32_t omni);
+    SCFA_PACKED_PLACE(std::uint32_t radarStealth);
+    SCFA_PACKED_PLACE(std::uint32_t cloak);
+    SCFA_RETAIL_PLACE(std::uint32_t vision);
+    SCFA_RETAIL_PLACE(std::uint32_t waterVision);
     std::uint32_t radar;
     std::uint32_t sonar;
-    FAF_RETAIL_PLACE(std::uint32_t omni);
-    FAF_RETAIL_PLACE(std::uint32_t radarStealth);
+    SCFA_RETAIL_PLACE(std::uint32_t omni);
+    SCFA_RETAIL_PLACE(std::uint32_t radarStealth);
     std::uint32_t sonarStealth;
-    FAF_RETAIL_PLACE(std::uint32_t cloak);
+    SCFA_RETAIL_PLACE(std::uint32_t cloak);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SSTIIntelAttributes) == 0x20, "SSTIIntelAttributes size must be 0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(SSTIIntelAttributes) == 0x20, "SSTIIntelAttributes size must be 0x20");
 
   /**
    * Reflected payload wrapper for the engine's entity-intel attribute lanes.

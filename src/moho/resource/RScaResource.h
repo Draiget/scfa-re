@@ -52,11 +52,11 @@ namespace moho
     std::uint32_t animDataOffset; // +0x1C
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(SScaHeader, version) == 0x04);
-  FAF_LAYOUT_ASSERT(offsetof(SScaHeader, boneCount) == 0x08);
-  FAF_LAYOUT_ASSERT(offsetof(SScaHeader, keysPerBone) == 0x10);
-  FAF_LAYOUT_ASSERT(offsetof(SScaHeader, animDataOffset) == 0x1C);
-  FAF_LAYOUT_ASSERT(sizeof(SScaHeader) == 0x20);
+  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, version) == 0x04);
+  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, boneCount) == 0x08);
+  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, keysPerBone) == 0x10);
+  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, animDataOffset) == 0x1C);
+  SCFA_LAYOUT_ASSERT(sizeof(SScaHeader) == 0x20);
 
   // ============================================================================
   // SCA animation key record (28 bytes per key)
@@ -72,7 +72,7 @@ namespace moho
     Wm3::Quatf rotation;    // +0x0C (w, x, y, z)
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SScaAnimKey) == 0x1C);
+  SCFA_LAYOUT_ASSERT(sizeof(SScaAnimKey) == 0x1C);
 
   // ============================================================================
   // SCA animation data section header
@@ -86,7 +86,7 @@ namespace moho
     float rotation[4]; // +0x0C: quaternion subject to same fixup as keys
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SScaAnimDataHeader) == 0x1C);
+  SCFA_LAYOUT_ASSERT(sizeof(SScaAnimDataHeader) == 0x1C);
 
   // ============================================================================
   // RScaResource
@@ -175,11 +175,11 @@ namespace moho
     char* mEnd = nullptr;        // +0x30
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(RScaResource, mFilename) == 0x00);
-  FAF_LAYOUT_ASSERT(offsetof(RScaResource, mMem) == 0x1C);
-  FAF_LAYOUT_ASSERT(offsetof(RScaResource, mStart) == 0x2C);
-  FAF_LAYOUT_ASSERT(offsetof(RScaResource, mEnd) == 0x30);
-  FAF_LAYOUT_ASSERT(sizeof(RScaResource) == 0x34);
+  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mFilename) == 0x00);
+  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mMem) == 0x1C);
+  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mStart) == 0x2C);
+  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mEnd) == 0x30);
+  SCFA_LAYOUT_ASSERT(sizeof(RScaResource) == 0x34);
 
   /**
    * Resource-factory singleton that materializes one `RScaResource` per SCA path.

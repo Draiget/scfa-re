@@ -38,5 +38,5 @@ namespace moho
     EMITTER_LAST_CURVE = 21,
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EEmitterCurve) == 0x4, "EEmitterCurve size must be 4 bytes");
+  SCFA_LAYOUT_ASSERT(sizeof(EEmitterCurve) == 0x4, "EEmitterCurve size must be 4 bytes");
 } // namespace moho

@@ -85,8 +85,11 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(SDelayedSubVizInfo) == 0x14, "SDelayedSubVizInfo size must be 0x14");
-  FAF_LAYOUT_ASSERT(sizeof(fa::vector<SDelayedSubVizInfo>) == 0x10, "fa::vector<SDelayedSubVizInfo> size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(SDelayedSubVizInfo) == 0x14, "SDelayedSubVizInfo size must be 0x14");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(fa::vector<SDelayedSubVizInfo>) == 0x10,
+    "fa::vector<SDelayedSubVizInfo> size must be 0x10"
+  );
 
   /// Engine addition (64-bit): the intel point tests read a bit per cell instead of the cell byte (same result).
   extern bool sim_IntelGridBits;
@@ -352,15 +355,15 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CIntelGrid) == 0x24, "CIntelGrid size must be 0x24");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mMapData) == 0x00, "CIntelGrid::mMapData offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mGrid) == 0x04, "CIntelGrid::mGrid offset must be 0x04");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mWidth) == 0x08, "CIntelGrid::mWidth offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mHeight) == 0x0C, "CIntelGrid::mHeight offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mUpdateList) == 0x10, "CIntelGrid::mUpdateList offset must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(CIntelGrid, mGridSize) == 0x20, "CIntelGrid::mGridSize offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(sizeof(CIntelGrid) == 0x24, "CIntelGrid size must be 0x24");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mMapData) == 0x00, "CIntelGrid::mMapData offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mGrid) == 0x04, "CIntelGrid::mGrid offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mWidth) == 0x08, "CIntelGrid::mWidth offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mHeight) == 0x0C, "CIntelGrid::mHeight offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mUpdateList) == 0x10, "CIntelGrid::mUpdateList offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mGridSize) == 0x20, "CIntelGrid::mGridSize offset must be 0x20");
 
-  FAF_LAYOUT_ASSERT(sizeof(CIntelGridTypeInfo) == 0x64, "CIntelGridTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CIntelGridTypeInfo) == 0x64, "CIntelGridTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC7920 (FUN_00BC7920, register_CIntelGridTypeInfo)

@@ -26,7 +26,7 @@ namespace moho
   class CUnitCallTeleport : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitCallTeleport
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -98,16 +98,16 @@ namespace moho
     std::uint8_t mPadding3A[2];         // 0x3A
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCallTeleport) == 0x3C, "CUnitCallTeleport size must be 0x3C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallTeleport) == 0x3C, "CUnitCallTeleport size must be 0x3C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTeleport, mTargetTransportUnit) == 0x30,
     "CUnitCallTeleport::mTargetTransportUnit offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTeleport, mCompletedSuccessfully) == 0x38,
     "CUnitCallTeleport::mCompletedSuccessfully offset must be 0x38"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTeleport, mIsOccupying) == 0x39,
     "CUnitCallTeleport::mIsOccupying offset must be 0x39"
   );
@@ -193,13 +193,13 @@ namespace moho
     Wm3::Quaternionf mOrientation;     // 0x58
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitTeleportTask) == 0x68, "CUnitTeleportTask size must be 0x68");
-  FAF_LAYOUT_ASSERT(offsetof(CUnitTeleportTask, mTarget) == 0x30, "CUnitTeleportTask::mTarget offset must be 0x30");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitTeleportTask) == 0x68, "CUnitTeleportTask size must be 0x68");
+  SCFA_LAYOUT_ASSERT(offsetof(CUnitTeleportTask, mTarget) == 0x30, "CUnitTeleportTask::mTarget offset must be 0x30");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitTeleportTask, mTeleportBeaconUnit) == 0x50,
     "CUnitTeleportTask::mTeleportBeaconUnit offset must be 0x50"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitTeleportTask, mOrientation) == 0x58,
     "CUnitTeleportTask::mOrientation offset must be 0x58"
   );

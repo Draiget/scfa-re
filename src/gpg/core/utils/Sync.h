@@ -350,9 +350,9 @@ namespace gpg::core
   };
 #pragma pack(pop)
 
-  FAF_LAYOUT_ASSERT(sizeof(Mutex) == 8, "Mutex must be 8 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(Mutex) == 8, "Mutex must be 8 bytes on x86");
 #if FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_64BIT
-  FAF_LAYOUT_ASSERT(sizeof(void*) == 8, "Audit layout for x64 sites.");
+  SCFA_LAYOUT_ASSERT(sizeof(void*) == 8, "Audit layout for x64 sites.");
 #endif
 
   /**

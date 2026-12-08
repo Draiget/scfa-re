@@ -138,17 +138,17 @@ namespace moho
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
-    FAF_PACKED_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
+    SCFA_PACKED_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
     CCommandTask* mDispatchTask; // 0x30
-    FAF_RETAIL_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
+    SCFA_RETAIL_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitPodAssist) == 0x3C, "CUnitPodAssist size must be 0x3C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitPodAssist) == 0x3C, "CUnitPodAssist size must be 0x3C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitPodAssist, mDispatchTask) == 0x30,
     "CUnitPodAssist::mDispatchTask offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitPodAssist, mAssistTarget) == 0x34,
     "CUnitPodAssist::mAssistTarget offset must be 0x34"
   );

@@ -24,7 +24,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-// Provide FAF_LAYOUT_ASSERT / FAFRE_ARCH_* for the included engine headers.
+// Provide SCFA_LAYOUT_ASSERT / FAFRE_ARCH_* for the included engine headers.
 #include "platform/LayoutAsserts.h"
 #include "legacy/containers/Vector.h"
 #include "legacy/containers/String.h"

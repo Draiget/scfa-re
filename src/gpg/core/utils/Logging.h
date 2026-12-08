@@ -48,7 +48,7 @@ namespace gpg
     std::uint8_t pendingRemove{0};
     std::uint8_t pad{0};
   };
-  FAF_LAYOUT_ASSERT(sizeof(LogTargetNode) == 0x10, "LogTargetNode size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(LogTargetNode) == 0x10, "LogTargetNode size must be 0x10");
 
   /**
    * VFTABLE: 0x00D47990
@@ -112,7 +112,7 @@ namespace gpg
 
     friend struct LogContext;
   };
-  FAF_LAYOUT_ASSERT(sizeof(LogTarget) == 0x08, "LogTarget size must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(LogTarget) == 0x08, "LogTarget size must be 0x08");
 
   /**
    * VFTABLE: 0x00D44BF8
@@ -163,7 +163,7 @@ namespace gpg
     [[maybe_unused]] std::uint8_t mPad1{};
     [[maybe_unused]] std::uint8_t mPad2{};
   };
-  FAF_LAYOUT_ASSERT(sizeof(StreamLogTarget) == 0x10, "StreamLogTarget size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(StreamLogTarget) == 0x10, "StreamLogTarget size must be 0x10");
 
   /**
    * VFTABLE: 0x00D44BBC
@@ -250,7 +250,7 @@ namespace gpg
     {
       char bytes[0x1000]{};
     };
-    FAF_LAYOUT_ASSERT(sizeof(StreamBuffer) == 0x1008, "PipeBuf::StreamBuffer size must be 0x1008");
+    SCFA_LAYOUT_ASSERT(sizeof(StreamBuffer) == 0x1008, "PipeBuf::StreamBuffer size must be 0x1008");
 
     StreamBuffer* HeadBuffer();
     StreamBuffer* TailBuffer();
@@ -338,7 +338,7 @@ namespace gpg
      */
     void DetachFromOwnerAndState() noexcept;
   };
-  FAF_LAYOUT_ASSERT(sizeof(ThreadCtxEntry) == 0x24, "ThreadCtxEntry size must be 0x24");
+  SCFA_LAYOUT_ASSERT(sizeof(ThreadCtxEntry) == 0x24, "ThreadCtxEntry size must be 0x24");
 
   /**
    * Thread-local state, stored in TSS.
@@ -394,7 +394,7 @@ namespace gpg
       depthCache = 0;
     }
   };
-  FAF_LAYOUT_ASSERT(sizeof(ThreadState) == 0x14, "ThreadState size must be 0x14");
+  SCFA_LAYOUT_ASSERT(sizeof(ThreadState) == 0x14, "ThreadState size must be 0x14");
 
   /**
    * Deleter for `core::TssPtr<ThreadState>`, matching the original
@@ -514,7 +514,7 @@ namespace gpg
 
     ThreadCtxEntry* mEntry{};
   };
-  FAF_LAYOUT_ASSERT(sizeof(ScopedLogContext) == 0x04, "ScopedLogContext size must be 0x04");
+  SCFA_LAYOUT_ASSERT(sizeof(ScopedLogContext) == 0x04, "ScopedLogContext size must be 0x04");
 
   /**
    * Globals (mirror original dword_*).
@@ -713,7 +713,7 @@ namespace gpg
     // zeroes this lane; callers set it before invoking Emit().
     LogSeverity severity{LogSeverity::Debug};
   };
-  FAF_LAYOUT_ASSERT(offsetof(LogScopeEntry, body) == 0x00, "LogScopeEntry body must live at +0x00");
-  FAF_LAYOUT_ASSERT(offsetof(LogScopeEntry, field_0x38) == 0x38, "LogScopeEntry field_0x38 must live at +0x38");
-  FAF_LAYOUT_ASSERT(offsetof(LogScopeEntry, severity) == 0x50, "LogScopeEntry severity must live at +0x50");
+  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, body) == 0x00, "LogScopeEntry body must live at +0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, field_0x38) == 0x38, "LogScopeEntry field_0x38 must live at +0x38");
+  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, severity) == 0x50, "LogScopeEntry severity must live at +0x50");
 } // namespace gpg

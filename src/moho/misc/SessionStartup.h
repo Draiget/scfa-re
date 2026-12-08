@@ -72,7 +72,7 @@ namespace moho
     SSavedGameHeader mHeader;  // +0x20
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CSavedGame) == 0x78, "CSavedGame size must be 0x78");
+  SCFA_LAYOUT_ASSERT(sizeof(CSavedGame) == 0x78, "CSavedGame size must be 0x78");
 
   enum class ELinkStreamMode : int
   {

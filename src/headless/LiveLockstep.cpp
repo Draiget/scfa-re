@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "headless/LiveLockstep.h"
 
-// The setup holds a unique_ptr to it, destroyed in both builds (with and without FAF_HEADLESS_LIVE).
+// The setup holds a unique_ptr to it, destroyed in both builds (with and without SCFA_HEADLESS_LIVE).
 #include "moho/sim/WldSessionInfo.h"
 
-#if FAF_HEADLESS_LIVE
+#if SCFA_HEADLESS_LIVE
 
 #include <algorithm>
 #include <atomic>
@@ -739,7 +739,7 @@ namespace scfa::headless
   }
 } // namespace scfa::headless
 
-#else // !FAF_HEADLESS_LIVE
+#else // !SCFA_HEADLESS_LIVE
 
 namespace scfa::headless
 {
@@ -752,7 +752,7 @@ namespace scfa::headless
     const SLiveOptions&
   )
   {
-    return std::unexpected("this headless has no live lockstep mode (built without FAF_HEADLESS_LIVE)");
+    return std::unexpected("this headless has no live lockstep mode (built without SCFA_HEADLESS_LIVE)");
   }
 
   void LIVE_OnFrame(

@@ -134,16 +134,16 @@ namespace moho
     SNavGoal mMoveGoal;                // 0x3C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitWaitForFerryTask) == 0x60, "CUnitWaitForFerryTask size must be 0x60");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitWaitForFerryTask) == 0x60, "CUnitWaitForFerryTask size must be 0x60");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitWaitForFerryTask, mDispatch) == 0x30,
     "CUnitWaitForFerryTask::mDispatch offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitWaitForFerryTask, mFerryUnit) == 0x34,
     "CUnitWaitForFerryTask::mFerryUnit offset must be 0x34"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitWaitForFerryTask, mMoveGoal) == 0x3C,
     "CUnitWaitForFerryTask::mMoveGoal offset must be 0x3C"
   );

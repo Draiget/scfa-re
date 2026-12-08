@@ -12,7 +12,7 @@
 //
 // Signalling goes through files in a folder every player can read (`--live-signal-dir`): the lab runs all
 // players on one machine, in network namespaces that share the file system. Built only where headless links
-// faf_netlink (FAF_HEADLESS_LIVE); elsewhere `LIVE_Available` is false.
+// faf_netlink (SCFA_HEADLESS_LIVE); elsewhere `LIVE_Available` is false.
 
 #include <cstdint>
 #include <expected>

@@ -508,7 +508,7 @@ void Sim::ExecuteLuaInSim(
     return;
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   const SSyncRoutingCommand routingCommand(*this);
 #endif
   try {
@@ -564,7 +564,7 @@ void Sim::LuaSimCallback(
     }
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   const SSyncRoutingCommand routingCommand(*this);
 #endif
   // A script error is logged, not propagated: the binary's only handler here is

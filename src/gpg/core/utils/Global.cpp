@@ -69,14 +69,14 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  FAF_LAYOUT_ASSERT(sizeof(ThreadSmallBlockLane) == 0x0C, "ThreadSmallBlockLane size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(ThreadSmallBlockLane) == 0x0C, "ThreadSmallBlockLane size must be 0x0C");
 
   struct ThreadHeapCache
   {
     ThreadSmallBlockLane lanes[kSmallBlockClassCount];
     std::int32_t cachedBytes;
   };
-  FAF_LAYOUT_ASSERT(sizeof(ThreadHeapCache) == 0x214, "ThreadHeapCache size must be 0x214");
+  SCFA_LAYOUT_ASSERT(sizeof(ThreadHeapCache) == 0x214, "ThreadHeapCache size must be 0x214");
 
   struct HeapRecord
   {
@@ -91,23 +91,23 @@ namespace
     std::int32_t blocks;
     std::int32_t lowWatermark;
   };
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, recordTag) == 0x00, "HeapRecord::recordTag offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, reservedBase) == 0x04, "HeapRecord::reservedBase offset must be 0x04");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, allocation) == 0x08, "HeapRecord::allocation offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, sizePages) == 0x0C, "HeapRecord::sizePages offset must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, previous) == 0x10, "HeapRecord::previous offset must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, next) == 0x14, "HeapRecord::next offset must be 0x14");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, kind) == 0x18, "HeapRecord::kind offset must be 0x18");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, tail) == 0x1C, "HeapRecord::tail offset must be 0x1C");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, blocks) == 0x20, "HeapRecord::blocks offset must be 0x20");
-  FAF_LAYOUT_ASSERT(offsetof(HeapRecord, lowWatermark) == 0x24, "HeapRecord::lowWatermark offset must be 0x24");
-  FAF_LAYOUT_ASSERT(sizeof(HeapRecord) == 0x28, "HeapRecord size must be 0x28");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, recordTag) == 0x00, "HeapRecord::recordTag offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, reservedBase) == 0x04, "HeapRecord::reservedBase offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, allocation) == 0x08, "HeapRecord::allocation offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, sizePages) == 0x0C, "HeapRecord::sizePages offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, previous) == 0x10, "HeapRecord::previous offset must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, next) == 0x14, "HeapRecord::next offset must be 0x14");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, kind) == 0x18, "HeapRecord::kind offset must be 0x18");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, tail) == 0x1C, "HeapRecord::tail offset must be 0x1C");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, blocks) == 0x20, "HeapRecord::blocks offset must be 0x20");
+  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, lowWatermark) == 0x24, "HeapRecord::lowWatermark offset must be 0x24");
+  SCFA_LAYOUT_ASSERT(sizeof(HeapRecord) == 0x28, "HeapRecord size must be 0x28");
 
   struct AllocatorLockToken
   {
     std::uint8_t hasLock;
   };
-  FAF_LAYOUT_ASSERT(sizeof(AllocatorLockToken) == 0x01, "AllocatorLockToken size must be 0x01");
+  SCFA_LAYOUT_ASSERT(sizeof(AllocatorLockToken) == 0x01, "AllocatorLockToken size must be 0x01");
 
   struct SmallBlockRequestLane
   {
@@ -115,7 +115,7 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  FAF_LAYOUT_ASSERT(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
 
   /**
    * Address: 0x00957CF0 (FUN_00957CF0)
@@ -539,7 +539,7 @@ namespace
     constinit thread_local ThreadLists tLists{};
 
     /// `/smallpool 0` on the command line (read here, before anything else runs) or FAF_SMALLPOOL=0.
-    /// An AddressSanitizer build (FAF_ASAN) never pools: ASan can't see inside the pool's blocks.
+    /// An AddressSanitizer build (SCFA_ASAN) never pools: ASan can't see inside the pool's blocks.
     [[nodiscard]] bool TurnedOff() noexcept
     {
 #if defined(__SANITIZE_ADDRESS__)
@@ -2033,7 +2033,7 @@ extern "C" void* __cdecl malloc_0(
     thread_local bool tInMem = false;
     if (!tInMem) {
       tInMem = true;
-      FAF_PROFILE_ALLOC(block, size);
+      SCFA_PROFILE_ALLOC(block, size);
       tInMem = false;
     }
   }
@@ -2097,7 +2097,7 @@ extern "C" void* __cdecl malloc_0(
     thread_local bool tInMem = false;
     if (!tInMem) {
       tInMem = true;
-      FAF_PROFILE_ALLOC(allocation, size);
+      SCFA_PROFILE_ALLOC(allocation, size);
       tInMem = false;
     }
   }
@@ -2128,7 +2128,7 @@ extern "C" void __cdecl free_0(
   thread_local bool tInMem = false;
   if (!tInMem) {
     tInMem = true;
-    FAF_PROFILE_FREE(ptr);
+    SCFA_PROFILE_FREE(ptr);
     tInMem = false;
   }
 #endif
@@ -2621,7 +2621,7 @@ void gpg::SetThreadName(
   [[maybe_unused]] const char* const name
 )
 {
-  FAF_PROFILE_SET_THREAD_NAME(name);
+  SCFA_PROFILE_SET_THREAD_NAME(name);
 }
 
 #if FAFRE_PLATFORM_WINDOWS && !FAFRE_ARCH_64BIT

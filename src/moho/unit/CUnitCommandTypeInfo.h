@@ -54,7 +54,7 @@ namespace moho
     static void ApplyLegacyBaseVersionLane(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCommandTypeInfo) == 0x64, "CUnitCommandTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandTypeInfo) == 0x64, "CUnitCommandTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BD8F30 (FUN_00BD8F30, register_CUnitCommandTypeInfo)

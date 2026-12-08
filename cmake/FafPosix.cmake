@@ -3,7 +3,7 @@
 #
 # Included by the top-level CMakeLists.txt, in place of the Windows project, when the toolchain
 # is cmake/toolchains/linux-clang-x64.cmake or macos-clang-arm64.cmake. Without
-# FAF_POSIX_CLIENT they build the headless simulation only (plan D2, G6): no window, render
+# SCFA_POSIX_CLIENT they build the headless simulation only (plan D2, G6): no window, render
 # device, audio, movie, window-shell or Win32 code.
 #
 #   cmake --preset linux-clang-x64-release && cmake --build --preset linux-clang-x64-release
@@ -27,45 +27,45 @@ endif()
 # Engine addition (#118): a profile-guided build, for a server's speed. The linux-clang-x64-release
 # preset uses the stored profile, linux-clang-x64-release-plain none, -pgogen records one
 # (tools/pgo/record.sh). See docs/SWITCHES.md.
-#   FAF_PGO_GENERATE=ON                counts what the code does; a replay writes the counts on exit
+#   SCFA_PGO_GENERATE=ON                counts what the code does; a replay writes the counts on exit
 #                                      (LLVM_PROFILE_FILE names the file), llvm-profdata merges them.
-#   FAF_PGO_PROFILE=<file.profdata>    ThinLTO with those counts. Needs llvm-ar (package llvm-18).
-option(FAF_PGO_GENERATE "Build headless to record a profile for FAF_PGO_PROFILE" OFF)
-set(FAF_PGO_PROFILE "" CACHE FILEPATH "Merged LLVM profile to optimise with")
-if(FAF_PGO_GENERATE AND FAF_PGO_PROFILE)
-  message(FATAL_ERROR "FAF_PGO_GENERATE and FAF_PGO_PROFILE exclude each other.")
+#   SCFA_PGO_PROFILE=<file.profdata>    ThinLTO with those counts. Needs llvm-ar (package llvm-18).
+option(SCFA_PGO_GENERATE "Build headless to record a profile for SCFA_PGO_PROFILE" OFF)
+set(SCFA_PGO_PROFILE "" CACHE FILEPATH "Merged LLVM profile to optimise with")
+if(SCFA_PGO_GENERATE AND SCFA_PGO_PROFILE)
+  message(FATAL_ERROR "SCFA_PGO_GENERATE and SCFA_PGO_PROFILE exclude each other.")
 endif()
-if(FAF_PGO_GENERATE)
+if(SCFA_PGO_GENERATE)
   add_compile_options(-fprofile-generate)
   add_link_options(-fprofile-generate)
-  add_compile_definitions(FAF_COVERAGE_PROFILE=1)
-elseif(FAF_PGO_PROFILE)
+  add_compile_definitions(SCFA_COVERAGE_PROFILE=1)
+elseif(SCFA_PGO_PROFILE)
   # The compiler reads the profile, but nothing tells the build that: a new profile under the same name left every
   # object as it was. Its hash in a definition makes a changed profile rebuild everything; CMake configures again when
   # the file changes.
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FAF_PGO_PROFILE}")
-  file(MD5 "${FAF_PGO_PROFILE}" _faf_pgo_profile_md5)
-  add_compile_definitions(FAF_PGO_PROFILE_ID=${_faf_pgo_profile_md5})
-  find_program(FAF_LLVM_AR NAMES llvm-ar HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
-  find_program(FAF_LLVM_RANLIB NAMES llvm-ranlib HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
-  if(NOT FAF_LLVM_AR OR NOT FAF_LLVM_RANLIB)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SCFA_PGO_PROFILE}")
+  file(MD5 "${SCFA_PGO_PROFILE}" _faf_pgo_profile_md5)
+  add_compile_definitions(SCFA_PGO_PROFILE_ID=${_faf_pgo_profile_md5})
+  find_program(SCFA_LLVM_AR NAMES llvm-ar HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
+  find_program(SCFA_LLVM_RANLIB NAMES llvm-ranlib HINTS "${FAF_LINUX_LLVM_ROOT}/bin")
+  if(NOT SCFA_LLVM_AR OR NOT SCFA_LLVM_RANLIB)
     message(FATAL_ERROR "A profile-guided build needs llvm-ar and llvm-ranlib: install llvm-18, or use the linux-clang-x64-release-plain preset.")
   endif()
-  set(CMAKE_AR "${FAF_LLVM_AR}")
-  set(CMAKE_RANLIB "${FAF_LLVM_RANLIB}")
+  set(CMAKE_AR "${SCFA_LLVM_AR}")
+  set(CMAKE_RANLIB "${SCFA_LLVM_RANLIB}")
   # A profile from older source still applies to the functions that did not change.
-  add_compile_options(-flto=thin "-fprofile-use=${FAF_PGO_PROFILE}" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
-  add_link_options(-flto=thin "-fprofile-use=${FAF_PGO_PROFILE}")
+  add_compile_options(-flto=thin "-fprofile-use=${SCFA_PGO_PROFILE}" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
+  add_link_options(-flto=thin "-fprofile-use=${SCFA_PGO_PROFILE}")
 endif()
 
 # AddressSanitizer (the linux-clang-x64-asan preset, the asan workflow): every target is built to stop
 # with a report at an out-of-bounds access, a use after free or a double free. Needs the sanitizer
 # runtime (package libclang-rt-18-dev). The x64 small-block pool hides blocks of 4 KB or less from
 # it, so an ASan build starts with the pool off (src/gpg/core/utils/Global.cpp).
-option(FAF_ASAN "Build with AddressSanitizer" OFF)
-if(FAF_ASAN)
-  if(FAF_PGO_GENERATE OR FAF_PGO_PROFILE)
-    message(FATAL_ERROR "FAF_ASAN builds without a profile: use the linux-clang-x64-asan preset.")
+option(SCFA_ASAN "Build with AddressSanitizer" OFF)
+if(SCFA_ASAN)
+  if(SCFA_PGO_GENERATE OR SCFA_PGO_PROFILE)
+    message(FATAL_ERROR "SCFA_ASAN builds without a profile: use the linux-clang-x64-asan preset.")
   endif()
   add_compile_options(-fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls)
   add_link_options(-fsanitize=address)
@@ -87,9 +87,9 @@ endif()
 # Every executable links with its whole list of undefined symbols rather than the first few (lld);
 # Apple's ld always lists them all and has no such option.
 if(FAFRE_PLATFORM_LINUX)
-  set(FAF_LINK_ALL_ERRORS -Wl,--error-limit=0)
+  set(SCFA_LINK_ALL_ERRORS -Wl,--error-limit=0)
 else()
-  set(FAF_LINK_ALL_ERRORS "")
+  set(SCFA_LINK_ALL_ERRORS "")
 endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
@@ -110,11 +110,11 @@ endforeach()
 
 if(FAFRE_PLATFORM_ANDROID)
   # Android's executables link bionic dynamically, as every program on a device does (the
-  # emulator's ARM translation runs no other kind). FAF_ANDROID_STATIC_EXECUTABLES links it
+  # emulator's ARM translation runs no other kind). SCFA_ANDROID_STATIC_EXECUTABLES links it
   # statically, so the same file also runs on a Linux host of its architecture, which has
   # no Android dynamic linker: CI runs the tests there.
-  option(FAF_ANDROID_STATIC_EXECUTABLES "Link bionic statically, to run the executables on a Linux host" OFF)
-  if(FAF_ANDROID_STATIC_EXECUTABLES)
+  option(SCFA_ANDROID_STATIC_EXECUTABLES "Link bionic statically, to run the executables on a Linux host" OFF)
+  if(SCFA_ANDROID_STATIC_EXECUTABLES)
     string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
   endif()
 endif()
@@ -154,9 +154,9 @@ add_test(NAME linux_toolchain COMMAND faf-linux-toolchain-check)
 # -fms-volatile stays on both: a volatile access is acquire/release, as MSVC makes it, which
 # matters on ARM64's weaker memory ordering for code that publishes through volatile fields.
 if(FAFRE_PLATFORM_MACOS)
-  set(FAF_POSIX_MS_DIALECT -fms-volatile -DFAF_NATIVE_DIALECT=1)
+  set(SCFA_POSIX_MS_DIALECT -fms-volatile -DSCFA_NATIVE_DIALECT=1)
 else()
-  set(FAF_POSIX_MS_DIALECT -fms-extensions -fms-volatile)
+  set(SCFA_POSIX_MS_DIALECT -fms-extensions -fms-volatile)
 endif()
 
 # --- Dependencies -----------------------------------------------------------------------
@@ -167,14 +167,14 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/de
 
 # The net channel (src/remote/net, plan WP10) and its one download, Monocypher, pinned in
 # cmake/FafDependencies.cmake; the Windows-only dependencies there are skipped. Without the
-# download (FAF_FETCH_DEPENDENCIES=OFF, or no network) the channel is left out and the
+# download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) the channel is left out and the
 # simulation targets build as before.
-option(FAF_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at configure time" ON)
-if(FAF_FETCH_DEPENDENCIES)
+option(SCFA_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at configure time" ON)
+if(SCFA_FETCH_DEPENDENCIES)
   # Wild Magic and zlib with their patches (a Linux tree synced from elsewhere has them already;
   # a fresh checkout, as on a Mac, needs them applied here).
   # Mbed TLS for faf_online (below), which every Linux / macOS build adds, not only the client.
-  set(FAF_DEPENDENCIES_ONLY WildMagic3p8 zlib-1.2.3 monocypher zstd googletest mbedtls)
+  set(SCFA_DEPENDENCIES_ONLY WildMagic3p8 zlib-1.2.3 monocypher zstd googletest mbedtls)
   include(FafDependencies)
 endif()
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
@@ -200,16 +200,16 @@ include("${PROJECT_SOURCE_DIR}/src/sim_sources.cmake")
 
 # The Windows platform services (call stacks, crash-report paths, message
 # boxes); the POSIX implementation of the same functions is plan WPL.5.
-list(FILTER FAF_SIM_SOURCES EXCLUDE REGEX "^moho/misc/WinPlatform\\.cpp$")
+list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^moho/misc/WinPlatform\\.cpp$")
 # The crash diagnostics on dbghelp, vectored exception handlers, minidumps and debug
 # registers; gpg/core/diagnostics/posix/DiagnosticsPosix.cpp implements their headers.
-list(FILTER FAF_SIM_SOURCES EXCLUDE REGEX "^gpg/core/diagnostics/(CrashHooks|CrashReport|ProbeWatch)\\.cpp$")
+list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^gpg/core/diagnostics/(CrashHooks|CrashReport|ProbeWatch)\\.cpp$")
 # The lockstep transport (moho/net's connectors and sockets) calls platform::net (issue #259):
 # the Winsock implementation is left out here, and the POSIX one is added to faf_sim below.
-list(FILTER FAF_SIM_SOURCES EXCLUDE REGEX "^platform/windows/")
+list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^platform/windows/")
 
 set(_faf_sim_files "")
-foreach(_src IN LISTS FAF_SIM_SOURCES)
+foreach(_src IN LISTS SCFA_SIM_SOURCES)
   if(IS_ABSOLUTE "${_src}")
     list(APPEND _faf_sim_files "${_src}")
   else()
@@ -221,13 +221,13 @@ message(STATUS "faf_sim: ${_faf_sim_count} translation units")
 
 file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/windows.h" "#pragma once\n#include <Windows.h>\n")
 
-# The wire format of server-authoritative sessions (remote/sources.cmake, FAF_REMOTE_SOURCES),
+# The wire format of server-authoritative sessions (remote/sources.cmake, SCFA_REMOTE_SOURCES),
 # after the engine's sources as in the Windows server-mode build: headless's wire checks
 # use it, and the Linux game server will.
 include("${PROJECT_SOURCE_DIR}/src/remote/sources.cmake")
-# The client half too (FAF_REMOTE_CLIENT_SOURCES), as Windows' server-mode faf_engine links it:
+# The client half too (SCFA_REMOTE_CLIENT_SOURCES), as Windows' server-mode faf_engine links it:
 # sim-side server-mode code (SetFocusArmy's driver lookup) calls into it.
-foreach(_src IN LISTS FAF_REMOTE_SOURCES FAF_REMOTE_CLIENT_SOURCES)
+foreach(_src IN LISTS SCFA_REMOTE_SOURCES SCFA_REMOTE_CLIENT_SOURCES)
   list(APPEND _faf_sim_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 
@@ -250,14 +250,14 @@ endif()
 # The 64-bit half of legacy/math/X87Math.cpp (the msvc8_x87_* routines, legacy/math/X87Routines.h):
 # on x86-64 the x87 unit runs them, in GNU syntax for System V (the Windows build assembles
 # X87Math64.asm, plan WPL.10); without one (ARM64) they are software, bit for bit the same
-# (legacy/math/X87Soft.cpp, #262). FAF_SOFT_X87 takes the software on x86-64 too, to compare.
-option(FAF_SOFT_X87 "Run legacy/math's x87 routines in software even where an x87 unit exists" OFF)
-if(FAFRE_ARCH_X87 AND NOT FAF_SOFT_X87)
+# (legacy/math/X87Soft.cpp, #262). SCFA_SOFT_X87 takes the software on x86-64 too, to compare.
+option(SCFA_SOFT_X87 "Run legacy/math's x87 routines in software even where an x87 unit exists" OFF)
+if(FAFRE_ARCH_X87 AND NOT SCFA_SOFT_X87)
   enable_language(ASM)
   target_sources(faf_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
 else()
   target_sources(faf_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
-  target_compile_definitions(faf_sim_settings INTERFACE FAF_SOFT_X87=1)
+  target_compile_definitions(faf_sim_settings INTERFACE SCFA_SOFT_X87=1)
 endif()
 # gpg::gal::Math without D3DX (plan WPR.12; Windows' faf_main links it too, #317).
 target_sources(faf_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/gpg/gal/MatrixPortable.cpp")
@@ -294,9 +294,9 @@ endif()
 # _WINDOWS, WIN32_LEAN_AND_MEAN, NOMINMAX, UNICODE, _CRT_*).
 target_compile_definitions(faf_sim_settings INTERFACE
   LUAPLUS_LIB LUA_NUMBER=float
-  # The server-mode build, as Windows' faf_engine with FAF_SERVER_MODE (src/CMakeLists.txt):
+  # The server-mode build, as Windows' faf_engine with SCFA_SERVER_MODE (src/CMakeLists.txt):
   # the Linux programs are the server and the replay runner.
-  FAF_SERVER_MODE=1)
+  SCFA_SERVER_MODE=1)
 target_include_directories(faf_sim_settings INTERFACE
   "${PROJECT_SOURCE_DIR}/src"
   # <Windows.h> and <intrin.h> for the shared code (plan WPL.5), and <windows.h>, the
@@ -325,11 +325,11 @@ set(_faf_sim_options
   "SHELL:-include platform/PlatformDefines.h"
   # The Windows names the shared code uses (plan WPL.5).
   "SHELL:-include platform/PosixCompat.h"
-  ${FAF_POSIX_MS_DIALECT}
+  ${SCFA_POSIX_MS_DIALECT}
   # std::thread and the pthread calls in src/legacy/thread.
   -pthread
   -Wall
-  ${FAF_WARNING_OPTIONS}
+  ${SCFA_WARNING_OPTIONS}
   # Options clang 18 does not know yet (the Windows build uses a newer clang).
   -Wno-unknown-warning-option)
 target_compile_options(faf_sim_settings INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:${_faf_sim_options}>")
@@ -338,20 +338,20 @@ include(FafPrecompiledHeaders)
 faf_precompile(faf_sim)
 
 # --- The game client (issue #255, macOS #273) ------------------------------------------------
-option(FAF_POSIX_CLIENT "Build the Linux / macOS game client" OFF)
+option(SCFA_POSIX_CLIENT "Build the Linux / macOS game client" OFF)
 # The option's earlier name, which existing command lines and workflows pass.
-option(FAF_LINUX_CLIENT "Old name of FAF_POSIX_CLIENT" OFF)
-if(FAF_POSIX_CLIENT OR FAF_LINUX_CLIENT)
+option(SCFA_LINUX_CLIENT "Old name of SCFA_POSIX_CLIENT" OFF)
+if(SCFA_POSIX_CLIENT OR SCFA_LINUX_CLIENT)
   include(FafPosixClient)
 endif()
 
 # --- faf_online (in-game launcher plan) ------------------------------------------------------
 # FAF's sign-in and lobby, HTTPS and WebSocket on Mbed TLS (src/online, src/platform/posix): in every Linux / macOS
 # build, built only for what asks for it (faf_online_tests, faf_online_probe, and the client once it links them).
-# Without the Mbed TLS download (FAF_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out,
+# Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out,
 # as the net channel above; the client links faf_online, so there cmake/deps/mbedtls stops with what to fetch.
-if(TARGET faf_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR FAF_POSIX_CLIENT
-   OR FAF_LINUX_CLIENT)
+if(TARGET faf_mbedtls OR EXISTS "${FAF_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
+   OR SCFA_LINUX_CLIENT)
   if(NOT TARGET faf_mbedtls)
     add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
   endif()
@@ -371,7 +371,7 @@ endif()
 add_executable(faf_sim_math_tests "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp")
 target_link_libraries(faf_sim_math_tests PRIVATE faf_sim gtest)
 target_compile_definitions(faf_sim_math_tests PRIVATE
-  FAF_SIM_MATH_GOLDEN="${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
+  SCFA_SIM_MATH_GOLDEN="${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
 )
 # The platform's recorded differences from the golden file, named as the test names the platform.
 if(FAFRE_PLATFORM_MACOS)
@@ -382,7 +382,7 @@ else()
   set(_faf_sim_math_known "${PROJECT_SOURCE_DIR}/tests/sim_math/known_linux-${FAF_TARGET_ARCH}.txt")
 endif()
 if(EXISTS "${_faf_sim_math_known}")
-  target_compile_definitions(faf_sim_math_tests PRIVATE FAF_SIM_MATH_KNOWN="${_faf_sim_math_known}")
+  target_compile_definitions(faf_sim_math_tests PRIVATE SCFA_SIM_MATH_KNOWN="${_faf_sim_math_known}")
 endif()
 set(_faf_sim_math_args "${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt")
 if(EXISTS "${_faf_sim_math_known}")
@@ -390,7 +390,7 @@ if(EXISTS "${_faf_sim_math_known}")
 endif()
 # An Android build checks after the build only with a CMAKE_CROSSCOMPILING_EMULATOR. Otherwise its
 # tests run where the target runs: a device, the emulator, or a Linux host of its architecture
-# with FAF_ANDROID_STATIC_EXECUTABLES, as CI runs them.
+# with SCFA_ANDROID_STATIC_EXECUTABLES, as CI runs them.
 if(NOT FAFRE_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
   add_custom_command(TARGET faf_sim_math_tests POST_BUILD
     COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:faf_sim_math_tests>" ${_faf_sim_math_args}
@@ -403,7 +403,7 @@ add_test(NAME sim_math COMMAND "$<TARGET_FILE:faf_sim_math_tests>" ${_faf_sim_ma
 # The difffuzz targets on every faf_sim object, as Windows builds them on faf_engine,
 # checked against retail's outputs (tests/math_dump/golden.txt) after every build
 # (tools/difffuzz/dump.cmake).
-set(FAF_MATH_DUMP_ENGINE faf_sim)
+set(SCFA_MATH_DUMP_ENGINE faf_sim)
 include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 
 # --- faf-sim-link -----------------------------------------------------------------------
@@ -413,7 +413,7 @@ include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 # empty.
 add_executable(faf-sim-link "${PROJECT_SOURCE_DIR}/tests/linux/SimLinkMain.cpp")
 target_link_libraries(faf-sim-link PRIVATE faf_sim)
-target_link_options(faf-sim-link PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf-sim-link PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
 # --- headless (plan WPL.7) --------------------------------------------------------------
 # The headless replay runner on Linux: headless/sources.cmake on every faf_sim object, as on
@@ -422,7 +422,7 @@ target_link_options(faf-sim-link PRIVATE ${FAF_LINK_ALL_ERRORS})
 # Windows x64 build's `_x64`.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 set(_faf_headless_files "")
-foreach(_src IN LISTS FAF_HEADLESS_SOURCES)
+foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
   list(APPEND _faf_headless_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 add_executable(headless ${_faf_headless_files}
@@ -434,19 +434,19 @@ add_executable(headless ${_faf_headless_files}
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
 )
-target_compile_definitions(headless PRIVATE FAF_HEADLESS_NET=1)
+target_compile_definitions(headless PRIVATE SCFA_HEADLESS_NET=1)
 target_link_libraries(headless PRIVATE faf_netchannel faf_monocypher)
 target_link_libraries(headless PRIVATE faf_sim)
-target_compile_definitions(headless PRIVATE FAF_SERVER_MODE=1)
-target_link_options(headless PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
+target_link_options(headless PRIVATE ${SCFA_LINK_ALL_ERRORS})
 # Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
 # the other players over the game's native links (src/netlink on libjuice and libdatachannel), as the client does.
 # Off by default: it needs those downloads, and only the network comparison (tools/netcompare) uses it.
-option(FAF_HEADLESS_LIVE "headless: the live lockstep player (--live-match), on the native links" OFF)
-if(FAF_HEADLESS_LIVE)
+option(SCFA_HEADLESS_LIVE "headless: the live lockstep player (--live-match), on the native links" OFF)
+if(SCFA_HEADLESS_LIVE)
   if(NOT TARGET faf_netlink)
-    if(FAF_FETCH_DEPENDENCIES)
-      set(FAF_DEPENDENCIES_ONLY libjuice libdatachannel usrsctp plog mbedtls)
+    if(SCFA_FETCH_DEPENDENCIES)
+      set(SCFA_DEPENDENCIES_ONLY libjuice libdatachannel usrsctp plog mbedtls)
       include(FafDependencies)
     endif()
     add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${CMAKE_BINARY_DIR}/deps/libjuice")
@@ -458,7 +458,7 @@ if(FAF_HEADLESS_LIVE)
   add_executable(faf_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp")
   target_link_libraries(faf_netlink_tests PRIVATE faf_netlink faf_codegen gtest)
   add_test(NAME netlink COMMAND faf_netlink_tests)
-  target_compile_definitions(headless PRIVATE FAF_HEADLESS_LIVE=1)
+  target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------
@@ -486,8 +486,8 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
 )
 target_link_libraries(server PRIVATE faf_sim faf_netchannel faf_monocypher)
-target_compile_definitions(server PRIVATE FAF_SERVER_MODE=1)
-target_link_options(server PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
+target_link_options(server PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
 add_executable(faf_server_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/server/SpeedWatchTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/NftablesTests.cpp")
@@ -509,8 +509,8 @@ add_executable(faf_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/serv
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp")
 target_link_libraries(faf_seat_tests PRIVATE faf_sim faf_netchannel faf_monocypher gtest_main)
-target_compile_definitions(faf_seat_tests PRIVATE FAF_SERVER_MODE=1)
-target_link_options(faf_seat_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(faf_seat_tests PRIVATE SCFA_SERVER_MODE=1)
+target_link_options(faf_seat_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME server_seat COMMAND faf_seat_tests)
 
 # Plan WP17.2: a client of the control API, for operators and tests.
@@ -525,8 +525,8 @@ add_executable(faf_server_probe EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/se
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp")
 target_link_libraries(faf_server_probe PRIVATE faf_sim faf_netchannel faf_monocypher)
-target_compile_definitions(faf_server_probe PRIVATE FAF_SERVER_MODE=1)
-target_link_options(faf_server_probe PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(faf_server_probe PRIVATE SCFA_SERVER_MODE=1)
+target_link_options(faf_server_probe PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
 # --- faf_remote_tests -------------------------------------------------------------------
 # The wire format's tests (tests/remote/WireTests.cpp) on the Linux objects, as Windows'
@@ -546,33 +546,33 @@ add_executable(faf_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/re
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(faf_remote_tests PRIVATE faf_sim gtest_main)
-target_compile_definitions(faf_remote_tests PRIVATE FAF_SERVER_MODE=1
-  FAF_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
-target_link_options(faf_remote_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(faf_remote_tests PRIVATE SCFA_SERVER_MODE=1
+  SCFA_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
+target_link_options(faf_remote_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME remote_wire COMMAND faf_remote_tests)
 # The Sync routing policy generator (tools/sync-routing/policy_gen.py) and its acceptance rule.
-find_program(FAF_PYTHON3 NAMES python3 python)
-if(FAF_PYTHON3)
-  add_test(NAME sync_policy_gen COMMAND "${FAF_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
+find_program(SCFA_PYTHON3 NAMES python3 python)
+if(SCFA_PYTHON3)
+  add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
 endif()
 
 # platform::net on BSD sockets (issue #259): loopback sockets and the socket events moho/net's
 # lockstep transport waits on.
 add_executable(faf_platform_net_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PlatformNetTests.cpp")
 target_link_libraries(faf_platform_net_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_platform_net_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_platform_net_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME platform_net COMMAND faf_platform_net_tests)
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer), as Windows runs it: the
 # Windows game's bytes, which an LP64 u_long does not have.
 add_executable(faf_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/MatchLobbyWireTests.cpp")
 target_link_libraries(faf_lobby_wire_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_lobby_wire_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(faf_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
 target_link_libraries(faf_tcp_stream_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_tcp_stream_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_tcp_stream_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME net_tcp_stream COMMAND faf_tcp_stream_tests)
 # The Win32 shim's handles when one thread closes what another still uses, its shell folders and
 # its shell deletes (Windows' behaviour).
@@ -586,30 +586,30 @@ add_executable(faf_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/test
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp")
 target_link_libraries(faf_win32_shim_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_win32_shim_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_win32_shim_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME win32_shim_handles COMMAND faf_win32_shim_tests)
 # Two CNetUDPConnectors in one process over loopback sockets and through peer transports, as
 # Windows runs them (tests/CMakeLists.txt).
 add_executable(faf_peer_transport_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PeerTransportTests.cpp")
 target_link_libraries(faf_peer_transport_tests PRIVATE faf_sim gtest)
-target_link_options(faf_peer_transport_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_peer_transport_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME net_peer_transport COMMAND faf_peer_transport_tests)
 # A lost DATA packet's recovery over two connectors (issue #237), as Windows runs it.
 add_executable(faf_fast_retransmit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/FastRetransmitTests.cpp")
 target_link_libraries(faf_fast_retransmit_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_fast_retransmit_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_fast_retransmit_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME net_fast_retransmit COMMAND faf_fast_retransmit_tests)
 # The end of a UDP connector (Destroy, the goodbyes, the connector deleted), as Windows runs it.
 add_executable(faf_udp_connector_lifetime_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/net/UdpConnectorLifetimeTests.cpp")
 target_link_libraries(faf_udp_connector_lifetime_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_udp_connector_lifetime_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_udp_connector_lifetime_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME net_udp_connector_lifetime COMMAND faf_udp_connector_lifetime_tests)
 # The network bench (tests/net/NetBench.cpp, tools/netbench): not a test, as on Windows.
 add_executable(faf_netbench EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/NetBench.cpp")
 target_link_libraries(faf_netbench PRIVATE faf_sim faf_netchannel faf_monocypher)
-target_compile_definitions(faf_netbench PRIVATE FAF_SERVER_MODE=1)
-target_link_options(faf_netbench PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_compile_definitions(faf_netbench PRIVATE SCFA_SERVER_MODE=1)
+target_link_options(faf_netbench PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
 # The libm gate (plan WPL.13): the faf_sim objects call no host libm transcendental outside
 # tests/linux/libm_allowlist.txt; headless is not built while one does. Linux and macOS run it with
@@ -618,9 +618,9 @@ target_link_options(faf_netbench PRIVATE ${FAF_LINK_ALL_ERRORS})
 # fails the gate (LibmGate.py), and with the Python sync_policy_gen runs; the object list goes in
 # a response file, as on a Windows host it is longer than a command line may be.
 if(FAFRE_PLATFORM_ANDROID)
-  if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP OR NOT FAF_PYTHON3)
+  if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP OR NOT SCFA_PYTHON3)
     message(FATAL_ERROR "The libm gate needs the NDK's llvm-nm and llvm-objdump and Python 3 (CMAKE_NM "
-                        "'${CMAKE_NM}', CMAKE_OBJDUMP '${CMAKE_OBJDUMP}', FAF_PYTHON3 '${FAF_PYTHON3}').")
+                        "'${CMAKE_NM}', CMAKE_OBJDUMP '${CMAKE_OBJDUMP}', SCFA_PYTHON3 '${SCFA_PYTHON3}').")
   endif()
   # One file per configuration, for the multi-configuration generators, without the precompiled
   # header, which TARGET_OBJECTS lists and no nm reads.
@@ -628,7 +628,7 @@ if(FAFRE_PLATFORM_ANDROID)
   file(GENERATE OUTPUT "${_faf_libm_gate_list}"
        CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:faf_sim>,EXCLUDE,\\.pch$>,\n>\n")
   set(_faf_libm_gate_command "${CMAKE_COMMAND}" -E env "FAF_NM=${CMAKE_NM}" "FAF_OBJDUMP=${CMAKE_OBJDUMP}"
-      "${FAF_PYTHON3}")
+      "${SCFA_PYTHON3}")
   set(_faf_libm_gate_objects "@${_faf_libm_gate_list}")
 else()
   set(_faf_libm_gate_command python3)
@@ -664,7 +664,7 @@ if(FAFRE_PLATFORM_LINUX)
   set_target_properties(faf_occupation_manager_tests PROPERTIES FOLDER "Tests/Sim")
   add_test(NAME occupation_manager COMMAND faf_occupation_manager_tests)
   set_tests_properties(occupation_manager PROPERTIES LABELS "Sim")
-  target_compile_definitions(faf_occupation_manager_tests PRIVATE FAF_OCCUPATION_DELETE_TRACE=1)
+  target_compile_definitions(faf_occupation_manager_tests PRIVATE SCFA_OCCUPATION_DELETE_TRACE=1)
   target_link_options(faf_occupation_manager_tests PRIVATE -Wl,--wrap=_Znwm -Wl,--wrap=_Znam -Wl,--wrap=_ZdlPv -Wl,--wrap=_ZdaPv)
 endif()
 
@@ -736,25 +736,25 @@ endif()
 file(GLOB _faf_core_test_sources "${PROJECT_SOURCE_DIR}/tests/core/*.cpp")
 add_executable(faf_core_tests EXCLUDE_FROM_ALL ${_faf_core_test_sources})
 target_link_libraries(faf_core_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_core_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_core_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME core COMMAND faf_core_tests)
 
 add_executable(faf_netcore_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netcore/NetCoreTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/netcore/NetStampTests.cpp")
 target_link_libraries(faf_netcore_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_netcore_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_netcore_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME netcore COMMAND faf_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
 
 file(GLOB _faf_container_test_sources "${PROJECT_SOURCE_DIR}/tests/containers/*.cpp")
 add_executable(faf_container_tests EXCLUDE_FROM_ALL ${_faf_container_test_sources})
 target_link_libraries(faf_container_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_container_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_container_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME containers COMMAND faf_container_tests)
 
 file(GLOB _faf_reflection_test_sources "${PROJECT_SOURCE_DIR}/tests/reflection/*.cpp")
 add_executable(faf_reflection_tests EXCLUDE_FROM_ALL ${_faf_reflection_test_sources})
 target_link_libraries(faf_reflection_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_reflection_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_reflection_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME reflection COMMAND faf_reflection_tests)
 
 # Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without FAF_REPLAY_DATA.
@@ -762,8 +762,8 @@ add_executable(faf_replay_playback_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}
 target_link_libraries(faf_replay_playback_tests PRIVATE faf_codegen gtest_main)
 # faf_codegen brings no include path: the test includes platform/PlatformDefines.h from src.
 target_include_directories(faf_replay_playback_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_definitions(faf_replay_playback_tests PRIVATE FAF_HEADLESS_EXE="$<TARGET_FILE:headless>" FAF_HEADLESS_SERVER_MODE=1
-  FAF_REPLAY_ZOO_DIR="${PROJECT_SOURCE_DIR}/tests/replay/zoo")
+target_compile_definitions(faf_replay_playback_tests PRIVATE SCFA_HEADLESS_EXE="$<TARGET_FILE:headless>" SCFA_HEADLESS_SERVER_MODE=1
+  SCFA_REPLAY_ZOO_DIR="${PROJECT_SOURCE_DIR}/tests/replay/zoo")
 add_dependencies(faf_replay_playback_tests headless)
 add_test(NAME replay_playback COMMAND faf_replay_playback_tests)
 set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
@@ -776,7 +776,7 @@ target_link_libraries(faf_lua_tests PRIVATE faf_sim gtest_main)
 target_compile_definitions(faf_lua_tests PRIVATE
   "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\"")
-target_link_options(faf_lua_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND faf_lua_tests)
 
 # The startup helpers' path tests (tests/startup), as Windows runs them: faf_sim compiles
@@ -784,13 +784,13 @@ add_test(NAME lua COMMAND faf_lua_tests)
 # only Windows' <cstdlib> declares.
 add_executable(faf_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/startup/StartupPathTests.cpp")
 target_link_libraries(faf_startup_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_startup_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_startup_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND faf_startup_tests)
 
 # Formation instances given units that are not Unit (the UI's own), as Windows runs them.
 add_executable(faf_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")
 target_link_libraries(faf_formation_iunit_tests PRIVATE faf_sim gtest_main)
-target_link_options(faf_formation_iunit_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
+target_link_options(faf_formation_iunit_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME formation_iunit COMMAND faf_formation_iunit_tests)
 
 # --- faf_tests --------------------------------------------------------------------------

@@ -53,7 +53,7 @@ namespace fa
 #pragma pack(push, 4)
   struct string
   {
-#if FAF_RETAIL_LAYOUT
+#if SCFA_RETAIL_LAYOUT
     void* alVal = nullptr; // allocator word, never read
 #endif
 
@@ -968,7 +968,7 @@ namespace fa
     }
   };
 #pragma pack(pop)
-  FAF_LAYOUT_ASSERT(sizeof(string) == 28, "MSVC8 string must be 28 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(string) == 28, "MSVC8 string must be 28 bytes on x86");
 
 #pragma pack(push, 4)
   /**
@@ -990,7 +990,7 @@ namespace fa
     ~scoped_string();
   };
 #pragma pack(pop)
-  FAF_LAYOUT_ASSERT(sizeof(scoped_string) == 28, "MSVC8 scoped string must be 28 bytes on x86");
+  SCFA_LAYOUT_ASSERT(sizeof(scoped_string) == 28, "MSVC8 scoped string must be 28 bytes on x86");
 
   /** std::string_view + fa::string */
   [[nodiscard]] inline string operator+(std::string_view lhs, const string& rhs) noexcept;

@@ -18,7 +18,7 @@ namespace moho
   class CUnitCallTransport : public CCommandTask
   {
   public:
-    FAF_TYPE_POOLED(
+    SCFA_TYPE_POOLED(
       CUnitCallTransport
     ) // engine addition (sim_TypePools): its own dense pool
 
@@ -89,28 +89,28 @@ namespace moho
     std::int32_t mArrivalTickOrSequence; // 0x78
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CUnitCallTransport) == 0x7C, "CUnitCallTransport size must be 0x7C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallTransport) == 0x7C, "CUnitCallTransport size must be 0x7C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mTargetTransportUnit) == 0x30,
     "CUnitCallTransport::mTargetTransportUnit offset must be 0x30"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mHasBeamupDestination) == 0x38,
     "CUnitCallTransport::mHasBeamupDestination offset must be 0x38"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mBeamupTime) == 0x3C,
     "CUnitCallTransport::mBeamupTime offset must be 0x3C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mSourceTransform) == 0x40,
     "CUnitCallTransport::mSourceTransform offset must be 0x40"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mDestinationTransform) == 0x5C,
     "CUnitCallTransport::mDestinationTransform offset must be 0x5C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCallTransport, mArrivalTickOrSequence) == 0x78,
     "CUnitCallTransport::mArrivalTickOrSequence offset must be 0x78"
   );

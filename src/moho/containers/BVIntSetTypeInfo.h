@@ -43,7 +43,7 @@ namespace moho
     void Init() override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(BVIntSetTypeInfo) == 0x64, "BVIntSetTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(BVIntSetTypeInfo) == 0x64, "BVIntSetTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC2CE0 (FUN_00BC2CE0, register_BVIntSetTypeInfo)

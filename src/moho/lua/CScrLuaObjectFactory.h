@@ -288,7 +288,7 @@ namespace moho
     static int32_t sNumIds;
     int32_t mFactoryObjectIndex;
   };
-  FAF_LAYOUT_ASSERT(sizeof(CScrLuaObjectFactory) == 0x8, "CScrLuaObjectFactory must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaObjectFactory) == 0x8, "CScrLuaObjectFactory must be 0x8");
 
   template <typename T>
   class CScrLuaMetatableFactory : public CScrLuaObjectFactory
@@ -405,7 +405,7 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<CScriptObject*>) == 0x8,
     "CScrLuaMetatableFactory<CScriptObject*> must be 0x8"
   );

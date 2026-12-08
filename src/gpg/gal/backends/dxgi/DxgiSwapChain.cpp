@@ -25,7 +25,7 @@ namespace gpg::gal::dxgi
     case SwapModel::BltDiscard:
       return "discard (blt)";
     }
-    FAF_UNREACHABLE();
+    SCFA_UNREACHABLE();
   }
 
   SwapChainDesc DescribeHeadChain(

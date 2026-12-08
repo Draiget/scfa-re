@@ -50,7 +50,7 @@
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
 #include <span>
 
 #include "remote/client/ServerConnect.h"
@@ -1692,7 +1692,7 @@ int moho::cfunc_InternalCreateLobbyL(
   bool noNatTraversalProvider = (liveNatTraversalProvider.use_count() == 0);
 
   INetConnector* connector = nullptr;
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // Engine addition, server mode (plan WP2.12, WP2.13, WP12.1): in a server session the lobby's connections are
   // virtual, one per participant over the channel to the server (remote/client/ServerRelayConnector.h), whatever
   // protocol the lobby Lua names. The server names the participants as FAF's lobby server does through launcher link
@@ -1724,7 +1724,7 @@ int moho::cfunc_InternalCreateLobbyL(
   gpg::Logf("LOBBY: Game port %d[%s] opened.", gamePort, protocolName.c_str());
 
   CMatchLobby* const lobby = new CMatchLobby(clazz, connector, maxConnections, noNatTraversalProvider, playerName, uid);
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   if (dynamic_cast<scfa::remote::CServerRelayConnector*>(connector) != nullptr) {
     sServerSessionLobby = lobby;
   }
@@ -3424,7 +3424,7 @@ void CMatchLobby::LaunchGame(
     }
   }
 
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
   // Engine addition, server mode (plan WP2.14, WPR.55): the server starts the match. The host's configuration goes
   // to it to be checked; every client, the host too, takes its launch from the server, never from the lobby's
   // Launch message.

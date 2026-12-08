@@ -77,7 +77,7 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(RFastVectorType<unsigned int>) == 0x68, "RFastVectorType<unsigned int> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<unsigned int>) == 0x68, "RFastVectorType<unsigned int> size must be 0x68");
 
   /**
    * Address: 0x00BC2D40 (FUN_00BC2D40, register_RFastVectorType_uint)

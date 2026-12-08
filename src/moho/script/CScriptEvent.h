@@ -874,8 +874,8 @@ namespace moho
   [[nodiscard]]
   CScriptEvent* SCR_GetScriptEventFromLuaObject(const LuaPlus::LuaObject& object);
 
-  FAF_LAYOUT_ASSERT(sizeof(CScriptEvent) == 0x44, "CScriptEvent size must be 0x44");
-  FAF_LAYOUT_ASSERT(sizeof(CScriptEventTypeInfo) == 0x64, "CScriptEventTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CScriptEvent) == 0x44, "CScriptEvent size must be 0x44");
+  SCFA_LAYOUT_ASSERT(sizeof(CScriptEventTypeInfo) == 0x64, "CScriptEventTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BC6220 (FUN_00BC6220, CScriptEvent startup type-info registration)

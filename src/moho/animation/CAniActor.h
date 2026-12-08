@@ -68,7 +68,7 @@ namespace moho
   public:
     // Engine addition (sim_UnitParts, 64-bit): a unit's first actor sits in the block behind the unit
     // (moho/core/PartSlab.h).
-    FAF_PART_SLAB_ALLOCATED
+    SCFA_PART_SLAB_ALLOCATED
 
     CAniActor() = default;
 
@@ -344,12 +344,12 @@ namespace moho
    */
   void register_CAniActorSerializer();
 
-  FAF_LAYOUT_ASSERT(offsetof(CAniActor, mPose) == 0x00, "CAniActor::mPose offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(CAniActor, mPriorPose) == 0x08, "CAniActor::mPriorPose offset must be 0x08");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(CAniActor, mPose) == 0x00, "CAniActor::mPose offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(CAniActor, mPriorPose) == 0x08, "CAniActor::mPriorPose offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(
     offsetof(CAniActor, mManipulatorsByPrecedence) == 0x10,
     "CAniActor::mManipulatorsByPrecedence offset must be 0x10"
   );
-  FAF_LAYOUT_ASSERT(sizeof(CAniActor) == 0x18, "CAniActor size must be 0x18");
-  FAF_LAYOUT_ASSERT(sizeof(CAniActorTypeInfo) == 0x64, "CAniActorTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniActor) == 0x18, "CAniActor size must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(CAniActorTypeInfo) == 0x64, "CAniActorTypeInfo size must be 0x64");
 } // namespace moho

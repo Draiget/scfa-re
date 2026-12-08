@@ -294,29 +294,32 @@ namespace moho
     [[nodiscard]] bool AddClusterEdges(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(PathQueue::ImplBase) == 0x7C, "PathQueue::ImplBase size must be 0x7C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(PathQueue::ImplBase) == 0x7C, "PathQueue::ImplBase size must be 0x7C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mTraveler) == 0x4C,
     "PathQueue::ImplBase::mTraveler offset must be 0x4C"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mClosestCell) == 0x54,
     "PathQueue::ImplBase::mClosestCell offset must be 0x54"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mClusterMap) == 0x5C,
     "PathQueue::ImplBase::mClusterMap offset must be 0x5C"
   );
-  FAF_LAYOUT_ASSERT(offsetof(PathQueue::ImplBase, mBudget) == 0x60, "PathQueue::ImplBase::mBudget offset must be 0x60");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
+    offsetof(PathQueue::ImplBase, mBudget) == 0x60,
+    "PathQueue::ImplBase::mBudget offset must be 0x60"
+  );
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mResultCells) == 0x64,
     "PathQueue::ImplBase::mResultCells offset must be 0x64"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mExpandCount) == 0x74,
     "PathQueue::ImplBase::mExpandCount offset must be 0x74"
   );
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathQueue::ImplBase, mPathCap) == 0x78,
     "PathQueue::ImplBase::mPathCap offset must be 0x78"
   );
@@ -744,9 +747,9 @@ namespace moho
     ImplBase mBase;                              // +0x0C
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(PathQueue::Impl) == 0x88, "PathQueue::Impl size must be 0x88");
-  FAF_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mOwner) == 0x00, "PathQueue::Impl::mOwner offset must be 0x00");
-  FAF_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mBase) == 0x0C, "PathQueue::Impl::mBase offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(PathQueue::Impl) == 0x88, "PathQueue::Impl size must be 0x88");
+  SCFA_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mOwner) == 0x00, "PathQueue::Impl::mOwner offset must be 0x00");
+  SCFA_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mBase) == 0x0C, "PathQueue::Impl::mBase offset must be 0x0C");
 
   namespace
   {
@@ -846,15 +849,15 @@ namespace moho
       gpg::RType::load_func_t mLoadCallback;
       gpg::RType::save_func_t mSaveCallback;
     };
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueSerializerHelper, mLoadCallback) == 0x0C,
       "PathQueueSerializerHelper::mLoadCallback offset must be 0x0C"
     );
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueSerializerHelper, mSaveCallback) == 0x10,
       "PathQueueSerializerHelper::mSaveCallback offset must be 0x10"
     );
-    FAF_LAYOUT_ASSERT(sizeof(PathQueueSerializerHelper) == 0x14, "PathQueueSerializerHelper size must be 0x14");
+    SCFA_LAYOUT_ASSERT(sizeof(PathQueueSerializerHelper) == 0x14, "PathQueueSerializerHelper size must be 0x14");
 
     PathQueueSerializerHelper gPathQueueSerializerHelper;
 
@@ -1141,15 +1144,18 @@ namespace moho
       gpg::RType::load_func_t mLoadCallback;
       gpg::RType::save_func_t mSaveCallback;
     };
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueImplSerializerHelper, mLoadCallback) == 0x0C,
       "PathQueueImplSerializerHelper::mLoadCallback offset must be 0x0C"
     );
-    FAF_LAYOUT_ASSERT(
+    SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueImplSerializerHelper, mSaveCallback) == 0x10,
       "PathQueueImplSerializerHelper::mSaveCallback offset must be 0x10"
     );
-    FAF_LAYOUT_ASSERT(sizeof(PathQueueImplSerializerHelper) == 0x14, "PathQueueImplSerializerHelper size must be 0x14");
+    SCFA_LAYOUT_ASSERT(
+      sizeof(PathQueueImplSerializerHelper) == 0x14,
+      "PathQueueImplSerializerHelper size must be 0x14"
+    );
 
     PathQueueImplSerializerHelper gPathQueueImplSerializerHelper;
 
@@ -1548,9 +1554,9 @@ namespace moho
     void GetOccupationData(int worldX, int worldY, gpg::HaStar::OccupationData& outData) override;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(OccupySourceBinding) == 0x0C, "OccupySourceBinding size must be 0x0C");
-  FAF_LAYOUT_ASSERT(offsetof(OccupySourceBinding, mGrid) == 0x04, "OccupySourceBinding::mGrid offset must be 0x04");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(OccupySourceBinding) == 0x0C, "OccupySourceBinding size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(offsetof(OccupySourceBinding, mGrid) == 0x04, "OccupySourceBinding::mGrid offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(
     offsetof(OccupySourceBinding, mFootprint) == 0x08,
     "OccupySourceBinding::mFootprint offset must be 0x08"
   );
@@ -1584,10 +1590,10 @@ namespace moho
     gpg::HaStar::ClusterCache mClusterCache;  // +0x28
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(PathTables::Impl) == 0x30, "PathTables::Impl size must be 0x30");
-  FAF_LAYOUT_ASSERT(offsetof(PathTables::Impl, mSources) == 0x08, "PathTables::Impl::mSources offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(PathTables::Impl, mMaps) == 0x18, "PathTables::Impl::mMaps offset must be 0x18");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(sizeof(PathTables::Impl) == 0x30, "PathTables::Impl size must be 0x30");
+  SCFA_LAYOUT_ASSERT(offsetof(PathTables::Impl, mSources) == 0x08, "PathTables::Impl::mSources offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(PathTables::Impl, mMaps) == 0x18, "PathTables::Impl::mMaps offset must be 0x18");
+  SCFA_LAYOUT_ASSERT(
     offsetof(PathTables::Impl, mClusterCache) == 0x28,
     "PathTables::Impl::mClusterCache offset must be 0x28"
   );

@@ -1268,7 +1268,7 @@ namespace moho
    */
   Entity::~Entity()
   {
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     scfa::remote::ForgetUnderlayPath(static_cast<std::uint32_t>(id_));
 #endif
     if (SimulationRef != nullptr && SimulationRef->mEntityDB != nullptr) {
@@ -3419,7 +3419,7 @@ namespace moho
 #endif
     if (underlayId.name.empty()) {
       mVarDat.mUnderlayTexture.reset();
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
       scfa::remote::SetUnderlayPath(static_cast<std::uint32_t>(id_), std::string());
 #endif
       return;
@@ -3438,7 +3438,7 @@ namespace moho
     // (CD3DBatchTexture.h sBatchTextureFromFile); without a client there is none.
     mVarDat.mUnderlayTexture = sBatchTextureFromFile != nullptr ? sBatchTextureFromFile(underlayPath.c_str(), 0u)
                                                                 : std::shared_ptr<CD3DBatchTexture>{};
-#if FAF_SERVER_MODE
+#if SCFA_SERVER_MODE
     // Engine addition, server mode: the path, for the frames (remote/UnderlayPaths.h).
     scfa::remote::SetUnderlayPath(static_cast<std::uint32_t>(id_), underlayPath);
 #endif

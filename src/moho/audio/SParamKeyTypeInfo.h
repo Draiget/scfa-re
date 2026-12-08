@@ -38,5 +38,5 @@ namespace moho
    */
   void register_SParamKeyTypeInfo();
 
-  FAF_LAYOUT_ASSERT(sizeof(SParamKeyTypeInfo) == 0x64, "SParamKeyTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SParamKeyTypeInfo) == 0x64, "SParamKeyTypeInfo size must be 0x64");
 } // namespace moho

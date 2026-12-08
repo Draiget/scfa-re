@@ -42,7 +42,7 @@ namespace moho
 
 #if FAFRE_ARCH_64BIT
 /// Gives `Type` its own CTypePool (see above). Put it in the class's public section.
-#define FAF_TYPE_POOLED(Type)                                                                                          \
+#define SCFA_TYPE_POOLED(Type)                                                                                         \
   static ::moho::CTypePool& TypePool() noexcept                                                                        \
   {                                                                                                                    \
     static ::moho::CTypePool sPool(sizeof(Type));                                                                      \
@@ -74,5 +74,5 @@ namespace moho
   }                                                                                                                    \
   static void operator delete(void*, void*) noexcept {}
 #else
-#define FAF_TYPE_POOLED(Type)
+#define SCFA_TYPE_POOLED(Type)
 #endif

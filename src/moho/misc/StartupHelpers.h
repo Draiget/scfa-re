@@ -153,7 +153,7 @@ namespace moho
     std::int32_t framesPerSecond = 0;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(ResolutionTriple) == 0xC, "ResolutionTriple size must be 0xC");
+  SCFA_LAYOUT_ASSERT(sizeof(ResolutionTriple) == 0xC, "ResolutionTriple size must be 0xC");
 
   /**
    * Legacy startup adapter-mode entry with virtual ownership lane.
@@ -204,10 +204,10 @@ namespace moho
     std::int32_t height;
     std::int32_t framesPerSecond;
   };
-  FAF_LAYOUT_ASSERT(sizeof(Resolution) == 0x10, "Resolution size must be 0x10");
-  FAF_LAYOUT_ASSERT(offsetof(Resolution, width) == 0x04, "Resolution::width offset must be 0x04");
-  FAF_LAYOUT_ASSERT(offsetof(Resolution, height) == 0x08, "Resolution::height offset must be 0x08");
-  FAF_LAYOUT_ASSERT(offsetof(Resolution, framesPerSecond) == 0x0C, "Resolution::framesPerSecond offset must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(Resolution) == 0x10, "Resolution size must be 0x10");
+  SCFA_LAYOUT_ASSERT(offsetof(Resolution, width) == 0x04, "Resolution::width offset must be 0x04");
+  SCFA_LAYOUT_ASSERT(offsetof(Resolution, height) == 0x08, "Resolution::height offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(offsetof(Resolution, framesPerSecond) == 0x0C, "Resolution::framesPerSecond offset must be 0x0C");
 
   /**
    * Address: 0x008CD6C0 (Resolution::Resolution parser body)
@@ -299,7 +299,7 @@ namespace moho
 
   inline IUserPrefs::~IUserPrefs() = default;
 
-  FAF_LAYOUT_ASSERT(sizeof(IUserPrefs) == 0x4, "IUserPrefs size must be 0x4");
+  SCFA_LAYOUT_ASSERT(sizeof(IUserPrefs) == 0x4, "IUserPrefs size must be 0x4");
 
   /**
    * Address: 0x008C9110
@@ -497,7 +497,7 @@ namespace moho
     float mVolume;                      // +0x08 hundredths of a dB, DSBVOLUME_MIN..0
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(CMovieManager) == 0xC, "CMovieManager size must be 0xC");
+  SCFA_LAYOUT_ASSERT(sizeof(CMovieManager) == 0xC, "CMovieManager size must be 0xC");
 
   /**
    * Address: 0x00874C20 (FUN_00874C20, func_SetupBasicMovieManager)
@@ -568,7 +568,7 @@ namespace moho
     fa::string mPreferencePrefix;
     std::uint32_t mGameIdParts[4]{};
   };
-  FAF_LAYOUT_ASSERT(sizeof(SAppIdentity) == 0x64, "SAppIdentity size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(SAppIdentity) == 0x64, "SAppIdentity size must be 0x64");
 
   /**
    * Address context:

@@ -86,7 +86,7 @@ namespace gpg::gal
       case GpuStencilOp::Keep:
         return VK_STENCIL_OP_KEEP;
       }
-      FAF_UNREACHABLE();
+      SCFA_UNREACHABLE();
     }
 
     [[nodiscard]] VkStencilOpState ToVulkan(

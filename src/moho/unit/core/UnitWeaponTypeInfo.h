@@ -51,7 +51,7 @@ namespace moho
     static void AddBase_CScriptEvent(gpg::RType* typeInfo);
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(UnitWeaponTypeInfo) == 0x64, "UnitWeaponTypeInfo size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(UnitWeaponTypeInfo) == 0x64, "UnitWeaponTypeInfo size must be 0x64");
 
   /**
    * Address: 0x00BD88D0 (FUN_00BD88D0, startup registration)

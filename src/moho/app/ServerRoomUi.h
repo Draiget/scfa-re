@@ -10,7 +10,7 @@
 // (remote/net/RoomSignals.h); this side turns each signal into the call `CLauncherLink` makes for the launcher link
 // command of the same name
 // (`CreateLobby` + `HostGame` / `JoinGame`, `ConnectToPeer`, `DisconnectFromPeer`), so FAF's lobby Lua runs unchanged
-// and the logical host's `CMatchLobby` hosts. Built only with FAF_SERVER_MODE, in the game client (not headless).
+// and the logical host's `CMatchLobby` hosts. Built only with SCFA_SERVER_MODE, in the game client (not headless).
 // A `Host` or `Join` while a lobby is up means a new logical host (plan WPR.50): the lobby closes and starts again.
 //
 // Plan WP12.2, the FAF client's launch path: a game the launcher started with `/gpgnet` joins a game server when the

@@ -327,8 +327,8 @@ namespace moho
     gpg::fastvector_n<Entity*, 4> mVec; // +0x08, sorted by `Entity::id_`
   };
 
-  FAF_LAYOUT_ASSERT(offsetof(EntitySetBase, mVec) == 0x08, "EntitySetBase::mVec offset must be 0x08");
-  FAF_LAYOUT_ASSERT(sizeof(EntitySetBase) == 0x28, "EntitySetBase size must be 0x28");
+  SCFA_LAYOUT_ASSERT(offsetof(EntitySetBase, mVec) == 0x08, "EntitySetBase::mVec offset must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(EntitySetBase) == 0x28, "EntitySetBase size must be 0x28");
 
   /**
    * The set as `T*`s. Entries go in and come out through `static_cast`:
@@ -588,7 +588,7 @@ namespace moho
     [[nodiscard]] static Slot* LowerBound(const T* needle, Slot* first, Slot* last) noexcept;
   };
 
-  FAF_LAYOUT_ASSERT(sizeof(EntitySetTemplate<Entity>) == 0x28, "EntitySetTemplate<Entity> size must be 0x28");
+  SCFA_LAYOUT_ASSERT(sizeof(EntitySetTemplate<Entity>) == 0x28, "EntitySetTemplate<Entity> size must be 0x28");
 
   /**
    * An entity set the reflection keeps apart from `EntitySetTemplate<T>` and
@@ -625,7 +625,7 @@ namespace moho
   using UnitSet = EntitySetTemplate<Unit>;
   using WeakUnitSet = WeakEntitySetTemplate<Unit>;
 
-  FAF_LAYOUT_ASSERT(sizeof(WeakEntitySetTemplate<Unit>) == 0x28, "WeakEntitySetTemplate<Unit> size must be 0x28");
+  SCFA_LAYOUT_ASSERT(sizeof(WeakEntitySetTemplate<Unit>) == 0x28, "WeakEntitySetTemplate<Unit> size must be 0x28");
 
   /**
    * Tag of the Sim's dirty-entity list, `Sim::mCoordEntities`: every entity
@@ -1476,14 +1476,14 @@ namespace moho
     // Entity data begins after the CScriptObject (+0x00, 0x34), CTask (+0x34,
     // 0x18), CollisionShape<Entity> (+0x4C, 0x14) and dirty-list node (+0x60,
     // 0x08) subobjects.
-    FAF_PACKED_PLACE(EntId id_);                   // 0x0068
-    FAF_PACKED_PLACE(REntityBlueprint* BluePrint); // 0x006C
-    FAF_PACKED_PLACE(CArmyImpl* ArmyRef);
-    FAF_PACKED_PLACE(Sim* SimulationRef);
-    FAF_PACKED_PLACE(std::uint8_t mQueueRelinkBlocked);
-    FAF_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
-    FAF_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
-    FAF_PACKED_PLACE(std::uint8_t mInterfaceCreated);
+    SCFA_PACKED_PLACE(EntId id_);                   // 0x0068
+    SCFA_PACKED_PLACE(REntityBlueprint* BluePrint); // 0x006C
+    SCFA_PACKED_PLACE(CArmyImpl* ArmyRef);
+    SCFA_PACKED_PLACE(Sim* SimulationRef);
+    SCFA_PACKED_PLACE(std::uint8_t mQueueRelinkBlocked);
+    SCFA_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
+    SCFA_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
+    SCFA_PACKED_PLACE(std::uint8_t mInterfaceCreated);
 #if FAFRE_ARCH_64BIT
     // Engine addition (sim_HotHints, 64-bit): the padding after the flags above holds hints that let per-step checks
     // skip a cache line. Each is set by every writer that may add and cleared only where the set was just seen empty.
@@ -1498,34 +1498,34 @@ namespace moho
       mEntityColdSent = 0u;
     }
 #endif
-    FAF_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
-    FAF_PACKED_PLACE(VTransform mPendingTransform);     // 0x0150
-    FAF_PACKED_PLACE(float mPendingVelocityScale);      // 0x0170
-    FAF_PACKED_PLACE(std::uint32_t mLastTickProcessed); // 0x0174
-    FAF_PACKED_PLACE(std::uint32_t mTickCreated);
-    FAF_PACKED_PLACE(PositionHistory* mPositionHistory);
-    FAF_PACKED_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
-    FAF_PACKED_PLACE(CIntel* mIntelManager);
-    FAF_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
-    FAF_PACKED_PLACE(std::int32_t mVizToAllies);
-    FAF_PACKED_PLACE(CTextureScroller* mScroller);
-    FAF_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
-    FAF_PACKED_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
-    FAF_PACKED_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
-    FAF_PACKED_PLACE(
+    SCFA_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
+    SCFA_PACKED_PLACE(VTransform mPendingTransform);     // 0x0150
+    SCFA_PACKED_PLACE(float mPendingVelocityScale);      // 0x0170
+    SCFA_PACKED_PLACE(std::uint32_t mLastTickProcessed); // 0x0174
+    SCFA_PACKED_PLACE(std::uint32_t mTickCreated);
+    SCFA_PACKED_PLACE(PositionHistory* mPositionHistory);
+    SCFA_PACKED_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
+    SCFA_PACKED_PLACE(CIntel* mIntelManager);
+    SCFA_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
+    SCFA_PACKED_PLACE(std::int32_t mVizToAllies);
+    SCFA_PACKED_PLACE(CTextureScroller* mScroller);
+    SCFA_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
+    SCFA_PACKED_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
+    SCFA_PACKED_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
+    SCFA_PACKED_PLACE(
       std::uint8_t RealtimeStatsEnabled
-    );                                        // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
-    FAF_PACKED_PLACE(fa::string mUniqueName); // 0x01FC (FUN_00689F20)
-    FAF_PACKED_PLACE(EntitySetTemplate<Entity> mShooters);  // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
-    FAF_PACKED_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
-    FAF_RETAIL_PLACE(EntId id_);                            // 0x0068
-    FAF_RETAIL_PLACE(REntityBlueprint* BluePrint);          // 0x006C
+    );                                         // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
+    SCFA_PACKED_PLACE(fa::string mUniqueName); // 0x01FC (FUN_00689F20)
+    SCFA_PACKED_PLACE(EntitySetTemplate<Entity> mShooters);  // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
+    SCFA_PACKED_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
+    SCFA_RETAIL_PLACE(EntId id_);                            // 0x0068
+    SCFA_RETAIL_PLACE(REntityBlueprint* BluePrint);          // 0x006C
     // Engine change (64-bit): the owners, the destroy flags and the replicated block's health, layer and
     // mesh, which most per-unit walks read, sit side by side (platform/FieldOrder.h).
-    FAF_PACKED_PLACE(char pad_01BB[1]);
-    FAF_PACKED_PLACE(char pad_01ED[3]);
-    FAF_RETAIL_PLACE(std::uint32_t mTickCreated); // 0x0070
-    FAF_RETAIL_PLACE(std::uint32_t mReserved74);  // 0x0074
+    SCFA_PACKED_PLACE(char pad_01BB[1]);
+    SCFA_PACKED_PLACE(char pad_01ED[3]);
+    SCFA_RETAIL_PLACE(std::uint32_t mTickCreated); // 0x0070
+    SCFA_RETAIL_PLACE(std::uint32_t mReserved74);  // 0x0074
     /**
      * The replicated variable-data block, +0x78 through +0x147.
      *
@@ -1553,52 +1553,52 @@ namespace moho
      *   - `mFootprintLayer` was not a footprint layer at all but the visibility
      *     mode, whose default is `MapPlayableRect` rather than zero.
      */
-    FAF_RETAIL_PLACE(SSTIEntityVariableData mVarDat); // 0x0078 .. 0x0147
-    FAF_RETAIL_PLACE(Sim* SimulationRef); // 0x0148
+    SCFA_RETAIL_PLACE(SSTIEntityVariableData mVarDat); // 0x0078 .. 0x0147
+    SCFA_RETAIL_PLACE(Sim* SimulationRef);             // 0x0148
     // +0x014C is the owning army pointer in constructor/init and callsite evidence.
     // Attachment parent linkage is represented by mAttachInfo (+0x018C).
-    FAF_RETAIL_PLACE(CArmyImpl* ArmyRef); // 0x014C
+    SCFA_RETAIL_PLACE(CArmyImpl* ArmyRef); // 0x014C
     // The transform `AdvanceCoords` (0x00678F10) commits into
     // `mVarDat.mCurTransform` next tick. `SetPendingTransform` (0x00678E90,
     // `?SetPendingTransform@Entity@Moho@@QAEXABVVTransform@2@M@Z`) stores a
     // whole `VTransform` here, and the serializer moves it through `VTransform`'s
     // RType. The constructors' identity stores are its default constructor.
-    FAF_RETAIL_PLACE(VTransform mPendingTransform);      // 0x0150
-    FAF_RETAIL_PLACE(PositionHistory* mPositionHistory); // 0x016C
-    FAF_RETAIL_PLACE(float mPendingVelocityScale);       // 0x0170
-    FAF_RETAIL_PLACE(std::uint32_t mLastTickProcessed);  // 0x0174
-    FAF_RETAIL_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
-    FAF_PACKED_PLACE(std::int32_t mVizToEnemies);
-    FAF_PACKED_PLACE(std::int32_t mVizToNeutrals);
-    FAF_PACKED_PLACE(SPhysBody* mPhysBody);
-    FAF_RETAIL_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
-    FAF_RETAIL_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
-    FAF_RETAIL_PLACE(std::uint8_t mQueueRelinkBlocked);  // 0x01B8
-    FAF_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);    // 0x01B9
-    FAF_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched); // 0x01BA
-    FAF_RETAIL_PLACE(char pad_01BB[1]);                  // 0x01BB
+    SCFA_RETAIL_PLACE(VTransform mPendingTransform);        // 0x0150
+    SCFA_RETAIL_PLACE(PositionHistory* mPositionHistory);   // 0x016C
+    SCFA_RETAIL_PLACE(float mPendingVelocityScale);         // 0x0170
+    SCFA_RETAIL_PLACE(std::uint32_t mLastTickProcessed);    // 0x0174
+    SCFA_RETAIL_PLACE(CColPrimitiveBase* CollisionExtents); // 0x0178
+    SCFA_PACKED_PLACE(std::int32_t mVizToEnemies);
+    SCFA_PACKED_PLACE(std::int32_t mVizToNeutrals);
+    SCFA_PACKED_PLACE(SPhysBody* mPhysBody);
+    SCFA_RETAIL_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
+    SCFA_RETAIL_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
+    SCFA_RETAIL_PLACE(std::uint8_t mQueueRelinkBlocked);      // 0x01B8
+    SCFA_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);        // 0x01B9
+    SCFA_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched);     // 0x01BA
+    SCFA_RETAIL_PLACE(char pad_01BB[1]);                      // 0x01BB
     RResId mResId;                                       // 0x01BC (serialized resource id; RResId, 0x1C)
-    FAF_RETAIL_PLACE(CIntel* mIntelManager);             // 0x01D8
-    FAF_RETAIL_PLACE(std::int32_t mVizToFocusPlayer);    // 0x01DC
-    FAF_RETAIL_PLACE(std::int32_t mVizToAllies);         // 0x01E0
-    FAF_RETAIL_PLACE(std::int32_t mVizToEnemies);        // 0x01E4
-    FAF_RETAIL_PLACE(std::int32_t mVizToNeutrals);       // 0x01E8
-    FAF_RETAIL_PLACE(std::uint8_t mInterfaceCreated);    // 0x01EC
-    FAF_RETAIL_PLACE(char pad_01ED[3]);                  // 0x01ED
-    FAF_RETAIL_PLACE(CTextureScroller* mScroller);       // 0x01F0 (owned texture-scroller; serialized OWNED)
-    FAF_RETAIL_PLACE(SPhysBody* mPhysBody);              // 0x01F4 (owned physics body; serialized OWNED)
-    FAF_RETAIL_PLACE(
+    SCFA_RETAIL_PLACE(CIntel* mIntelManager);            // 0x01D8
+    SCFA_RETAIL_PLACE(std::int32_t mVizToFocusPlayer);   // 0x01DC
+    SCFA_RETAIL_PLACE(std::int32_t mVizToAllies);        // 0x01E0
+    SCFA_RETAIL_PLACE(std::int32_t mVizToEnemies);       // 0x01E4
+    SCFA_RETAIL_PLACE(std::int32_t mVizToNeutrals);      // 0x01E8
+    SCFA_RETAIL_PLACE(std::uint8_t mInterfaceCreated);   // 0x01EC
+    SCFA_RETAIL_PLACE(char pad_01ED[3]);                 // 0x01ED
+    SCFA_RETAIL_PLACE(CTextureScroller* mScroller);      // 0x01F0 (owned texture-scroller; serialized OWNED)
+    SCFA_RETAIL_PLACE(SPhysBody* mPhysBody);             // 0x01F4 (owned physics body; serialized OWNED)
+    SCFA_RETAIL_PLACE(
       std::uint8_t RealtimeStatsEnabled
     );                                   // 0x01F8 (per-entity realtime-stats accounting gate; FUN_00689F50)
     char pad_01F9_01FB[0x03];            // 0x01F9
-    FAF_RETAIL_PLACE(fa::string mUniqueName);              // 0x01FC (FUN_00689F20)
-    FAF_RETAIL_PLACE(EntitySetTemplate<Entity> mShooters); // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
+    SCFA_RETAIL_PLACE(fa::string mUniqueName);              // 0x01FC (FUN_00689F20)
+    SCFA_RETAIL_PLACE(EntitySetTemplate<Entity> mShooters); // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`
     // (0x00679180, `?UpdateAABox@Entity@Moho@@QAEXXZ`); serialized through the
     // `Wm3::AxisAlignedBox3<float>` RType.
-    FAF_RETAIL_PLACE(Wm3::AxisAlignedBox3f mAABox); // 0x0240
-    FAF_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
-    FAF_PACKED_PLACE(std::uint32_t mReserved74);
+    SCFA_RETAIL_PLACE(Wm3::AxisAlignedBox3f mAABox);         // 0x0240
+    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
+    SCFA_PACKED_PLACE(std::uint32_t mReserved74);
     Motor* mMotor;                        // 0x026C
   };
 
@@ -2805,7 +2805,7 @@ namespace moho
    */
   int ENTSCR_ResolveBoneIndex(Entity* entity, LuaPlus::LuaStackObject& boneIdentifier, bool allowNilAndSpecialIndices);
 
-  FAF_LAYOUT_ASSERT(sizeof(Entity) == 0x270, "Entity size must be 0x270");
+  SCFA_LAYOUT_ASSERT(sizeof(Entity) == 0x270, "Entity size must be 0x270");
 
   // `SEntAttachInfo`'s weak link to its parent needs `Entity` complete: linking
   // and decoding are the casts to and from the entity's `WeakObject`.
@@ -2827,11 +2827,11 @@ namespace moho
   }
   // id_ sits right behind the 8-byte dirty-list node base, which therefore
   // starts at 0x60.
-  FAF_LAYOUT_ASSERT(offsetof(Entity, id_) == 0x68, "Entity::id_ offset must be 0x68");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, BluePrint) == 0x6C, "Entity::BluePrint offset must be 0x6C");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mTickCreated) == 0x70, "Entity::mTickCreated offset must be 0x70");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mReserved74) == 0x74, "Entity::mReserved74 offset must be 0x74");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mVarDat) == 0x78, "Entity::mVarDat offset must be 0x78");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, id_) == 0x68, "Entity::id_ offset must be 0x68");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, BluePrint) == 0x6C, "Entity::BluePrint offset must be 0x6C");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mTickCreated) == 0x70, "Entity::mTickCreated offset must be 0x70");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mReserved74) == 0x74, "Entity::mReserved74 offset must be 0x74");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mVarDat) == 0x78, "Entity::mVarDat offset must be 0x78");
 
   /**
    * Every lane the flattened spelling used to assert directly, now expressed
@@ -2846,7 +2846,7 @@ namespace moho
     template <std::size_t kLane, std::size_t kExpected>
     struct Lane
     {
-      FAF_LAYOUT_ASSERT(kBlock + kLane == kExpected, "Entity variable-data lane sits at the wrong offset");
+      SCFA_LAYOUT_ASSERT(kBlock + kLane == kExpected, "Entity variable-data lane sits at the wrong offset");
     };
 
     Lane<offsetof(SSTIEntityVariableData, mScmResource), 0x78> mMeshResource;
@@ -2876,29 +2876,29 @@ namespace moho
     Lane<offsetof(SSTIEntityVariableData, mUnderlayTexture), 0x120> mUnderlayTexture;
     Lane<offsetof(SSTIEntityVariableData, mIntelAttributes), 0x128> mIntelAttributes;
   };
-  FAF_LAYOUT_ASSERT(offsetof(Entity, SimulationRef) == 0x148, "Entity::SimulationRef offset must be 0x148");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, ArmyRef) == 0x14C, "Entity::ArmyRef offset must be 0x14C");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mPendingTransform) == 0x150, "Entity::mPendingTransform offset must be 0x150");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mPositionHistory) == 0x16C, "Entity::mPositionHistory offset must be 0x16C");
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, SimulationRef) == 0x148, "Entity::SimulationRef offset must be 0x148");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, ArmyRef) == 0x14C, "Entity::ArmyRef offset must be 0x14C");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mPendingTransform) == 0x150, "Entity::mPendingTransform offset must be 0x150");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mPositionHistory) == 0x16C, "Entity::mPositionHistory offset must be 0x16C");
+  SCFA_LAYOUT_ASSERT(
     offsetof(Entity, mPendingVelocityScale) == 0x170,
     "Entity::mPendingVelocityScale offset must be 0x170"
   );
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mLastTickProcessed) == 0x174, "Entity::mLastTickProcessed offset must be 0x174");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, CollisionExtents) == 0x178, "Entity::CollisionExtents offset must be 0x178");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mAttachedEntities) == 0x17C, "Entity::mAttachedEntities offset must be 0x17C");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mAttachInfo) == 0x18C, "Entity::mAttachInfo offset must be 0x18C");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, DestroyQueuedFlag) == 0x1B9, "Entity::DestroyQueuedFlag offset must be 0x1B9");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mResId) == 0x1BC, "Entity::mResId offset must be 0x1BC");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mIntelManager) == 0x1D8, "Entity::mIntelManager offset must be 0x1D8");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mInterfaceCreated) == 0x1EC, "Entity::mInterfaceCreated offset must be 0x1EC");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mScroller) == 0x1F0, "Entity::mScroller offset must be 0x1F0");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mPhysBody) == 0x1F4, "Entity::mPhysBody offset must be 0x1F4");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mUniqueName) == 0x1FC, "Entity::mUniqueName offset must be 0x1FC");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mShooters) == 0x218, "Entity::mShooters offset must be 0x218");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mAABox) == 0x240, "Entity::mAABox offset must be 0x240");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mLuaPositionCache) == 0x258, "Entity::mLuaPositionCache offset must be 0x258");
-  FAF_LAYOUT_ASSERT(offsetof(Entity, mMotor) == 0x26C, "Entity::mMotor offset must be 0x26C");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mLastTickProcessed) == 0x174, "Entity::mLastTickProcessed offset must be 0x174");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, CollisionExtents) == 0x178, "Entity::CollisionExtents offset must be 0x178");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mAttachedEntities) == 0x17C, "Entity::mAttachedEntities offset must be 0x17C");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mAttachInfo) == 0x18C, "Entity::mAttachInfo offset must be 0x18C");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, DestroyQueuedFlag) == 0x1B9, "Entity::DestroyQueuedFlag offset must be 0x1B9");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mResId) == 0x1BC, "Entity::mResId offset must be 0x1BC");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mIntelManager) == 0x1D8, "Entity::mIntelManager offset must be 0x1D8");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mInterfaceCreated) == 0x1EC, "Entity::mInterfaceCreated offset must be 0x1EC");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mScroller) == 0x1F0, "Entity::mScroller offset must be 0x1F0");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mPhysBody) == 0x1F4, "Entity::mPhysBody offset must be 0x1F4");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mUniqueName) == 0x1FC, "Entity::mUniqueName offset must be 0x1FC");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mShooters) == 0x218, "Entity::mShooters offset must be 0x218");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mAABox) == 0x240, "Entity::mAABox offset must be 0x240");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mLuaPositionCache) == 0x258, "Entity::mLuaPositionCache offset must be 0x258");
+  SCFA_LAYOUT_ASSERT(offsetof(Entity, mMotor) == 0x26C, "Entity::mMotor offset must be 0x26C");
 
   /**
    * Metatable factory for `Entity`. Declared beside the type so every
@@ -2919,7 +2919,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  FAF_LAYOUT_ASSERT(
+  SCFA_LAYOUT_ASSERT(
     sizeof(CScrLuaMetatableFactory<Entity>) == 0x08,
     "CScrLuaMetatableFactory<Entity> size must be 0x8"
   );

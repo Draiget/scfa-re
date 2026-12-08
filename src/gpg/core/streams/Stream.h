@@ -376,7 +376,7 @@ namespace gpg
      */
     int GetByte();
   };
-  FAF_LAYOUT_ASSERT(sizeof(Stream) == 0x1C, "gpg::Stream size must be 0x1C");
+  SCFA_LAYOUT_ASSERT(sizeof(Stream) == 0x1C, "gpg::Stream size must be 0x1C");
 
   /**
    * Note: helper wrapper (no stable standalone symbol mapping).
@@ -443,7 +443,7 @@ namespace gpg
     Stream* mStream{};
     bool mNormalizeCrAsLf{};
   };
-  FAF_LAYOUT_ASSERT(sizeof(TextReader) == 0x08, "gpg::TextReader size must be 0x08");
+  SCFA_LAYOUT_ASSERT(sizeof(TextReader) == 0x08, "gpg::TextReader size must be 0x08");
 
   class TextWriter
   {
@@ -519,5 +519,5 @@ namespace gpg
     int mMode{};
     bool mSawCarriageReturn{};
   };
-  FAF_LAYOUT_ASSERT(sizeof(TextWriter) == 0x0C, "gpg::TextWriter size must be 0x0C");
+  SCFA_LAYOUT_ASSERT(sizeof(TextWriter) == 0x0C, "gpg::TextWriter size must be 0x0C");
 } // namespace gpg

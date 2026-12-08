@@ -2064,7 +2064,7 @@ namespace fa::x87
   } // namespace testing
 } // namespace fa::x87
 
-#if FAF_SOFT_X87
+#if SCFA_SOFT_X87
 // The routines' C names, for legacy/math/X87Math.cpp (legacy/math/X87Routines.h).
 extern "C" float __cdecl msvc8_x87_sinf(
   const float x

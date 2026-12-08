@@ -10,7 +10,7 @@
 //   FAF_REPLAY_SEEK   the beats the keyframe test moves to on the first replay (default 3000,900,6000)
 //   FAF_REPLAY_REJOIN the rejoin rehearsal on the first replay, `source:army:beat` (default 0:0:1500)
 //
-// A FAF_COVERAGE build's headless writes its own counters (LLVM_PROFILE_FILE), so these games count in
+// A SCFA_COVERAGE build's headless writes its own counters (LLVM_PROFILE_FILE), so these games count in
 // tools/coverage/report.sh.
 
 #include "platform/PlatformDefines.h"
@@ -29,12 +29,12 @@
 #include <vector>
 
 #if FAFRE_PLATFORM_WINDOWS
-#define FAF_POPEN _popen
-#define FAF_PCLOSE _pclose
+#define SCFA_POPEN _popen
+#define SCFA_PCLOSE _pclose
 #else
 #include <sys/wait.h>
-#define FAF_POPEN popen
-#define FAF_PCLOSE pclose
+#define SCFA_POPEN popen
+#define SCFA_PCLOSE pclose
 #endif
 
 namespace
@@ -104,7 +104,7 @@ namespace
 #else
     const std::string line = commandLine + " 2>&1";
 #endif
-    FILE* const pipe = FAF_POPEN(line.c_str(), "r");
+    FILE* const pipe = SCFA_POPEN(line.c_str(), "r");
     if (pipe == nullptr) {
       return run;
     }
@@ -127,7 +127,7 @@ namespace
         lines.erase(lines.begin());
       }
     }
-    const int status = FAF_PCLOSE(pipe);
+    const int status = SCFA_PCLOSE(pipe);
 #if FAFRE_PLATFORM_WINDOWS
     run.exitCode = status;
 #else
@@ -185,7 +185,7 @@ namespace
   {
     EXPECT_TRUE(std::filesystem::exists(replay.init)) << replay.init.string();
     EXPECT_TRUE(std::filesystem::exists(replay.replay)) << replay.replay.string();
-    const std::string command = Quoted(FAF_HEADLESS_EXE) + " --label " + label + " --replay " + Quoted(replay.replay) +
+    const std::string command = Quoted(SCFA_HEADLESS_EXE) + " --label " + label + " --replay " + Quoted(replay.replay) +
       " /init " + Quoted(replay.init) + " /nobugreport /nosound /log " + Quoted(LogFolder() / (label + ".log")) +
       extraArguments;
     const SRun run = Play(command);
@@ -304,7 +304,7 @@ TEST(
     std::ofstream out(init);
     out << "InitFileDir = [[" << zoo.init.parent_path().generic_string() << "]]\n"
         << "dofile([[" << zoo.init.generic_string() << "]])\n"
-        << "table.insert(path, { dir = [[" << std::filesystem::path(FAF_REPLAY_ZOO_DIR).generic_string()
+        << "table.insert(path, { dir = [[" << std::filesystem::path(SCFA_REPLAY_ZOO_DIR).generic_string()
         << "]], mountpoint = '/zoo' })\n"
         << "table.insert(hook, '/zoo')\n";
   }
@@ -334,7 +334,7 @@ TEST(
     }
   }
   // The golden file holds them for 26930624, the original game's up to the beat its header names.
-  const std::filesystem::path golden = std::filesystem::path(FAF_REPLAY_ZOO_DIR) / ("golden_" + zoo.id + ".txt");
+  const std::filesystem::path golden = std::filesystem::path(SCFA_REPLAY_ZOO_DIR) / ("golden_" + zoo.id + ".txt");
   if (!std::filesystem::exists(golden)) {
     std::string pairs;
     for (const auto& [beat, md5] : sums) {
@@ -484,7 +484,7 @@ TEST(
   std::filesystem::remove(out, ignored);
 }
 
-#if defined(FAF_HEADLESS_SERVER_MODE)
+#if defined(SCFA_HEADLESS_SERVER_MODE)
 namespace
 {
   /** The first replay played once with one server check; its summary must hold every `expected` text. */
@@ -527,7 +527,7 @@ TEST(
   }
   const SReplay& replay = replays.front();
   const SRun run = Play(
-    Quoted(FAF_HEADLESS_EXE) + " --launch-check --replay " + Quoted(replay.replay) + " /init " + Quoted(replay.init)
+    Quoted(SCFA_HEADLESS_EXE) + " --launch-check --replay " + Quoted(replay.replay) + " /init " + Quoted(replay.init)
   );
   EXPECT_EQ(run.exitCode, 0) << run.output;
   EXPECT_NE(run.output.find("LAUNCHCHECK"), std::string::npos) << run.output;
