@@ -154,6 +154,17 @@ func writeHint(s *system) []string {
 	return []string{"Pick a folder you can write to with --dir DIR."}
 }
 
+// findFAInGOG: GOG has no Linux build of Forged Alliance; a Wine prefix's copy is named with --fa-dir.
+func findFAInGOG() string { return "" }
+
+// documentsFolder: no vault line on Linux; FAF's init file then looks in its own backup places.
+func documentsFolder() string { return "" }
+
+// openBrowser opens a page with the desktop's default browser, if there is one.
+func openBrowser(page string) {
+	exec.Command("xdg-open", page).Start()
+}
+
 func steamRoots() []string {
 	home, _ := os.UserHomeDir()
 	return []string{
