@@ -3,6 +3,7 @@
 #include "remote/PoseTracker.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <cmath>
@@ -376,10 +377,12 @@ namespace scfa::remote
     void LiveTracks(
       const moho::CAniActor& actor,
       const std::size_t bones,
-      std::vector<SLiveTrack>& out
+      std::vector<SLiveTrack>& out,
+      std::array<std::uint32_t, 3>& skipped // enabled animation manipulators left out: no frames, done, masked
     )
     {
       out.clear();
+      skipped = {};
       auto* const head =
         static_cast<const moho::TDatListItem<moho::IAniManipulator, void>*>(&actor.mManipulatorsByPrecedence);
       for (auto* node = actor.mManipulatorsByPrecedence.mNext; node != head; node = node->mNext) {
@@ -401,6 +404,7 @@ namespace scfa::remote
         std::uint32_t frames = 0;
         std::memcpy(&frames, resource->mStart + 0x08, sizeof(frames));
         if (frames == 0u) {
+          ++skipped[0];
           continue;
         }
         const float time = animation->mAnimationTime;
@@ -408,6 +412,7 @@ namespace scfa::remote
           (!animation->mLooping &&
            ((animation->mRate < 0.0f && time == 0.0f) || (animation->mRate > 0.0f && time == duration)));
         if (signalled && animation->mDisableOnSignal) {
+          ++skipped[1];
           continue;
         }
         bool everyBone = animation->mBoneMask.mBitCount >= bones;
@@ -415,6 +420,7 @@ namespace scfa::remote
           everyBone = animation->mBoneMask.TestBit(bone);
         }
         if (!everyBone) {
+          ++skipped[2];
           continue; // its masked bones: as the lane's values
         }
         if (out.size() == wire::SUnitPose::kMaxTracks) {
@@ -459,6 +465,7 @@ namespace scfa::remote
   {
     // As `ReadUnit` up to the bones: a unit without a pose drops it, a new skeleton goes whole.
     const bool hadTracks = !unit.tracks.empty();
+    unit.tracksBefore = hadTracks;
     moho::CAniActor* const actor = unit.unit != nullptr ? unit.unit->AniActor : nullptr;
     unit.actor = actor;
     const moho::CAniPose* pose = nullptr;
@@ -489,7 +496,13 @@ namespace scfa::remote
 
     // This beat's tracks: the actor's animation manipulators against the tracks the clients hold.
     thread_local std::vector<SLiveTrack> live;
-    LiveTracks(*actor, boneCount, live);
+    std::array<std::uint32_t, 3> skipped{};
+    LiveTracks(*actor, boneCount, live, skipped);
+    for (std::size_t i = 0; i < skipped.size(); ++i) {
+      if (skipped[i] != 0u) {
+        mSkippedTracks[i].fetch_add(skipped[i], std::memory_order_relaxed);
+      }
+    }
     bool same = live.size() == unit.tracks.size();
     for (std::size_t i = 0; same && i < live.size(); ++i) {
       const STrack& track = unit.tracks[i];
@@ -1010,11 +1023,18 @@ namespace scfa::remote
     {
       wire::SUnitPose pose;
       std::size_t bytes = 0;
-      int rank = 2;     // 0: the client must drop the unit's pose; 1: owed past kOwedMaxBeats; 2: the rest
-      float key = 0.0f; // rank 1: -age; rank 2: the camera order
+      // 0: the client must drop the unit's pose; 1: it plays tracks while its client plays none of it; 2: owed past
+      // kOwedMaxBeats; 3: the rest
+      int rank = 3;
+      float key = 0.0f; // rank 2: -age; ranks 1 and 3: the camera order
       std::uint32_t since = 0;
       bool wasOwed = false;
+      bool clientStill = false; // its client plays no tracks of it (before this send)
     };
+    // Plan WP8.5: a unit whose client plays none of its tracks shows its limbs still until it goes (in a crowd, a
+    // walker that stops and starts again gets new tracks each time), while one it plays only drifts a little without
+    // its changes: under `srv_PoseStillFirst` such units go first.
+    const bool stillFirst = PoseStillFirstSwitch();
     thread_local std::vector<SCandidate> candidates;
     thread_local std::vector<SOwedPose> owedNext;
     candidates.clear();
@@ -1029,6 +1049,7 @@ namespace scfa::remote
       }
       const bool wasOwed = owedAt < owed.size() && owed[owedAt].id == id;
       const std::uint32_t since = wasOwed ? owed[owedAt].since : beat;
+      const bool wasStill = wasOwed && owed[owedAt].still;
       while (unitAt < mUnits.size() && mUnits[unitAt]->id < id) {
         ++unitAt;
       }
@@ -1045,6 +1066,8 @@ namespace scfa::remote
       candidate.pose.id = id;
       candidate.since = since;
       candidate.wasOwed = wasOwed;
+      // What its client plays now: nothing for a unit new to it; as it last held it for an owed one; else last beat's.
+      candidate.clientStill = (whole && (fresh || !heldLastBeat)) || (wasOwed ? wasStill : !unit.tracksBefore);
       if (whole) {
         if (unit.sent.empty()) {
           if (!(unit.reset && heldLastBeat && !fresh)) {
@@ -1060,9 +1083,10 @@ namespace scfa::remote
       }
       if (candidate.rank != 0) {
         const std::uint32_t age = beat - since;
-        candidate.rank = wasOwed && age >= kOwedMaxBeats ? 1 : 2;
+        const bool starts = candidate.clientStill && !unit.tracks.empty();
+        candidate.rank = starts && stillFirst ? 1 : (wasOwed && age >= kOwedMaxBeats ? 2 : 3);
         candidate.key =
-          candidate.rank == 1 ? -static_cast<float>(age) : (heldIndex < priority.size() ? priority[heldIndex] : 0.0f);
+          candidate.rank == 2 ? -static_cast<float>(age) : (heldIndex < priority.size() ? priority[heldIndex] : 0.0f);
       }
       wire::BitWriter alone;
       if (!wire::EncodePoseLane(std::span<const wire::SUnitPose>(&candidate.pose, 1u), alone)) {
@@ -1082,7 +1106,8 @@ namespace scfa::remote
         spent += candidate.bytes;
         lane.push_back(std::move(candidate.pose));
       } else {
-        owedNext.push_back(SOwedPose{candidate.pose.id, candidate.since}); // its changes wait; it goes whole later
+        // Its changes wait; it goes whole later.
+        owedNext.push_back(SOwedPose{candidate.pose.id, candidate.since, candidate.clientStill});
       }
     }
     // Owed units with no change this beat stay owed (still held, still a unit with a pose).

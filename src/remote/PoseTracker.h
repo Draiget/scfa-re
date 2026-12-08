@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -108,6 +109,7 @@ namespace scfa::remote
       std::vector<std::uint8_t> covered;
       bool tracksChanged = false;
       bool tracksTimingOnly = false; // with `tracksChanged`: the same tracks, new timing
+      bool tracksBefore = false;     // it had tracks last beat (what its clients in step with it play)
       std::vector<std::uint16_t> flips;
     };
 
@@ -145,6 +147,13 @@ namespace scfa::remote
     {
       return mTotalTrackChanges;
     }
+    /** Since the first beat: enabled animation manipulators not played as tracks (manipulator-beats), by why. */
+    [[nodiscard]] std::uint64_t TotalSkippedTracks(
+      const std::size_t why
+    ) const noexcept
+    {
+      return why < mSkippedTracks.size() ? mSkippedTracks[why].load(std::memory_order_relaxed) : 0u;
+    }
 
     /**
      * One view's lane: the units of `held` (ascending ids its client holds after this beat) with a pose; whole for a
@@ -171,6 +180,7 @@ namespace scfa::remote
     {
       std::uint32_t id = 0;
       std::uint32_t since = 0;
+      bool still = false; // plan WP8.5: the client plays no tracks of it (as it last held it)
     };
     /** Plan WP8.2: an owed unit this many beats old goes ahead of every camera-ordered one. */
     static constexpr std::uint32_t kOwedMaxBeats = 20;
@@ -180,7 +190,10 @@ namespace scfa::remote
      * `held` unit, lower first (the view's camera order). A unit left out becomes owed in `owed` (ascending ids,
      * this client's, kept between beats); an owed unit goes whole when it goes, which brings its client back in step
      * whatever it missed, and leaves `owed`. Order: units whose pose the client must drop, then owed units at least
-     * `kOwedMaxBeats` old (oldest first), then by `priority`; a unit that doesn't fit what's left is left out and
+     * `kOwedMaxBeats` old (oldest first), then by `priority`; with `srv_PoseStillFirst`, a unit that plays tracks while
+     * its client plays none of it (new to the view, started walking, or owed since) goes ahead of the owed ones, by
+     * `priority`, as its client shows its limbs still until then while every other plays on what it holds; a unit
+     * that doesn't fit what's left is left out and
      * the next tried (the lane's first goes even past the budget, so a big unit can't wait for good, and units the
      * client must drop always go). `budgetBytes` 0: `EncodeView`, and `owed` emptied.
      */
@@ -262,6 +275,7 @@ namespace scfa::remote
     std::atomic<std::uint64_t> mTrackedUnits{0};
     std::atomic<std::uint64_t> mCoveredBones{0};
     std::atomic<std::uint64_t> mTrackChanges{0};
+    std::array<std::atomic<std::uint64_t>, 3> mSkippedTracks{}; // no frames, done (disabled on signal), masked
     std::uint64_t mTotalTrackedUnits = 0;
     std::uint64_t mTotalCoveredBones = 0;
     std::uint64_t mTotalTrackChanges = 0;

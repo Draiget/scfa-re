@@ -227,6 +227,7 @@ namespace
       "each view's pose lane within n KB/s, as the\n                            server's (plan WP8.2)\n  --pose-check  "
       "            with --seats-listen: each view's pose lane applied to a copy of its client's poses,\n               "
       "             every unit it isn't owed compared with the server's (plan WP8.2)\n  --pose-tracks <0|1>       "
+      "with --seats-listen or --view-bench: as the server's (plan WP8.5, default 1)\n  --pose-still-first <0|1>  "
       "with --seats-listen or --view-bench: as the server's (plan WP8.5, default 1)\n  --oracle-check            the "
       "visibility oracle for the --focus army against what the sim publishes,\n                            every "
       "entity and beat (server-mode build)\n  --oracle-digests <file>  with --oracle-check: per beat, the oracle's "
@@ -463,6 +464,10 @@ int HEADLESS_Main(
     int poseTracks = 1;
     if (ReadIntOption("--pose-tracks", poseTracks, bad)) {
       scfa::remote::SetPoseTracksSwitch(poseTracks != 0); // plan WP8.5, as the server's
+    }
+    int poseStillFirst = 1;
+    if (ReadIntOption("--pose-still-first", poseStillFirst, bad)) {
+      scfa::remote::SetPoseStillFirstSwitch(poseStillFirst != 0); // plan WP8.5, as the server's
     }
   }
   options.poseCheck = moho::CFG_GetArgOption("--pose-check", 0, nullptr);

@@ -310,6 +310,8 @@ namespace scfa::headless
         remote::client::CSyncRebuilder::SHeldView held;
         if (mClient->rebuilder->FindHeld(id, false, held) && held.blueprint != nullptr) {
           drawn.blueprint = held.blueprint->mBlueprintId.c_str();
+          drawn.tracks = held.poseTracks;
+          drawn.coveredBones = held.poseCoveredBones;
         }
       }
       if (!unit.pose || !unit.prior) {
@@ -502,6 +504,15 @@ namespace scfa::headless
       t.limbsFrozen += limbsFrozen ? 1u : 0u;
       t.limbsMovingOnScreen += limbsMove && onScreenNow ? 1u : 0u;
       t.limbsFrozenOnScreen += limbsFrozen && onScreenNow ? 1u : 0u;
+      if (limbsFrozen && onScreenNow) {
+        if (c.tracks == 0u) {
+          ++t.frozenNoTracks;
+        } else if (c.coveredBones == 0u) {
+          ++t.frozenNothingCovered;
+        } else {
+          ++t.frozenCovered;
+        }
+      }
       static constexpr double kBuckets[7] = {0.001, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0};
       std::size_t bucket = 0;
       while (bucket < 7u && drawnError >= kBuckets[bucket]) {
@@ -511,6 +522,8 @@ namespace scfa::headless
       const std::string blueprint = c.blueprint != nullptr ? c.blueprint : "?";
       SBlueprintCounts& counts = mByBlueprint[blueprint];
       ++counts.unitBeats;
+      counts.frozenNoTracks += limbsFrozen && onScreenNow && c.tracks == 0u ? 1u : 0u;
+      counts.frozenPlayed += limbsFrozen && onScreenNow && c.coveredBones != 0u ? 1u : 0u;
       counts.maxError = std::max(counts.maxError, drawnError);
       const bool over = drawnError > kOverDistance || drawnDeg > kOverDegrees;
       if (
@@ -746,6 +759,16 @@ namespace scfa::headless
       static_cast<unsigned long long>(t.limbsFrozenOnScreen)
     );
     text += line;
+    std::snprintf(
+      line,
+      sizeof(line),
+      "  frozen on screen by the client's playback: no tracks %llu, tracks but no bone played %llu, bones played "
+      "%llu\n",
+      static_cast<unsigned long long>(t.frozenNoTracks),
+      static_cast<unsigned long long>(t.frozenNothingCovered),
+      static_cast<unsigned long long>(t.frozenCovered)
+    );
+    text += line;
     if (mCameraHalf > 0.0f) {
       std::snprintf(
         line,
@@ -773,13 +796,15 @@ namespace scfa::headless
       std::snprintf(
         line,
         sizeof(line),
-        " %s %llu %llu/%llu/%llu %.3f;",
+        " %s %llu %llu/%llu/%llu %.3f, frozen on screen without tracks %llu, with %llu;",
         blueprints[i].first.c_str(),
         static_cast<unsigned long long>(counts.unitBeats),
         static_cast<unsigned long long>(counts.overWorld),
         static_cast<unsigned long long>(counts.overBones),
         static_cast<unsigned long long>(counts.overBlend),
-        counts.maxError
+        counts.maxError,
+        static_cast<unsigned long long>(counts.frozenNoTracks),
+        static_cast<unsigned long long>(counts.frozenPlayed)
       );
       text += line;
     }

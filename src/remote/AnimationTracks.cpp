@@ -3,6 +3,7 @@
 #include "remote/AnimationTracks.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 
@@ -56,8 +57,21 @@ namespace scfa::remote
         resource.mEnd + sizeof(moho::SScaAnimDataHeader) + static_cast<std::size_t>(index) * stride;
       return reinterpret_cast<const moho::SScaAnimKey*>(frame + 8);
     }
-    bool sPoseTracks = true; // `srv_PoseTracks`
+    bool sPoseTracks = true;                 // `srv_PoseTracks`
+    std::atomic<bool> sPoseStillFirst{true}; // `srv_PoseStillFirst`
   } // namespace
+
+  bool PoseStillFirstSwitch() noexcept
+  {
+    return sPoseStillFirst.load(std::memory_order_relaxed);
+  }
+
+  void SetPoseStillFirstSwitch(
+    const bool on
+  ) noexcept
+  {
+    sPoseStillFirst.store(on, std::memory_order_relaxed);
+  }
 
   bool PoseTracksSwitch() noexcept
   {

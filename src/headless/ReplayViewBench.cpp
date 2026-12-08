@@ -673,7 +673,10 @@ namespace scfa::headless
         // Plan WP8.5: what the clients play themselves.
         summary += "; tracks: " + std::to_string(Poses().TotalTrackedUnits() / beats) + " units a beat played, " +
           std::to_string(Poses().TotalCoveredBones() / beats) + " bones a beat covered, " +
-          std::to_string(Poses().TotalTrackChanges()) + " track lists sent in all";
+          std::to_string(Poses().TotalTrackChanges()) + " track lists sent in all, animations not played as tracks " +
+          std::to_string(Poses().TotalSkippedTracks(0)) + " without frames / " +
+          std::to_string(Poses().TotalSkippedTracks(1)) + " done / " + std::to_string(Poses().TotalSkippedTracks(2)) +
+          " on some bones only (manipulator-beats)";
       }
       if (PoseBudget() != 0u) {
         summary += ", budget " + std::to_string(PoseBudget()) + " bytes a beat, " + std::to_string(OwedPoses()) +
