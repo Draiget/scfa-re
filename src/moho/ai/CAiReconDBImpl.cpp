@@ -847,13 +847,15 @@ void CAiReconDBImpl::ReconTick(
   if (mSim->mEntityDB) {
     // 0x005C104C: `CUnitIterAllArmies(Sim*)` walks only the unit-family prefix
     // of `mAllUnits`, in id order; blips, projectiles and props never enter.
-    for (CUnitIterAllArmies iter(mSim); iter.mCur != nullptr; iter.Next()) {
-      Unit* const unit = iter.mCur;
+    // Engine change (sim_ReconUnitFlatWalk): the units come from EntityDB's flat id-ordered list instead of a walk of
+    // the tree, one node per unit; the walk stops at the first entry without a unit, as the tree walk's `mCur !=
+    // nullptr` does, and visits units added behind the current one, as the tree walk does.
+    const auto visitUnit = [&](Unit* const unit) {
       if (unit->DestroyQueued()) {
-        continue;
+        return;
       }
       if (!unit->BluePrint) {
-        continue;
+        return;
       }
       // 0x005C107B `cmp eax,[esi+30h]` / `je` -- a POINTER-identity test against
       // this recon DB's own army, not an alliance test. Allied units do get
@@ -862,10 +864,10 @@ void CAiReconDBImpl::ReconTick(
       // rather than re-deriving them from the grids. Skipping every ally here
       // made an ally's units invisible.
       if (unit->ArmyRef == mArmy) {
-        continue;
+        return;
       }
       if (!mVisibleToReconCategory.ContainsBit(unit->BluePrint->mBlueprintOrdinal)) {
-        continue;
+        return;
       }
 
       const EReconFlags detectFlags = ReconTickQuery(this, unit, queryIndex++);
@@ -876,7 +878,7 @@ void CAiReconDBImpl::ReconTick(
         } else {
           UpdateBlips(rangeBegin, rangeEnd, unit, detectFlags, pendingNewBlips);
         }
-        continue;
+        return;
       }
 
       if (rangeBegin != rangeEnd) {
@@ -891,6 +893,24 @@ void CAiReconDBImpl::ReconTick(
         } else {
           DeleteBlips(rangeBegin, rangeEnd);
         }
+      }
+    };
+#if SCFA_ARCH_64BIT
+    const CEntityFlatList* const flat = sim_ReconUnitFlatWalk ? mSim->mEntityDB->FlatUnits() : nullptr;
+#else
+    const CEntityFlatList* const flat = nullptr;
+#endif
+    if (flat != nullptr) {
+      flat->Walk([&visitUnit](Entity* const entity) {
+        if (entity == nullptr) {
+          return false;
+        }
+        visitUnit(static_cast<Unit*>(entity));
+        return true;
+      });
+    } else {
+      for (CUnitIterAllArmies iter(mSim); iter.mCur != nullptr; iter.Next()) {
+        visitUnit(iter.mCur);
       }
     }
   }
@@ -2637,6 +2657,16 @@ namespace moho
   );
 } // namespace moho
 
+#if SCFA_ARCH_64BIT
+bool moho::sim_ReconUnitFlatWalk = true;
+moho::TConVar<bool> gTConVar_sim_ReconUnitFlatWalk(
+  "sim_ReconUnitFlatWalk",
+  "64-bit: the recon tick and its query cache walk the units through EntityDB's flat id-ordered list instead of the "
+  "all-units tree (same units, same order; same results).",
+  &moho::sim_ReconUnitFlatWalk
+);
+#endif
+
 std::size_t moho::RECON_StartQueryCache(
   const CAiReconDBImpl* const db
 )
@@ -2651,9 +2681,27 @@ std::size_t moho::RECON_StartQueryCache(
     return 0u;
   }
 
-  for (CUnitIterAllArmies iter(db->mSim); iter.mCur != nullptr; iter.Next()) {
-    if (IsReconTickQueryUnit(*db, iter.mCur)) {
-      cache.mEntries.push_back(SReconQueryCache::SEntry{iter.mCur, RECON_None});
+#if SCFA_ARCH_64BIT
+  const CEntityFlatList* const flat = sim_ReconUnitFlatWalk ? db->mSim->mEntityDB->FlatUnits() : nullptr;
+#else
+  const CEntityFlatList* const flat = nullptr;
+#endif
+  if (flat != nullptr) { // sim_ReconUnitFlatWalk: the flat id-ordered list, stopping where the tree walk stops
+    flat->Walk([db, &cache](Entity* const entity) {
+      if (entity == nullptr) {
+        return false;
+      }
+      Unit* const unit = static_cast<Unit*>(entity);
+      if (IsReconTickQueryUnit(*db, unit)) {
+        cache.mEntries.push_back(SReconQueryCache::SEntry{unit, RECON_None});
+      }
+      return true;
+    });
+  } else {
+    for (CUnitIterAllArmies iter(db->mSim); iter.mCur != nullptr; iter.Next()) {
+      if (IsReconTickQueryUnit(*db, iter.mCur)) {
+        cache.mEntries.push_back(SReconQueryCache::SEntry{iter.mCur, RECON_None});
+      }
     }
   }
   const std::size_t chunks =
