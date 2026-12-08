@@ -31,7 +31,6 @@
 #include "moho/sim/mapformat/ClassicExport.h"
 #include "moho/sim/mapformat/ExtendedMap.h"
 #include "moho/sim/mapformat/MapFormat.h"
-#include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/math/Vector4f.h"
 #include "moho/math/MathReflection.h"
@@ -166,13 +165,6 @@ namespace
   std::shared_ptr<moho::mapformat::ExtendedMap> g_sessionExtendedMap;
   moho::mapformat::SMapFormatInfo g_sessionMapFormat;
 
-  void FreeMapBytes(
-    const char* bytes
-  )
-  {
-    delete[] bytes;
-  }
-
   /// True when `<map folder>/terrain/terrain.lua` exists (the FA-MeshTerrain manifest, map format "Legacy25D").
   bool HasMeshTerrainManifest(
     const std::string& mapPath
@@ -183,7 +175,7 @@ namespace
       return false;
     }
     const std::string manifest = mapPath.substr(0, slash) + "/terrain/terrain.lua";
-    moho::FILE_EnsureWaitHandleSet();
+    // The same file system MapLoad resolved the map through; it exists by the time a map loads.
     moho::FWaitHandleSet* const waitHandleSet = moho::FILE_GetWaitHandleSet();
     if (waitHandleSet == nullptr || waitHandleSet->mHandle == nullptr) {
       return false;
@@ -192,6 +184,51 @@ namespace
     resolved.tidy(false, 0U);
     (void)waitHandleSet->mHandle->FindFile(&resolved, manifest.c_str(), nullptr);
     return !resolved.empty();
+  }
+
+  /// The decode half of CWldMap::MapLoadChunked: reads the whole container 3 / 4 file from `stream`, decodes it and
+  /// exports the Classic bytes. False, with the reason logged, when the map can't be used.
+  bool DecodeChunkedMap(
+    gpg::Stream& stream,
+    moho::CBackgroundTaskControl& loadControl,
+    std::shared_ptr<moho::mapformat::ExtendedMap>& extended,
+    moho::mapformat::ClassicExportResult& exported
+  )
+  {
+    const std::uint64_t fileSize = stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginEnd, 0);
+    (void)stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginBegin, 0);
+    if (fileSize < 128U || fileSize > 0x7FFFFFFFULL) {
+      gpg::Warnf("MapFormat: the map file has an unusable size (%u bytes)", static_cast<unsigned>(fileSize));
+      return false;
+    }
+    std::vector<std::uint8_t> fileBytes(static_cast<std::size_t>(fileSize));
+    if (stream.Read(fileBytes.data(), fileBytes.size()) != fileBytes.size()) {
+      gpg::Warnf("MapFormat: could not read the whole map file");
+      return false;
+    }
+    TickLoadingProgress(loadControl);
+
+    extended = std::make_shared<moho::mapformat::ExtendedMap>();
+    std::string problem;
+    if (!moho::mapformat::LoadExtendedMap(std::move(fileBytes), moho::mapformat::LoadOptions(), *extended, problem)) {
+      gpg::Warnf("MapFormat: cannot load this map: %s", problem.c_str());
+      return false;
+    }
+    gpg::Logf("%s", moho::mapformat::DescribeFormat(extended->info).c_str());
+    for (const std::string& warning : extended->warnings) {
+      gpg::Warnf("MapFormat: %s", warning.c_str());
+    }
+    TickLoadingProgress(loadControl);
+
+    if (!moho::mapformat::ExportClassic(*extended, moho::mapformat::ClassicExportOptions(), exported, problem)) {
+      gpg::Warnf("MapFormat: cannot build the engine map: %s", problem.c_str());
+      return false;
+    }
+    for (const std::string& note : exported.notes) {
+      gpg::Logf("MapFormat: engine map: %s", note.c_str());
+    }
+    TickLoadingProgress(loadControl);
+    return true;
   }
 } // namespace
 
@@ -720,6 +757,11 @@ namespace moho
   )
   {
     Reset();
+    if (!previewOnly) {
+      // A session load starts without the previous map's format, so a load that fails part way reports none.
+      g_sessionExtendedMap.reset();
+      g_sessionMapFormat = mapformat::SMapFormatInfo{};
+    }
 
     fa::string resolvedPath;
     resolvedPath.tidy(false, 0U);
@@ -761,8 +803,6 @@ namespace moho
     if (previewOnly) {
       return true;
     }
-    g_sessionExtendedMap.reset();
-    g_sessionMapFormat = mapformat::SMapFormatInfo{};
     g_sessionMapFormat.id = mapformat::EMapFormat::Classic;
     g_sessionMapFormat.container = fileVersion;
     // Legacy25D: a Classic map whose folder carries the mesh-terrain manifest (FA-MeshTerrain: terrain/terrain.lua).
@@ -807,46 +847,20 @@ namespace moho
     CBackgroundTaskControl& loadControl
   )
   {
-    const std::uint64_t fileSize = stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginEnd, 0);
-    (void)stream.VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginBegin, 0);
-    if (fileSize < 128U || fileSize > 0x7FFFFFFFULL) {
-      gpg::Warnf("MapFormat: the map file has an unusable size (%u bytes)", static_cast<unsigned>(fileSize));
-      return false;
-    }
-    std::vector<std::uint8_t> fileBytes(static_cast<std::size_t>(fileSize));
-    if (stream.Read(reinterpret_cast<char*>(fileBytes.data()), fileBytes.size()) != fileBytes.size()) {
-      gpg::Warnf("MapFormat: could not read the whole map file");
-      return false;
-    }
-    TickLoadingProgress(loadControl);
-
-    auto extended = std::make_shared<mapformat::ExtendedMap>();
-    std::string problem;
-    if (!mapformat::LoadExtendedMap(std::move(fileBytes), mapformat::LoadOptions(), *extended, problem)) {
-      gpg::Warnf("MapFormat: cannot load this map: %s", problem.c_str());
-      return false;
-    }
-    gpg::Logf("%s", mapformat::DescribeFormat(extended->info).c_str());
-    for (const std::string& warning : extended->warnings) {
-      gpg::Warnf("MapFormat: %s", warning.c_str());
-    }
-    TickLoadingProgress(loadControl);
-
+    // A map is an untrusted download: one that asks for more memory than there is fails the load, it doesn't end the
+    // loader thread.
+    std::shared_ptr<mapformat::ExtendedMap> extended;
     mapformat::ClassicExportResult exported;
-    if (!mapformat::ExportClassic(*extended, mapformat::ClassicExportOptions(), exported, problem)) {
-      gpg::Warnf("MapFormat: cannot build the engine map: %s", problem.c_str());
+    try {
+      if (!DecodeChunkedMap(stream, loadControl, extended, exported)) {
+        return false;
+      }
+    } catch (const std::bad_alloc&) {
+      gpg::Warnf("MapFormat: not enough memory to load this map");
       return false;
     }
-    for (const std::string& note : exported.notes) {
-      gpg::Logf("MapFormat: engine map: %s", note.c_str());
-    }
-    TickLoadingProgress(loadControl);
 
-    char* const bridgeBytes = new char[exported.bytes.size()];
-    std::memcpy(bridgeBytes, exported.bytes.data(), exported.bytes.size());
-    const gpg::MemBuffer<const char> bridgeBuffer(
-      boost::shared_ptr<const char>(bridgeBytes, &FreeMapBytes), exported.bytes.size()
-    );
+    const gpg::MemBuffer<const char> bridgeBuffer = gpg::CopyMemBuffer(exported.bytes.data(), exported.bytes.size());
     gpg::MemBufferStream bridgeStream(bridgeBuffer, static_cast<unsigned int>(exported.bytes.size()));
     gpg::BinaryReader reader(&bridgeStream);
 
