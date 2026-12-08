@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace moho
@@ -138,4 +139,17 @@ namespace moho
    * the string has another form.
    */
   [[nodiscard]] int FAF_ParseReplayGameVersion(std::string_view header) noexcept;
+
+  /**
+   * Engine addition (issue #535): whether a replay name is a live stream, a game watched while it is played
+   * (`gpgnet://<host>/<path>`, the scheme's case ignored), rather than a file.
+   */
+  [[nodiscard]] bool FAF_IsLiveReplayStream(std::string_view name) noexcept;
+
+  /**
+   * Engine addition (issue #535): why a live stream recorded on FAF game version `streamVersion` can't be watched on
+   * game data of version `dataVersion` (`FAF_GetGameDataVersion`). The watcher simulates the game on its own data, so
+   * other data goes out of step at the first checksum. Empty when the versions are the same.
+   */
+  [[nodiscard]] std::string FAF_LiveStreamDataMismatch(int streamVersion, int dataVersion);
 } // namespace moho
