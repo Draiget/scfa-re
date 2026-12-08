@@ -1533,6 +1533,20 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
 fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64)> {
     let beats = 36_000; // an hour
     let arrivals = simulate_views(link, s, calib, beats, 0x5eed);
+    // NETMODEL_VIEW_TAIL=1 (diagnostic): how late the views come past their median, as the lab's beat-*.csv gives it
+    // (arrived_s against server_s).
+    if std::env::var_os("NETMODEL_VIEW_TAIL").is_some() {
+        let mut d: Vec<f64> = arrivals.iter().enumerate().map(|(k, a)| a - k as f64 * BEAT_MS).collect();
+        let mut sorted = d.clone();
+        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let med = sorted[sorted.len() / 2];
+        for x in d.iter_mut() {
+            *x -= med;
+        }
+        let n = d.len() as f64;
+        let f = |a: f64| 100.0 * d.iter().filter(|&&x| x > a).count() as f64 / n;
+        eprintln!("view tail past the median: >50 {:.2}% >100 {:.2}% >200 {:.2}% >300 {:.3}% >500 {:.3}%", f(50.0), f(100.0), f(200.0), f(300.0), f(500.0));
+    }
     let mut text = String::with_capacity(beats * 24);
     for (k, a) in arrivals.iter().enumerate() {
         text.push_str(&format!("{} {:.3} {:.3}\n", k, k as f64 * BEAT_MS, a));
