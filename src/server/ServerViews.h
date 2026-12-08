@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "remote/ViewLanes.h"
@@ -145,6 +146,12 @@ namespace scfa::server
      * (`CSyncRouter::SendScoreHistory`), for the score screen of a player the server is about to let go.
      */
     void SendScoreHistory(std::int32_t uid);
+    /**
+     * Issue #538, from any thread: the next beat's `Sync` ends the game for every player
+     * (`CSyncRouter::RequestGameEnd`: `GameResult` with these `{army, result}` pairs, armies from 1, and `GameEnded`).
+     * False without Lua routing, when no request reaches the players.
+     */
+    [[nodiscard]] bool EndGame(std::vector<std::pair<std::int32_t, std::string>> results);
 
   protected:
     /** Last beat's views are over, so the id maps are quiet: the players' commands go in, and whoever left loses their
@@ -173,6 +180,8 @@ namespace scfa::server
     std::vector<std::size_t> mLuaResyncs; // plan WP14.1: returning players' views, for the next `OnLuaRouterBeat`
     std::mutex mScoreLock;
     std::vector<std::int32_t> mScoreHistories; // issue #190: players owed the score history (`SendScoreHistory`)
+    // Issue #538, under mScoreLock: the game's end for the next `OnLuaRouterBeat` (`EndGame`).
+    std::optional<std::vector<std::pair<std::int32_t, std::string>>> mGameEnd;
     std::uint32_t mViewMask = 0u;
     std::uint64_t mFailures = 0;
     std::atomic<std::uint64_t> mFrameBytes{0};

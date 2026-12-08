@@ -605,9 +605,14 @@ namespace scfa::server
     }
     mLuaResyncs.clear();
     std::vector<std::int32_t> scoreHistories;
+    std::optional<std::vector<std::pair<std::int32_t, std::string>>> gameEnd;
     {
       const std::scoped_lock lock(mScoreLock);
       scoreHistories.swap(mScoreHistories);
+      gameEnd.swap(mGameEnd);
+    }
+    if (gameEnd) {
+      router.RequestGameEnd(std::move(*gameEnd));
     }
     for (const std::int32_t uid : scoreHistories) {
       for (const auto& [view, player] : mPlayers) {
@@ -625,6 +630,18 @@ namespace scfa::server
   {
     const std::scoped_lock lock(mScoreLock);
     mScoreHistories.push_back(uid);
+  }
+
+  bool CServerViews::EndGame(
+    std::vector<std::pair<std::int32_t, std::string>> results
+  )
+  {
+    if (!LuaRouting()) {
+      return false;
+    }
+    const std::scoped_lock lock(mScoreLock);
+    mGameEnd = std::move(results);
+    return true;
   }
 
   void CServerViews::OnLuaRouterMade(

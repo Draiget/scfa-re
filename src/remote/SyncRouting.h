@@ -318,6 +318,14 @@ namespace scfa::remote
      * server ends (a defeat with `DefeatedPlayerView = "disconnect"`) gets it this way, for the score screen.
      */
     void SendScoreHistory(std::size_t view);
+    /**
+     * Issue #538: at the next beat's sync, the beat's `Sync` ends the game as the sim's own end does: `GameResult` gets
+     * each `{army, result}` given (armies from 1, as `ArmyBrain` writes them; results such as "victory 0"),
+     * `GameEnded` is true, and every view gets the score history. Each player's UI (FAF's `UserSync.lua`) then shows
+     * its result and tells its launcher `GameResult` and `GameEnded`, as when the game ends by itself. For a game the
+     * server ends while the sim plays on (the organiser's end); the sim itself is not changed.
+     */
+    void RequestGameEnd(std::vector<std::pair<std::int32_t, std::string>> results);
     /** The view whose focus is set now, or -1. */
     [[nodiscard]] std::int32_t CurrentView() const noexcept
     {
@@ -424,6 +432,9 @@ namespace scfa::remote
     std::vector<std::pair<std::size_t, std::int32_t>> mMoves;  // view, army: at the next sync
     std::vector<std::size_t> mResyncs;
     std::vector<std::size_t> mScoreHistories; // views owed the score history at the next sync (`SendScoreHistory`)
+    // Issue #538: the results the next beat's `Sync` ends the game with (`RequestGameEnd`); empty: none asked.
+    std::vector<std::pair<std::int32_t, std::string>> mGameEndResults;
+    bool mGameEndAsked = false;
     LuaPlus::LuaObject mRecallCooldown; // `ArmyRecallRequestCooldown`, unwrapped
     LuaPlus::LuaObject mRecallCannot;   // `SyncCannotRequestRecall`, unwrapped
     LuaPlus::LuaObject mRecallResync;   // `ResyncRecallVoting`, wrapped

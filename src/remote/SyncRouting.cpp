@@ -1122,6 +1122,14 @@ namespace scfa::remote
     mScoreHistories.push_back(view);
   }
 
+  void CSyncRouter::RequestGameEnd(
+    std::vector<std::pair<std::int32_t, std::string>> results
+  )
+  {
+    mGameEndResults = std::move(results);
+    mGameEndAsked = true;
+  }
+
   void CSyncRouter::SetFocusFromLua(
     const std::int32_t army
   )
@@ -2171,6 +2179,34 @@ namespace scfa::remote
       ApplyMovesAndResyncs(sim);
     }
     RunRecallStatus(sim);
+    // Issue #538: the game ends in this beat's `Sync`, written as the sim's own end writes it (`ArmyBrain`'s
+    // `table.insert(Sync.GameResult, {index, result})`, then `Sync.GameEnded`), before the table is routed and
+    // serialised, so the players and the server's own reading of the beat both see it.
+    if (mGameEndAsked && syncTable.IsTable()) {
+      mGameEndAsked = false;
+      LuaPlus::LuaObject results = syncTable["GameResult"];
+      if (!results.IsTable()) {
+        results.AssignNewTable(sim.mLuaState, static_cast<std::int32_t>(mGameEndResults.size()), 0u);
+        syncTable.SetObject("GameResult", results);
+      }
+      std::int32_t next = results.GetCount() + 1;
+      for (const auto& [army, result] : mGameEndResults) {
+        LuaPlus::LuaObject entry(sim.mLuaState);
+        entry.AssignNewTable(sim.mLuaState, 2, 0u);
+        entry.SetInteger(1, army);
+        entry.SetString(2, result.c_str());
+        results.SetObject(next++, entry);
+      }
+      syncTable.SetBoolean("GameEnded", true);
+      // The score screen's history, as the sim's end sends it to everyone.
+      for (std::size_t view = 0; view < mPlayers.size(); ++view) {
+        if (std::find(mScoreHistories.begin(), mScoreHistories.end(), view) == mScoreHistories.end()) {
+          mScoreHistories.push_back(view);
+        }
+      }
+      gpg::Logf("sync routing: the server ends the game in this beat's Sync (%zu results)", mGameEndResults.size());
+      mGameEndResults.clear();
+    }
     for (SPlayerSync& view : mPlayers) {
       view.body.clear();
       view.keyBody.clear();
