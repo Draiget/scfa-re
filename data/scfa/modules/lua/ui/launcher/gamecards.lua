@@ -394,6 +394,14 @@ function DetailsPanel(parent, launcher, opts)
     roster.Bottom:Set(content.Bottom)
     local rosterRows = {}
     local rosterLines = {}
+    --- The lines the panel shows now, each `{ left, right }`, for the launcher's tests (/launcherservercardtest).
+    panel.RosterLines = function(self)
+        local out = {}
+        for _, line in rosterLines do
+            table.insert(out, { tostring(line[1]), tostring(line[2]) })
+        end
+        return out
+    end
     roster.top = 1
     local function RosterFit()
         return math.max(0, math.floor(roster.Height() / Scale(22)))
