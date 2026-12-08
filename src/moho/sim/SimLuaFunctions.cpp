@@ -3549,7 +3549,7 @@ int moho::cfunc_EntityAddShooterL(
   if (shooter != nullptr) {
     (void)entity->mShooters.Add(shooter);
 #if SCFA_ARCH_64BIT
-    entity->mShootersHint = 1u; // sim_HotHints
+    entity->SetTaskHint(Entity::kHintShooters); // sim_HotHints
 #endif
   }
 

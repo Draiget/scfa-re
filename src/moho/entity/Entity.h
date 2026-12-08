@@ -652,6 +652,10 @@ namespace moho
 #if SCFA_ARCH_64BIT
   /// Engine addition (Entity.cpp): per-step checks read the hint bytes after Entity's destroy flags.
   extern bool sim_HotHints;
+  /// Engine addition (Entity.cpp): the task tick reads its scroller and attachment target only after a hint bit.
+  extern bool sim_TaskTickHint;
+  /// Engine addition (Entity.cpp): the sync record reads attachments only after hint bits.
+  extern bool sim_SyncAttachHint;
 #endif
 
   class Entity :
@@ -1487,7 +1491,9 @@ namespace moho
 #if SCFA_ARCH_64BIT
     // Engine addition (sim_HotHints, 64-bit): the padding after the flags above holds hints that let per-step checks
     // skip a cache line. Each is set by every writer that may add and cleared only where the set was just seen empty.
-    std::uint8_t mShootersHint = 0u;  // mShooters may hold entries
+    // Bit kHintShooters: mShooters may hold entries. sim_TaskTickHint: kHintScroller, mScroller may be set;
+    // kHintAttached, the attachment may have a target. Other entities' tasks set bits: atomic_ref access.
+    std::uint8_t mShootersHint = 0u;
     std::uint8_t mGuardedByHint = 0u; // units: GuardedByList may hold entries
     std::uint8_t mAttrFlagsHint = 0u; // units: bit 0 valid, bit 1 reclaimable, bit 2 capturable (atomic_ref access)
     /// Engine addition (sim_SyncEntityDelta): 1 once a whole entity record with no attachment ids went out and none
@@ -1496,6 +1502,24 @@ namespace moho
     void NoteEntityColdChanged() noexcept
     {
       mEntityColdSent = 0u;
+    }
+    static constexpr std::uint8_t kHintShooters = 1u;
+    static constexpr std::uint8_t kHintScroller = 2u;
+    static constexpr std::uint8_t kHintAttached = 4u;
+    static constexpr std::uint8_t kHintChildren =
+      8u; // sim_SyncAttachHint: may have attached entities or attachment ids
+    void SetTaskHint(
+      const std::uint8_t bits
+    ) noexcept
+    {
+      std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+    }
+    void ClearTaskHint(
+      const std::uint8_t bits
+    ) noexcept
+    {
+      std::atomic_ref<std::uint8_t>(mShootersHint)
+        .fetch_and(static_cast<std::uint8_t>(~bits), std::memory_order_relaxed);
     }
 #endif
     SCFA_PACKED_PLACE(SSTIEntityVariableData mVarDat);   // 0x0078 .. 0x0147
