@@ -10,7 +10,7 @@ namespace moho
   {
     TConVar<bool> gTConVar_net_TrayIcon(
       "net_TrayIcon",
-      "1 (default): a tray icon while the game runs its own peer links (native or in-engine links), with their "
+      "1 (default): a tray icon while the game runs its own peer links (native mode), with their "
       "status, the network panel, reconnect, the log folder and diagnostics; 0 hides it.",
       &net_TrayIcon
     );

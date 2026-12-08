@@ -48,7 +48,7 @@ namespace
   }
 
   /**
-   * table = FafNet_Links(): { mode = "native" | "in-engine" | "" (the links are an ICE adapter's, not the game's),
+   * table = FafNet_Links(): { mode = "native" | "" (no links of the game's own),
    * forceRelay = bool, peers = { { id (the FAF player id, as text), login, state, connected, localType, remoteType,
    * rttMs (-1 without a sample), lossPercent, attempts }, ... } }
    */

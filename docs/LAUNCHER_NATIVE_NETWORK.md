@@ -67,7 +67,7 @@ A launcher checks `ProductName` only, under the string table `040904b0`. On Wind
 
 ## Inside the game
 
-`src/moho/net/NetlinkPeers.cpp` (`NATIVENET_*`), on top of the in-engine links of #233:
+`src/moho/net/NetlinkPeers.cpp` (`NATIVENET_*`), on the game's own peer links (#233):
 
 - `CGpgNetInterface::PullTask` passes each launcher message to `NATIVENET_HandleCommand` first.
   - `IceServers` and `IceMsg` are taken there.
@@ -102,11 +102,10 @@ Along the top: **Copy diagnostics** (the build, every link with its counts, the 
 
 Each end of a link filters candidates by its own attempt history, the peer's included, so a path picked on one end alone could lose to the other's policy. The pick therefore travels with the candidates: a `fafPath` field (`auto`, `relay` or `norelay`) in the `IceMsg` JSON, sent only to a peer whose ufrag carries our prefix, since the Java adapter rejects unknown fields. Our peer follows it for that attempt; `auto` restarts its policy once. Older builds of ours ignore the field.
 
-With in-engine links behind faf-netbridge (#233) the panel shows the same; with the launcher's adapter running the links it says so, since the game has no links of its own then.
 
 ## Tray icon
 
-With no adapter there is no adapter tray icon either, so the game shows one while it runs its own links (#321, `src/moho/app/NetworkTray.cpp`, switch `net_TrayIcon`). It comes with the first link setup (native mode or in-engine links) and goes when GPGNet shuts down or the game exits. Its tooltip counts links up, relayed and lost. A click opens its menu:
+With no adapter there is no adapter tray icon either, so the game shows one while it runs its own links (#321, `src/moho/app/NetworkTray.cpp`, switch `net_TrayIcon`). It comes with the first link setup (native mode) and goes when the launcher link shuts down or the game exits. Its tooltip counts links up, relayed and lost. A click opens its menu:
 
 - one line per peer: state, path and round trip, as on the panel;
 - **Network panel**: shows or hides the panel, as Ctrl+Shift+F11 does;

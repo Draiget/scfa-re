@@ -1,7 +1,7 @@
 #pragma once
 
 // Engine addition (issue #322), not in the binary: the network panel. It shows the
-// game's own peer links (native mode #274, or in-engine links #233) and lets the
+// game's own peer links (native mode #274) and lets the
 // player act on them: reconnect a peer, pick its path (relay only, no relay, one
 // TURN server), read and copy the network log, copy diagnostics, open the log
 // folder. The renderer draws it in the same pass as the debug overlays, so it

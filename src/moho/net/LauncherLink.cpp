@@ -427,7 +427,7 @@ void moho::LAUNCHLINK_Attach(
  */
 void moho::LAUNCHLINK_Shutdown()
 {
-  NETLINK_Shutdown(); // engine addition (issue #233): in-engine links go with launcher link
+  NETLINK_Shutdown(); // engine addition (issue #274): native links go with the launcher link
   sLauncherLink.reset();
 }
 
@@ -1336,8 +1336,7 @@ void CLauncherLink::PullTask()
         SendNatPacket(command.mArgs);
       } else if (commandName == "EjectPlayer") {
         EjectPlayer(command.mArgs);
-      } else if (!NETLINK_HandleCommand(command.mName, command.mArgs)) {
-        // Engine addition (issue #233): Netlink* commands are in-engine links'.
+      } else {
         LogUnknownCommand(command.mName);
       }
     } catch (const std::exception& ex) {
@@ -1436,9 +1435,6 @@ void CLauncherLink::Connected(
   gpg::Logf("GPGNET: entering idle state.");
   SNetCommandArg stateArg(fa::string("Idle"));
   WriteCommandWith1Arg("GameState", &stateArg);
-  // Engine addition (issue #233): with net_InEngineLinks 1, ask the adapter
-  // to leave the peer links to the game.
-  NETLINK_SayHello(*this);
   // Engine addition (issue #274): with net_NativeNet 1 there is no adapter;
   // the game links every peer itself.
   NATIVENET_Start();

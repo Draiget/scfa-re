@@ -56,10 +56,6 @@ namespace moho
   // system's buffer size, as the binary does (issue #236).
   int32_t net_SocketRecvBuffer = 0;
   int32_t net_SocketSendBuffer = 0;
-  // Issue #233: 1 runs the peer links in the game when the adapter is
-  // faf-netbridge (NetlinkPeers.cpp); 0 leaves them to the adapter, as the
-  // binary does. Read when the game reports Idle.
-  int32_t net_InEngineLinks = 0;
   // Issue #237: 1 resends a packet early once the peer has 3 later ones
   // (CNetUDPConnection::FastRetransmitFromMask); 0 waits for the resend
   // timer, as the binary does. Live. On by default: a lost packet comes back about a third sooner
@@ -350,13 +346,6 @@ namespace moho
       "In native mode, 1 (default): encrypt the redundant lane with peers running our build that offer it too; 0 "
       "leaves it plain.",
       &net_NativeNetEncrypt
-    );
-
-    TConVar<int32_t> gTConVar_net_InEngineLinks(
-      "net_InEngineLinks",
-      "1: run the peer links in the game when the ICE adapter is faf-netbridge; 0 (default) leaves them to the "
-      "adapter.",
-      &net_InEngineLinks
     );
 
     TConVar<int32_t> gTConVar_net_PeerFeatures(

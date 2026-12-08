@@ -1,38 +1,13 @@
 #pragma once
 
-// Issue #233: links inside the engine. The launcher link messages between the game
-// and faf-netbridge when the game runs the peer links itself, and the address
-// the game reaches each peer at. docs/LAUNCHER_ADAPTER_CONTRACT.md §9.
-// Engine addition, not recovered code.
-//
-//   game   -> bridge  NetlinkHello      [int version]
-//   bridge -> game    NetlinkConfig     [string json]  local id, ICE servers, link options
-//   bridge -> game    NetlinkPeer       [int remote id, string login, int offerer]
-//   bridge -> game    NetlinkIceMsg     [int remote id, string json]  the client's iceMsg
-//   bridge -> game    NetlinkClose      [int remote id]
-//   bridge -> game    NetlinkGameEnded  []
-//   game   -> bridge  NetlinkIceMsg     [int remote id, string json]  for the client's onIceMsg
-//   game   -> bridge  NetlinkState      [int remote id, string state, int connected]
-//
-// A game that never sends NetlinkHello (the retail exe, or ours with
-// net_InEngineLinks 0) gets none of these, and the bridge relays its
-// datagrams as before.
+// Links inside the engine: the launcher link messages of native mode and the
+// address the game reaches each peer at. Engine addition, not recovered code.
 
 #include <cstdint>
 #include <string>
 
 namespace faf::netlink
 {
-  inline constexpr int kEngineLinksVersion = 1;
-
-  inline constexpr const char* kCmdHello = "NetlinkHello";
-  inline constexpr const char* kCmdConfig = "NetlinkConfig";
-  inline constexpr const char* kCmdPeer = "NetlinkPeer";
-  inline constexpr const char* kCmdIceMsg = "NetlinkIceMsg";
-  inline constexpr const char* kCmdClose = "NetlinkClose";
-  inline constexpr const char* kCmdGameEnded = "NetlinkGameEnded";
-  inline constexpr const char* kCmdState = "NetlinkState";
-
   // Issue #274, native mode: no adapter; the launcher talks to the game
   // directly (docs/LAUNCHER_NATIVE_NETWORK.md). The lobby server's own game
   // messages arrive as it sends them, plus one of the launcher's:
