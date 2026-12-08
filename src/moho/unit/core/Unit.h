@@ -588,11 +588,16 @@ namespace moho
     SSTIUnitEconomyPair mProduced;                // +0x060
     SSTIUnitEconomyPair mResourcesSpent;          // +0x068
     SSTIUnitEconomyPair mMaintainenceCost;        // +0x070
+    // Engine change (64-bit, platform/FieldOrder.h): both pose handles ahead of the three ids, so in a unit they share
+    // a cache line the step reads anyway; the sync step read the next line for mSharedPose alone (field x phase
+    // 109-mfp).
+    SCFA_PACKED_PLACE(std::shared_ptr<CAniPose> mPriorSharedPose);
+    SCFA_PACKED_PLACE(std::shared_ptr<CAniPose> mSharedPose);
     EntId mFocusUnit;                             // +0x078
     EntId mGuardedUnit;                           // +0x07C
     EntId mTargetBlip;                            // +0x080
-    std::shared_ptr<CAniPose> mPriorSharedPose;   // +0x084
-    std::shared_ptr<CAniPose> mSharedPose;        // +0x08C
+    SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mPriorSharedPose); // +0x084
+    SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mSharedPose);      // +0x08C
     std::uint8_t mPad094_097[0x04];               // +0x094
     // Per-sim CmdId snapshot lanes (NOT weak-command handles): the binary
     // treats these as 4-byte `CmdId` elements — `Unit::SyncInterface`
