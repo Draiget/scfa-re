@@ -13,10 +13,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include "CLobby.h"
+#include "MatchLobby.h"
 #include "CNetUDPConnector.h"
 #include "EClientMsg.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 #include "gpg/core/containers/String.h"
 #include "gpg/core/streams/ZLibOutputFilterStream.h"
 #include "gpg/core/utils/Global.h"
@@ -514,7 +514,7 @@ void CNetUDPConnection::CreateFilterStream()
 {
   mState = kNetStateEstablishing;
 
-  CMessage msg(ELobbyMsg::LOBMSG_ConnMade);
+  CMessage msg(EMatchLobbyMsg::LOBMSG_ConnMade);
   mInputBuffer.Write(msg.mBuff.Data(), msg.mBuff.Size());
 
   // Engine addition (net_GameChannel): from here on the stream may travel on the game channel.
@@ -1849,21 +1849,21 @@ void CNetUDPConnection::DispatchFromInput()
   }
 
   while (mMessage.Read(&mInputBuffer)) {
-    const ELobbyMsg streamMsg = mMessage.GetType();
+    const EMatchLobbyMsg streamMsg = mMessage.GetType();
     const auto msgType = std::to_underlying(streamMsg);
 
     // Types 200..209 are connection events this side makes up; no peer sends
     // them. The only genuine one in the stream is the ConnMade that
     // `CreateFilterStream` writes ahead of the peer's first byte.
-    if (msgType >= MSGTYPE_LobbyBase && msgType < MSGTYPE_LobbyEnd) {
-      if (streamMsg != ELobbyMsg::LOBMSG_ConnMade || mDispatchedConnMade) {
+    if (msgType >= MSGTYPE_MatchLobbyBase && msgType < MSGTYPE_MatchLobbyEnd) {
+      if (streamMsg != EMatchLobbyMsg::LOBMSG_ConnMade || mDispatchedConnMade) {
         mMessage.mBuff.Clear();
         mMessage.mPos = 0;
         continue;
       }
       mDispatchedConnMade = true;
     }
-    if (streamMsg != ELobbyMsg::LOBMSG_ConnMade) {
+    if (streamMsg != EMatchLobbyMsg::LOBMSG_ConnMade) {
       const size_t len = mMessage.mBuff.Size();
       mTotalBytesDispatched += len;
       mTotalBytesDispatchedMD5.Update(&mMessage.mBuff[0], len);
@@ -1924,7 +1924,7 @@ void CNetUDPConnection::DispatchFromInput()
     mMessage.mBuff.Clear();
     mMessage.mPos = 0;
     mDispatchedEndOfInput = true;
-    CMessage lost{ELobbyMsg::LOBMSG_ConnLostErrored};
+    CMessage lost{EMatchLobbyMsg::LOBMSG_ConnLostErrored};
     Dispatch(&lost);
     return;
   }
@@ -1932,7 +1932,9 @@ void CNetUDPConnection::DispatchFromInput()
   if (!mInputBuffer.CanRead() && mInputBuffer.VirtAtEnd()) {
     mDispatchedEndOfInput = true;
     // 0x00487971: the notice lives on the stack; nothing keeps it.
-    CMessage lost{mState == kNetStateErrored ? ELobbyMsg::LOBMSG_ConnLostErrored : ELobbyMsg::LOBMSG_ConnLostEof};
+    CMessage lost{
+      mState == kNetStateErrored ? EMatchLobbyMsg::LOBMSG_ConnLostErrored : EMatchLobbyMsg::LOBMSG_ConnLostEof
+    };
     Dispatch(&lost);
   }
 }

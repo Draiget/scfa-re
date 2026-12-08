@@ -1,6 +1,6 @@
 #include "moho/lua/ScrLuaUserData.h"
 #include "moho/lua/CScrLuaInitForm.h"
-#include "CLobby.h"
+#include "MatchLobby.h"
 
 #include <algorithm>
 #include <atomic>
@@ -21,7 +21,7 @@
 #include "CMessageStream.h"
 #include "CNetNullConnector.h"
 #include "CNetUDPConnection.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 #include "gpg/core/containers/String.h"
 #include "gpg/core/streams/BinaryReader.h"
 #include "gpg/core/utils/Logging.h"
@@ -29,7 +29,7 @@
 #include "INetDatagramSocket.h"
 #include "INetNATTraversalProviderWeakPtrReflection.h"
 #include "legacy/containers/Set.h"
-#include "LobbyPeerFeatures.h"
+#include "MatchLobbyPeerFeatures.h"
 #include "moho/sim/FafGameVersion.h"
 #include "NetConVars.h"
 #include "lua/LuaTableIterator.h"
@@ -78,8 +78,8 @@ namespace moho
     &lob_IgnoreNames
   );
 
-  int cfunc_CLobbySendDataL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyMakeValidPlayerNameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbySendDataL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyMakeValidPlayerNameL(LuaPlus::LuaState* state);
   int cfunc_InternalCreateDiscoveryServiceL(LuaPlus::LuaState* state);
   /**
    * Address: 0x007CB690 (FUN_007CB690, func_GetCObj_NatTraversalProvider)
@@ -91,20 +91,20 @@ namespace moho
   [[nodiscard]] std::weak_ptr<INetNATTraversalProvider>*
   func_GetCObj_NatTraversalProvider(LuaPlus::LuaObject valueObject);
   int cfunc_InternalCreateLobbyL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyHostGameL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyJoinGameL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyBroadcastDataL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyGetPeersL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyGetPeerL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyGetLocalPlayerNameL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyGetLocalPlayerIDL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyIsHostL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyGetLocalPortL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyConnectToPeerL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyLaunchGameL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyDebugDumpL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyEjectPeerL(LuaPlus::LuaState* state);
-  int cfunc_CLobbyDisconnectFromPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyHostGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyJoinGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyBroadcastDataL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetPeersL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPlayerNameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPlayerIDL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyIsHostL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyGetLocalPortL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyConnectToPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyLaunchGameL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyDebugDumpL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyEjectPeerL(LuaPlus::LuaState* state);
+  int cfunc_CMatchLobbyDisconnectFromPeerL(LuaPlus::LuaState* state);
   int cfunc_ValidateIPAddressL(LuaPlus::LuaState* state);
   int cfunc_ValidateIPAddress(lua_State* luaContext);
 } // namespace moho
@@ -115,25 +115,25 @@ namespace
   constexpr const char* kInternalCreateLobbyHelp = "InternalCreateLobby(class, string protocol, int localPort, int "
                                                    "maxConnections, string playerName, string playerUID, "
                                                    "Boxed<weak_ptr<INetNATTraversalProvider> > natTraversalProvider)";
-  constexpr const char* kCLobbyDestroyHelp = "CLobby.Destroy(self)";
-  constexpr const char* kCLobbyMakeValidGameNameHelp = "string CLobby.MakeValidGameName(self,origName)";
-  constexpr const char* kCLobbyMakeValidPlayerNameHelp = "string CLobby.MakeValidPlayerName(self,uid,origName)";
-  constexpr const char* kCLobbyHostGameHelp = "void CLobby.HostGame(self)";
-  constexpr const char* kCLobbyJoinGameHelp =
+  constexpr const char* kCMatchLobbyDestroyHelp = "CLobby.Destroy(self)";
+  constexpr const char* kCMatchLobbyMakeValidGameNameHelp = "string CLobby.MakeValidGameName(self,origName)";
+  constexpr const char* kCMatchLobbyMakeValidPlayerNameHelp = "string CLobby.MakeValidPlayerName(self,uid,origName)";
+  constexpr const char* kCMatchLobbyHostGameHelp = "void CLobby.HostGame(self)";
+  constexpr const char* kCMatchLobbyJoinGameHelp =
     "void CLobby.JoinGame(self, string-or-boxedInt32 address, string-or-nil remotePlayerName, string remotePlayerUID)";
-  constexpr const char* kCLobbyBroadcastDataHelp = "void CLobby.BradcastData(self,table)";
-  constexpr const char* kCLobbyGetPeersHelp = "table CLobby.GetPeers(self)";
-  constexpr const char* kCLobbyGetPeerHelp = "table CLobby.GetPeer(self,uid)";
-  constexpr const char* kCLobbyGetLocalPlayerNameHelp = "string CLobby.GetLocalPlayerName(self)";
-  constexpr const char* kCLobbyGetLocalPlayerIdHelp = "int CLobby.GetLocalPlayerID(self)";
-  constexpr const char* kCLobbyIsHostHelp = "bool CLobby.IsHost(self)";
-  constexpr const char* kCLobbyGetLocalPortHelp = "int-or-nil CLobby.GetLocalPort(self)";
-  constexpr const char* kCLobbyConnectToPeerHelp = "void CLobby.ConnectToPeer(self,address,name,uid";
-  constexpr const char* kCLobbyLaunchGameHelp = "void CLobby.LaunchGame(self,gameConfig)";
-  constexpr const char* kCLobbyDebugDumpHelp = "void CLobby.DebugDump()";
-  constexpr const char* kCLobbySendDataHelp = "void CLobby.SendData(self,targetID,table)";
-  constexpr const char* kCLobbyEjectPeerHelp = "void CLobby.EjectPeer(self,targetID,reason)";
-  constexpr const char* kCLobbyDisconnectFromPeerHelp = "void CLobby.DisconnectFromPeer(self,uid";
+  constexpr const char* kCMatchLobbyBroadcastDataHelp = "void CLobby.BradcastData(self,table)";
+  constexpr const char* kCMatchLobbyGetPeersHelp = "table CLobby.GetPeers(self)";
+  constexpr const char* kCMatchLobbyGetPeerHelp = "table CLobby.GetPeer(self,uid)";
+  constexpr const char* kCMatchLobbyGetLocalPlayerNameHelp = "string CLobby.GetLocalPlayerName(self)";
+  constexpr const char* kCMatchLobbyGetLocalPlayerIdHelp = "int CLobby.GetLocalPlayerID(self)";
+  constexpr const char* kCMatchLobbyIsHostHelp = "bool CLobby.IsHost(self)";
+  constexpr const char* kCMatchLobbyGetLocalPortHelp = "int-or-nil CLobby.GetLocalPort(self)";
+  constexpr const char* kCMatchLobbyConnectToPeerHelp = "void CLobby.ConnectToPeer(self,address,name,uid";
+  constexpr const char* kCMatchLobbyLaunchGameHelp = "void CLobby.LaunchGame(self,gameConfig)";
+  constexpr const char* kCMatchLobbyDebugDumpHelp = "void CLobby.DebugDump()";
+  constexpr const char* kCMatchLobbySendDataHelp = "void CLobby.SendData(self,targetID,table)";
+  constexpr const char* kCMatchLobbyEjectPeerHelp = "void CLobby.EjectPeer(self,targetID,reason)";
+  constexpr const char* kCMatchLobbyDisconnectFromPeerHelp = "void CLobby.DisconnectFromPeer(self,uid";
   constexpr const char* kValidateIPAddressHelp = "str = ValidateIPAddress(ipaddr)";
 
   /**
@@ -160,7 +160,7 @@ namespace
    *
    * What it does:
    * Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by
-   * `CLobby::ConnectToPeer`. The real binary takes the separator set by
+   * `CMatchLobby::ConnectToPeer`. The real binary takes the separator set by
    * value and immediately copy-constructs a local from it
    * (`sub_7CC2F0(&local.mSet, &separators)`) before consuming it in the
    * tokenizer pipeline; mirrored here as an explicit local copy so the
@@ -420,14 +420,14 @@ namespace
 
 namespace moho
 {
-  CScrLuaMetatableFactory<CLobby> CScrLuaMetatableFactory<CLobby>::sInstance{};
+  CScrLuaMetatableFactory<CMatchLobby> CScrLuaMetatableFactory<CMatchLobby>::sInstance{};
 
-  CScrLuaMetatableFactory<CLobby>& CScrLuaMetatableFactory<CLobby>::Instance()
+  CScrLuaMetatableFactory<CMatchLobby>& CScrLuaMetatableFactory<CMatchLobby>::Instance()
   {
     return sInstance;
   }
 
-  LuaPlus::LuaObject CScrLuaMetatableFactory<CLobby>::Create(
+  LuaPlus::LuaObject CScrLuaMetatableFactory<CMatchLobby>::Create(
     LuaPlus::LuaState* const state
   )
   {
@@ -439,11 +439,11 @@ namespace moho
    *
    * What it does:
    * Allocates and stores the startup Lua metatable-factory index for
-   * `CLobby`.
+   * `CMatchLobby`.
    */
-  int register_CScrLuaMetatableFactory_CLobby_Index()
+  int register_CScrLuaMetatableFactory_CMatchLobby_Index()
   {
-    auto& instance = CScrLuaMetatableFactory<CLobby>::Instance();
+    auto& instance = CScrLuaMetatableFactory<CMatchLobby>::Instance();
     instance.SetFactoryObjectIndexForRecovery(CScrLuaObjectFactory::AllocateFactoryObjectIndex());
     return 0;
   }
@@ -451,26 +451,26 @@ namespace moho
 
 namespace
 {
-  struct CLobbyFactoryIndexBootstrap
+  struct CMatchLobbyFactoryIndexBootstrap
   {
-    CLobbyFactoryIndexBootstrap()
+    CMatchLobbyFactoryIndexBootstrap()
     {
-      (void)moho::register_CScrLuaMetatableFactory_CLobby_Index();
+      (void)moho::register_CScrLuaMetatableFactory_CMatchLobby_Index();
     }
   };
 
-  CLobbyFactoryIndexBootstrap gCLobbyFactoryIndexBootstrap;
+  CMatchLobbyFactoryIndexBootstrap gCMatchLobbyFactoryIndexBootstrap;
 } // namespace
 
 /**
  * Address: 0x007C0780 (FUN_007C0780)
  *
  * What it does:
- * Returns cached reflection type for `CLobby`.
+ * Returns cached reflection type for `CMatchLobby`.
  */
-gpg::RType* CLobby::GetClass() const
+gpg::RType* CMatchLobby::GetClass() const
 {
-  return gpg::RTypeOf<moho::CLobby>();
+  return gpg::RTypeOf<moho::CMatchLobby>();
 }
 
 /**
@@ -479,17 +479,17 @@ gpg::RType* CLobby::GetClass() const
  * What it does:
  * Returns reflection reference `{this, GetClass()}`.
  */
-gpg::RRef CLobby::GetDerivedObjectRef()
+gpg::RRef CMatchLobby::GetDerivedObjectRef()
 {
   return gpg::MakeSelfRef(this);
 }
 
 namespace
 {
-  // Engine addition (issue #215): live CLobby objects, for LOBBY_IsActive.
+  // Engine addition (issue #215): live CMatchLobby objects, for LOBBY_IsActive.
   std::atomic<int> sLiveLobbies{0};
   // Engine addition, server mode (plan WP2.8): the lobby made over the server session's connector, while it lives.
-  moho::CLobby* sServerSessionLobby = nullptr;
+  moho::CMatchLobby* sServerSessionLobby = nullptr;
 } // namespace
 
 bool moho::LOBBY_IsActive() noexcept
@@ -499,9 +499,9 @@ bool moho::LOBBY_IsActive() noexcept
 
 void moho::LOBBY_ServerSessionLaunched()
 {
-  // As `CLobby::LaunchGame` ends a lobby (0x007C38C0): its script's `GameLaunched`, which closes the lobby's screen
-  // and destroys the lobby; the server's launch replaces the lobby's own.
-  if (CLobby* const lobby = sServerSessionLobby; lobby != nullptr) {
+  // As `CMatchLobby::LaunchGame` ends a lobby (0x007C38C0): its script's `GameLaunched`, which closes the lobby's
+  // screen and destroys the lobby; the server's launch replaces the lobby's own.
+  if (CMatchLobby* const lobby = sServerSessionLobby; lobby != nullptr) {
     lobby->RunScript("GameLaunched");
   }
 }
@@ -516,7 +516,7 @@ void moho::LOBBY_ServerSessionLaunched()
  * Initializes Lua lobby object state, seeds local lobby identity fields, then
  * wires one manual-reset event to connector select + wait-handle dispatch.
  */
-CLobby::CLobby(
+CMatchLobby::CMatchLobby(
   const LuaPlus::LuaObject& clazz,
   INetConnector* const connectorArg,
   const int32_t maxConnectionsArg,
@@ -529,7 +529,7 @@ CLobby::CLobby(
   , maxConnections(maxConnectionsArg)
   , mHasNAT(hasNAT)
   , localUid(localUidArg)
-  , mPeerFeatures(std::make_unique<CLobbyPeerFeatures>(*this))
+  , mPeerFeatures(std::make_unique<CMatchLobbyPeerFeatures>(*this))
 {
   if (localUidArg != -1) {
     gpg::Logf("LOBBY: starting with local uid of %d [%s]", localUidArg, playerName);
@@ -561,7 +561,7 @@ CLobby::CLobby(
  * What it does:
  * Releases connector/socket wait handles and destroys all peer/session links.
  */
-CLobby::~CLobby()
+CMatchLobby::~CMatchLobby()
 {
   sLiveLobbies.fetch_sub(1, std::memory_order_relaxed); // Engine addition (issue #215)
   if (sServerSessionLobby == this) {
@@ -600,12 +600,12 @@ CLobby::~CLobby()
   }
 }
 
-fa::string CLobby::GetErrorDescription()
+fa::string CMatchLobby::GetErrorDescription()
 {
   return CScriptObject::GetErrorDescription();
 }
 
-SPeer* CLobby::FindPeerByConnection(
+SPeer* CMatchLobby::FindPeerByConnection(
   const INetConnection* connection
 )
 {
@@ -617,7 +617,7 @@ SPeer* CLobby::FindPeerByConnection(
   return nullptr;
 }
 
-SPeer* CLobby::FindPeerByUid(
+SPeer* CMatchLobby::FindPeerByUid(
   const int32_t uid
 )
 {
@@ -634,14 +634,14 @@ SPeer* CLobby::FindPeerByUid(
  *
  * Callsite: 0x00487885
  */
-void CLobby::ReceiveMessage(
+void CMatchLobby::ReceiveMessage(
   CMessage* message,
   CMessageDispatcher* dispatcher
 )
 {
   // CNetUDPConnection is caller, which have INetConnection `[dispatcher - 4].mReceivers[255]`.
   const auto connection = static_cast<INetConnection*>(dispatcher);
-  const ELobbyMsg type = message->GetType();
+  const EMatchLobbyMsg type = message->GetType();
 
   // Every byte past the type is the sender's. A short read, a malformed script
   // payload, or a NewPeer naming a uid we already have throws; escaping here,
@@ -651,43 +651,43 @@ void CLobby::ReceiveMessage(
   // `Ejected` and `ConnectionFailed`).
   try {
     switch (type) { // NOLINT(clang-diagnostic-switch-enum)
-    case ELobbyMsg::LOBMSG_Join:
+    case EMatchLobbyMsg::LOBMSG_Join:
       OnJoin(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_Rejected:
+    case EMatchLobbyMsg::LOBMSG_Rejected:
       if (connection == peerConnection) {
         OnRejected(message, connection);
       } else {
         LogDroppedLobbyMessage("LOBBY: ignoring Rejected message from non-host.");
       }
       break;
-    case ELobbyMsg::LOBMSG_Welcome:
+    case EMatchLobbyMsg::LOBMSG_Welcome:
       OnWelcome(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_NewPeer:
+    case EMatchLobbyMsg::LOBMSG_NewPeer:
       OnNewPeer(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_DeletePeer:
+    case EMatchLobbyMsg::LOBMSG_DeletePeer:
       OnDeletePeer(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_EstablishedPeers:
+    case EMatchLobbyMsg::LOBMSG_EstablishedPeers:
       OnEstablishedPeers(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_BroadcastScriptData:
-    case ELobbyMsg::LOBMSG_DirectScriptData:
+    case EMatchLobbyMsg::LOBMSG_BroadcastScriptData:
+    case EMatchLobbyMsg::LOBMSG_DirectScriptData:
       OnScriptData(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_PeerFeatures:
+    case EMatchLobbyMsg::LOBMSG_PeerFeatures:
       OnPeerFeatures(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_ConnFailed:
+    case EMatchLobbyMsg::LOBMSG_ConnFailed:
       OnConnectionFailed(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_ConnMade:
+    case EMatchLobbyMsg::LOBMSG_ConnMade:
       OnConnectionMade(message, connection);
       break;
-    case ELobbyMsg::LOBMSG_ConnLostErrored:
-    case ELobbyMsg::LOBMSG_ConnLostEof:
+    case EMatchLobbyMsg::LOBMSG_ConnLostErrored:
+    case EMatchLobbyMsg::LOBMSG_ConnLostEof:
       OnConnectionLost(message, connection);
       break;
     default:
@@ -711,7 +711,7 @@ void CLobby::ReceiveMessage(
  * What it does:
  * Handles incoming lobby datagrams and replies to discovery requests.
  */
-void CLobby::OnDatagram(
+void CMatchLobby::OnDatagram(
   CMessage* msg,
   INetDatagramSocket* sock,
   const u_long address,
@@ -730,7 +730,7 @@ void CLobby::OnDatagram(
 
   const fa::string hostName = NET_GetHostName(address);
 
-  if (msg->GetType() != ELobbyMsg::LOBMSG_DiscoveryRequest) {
+  if (msg->GetType() != EMatchLobbyMsg::LOBMSG_DiscoveryRequest) {
     LogDroppedLobbyMessage(
       "LOBBY: ignoring unexpected message type (%d) from %s:%d",
       static_cast<int>(data[0]),
@@ -745,7 +745,7 @@ void CLobby::OnDatagram(
   LuaPlus::LuaObject cfg;
   RunScriptObj(cfg, "GameConfigRequested");
 
-  CMessage reply(ELobbyMsg::LOBMSG_DiscoveryResponse);
+  CMessage reply(EMatchLobbyMsg::LOBMSG_DiscoveryResponse);
   CMessageStream s(reply);
 
   // Fixed header observed in the binary: 0x0B, 0x01, 0x00
@@ -766,7 +766,7 @@ void CLobby::OnDatagram(
 /**
  * Address: 0x007C64C0 (FUN_007C64C0)
  */
-void CLobby::OnJoin(
+void CMatchLobby::OnJoin(
   CMessage* message,
   INetConnection* connection
 )
@@ -814,7 +814,7 @@ void CLobby::OnJoin(
   }
 
   if (!canAccept) {
-    CMessage lobbyFull(ELobbyMsg::LOBMSG_Rejected);
+    CMessage lobbyFull(EMatchLobbyMsg::LOBMSG_Rejected);
     CMessageStream lobbyFullStream(lobbyFull, CMessageStream::Access::kReadWrite);
     lobbyFullStream.Write("LobbyFull");
 
@@ -835,7 +835,7 @@ void CLobby::OnJoin(
     gpg::Logf("LOBBY: assigning uid %d", player->uid);
   }
 
-  CMessage accept(ELobbyMsg::LOBMSG_Welcome);
+  CMessage accept(EMatchLobbyMsg::LOBMSG_Welcome);
   CMessageStream acceptStream(accept, CMessageStream::Access::kReadWrite);
   if (peerConnection == nullptr) {
     const auto normalized = MakeValidPlayerName(joiningName, player->uid);
@@ -868,7 +868,7 @@ void CLobby::OnJoin(
 /**
  * Address: 0x007C6AD0 (FUN_007C6AD0)
  */
-void CLobby::OnRejected(
+void CMatchLobby::OnRejected(
   CMessage* message,
   [[maybe_unused]] INetConnection* connection
 )
@@ -885,7 +885,7 @@ void CLobby::OnRejected(
 /**
  * Address: 0x007C6BD0 (FUN_007C6BD0)
  */
-void CLobby::OnWelcome(
+void CMatchLobby::OnWelcome(
   CMessage* message,
   const INetConnection* connection
 )
@@ -963,7 +963,7 @@ void CLobby::OnWelcome(
 /**
  * Address: 0x007C7010 (FUN_007C7010)
  */
-void CLobby::OnNewPeer(
+void CMatchLobby::OnNewPeer(
   CMessage* message,
   INetConnection* connection
 )
@@ -994,7 +994,7 @@ void CLobby::OnNewPeer(
 /**
  * Address: 0x007C76A0 (FUN_007C76A0)
  */
-void CLobby::OnDeletePeer(
+void CMatchLobby::OnDeletePeer(
   CMessage* message,
   INetConnection* connection
 )
@@ -1028,7 +1028,7 @@ void CLobby::OnDeletePeer(
 /**
  * Address: 0x007C7C10 (FUN_007C7C10)
  */
-void CLobby::OnEstablishedPeers(
+void CMatchLobby::OnEstablishedPeers(
   CMessage* message,
   INetConnection* connection
 )
@@ -1087,7 +1087,7 @@ void CLobby::OnEstablishedPeers(
 /**
  * Address: 0x007C6EE0 (FUN_007C6EE0)
  */
-void CLobby::OnScriptData(
+void CMatchLobby::OnScriptData(
   CMessage* message,
   INetConnection* connection
 )
@@ -1128,7 +1128,7 @@ void CLobby::OnScriptData(
  * Engine addition, not in the binary. Each side announces once its link is
  * established, so both uids are settled by the time anything is signed.
  */
-void CLobby::OnPeerFeatures(
+void CMatchLobby::OnPeerFeatures(
   CMessage* message,
   INetConnection* connection
 )
@@ -1161,11 +1161,11 @@ namespace
   }
 } // namespace
 
-void CLobby::CheckFlowField(
+void CMatchLobby::CheckFlowField(
   SPeer& peer
 )
 {
-  using Agreement = CLobbyPeerFeatures::EFlowFieldAgreement;
+  using Agreement = CMatchLobbyPeerFeatures::EFlowFieldAgreement;
   if (
     mPeerFeatures->FlowFieldAgreement(peer.uid) != Agreement::Differs || !mPeerFeatures->TakeFlowFieldReport(peer.uid)
   ) {
@@ -1184,12 +1184,12 @@ void CLobby::CheckFlowField(
   Msg(text.c_str());
 }
 
-void CLobby::CheckSilentFlowFieldPeers()
+void CMatchLobby::CheckSilentFlowFieldPeers()
 {
   if (!mPeerFeatures->FlowField()) {
     return;
   }
-  using Agreement = CLobbyPeerFeatures::EFlowFieldAgreement;
+  using Agreement = CMatchLobbyPeerFeatures::EFlowFieldAgreement;
   for (SPeer* const peer : peers.owners_safe()) {
     if (
       peer->state != ENetworkPlayerState::kEstablished || peer->peerConnection == nullptr ||
@@ -1209,11 +1209,11 @@ void CLobby::CheckSilentFlowFieldPeers()
   }
 }
 
-bool CLobby::FlowFieldLaunchAllowed(
+bool CMatchLobby::FlowFieldLaunchAllowed(
   std::string& reason
 ) const
 {
-  using Agreement = CLobbyPeerFeatures::EFlowFieldAgreement;
+  using Agreement = CMatchLobbyPeerFeatures::EFlowFieldAgreement;
   const bool local = mPeerFeatures->FlowField();
   if (local && net_LobbyPeerFeatures == 0) {
     reason = "Flow-field pathing needs the lobby's announcements (net_LobbyPeerFeatures 1) to check the players.";
@@ -1243,7 +1243,7 @@ bool CLobby::FlowFieldLaunchAllowed(
 /**
  * Address: 0x007C5B60 (FUN_007C5B60)
  */
-void CLobby::OnConnectionFailed(
+void CMatchLobby::OnConnectionFailed(
   [[maybe_unused]] CMessage* message,
   INetConnection* connection
 )
@@ -1277,7 +1277,7 @@ void CLobby::OnConnectionFailed(
   peer->peerConnection = newConn;
 
   // Subscribe lobby as receiver for a message range [0xC8..0xD2]
-  newConn->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+  newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
 
   connection->ScheduleDestroy();
 }
@@ -1285,7 +1285,7 @@ void CLobby::OnConnectionFailed(
 /**
  * Address: 0x007C5CA0 (FUN_007C5CA0)
  */
-void CLobby::OnConnectionMade(
+void CMatchLobby::OnConnectionMade(
   [[maybe_unused]] const CMessage* message,
   INetConnection* connection
 )
@@ -1316,9 +1316,9 @@ void CLobby::OnConnectionMade(
 
   if (peer->state == ENetworkPlayerState::kConnecting) {
     peer->state = ENetworkPlayerState::kConnected;
-    connection->PushReceiver(MSGTYPE_LobbyMsgStart, MSGTYPE_LobbyMsgEnd, this);
+    connection->PushReceiver(MSGTYPE_MatchLobbyMsgStart, MSGTYPE_MatchLobbyMsgEnd, this);
 
-    CMessage msg(ELobbyMsg::LOBMSG_Join);
+    CMessage msg(EMatchLobbyMsg::LOBMSG_Join);
     CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
     s.Write(playerName);
@@ -1327,7 +1327,7 @@ void CLobby::OnConnectionMade(
     connection->Write(msg);
   } else {
     peer->state = ENetworkPlayerState::kWaitingJoin;
-    connection->PushReceiver(MSGTYPE_LobbyMsgStart, MSGTYPE_LobbyMsgEnd, this);
+    connection->PushReceiver(MSGTYPE_MatchLobbyMsgStart, MSGTYPE_MatchLobbyMsgEnd, this);
   }
 }
 
@@ -1337,7 +1337,7 @@ void CLobby::OnConnectionMade(
  * What it does:
  * Handles connection-loss state transitions and reconnect/eject behavior.
  */
-void CLobby::Reconnect(
+void CMatchLobby::Reconnect(
   INetConnection* connection
 )
 {
@@ -1358,7 +1358,7 @@ void CLobby::Reconnect(
     gpg::Logf("LOBBY: connection to %s lost, retrying", peerStr.c_str());
     const auto newConn = connector->Connect(peer->address, peer->port);
     peer->peerConnection = newConn;
-    newConn->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+    newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
     peer->state = ENetworkPlayerState::kConnecting;
     connection->ScheduleDestroy();
     break;
@@ -1372,7 +1372,7 @@ void CLobby::Reconnect(
     peer->state = ENetworkPlayerState::kPending;
     const auto newConn = connector->Accept(peer->address, peer->port);
     peer->peerConnection = newConn;
-    newConn->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+    newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
     connection->ScheduleDestroy();
     break;
   }
@@ -1396,7 +1396,7 @@ void CLobby::Reconnect(
       }
 
       peer->peerConnection = newConn;
-      newConn->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+      newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
       connection->ScheduleDestroy();
     } else {
       gpg::Logf("LOBBY: lost connection to %s, ejecting 'em.", peerStr.c_str());
@@ -1422,9 +1422,9 @@ void CLobby::Reconnect(
  * Address: 0x007C62E0 (FUN_007C62E0)
  *
  * What it does:
- * Adapts one message-receiver callback lane into `CLobby::Reconnect`.
+ * Adapts one message-receiver callback lane into `CMatchLobby::Reconnect`.
  */
-void CLobby::OnConnectionLost(
+void CMatchLobby::OnConnectionLost(
   [[maybe_unused]] CMessage* message,
   INetConnection* connection
 )
@@ -1435,7 +1435,7 @@ void CLobby::OnConnectionLost(
 /**
  * Address: 0x007C77F0 (FUN_007C77F0)
  */
-void CLobby::PeerDisconnected(
+void CMatchLobby::PeerDisconnected(
   SPeer* peer
 )
 {
@@ -1458,7 +1458,7 @@ void CLobby::PeerDisconnected(
   }
 
   if (peerConnection == nullptr && mHasNAT) {
-    CMessage msg(ELobbyMsg::LOBMSG_DeletePeer);
+    CMessage msg(EMatchLobbyMsg::LOBMSG_DeletePeer);
     CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
     // 0x007C78F3 writes the departed peer's uid (`[peer+0x24]`). Writing our
@@ -1474,7 +1474,7 @@ void CLobby::PeerDisconnected(
 /**
  * Address: 0x007C8040 (FUN_007C8040)
  */
-void CLobby::BroadcastMessage(
+void CMatchLobby::BroadcastMessage(
   const CMessage& msg
 )
 {
@@ -1488,7 +1488,7 @@ void CLobby::BroadcastMessage(
 /**
  * Address: 0x007C1720 (FUN_007C1720)
  */
-fa::string CLobby::MakeValidPlayerName(
+fa::string CMatchLobby::MakeValidPlayerName(
   fa::string joiningName,
   const int32_t uid
 )
@@ -1632,7 +1632,7 @@ std::weak_ptr<moho::INetNATTraversalProvider>* moho::func_GetCObj_NatTraversalPr
  *
  * What it does:
  * Validates and decodes one `InternalCreateLobby(...)` Lua call, resolves
- * connector/NAT lanes, constructs `CLobby`, and pushes the lobby Lua object.
+ * connector/NAT lanes, constructs `CMatchLobby`, and pushes the lobby Lua object.
  */
 int moho::cfunc_InternalCreateLobbyL(
   LuaPlus::LuaState* const state
@@ -1721,7 +1721,7 @@ int moho::cfunc_InternalCreateLobbyL(
   const u_short gamePort = connector->GetLocalPort();
   gpg::Logf("LOBBY: Game port %d[%s] opened.", gamePort, protocolName.c_str());
 
-  CLobby* const lobby = new CLobby(clazz, connector, maxConnections, noNatTraversalProvider, playerName, uid);
+  CMatchLobby* const lobby = new CMatchLobby(clazz, connector, maxConnections, noNatTraversalProvider, playerName, uid);
 #if FAF_SERVER_MODE
   if (dynamic_cast<faf::remote::CServerRelayConnector*>(connector) != nullptr) {
     sServerSessionLobby = lobby;
@@ -1771,30 +1771,30 @@ moho::CScrLuaInitForm* moho::register_InternalCreateLobby_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyDestroyL`.
+ * `cfunc_CMatchLobbyDestroyL`.
  */
-int moho::cfunc_CLobbyDestroy(
+int moho::cfunc_CMatchLobbyDestroy(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyDestroyL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyDestroyL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C1400 (FUN_007C1400, func_CLobbyDestroy_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:Destroy`.
+ * Publishes Lua binder metadata for `CMatchLobby:Destroy`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyDestroy_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyDestroy_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "Destroy",
-    &moho::cfunc_CLobbyDestroy,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyDestroy,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyDestroyHelp
+    kCMatchLobbyDestroyHelp
   );
   return &binder;
 }
@@ -1803,10 +1803,10 @@ moho::CScrLuaInitForm* moho::func_CLobbyDestroy_LuaFuncDef()
  * Address: 0x007C1460 (FUN_007C1460, cfunc_CLobbyDestroyL)
  *
  * What it does:
- * Validates one Lua `self` arg, resolves optional `CLobby*`, and deletes it
+ * Validates one Lua `self` arg, resolves optional `CMatchLobby*`, and deletes it
  * when present.
  */
-int moho::cfunc_CLobbyDestroyL(
+int moho::cfunc_CMatchLobbyDestroyL(
   LuaPlus::LuaState* const state
 )
 {
@@ -1814,10 +1814,10 @@ int moho::cfunc_CLobbyDestroyL(
     return 0;
   }
 
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyDestroyHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyDestroyHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobbyOpt(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobbyOpt(lobbyObject, state);
   if (lobby) {
     delete lobby;
   }
@@ -1845,7 +1845,7 @@ int moho::cfunc_CLobbyDestroyL(
  * Validates `(self, origName)` Lua args, normalizes game name length to 32
  * bytes, and pushes the sanitized result.
  */
-int moho::cfunc_CLobbyMakeValidGameNameL(
+int moho::cfunc_CMatchLobbyMakeValidGameNameL(
   LuaPlus::LuaState* const state
 )
 {
@@ -1853,10 +1853,10 @@ int moho::cfunc_CLobbyMakeValidGameNameL(
     return 0;
   }
 
-  moho::SCR_ExpectExactArgs(state, 2, kCLobbyMakeValidGameNameHelp);
+  moho::SCR_ExpectExactArgs(state, 2, kCMatchLobbyMakeValidGameNameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  (void)SCR_FromLua_CLobbyOpt(lobbyObject, state);
+  (void)SCR_FromLua_CMatchLobbyOpt(lobbyObject, state);
 
   LuaPlus::LuaStackObject originalNameArg(state, 2);
   const char* const originalNameText = lua_tostring(state->m_state, 2);
@@ -1874,30 +1874,30 @@ int moho::cfunc_CLobbyMakeValidGameNameL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyMakeValidGameNameL`.
+ * `cfunc_CMatchLobbyMakeValidGameNameL`.
  */
-int moho::cfunc_CLobbyMakeValidGameName(
+int moho::cfunc_CMatchLobbyMakeValidGameName(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyMakeValidGameNameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyMakeValidGameNameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C1550 (FUN_007C1550, func_CLobbyMakeValidGameName_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:MakeValidGameName`.
+ * Publishes Lua binder metadata for `CMatchLobby:MakeValidGameName`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyMakeValidGameName_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidGameName_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "MakeValidGameName",
-    &moho::cfunc_CLobbyMakeValidGameName,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyMakeValidGameName,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyMakeValidGameNameHelp
+    kCMatchLobbyMakeValidGameNameHelp
   );
   return &binder;
 }
@@ -1907,13 +1907,13 @@ moho::CScrLuaInitForm* moho::func_CLobbyMakeValidGameName_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyMakeValidPlayerNameL`.
+ * `cfunc_CMatchLobbyMakeValidPlayerNameL`.
  */
-int moho::cfunc_CLobbyMakeValidPlayerName(
+int moho::cfunc_CMatchLobbyMakeValidPlayerName(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyMakeValidPlayerNameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyMakeValidPlayerNameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -1921,16 +1921,16 @@ int moho::cfunc_CLobbyMakeValidPlayerName(
  *
  * What it does:
  * Validates `(self, uid, name)` Lua args, normalizes the requested name via
- * `CLobby::MakeValidPlayerName`, and pushes the sanitized result.
+ * `CMatchLobby::MakeValidPlayerName`, and pushes the sanitized result.
  */
-int moho::cfunc_CLobbyMakeValidPlayerNameL(
+int moho::cfunc_CMatchLobbyMakeValidPlayerNameL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 3, kCLobbyMakeValidPlayerNameHelp);
+  moho::SCR_ExpectExactArgs(state, 3, kCMatchLobbyMakeValidPlayerNameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobbyOpt(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobbyOpt(lobbyObject, state);
 
   LuaPlus::LuaStackObject uidArg(state, 2);
   const char* const uidText = lua_tostring(state->m_state, 2);
@@ -1955,17 +1955,17 @@ int moho::cfunc_CLobbyMakeValidPlayerNameL(
  * Address: 0x007C18F0 (FUN_007C18F0, func_CLobbyMakeValidPlayerName_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:MakeValidPlayerName`.
+ * Publishes Lua binder metadata for `CMatchLobby:MakeValidPlayerName`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyMakeValidPlayerName_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidPlayerName_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "MakeValidPlayerName",
-    &moho::cfunc_CLobbyMakeValidPlayerName,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyMakeValidPlayerName,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyMakeValidPlayerNameHelp
+    kCMatchLobbyMakeValidPlayerNameHelp
   );
   return &binder;
 }
@@ -1975,29 +1975,29 @@ moho::CScrLuaInitForm* moho::func_CLobbyMakeValidPlayerName_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyHostGameL`.
+ * `cfunc_CMatchLobbyHostGameL`.
  */
-int moho::cfunc_CLobbyHostGame(
+int moho::cfunc_CMatchLobbyHostGame(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyHostGameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyHostGameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C1D00 (FUN_007C1D00, cfunc_CLobbyHostGameL)
  *
  * What it does:
- * Validates one Lua `self` arg and dispatches `CLobby::HostGame`.
+ * Validates one Lua `self` arg and dispatches `CMatchLobby::HostGame`.
  */
-int moho::cfunc_CLobbyHostGameL(
+int moho::cfunc_CMatchLobbyHostGameL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyHostGameHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyHostGameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
   lobby->HostGame();
   return 0;
 }
@@ -2006,17 +2006,17 @@ int moho::cfunc_CLobbyHostGameL(
  * Address: 0x007C1CA0 (FUN_007C1CA0, func_CLobbyHostGame_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:HostGame`.
+ * Publishes Lua binder metadata for `CMatchLobby:HostGame`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyHostGame_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyHostGame_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "HostGame",
-    &moho::cfunc_CLobbyHostGame,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyHostGame,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyHostGameHelp
+    kCMatchLobbyHostGameHelp
   );
   return &binder;
 }
@@ -2026,13 +2026,13 @@ moho::CScrLuaInitForm* moho::func_CLobbyHostGame_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyJoinGameL`.
+ * `cfunc_CMatchLobbyJoinGameL`.
  */
-int moho::cfunc_CLobbyJoinGame(
+int moho::cfunc_CMatchLobbyJoinGame(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyJoinGameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyJoinGameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -2040,16 +2040,16 @@ int moho::cfunc_CLobbyJoinGame(
  *
  * What it does:
  * Validates `(self,address,nameOrNil,uidOrNil)`, resolves host endpoint,
- * and dispatches `CLobby::JoinGame`.
+ * and dispatches `CMatchLobby::JoinGame`.
  */
-int moho::cfunc_CLobbyJoinGameL(
+int moho::cfunc_CMatchLobbyJoinGameL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 4, kCLobbyJoinGameHelp);
+  moho::SCR_ExpectExactArgs(state, 4, kCMatchLobbyJoinGameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   const char* remotePlayerName = nullptr;
   if (lua_type(state->m_state, 3) != LUA_TNIL) {
@@ -2090,17 +2090,17 @@ int moho::cfunc_CLobbyJoinGameL(
  * Address: 0x007C1FC0 (FUN_007C1FC0, func_CLobbyJoinGame_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:JoinGame`.
+ * Publishes Lua binder metadata for `CMatchLobby:JoinGame`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyJoinGame_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyJoinGame_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "JoinGame",
-    &moho::cfunc_CLobbyJoinGame,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyJoinGame,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyJoinGameHelp
+    kCMatchLobbyJoinGameHelp
   );
   return &binder;
 }
@@ -2110,29 +2110,29 @@ moho::CScrLuaInitForm* moho::func_CLobbyJoinGame_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyBroadcastDataL`.
+ * `cfunc_CMatchLobbyBroadcastDataL`.
  */
-int moho::cfunc_CLobbyBroadcastData(
+int moho::cfunc_CMatchLobbyBroadcastData(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyBroadcastDataL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyBroadcastDataL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C23D0 (FUN_007C23D0, cfunc_CLobbyBroadcastDataL)
  *
  * What it does:
- * Validates `(self,table)` and dispatches `CLobby::BroadcastScriptData`.
+ * Validates `(self,table)` and dispatches `CMatchLobby::BroadcastScriptData`.
  */
-int moho::cfunc_CLobbyBroadcastDataL(
+int moho::cfunc_CMatchLobbyBroadcastDataL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 2, kCLobbyBroadcastDataHelp);
+  moho::SCR_ExpectExactArgs(state, 2, kCMatchLobbyBroadcastDataHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   if (lua_type(state->m_state, 2) != LUA_TNIL) {
     LuaPlus::LuaObject scriptDataObject(LuaPlus::LuaStackObject(state, 2));
@@ -2146,17 +2146,17 @@ int moho::cfunc_CLobbyBroadcastDataL(
  * Address: 0x007C2370 (FUN_007C2370, func_CLobbyBroadcastData_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:BroadcastData`.
+ * Publishes Lua binder metadata for `CMatchLobby:BroadcastData`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyBroadcastData_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyBroadcastData_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "BroadcastData",
-    &moho::cfunc_CLobbyBroadcastData,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyBroadcastData,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyBroadcastDataHelp
+    kCMatchLobbyBroadcastDataHelp
   );
   return &binder;
 }
@@ -2166,13 +2166,13 @@ moho::CScrLuaInitForm* moho::func_CLobbyBroadcastData_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbySendDataL`.
+ * `cfunc_CMatchLobbySendDataL`.
  */
-int moho::cfunc_CLobbySendData(
+int moho::cfunc_CMatchLobbySendData(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbySendDataL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbySendDataL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -2182,14 +2182,14 @@ int moho::cfunc_CLobbySendData(
  * Validates `(self, targetId, table)` Lua args and dispatches one direct lobby
  * script-data message.
  */
-int moho::cfunc_CLobbySendDataL(
+int moho::cfunc_CMatchLobbySendDataL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 3, kCLobbySendDataHelp);
+  moho::SCR_ExpectExactArgs(state, 3, kCMatchLobbySendDataHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaObject scriptDataObject(LuaPlus::LuaStackObject(state, 3));
 
@@ -2208,17 +2208,17 @@ int moho::cfunc_CLobbySendDataL(
  * Address: 0x007C2670 (FUN_007C2670, func_CLobbySendData_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:SendData`.
+ * Publishes Lua binder metadata for `CMatchLobby:SendData`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbySendData_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "SendData",
-    &moho::cfunc_CLobbySendData,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbySendData,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbySendDataHelp
+    kCMatchLobbySendDataHelp
   );
   return &binder;
 }
@@ -2231,7 +2231,7 @@ moho::CScrLuaInitForm* moho::func_CLobbySendData_LuaFuncDef()
  */
 [[nodiscard]] static LuaPlus::LuaObject LookupPeerByUidAsLua(
   const int32_t uid,
-  CLobby* const lobby,
+  CMatchLobby* const lobby,
   LuaPlus::LuaState* const state
 )
 {
@@ -2251,30 +2251,30 @@ moho::CScrLuaInitForm* moho::func_CLobbySendData_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyGetPeersL`.
+ * `cfunc_CMatchLobbyGetPeersL`.
  */
-int moho::cfunc_CLobbyGetPeers(
+int moho::cfunc_CMatchLobbyGetPeers(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyGetPeersL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyGetPeersL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C2B20 (FUN_007C2B20, func_CLobbyGetPeers_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:GetPeers`.
+ * Publishes Lua binder metadata for `CMatchLobby:GetPeers`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyGetPeers_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeers_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "GetPeers",
-    &moho::cfunc_CLobbyGetPeers,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyGetPeers,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyGetPeersHelp
+    kCMatchLobbyGetPeersHelp
   );
   return &binder;
 }
@@ -2285,14 +2285,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyGetPeers_LuaFuncDef()
  * What it does:
  * Validates one Lua `self` arg and returns one table containing all peers.
  */
-int moho::cfunc_CLobbyGetPeersL(
+int moho::cfunc_CMatchLobbyGetPeersL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyGetPeersHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyGetPeersHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaObject peersTable = lobby->GetPeers(state);
   peersTable.PushStack(state);
@@ -2304,30 +2304,30 @@ int moho::cfunc_CLobbyGetPeersL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyGetPeerL`.
+ * `cfunc_CMatchLobbyGetPeerL`.
  */
-int moho::cfunc_CLobbyGetPeer(
+int moho::cfunc_CMatchLobbyGetPeer(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyGetPeerL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyGetPeerL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C2C80 (FUN_007C2C80, func_CLobbyGetPeer_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:GetPeer`.
+ * Publishes Lua binder metadata for `CMatchLobby:GetPeer`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyGetPeer_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeer_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "GetPeer",
-    &moho::cfunc_CLobbyGetPeer,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyGetPeer,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyGetPeerHelp
+    kCMatchLobbyGetPeerHelp
   );
   return &binder;
 }
@@ -2338,14 +2338,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyGetPeer_LuaFuncDef()
  * What it does:
  * Validates `(self, uid)` and returns one peer table or `nil`.
  */
-int moho::cfunc_CLobbyGetPeerL(
+int moho::cfunc_CMatchLobbyGetPeerL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 2, kCLobbyGetPeerHelp);
+  moho::SCR_ExpectExactArgs(state, 2, kCMatchLobbyGetPeerHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaStackObject uidArg(state, 2);
   const char* const uidText = lua_tostring(state->m_state, 2);
@@ -2364,30 +2364,30 @@ int moho::cfunc_CLobbyGetPeerL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyGetLocalPlayerNameL`.
+ * `cfunc_CMatchLobbyGetLocalPlayerNameL`.
  */
-int moho::cfunc_CLobbyGetLocalPlayerName(
+int moho::cfunc_CMatchLobbyGetLocalPlayerName(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyGetLocalPlayerNameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyGetLocalPlayerNameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C2E10 (FUN_007C2E10, func_CLobbyGetLocalPlayerName_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:GetLocalPlayerName`.
+ * Publishes Lua binder metadata for `CMatchLobby:GetLocalPlayerName`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPlayerName_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerName_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "GetLocalPlayerName",
-    &moho::cfunc_CLobbyGetLocalPlayerName,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyGetLocalPlayerName,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyGetLocalPlayerNameHelp
+    kCMatchLobbyGetLocalPlayerNameHelp
   );
   return &binder;
 }
@@ -2398,14 +2398,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPlayerName_LuaFuncDef()
  * What it does:
  * Validates one Lua `self` arg and returns local player name text.
  */
-int moho::cfunc_CLobbyGetLocalPlayerNameL(
+int moho::cfunc_CMatchLobbyGetLocalPlayerNameL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyGetLocalPlayerNameHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyGetLocalPlayerNameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  const CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
   lua_pushstring(state->m_state, lobby->playerName.c_str());
   (void)lua_gettop(state->m_state);
   return 1;
@@ -2416,30 +2416,30 @@ int moho::cfunc_CLobbyGetLocalPlayerNameL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyGetLocalPlayerIDL`.
+ * `cfunc_CMatchLobbyGetLocalPlayerIDL`.
  */
-int moho::cfunc_CLobbyGetLocalPlayerID(
+int moho::cfunc_CMatchLobbyGetLocalPlayerID(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyGetLocalPlayerIDL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyGetLocalPlayerIDL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C2F60 (FUN_007C2F60, func_CLobbyGetLocalPlayerID_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:GetLocalPlayerID`.
+ * Publishes Lua binder metadata for `CMatchLobby:GetLocalPlayerID`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPlayerID_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerID_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "GetLocalPlayerID",
-    &moho::cfunc_CLobbyGetLocalPlayerID,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyGetLocalPlayerID,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyGetLocalPlayerIdHelp
+    kCMatchLobbyGetLocalPlayerIdHelp
   );
   return &binder;
 }
@@ -2450,14 +2450,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPlayerID_LuaFuncDef()
  * What it does:
  * Validates one Lua `self` arg and returns local uid as text.
  */
-int moho::cfunc_CLobbyGetLocalPlayerIDL(
+int moho::cfunc_CMatchLobbyGetLocalPlayerIDL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyGetLocalPlayerIdHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyGetLocalPlayerIdHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  const CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   char uidBuffer[kPlayerUidBufSize]{};
   const auto toCharsResult = std::to_chars(uidBuffer, uidBuffer + kPlayerUidBufSize - 1, lobby->localUid);
@@ -2472,30 +2472,30 @@ int moho::cfunc_CLobbyGetLocalPlayerIDL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyIsHostL`.
+ * `cfunc_CMatchLobbyIsHostL`.
  */
-int moho::cfunc_CLobbyIsHost(
+int moho::cfunc_CMatchLobbyIsHost(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyIsHostL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyIsHostL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C30B0 (FUN_007C30B0, func_CLobbyIsHost_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:IsHost`.
+ * Publishes Lua binder metadata for `CMatchLobby:IsHost`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyIsHost_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyIsHost_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "IsHost",
-    &moho::cfunc_CLobbyIsHost,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyIsHost,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyIsHostHelp
+    kCMatchLobbyIsHostHelp
   );
   return &binder;
 }
@@ -2506,14 +2506,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyIsHost_LuaFuncDef()
  * What it does:
  * Validates one Lua `self` arg and returns whether no host connection is bound.
  */
-int moho::cfunc_CLobbyIsHostL(
+int moho::cfunc_CMatchLobbyIsHostL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyIsHostHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyIsHostHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  const CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
   lua_pushboolean(state->m_state, lobby->peerConnection == nullptr);
   (void)lua_gettop(state->m_state);
   return 1;
@@ -2524,30 +2524,30 @@ int moho::cfunc_CLobbyIsHostL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyGetLocalPortL`.
+ * `cfunc_CMatchLobbyGetLocalPortL`.
  */
-int moho::cfunc_CLobbyGetLocalPort(
+int moho::cfunc_CMatchLobbyGetLocalPort(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyGetLocalPortL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyGetLocalPortL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C31F0 (FUN_007C31F0, func_CLobbyGetLocalPort_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:GetLocalPort`.
+ * Publishes Lua binder metadata for `CMatchLobby:GetLocalPort`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPort_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPort_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "GetLocalPort",
-    &moho::cfunc_CLobbyGetLocalPort,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyGetLocalPort,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyGetLocalPortHelp
+    kCMatchLobbyGetLocalPortHelp
   );
   return &binder;
 }
@@ -2558,14 +2558,14 @@ moho::CScrLuaInitForm* moho::func_CLobbyGetLocalPort_LuaFuncDef()
  * What it does:
  * Validates one Lua `self` arg and returns local connector port or `nil`.
  */
-int moho::cfunc_CLobbyGetLocalPortL(
+int moho::cfunc_CMatchLobbyGetLocalPortL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyGetLocalPortHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyGetLocalPortHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  const CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
   if (lobby->connector == nullptr) {
     lua_pushnil(state->m_state);
     (void)lua_gettop(state->m_state);
@@ -2589,13 +2589,13 @@ int moho::cfunc_CLobbyGetLocalPortL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyEjectPeerL`.
+ * `cfunc_CMatchLobbyEjectPeerL`.
  */
-int moho::cfunc_CLobbyEjectPeer(
+int moho::cfunc_CMatchLobbyEjectPeer(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyEjectPeerL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyEjectPeerL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -2604,14 +2604,14 @@ int moho::cfunc_CLobbyEjectPeer(
  * What it does:
  * Validates `(self, targetId, reason)` Lua args and ejects one peer by uid.
  */
-int moho::cfunc_CLobbyEjectPeerL(
+int moho::cfunc_CMatchLobbyEjectPeerL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 3, kCLobbyEjectPeerHelp);
+  moho::SCR_ExpectExactArgs(state, 3, kCMatchLobbyEjectPeerHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaStackObject reasonArg(state, 3);
   const char* const reasonText = lua_tostring(state->m_state, 3);
@@ -2634,17 +2634,17 @@ int moho::cfunc_CLobbyEjectPeerL(
  * Address: 0x007C3360 (FUN_007C3360, func_CLobbyEjectPeer_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:EjectPeer`.
+ * Publishes Lua binder metadata for `CMatchLobby:EjectPeer`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyEjectPeer_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyEjectPeer_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "EjectPeer",
-    &moho::cfunc_CLobbyEjectPeer,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyEjectPeer,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyEjectPeerHelp
+    kCMatchLobbyEjectPeerHelp
   );
   return &binder;
 }
@@ -2654,30 +2654,30 @@ moho::CScrLuaInitForm* moho::func_CLobbyEjectPeer_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyConnectToPeerL`.
+ * `cfunc_CMatchLobbyConnectToPeerL`.
  */
-int moho::cfunc_CLobbyConnectToPeer(
+int moho::cfunc_CMatchLobbyConnectToPeer(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyConnectToPeerL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyConnectToPeerL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C34F0 (FUN_007C34F0, func_CLobbyConnectToPeer_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:ConnectToPeer`.
+ * Publishes Lua binder metadata for `CMatchLobby:ConnectToPeer`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyConnectToPeer_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyConnectToPeer_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "ConnectToPeer",
-    &moho::cfunc_CLobbyConnectToPeer,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyConnectToPeer,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyConnectToPeerHelp
+    kCMatchLobbyConnectToPeerHelp
   );
   return &binder;
 }
@@ -2687,16 +2687,16 @@ moho::CScrLuaInitForm* moho::func_CLobbyConnectToPeer_LuaFuncDef()
  *
  * What it does:
  * Validates `(self,address,name,uid)`, resolves endpoint, and dispatches
- * `CLobby::ConnectToPeer`.
+ * `CMatchLobby::ConnectToPeer`.
  */
-int moho::cfunc_CLobbyConnectToPeerL(
+int moho::cfunc_CMatchLobbyConnectToPeerL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 4, kCLobbyConnectToPeerHelp);
+  moho::SCR_ExpectExactArgs(state, 4, kCMatchLobbyConnectToPeerHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaStackObject addressArg(state, 2);
   const char* const addressText = lua_tostring(state->m_state, 2);
@@ -2732,13 +2732,13 @@ int moho::cfunc_CLobbyConnectToPeerL(
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyDisconnectFromPeerL`.
+ * `cfunc_CMatchLobbyDisconnectFromPeerL`.
  */
-int moho::cfunc_CLobbyDisconnectFromPeer(
+int moho::cfunc_CMatchLobbyDisconnectFromPeer(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyDisconnectFromPeerL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyDisconnectFromPeerL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -2747,14 +2747,14 @@ int moho::cfunc_CLobbyDisconnectFromPeer(
  * What it does:
  * Validates `(self, uid)` Lua args and disconnects one peer by uid.
  */
-int moho::cfunc_CLobbyDisconnectFromPeerL(
+int moho::cfunc_CMatchLobbyDisconnectFromPeerL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 2, kCLobbyDisconnectFromPeerHelp);
+  moho::SCR_ExpectExactArgs(state, 2, kCMatchLobbyDisconnectFromPeerHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaStackObject peerUidArg(state, 2);
   const char* const peerUidText = lua_tostring(state->m_state, 2);
@@ -2771,17 +2771,17 @@ int moho::cfunc_CLobbyDisconnectFromPeerL(
  * Address: 0x007C3780 (FUN_007C3780, func_CLobbyDisconnectFromPeer_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:DisconnectFromPeer`.
+ * Publishes Lua binder metadata for `CMatchLobby:DisconnectFromPeer`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyDisconnectFromPeer_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyDisconnectFromPeer_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "DisconnectFromPeer",
-    &moho::cfunc_CLobbyDisconnectFromPeer,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyDisconnectFromPeer,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyDisconnectFromPeerHelp
+    kCMatchLobbyDisconnectFromPeerHelp
   );
   return &binder;
 }
@@ -2791,13 +2791,13 @@ moho::CScrLuaInitForm* moho::func_CLobbyDisconnectFromPeer_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyLaunchGameL`.
+ * `cfunc_CMatchLobbyLaunchGameL`.
  */
-int moho::cfunc_CLobbyLaunchGame(
+int moho::cfunc_CMatchLobbyLaunchGame(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyLaunchGameL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyLaunchGameL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
@@ -2806,14 +2806,14 @@ int moho::cfunc_CLobbyLaunchGame(
  * What it does:
  * Validates `(self,gameConfig)` and dispatches one launch-game request.
  */
-int moho::cfunc_CLobbyLaunchGameL(
+int moho::cfunc_CMatchLobbyLaunchGameL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 2, kCLobbyLaunchGameHelp);
+  moho::SCR_ExpectExactArgs(state, 2, kCMatchLobbyLaunchGameHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
 
   LuaPlus::LuaObject gameConfigObject(LuaPlus::LuaStackObject(state, 2));
   lobby->LaunchGame(gameConfigObject);
@@ -2824,17 +2824,17 @@ int moho::cfunc_CLobbyLaunchGameL(
  * Address: 0x007C5100 (FUN_007C5100, func_CLobbyLaunchGame_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:LaunchGame`.
+ * Publishes Lua binder metadata for `CMatchLobby:LaunchGame`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyLaunchGame_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyLaunchGame_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "LaunchGame",
-    &moho::cfunc_CLobbyLaunchGame,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyLaunchGame,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyLaunchGameHelp
+    kCMatchLobbyLaunchGameHelp
   );
   return &binder;
 }
@@ -2844,29 +2844,29 @@ moho::CScrLuaInitForm* moho::func_CLobbyLaunchGame_LuaFuncDef()
  *
  * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
- * `cfunc_CLobbyDebugDumpL`.
+ * `cfunc_CMatchLobbyDebugDumpL`.
  */
-int moho::cfunc_CLobbyDebugDump(
+int moho::cfunc_CMatchLobbyDebugDump(
   lua_State* const luaContext
 )
 {
-  return cfunc_CLobbyDebugDumpL(luaContext ? luaContext->stateUserData : nullptr);
+  return cfunc_CMatchLobbyDebugDumpL(luaContext ? luaContext->stateUserData : nullptr);
 }
 
 /**
  * Address: 0x007C53E0 (FUN_007C53E0, cfunc_CLobbyDebugDumpL)
  *
  * What it does:
- * Validates one Lua `self` arg and dispatches `CLobby::DebugDump`.
+ * Validates one Lua `self` arg and dispatches `CMatchLobby::DebugDump`.
  */
-int moho::cfunc_CLobbyDebugDumpL(
+int moho::cfunc_CMatchLobbyDebugDumpL(
   LuaPlus::LuaState* const state
 )
 {
-  moho::SCR_ExpectExactArgs(state, 1, kCLobbyDebugDumpHelp);
+  moho::SCR_ExpectExactArgs(state, 1, kCMatchLobbyDebugDumpHelp);
 
   LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
-  CLobby* const lobby = SCR_FromLua_CLobby(lobbyObject, state);
+  CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
   lobby->DebugDump();
   return 0;
 }
@@ -2875,17 +2875,17 @@ int moho::cfunc_CLobbyDebugDumpL(
  * Address: 0x007C5380 (FUN_007C5380, func_CLobbyDebugDump_LuaFuncDef)
  *
  * What it does:
- * Publishes Lua binder metadata for `CLobby:DebugDump`.
+ * Publishes Lua binder metadata for `CMatchLobby:DebugDump`.
  */
-moho::CScrLuaInitForm* moho::func_CLobbyDebugDump_LuaFuncDef()
+moho::CScrLuaInitForm* moho::func_CMatchLobbyDebugDump_LuaFuncDef()
 {
   static CScrLuaBinder binder(
     moho::SCR_UserLuaInitSet(),
     "DebugDump",
-    &moho::cfunc_CLobbyDebugDump,
-    &CScrLuaMetatableFactory<CLobby>::Instance(),
+    &moho::cfunc_CMatchLobbyDebugDump,
+    &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
     "CLobby",
-    kCLobbyDebugDumpHelp
+    kCMatchLobbyDebugDumpHelp
   );
   return &binder;
 }
@@ -2960,7 +2960,7 @@ moho::CScrLuaInitForm* moho::func_ValidateIPAddress_LuaFuncDef()
 /**
  * Address: 0x007C7FA0 (FUN_007C7FA0)
  */
-void CLobby::Msg(
+void CMatchLobby::Msg(
   gpg::StrArg msg
 )
 {
@@ -2970,7 +2970,7 @@ void CLobby::Msg(
 /**
  * Address: 0x007C7FC0 (FUN_007C7FC0)
  */
-void CLobby::Msgf(
+void CMatchLobby::Msgf(
   const char* fmt,
   ...
 )
@@ -2993,7 +2993,7 @@ void CLobby::Msgf(
  * error is reported through LogScriptWarning (runtime_error, handler
  * 0x007CBC07).
  */
-void CLobby::ProcessConnectionToHostEstablished(
+void CMatchLobby::ProcessConnectionToHostEstablished(
   const char** localPeerUidBuf,
   const char** newLocalNameBuf,
   const char** hostPeerUidBuf
@@ -3013,7 +3013,7 @@ void CLobby::ProcessConnectionToHostEstablished(
  * error is reported through LogScriptWarning (runtime_error, handler
  * 0x007CBE42).
  */
-void CLobby::ProcessEjected()
+void CMatchLobby::ProcessEjected()
 {
   (void)RunScript("Ejected", "KickedByHost");
 }
@@ -3021,7 +3021,7 @@ void CLobby::ProcessEjected()
 /**
  * Address: 0x007C7190 (FUN_007C7190)
  */
-void CLobby::ConnectToPeer(
+void CMatchLobby::ConnectToPeer(
   const u_long address,
   const u_short port,
   const fa::string& name,
@@ -3055,7 +3055,7 @@ void CLobby::ConnectToPeer(
     initial = ENetworkPlayerState::kPending;
   }
 
-  connection->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+  connection->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
 
   const auto validName = MakeValidPlayerName(name, uid);
   SPeer* peer = new SPeer(validName, uid, address, port, connection, initial);
@@ -3072,7 +3072,7 @@ void CLobby::ConnectToPeer(
 /**
  * Address: 0x007C7790 (FUN_007C7790)
  */
-void CLobby::DisconnectFromPeer(
+void CMatchLobby::DisconnectFromPeer(
   const int32_t uid
 )
 {
@@ -3098,7 +3098,7 @@ void CLobby::DisconnectFromPeer(
  * Enforces host-only eject preconditions, scans the intrusive peer list for
  * one target uid, then dispatches `KickPeer`.
  */
-void CLobby::EjectPeer(
+void CMatchLobby::EjectPeer(
   const int32_t id,
   const char* const reason
 )
@@ -3127,7 +3127,7 @@ void CLobby::EjectPeer(
 /**
  * Address: 0x007C7AC0 (FUN_007C7AC0)
  */
-void CLobby::KickPeer(
+void CMatchLobby::KickPeer(
   SPeer* peer,
   const char* reason
 )
@@ -3137,7 +3137,7 @@ void CLobby::KickPeer(
   }
 
   if (peer->state != ENetworkPlayerState::kDisconnected) {
-    CMessage msg(ELobbyMsg::LOBMSG_Rejected);
+    CMessage msg(EMatchLobbyMsg::LOBMSG_Rejected);
     CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
     s.Write(reason);
@@ -3151,11 +3151,11 @@ void CLobby::KickPeer(
  * Address: 0x007C5490 (FUN_007C5490)
  *
  * What it does:
- * The pull phase `CPullTask<CLobby>::Execute` (0x007C8CB0) runs on the
+ * The pull phase `CPullTask<CMatchLobby>::Execute` (0x007C8CB0) runs on the
  * before-events stage: services the discovery socket and pending LAN
  * connections, then pulls the connector's incoming traffic.
  */
-void CLobby::PullTask()
+void CMatchLobby::PullTask()
 {
   if (mSocket != nullptr) {
     mSocket->Pull();
@@ -3180,7 +3180,7 @@ void CLobby::PullTask()
     } else {
       INetConnection* acceptedConnection = connector->Accept(address, port);
       gpg::Logf("LOBBY: lan game connection from %s.", acceptedConnection->ToString().c_str());
-      acceptedConnection->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+      acceptedConnection->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
 
       SPeer* peer = new SPeer(fa::string{}, -1, address, port, acceptedConnection, ENetworkPlayerState::kPending);
       peer->ListLinkBefore(&peers);
@@ -3197,18 +3197,18 @@ void CLobby::PullTask()
  * Address: 0x007C56B0 (FUN_007C56B0)
  *
  * What it does:
- * The push phase `CPushTask<CLobby>::Execute` (0x007C8BF0) runs on the
+ * The push phase `CPushTask<CMatchLobby>::Execute` (0x007C8BF0) runs on the
  * before-wait stage: when peer replication is dirty, serializes established
  * peer UIDs into one `LOBMSG_EstablishedPeers` packet and broadcasts it.
  */
-void CLobby::PushTask()
+void CMatchLobby::PushTask()
 {
   if (!peersDirty) {
     return;
   }
   peersDirty = false;
 
-  CMessage msg(ELobbyMsg::LOBMSG_EstablishedPeers);
+  CMessage msg(EMatchLobbyMsg::LOBMSG_EstablishedPeers);
   CMessageStream s(msg, CMessageStream::Access::kReadWrite);
   for (SPeer* peer : peers.owners()) {
     s.Write(peer->uid);
@@ -3224,7 +3224,7 @@ void CLobby::PushTask()
  * What it does:
  * Transitions lobby into host mode and opens LAN discovery socket when allowed.
  */
-void CLobby::HostGame()
+void CMatchLobby::HostGame()
 {
   if (joinedLobby) {
     throw std::runtime_error{std::string{"Attempting to host or join after already having done so."}};
@@ -3258,7 +3258,7 @@ void CLobby::HostGame()
  * What it does:
  * Connects to host endpoint and seeds host peer state.
  */
-void CLobby::JoinGame(
+void CMatchLobby::JoinGame(
   const u_long address,
   const u_short port,
   const char* remPlayerName,
@@ -3271,7 +3271,7 @@ void CLobby::JoinGame(
 
   joinedLobby = true;
   peerConnection = connector->Connect(address, port);
-  peerConnection->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+  peerConnection->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
   const u_long remoteAddress = peerConnection->GetAddr();
   const u_short remotePort = peerConnection->GetPort();
   SPeer* peer = new SPeer(
@@ -3287,11 +3287,11 @@ void CLobby::JoinGame(
 /**
  * Address: 0x007C2210 (FUN_007C2210)
  */
-void CLobby::BroadcastScriptData(
+void CMatchLobby::BroadcastScriptData(
   LuaPlus::LuaObject& dat
 )
 {
-  CMessage msg(ELobbyMsg::LOBMSG_BroadcastScriptData);
+  CMessage msg(EMatchLobbyMsg::LOBMSG_BroadcastScriptData);
   CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
   if (!dat.ToByteStream(s)) {
@@ -3306,12 +3306,12 @@ void CLobby::BroadcastScriptData(
  * What it does:
  * Sends a Lua script payload to a specific established peer uid.
  */
-void CLobby::SendScriptData(
+void CMatchLobby::SendScriptData(
   int32_t id,
   LuaPlus::LuaObject& dat
 )
 {
-  CMessage msg(ELobbyMsg::LOBMSG_DirectScriptData);
+  CMessage msg(EMatchLobbyMsg::LOBMSG_DirectScriptData);
   CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
   if (!dat.ToByteStream(s)) {
@@ -3330,7 +3330,7 @@ void CLobby::SendScriptData(
 /**
  * Address: 0x007C27E0 (FUN_007C27E0)
  */
-LuaPlus::LuaObject CLobby::GetPeers(
+LuaPlus::LuaObject CMatchLobby::GetPeers(
   LuaPlus::LuaState* state
 )
 {
@@ -3347,11 +3347,11 @@ LuaPlus::LuaObject CLobby::GetPeers(
 namespace
 {
   /** `BuildLaunchInfo`'s participants: the lobby's peers, through its own bookkeeping. */
-  class CLobbyLaunchParticipants final : public moho::ILaunchParticipants
+  class CMatchLobbyLaunchParticipants final : public moho::ILaunchParticipants
   {
   public:
-    explicit CLobbyLaunchParticipants(
-      moho::CLobby& lobby
+    explicit CMatchLobbyLaunchParticipants(
+      moho::CMatchLobby& lobby
     )
       : mLobby(lobby)
     {}
@@ -3393,7 +3393,7 @@ namespace
     }
 
   private:
-    moho::CLobby& mLobby;
+    moho::CMatchLobby& mLobby;
     bool mAssigning = false;
   };
 } // namespace
@@ -3401,7 +3401,7 @@ namespace
 /**
  * Address: 0x007C38C0 (FUN_007C38C0)
  */
-void CLobby::LaunchGame(
+void CMatchLobby::LaunchGame(
   const LuaPlus::LuaObject& dat
 )
 {
@@ -3428,7 +3428,7 @@ void CLobby::LaunchGame(
   // Launch message.
   if (faf::remote::ServerSessionUid() != 0) {
     if (peerConnection == nullptr) {
-      CMessage request(ELobbyMsg::LOBMSG_DirectScriptData);
+      CMessage request(EMatchLobbyMsg::LOBMSG_DirectScriptData);
       bool encoded = false;
       {
         CMessageStream stream(request, CMessageStream::Access::kReadWrite); // done writing when it goes
@@ -3457,7 +3457,7 @@ void CLobby::LaunchGame(
   // this lobby's peers, given their indices by `AssignClientIndex` / `AssignCommandSource`.
   LuaPlus::LuaObject gameOptions = dat["GameOptions"];
   const bool isMultiplayer = connector->GetProtocol() != ENetProtocolType::kNone;
-  CLobbyLaunchParticipants participants(*this);
+  CMatchLobbyLaunchParticipants participants(*this);
   SLaunchBuild build{};
   try {
     build = BuildLaunchInfo(dat, participants, hostedTime, isMultiplayer, USER_GetLuaState());
@@ -3513,8 +3513,8 @@ void CLobby::LaunchGame(
     }
 
     if (peer->state == ENetworkPlayerState::kEstablished) {
-      peer->peerConnection->RemoveReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
-      peer->peerConnection->RemoveReceiver(MSGTYPE_LobbyMsgStart, MSGTYPE_LobbyMsgEnd, this);
+      peer->peerConnection->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
+      peer->peerConnection->RemoveReceiver(MSGTYPE_MatchLobbyMsgStart, MSGTYPE_MatchLobbyMsgEnd, this);
       sessionInfo->mClientManager->CreateNetClient(
         peer->playerName.c_str(), peer->mClientInd, peer->uid, peer->mCmdSource, peer->peerConnection
       );
@@ -3555,7 +3555,7 @@ void CLobby::LaunchGame(
  * Logs all current peers with connection-state labels, then calls connector
  * debug hook.
  */
-void CLobby::DebugDump()
+void CMatchLobby::DebugDump()
 {
   gpg::Logf("Peers:");
   for (SPeer* peer : peers.owners()) {
@@ -3574,7 +3574,7 @@ void CLobby::DebugDump()
  * What it does:
  * Resolves/creates a peer owner record and assigns a stable per-owner client index.
  */
-void CLobby::AssignClientIndex(
+void CMatchLobby::AssignClientIndex(
   int32_t& clientIndex,
   const int32_t ownerId,
   const char* plyName,
@@ -3604,7 +3604,7 @@ void CLobby::AssignClientIndex(
  * What it does:
  * Returns an owner-specific command-source id, creating source entries lazily.
  */
-uint32_t CLobby::AssignCommandSource(
+uint32_t CMatchLobby::AssignCommandSource(
   int timeouts,
   int32_t ownerId,
   fa::vector<SSTICommandSource>& commandSources,
@@ -3649,7 +3649,7 @@ namespace
    * Address: 0x00BDFE10 (FUN_00BDFE10) -- record at 0x00F5A798
    *
    * What it does:
-   * Publishes CLobby's method table as `moho.lobby_methods`;
+   * Publishes CMatchLobby's method table as `moho.lobby_methods`;
    * the front end reaches lobby objects through this table.
    */
   moho::CScrLuaInitForm* register_moho_lobby_methods()
@@ -3657,7 +3657,7 @@ namespace
     static moho::CScrLuaClassBinder binder(
       moho::SCR_UserLuaInitSet(),
       "moho.lobby_methods",
-      &moho::CScrLuaMetatableFactory<moho::CLobby>::Instance(),
+      &moho::CScrLuaMetatableFactory<moho::CMatchLobby>::Instance(),
       "CLobby",
       ""
     );
@@ -3678,9 +3678,9 @@ namespace
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.
    */
-  struct CLobbyLuaBinderBootstrap
+  struct CMatchLobbyLuaBinderBootstrap
   {
-    CLobbyLuaBinderBootstrap()
+    CMatchLobbyLuaBinderBootstrap()
     {
       (void)::moho::register_InternalCreateDiscoveryService_LuaFuncDef();
       (void)::moho::register_InternalCreateLobby_LuaFuncDef();
@@ -3688,7 +3688,7 @@ namespace
     }
   };
 
-  const CLobbyLuaBinderBootstrap gCLobbyLuaBinderBootstrap{};
+  const CMatchLobbyLuaBinderBootstrap gCMatchLobbyLuaBinderBootstrap{};
 } // namespace
 
 namespace
@@ -3708,31 +3708,31 @@ namespace
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
    */
-  struct CLobbyLuaFuncDefBootstrap
+  struct CMatchLobbyLuaFuncDefBootstrap
   {
-    CLobbyLuaFuncDefBootstrap()
+    CMatchLobbyLuaFuncDefBootstrap()
     {
-      (void)::moho::func_CLobbyDestroy_LuaFuncDef();
-      (void)::moho::func_CLobbyMakeValidGameName_LuaFuncDef();
-      (void)::moho::func_CLobbyMakeValidPlayerName_LuaFuncDef();
-      (void)::moho::func_CLobbyHostGame_LuaFuncDef();
-      (void)::moho::func_CLobbyJoinGame_LuaFuncDef();
-      (void)::moho::func_CLobbyBroadcastData_LuaFuncDef();
-      (void)::moho::func_CLobbySendData_LuaFuncDef();
-      (void)::moho::func_CLobbyGetPeers_LuaFuncDef();
-      (void)::moho::func_CLobbyGetPeer_LuaFuncDef();
-      (void)::moho::func_CLobbyGetLocalPlayerName_LuaFuncDef();
-      (void)::moho::func_CLobbyGetLocalPlayerID_LuaFuncDef();
-      (void)::moho::func_CLobbyIsHost_LuaFuncDef();
-      (void)::moho::func_CLobbyGetLocalPort_LuaFuncDef();
-      (void)::moho::func_CLobbyEjectPeer_LuaFuncDef();
-      (void)::moho::func_CLobbyConnectToPeer_LuaFuncDef();
-      (void)::moho::func_CLobbyDisconnectFromPeer_LuaFuncDef();
-      (void)::moho::func_CLobbyLaunchGame_LuaFuncDef();
-      (void)::moho::func_CLobbyDebugDump_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyDestroy_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyMakeValidGameName_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyMakeValidPlayerName_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyHostGame_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyJoinGame_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyBroadcastData_LuaFuncDef();
+      (void)::moho::func_CMatchLobbySendData_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyGetPeers_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyGetPeer_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyGetLocalPlayerName_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyGetLocalPlayerID_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyIsHost_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyGetLocalPort_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyEjectPeer_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyConnectToPeer_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyDisconnectFromPeer_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyLaunchGame_LuaFuncDef();
+      (void)::moho::func_CMatchLobbyDebugDump_LuaFuncDef();
       (void)::moho::func_ValidateIPAddress_LuaFuncDef();
     }
   };
 
-  const CLobbyLuaFuncDefBootstrap gCLobbyLuaFuncDefBootstrap{};
+  const CMatchLobbyLuaFuncDefBootstrap gCMatchLobbyLuaFuncDefBootstrap{};
 } // namespace

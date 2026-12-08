@@ -1,10 +1,10 @@
-#include "server/LobbyScriptData.h"
+#include "server/RoomScriptData.h"
 
 #include <cstddef>
 #include <algorithm>
 #include <cstring>
 
-// Engine addition, dedicated server: see LobbyScriptData.h.
+// Engine addition, dedicated server: see RoomScriptData.h.
 
 namespace faf::server
 {

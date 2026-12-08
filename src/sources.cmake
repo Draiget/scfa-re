@@ -1056,7 +1056,7 @@ set(FAF_ENGINE_SOURCES
   moho/net/IClientMgrUIInterface.cpp
   moho/net/CWldUiInterface.cpp
   moho/net/CHostManager.cpp
-  moho/net/CLobby.cpp
+  moho/net/MatchLobby.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
   moho/net/SPeer.cpp
@@ -1073,8 +1073,8 @@ set(FAF_ENGINE_SOURCES
   moho/net/CNetUDPConnection.cpp
   moho/net/CNetUDPConnector.cpp
   moho/net/CDiscoveryService.cpp
-  moho/net/CLobbyTypeInfo.cpp
-  moho/net/LobbyPeerFeatures.cpp
+  moho/net/MatchLobbyTypeInfo.cpp
+  moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
   moho/mesh/SpatialDb.cpp
@@ -1163,7 +1163,7 @@ set(FAF_ENGINE_SOURCES
   moho/app/LauncherUpdates.cpp
   moho/app/UpdateRules.cpp
   moho/app/OnlineLauncher.cpp
-  moho/app/ServerLobbyUi.cpp
+  moho/app/ServerRoomUi.cpp
   moho/app/UserWorkerPool.cpp
   moho/app/CWaitHandleSet.cpp
   moho/app/IWinApp.cpp

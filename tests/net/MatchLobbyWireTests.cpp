@@ -4,7 +4,7 @@
 
 #include "moho/net/CMessage.h"
 #include "moho/net/Common.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/INetConnection.h"
 #include "moho/net/SPeer.h"
 
@@ -55,7 +55,7 @@ namespace
 } // namespace
 
 // SPeer::SendInfoTo (0x007C8070): the name, then the address in 4 bytes (0x007C81CD), the port in 2 (0x007C81FC)
-// and the uid in 4, as CLobby::OnNewPeer reads them (0x007C70C2, 0x007C70DC, 0x007C70F1). The address is the
+// and the uid in 4, as CMatchLobby::OnNewPeer reads them (0x007C70C2, 0x007C70DC, 0x007C70F1). The address is the
 // loopback's, whose name the log line SendInfoTo writes is found at once.
 TEST(
   LobbyWire,
@@ -74,7 +74,7 @@ TEST(
   const auto byte = [&connection](const std::size_t at) {
     return static_cast<std::size_t>(static_cast<std::uint8_t>(connection.written[at]));
   };
-  EXPECT_EQ(byte(0), static_cast<std::size_t>(ELobbyMsg::LOBMSG_NewPeer));
+  EXPECT_EQ(byte(0), static_cast<std::size_t>(EMatchLobbyMsg::LOBMSG_NewPeer));
   EXPECT_EQ(byte(1) | (byte(2) << 8), 3 + payload.size()); // the message's size, low byte first
   EXPECT_EQ(connection.written.substr(3), payload);
 }

@@ -1,10 +1,10 @@
-#include "moho/net/CLobbyTypeInfo.h"
+#include "moho/net/MatchLobbyTypeInfo.h"
 
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
 
-#include "moho/net/CLobby.h"
+#include "moho/net/MatchLobby.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
 
 namespace
@@ -12,9 +12,9 @@ namespace
   /**
    * Address: 0x00C039C0 (FUN_00C039C0, atexit destructor of the CLobbyTypeInfo object)
    */
-  [[nodiscard]] moho::CLobbyTypeInfo& GetCLobbyTypeInfo() noexcept
+  [[nodiscard]] moho::CMatchLobbyTypeInfo& GetCMatchLobbyTypeInfo() noexcept
   {
-    static moho::CLobbyTypeInfo sInstance;
+    static moho::CMatchLobbyTypeInfo sInstance;
     return sInstance;
   }
 
@@ -22,10 +22,10 @@ namespace
    * Address: 0x007CB630 (FUN_007CB630)
    *
    * What it does:
-   * Registers `CScriptObject` as one reflected `CLobby` base lane at
+   * Registers `CScriptObject` as one reflected `CMatchLobby` base lane at
    * offset `+0x00`.
    */
-  void AddCScriptObjectBaseToCLobbyType(
+  void AddCScriptObjectBaseToCMatchLobbyType(
     gpg::RType* const typeInfo
   )
   {
@@ -36,22 +36,22 @@ namespace
    * Address: 0x00BDFE30 (FUN_00BDFE30, register_CLobbyTypeInfo)
    *
    * What it does:
-   * Constructs the global CLobby type descriptor.
+   * Constructs the global CMatchLobby type descriptor.
    */
-  void register_CLobbyTypeInfo()
+  void register_CMatchLobbyTypeInfo()
   {
-    (void)GetCLobbyTypeInfo();
+    (void)GetCMatchLobbyTypeInfo();
   }
 
-  struct CLobbyTypeInfoRegistration
+  struct CMatchLobbyTypeInfoRegistration
   {
-    CLobbyTypeInfoRegistration()
+    CMatchLobbyTypeInfoRegistration()
     {
-      register_CLobbyTypeInfo();
+      register_CMatchLobbyTypeInfo();
     }
   };
 
-  [[maybe_unused]] CLobbyTypeInfoRegistration gCLobbyTypeInfoRegistration;
+  [[maybe_unused]] CMatchLobbyTypeInfoRegistration gCMatchLobbyTypeInfoRegistration;
 } // namespace
 
 namespace moho
@@ -59,24 +59,24 @@ namespace moho
   /**
    * Address: 0x007C0820 (FUN_007C0820, Moho::CLobbyTypeInfo::CLobbyTypeInfo)
    */
-  CLobbyTypeInfo::CLobbyTypeInfo()
+  CMatchLobbyTypeInfo::CMatchLobbyTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(CLobby), this);
+    gpg::PreRegisterRType(typeid(CMatchLobby), this);
   }
 
   /**
    * Address: 0x007C08C0 (FUN_007C08C0, Moho::CLobbyTypeInfo::dtr)
    */
-  CLobbyTypeInfo::~CLobbyTypeInfo() = default;
+  CMatchLobbyTypeInfo::~CMatchLobbyTypeInfo() = default;
 
   /**
    * Address: 0x007C08B0 (FUN_007C08B0, Moho::CLobbyTypeInfo::GetName)
    *
    * IDA signature:
-   * const char *Moho::CLobbyTypeInfo::GetName();
+   * const char *Moho::CMatchLobbyTypeInfo::GetName();
    */
-  const char* CLobbyTypeInfo::GetName() const
+  const char* CMatchLobbyTypeInfo::GetName() const
   {
     return "CLobby";
   }
@@ -85,12 +85,12 @@ namespace moho
    * Address: 0x007C0880 (FUN_007C0880, Moho::CLobbyTypeInfo::Init)
    *
    * IDA signature:
-   * void __thiscall Moho::CLobbyTypeInfo::Init(gpg::RType *this);
+   * void __thiscall Moho::CMatchLobbyTypeInfo::Init(gpg::RType *this);
    */
-  void CLobbyTypeInfo::Init()
+  void CMatchLobbyTypeInfo::Init()
   {
-    size_ = sizeof(CLobby);
-    AddCScriptObjectBaseToCLobbyType(this);
+    size_ = sizeof(CMatchLobby);
+    AddCScriptObjectBaseToCMatchLobbyType(this);
     gpg::RType::Init();
     Finish();
   }
@@ -99,6 +99,6 @@ namespace moho
 // Phase-1 pre-registration: run these descriptor registrations ahead of
 // every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
 GPG_PREREGISTER_INIT(
-  register_CLobbyTypeInfo_2c77e3,
-  register_CLobbyTypeInfo
+  register_CMatchLobbyTypeInfo_2c77e3,
+  register_CMatchLobbyTypeInfo
 )

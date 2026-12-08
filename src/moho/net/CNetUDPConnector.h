@@ -56,7 +56,7 @@ namespace moho
   /*
    * Game Types:
    *
-   * Multiplayer - CLobby::LaunchGame
+   * Multiplayer - CMatchLobby::LaunchGame
    * Replay - VCR_SetupReplaySession
    * SinglePlayer - WLD_SetupSessionInfo
    * Saved Game - CSavedGame::CreateSinglePlayerSession

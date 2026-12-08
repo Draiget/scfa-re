@@ -7,7 +7,7 @@
 #include "CMessageStream.h"
 #include "CNetTCPConnection.h"
 #include "Common.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/Logging.h"
 #include "moho/misc/WeakPtr.h"
@@ -485,7 +485,7 @@ void CNetTCPConnector::ReadFromStream(
     connection = new CNetTCPConnection(this, socket, address, port, kNetStatePending);
   }
 
-  CMessage connMade{ELobbyMsg::LOBMSG_ConnMade};
+  CMessage connMade{EMatchLobbyMsg::LOBMSG_ConnMade};
   connection->mInputStream.Write(connMade.mBuff);
 
   stream.Close(gpg::Stream::ModeSend);

@@ -41,7 +41,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
@@ -59,8 +59,8 @@
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
-#include "remote/net/LobbySignals.h"
-#include "server/LobbyScriptData.h"
+#include "remote/net/RoomSignals.h"
+#include "server/RoomScriptData.h"
 
 using namespace faf::remote::net;
 
@@ -294,12 +294,12 @@ namespace
     std::int32_t lobbySayTo = 0;
     double lobbySayAt = -1.0;
     // Plan WP2.14: send the lobby's launch to the server at a time, with `MatchConfig` from a match file as the
-    // configuration (the host's `CLobby::LaunchGame` sends what FAF's lobby built).
+    // configuration (the host's `CMatchLobby::LaunchGame` sends what FAF's lobby built).
     std::string lobbyLaunch;
     double lobbyLaunchAt = -1.0;
     // Plan WPR.49: as a logical host would: change game options (`key=value,...`, FAF lobby.lua's
     // `{Type = 'GameOptions', Options = {...}}` broadcast) and eject a participant (`LOBMSG_Rejected`, as
-    // `CLobby::KickPeer` sends), each to `--lobby-say-to` at a time.
+    // `CMatchLobby::KickPeer` sends), each to `--lobby-say-to` at a time.
     std::string lobbyOptions;
     double lobbyOptionsAt = -1.0;
     std::string lobbyPlayerOptions; // plan WP17.6: `{Type = 'PlayerOptions', Slot = 1, Options = {...}}` broadcast
@@ -309,7 +309,8 @@ namespace
     int lobbyAssignSlot = 0; // plan WP17.2: as host, `{Type = 'SlotAssigned', Slot = <it>, Options = {OwnerID = ...}}`
     double lobbyAssignAt = -1.0;
     double lobbyEjectAt = -1.0;
-    double lobbyEstablishedAt = -1.0; // `LOBMSG_EstablishedPeers` naming the host, to the host (`CLobby::PushTask`)
+    double lobbyEstablishedAt =
+      -1.0; // `LOBMSG_EstablishedPeers` naming the host, to the host (`CMatchLobby::PushTask`)
     // Plan WP2.6: the content report sent before `Loaded`: "rules" (the `--rebuild` match's rules, as the game
     // client reports them), "wrong" (made-up hashes), or none.
     std::string contentReport;
@@ -1243,18 +1244,18 @@ namespace
     std::size_t at = 1u + faf::remote::net::VarintSize(static_cast<std::uint64_t>(from));
     if (from == 0 && reader.Ok() && at < frame.size()) {
       ++seen.messages;
-      faf::remote::net::SLobbySignal signal;
-      if (!faf::remote::net::DecodeLobbySignal(std::span<const std::uint8_t>(frame).subspan(at), signal)) {
+      faf::remote::net::SRoomSignal signal;
+      if (!faf::remote::net::DecodeRoomSignal(std::span<const std::uint8_t>(frame).subspan(at), signal)) {
         std::println("probe {}: {:.1f} s: a malformed lobby signal", uid, elapsed);
         return;
       }
-      using faf::remote::net::ELobbySignal;
+      using faf::remote::net::ERoomSignal;
       switch (signal.kind) {
-      case ELobbySignal::Host:
+      case ERoomSignal::Host:
         seen.role = "host";
         std::println("probe {}: {:.1f} s: lobby: host it as \"{}\", map {}", uid, elapsed, signal.name, signal.text);
         break;
-      case ELobbySignal::Join:
+      case ERoomSignal::Join:
         seen.role = "join";
         seen.hostUid = signal.uid;
         std::println(
@@ -1266,20 +1267,20 @@ namespace
           signal.name
         );
         break;
-      case ELobbySignal::ConnectToPeer:
+      case ERoomSignal::ConnectToPeer:
         seen.peers.push_back(signal.uid);
         std::println(
           "probe {}: {:.1f} s: lobby: connect to peer \"{}\" (uid {})", uid, elapsed, signal.name, signal.uid
         );
         break;
-      case ELobbySignal::DisconnectFromPeer:
+      case ERoomSignal::DisconnectFromPeer:
         seen.deleted.push_back(signal.uid);
         std::println("probe {}: {:.1f} s: lobby: peer {} left", uid, elapsed, signal.uid);
         break;
-      case ELobbySignal::LaunchRefused:
+      case ERoomSignal::LaunchRefused:
         std::println("probe {}: {:.1f} s: lobby: launch refused: {}", uid, elapsed, signal.text);
         break;
-      case ELobbySignal::Launching:
+      case ERoomSignal::Launching:
         std::println("probe {}: {:.1f} s: lobby: the server is starting the match", uid, elapsed);
         break;
       }
@@ -1741,7 +1742,7 @@ int main(
       if (file && moho::SCR_LuaDoString(text.str().c_str(), &sLaunchState)) {
         config = sLaunchState.GetGlobal("MatchConfig");
       }
-      moho::CMessage request(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+      moho::CMessage request(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       bool encoded = false;
       if (config.IsTable()) {
         moho::CMessageStream stream(request, moho::CMessageStream::Access::kReadWrite);
@@ -1785,7 +1786,7 @@ int main(
         start = comma + 1;
       }
       data.SetObject("Options", table);
-      moho::CMessage script(moho::ELobbyMsg::LOBMSG_BroadcastScriptData);
+      moho::CMessage script(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData);
       bool encoded = false;
       {
         moho::CMessageStream stream(script, moho::CMessageStream::Access::kReadWrite);
@@ -1808,7 +1809,7 @@ int main(
       }
     }
     // Plan WP17.6: a player's own options, and a request to the host, as FAF lobby.lua sends them.
-    const auto sendScript = [&](const moho::ELobbyMsg kind, LuaPlus::LuaObject& data, const char* const what) {
+    const auto sendScript = [&](const moho::EMatchLobbyMsg kind, LuaPlus::LuaObject& data, const char* const what) {
       moho::CMessage script(kind);
       bool encoded = false;
       {
@@ -1850,7 +1851,7 @@ int main(
       }
       data.SetObject("Options", table);
       const std::string what = "player options " + list;
-      sendScript(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
+      sendScript(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
     }
     if (Due(options.lobbyAssignAt, elapsed) && options.lobbySayTo != 0 && options.lobbyAssignSlot > 0) {
       // Plan WP17.2: as the lobby's host, `HostUtils.TryAddPlayer`'s `SlotAssigned` for the participant told.
@@ -1865,7 +1866,7 @@ int main(
       player.SetString("PlayerName", "assigned");
       data.SetObject("Options", player);
       const std::string what = "slot " + std::to_string(options.lobbyAssignSlot) + " assigned";
-      sendScript(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
+      sendScript(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
     }
     if (Due(options.lobbyRequestAt, elapsed) && options.lobbySayTo != 0 && !options.lobbyRequest.empty()) {
       static LuaPlus::LuaState sRequestState(LuaPlus::LuaState::LIB_BASE);
@@ -1874,18 +1875,18 @@ int main(
       data.SetString("Type", options.lobbyRequest.c_str());
       data.SetInteger("RequestedSlot", 1);
       const std::string what = "request " + options.lobbyRequest;
-      sendScript(moho::ELobbyMsg::LOBMSG_DirectScriptData, data, what.c_str());
+      sendScript(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, data, what.c_str());
     }
     if (Due(options.lobbyEstablishedAt, elapsed) && options.lobbySayTo != 0) {
-      // As `CLobby::PushTask` (0x007C8BF0) broadcasts it: each peer's uid as int32, then -1. FAF's launch checks every
-      // player's established connections (lobby.lua `EveryoneHasEstablishedConnections`).
+      // As `CMatchLobby::PushTask` (0x007C8BF0) broadcasts it: each peer's uid as int32, then -1. FAF's launch checks
+      // every player's established connections (lobby.lua `EveryoneHasEstablishedConnections`).
       const std::int32_t uids[] = {static_cast<std::int32_t>(options.lobbySayTo), -1};
       const std::size_t size = 3u + sizeof(uids);
       std::vector<std::uint8_t> frame;
       faf::remote::net::ByteWriter writer(frame);
       writer.Byte(static_cast<std::uint8_t>(ESeatMessage::Lobby));
       writer.Varint(static_cast<std::uint64_t>(options.lobbySayTo));
-      writer.Byte(static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_EstablishedPeers));
+      writer.Byte(static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_EstablishedPeers));
       writer.Byte(static_cast<std::uint8_t>(size));
       writer.Byte(static_cast<std::uint8_t>(size >> 8));
       writer.Bytes(reinterpret_cast<const std::uint8_t*>(uids), sizeof(uids));
@@ -1898,14 +1899,14 @@ int main(
       );
     }
     if (Due(options.lobbyEjectAt, elapsed) && options.lobbySayTo != 0) {
-      // `CLobby::KickPeer`: `LOBMSG_Rejected` with the reason, to the participant ejected.
+      // `CMatchLobby::KickPeer`: `LOBMSG_Rejected` with the reason, to the participant ejected.
       const std::string reason = "KickedByHost";
       const std::size_t size = 3u + reason.size() + 1u;
       std::vector<std::uint8_t> frame;
       faf::remote::net::ByteWriter writer(frame);
       writer.Byte(static_cast<std::uint8_t>(ESeatMessage::Lobby));
       writer.Varint(static_cast<std::uint64_t>(options.lobbySayTo));
-      writer.Byte(static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_Rejected));
+      writer.Byte(static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_Rejected));
       writer.Byte(static_cast<std::uint8_t>(size));
       writer.Byte(static_cast<std::uint8_t>(size >> 8));
       writer.Bytes(reinterpret_cast<const std::uint8_t*>(reason.c_str()), reason.size() + 1u);

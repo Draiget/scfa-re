@@ -1105,29 +1105,30 @@ namespace gpg
    * `CachedCMauiEditType` in moho/ui/UiRuntimeTypeUpcastBridges.cpp, removed 2026-11-04.) Address: 0x007A23C0
    * (FUN_007A23C0 -- `RTypeOf<moho::CMauiScrollbar>`; formerly `CachedCMauiScrollbarType` in
    * moho/ui/UiRuntimeTypeUpcastBridges.cpp, removed 2026-11-04.) Address: 0x007C8D70 (FUN_007C8D70 --
-   * `RTypeOf<moho::CLobby>`; formerly `CachedCLobbyTypeBridge` in moho/net/CLobby.cpp, removed 2026-11-04.) Address:
-   * 0x0086A380 (FUN_0086A380 -- `RTypeOf<moho::CLuaWldUIProvider>`; formerly `CachedCLuaWldUIProviderUpcastType` in
-   * moho/ui/UiRuntimeTypeUpcastBridges.cpp, removed 2026-11-04.) Address: 0x0087F010 (FUN_0087F010 --
-   * `RTypeOf<ScriptedDecal>`; formerly `CachedScriptedDecalType` in moho/script/ScriptedDecal.cpp, removed 2026-11-04.)
-   * Address: 0x004023E0 (FUN_004023E0 -- `RTypeOf<RType>`; formerly `CachedRTypeDescriptor` in
-   * gpg/core/reflection/Reflection.cpp, removed 2026-11-04.) Address: 0x00402890 (FUN_00402890 -- `RTypeOf<unsigned
-   * int>`; formerly `CachedUIntType` in gpg/core/containers/FastVectorUIntReflection.cpp, removed 2026-11-04.) Address:
-   * 0x0040E140 (FUN_0040E140 -- `RTypeOf<float>`; formerly `CachedFloatType` in gpg/core/reflection/Reflection.cpp,
-   * removed 2026-11-04.) Address: 0x004A4E10 (FUN_004A4E10 -- `RTypeOf<char>`; formerly `GetCharRType` in
-   * moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4E30 (FUN_004A4E30 -- `RTypeOf<short>`; formerly
-   * `GetShortRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4E50 (FUN_004A4E50 -- `RTypeOf<int>`;
-   * formerly `GetIntRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4E70 (FUN_004A4E70 --
-   * `RTypeOf<long>`; formerly `GetLongRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4E90
-   * (FUN_004A4E90 -- `RTypeOf<signed char>`; formerly `GetSignedCharRType` in moho/sim/Sim.cpp, removed 2026-11-04.)
-   * Address: 0x004A4EB0 (FUN_004A4EB0 -- `RTypeOf<unsigned char>`; formerly `GetUnsignedCharRType` in moho/sim/Sim.cpp,
-   * removed 2026-11-04.) Address: 0x004A4ED0 (FUN_004A4ED0 -- `RTypeOf<bool>`; formerly `GetBoolRType` in
-   * moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4EF0 (FUN_004A4EF0 -- `RTypeOf<fa::string>`; formerly
-   * `GetStringRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x0050CAB0 (FUN_0050CAB0 --
-   * `RTypeOf<moho::SCoordsVec2>`; formerly `ResolveSCoordsVec2Type` in moho/containers/SCoordsVec2TypeInfo.cpp, removed
-   * 2026-11-04.) Address: 0x0050CAD0 (FUN_0050CAD0 -- `RTypeOf<moho::SOCellPos>`; formerly `ResolveSOCellPosType` in
-   * moho/sim/SOCellPosTypeInfo.cpp, removed 2026-11-04.) Address: 0x0050CB10 (FUN_0050CB10 -- `RTypeOf<SPointVector>`;
-   * formerly `CachedSPointVectorType` in moho/ai/SPointVectorTypeInfo.cpp, removed 2026-11-04.) Address: 0x00510450
-   * (FUN_00510450 -- `RTypeOf<moho::REmitterBlueprintCurve>`; formerly `CachedEmitterBlueprintCurveType` in
+   * `RTypeOf<moho::CLobby>`; formerly `CachedCLobbyTypeBridge` in moho/net/MatchLobby.cpp, removed 2026-11-04.)
+   * Address: 0x0086A380 (FUN_0086A380 -- `RTypeOf<moho::CLuaWldUIProvider>`; formerly
+   * `CachedCLuaWldUIProviderUpcastType` in moho/ui/UiRuntimeTypeUpcastBridges.cpp, removed 2026-11-04.) Address:
+   * 0x0087F010 (FUN_0087F010 -- `RTypeOf<ScriptedDecal>`; formerly `CachedScriptedDecalType` in
+   * moho/script/ScriptedDecal.cpp, removed 2026-11-04.) Address: 0x004023E0 (FUN_004023E0 -- `RTypeOf<RType>`; formerly
+   * `CachedRTypeDescriptor` in gpg/core/reflection/Reflection.cpp, removed 2026-11-04.) Address: 0x00402890
+   * (FUN_00402890 -- `RTypeOf<unsigned int>`; formerly `CachedUIntType` in
+   * gpg/core/containers/FastVectorUIntReflection.cpp, removed 2026-11-04.) Address: 0x0040E140 (FUN_0040E140 --
+   * `RTypeOf<float>`; formerly `CachedFloatType` in gpg/core/reflection/Reflection.cpp, removed 2026-11-04.) Address:
+   * 0x004A4E10 (FUN_004A4E10 -- `RTypeOf<char>`; formerly `GetCharRType` in moho/sim/Sim.cpp, removed 2026-11-04.)
+   * Address: 0x004A4E30 (FUN_004A4E30 -- `RTypeOf<short>`; formerly `GetShortRType` in moho/sim/Sim.cpp, removed
+   * 2026-11-04.) Address: 0x004A4E50 (FUN_004A4E50 -- `RTypeOf<int>`; formerly `GetIntRType` in moho/sim/Sim.cpp,
+   * removed 2026-11-04.) Address: 0x004A4E70 (FUN_004A4E70 -- `RTypeOf<long>`; formerly `GetLongRType` in
+   * moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4E90 (FUN_004A4E90 -- `RTypeOf<signed char>`; formerly
+   * `GetSignedCharRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address: 0x004A4EB0 (FUN_004A4EB0 --
+   * `RTypeOf<unsigned char>`; formerly `GetUnsignedCharRType` in moho/sim/Sim.cpp, removed 2026-11-04.) Address:
+   * 0x004A4ED0 (FUN_004A4ED0 -- `RTypeOf<bool>`; formerly `GetBoolRType` in moho/sim/Sim.cpp, removed 2026-11-04.)
+   * Address: 0x004A4EF0 (FUN_004A4EF0 -- `RTypeOf<fa::string>`; formerly `GetStringRType` in moho/sim/Sim.cpp, removed
+   * 2026-11-04.) Address: 0x0050CAB0 (FUN_0050CAB0 -- `RTypeOf<moho::SCoordsVec2>`; formerly `ResolveSCoordsVec2Type`
+   * in moho/containers/SCoordsVec2TypeInfo.cpp, removed 2026-11-04.) Address: 0x0050CAD0 (FUN_0050CAD0 --
+   * `RTypeOf<moho::SOCellPos>`; formerly `ResolveSOCellPosType` in moho/sim/SOCellPosTypeInfo.cpp, removed 2026-11-04.)
+   * Address: 0x0050CB10 (FUN_0050CB10 -- `RTypeOf<SPointVector>`; formerly `CachedSPointVectorType` in
+   * moho/ai/SPointVectorTypeInfo.cpp, removed 2026-11-04.) Address: 0x00510450 (FUN_00510450 --
+   * `RTypeOf<moho::REmitterBlueprintCurve>`; formerly `CachedEmitterBlueprintCurveType` in
    * moho/resource/blueprints/REmitterCurveTypeInfo.cpp, removed 2026-11-04.) Address: 0x00510490 (FUN_00510490 --
    * `RTypeOf<moho::REmitterBlueprint>`; formerly `CachedEmitterBlueprintType` in
    * moho/resource/blueprints/REmitterBlueprintTypeInfo.cpp, removed 2026-11-04.) Address: 0x005104B0 (FUN_005104B0 --

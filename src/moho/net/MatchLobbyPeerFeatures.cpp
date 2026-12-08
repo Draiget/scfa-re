@@ -1,4 +1,4 @@
-#include "LobbyPeerFeatures.h"
+#include "MatchLobbyPeerFeatures.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -14,10 +14,10 @@
 
 #include <Windows.h>
 
-#include "CLobby.h"
+#include "MatchLobby.h"
 #include "CMessage.h"
 #include "CMessageStream.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 #include "gpg/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "lua/LuaObject.h"
@@ -106,7 +106,7 @@ namespace
 
   // The lobby the wrapped SetSlotInfo below asks. One exists at a time; a rehost
   // installs the next one before the old one goes.
-  const CLobbyPeerFeatures* sSlotStyles = nullptr;
+  const CMatchLobbyPeerFeatures* sSlotStyles = nullptr;
 
   void PushField(
     lua_State* const state,
@@ -166,8 +166,10 @@ namespace
         return true;
       }
       const int type = lua_type(state, -1);
-      if (depth > 0 && (type == LUA_TFUNCTION || type == LUA_CFUNCTION) &&
-          PushUpvalueNamed(state, lua_gettop(state), name, depth - 1)) {
+      if (
+        depth > 0 && (type == LUA_TFUNCTION || type == LUA_CFUNCTION) &&
+        PushUpvalueNamed(state, lua_gettop(state), name, depth - 1)
+      ) {
         // Over the function it was found in.
         lua_replace(state, top + 1);
         return true;
@@ -259,8 +261,8 @@ namespace
   }
 } // namespace
 
-CLobbyPeerFeatures::CLobbyPeerFeatures(
-  const CLobby& lobby
+CMatchLobbyPeerFeatures::CMatchLobbyPeerFeatures(
+  const CMatchLobby& lobby
 )
   : mLobby(lobby)
   , mFlowField(FAF_FlowFieldWanted())
@@ -271,14 +273,14 @@ CLobbyPeerFeatures::CLobbyPeerFeatures(
   }
 }
 
-CLobbyPeerFeatures::~CLobbyPeerFeatures()
+CMatchLobbyPeerFeatures::~CMatchLobbyPeerFeatures()
 {
   if (sSlotStyles == this) {
     sSlotStyles = nullptr;
   }
 }
 
-void CLobbyPeerFeatures::InstallSlotStyles(
+void CMatchLobbyPeerFeatures::InstallSlotStyles(
   lua_State* const state
 )
 {
@@ -299,7 +301,7 @@ void CLobbyPeerFeatures::InstallSlotStyles(
   lua_settop(state, top);
 }
 
-void CLobbyPeerFeatures::PaintPeer(
+void CMatchLobbyPeerFeatures::PaintPeer(
   lua_State* const state,
   const std::int32_t uid
 ) const
@@ -321,7 +323,7 @@ void CLobbyPeerFeatures::PaintPeer(
   lua_settop(state, top);
 }
 
-void CLobbyPeerFeatures::LoadKey()
+void CMatchLobbyPeerFeatures::LoadKey()
 {
   const std::filesystem::path path = KeyFilePath();
   std::error_code error;
@@ -354,7 +356,7 @@ void CLobbyPeerFeatures::LoadKey()
   mLocalStyle = color;
 }
 
-void CLobbyPeerFeatures::PeerEstablished(
+void CMatchLobbyPeerFeatures::PeerEstablished(
   const SPeer& peer
 )
 {
@@ -369,13 +371,13 @@ void CLobbyPeerFeatures::PeerEstablished(
   if (mFlowField) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
   }
-  CMessage message(ELobbyMsg::LOBMSG_PeerFeatures);
+  CMessage message(EMatchLobbyMsg::LOBMSG_PeerFeatures);
   CMessageStream stream(message);
   WritePeerAnnouncement(stream, mask);
   peer.peerConnection->Write(message);
 }
 
-bool CLobbyPeerFeatures::Receive(
+bool CMatchLobbyPeerFeatures::Receive(
   const SPeer& peer,
   const std::int32_t localUid,
   CMessage& message
@@ -410,7 +412,7 @@ bool CLobbyPeerFeatures::Receive(
       }
       state.awaitingProof = true;
 
-      CMessage reply(ELobbyMsg::LOBMSG_PeerFeatures);
+      CMessage reply(EMatchLobbyMsg::LOBMSG_PeerFeatures);
       CMessageStream stream(reply);
       stream.Write(kKindChallenge);
       stream.Write(state.challenge.data(), state.challenge.size());
@@ -430,7 +432,7 @@ bool CLobbyPeerFeatures::Receive(
     std::memcpy(challenge.data(), payload + 1, challenge.size());
     const StyleSignature signature = SignStyle(*mKey, localUid, peer.uid, challenge, mLocalStyle);
 
-    CMessage reply(ELobbyMsg::LOBMSG_PeerFeatures);
+    CMessage reply(EMatchLobbyMsg::LOBMSG_PeerFeatures);
     CMessageStream stream(reply);
     stream.Write(kKindProof);
     stream.Write(mLocalStyle.data(), mLocalStyle.size());
@@ -462,7 +464,7 @@ bool CLobbyPeerFeatures::Receive(
   return false;
 }
 
-CLobbyPeerFeatures::EFlowFieldAgreement CLobbyPeerFeatures::FlowFieldAgreement(
+CMatchLobbyPeerFeatures::EFlowFieldAgreement CMatchLobbyPeerFeatures::FlowFieldAgreement(
   const std::int32_t uid
 ) const
 {
@@ -474,7 +476,7 @@ CLobbyPeerFeatures::EFlowFieldAgreement CLobbyPeerFeatures::FlowFieldAgreement(
   return peerHas == mFlowField ? EFlowFieldAgreement::Agrees : EFlowFieldAgreement::Differs;
 }
 
-std::chrono::steady_clock::duration CLobbyPeerFeatures::SinceEstablished(
+std::chrono::steady_clock::duration CMatchLobbyPeerFeatures::SinceEstablished(
   const std::int32_t uid
 ) const
 {
@@ -485,7 +487,7 @@ std::chrono::steady_clock::duration CLobbyPeerFeatures::SinceEstablished(
   return std::chrono::steady_clock::now() - found->second.established;
 }
 
-bool CLobbyPeerFeatures::TakeFlowFieldReport(
+bool CMatchLobbyPeerFeatures::TakeFlowFieldReport(
   const std::int32_t uid
 )
 {
@@ -497,14 +499,14 @@ bool CLobbyPeerFeatures::TakeFlowFieldReport(
   return true;
 }
 
-std::string CLobbyPeerFeatures::CurrentStyleOf(
+std::string CMatchLobbyPeerFeatures::CurrentStyleOf(
   const std::int32_t uid
 )
 {
   return sSlotStyles != nullptr ? sSlotStyles->StyleOf(uid) : std::string{};
 }
 
-std::string CLobbyPeerFeatures::StyleOf(
+std::string CMatchLobbyPeerFeatures::StyleOf(
   const std::int32_t uid
 ) const
 {

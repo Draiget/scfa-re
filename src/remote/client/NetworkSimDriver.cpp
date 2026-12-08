@@ -21,7 +21,7 @@
 #include "moho/resource/CSimResources.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SSTIArmyConstantData.h"
 #include "moho/sim/SSTIArmyVariableData.h"
@@ -157,7 +157,7 @@ namespace faf::remote::client
       LuaPlus::LuaObject table;
       table.AssignNewTable(&state, 0, 0u);
       // As the server writes its tables (ServerMain's MakeLaunchInfo): into a message, then its payload.
-      moho::CMessage message(moho::ELobbyMsg::LOBMSG_DirectScriptData);
+      moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       {
         moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
         (void)table.ToByteStream(stream);

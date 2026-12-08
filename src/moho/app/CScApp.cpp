@@ -67,7 +67,7 @@
 #if FAF_SERVER_MODE
 #include "remote/client/OracleGolden.h"
 #include "remote/client/ServerConnect.h"
-#include "moho/app/ServerLobbyUi.h"
+#include "moho/app/ServerRoomUi.h"
 #endif
 
 namespace gpg
@@ -746,12 +746,12 @@ namespace
     // Engine addition, server mode: `/connectserver` takes over startup. Without it, every
     // path below runs as before.
     // The server's lobby signals make the lobby, as launcher link's commands would (lobby Lua unchanged).
-    switch (faf::remote::StartServerSessionFromCommandLine(&moho::SERVERLOBBY_Start)) {
+    switch (faf::remote::StartServerSessionFromCommandLine(&moho::SERVERROOM_Start)) {
     case faf::remote::EServerSessionStart::NotRequested:
       break;
     case faf::remote::EServerSessionStart::Started:
       // Plan WP12.2: a launcher that started the game with /gpgnet too keeps it as its channel (states, results);
-      // its lobby and link commands are ignored (ServerLobbyUi.h).
+      // its lobby and link commands are ignored (ServerRoomUi.h).
       if (moho::CFG_GetArgOption("/gpgnet", 1, &args) && !args.empty()) {
         u_long address = 0;
         u_short port = 0;

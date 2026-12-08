@@ -1,4 +1,4 @@
-"""Check gpgnet-messages.schema.json and copy its message schemas into docs/GPGNET_MESSAGES.md.
+"""Check gpgnet-messages.schema.json and copy its message schemas into docs/LAUNCHER_LINK_MESSAGES.md.
 
 The doc marks each schema block with
     <!-- schema: <name in $defs> -->
@@ -8,8 +8,8 @@ The doc marks each schema block with
     <!-- /schema -->
 and this script rewrites the block from the schema file.
 
-    python docs/gpgnet/sync_doc.py           # rewrite the doc
-    python docs/gpgnet/sync_doc.py --check   # exit 1 if the doc is out of date or the schema is wrong
+    python docs/launcherlink/sync_doc.py           # rewrite the doc
+    python docs/launcherlink/sync_doc.py --check   # exit 1 if the doc is out of date or the schema is wrong
 
 The checks need the `jsonschema` package; without it only the doc is synced.
 """
@@ -21,7 +21,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCHEMA_PATH = HERE / "gpgnet-messages.schema.json"
-DOC_PATH = HERE.parent / "GPGNET_MESSAGES.md"
+DOC_PATH = HERE.parent / "LAUNCHER_LINK_MESSAGES.md"
 LINE_WIDTH = 110
 
 BLOCK = re.compile(r"(<!-- schema: (?P<name>[^ ]+) -->\n)(?P<body>.*?)(<!-- /schema -->)", re.S)
@@ -96,7 +96,7 @@ def main():
 
     if new_doc != doc:
         if check_only:
-            problems.append(f"{DOC_PATH.name} is out of date: run python docs/gpgnet/sync_doc.py")
+            problems.append(f"{DOC_PATH.name} is out of date: run python docs/launcherlink/sync_doc.py")
         else:
             DOC_PATH.write_text(new_doc, encoding="utf-8", newline="\n")
             print(f"updated {DOC_PATH.name}")

@@ -1,15 +1,15 @@
-#include "server/LobbySignaller.h"
+#include "server/RoomSignaller.h"
 
 #include <algorithm>
 #include <cctype>
 #include <utility>
 
-// Engine addition, dedicated server: see LobbySignaller.h.
+// Engine addition, dedicated server: see RoomSignaller.h.
 
 namespace faf::server
 {
-  using remote::net::ELobbySignal;
-  using remote::net::SLobbySignal;
+  using remote::net::ERoomSignal;
+  using remote::net::SRoomSignal;
 
   std::string CheckLaunch(
     const SLaunchFacts& requested,
@@ -38,7 +38,7 @@ namespace faf::server
     return {};
   }
 
-  CLobbySignaller::CLobbySignaller(
+  CRoomSignaller::CRoomSignaller(
     std::string scenario,
     const std::uint8_t flags
   )
@@ -46,7 +46,7 @@ namespace faf::server
     , mFlags(flags)
   {}
 
-  void CLobbySignaller::AddParticipant(
+  void CRoomSignaller::AddParticipant(
     const std::int32_t uid,
     std::string name
   )
@@ -56,7 +56,7 @@ namespace faf::server
     }
   }
 
-  CLobbySignaller::SParticipant* CLobbySignaller::Find(
+  CRoomSignaller::SParticipant* CRoomSignaller::Find(
     const std::int32_t uid
   ) noexcept
   {
@@ -66,12 +66,12 @@ namespace faf::server
     return found == mParticipants.end() ? nullptr : &*found;
   }
 
-  std::int32_t CLobbySignaller::Host() const noexcept
+  std::int32_t CRoomSignaller::Host() const noexcept
   {
     return mParticipants.empty() || mHostLeft ? 0 : mParticipants[mHost].uid;
   }
 
-  std::size_t CLobbySignaller::InLobby() const noexcept
+  std::size_t CRoomSignaller::InLobby() const noexcept
   {
     return static_cast<std::size_t>(
       std::count_if(mParticipants.begin(), mParticipants.end(), [](const SParticipant& p) {
@@ -80,7 +80,7 @@ namespace faf::server
     );
   }
 
-  std::vector<std::int32_t> CLobbySignaller::InLobbyUids() const
+  std::vector<std::int32_t> CRoomSignaller::InLobbyUids() const
   {
     std::vector<std::int32_t> uids;
     for (const SParticipant& p : mParticipants) {
@@ -91,16 +91,16 @@ namespace faf::server
     return uids;
   }
 
-  void CLobbySignaller::Push(
+  void CRoomSignaller::Push(
     std::vector<SOutgoing>& out,
     const std::int32_t to,
-    const SLobbySignal& signal
+    const SRoomSignal& signal
   )
   {
-    out.push_back(SOutgoing{to, remote::net::EncodeLobbySignal(signal)});
+    out.push_back(SOutgoing{to, remote::net::EncodeRoomSignal(signal)});
   }
 
-  void CLobbySignaller::GiveRole(
+  void CRoomSignaller::GiveRole(
     SParticipant& participant,
     std::vector<SOutgoing>& out
   )
@@ -108,22 +108,22 @@ namespace faf::server
     SParticipant& host = mParticipants[mHost];
     participant.lobbied = true;
     if (&participant == &host) {
-      Push(out, host.uid, SLobbySignal{ELobbySignal::Host, mFlags, 0, host.name, mScenario});
+      Push(out, host.uid, SRoomSignal{ERoomSignal::Host, mFlags, 0, host.name, mScenario});
       return;
     }
     // The host first learns whom to accept, then the joiner learns whom to join: its `Join` reaches the host after.
-    Push(out, host.uid, SLobbySignal{ELobbySignal::ConnectToPeer, 0, participant.uid, participant.name, {}});
-    Push(out, participant.uid, SLobbySignal{ELobbySignal::Join, mFlags, host.uid, participant.name, host.name});
+    Push(out, host.uid, SRoomSignal{ERoomSignal::ConnectToPeer, 0, participant.uid, participant.name, {}});
+    Push(out, participant.uid, SRoomSignal{ERoomSignal::Join, mFlags, host.uid, participant.name, host.name});
     for (const SParticipant& other : mParticipants) {
       if (&other == &host || &other == &participant || !other.lobbied || other.left) {
         continue;
       }
-      Push(out, other.uid, SLobbySignal{ELobbySignal::ConnectToPeer, 0, participant.uid, participant.name, {}});
-      Push(out, participant.uid, SLobbySignal{ELobbySignal::ConnectToPeer, 0, other.uid, other.name, {}});
+      Push(out, other.uid, SRoomSignal{ERoomSignal::ConnectToPeer, 0, participant.uid, participant.name, {}});
+      Push(out, participant.uid, SRoomSignal{ERoomSignal::ConnectToPeer, 0, other.uid, other.name, {}});
     }
   }
 
-  void CLobbySignaller::GiveRoles(
+  void CRoomSignaller::GiveRoles(
     std::vector<SOutgoing>& out
   )
   {
@@ -141,7 +141,7 @@ namespace faf::server
     }
   }
 
-  void CLobbySignaller::Succeed(
+  void CRoomSignaller::Succeed(
     std::vector<SOutgoing>& out
   )
   {
@@ -172,7 +172,7 @@ namespace faf::server
     GiveRoles(out);
   }
 
-  void CLobbySignaller::OnJoined(
+  void CRoomSignaller::OnJoined(
     const std::int32_t uid,
     std::vector<SOutgoing>& out
   )
@@ -198,7 +198,7 @@ namespace faf::server
     // Otherwise its role waits for the host.
   }
 
-  void CLobbySignaller::OnLeft(
+  void CRoomSignaller::OnLeft(
     const std::int32_t uid,
     std::vector<SOutgoing>& out
   )
@@ -219,12 +219,12 @@ namespace faf::server
     }
     for (const SParticipant& other : mParticipants) {
       if (&other != participant && other.lobbied && !other.left) {
-        Push(out, other.uid, SLobbySignal{ELobbySignal::DisconnectFromPeer, 0, uid, participant->name, {}});
+        Push(out, other.uid, SRoomSignal{ERoomSignal::DisconnectFromPeer, 0, uid, participant->name, {}});
       }
     }
   }
 
-  void CLobbySignaller::OnAway(
+  void CRoomSignaller::OnAway(
     const std::int32_t uid,
     std::vector<SOutgoing>& out
   )
@@ -239,7 +239,7 @@ namespace faf::server
     }
   }
 
-  void CLobbySignaller::OnBack(
+  void CRoomSignaller::OnBack(
     const std::int32_t uid,
     std::vector<SOutgoing>& out
   )

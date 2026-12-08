@@ -706,7 +706,7 @@ namespace fa
      * member of this class - over memory it did not own, and `tidy` frees
      * on exactly that test, as does the binary's own emission of it
      * (FUN_008846B0). So the object could not exist in the type this
-     * models, and it is why the destructor had to stay a no-op: `CLobby`
+     * models, and it is why the destructor had to stay a no-op: `CMatchLobby`
      * builds its player names with `desired.substr(0, maxLen)`, the
      * temporary released the *source's* block, and the name that reached
      * `SNetCommandArg` pointed at freed memory while still passing

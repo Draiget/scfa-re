@@ -1954,7 +1954,7 @@ namespace fa
     // that generic code written against this container -- e.g.
     // `boost::range_iterator<fa::vector<T>>` resolving
     // `boost::algorithm::split`'s `SequenceSequenceT` for
-    // `BuildLobbyIgnoreNameList` (`CLobby.cpp`) -- can name them, the same
+    // `BuildLobbyIgnoreNameList` (`CMatchLobby.cpp`) -- can name them, the same
     // way every real STL/Dinkumware container exposes its iterator
     // typedefs publicly. Purely a visibility fix: both aliases already
     // existed with this exact meaning, just unreachable from outside the
@@ -2135,9 +2135,9 @@ namespace fa
     /**
      * Address: 0x007CE770 (FUN_007CE770, tail-called through
      * 0x007CDBC0/0x007CEBD0's by-value-parameter shells) --
-     * `fa::vector<Moho::CLobby's fa::string>::vector(InputIt,
+     * `fa::vector<Moho::CMatchLobby's fa::string>::vector(InputIt,
      * InputIt)` for `boost::algorithm::split`'s `SequenceSequenceT
-     * Tmp(itBegin, itEnd);` step in `func_GetIgnoreNames` (`CLobby.cpp`,
+     * Tmp(itBegin, itEnd);` step in `func_GetIgnoreNames` (`CMatchLobby.cpp`,
      * `BuildLobbyIgnoreNameList`). The shipped body zero-inits
      * `first_`/`last_`/`end_` (an ordinary empty-vector start, not a
      * `reserve()` fast path) and then inserts one element per iterator
@@ -4961,7 +4961,7 @@ namespace fa
      * engine-type specialization; each `Address:` tag above identifies the
      * binary symbol for one such specialization, and the recovered caller
      * (e.g. `CAiBrain::ProcessAttackVectors`, `cfunc_LauncherLinkSendL`,
-     * `CLobby::LaunchGame`) invokes this method by name through the
+     * `CMatchLobby::LaunchGame`) invokes this method by name through the
      * `fa::vector<T>` API surface — that is the source-level invocation
      * the linker uses to keep the symbol shape in the recovered binary.
      */
@@ -6522,7 +6522,7 @@ namespace fa
      * `vector(InputIt,InputIt)` constructor's citation above for why
      * this instantiation takes that path instead of a bulk copy) inside
      * `func_GetIgnoreNames`/`BuildLobbyIgnoreNameList`
-     * (`CLobby.cpp`, `0x007CBC80`).
+     * (`CMatchLobby.cpp`, `0x007CBC80`).
      *
      * Address: 0x0074DA00 (FUN_0074DA00, `fa::vector<moho::
      * SDesyncInfo>::insert(iterator, const T&)` for the 0x28-byte
@@ -7975,15 +7975,16 @@ namespace fa
      * `AssignArmyConstantData` 0x007000A0); callers 0x0074E770; formerly
      * `FillSSTIArmyConstantDataRangeAssignReturnLastWritten` in moho/sim/SSTIArmyConstantData.cpp (RULE ONE), removed
      * 2026-09-11.) Address: 0x007CC0E0 (FUN_007CC0E0 -- that insert's gap fill-assign sub-step (VC8's `std::fill`),
-     * returning the last `LuaObject` assigned for `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s
-     * slot-option vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and
-     * whose `insert` is 0x007CA300); callers 0x007CA300; formerly `CopyAssignLaunchPlayerOptionEntryRange` in
-     * moho/net/CLobby.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007CD0B0 (FUN_007CD0B0 -- a by-pointer bridge
-     * into that gap fill-assign for `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s slot-option
-     * vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert`
-     * is 0x007CA300); zero callers, unreachable; formerly `CopyAssignLaunchPlayerOptionEntryRangeFromPointer` in
-     * moho/net/CLobby.cpp (RULE ONE), removed 2026-09-11.) Address: 0x004DE570 (FUN_004DE570 -- that insert's gap
-     * fill-assign sub-step (VC8's `std::fill`), retain-then-release per slot for the ICF-folded emission every 8-byte
+     * returning the last `LuaObject` assigned for `fa::vector<Moho::LaunchPlayerOptionEntry>`
+     * (`CMatchLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose
+     * `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); callers 0x007CA300; formerly
+     * `CopyAssignLaunchPlayerOptionEntryRange` in moho/net/MatchLobby.cpp (RULE ONE), removed 2026-09-11.) Address:
+     * 0x007CD0B0 (FUN_007CD0B0 -- a by-pointer bridge into that gap fill-assign for
+     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CMatchLobby::LaunchGame`'s slot-option vector; the 0x18 element is
+     * `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); zero
+     * callers, unreachable; formerly `CopyAssignLaunchPlayerOptionEntryRangeFromPointer` in moho/net/MatchLobby.cpp
+     * (RULE ONE), removed 2026-09-11.) Address: 0x004DE570 (FUN_004DE570 -- that insert's gap fill-assign sub-step
+     * (VC8's `std::fill`), retain-then-release per slot for the ICF-folded emission every 8-byte
      * `{px, pi}` element shares -- `fa::vector<boost::shared_ptr<T>>` for every engine `T`, which is why one body
      * carries addresses from unrelated subsystems; callers 0x004DC3B0, 0x004DDFA0; formerly
      * `FillAssignSharedPairRangeRetain` in gpg/core/utils/BoostWrappers.cpp (RULE ONE), removed 2026-09-11.) Address:
@@ -8749,7 +8750,7 @@ namespace fa
      * `DestroyLuaObjectRangeForward` in lua/LuaObject.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007CA2E0
      * (FUN_007CA2E0 -- `destroy_range` -- the embedded `LuaObject` at element+0x04 destroyed per slot, the leading
      * dword untouched for `fa::vector<Moho::LaunchPlayerOptionEntry>` (the 0x18 `{dword, LuaObject}` element behind
-     * `CLobby::LaunchGame`; `push_back` 0x007C8F30, `insert` 0x007CA300); callers 0x007CA300; formerly
+     * `CMatchLobby::LaunchGame`; `push_back` 0x007C8F30, `insert` 0x007CA300); callers 0x007CA300; formerly
      * `DestroyEmbeddedLuaObjectRangeIn24ByteRecords` in lua/LuaObject.cpp (RULE ONE), removed 2026-09-11.) Address:
      * 0x00424DC0 (FUN_00424DC0 -- `destroy_range` -- release each slot's control block for
      * `fa::vector<boost::shared_ptr<moho::ID3DTextureSheet>>` (`CAnimTexture::mFrames` at +0x08; the 8-byte `{px,
@@ -10167,27 +10168,28 @@ namespace fa
      * category-word set); callers 0x007EE950, 0x007F003E, 0x007F0800; formerly `CopyConstructRangeRenderProfileRange`
      * in moho/render/RangeRenderer.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007CED70 (FUN_007CED70 --
      * `uninit_copy_n` -- placement-copy each slot's `LuaObject` and carry its index across for
-     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int
-     * slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); callers
-     * 0x007CA300, 0x007CC0B0, 0x007CD090; formerly `CopyConstructLaunchPlayerOptionEntryRange` in moho/net/CLobby.cpp
-     * (RULE ONE), removed 2026-09-11.) Address: 0x007CD090 (FUN_007CD090 -- a register-shape bridge into that copy for
-     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int
-     * slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); zero callers,
-     * unreachable; formerly `CopyConstructLaunchPlayerOptionEntryRangeAdapterA` in moho/net/CLobby.cpp (RULE ONE),
-     * removed 2026-09-11.) Address: 0x007CDD50 (FUN_007CDD50 -- a second register-shape bridge into it for
-     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int
-     * slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); zero callers,
-     * unreachable; formerly `CopyConstructLaunchPlayerOptionEntryRangeAdapterB` in moho/net/CLobby.cpp (RULE ONE),
-     * removed 2026-09-11.) Address: 0x007CE890 (FUN_007CE890 -- a third bridge into it for
-     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int
-     * slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); zero callers,
-     * unreachable; formerly `CopyConstructLaunchPlayerOptionEntryRangeAdapterC` in moho/net/CLobby.cpp (RULE ONE),
-     * removed 2026-09-11.) Address: 0x004DEA20 (FUN_004DEA20 -- `uninit_copy_n` -- placement-copy each slot and retain
-     * its control block; seven addresses on this one body for the ICF-folded emission every 8-byte `{px, pi}` element
-     * shares -- `fa::vector<boost::shared_ptr<T>>` for every engine `T`, which is why one body carries addresses from
-     * unrelated subsystems; callers 0x004DC3B0, 0x004DDF70, 0x004DE550; formerly
-     * `UninitializedCopySharedPairRangeRetain` in gpg/core/utils/BoostWrappers.cpp (RULE ONE), removed 2026-09-11.)
-     * Address: 0x007840C0 (FUN_007840C0 -- a second address on that same copy for the ICF-folded emission every 8-byte
+     * `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CMatchLobby::LaunchGame`'s slot-option vector; the 0x18 element is
+     * `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); callers
+     * 0x007CA300, 0x007CC0B0, 0x007CD090; formerly `CopyConstructLaunchPlayerOptionEntryRange` in
+     * moho/net/MatchLobby.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007CD090 (FUN_007CD090 -- a register-shape
+     * bridge into that copy for `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CMatchLobby::LaunchGame`'s slot-option
+     * vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and whose `insert`
+     * is 0x007CA300); zero callers, unreachable; formerly `CopyConstructLaunchPlayerOptionEntryRangeAdapterA` in
+     * moho/net/MatchLobby.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007CDD50 (FUN_007CDD50 -- a second
+     * register-shape bridge into it for `fa::vector<Moho::LaunchPlayerOptionEntry>` (`CMatchLobby::LaunchGame`'s
+     * slot-option vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose `push_back` is 0x007C8F30 and
+     * whose `insert` is 0x007CA300); zero callers, unreachable; formerly
+     * `CopyConstructLaunchPlayerOptionEntryRangeAdapterB` in moho/net/MatchLobby.cpp (RULE ONE), removed 2026-09-11.)
+     * Address: 0x007CE890 (FUN_007CE890 -- a third bridge into it for `fa::vector<Moho::LaunchPlayerOptionEntry>`
+     * (`CMatchLobby::LaunchGame`'s slot-option vector; the 0x18 element is `{int slot, LuaPlus::LuaObject}`, whose
+     * `push_back` is 0x007C8F30 and whose `insert` is 0x007CA300); zero callers, unreachable; formerly
+     * `CopyConstructLaunchPlayerOptionEntryRangeAdapterC` in moho/net/MatchLobby.cpp (RULE ONE), removed 2026-09-11.)
+     * Address: 0x004DEA20 (FUN_004DEA20 -- `uninit_copy_n` -- placement-copy each slot and retain its control block;
+     * seven addresses on this one body for the ICF-folded emission every 8-byte `{px, pi}` element shares --
+     * `fa::vector<boost::shared_ptr<T>>` for every engine `T`, which is why one body carries addresses from unrelated
+     * subsystems; callers 0x004DC3B0, 0x004DDF70, 0x004DE550; formerly `UninitializedCopySharedPairRangeRetain` in
+     * gpg/core/utils/BoostWrappers.cpp (RULE ONE), removed 2026-09-11.) Address: 0x007840C0 (FUN_007840C0 -- a second
+     * address on that same copy for the ICF-folded emission every 8-byte
      * `{px, pi}` element shares -- `fa::vector<boost::shared_ptr<T>>` for every engine `T`, which is why one body
      * carries addresses from unrelated subsystems; zero callers, unreachable; formerly
      * `UninitializedCopySharedPairRangeRetain` in gpg/core/utils/BoostWrappers.cpp (RULE ONE), removed 2026-09-11.)

@@ -6,11 +6,11 @@
 
 namespace faf::online
 {
-  ServerLobby ReadServerLobby(
+  ServerRoom ReadServerLobby(
     const JsonNode& node
   )
   {
-    ServerLobby lobby;
+    ServerRoom lobby;
     lobby.key = node.String("key");
     lobby.host = node.String("host");
     lobby.name = node.String("name");
@@ -89,10 +89,10 @@ namespace faf::online
     return mMessage;
   }
 
-  std::vector<ServerLobby> ControlServiceClient::Lobbies() const
+  std::vector<ServerRoom> ControlServiceClient::Lobbies() const
   {
     std::lock_guard<std::mutex> lock(mLock);
-    std::vector<ServerLobby> lobbies;
+    std::vector<ServerRoom> lobbies;
     lobbies.reserve(mLobbies.size());
     for (const auto& [key, lobby] : mLobbies) {
       lobbies.push_back(lobby);
@@ -145,14 +145,14 @@ namespace faf::online
         lobbies != nullptr && lobbies->kind == JsonNode::Kind::Array
       ) {
         for (const JsonNode& item : lobbies->items) {
-          ServerLobby lobby = ReadServerLobby(item);
+          ServerRoom lobby = ReadServerLobby(item);
           if (!lobby.key.empty()) {
             mLobbies[lobby.key] = std::move(lobby);
           }
         }
       }
     } else if (name == "lobby") {
-      ServerLobby lobby = ReadServerLobby(*parsed);
+      ServerRoom lobby = ReadServerLobby(*parsed);
       if (!lobby.key.empty()) {
         mLobbies[lobby.key] = std::move(lobby);
       }

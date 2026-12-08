@@ -13,7 +13,7 @@
 #include "CMessage.h"
 #include "EClientMsg.h"
 #include "ECmdStreamOp.h"
-#include "ELobbyMsg.h"
+#include "MatchLobbyMsg.h"
 #include "gpg/core/streams/BinaryReader.h"
 #include "gpg/core/streams/MemBufferStream.h"
 #include "gpg/core/utils/Logging.h"
@@ -500,8 +500,8 @@ void CClientBase::Process(
     reader.ReadExact(mSimRate);
     return;
 
-  case std::to_underlying(ELobbyMsg::LOBMSG_ConnLostErrored):
-  case std::to_underlying(ELobbyMsg::LOBMSG_ConnLostEof):
+  case std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored):
+  case std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostEof):
     Eject();
     mManager->mInterface->NoteDisconnect(this);
     return;

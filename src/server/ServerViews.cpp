@@ -26,7 +26,7 @@
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "server/EffectOpRecorder.h"
-#include "server/LobbyScriptData.h"
+#include "server/RoomScriptData.h"
 #include "server/ServerNet.h"
 
 namespace faf::server

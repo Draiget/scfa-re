@@ -1508,7 +1508,7 @@ namespace
       auto* const dispatcher = static_cast<CMessageDispatcher*>(mLink);
       dispatcher->PushReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, this);
       dispatcher->PushReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, this);
-      dispatcher->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+      dispatcher->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
     }
 
     void ReceiveMessage(
@@ -1566,7 +1566,7 @@ namespace
       auto* const dispatcher = static_cast<CMessageDispatcher*>(mLink);
       dispatcher->RemoveReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, this);
       dispatcher->RemoveReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, this);
-      dispatcher->RemoveReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, this);
+      dispatcher->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
       return mLink;
     }
 
@@ -1989,7 +1989,7 @@ std::expected<void, fa::string> moho::REJOIN_BeginSetup(
     auto* const dispatcher = static_cast<CMessageDispatcher*>(peer.link);
     dispatcher->PushReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, &peer.receiver);
     dispatcher->PushReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, &peer.receiver);
-    dispatcher->PushReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, &peer.receiver);
+    dispatcher->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, &peer.receiver);
 
     CMessage request(EClientMsg::CLIMSG_PeerFeatures);
     CMessageStream stream(request);
@@ -2034,9 +2034,9 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       *failureReason = reason;
     }
     *failed = true;
-    // The receivers let go of the links first, as the lobby does (CLobby::~CLobby): from Destroy on, the connector's
-    // thread deletes the links, and with them their linkages to the receivers, which sSetup.reset() would unlink on
-    // this thread with no lock in common.
+    // The receivers let go of the links first, as the lobby does (CMatchLobby::~CMatchLobby): from Destroy on, the
+    // connector's thread deletes the links, and with them their linkages to the receivers, which sSetup.reset() would
+    // unlink on this thread with no lock in common.
     for (const auto& peer : list) {
       peer->receiver.RemoveAllLinkages();
     }
@@ -2165,7 +2165,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     return refuse("A command source given does not fit the recorded game.");
   }
 
-  // As `CLobby::LaunchGame` sets up this client's session.
+  // As `CMatchLobby::LaunchGame` sets up this client's session.
   for (std::size_t army = 0; army < launchInfo->mArmyLaunchInfo.size(); ++army) {
     if (launchInfo->mArmyLaunchInfo[army].mUnitSources.Contains(static_cast<unsigned int>(localSource))) {
       launchInfo->mCommandSources.mOriginalSource = static_cast<std::int32_t>(army);
@@ -2192,7 +2192,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       auto* const dispatcher = static_cast<CMessageDispatcher*>(peer->link);
       dispatcher->RemoveReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, &peer->receiver);
       dispatcher->RemoveReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, &peer->receiver);
-      dispatcher->RemoveReceiver(MSGTYPE_LobbyBase, MSGTYPE_LobbyEnd, &peer->receiver);
+      dispatcher->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, &peer->receiver);
       manager->CreateNetClient(name, client, client, static_cast<std::uint32_t>(client), peer->link);
     } else {
       manager->CreateNullClient(name, client, client, static_cast<std::uint32_t>(client));

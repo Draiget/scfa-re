@@ -966,7 +966,7 @@ namespace
    * Engine addition (issue #215): gpg::diag::BuildLabel ("FAF-RE, Draiget & contributors,
    * build <version or commit> <arch>") in small light text with a dark outline (so it reads on the
    * lobby's striped bottom bar), centred at the bottom of the first head, while
-   * the lobby screen is up (a CLobby exists and no game session runs). In a game the
+   * the lobby screen is up (a CMatchLobby exists and no game session runs). In a game the
    * same line heads the network-stats panel (F11) instead. The engine draws it after the UI, from
    * the commit compiled into the exe, so no Lua code can change or hide it; there is
    * deliberately no console variable for it either, since Lua can set those.

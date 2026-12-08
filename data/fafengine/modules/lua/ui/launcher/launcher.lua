@@ -6127,7 +6127,7 @@ function TestWalk()
                     -- The host leaves a few seconds later; our lobby says so.
                     local lobbyView = nil
                     for i = 1, 40 do
-                        lobbyView = import('/fafengine/modules/lua/ui/lobby/lobbyview.lua').Current()
+                        lobbyView = import('/fafengine/modules/lua/ui/room/roomview.lua').Current()
                         if lobbyView and lobbyView.closedText then
                             break
                         end
@@ -6158,7 +6158,7 @@ function TestWalk()
             Wait(4)
             if screen == 'Skirmish' then
                 -- faf-re's lobby screen: what its clicks call, each checked against FAF's lobby state.
-                local made, steps = pcall(import('/fafengine/modules/lua/ui/lobby/lobbyview.lua').TestSteps, Step)
+                local made, steps = pcall(import('/fafengine/modules/lua/ui/room/roomview.lua').TestSteps, Step)
                 for _, testStep in (made and steps or {}) do
                     local done, why = pcall(testStep)
                     if not done then

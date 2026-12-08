@@ -41,7 +41,7 @@
 #include "moho/net/PeerFeatures.h"
 #include "gpg/core/diagnostics/BuildInfo.h"
 #if FAF_SERVER_MODE
-#include "moho/app/ServerLobbyUi.h"
+#include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
 #endif
 #include "moho/sim/ISTIDriver.h"
@@ -1306,7 +1306,7 @@ void CLauncherLink::PullTask()
 #if FAF_SERVER_MODE
       // Engine addition (plan WP12.2): the launcher's `JoinServer`, and in a server session its lobby and link
       // commands, which that session ignores.
-      if (SERVERLOBBY_HandleLauncherCommand(*this, command.mName, command.mArgs)) {
+      if (SERVERROOM_HandleLauncherCommand(*this, command.mName, command.mArgs)) {
         pending.pop_front();
         continue;
       }

@@ -27,7 +27,7 @@
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/IMessageReceiver.h"
-#include "moho/net/ELobbyMsg.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
@@ -38,11 +38,11 @@
 #include "remote/ViewIdMap.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
-#include "remote/net/LobbySignals.h"
+#include "remote/net/RoomSignals.h"
 #include "server/LinkSpeed.h"
-#include "server/LobbySignaller.h"
-#include "server/LobbyRelay.h"
-#include "server/LobbyScriptData.h"
+#include "server/RoomSignaller.h"
+#include "server/RoomRelay.h"
+#include "server/RoomScriptData.h"
 #include "server/SeatIntake.h"
 
 namespace
@@ -574,11 +574,11 @@ TEST(
   LoadedCountsForTheStart();
 }
 
-// Plan WP2.13, WPR.51: the lobby relay (server/LobbyRelay.h).
+// Plan WP2.13, WPR.51: the lobby relay (server/RoomRelay.h).
 namespace
 {
-  using faf::server::CLobbyRelay;
-  using faf::server::ELobbyRelayVerdict;
+  using faf::server::CRoomRelay;
+  using faf::server::ERoomRelayVerdict;
   using faf::server::SLobbyRelayLimits;
 
   /** A Lobby frame's body: varint `to`, then `message`. */
@@ -596,14 +596,14 @@ namespace
 
   struct SRelayed
   {
-    ELobbyRelayVerdict verdict;
+    ERoomRelayVerdict verdict;
     std::int32_t to = -1;
     std::vector<std::uint8_t> frame;
     std::vector<std::uint8_t> message;
   };
 
   SRelayed Relay(
-    CLobbyRelay& relay,
+    CRoomRelay& relay,
     const std::int32_t from,
     const std::vector<std::uint8_t>& body,
     const std::uint64_t nowUs
@@ -618,16 +618,16 @@ namespace
 } // namespace
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ForwardsWithTheSenderTheServerWrites
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   const std::vector<std::uint8_t> hello = {7u, 1u, 2u, 3u};
   const SRelayed relayed = Relay(relay, 1001, LobbyBody(1002, hello), 1'000'000u);
-  ASSERT_EQ(relayed.verdict, ELobbyRelayVerdict::Forward);
+  ASSERT_EQ(relayed.verdict, ERoomRelayVerdict::Forward);
   EXPECT_EQ(relayed.to, 1002);
   std::vector<std::uint8_t> expected;
   faf::remote::net::ByteWriter writer(expected);
@@ -638,9 +638,9 @@ TEST(
 
   // Uid 0 is the server, the lobby's host.
   const SRelayed toServer = Relay(relay, 1002, LobbyBody(0, hello), 1'000'000u);
-  EXPECT_EQ(toServer.verdict, ELobbyRelayVerdict::ToServer);
+  EXPECT_EQ(toServer.verdict, ERoomRelayVerdict::ToServer);
   EXPECT_EQ(toServer.message, hello);
-  const std::vector<std::uint8_t> fromServer = CLobbyRelay::FrameFromServer(hello);
+  const std::vector<std::uint8_t> fromServer = CRoomRelay::FrameFromServer(hello);
   EXPECT_EQ(
     fromServer,
     (std::vector<std::uint8_t>{static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby), 0u, 7u, 1u, 2u, 3u})
@@ -648,43 +648,43 @@ TEST(
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   OnlyBetweenParticipants
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   const std::vector<std::uint8_t> hello = {1u};
-  EXPECT_EQ(Relay(relay, 999, LobbyBody(1001, hello), 1u).verdict, ELobbyRelayVerdict::UnknownSender);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1003, hello), 1u).verdict, ELobbyRelayVerdict::UnknownTarget);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1001, hello), 1u).verdict, ELobbyRelayVerdict::UnknownTarget);
+  EXPECT_EQ(Relay(relay, 999, LobbyBody(1001, hello), 1u).verdict, ERoomRelayVerdict::UnknownSender);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1003, hello), 1u).verdict, ERoomRelayVerdict::UnknownTarget);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1001, hello), 1u).verdict, ERoomRelayVerdict::UnknownTarget);
   relay.RemoveParticipant(1002);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, hello), 1u).verdict, ELobbyRelayVerdict::UnknownTarget);
-  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, hello), 1u).verdict, ELobbyRelayVerdict::UnknownSender);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, hello), 1u).verdict, ERoomRelayVerdict::UnknownTarget);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, hello), 1u).verdict, ERoomRelayVerdict::UnknownSender);
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   MalformedFramesAreDropped
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
-  EXPECT_EQ(Relay(relay, 1001, {}, 1u).verdict, ELobbyRelayVerdict::Malformed);                  // nothing
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, {}), 1u).verdict, ELobbyRelayVerdict::Malformed); // no message
-  EXPECT_EQ(Relay(relay, 1001, {0xEAu, 0x87u}, 1u).verdict, ELobbyRelayVerdict::Malformed);      // a uid cut short
+  EXPECT_EQ(Relay(relay, 1001, {}, 1u).verdict, ERoomRelayVerdict::Malformed);                  // nothing
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, {}), 1u).verdict, ERoomRelayVerdict::Malformed); // no message
+  EXPECT_EQ(Relay(relay, 1001, {0xEAu, 0x87u}, 1u).verdict, ERoomRelayVerdict::Malformed);      // a uid cut short
   EXPECT_EQ(
-    Relay(relay, 1001, {0xEAu, 0x87u, 0x80u, 0x00u, 5u}, 1u).verdict, ELobbyRelayVerdict::Malformed
+    Relay(relay, 1001, {0xEAu, 0x87u, 0x80u, 0x00u, 5u}, 1u).verdict, ERoomRelayVerdict::Malformed
   ); // a long form
   EXPECT_EQ(
-    Relay(relay, 1001, {0xFFu, 0xFFu, 0xFFu, 0xFFu, 0x0Fu, 5u}, 1u).verdict, ELobbyRelayVerdict::Malformed
+    Relay(relay, 1001, {0xFFu, 0xFFu, 0xFFu, 0xFFu, 0x0Fu, 5u}, 1u).verdict, ERoomRelayVerdict::Malformed
   ); // past 31 bits
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   CapsEachSendersSizeAndRate
 )
 {
@@ -694,61 +694,61 @@ TEST(
   limits.burstBytes = 2000.0;
   limits.messagesPerSecond = 10.0;
   limits.burstMessages = 5.0;
-  CLobbyRelay relay(limits);
+  CRoomRelay relay(limits);
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.AddParticipant(1003);
   EXPECT_EQ(
     Relay(relay, 1001, LobbyBody(1002, std::vector<std::uint8_t>(101u, 1u)), 1'000'000u).verdict,
-    ELobbyRelayVerdict::TooLarge
+    ERoomRelayVerdict::TooLarge
   );
 
   // Five messages at once, then the sixth waits for the bucket to fill (10 a second: 0.1 s each).
   const std::vector<std::uint8_t> small(10u, 1u);
   for (int i = 0; i < 5; ++i) {
-    EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'000'000u).verdict, ELobbyRelayVerdict::Forward) << i;
+    EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'000'000u).verdict, ERoomRelayVerdict::Forward) << i;
   }
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'000'000u).verdict, ELobbyRelayVerdict::TooFast);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'050'000u).verdict, ELobbyRelayVerdict::TooFast);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'110'000u).verdict, ELobbyRelayVerdict::Forward);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'000'000u).verdict, ERoomRelayVerdict::TooFast);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'050'000u).verdict, ERoomRelayVerdict::TooFast);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, small), 1'110'000u).verdict, ERoomRelayVerdict::Forward);
   // Another sender has a bucket of its own.
-  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, small), 1'110'000u).verdict, ELobbyRelayVerdict::Forward);
+  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, small), 1'110'000u).verdict, ERoomRelayVerdict::Forward);
 
   // Bytes: 2000 at once, then 1000 a second; messages plentiful, so only bytes run out.
   SLobbyRelayLimits byteLimits = limits;
   byteLimits.messagesPerSecond = 1000.0;
   byteLimits.burstMessages = 1000.0;
-  CLobbyRelay bytes(byteLimits);
+  CRoomRelay bytes(byteLimits);
   bytes.AddParticipant(1001);
   bytes.AddParticipant(1002);
   const std::vector<std::uint8_t> big(100u, 1u);
   int sent = 0;
   std::uint64_t now = 10'000'000u;
   for (int i = 0; i < 80; ++i, now += 50'000u) { // 2000 bytes a second asked for, over 3.95 s
-    sent += Relay(bytes, 1001, LobbyBody(1002, big), now).verdict == ELobbyRelayVerdict::Forward ? 1 : 0;
+    sent += Relay(bytes, 1001, LobbyBody(1002, big), now).verdict == ERoomRelayVerdict::Forward ? 1 : 0;
   }
   // The 2000-byte burst plus 3.95 s at 1000 a second: about 5950 bytes, 59 of the 80 messages.
   EXPECT_GE(sent, 57);
   EXPECT_LE(sent, 61);
-  EXPECT_EQ(bytes.Count(ELobbyRelayVerdict::TooFast), static_cast<std::uint64_t>(80 - sent));
+  EXPECT_EQ(bytes.Count(ERoomRelayVerdict::TooFast), static_cast<std::uint64_t>(80 - sent));
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ClosedAtLaunch
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.Close();
   EXPECT_FALSE(relay.Open());
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, {1u}), 1u).verdict, ELobbyRelayVerdict::Closed);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(0, {1u}), 1u).verdict, ELobbyRelayVerdict::Closed);
-  EXPECT_EQ(relay.Count(ELobbyRelayVerdict::Closed), 2u);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, {1u}), 1u).verdict, ERoomRelayVerdict::Closed);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(0, {1u}), 1u).verdict, ERoomRelayVerdict::Closed);
+  EXPECT_EQ(relay.Count(ERoomRelayVerdict::Closed), 2u);
 }
 
-// Plan WPR.49: the lobby's script data as the relay reads it (server/LobbyScriptData.h).
+// Plan WPR.49: the lobby's script data as the relay reads it (server/RoomScriptData.h).
 namespace
 {
   using faf::server::SLuaBytesValue;
@@ -795,9 +795,9 @@ namespace
     return bytes;
   }
 
-  /** A whole `CLobby` message: type, 16-bit whole size, payload. */
+  /** A whole `CMatchLobby` message: type, 16-bit whole size, payload. */
   std::vector<std::uint8_t> LobbyMessage(
-    const moho::ELobbyMsg type,
+    const moho::EMatchLobbyMsg type,
     const std::vector<std::uint8_t>& payload
   )
   {
@@ -830,7 +830,7 @@ namespace
 } // namespace
 
 TEST(
-  LobbyScriptData,
+  RoomScriptData,
   ReadsAndWritesTheLobbysByteForm
 )
 {
@@ -864,7 +864,7 @@ TEST(
 
 // Plan WP15.4: the server's pause count written into a `Sync` table's bytes, nothing else of it changed.
 TEST(
-  LobbyScriptData,
+  RoomScriptData,
   SetTableNumberChangesOneNumber
 )
 {
@@ -894,7 +894,7 @@ TEST(
 }
 
 TEST(
-  LobbyScriptData,
+  RoomScriptData,
   PinnedOptionsGetTheMatchsValues
 )
 {
@@ -961,7 +961,7 @@ namespace
 } // namespace
 
 TEST(
-  LobbyScriptData,
+  RoomScriptData,
   APlayersOwnOptionsKeepOnlyReady
 )
 {
@@ -1004,22 +1004,22 @@ TEST(
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   OrganisedLobbysPlayersOnlyReadyUp
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.SetHost(1001);
   const auto script = [](const std::vector<std::uint8_t>& payload) {
-    return LobbyMessage(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, payload);
+    return LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, payload);
   };
   // A player's move request: dropped and counted.
   const std::vector<std::uint8_t> move =
     LuaBytes(LuaTable({{LuaString("Type"), LuaString("MovePlayer")}, {LuaString("RequestedSlot"), LuaNumber(1.0f)}}));
-  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, script(move)), 1u).verdict, ELobbyRelayVerdict::Locked);
-  EXPECT_EQ(relay.Count(ELobbyRelayVerdict::Locked), 1u);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, script(move)), 1u).verdict, ERoomRelayVerdict::Locked);
+  EXPECT_EQ(relay.Count(ERoomRelayVerdict::Locked), 1u);
   // A player's faction and ready: on with Ready alone.
   const SRelayed options = Relay(
     relay,
@@ -1029,7 +1029,7 @@ TEST(
     ),
     1u
   );
-  ASSERT_EQ(options.verdict, ELobbyRelayVerdict::Forward);
+  ASSERT_EQ(options.verdict, ERoomRelayVerdict::Forward);
   // The frame: the Lobby kind, the sender's uid (two varint bytes for 1002), then the message as it goes on.
   const std::vector<std::uint8_t> forwarded(options.frame.begin() + 3, options.frame.end());
   ASSERT_GT(forwarded.size(), 3u);
@@ -1047,26 +1047,26 @@ TEST(
   const SRelayed chatted = Relay(relay, 1002, LobbyBody(1001, chat), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(chatted.frame.begin() + 3, chatted.frame.end()), chat);
   // A player-hosted lobby's players change what they like.
-  CLobbyRelay player;
-  player.SetControl(faf::server::ELobbyControl::Player);
+  CRoomRelay player;
+  player.SetControl(faf::server::ERoomControl::Player);
   player.AddParticipant(1001);
   player.AddParticipant(1002);
   player.SetHost(1001);
-  EXPECT_EQ(Relay(player, 1002, LobbyBody(1001, script(move)), 1u).verdict, ELobbyRelayVerdict::Forward);
+  EXPECT_EQ(Relay(player, 1002, LobbyBody(1001, script(move)), 1u).verdict, ERoomRelayVerdict::Forward);
 }
 
 // Plan WP17.2: where each participant sits (as the host's lobby says) and who is ready, for the control service.
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ReadsSlotsAndReadyForTheControlService
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.SetHost(1001);
   const auto script = [](const std::vector<std::uint8_t>& payload) {
-    return LobbyMessage(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, payload);
+    return LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, payload);
   };
   const auto readyAt = [](const float slot, const bool ready) {
     return LuaBytes(LuaTable(
@@ -1083,7 +1083,7 @@ TEST(
      {LuaString("Slot"), LuaNumber(3.0f)},
      {LuaString("Options"), LuaTable({{LuaString("OwnerID"), LuaString("1002")}})}}
   ));
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, script(assigned)), 1u).verdict, ELobbyRelayVerdict::Forward);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, script(assigned)), 1u).verdict, ERoomRelayVerdict::Forward);
   EXPECT_EQ(relay.LobbySlotOf(1002), 3);
   const std::vector<std::uint8_t> info = LuaBytes(LuaTable(
     {{LuaString("Type"), LuaString("GameInfo")},
@@ -1097,8 +1097,8 @@ TEST(
       )}}
   ));
   EXPECT_EQ(
-    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_DirectScriptData, info)), 2u).verdict,
-    ELobbyRelayVerdict::Forward
+    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, info)), 2u).verdict,
+    ERoomRelayVerdict::Forward
   );
   EXPECT_EQ(relay.LobbySlotOf(1001), 1);
   EXPECT_EQ(relay.LobbySlotOf(1002), 2);
@@ -1130,16 +1130,16 @@ TEST(
 // The flag: each player's Country as the host's slot messages carry it (FAF's lobby script sets it from the player's
 // own /country), for the control service and dashboard; nobody but the host sets it, and only a 2-3 letter code.
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ReadsEachPlayersCountryFromTheHost
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.SetHost(1001);
   const auto script = [](const std::vector<std::uint8_t>& payload) {
-    return LobbyMessage(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, payload);
+    return LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, payload);
   };
   const auto assigned = [](const char* const owner, const char* const country) {
     return LuaBytes(LuaTable(
@@ -1166,7 +1166,7 @@ TEST(
           )}}
       )}}
   ));
-  (void)Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_DirectScriptData, info)), 2u);
+  (void)Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, info)), 2u);
   EXPECT_EQ(relay.CountryOf(1001), "DE");
   EXPECT_EQ(relay.CountryOf(1002), "UA");
   // A player's own message changes nothing; nor does a code that isn't 2-3 letters.
@@ -1178,69 +1178,73 @@ TEST(
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   EjectsOfParticipantsNeverArrive
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   const std::vector<std::uint8_t> reason = {'K', 'i', 'c', 'k', 0u};
   EXPECT_EQ(
-    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_Rejected, reason)), 1u).verdict,
-    ELobbyRelayVerdict::EjectIgnored
+    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_Rejected, reason)), 1u).verdict,
+    ERoomRelayVerdict::EjectIgnored
   );
   EXPECT_EQ(
-    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_DeletePeer, {0xEAu, 0x03u, 0u, 0u})), 1u)
+    Relay(
+      relay, 1001, LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DeletePeer, {0xEAu, 0x03u, 0u, 0u})), 1u
+    )
       .verdict,
-    ELobbyRelayVerdict::EjectIgnored
+    ERoomRelayVerdict::EjectIgnored
   );
-  EXPECT_EQ(relay.Count(ELobbyRelayVerdict::EjectIgnored), 2u);
+  EXPECT_EQ(relay.Count(ERoomRelayVerdict::EjectIgnored), 2u);
   // The rest of the lobby's talk goes on.
   EXPECT_EQ(
     Relay(
       relay,
       1001,
-      LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_EstablishedPeers, {0xFFu, 0xFFu, 0xFFu, 0xFFu})),
+      LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_EstablishedPeers, {0xFFu, 0xFFu, 0xFFu, 0xFFu})),
       1u
     )
       .verdict,
-    ELobbyRelayVerdict::Forward
+    ERoomRelayVerdict::Forward
   );
 }
 
 // Plan WP17.1: a player-hosted lobby's host keeps a host's powers; nobody else gets them.
 TEST(
-  LobbyRelay,
+  RoomRelay,
   PlayerHostedLobbyLetsOnlyTheHostEject
 )
 {
-  CLobbyRelay relay;
-  relay.SetControl(faf::server::ELobbyControl::Player);
+  CRoomRelay relay;
+  relay.SetControl(faf::server::ERoomControl::Player);
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.AddParticipant(1003);
   const std::vector<std::uint8_t> reason = {'K', 'i', 'c', 'k', 0u};
-  const std::vector<std::uint8_t> kick = LobbyMessage(moho::ELobbyMsg::LOBMSG_Rejected, reason);
+  const std::vector<std::uint8_t> kick = LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_Rejected, reason);
   // No host known yet: dropped.
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, kick), 1u).verdict, ELobbyRelayVerdict::EjectIgnored);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, kick), 1u).verdict, ERoomRelayVerdict::EjectIgnored);
   relay.SetHost(1001);
   const SRelayed fromHost = Relay(relay, 1001, LobbyBody(1002, kick), 1u);
-  EXPECT_EQ(fromHost.verdict, ELobbyRelayVerdict::EjectForwarded);
+  EXPECT_EQ(fromHost.verdict, ERoomRelayVerdict::EjectForwarded);
   EXPECT_EQ(fromHost.to, 1002);
   EXPECT_EQ(fromHost.message, kick);
   // Another participant can't eject, the host's notice to the others goes, and after a succession the old host can't.
-  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, kick), 1u).verdict, ELobbyRelayVerdict::EjectIgnored);
+  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, kick), 1u).verdict, ERoomRelayVerdict::EjectIgnored);
   EXPECT_EQ(
-    Relay(relay, 1001, LobbyBody(1003, LobbyMessage(moho::ELobbyMsg::LOBMSG_DeletePeer, {0xEAu, 0x03u, 0u, 0u})), 1u)
+    Relay(
+      relay, 1001, LobbyBody(1003, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DeletePeer, {0xEAu, 0x03u, 0u, 0u})), 1u
+    )
       .verdict,
-    ELobbyRelayVerdict::EjectForwarded
+    ERoomRelayVerdict::EjectForwarded
   );
   relay.SetHost(1003);
-  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, kick), 1u).verdict, ELobbyRelayVerdict::EjectIgnored);
-  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, kick), 1u).verdict, ELobbyRelayVerdict::EjectForwarded);
-  EXPECT_EQ(relay.Count(ELobbyRelayVerdict::EjectIgnored), 3u);
-  EXPECT_EQ(relay.Count(ELobbyRelayVerdict::EjectForwarded), 3u);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, kick), 1u).verdict, ERoomRelayVerdict::EjectIgnored);
+  EXPECT_EQ(Relay(relay, 1003, LobbyBody(1002, kick), 1u).verdict, ERoomRelayVerdict::EjectForwarded);
+  EXPECT_EQ(relay.Count(ERoomRelayVerdict::EjectIgnored), 3u);
+  EXPECT_EQ(relay.Count(ERoomRelayVerdict::EjectForwarded), 3u);
 
   // Nothing is pinned in a player-hosted lobby: the host's options go as sent.
   relay.PinOptions({{"Victory", LuaBytes(LuaString("demoralization"))}});
@@ -1248,32 +1252,32 @@ TEST(
     {{LuaString("Type"), LuaString("GameOptions")},
      {LuaString("Options"), LuaTable({{LuaString("Victory"), LuaString("sandbox")}})}}
   ));
-  const std::vector<std::uint8_t> options = LobbyMessage(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, payload);
+  const std::vector<std::uint8_t> options = LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, payload);
   const SRelayed sent = Relay(relay, 1003, LobbyBody(1002, options), 1u);
-  ASSERT_EQ(sent.verdict, ELobbyRelayVerdict::Forward);
+  ASSERT_EQ(sent.verdict, ERoomRelayVerdict::Forward);
   EXPECT_EQ(std::vector<std::uint8_t>(sent.frame.begin() + 3, sent.frame.end()), options);
   EXPECT_EQ(relay.OptionsPinned(), 0u);
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ReadsTheLobbyControl
 )
 {
-  EXPECT_EQ(faf::server::ReadLobbyControl("organiser"), faf::server::ELobbyControl::Organiser);
-  EXPECT_EQ(faf::server::ReadLobbyControl("player"), faf::server::ELobbyControl::Player);
-  EXPECT_FALSE(faf::server::ReadLobbyControl("Player").has_value());
-  EXPECT_FALSE(faf::server::ReadLobbyControl("").has_value());
+  EXPECT_EQ(faf::server::ReadRoomControl("organiser"), faf::server::ERoomControl::Organiser);
+  EXPECT_EQ(faf::server::ReadRoomControl("player"), faf::server::ERoomControl::Player);
+  EXPECT_FALSE(faf::server::ReadRoomControl("Player").has_value());
+  EXPECT_FALSE(faf::server::ReadRoomControl("").has_value());
   // Organised is the default: WPR.49's rules hold unless the match says otherwise.
-  EXPECT_EQ(CLobbyRelay().Control(), faf::server::ELobbyControl::Organiser);
+  EXPECT_EQ(CRoomRelay().Control(), faf::server::ERoomControl::Organiser);
 }
 
 TEST(
-  LobbyRelay,
+  RoomRelay,
   ScriptDataCarriesThePinnedOptions
 )
 {
-  CLobbyRelay relay;
+  CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.PinOptions({{"Victory", LuaBytes(LuaString("demoralization"))}});
@@ -1282,17 +1286,18 @@ TEST(
      {LuaString("Options"), LuaTable({{LuaString("Victory"), LuaString("sandbox")}})}}
   ));
   const SRelayed relayed =
-    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::ELobbyMsg::LOBMSG_BroadcastScriptData, payload)), 1u);
-  ASSERT_EQ(relayed.verdict, ELobbyRelayVerdict::Forward);
+    Relay(relay, 1001, LobbyBody(1002, LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, payload)), 1u);
+  ASSERT_EQ(relayed.verdict, ERoomRelayVerdict::Forward);
   EXPECT_EQ(relay.OptionsPinned(), 1u);
   // The frame: Lobby, varint 1001 (two bytes), then a whole message whose size says what it is now.
   ASSERT_GT(relayed.frame.size(), 6u);
   const std::vector<std::uint8_t> message(relayed.frame.begin() + 3, relayed.frame.end());
-  EXPECT_EQ(message[0], static_cast<std::uint8_t>(moho::ELobbyMsg::LOBMSG_BroadcastScriptData));
+  EXPECT_EQ(message[0], static_cast<std::uint8_t>(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData));
   EXPECT_EQ(static_cast<std::size_t>(message[1]) | (static_cast<std::size_t>(message[2]) << 8u), message.size());
   EXPECT_EQ(OptionIn(std::vector<std::uint8_t>(message.begin() + 3, message.end()), "Victory"), "demoralization");
   // A message with nothing pinned in it goes as it came.
-  const std::vector<std::uint8_t> hello = LobbyMessage(moho::ELobbyMsg::LOBMSG_DirectScriptData, {104u, 105u, 33u});
+  const std::vector<std::uint8_t> hello =
+    LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, {104u, 105u, 33u});
   const SRelayed same = Relay(relay, 1001, LobbyBody(1002, hello), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(same.frame.begin() + 3, same.frame.end()), hello);
   EXPECT_EQ(relay.OptionsPinned(), 1u);
@@ -1403,32 +1408,32 @@ TEST(
   EXPECT_TRUE(faf::remote::ReadModUids(std::string(none.begin(), none.end())).empty());
 }
 
-// Plan WP2.2, WP2.12: the server's lobby signals (remote/net/LobbySignals.h, server/LobbySignaller.h).
+// Plan WP2.2, WP2.12: the server's lobby signals (remote/net/RoomSignals.h, server/RoomSignaller.h).
 namespace
 {
-  using faf::remote::net::ELobbySignal;
-  using faf::remote::net::SLobbySignal;
-  using faf::server::CLobbySignaller;
+  using faf::remote::net::ERoomSignal;
+  using faf::remote::net::SRoomSignal;
+  using faf::server::CRoomSignaller;
 
-  SLobbySignal Decoded(
+  SRoomSignal Decoded(
     const std::vector<std::uint8_t>& message
   )
   {
-    SLobbySignal signal;
-    EXPECT_TRUE(faf::remote::net::DecodeLobbySignal(message, signal));
+    SRoomSignal signal;
+    EXPECT_TRUE(faf::remote::net::DecodeRoomSignal(message, signal));
     return signal;
   }
 
   /** The signals for `uid`, in order, as "kind uid name text". */
   std::vector<std::string> SignalsTo(
-    const std::vector<CLobbySignaller::SOutgoing>& out,
+    const std::vector<CRoomSignaller::SOutgoing>& out,
     const std::int32_t uid
   )
   {
     std::vector<std::string> mine;
-    for (const CLobbySignaller::SOutgoing& message : out) {
+    for (const CRoomSignaller::SOutgoing& message : out) {
       if (message.to == uid) {
-        const SLobbySignal signal = Decoded(message.message);
+        const SRoomSignal signal = Decoded(message.message);
         mine.push_back(
           std::to_string(static_cast<int>(signal.kind)) + " " + std::to_string(signal.uid) + " " + signal.name + " " +
           signal.text
@@ -1440,50 +1445,50 @@ namespace
 } // namespace
 
 TEST(
-  LobbySignals,
+  RoomSignals,
   RoundTripAndRefuseWhatIsNotOne
 )
 {
-  for (const SLobbySignal& signal :
-       {SLobbySignal{ELobbySignal::Host, faf::remote::net::kLobbySignalAutoLobby, 0, "Ann", "/maps/x/x_scenario.lua"},
-        SLobbySignal{ELobbySignal::Join, 0, 1001, "Bo", "Ann"},
-        SLobbySignal{ELobbySignal::ConnectToPeer, 0, 0x7FFFFFFF, "Cy", ""},
-        SLobbySignal{ELobbySignal::DisconnectFromPeer, 0, 1003, "", ""},
-        SLobbySignal{ELobbySignal::LaunchRefused, 0, 0, "", "the map"},
-        SLobbySignal{ELobbySignal::Launching, 0, 0, "", ""}}) {
-    const SLobbySignal back = Decoded(faf::remote::net::EncodeLobbySignal(signal));
+  for (const SRoomSignal& signal :
+       {SRoomSignal{ERoomSignal::Host, faf::remote::net::kLobbySignalAutoLobby, 0, "Ann", "/maps/x/x_scenario.lua"},
+        SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"},
+        SRoomSignal{ERoomSignal::ConnectToPeer, 0, 0x7FFFFFFF, "Cy", ""},
+        SRoomSignal{ERoomSignal::DisconnectFromPeer, 0, 1003, "", ""},
+        SRoomSignal{ERoomSignal::LaunchRefused, 0, 0, "", "the map"},
+        SRoomSignal{ERoomSignal::Launching, 0, 0, "", ""}}) {
+    const SRoomSignal back = Decoded(faf::remote::net::EncodeRoomSignal(signal));
     EXPECT_EQ(back.kind, signal.kind);
     EXPECT_EQ(back.flags, signal.flags);
     EXPECT_EQ(back.uid, signal.uid);
     EXPECT_EQ(back.name, signal.name);
     EXPECT_EQ(back.text, signal.text);
   }
-  SLobbySignal out;
+  SRoomSignal out;
   std::vector<std::uint8_t> bytes =
-    faf::remote::net::EncodeLobbySignal(SLobbySignal{ELobbySignal::Join, 0, 1001, "Bo", "Ann"});
+    faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
   bytes.push_back(0u);
-  EXPECT_FALSE(faf::remote::net::DecodeLobbySignal(bytes, out)); // bytes left over
+  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out)); // bytes left over
   bytes.pop_back();
   bytes.pop_back();
-  EXPECT_FALSE(faf::remote::net::DecodeLobbySignal(bytes, out)); // cut short
-  bytes = faf::remote::net::EncodeLobbySignal(SLobbySignal{ELobbySignal::Join, 0, 1001, "Bo", "Ann"});
+  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out)); // cut short
+  bytes = faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
   bytes[0] = 9u;
-  EXPECT_FALSE(faf::remote::net::DecodeLobbySignal(bytes, out));         // no such kind
+  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out));          // no such kind
   const std::vector<std::uint8_t> longName = {2u, 0u, 1u, 0x81u, 0x02u}; // a 257-byte name
-  EXPECT_FALSE(faf::remote::net::DecodeLobbySignal(longName, out));
+  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(longName, out));
 }
 
 TEST(
-  LobbySignaller,
+  RoomSignaller,
   RolesWaitForTheHostThenEveryPairIsIntroduced
 )
 {
-  CLobbySignaller signaller("/maps/m/m_scenario.lua");
+  CRoomSignaller signaller("/maps/m/m_scenario.lua");
   signaller.AddParticipant(1001, "Ann"); // first in the match: the logical host
   signaller.AddParticipant(1002, "Bo");
   signaller.AddParticipant(1003, "Cy");
   EXPECT_EQ(signaller.Host(), 1001);
-  std::vector<CLobbySignaller::SOutgoing> out;
+  std::vector<CRoomSignaller::SOutgoing> out;
 
   // Bo is in before the host: nothing yet.
   signaller.OnJoined(1002, out);
@@ -1535,16 +1540,16 @@ TEST(
 
 // Plan WPR.50: logical-host succession.
 TEST(
-  LobbySignaller,
+  RoomSignaller,
   TheNextInTheMatchTakesOverAndEveryoneStartsAgain
 )
 {
-  CLobbySignaller signaller("/maps/m/m_scenario.lua");
+  CRoomSignaller signaller("/maps/m/m_scenario.lua");
   signaller.AddParticipant(1001, "Ann");
   signaller.AddParticipant(1002, "Bo");
   signaller.AddParticipant(1003, "Cy");
   signaller.AddParticipant(1004, "Di");
-  std::vector<CLobbySignaller::SOutgoing> out;
+  std::vector<CRoomSignaller::SOutgoing> out;
   for (const std::int32_t uid : {1001, 1002, 1003, 1004}) {
     signaller.OnJoined(uid, out);
   }
@@ -1588,15 +1593,15 @@ TEST(
 }
 
 TEST(
-  LobbySignaller,
+  RoomSignaller,
   ASuccessorStillToComeOrAwayIsWaitedFor
 )
 {
-  CLobbySignaller signaller("");
+  CRoomSignaller signaller("");
   signaller.AddParticipant(1001, "Ann");
   signaller.AddParticipant(1002, "Bo");
   signaller.AddParticipant(1003, "Cy");
-  std::vector<CLobbySignaller::SOutgoing> out;
+  std::vector<CRoomSignaller::SOutgoing> out;
   signaller.OnJoined(1001, out);
   signaller.OnJoined(1003, out);
   out.clear();
@@ -1625,14 +1630,14 @@ TEST(
 }
 
 TEST(
-  LobbySignaller,
+  RoomSignaller,
   AJoinerWhoLeftBeforeItsRoleIsNotAnnounced
 )
 {
-  CLobbySignaller signaller("");
+  CRoomSignaller signaller("");
   signaller.AddParticipant(1001, "Ann");
   signaller.AddParticipant(1002, "Bo");
-  std::vector<CLobbySignaller::SOutgoing> out;
+  std::vector<CRoomSignaller::SOutgoing> out;
   signaller.OnJoined(1002, out);
   signaller.OnLeft(1002, out);
   signaller.OnJoined(1001, out);
@@ -1641,19 +1646,20 @@ TEST(
 }
 
 // Plan WP2.13, WP12.1: the client's relay connector (remote/client/ServerRelayConnector.h) against the server's relay
-// and signals in one process. `CLobby` isn't in this build, so the test makes its calls as the signals ask: the host
-// accepts each participant it is told of (`ConnectToPeer`), a joiner connects to the host and sends Join on ConnMade.
+// and signals in one process. `CMatchLobby` isn't in this build, so the test makes its calls as the signals ask: the
+// host accepts each participant it is told of (`ConnectToPeer`), a joiner connects to the host and sends Join on
+// ConnMade.
 namespace
 {
-  using faf::remote::CLobbyInbox;
+  using faf::remote::CMatchLobbyInbox;
   using faf::remote::CServerRelayConnector;
   using faf::remote::IRelayChannel;
 
-  /** One client's channel to the in-process server, its frames in a `CLobbyInbox` as the client's are. */
+  /** One client's channel to the in-process server, its frames in a `CMatchLobbyInbox` as the client's are. */
   struct SLoopChannel final : IRelayChannel
   {
     std::vector<std::vector<std::uint8_t>> out;
-    CLobbyInbox inbox;
+    CMatchLobbyInbox inbox;
     std::vector<std::int32_t> gone;
     bool up = true;
     int connectorsGone = 0;
@@ -1726,23 +1732,23 @@ namespace
   /** The server: the relay between clients, and the signals it sends as participants come and go. */
   struct SLoopServer
   {
-    CLobbyRelay relay;
-    CLobbySignaller signaller{"/maps/m/m_scenario.lua"};
+    CRoomRelay relay;
+    CRoomSignaller signaller{"/maps/m/m_scenario.lua"};
     std::map<std::int32_t, SLoopChannel*> clients;
 
     void Signal(
-      const std::vector<CLobbySignaller::SOutgoing>& out
+      const std::vector<CRoomSignaller::SOutgoing>& out
     )
     {
-      for (const CLobbySignaller::SOutgoing& message : out) {
-        clients.at(message.to)->inbox.Push(CLobbyRelay::FrameFromServer(message.message));
+      for (const CRoomSignaller::SOutgoing& message : out) {
+        clients.at(message.to)->inbox.Push(CRoomRelay::FrameFromServer(message.message));
       }
     }
     void Joined(
       const std::int32_t uid
     )
     {
-      std::vector<CLobbySignaller::SOutgoing> out;
+      std::vector<CRoomSignaller::SOutgoing> out;
       signaller.OnJoined(uid, out);
       Signal(out);
     }
@@ -1750,7 +1756,7 @@ namespace
       const std::int32_t uid
     )
     {
-      std::vector<CLobbySignaller::SOutgoing> out;
+      std::vector<CRoomSignaller::SOutgoing> out;
       signaller.OnLeft(uid, out);
       Signal(out);
     }
@@ -1763,7 +1769,7 @@ namespace
           std::span<const std::uint8_t> message;
           if (
             relay.Take(uid, std::span<const std::uint8_t>(frame).subspan(1), 1'000'000u, to, forward, message) ==
-            ELobbyRelayVerdict::Forward
+            ERoomRelayVerdict::Forward
           ) {
             clients.at(to)->inbox.Push(forward);
           }
@@ -1820,9 +1826,9 @@ TEST(
   ASignalHoldsBackWhatCameAfterIt
 )
 {
-  CLobbyInbox inbox;
-  const std::vector<std::uint8_t> signal = CLobbyRelay::FrameFromServer(
-    faf::remote::net::EncodeLobbySignal(SLobbySignal{ELobbySignal::ConnectToPeer, 0, 1002, "Bo", ""})
+  CMatchLobbyInbox inbox;
+  const std::vector<std::uint8_t> signal = CRoomRelay::FrameFromServer(
+    faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::ConnectToPeer, 0, 1002, "Bo", ""})
   );
   const std::vector<std::uint8_t> fromBo = {
     static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby), 0xEAu, 0x07u, kJoin, 3u, 0u
@@ -1831,7 +1837,7 @@ TEST(
   inbox.Push(fromBo);
   std::vector<std::uint8_t> frame;
   EXPECT_FALSE(inbox.TakeLobbyFrame(frame)); // Bo's Join waits for the signal that announces Bo
-  SLobbySignal taken;
+  SRoomSignal taken;
   ASSERT_TRUE(inbox.TakeSignal(taken));
   EXPECT_EQ(taken.uid, 1002);
   EXPECT_FALSE(inbox.TakeSignal(taken));
@@ -1839,7 +1845,7 @@ TEST(
   EXPECT_EQ(frame, fromBo);
 
   // A malformed signal is dropped, and what came after it flows.
-  inbox.Push(CLobbyRelay::FrameFromServer(std::vector<std::uint8_t>{9u, 0u}));
+  inbox.Push(CRoomRelay::FrameFromServer(std::vector<std::uint8_t>{9u, 0u}));
   inbox.Push(fromBo);
   EXPECT_FALSE(inbox.TakeSignal(taken));
   EXPECT_EQ(inbox.DroppedSignals(), 1u);
@@ -1870,17 +1876,17 @@ TEST(
 
   server.Joined(1002);
   server.Joined(1001);
-  SLobbySignal signal;
-  // Ann hosts; as `ConnectToPeer` on a host (`CLobby::ConnectToPeer`), she accepts Bo's engine address.
+  SRoomSignal signal;
+  // Ann hosts; as `ConnectToPeer` on a host (`CMatchLobby::ConnectToPeer`), she accepts Bo's engine address.
   ASSERT_TRUE(channelA.inbox.TakeSignal(signal));
-  EXPECT_EQ(signal.kind, ELobbySignal::Host);
+  EXPECT_EQ(signal.kind, ERoomSignal::Host);
   ASSERT_TRUE(channelA.inbox.TakeSignal(signal));
-  ASSERT_EQ(signal.kind, ELobbySignal::ConnectToPeer);
+  ASSERT_EQ(signal.kind, ERoomSignal::ConnectToPeer);
   moho::INetConnection* const aToB = connectorA->Accept(AddressOf(signal.uid), PortOf(signal.uid));
   listen(lobbyA, aToB);
   // Bo joins Ann at her engine address: ConnMade, then Join.
   ASSERT_TRUE(channelB.inbox.TakeSignal(signal));
-  ASSERT_EQ(signal.kind, ELobbySignal::Join);
+  ASSERT_EQ(signal.kind, ERoomSignal::Join);
   EXPECT_EQ(signal.uid, 1001);
   moho::INetConnection* const bToA = connectorB->Connect(AddressOf(signal.uid), PortOf(signal.uid));
   listen(lobbyB, bToA);
@@ -1915,7 +1921,7 @@ TEST(
   EXPECT_EQ(lobbyB.Count(kConnLostEof, bToA), 0u);
   EXPECT_EQ(connectorB->DroppedFrames(), 2u);
 
-  // A participant the server says left: that connection ends once (CLobby: "PeerDisconnected").
+  // A participant the server says left: that connection ends once (CMatchLobby: "PeerDisconnected").
   channelB.gone.push_back(1001);
   connectorB->Pull();
   connectorB->Pull();
@@ -1925,7 +1931,7 @@ TEST(
   // destroyed with it, frees the channel for the new one.
   server.Left(1001);
   ASSERT_TRUE(channelB.inbox.TakeSignal(signal));
-  EXPECT_EQ(signal.kind, ELobbySignal::Host);
+  EXPECT_EQ(signal.kind, ERoomSignal::Host);
   connectorB->Destroy();
   EXPECT_EQ(channelB.connectorsGone, 1);
 
@@ -1939,8 +1945,8 @@ TEST(
   EXPECT_EQ(channelA.connectorsGone, 1);
 }
 
-// What `CLobby::Reconnect` does after a loss: it asks for a new connection to the peer, then schedules the lost one's
-// destroy. The new one must be another object (the peer keeps it; the lost one is freed after its destroy), and a
+// What `CMatchLobby::Reconnect` does after a loss: it asks for a new connection to the peer, then schedules the lost
+// one's destroy. The new one must be another object (the peer keeps it; the lost one is freed after its destroy), and a
 // connection made for a participant who left, or after the channel went, waits quietly instead of reporting a loss
 // again (a loss on a pending connection is one the lobby takes as impossible).
 TEST(
@@ -1970,7 +1976,7 @@ TEST(
     connector->Pull();
   }
   EXPECT_EQ(lobby.Count(kConnLostEof, second), 0u) << "the participant is gone: no second loss";
-  EXPECT_EQ(second->GetPing(), 0.0f); // still alive: what CLobby::GetPeers reads
+  EXPECT_EQ(second->GetPing(), 0.0f); // still alive: what CMatchLobby::GetPeers reads
 
   // Heard again (a reconnect within the server's window): what it sends reaches the new connection.
   channel.inbox.Push(
@@ -2029,7 +2035,7 @@ TEST(
   EXPECT_EQ(channel.connectorsGone, 1);
 }
 
-// Plan WP2.14: the host's launch against the match (server/LobbySignaller.h).
+// Plan WP2.14: the host's launch against the match (server/RoomSignaller.h).
 TEST(
   LaunchCheck,
   TheMatchsMapAndSeatsAndNoSimMods
@@ -2068,7 +2074,7 @@ TEST(
   EXPECT_FALSE(
     faf::remote::net::IsLaunchRequest(std::vector<std::uint8_t>{faf::remote::net::kLobbyLaunchRequest}, back)
   );
-  EXPECT_FALSE(faf::remote::net::IsLaunchRequest(faf::remote::net::EncodeLobbySignal(SLobbySignal{}), back));
+  EXPECT_FALSE(faf::remote::net::IsLaunchRequest(faf::remote::net::EncodeRoomSignal(SRoomSignal{}), back));
 }
 
 // Plan WP11 step 3: a client's view is its own frame and its team's, less the team's blips of its own units.

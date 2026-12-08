@@ -357,7 +357,7 @@ namespace moho
 
     const LuaPlus::LuaObject scenarioInfo = launchData["scenarioInfo"];
     // Engine addition (experimental flow-field pathing): a single-player game plays with the player's choice,
-    // and its options say so, as a lobby's do (CLobby::LaunchGame), so its replay plays with it too.
+    // and its options say so, as a lobby's do (CMatchLobby::LaunchGame), so its replay plays with it too.
     if (FAF_FlowFieldWanted()) {
       LuaPlus::LuaObject options = scenarioInfo["Options"];
       if (options.IsTable()) {

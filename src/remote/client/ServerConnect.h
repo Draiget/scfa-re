@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "remote/net/LobbySignals.h"
+#include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 
 namespace moho
@@ -120,10 +120,10 @@ namespace faf::remote
   void EndServerSession(int flushMs = 300);
 
   /**
-   * Plan WP2.12: the server's next lobby signal (remote/net/LobbySignals.h), if it is next in line: the lobby's own
+   * Plan WP2.12: the server's next lobby signal (remote/net/RoomSignals.h), if it is next in line: the lobby's own
    * frames after it wait until it has been taken. False outside a server session.
    */
-  [[nodiscard]] bool TakeServerLobbySignal(net::SLobbySignal& signal);
+  [[nodiscard]] bool TakeServerLobbySignal(net::SRoomSignal& signal);
   /** The lobby's connection to `uid` ends (`ConnLostEof`): the server said that participant left. */
   void EndServerLobbyPeer(std::int32_t uid);
   /**

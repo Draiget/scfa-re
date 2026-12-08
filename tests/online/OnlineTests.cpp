@@ -39,7 +39,7 @@
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/Zip.h"
-#include "online/FafLobby.h"
+#include "online/FafServerSession.h"
 #include "online/FafReplay.h"
 #include "online/FafVault.h"
 #include "online/GameLink.h"
@@ -1259,17 +1259,17 @@ TEST(
     }
     return {};
   });
-  faf::online::FafLobbySettings settings;
+  faf::online::FafServerSessionSettings settings;
   settings.webSocketUrl = server.Url();
   settings.testUniqueId = "test-uid";
   settings.version = "1.2.3";
-  faf::online::FafLobby lobby(settings);
+  faf::online::FafServerSession lobby(settings);
   lobby.Connect([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
   ASSERT_TRUE(
     WaitUntil([&] {
-    return lobby.GetState() == faf::online::FafLobby::State::SignedIn;
+    return lobby.GetState() == faf::online::FafServerSession::State::SignedIn;
   })
   ) << lobby.Message();
   EXPECT_EQ(lobby.Login(), "Tester");
@@ -1331,15 +1331,15 @@ TEST(
   NeverSendsATestUniqueIdToFafsServers
 )
 {
-  faf::online::FafLobbySettings settings;
+  faf::online::FafServerSessionSettings settings;
   settings.webSocketUrl = "wss://ws.faforever.com/?verify=x";
   settings.testUniqueId = "test-uid";
-  faf::online::FafLobby lobby(settings);
+  faf::online::FafServerSession lobby(settings);
   lobby.Connect([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
   ASSERT_TRUE(WaitUntil([&] {
-    return lobby.GetState() == faf::online::FafLobby::State::Failed;
+    return lobby.GetState() == faf::online::FafServerSession::State::Failed;
   }));
   EXPECT_EQ(lobby.Message(), "a test unique_id is never sent to FAF's own servers");
 }
@@ -1825,10 +1825,10 @@ TEST(
     }
     return {};
   });
-  faf::online::FafLobbySettings settings;
+  faf::online::FafServerSessionSettings settings;
   settings.webSocketUrl = server.Url();
   settings.testUniqueId = "test-uid";
-  faf::online::FafLobby lobby(settings);
+  faf::online::FafServerSession lobby(settings);
   std::mutex lock;
   std::vector<std::string> forGame;
   lobby.SetGameHandler([&](const faf::online::JsonNode& message) {
