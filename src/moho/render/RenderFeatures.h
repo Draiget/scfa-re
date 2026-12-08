@@ -12,7 +12,7 @@
 // Every visual feature the engine adds on top of the shipped renderer (dynamic lights, post-process anti-aliasing,
 // ambient occlusion, large-particle quality, ...) is registered here once, with what each render API can do with it.
 // The registry does three things:
-//   - the Options > Video entry of the feature is built from it (data/fafengine/lua/options/options.lua asks the engine
+//   - the Options > Video entry of the feature is built from it (data/scfa/lua/options/options.lua asks the engine
 //   for the features of
 //     the active API through the Lua function GetRenderFeatures), so a feature appears only on the APIs that support
 //     it, with the levels and the default that API supports;

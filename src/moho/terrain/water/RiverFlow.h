@@ -297,7 +297,7 @@ namespace moho::water
   };
   RiverPatchResult PatchWaterRivers(std::string& source);
 
-  /// The same for the detailed water (data/fafengine/effects/water_hd.fx, the default on Direct3D 12 and Vulkan), which
+  /// The same for the detailed water (data/scfa/effects/water_hd.fx, the default on Direct3D 12 and Vulkan), which
   /// is appended to a water2.fx that PatchWaterRivers changed: it draws with the same functions.
   RiverPatchResult PatchWaterDetailRivers(std::string& source);
 } // namespace moho::water

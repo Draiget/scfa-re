@@ -1,6 +1,6 @@
 # In-game shadow filter scenes
 
-Not part of the engine: copy one `shadow_scene_*.lua` as `<exe folder>/fafengine/lua/test/dynlights_test.lua` (the sim hook in `data/fafengine/lua/simInit.lua` runs it) and one `shadow_camera_*.lua` as `.../dynlights_camera.lua` (the user-interface hook in `ui/game/gamemain.lua` runs it), then start a skirmish
+Not part of the engine: copy one `shadow_scene_*.lua` as `<exe folder>/scfa/lua/test/dynlights_test.lua` (the sim hook in `data/scfa/lua/simInit.lua` runs it) and one `shadow_camera_*.lua` as `.../dynlights_camera.lua` (the user-interface hook in `ui/game/gamemain.lua` runs it), then start a skirmish
 (`main_x64.exe /init init_faf.lua /nobugreport /d3d12 /windowed 1600 900 /nomovie /nosound /seed 7 /faction 1 /map /maps/adaptive_acid_lakes.v0004/adaptive_acid_lakes_scenario.lua`, with `FAF_GAL_DUMP_DIR` / `FAF_GAL_DUMP_SECONDS=1` for frames, `FAF_GPU_PROFILE=150` for GPU times).
 
 | File | What |

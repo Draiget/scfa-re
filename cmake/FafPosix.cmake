@@ -774,7 +774,7 @@ file(GLOB _faf_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
 add_executable(faf_lua_tests EXCLUDE_FROM_ALL ${_faf_lua_test_sources})
 target_link_libraries(faf_lua_tests PRIVATE faf_sim gtest_main)
 target_compile_definitions(faf_lua_tests PRIVATE
-  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/fafengine/modules/lua/ui/launcher/updates.lua\"")
+  "FAF_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\"")
 target_link_options(faf_lua_tests PRIVATE ${FAF_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND faf_lua_tests)
 

@@ -11,7 +11,7 @@
     <OutDir>\<version>\SHA256SUMS.txt                   checksums of every archive
 
   A package holds the exe (main_x64.exe / main.exe), its .pdb, the DXC runtime
-  (dxcompiler.dll, dxil.dll), the fafengine\ hook folder, faf-re-lua.nx2 (FAF UI Lua faf-re
+  (dxcompiler.dll, dxil.dll), the scfa\ hook folder, faf-re-lua.nx2 (FAF UI Lua faf-re
   ships until FAF releases it) and an INSTALL.txt for that
   architecture. FFmpeg is linked into the exe, so no FFmpeg DLLs ship.
 
@@ -95,8 +95,8 @@ function Get-InstallText([string]$a, [hashtable]$t) {
     ("  $exe".PadRight(28) + 'the engine'),
     ("  $($t.Exe).pdb".PadRight(28) + 'debug symbols; optional, but crash reports are much more useful with them'),
     '  dxcompiler.dll, dxil.dll  shader compiler for Direct3D 12 and Vulkan',
-    '  fafengine\lua\...         the engine''s own Lua hook files; must sit in a folder named fafengine',
-    '                            next to the exe (the engine mounts it at /fafengine)',
+    '  scfa\lua\...         the engine''s own Lua hook files; must sit in a folder named scfa',
+    '                            next to the exe (the engine mounts it at /scfa)',
     '  faf-re-lua.nx2            fixes to FAF''s interface Lua that FAF hasn''t released yet; the engine',
     '                            uses each file only while FAF''s own file is the one it was made for',
     '',
@@ -105,7 +105,7 @@ function Get-InstallText([string]$a, [hashtable]$t) {
   if ($a -eq 'x64') {
     $lines += @(
       '  1. Unzip this package into C:\ProgramData\FAForever\bin_x64 (create the folder; it must',
-      '     be next to FAF''s bin folder), keeping the fafengine folder as is. Nothing needs copying:',
+      '     be next to FAF''s bin folder), keeping the scfa folder as is. Nothing needs copying:',
       '     an /init file that is not in bin_x64 (init_faf.lua, init_coop.lua, ...) is read from bin,',
       '     and the fonts come from Forged Alliance''s own folder.'
     )
@@ -190,8 +190,8 @@ foreach ($a in $archs) {
     Copy-Item $path $stage
   }
   # From data\, not the build folder: the build's copy_directory never deletes, so files
-  # removed from data\fafengine linger in older build folders.
-  Copy-Item (Join-Path $repo 'data\fafengine') $stage -Recurse
+  # removed from data\scfa linger in older build folders.
+  Copy-Item (Join-Path $repo 'data\scfa') $stage -Recurse
   Get-ChildItem $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
   [IO.File]::WriteAllText((Join-Path $stage 'INSTALL.txt'), (Get-InstallText $a $t))
 

@@ -6,7 +6,7 @@ $here = $PSScriptRoot
 $replays = if ($env:FAF_REPLAYS) { $env:FAF_REPLAYS } else { "$env:USERPROFILE\Documents\GitHub\replays_pr" }
 $bin = "C:\ProgramData\FAForever\bin_x64_ev\$Name"
 New-Item -ItemType Directory $Out -Force | Out-Null
-$test = "$bin\fafengine\lua\test"
+$test = "$bin\scfa\lua\test"
 Set-Content "$test\ev_camera.lua" ((Get-Content $Scenes -Raw) + "`n" + (Get-Content "$here\$Camera" -Raw)) -Encoding ascii
 $log = "$Out\game.log"
 Remove-Item $log -ErrorAction SilentlyContinue

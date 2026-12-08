@@ -9,7 +9,7 @@
   FFmpeg included, so a fresh clone needs nothing else than the tools listed in README.md.
 
   x64 goes to <FafDir>\bin_x64 as main_x64.exe, x86 to <FafDir>\bin as main.exe, each with
-  its .pdb, the fafengine\ hook folder and the DXC DLLs (dxcompiler.dll, dxil.dll) that
+  its .pdb, the scfa\ hook folder and the DXC DLLs (dxcompiler.dll, dxil.dll) that
   Direct3D 12 and Vulkan need. The build output stays in build\<preset>\src.
 
   Test builds (-Name, or a Profile build) never go to <FafDir>: they go to <TestDir>\bin_x64
@@ -216,11 +216,11 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
   $pdb = Join-Path $src "$($t.Exe).pdb"
   if (Test-Path $pdb) { Copy-Item $pdb (Join-Path $destDir "$exeName.pdb") -Force }
 
-  $hooks = Join-Path $src 'fafengine'
+  $hooks = Join-Path $src 'scfa'
   if (Test-Path $hooks) {
     # Replaced, not copied over: a hook file left from an older build would still be appended
     # to the FAF file of its path.
-    $destHooks = Join-Path $destDir 'fafengine'
+    $destHooks = Join-Path $destDir 'scfa'
     if (Test-Path $destHooks) { Remove-Item $destHooks -Recurse -Force }
     Copy-Item $hooks $destDir -Recurse -Force
   }

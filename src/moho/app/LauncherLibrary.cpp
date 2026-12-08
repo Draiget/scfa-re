@@ -1334,7 +1334,7 @@ namespace
 
   /**
    * FAF's userInit.lua keeps every DiskGetFileInfo answer for the session, "no such file" included, so a folder mounted
-   * or removed later would keep its old answer. The engine's hook on that file (fafengine/lua/userInit.lua) keeps the
+   * or removed later would keep its old answer. The engine's hook on that file (scfa/lua/userInit.lua) keeps the
    * same cache with DiskForgetFileInfo() to empty it; called after every mount change made here.
    */
   void ForgetFileInfo(

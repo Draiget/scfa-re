@@ -64,7 +64,7 @@ namespace moho
     "ren_TerrainTessellation",
     "Direct3D 12 and Vulkan: split the terrain into fine triangles near the camera and sink them where the ground "
     "texture is darker than its surroundings, so cracks and gaps between rocks get real depth "
-    "(fafengine/effects/terrain_tess.fx). Read when the terrain effect loads: set it at startup "
+    "(scfa/effects/terrain_tess.fx). Read when the terrain effect loads: set it at startup "
     "(/con) or restart for a change to apply. Off by default.",
     &ren_TerrainTessellation
   );
@@ -73,7 +73,7 @@ namespace moho
 
   TConVar<bool> gTConVar_ren_WaterDetail(
     "ren_WaterDetail",
-    "Direct3D 12 and Vulkan, high graphics fidelity: draw the water with fafengine/effects/water_hd.fx (swell along "
+    "Direct3D 12 and Vulkan, high graphics fidelity: draw the water with scfa/effects/water_hd.fx (swell along "
     "the wind, a sun path that widens with distance, sun sparkles, colour by depth, a soft waterline and foam lapping "
     "at the shore) instead of FAF's water. Live. On by default; 0 draws FAF's water.",
     &ren_WaterDetail
@@ -890,8 +890,8 @@ technique EditorMeshFill
     /**
      * Engine addition (ren_TerrainTessellation).
      *
-     * The tessellated terrain techniques, `fafengine/effects/terrain_tess.fx` next to the
-     * executable (data/fafengine in the repository), appended to FAF's `terrain.fx` on Direct3D 12
+     * The tessellated terrain techniques, `scfa/effects/terrain_tess.fx` next to the
+     * executable (data/scfa in the repository), appended to FAF's `terrain.fx` on Direct3D 12
      * and Vulkan, the renderers with hull and domain shaders. Empty on any other renderer or when
      * the file is missing.
      */
@@ -908,9 +908,9 @@ technique EditorMeshFill
         return {};
       }
       fa::string mountedPath{};
-      (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/fafengine/effects/terrain_tess.fx", nullptr);
+      (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/scfa/effects/terrain_tess.fx", nullptr);
       if (mountedPath.empty()) {
-        gpg::Logf("terrain: /fafengine/effects/terrain_tess.fx not found; no terrain tessellation");
+        gpg::Logf("terrain: /scfa/effects/terrain_tess.fx not found; no terrain tessellation");
         return {};
       }
       return DISK_MemoryMapFile(mountedPath.c_str());
@@ -919,8 +919,8 @@ technique EditorMeshFill
     /**
      * Engine addition (ren_WaterDetail).
      *
-     * The detailed water technique, `fafengine/effects/water_hd.fx` next to the executable
-     * (data/fafengine in the repository), appended to FAF's `water2.fx` on Direct3D 12 and Vulkan.
+     * The detailed water technique, `scfa/effects/water_hd.fx` next to the executable
+     * (data/scfa in the repository), appended to FAF's `water2.fx` on Direct3D 12 and Vulkan.
      * Empty on any other renderer or when the file is missing.
      */
     [[nodiscard]] gpg::MemBuffer<const char> WaterDetailSource(
@@ -936,9 +936,9 @@ technique EditorMeshFill
         return {};
       }
       fa::string mountedPath{};
-      (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/fafengine/effects/water_hd.fx", nullptr);
+      (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/scfa/effects/water_hd.fx", nullptr);
       if (mountedPath.empty()) {
-        gpg::Logf("water: /fafengine/effects/water_hd.fx not found; no detailed water");
+        gpg::Logf("water: /scfa/effects/water_hd.fx not found; no detailed water");
         return {};
       }
       return DISK_MemoryMapFile(mountedPath.c_str());

@@ -11,9 +11,9 @@ $S = if ($env:PERF_AUDIT_OUT) { $env:PERF_AUDIT_OUT.Replace([string][char]92, '/
 New-Item -ItemType Directory "$S/perf_out" -Force | Out-Null
 $bin = if ($env:PERF_BIN) { $env:PERF_BIN } else { 'C:/ProgramData/FAForever/bin_x64_perf' }
 $logs = if ($env:FAF_LOGS) { $env:FAF_LOGS } else { 'C:\ProgramData\FAForever\logs' }
-$fe = "$bin\fafengine"
+$fe = "$bin\scfa"
 if (Test-Path $fe) { Remove-Item $fe -Recurse -Force }
-Copy-Item "$bin\fafengine_$Exe" $fe -Recurse
+Copy-Item "$bin\scfa_$Exe" $fe -Recurse
 $test = "$fe\lua\test"
 New-Item -ItemType Directory $test -Force | Out-Null
 # wait (up to $QuietWait s) until no other game process runs; then go on and record the contention (other sessions' headless games

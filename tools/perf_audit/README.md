@@ -8,9 +8,9 @@ PowerShell 7 and Python 3. Nothing here is part of the engine or its tests.
 
 * A run folder (`PERF_BIN`, default `C:/ProgramData/FAForever/bin_x64_perf`) with `dxcompiler.dll`, `dxil.dll`, the two builds as
   `perf.exe` (the tree under test) and `perfbase.exe` (the baseline, built from the commit the tree is based on, same compiler and
-  preset), and for each of them a data folder `fafengine_perf` / `fafengine_perfbase` (a copy of `data/fafengine` of that tree, and in
+  preset), and for each of them a data folder `scfa_perf` / `scfa_perfbase` (a copy of `data/scfa` of that tree, and in
   `lua/ui/game/gamemain.lua` and `lua/simInit.lua` the test hooks of `tests/featab`). `perf_run.ps1` copies the folder of the build it
-  starts to `fafengine` first. Overwrite the two exe names, do not add new ones.
+  starts to `scfa` first. Overwrite the two exe names, do not add new ones.
 * Preferences copies next to `Game.prefs` (`python mk_prefs.py`: `Game_perf_off.prefs`, `Game_perf_off_base.prefs`,
   `Game_perf_default.prefs`, `Game_perf_user.prefs`, made from a copy of the profile `Game_tsuser.prefs`: vsync off, no frame limit; `python mk_prefs_umb.py` makes
   the `Game_perf_u_*.prefs` variants of the profile for the `umb` queue). The

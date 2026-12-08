@@ -1640,7 +1640,7 @@ namespace moho
     // The timeline that made the bar: FAF's Lua's own copy when it carries one (issue #327), else the engine's.
     (void)SCR_LuaDoString(
       "local path = '/lua/ui/game/replay_timeline.lua' "
-      "if not DiskGetFileInfo(path) then path = '/fafengine/modules/lua/ui/game/replay_timeline.lua' end "
+      "if not DiskGetFileInfo(path) then path = '/scfa/modules/lua/ui/game/replay_timeline.lua' end "
       "import(path).OnSimReplaced()",
       mState
     );

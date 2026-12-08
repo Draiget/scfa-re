@@ -1756,7 +1756,7 @@ namespace
    *
    * A command-line switch wins (/D3D10 as shipped; /d3d9, /d3d11, /d3d12,
    * /vulkan), then the `graphics_api` option (the Video tab's Graphics API
-   * entry, from data/fafengine). An explicit renderer is tried alone, with
+   * entry, from data/scfa). An explicit renderer is tried alone, with
    * Direct3D 9 after it. `auto` - the default, and what an unset or unknown
    * value means - takes the newest renderer that starts: Direct3D 12, then
    * Vulkan, then Direct3D 11, then Direct3D 9 (the 32-bit build: Direct3D 11

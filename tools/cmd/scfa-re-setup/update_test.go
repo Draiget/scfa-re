@@ -102,7 +102,7 @@ func TestAdoptKeepsNoOriginals(t *testing.T) {
 	os.WriteFile(filepath.Join(s.installDir, "main_x64.exe"), []byte("hand install"), 0o644)
 	src := t.TempDir()
 	pkg := filepath.Join(src, "faf-engine-2026.11.017-x64.zip")
-	makeZip(t, pkg, []entry{{name: "main_x64.exe", body: "new"}, {name: "fafengine/a.lua", body: "a"}})
+	makeZip(t, pkg, []entry{{name: "main_x64.exe", body: "new"}, {name: "scfa/a.lua", body: "a"}})
 	writeSums(t, src, filepath.Base(pkg))
 	p, err := localPackage(s, pkg)
 	if err != nil {

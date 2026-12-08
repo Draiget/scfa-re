@@ -48,7 +48,7 @@ src/moho/render/lights/
   LightCensus.*, LightDebugView.*   diagnostics
 src/gpg/gal/DynLightPass.h          the flag the effect runtime reads to drop the light pass of a technique
 src/moho/render/RenderFeatures.*    the registry that makes the Options > Video entry (docs/RENDERER_BACKENDS.md)
-data/fafengine/lua/dynlights/light.lua   the Lua API
+data/scfa/lua/dynlights/light.lua   the Lua API
 ```
 
 Frame order (`WRenViewport::RenderWorldView`): shadows, then `SetSunShadowCamera`, `lights::BeginFrame` (the pool for this frame, the light textures) and `lights::SetView` (the field for this view: compute, then a draw that copies the field buffer into the atlas), the terrain composite, the mesh batch, `lights::FeedMeshes` (glowing meshes and casters, used by the next frame), the water, the meshes. The beat's particle buffer is fed in `CWldSession::ApplyBeatEffects`, next to upstream's feed.
@@ -104,10 +104,10 @@ The option can be turned on without a restart. `lights::ApplyLiveLevel` (called 
 | `ren_DynLightsView` | 0 | debug view of the light grid |
 | `/dynlights`, `/dynlightsflood`, `/dynlightsflood2` | | command line: build the effects lit whatever the option says; paint the light passes magenta / the world position as a checker |
 
-## Lua lights (`data/fafengine/lua/dynlights/light.lua`)
+## Lua lights (`data/scfa/lua/dynlights/light.lua`)
 
 ```lua
-local Light = import('/fafengine/lua/dynlights/light.lua')
+local Light = import('/scfa/lua/dynlights/light.lua')
 local lamp = Light.Create(unit, 'Turret', 1.0, 0.8, 0.5, 30, 1.0)   -- entity (nil: world position), bone (name, number, nil), r, g, b, radius, intensity
 lamp:SetOffset(0, 1.5, 0); lamp:SetColour(r, g, b); lamp:SetRadius(50); lamp:SetIntensity(1.5)
 lamp:SetSpot(0, -0.1, 1, 35)        -- spotlight along a bone-space direction, 35 degrees half angle
@@ -121,7 +121,7 @@ The Lua globals `CreateLight`, `SetLight`, `SetLightOffset`, `SetLightPosition`,
 ## Tests
 
 - `faf_light_tests` (`tests/lights`, pure C++ on the host: pool, grid, texture reader, mesh emission, effect patches; `FAF_STOCK_FX_DIR` adds the stock-file checks of the three effect patches): `cmake --build --preset clang-x64-release --target faf_light_tests`.
-- In-game (`tests/lights/ingame`, `tests/featab`): `dynlights_test.lua` and `dynlights_camera.lua` are scene scripts, run by the hooks in `tests/lights/ingame/hooks` (append them to `<exe folder>/fafengine/lua/simInit.lua` and `.../ui/game/gamemain.lua`; a normal install has neither). `tests/featab/featab.ps1` drives a scene and writes the back buffer as BMP per second; `steps_livelights.lua` switches the lights Off, On, Off, On and shows the live switch (`-Prefs Game_nolights.prefs -Scene static`). The log lines to look for: `DynLights: <effect> patched`, `DynLights: switched on in the running game, 3 effects rebuilt in N ms`.
+- In-game (`tests/lights/ingame`, `tests/featab`): `dynlights_test.lua` and `dynlights_camera.lua` are scene scripts, run by the hooks in `tests/lights/ingame/hooks` (append them to `<exe folder>/scfa/lua/simInit.lua` and `.../ui/game/gamemain.lua`; a normal install has neither). `tests/featab/featab.ps1` drives a scene and writes the back buffer as BMP per second; `steps_livelights.lua` switches the lights Off, On, Off, On and shows the live switch (`-Prefs Game_nolights.prefs -Scene static`). The log lines to look for: `DynLights: <effect> patched`, `DynLights: switched on in the running game, 3 effects rebuilt in N ms`.
 
 ## Not part of this change
 

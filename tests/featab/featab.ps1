@@ -1,14 +1,14 @@
 # -Prefs <name>: a preferences file next to Game.prefs to run with (a copy with other options; the profile of the player is not touched)
 # Needs a copy of the engine folder with the two scene hooks (tests/lights/ingame/hooks: append simInit.lua and gamemain.lua to
-# <bin>\fafengine\lua\simInit.lua and <bin>\fafengine\lua\ui\game\gamemain.lua); set FAF_BIN to that folder.
+# <bin>\scfa\lua\simInit.lua and <bin>\scfa\lua\ui\game\gamemain.lua); set FAF_BIN to that folder.
 # usage: featab.ps1 -Api d3d12 -Exe main_x64_lrfix -Scene static|nuke|scan -Tag t1 [-Steps steps_static.lua] [-Tx 0 -Ty 0 -Tz 0] [-PauseAt 0] [-Hold 6] [-Start 14]
 # Frames go to out\featab_<tag>_<api>\, steps.csv lists "step,label,frameIndexAtStepStart" (frames are 1 per second).
 param([string]$Api = 'd3d12', [string]$Exe = 'main_x64_lrfix', [string]$Scene = 'static', [string]$Tag = 't1', [string]$Steps = 'steps_static.lua',
       [double]$Tx = 0, [double]$Ty = 0, [double]$Tz = 0, [double]$PauseAt = 0, [int]$Hold = 6, [int]$Start = 14, [int]$Timeout = 420, [int]$Width = 1600, [int]$Height = 900, [int]$Focus = 0, [int]$Select = 0, [string]$Map = '/maps/adaptive_acid_lakes.v0004/adaptive_acid_lakes_scenario.lua', [string]$ExtraCon = '', [string]$Prefs = '', [string[]]$ExtraArgs = @())
-$bin = if ($env:FAF_BIN) { $env:FAF_BIN } else { 'C:\ProgramData\FAForever\bin_x64' } # the folder with the exe and its fafengine: use a private copy, the script writes the scene scripts into $bin\fafengine\lua\test
+$bin = if ($env:FAF_BIN) { $env:FAF_BIN } else { 'C:\ProgramData\FAForever\bin_x64' } # the folder with the exe and its scfa: use a private copy, the script writes the scene scripts into $bin\scfa\lua\test
 $logs = 'C:\ProgramData\FAForever\logs'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$test = "$bin\fafengine\lua\test"
+$test = "$bin\scfa\lua\test"
 $out = if ($env:FEATAB_OUT) { $env:FEATAB_OUT } else { "$here\..\..\out" }
 $dump = "$out\featab_${Tag}_$Api"
 Remove-Item $dump -Recurse -Force -ErrorAction SilentlyContinue
