@@ -20,7 +20,10 @@ or, for runs made elsewhere, compare files alone:
 The original game (retail `ForgedAlliance.exe`, which has no headless) plays the replay in a window with
 `/synclog <folder>`; each beat's log ends with "beat N final checksum: <md5>". --retail-synclog reads those lines into
 a digest file and compares it with the server's checksum digests. Retail checksums at its own `sim_ChecksumPeriod`
-(50), so that server game runs with `--checksum-period 50`:
+(50), so that server game runs with `--checksum-period 50`. The original game deletes the sync logs of a game without
+a desync when it exits cleanly, and keeps only its latest beat logs while it runs: copy the checksummed beats' logs
+out while it plays (at normal speed a copy each second catches them all), and stop it at the end without a clean exit
+(pause it, then end the process). Every beat the server checksummed must be in the logs, or the check fails:
 
     python tools/server-i2/i2.py --server-dir <server --out folder> --period 50 --retail-synclog retail=<synclog folder>
 
@@ -53,8 +56,8 @@ SUMMARIES = []  # one per comparison, for --result
 
 
 def read_synclog_checksums(folder):
-    """{beat: md5} from a `/synclog` folder's beat logs (or the newest run folder in it); beats that weren't
-    checksummed log zeros and are left out."""
+    """({beat: md5}, last beat logged) from a `/synclog` folder's beat logs (or the newest run folder in it); beats
+    that weren't checksummed log zeros and are left out of the map, but count for the last beat."""
     import glob
     import re
     if not glob.glob(os.path.join(folder, "beat*.log")):
@@ -63,13 +66,16 @@ def read_synclog_checksums(folder):
             folder = runs[-1]
     pattern = re.compile(rb"^beat (\d+) final checksum: ([0-9a-f]{32})\s*$")
     checksums = {}
+    last = -1
     for path in sorted(glob.glob(os.path.join(folder, "beat*.log"))):
         with open(path, "rb") as handle:
             for line in handle:
                 match = pattern.match(line)
-                if match and match.group(2) != b"0" * 32:
-                    checksums[int(match.group(1))] = match.group(2).decode("ascii")
-    return checksums
+                if match:
+                    last = max(last, int(match.group(1)))
+                    if match.group(2) != b"0" * 32:
+                        checksums[int(match.group(1))] = match.group(2).decode("ascii")
+    return checksums, last
 
 
 def compare(label, ours_path, theirs_path):
@@ -178,12 +184,22 @@ def main():
         work = options.work or os.path.join(options.server_dir, "i2")
         os.makedirs(work, exist_ok=True)
         digests = os.path.join(work, f"{label}-digests.txt")
-        checksums = read_synclog_checksums(folder)
+        checksums, last = read_synclog_checksums(folder)
         with open(digests, "w", encoding="utf-8", newline="\n") as handle:
             for beat in sorted(checksums):
                 handle.write(f"{beat} {checksums[beat]}\n")
-        print(f"{label}: {len(checksums)} checksummed beats in its sync log")
+        print(f"{label}: {len(checksums)} checksummed beats in its sync log, beats up to {last}")
         results.append(compare(f"{label} checksum digests", server_digests, digests))
+        # A sync log cut short (the original game deletes the logs of a game without a desync when it exits cleanly)
+        # must not pass on the few beats left: every beat the server checksummed must be in it.
+        missing = sorted(beat for beat in read_digests(server_digests) if beat not in checksums) \
+            if os.path.isfile(server_digests) else []
+        if missing:
+            print(f"{label}: FAIL, {len(missing)} of the server's checksummed beats are not in the sync log, "
+                  f"first {missing[0]}")
+            SUMMARIES.append({"what": f"{label} sync log coverage", "pass": False, "missing": len(missing),
+                              "first_missing": missing[0]})
+            results.append(False)
 
     if not results:
         parser.error("nothing to do: give --headless, --retail-synclog or --compare")
