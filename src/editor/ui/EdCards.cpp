@@ -10,7 +10,7 @@
 #include "editor/ui/EdThemeColors.h"
 #include "editor/ui/EdUiScale.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -121,4 +121,4 @@ namespace faf::editor
     }
     return result;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

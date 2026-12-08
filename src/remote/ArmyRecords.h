@@ -14,10 +14,10 @@ namespace moho
   struct SSTIArmyVariableData;
 } // namespace moho
 
-namespace faf::remote
+namespace scfa::remote
 {
   [[nodiscard]] wire::SArmyRecord ArmyToWire(const moho::SSTIArmyVariableData& army);
 
   /** Writes `record` into `army`; categories resolve through `rules` (the client's). */
   void ArmyFromWire(const wire::SArmyRecord& record, moho::SSTIArmyVariableData& army, moho::RRuleGameRules* rules);
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -11,7 +11,7 @@
 #include "zlib.h"
 #include "zstd.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -355,4 +355,4 @@ namespace faf::online
     }
     return file;
   }
-} // namespace faf::online
+} // namespace scfa::online

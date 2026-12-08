@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see BeatClock.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -57,4 +57,4 @@ namespace faf::remote::client
     const std::int64_t off = mTargetBacklog - std::max<std::int64_t>(Backlog(), 0);
     return static_cast<double>(std::clamp<std::int64_t>(off, -4, 4)) * 0.5;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

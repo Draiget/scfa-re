@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What the symmetry check found on a height field. */
   struct SymmetryReport
@@ -108,4 +108,4 @@ namespace faf::editor
    */
   DetectedSymmetry
   DetectSymmetry(const std::uint16_t* heights, int width, int height, const std::vector<SymmetryMarker>& markers = {});
-} // namespace faf::editor
+} // namespace scfa::editor

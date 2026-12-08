@@ -24,7 +24,7 @@
 
 // Engine addition, server mode: see ReplayLaunchCheck.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -403,4 +403,4 @@ namespace faf::headless
                        .c_str();
     return result;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

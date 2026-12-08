@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   // ice4j's CandidateType, written by Jackson as the enum name.
   enum class CandidateType
@@ -98,4 +98,4 @@ namespace faf::netlink
   // only takes the second, contract §2); stun: likewise. TURN over TCP or TLS
   // (transport=tcp, turns:) is skipped: libjuice relays over UDP only.
   std::vector<IceServer> ParseIceServers(const JsonValue& list);
-} // namespace faf::netlink
+} // namespace scfa::netlink

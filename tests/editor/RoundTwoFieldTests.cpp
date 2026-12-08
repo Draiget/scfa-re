@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -336,4 +336,4 @@ OPERATION_NAME = 'Operation Test'
     EXPECT_NEAR(gains[0], 1.5f, 1e-4f);
     EXPECT_EQ(IconFactionOf("xsl0101"), "Seraphim");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

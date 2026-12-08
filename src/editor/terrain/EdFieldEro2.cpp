@@ -41,7 +41,7 @@
 #include <cmath>
 #include <map>
 
-namespace faf::editor::field
+namespace scfa::editor::field
 {
   using namespace t7;
 
@@ -799,4 +799,4 @@ namespace faf::editor::field
     };
     const Ero2OpRegistrar gEro2OpRegistrar{};
   } // namespace
-} // namespace faf::editor::field
+} // namespace scfa::editor::field

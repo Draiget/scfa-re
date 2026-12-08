@@ -8,11 +8,11 @@
 #include <cmath>
 #include <memory>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
-    namespace field = faf::editor::field;
+    namespace field = scfa::editor::field;
 
     /** The op's mode for a symmetry (its group and the order of its parts). */
     [[nodiscard]] const char* OpMode(
@@ -220,4 +220,4 @@ namespace faf::editor
   {
     return OpMode(symmetry);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

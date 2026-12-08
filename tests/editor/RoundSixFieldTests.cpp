@@ -14,7 +14,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   constexpr int kSide = 65;
 

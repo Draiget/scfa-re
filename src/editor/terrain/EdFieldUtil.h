@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor::field::t7
+namespace scfa::editor::field::t7
 {
   constexpr float kPi = 3.14159265358979f;
   constexpr double kPiD = 3.14159265358979323846;
@@ -597,4 +597,4 @@ namespace faf::editor::field::t7
       order.swap(tmpOrder);
     }
   }
-} // namespace faf::editor::field::t7
+} // namespace scfa::editor::field::t7

@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * What a texture slot (0 lower, 1-8 strata, 9 upper) holds under a terrain shader, from FAF's effects/terrain.fx
@@ -29,4 +29,4 @@ namespace faf::editor
    * stratum.
    */
   bool MapWideOn(float slotSize, float mapSize);
-} // namespace faf::editor
+} // namespace scfa::editor

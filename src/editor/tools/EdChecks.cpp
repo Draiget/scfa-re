@@ -12,7 +12,7 @@
 
 #include "editor/tools/EdMarkers.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   const char* CheckLevelName(
     const CheckIssue::Level level
@@ -525,4 +525,4 @@ namespace faf::editor
       return "";
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

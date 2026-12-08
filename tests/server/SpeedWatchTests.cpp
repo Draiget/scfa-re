@@ -22,9 +22,9 @@ namespace
     EXPECT_TRUE(ok) << what;
   }
 
-  using faf::server::CSpeedWatch;
-  using faf::server::SSpeedNews;
-  using faf::server::SSpeedSample;
+  using scfa::server::CSpeedWatch;
+  using scfa::server::SSpeedNews;
+  using scfa::server::SSpeedSample;
 
   /** Samples once a second over `[from, to)` and adds up what they reported. */
   struct SRun
@@ -114,8 +114,8 @@ namespace
 
   void SpeedScale()
   {
-    using faf::server::SecondsPerBeat;
-    using faf::server::SpeedOfBeatRate;
+    using scfa::server::SecondsPerBeat;
+    using scfa::server::SpeedOfBeatRate;
     Check(std::fabs(SecondsPerBeat(0) - 0.1) < 1e-9, "+0 is 100 ms a beat");
     Check(std::fabs(SecondsPerBeat(1) - 0.07943) < 1e-4, "+1 is 79.4 ms a beat");
     Check(std::fabs(SecondsPerBeat(-1) - 0.12589) < 1e-4, "-1 is 125.9 ms a beat");

@@ -41,7 +41,7 @@
 
 // Engine addition, server mode: see NetworkSimDriver.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -1447,4 +1447,4 @@ namespace faf::remote::client
       rules, launch, sLaunch.playerName.c_str(), sLaunch.clientIndex, sLaunch.uid, sLaunch.source, heights
     );
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

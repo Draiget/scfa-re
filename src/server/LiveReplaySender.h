@@ -20,7 +20,7 @@
 // its own sends the replay log, each byte no sooner than the delay after the server wrote it; a dropped connection is
 // made again and the replay sent from its start, as the service takes whole replays. Linux only, as the server.
 
-namespace faf::server
+namespace scfa::server
 {
   /** `gpgnet://host[:port]/path` (port 15000 without one, as the engine's): host, port and path (from its `/`). */
   struct SLauncherLinkAddress
@@ -64,4 +64,4 @@ namespace faf::server
     std::mutex mLock;
     std::vector<std::string> mNews;
   };
-} // namespace faf::server
+} // namespace scfa::server

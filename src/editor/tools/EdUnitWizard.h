@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The editor's built-in data files (tools/data, EmbedData.cmake): a file's text, or empty. */
   const std::string& EmbeddedEditorData(const std::string& name);
@@ -253,4 +253,4 @@ namespace faf::editor
     const std::string& folder,
     std::vector<std::string>& report
   );
-} // namespace faf::editor
+} // namespace scfa::editor

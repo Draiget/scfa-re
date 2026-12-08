@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -86,7 +86,7 @@ namespace faf::editor
       const bool on
     )
     {
-      faf::imgui_hooks::SetItemHooks(on ? &OnItemAdd : nullptr, on ? &OnItemInfo : nullptr);
+      scfa::imgui_hooks::SetItemHooks(on ? &OnItemAdd : nullptr, on ? &OnItemInfo : nullptr);
       if (ImGuiContext* ctx = ImGui::GetCurrentContext(); ctx != nullptr) {
         ctx->TestEngineHookItems = on;
       }
@@ -468,4 +468,4 @@ namespace faf::editor
       gpg::Logf("editor: %s", line.c_str());
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

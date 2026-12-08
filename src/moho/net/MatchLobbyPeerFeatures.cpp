@@ -29,7 +29,7 @@
 #include "SPeer.h"
 
 using namespace moho;
-using namespace faf::remote::net;
+using namespace scfa::remote::net;
 
 namespace
 {

@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <regex>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -988,4 +988,4 @@ namespace faf::editor
       army.Set("Alliances", text + closing + "}");
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

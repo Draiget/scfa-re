@@ -23,7 +23,7 @@
 #include <string>
 #include <string_view>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   inline constexpr std::size_t kLinkPublicKeySize = 32;
   using LinkPublicKey = std::array<std::uint8_t, kLinkPublicKeySize>;
@@ -69,4 +69,4 @@ namespace faf::netlink
   // then "k+" and exactly 64 lowercase hex digits to the end. None otherwise,
   // which is how a Java adapter's, an older build's or a garbled ufrag reads.
   std::optional<LinkPublicKey> KeyFromUfrag(std::string_view ufrag, std::string_view prefix);
-} // namespace faf::netlink
+} // namespace scfa::netlink

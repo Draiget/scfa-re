@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace faf::online
+namespace scfa::online
 {
   std::string UrlEncode(
     const std::string& text
@@ -37,4 +37,4 @@ namespace faf::online
     }
     return out;
   }
-} // namespace faf::online
+} // namespace scfa::online

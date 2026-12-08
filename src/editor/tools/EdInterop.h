@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Heightmaps in from and out to other tools (the consolidated design's Terrain > Import / Export; FAF Studio's
@@ -202,4 +202,4 @@ namespace faf::editor
     FileStamp mSeen;    // the last one seen
     double mSince = -1.0;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

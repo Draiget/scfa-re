@@ -18,7 +18,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/terrain/CWldTerrainRes.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -392,4 +392,4 @@ namespace faf::editor
     }
     ::ReleaseCapture();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

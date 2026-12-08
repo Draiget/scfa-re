@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The terrain graph (the consolidated design's Generate workspace; FAF Studio's graphnodes.lua and graphrun.lua):
@@ -369,4 +369,4 @@ namespace faf::editor
   /** A node's parameter by name as the evaluations read it (numbers, a choice's id, text). */
   [[nodiscard]] double TerrainParamNumber(const GraphNode& node, const std::string& name, double fallback);
   [[nodiscard]] std::string TerrainParamText(const GraphNode& node, const std::string& name);
-} // namespace faf::editor
+} // namespace scfa::editor

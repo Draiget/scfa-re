@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <filesystem>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1594,4 +1594,4 @@ namespace faf::editor
     }
     return {};
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -25,7 +25,7 @@
 // as a lobby whose host is gone can't go on. A participant that was away when the roles were given out gets its role
 // when it is heard again (`OnBack`), the old host as a joiner.
 
-namespace faf::server
+namespace scfa::server
 {
   /** What a launch check compares (plan WP2.14), read from a game configuration (`CMatchLobby::LaunchGame`'s table). */
   struct SLaunchFacts
@@ -115,4 +115,4 @@ namespace faf::server
     bool mHostLeft = false;
     unsigned mSuccessions = 0;
   };
-} // namespace faf::server
+} // namespace scfa::server

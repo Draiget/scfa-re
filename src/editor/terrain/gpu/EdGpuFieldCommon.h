@@ -9,7 +9,7 @@
 
 #include "editor/terrain/gpu/EdGpuGen.h"
 
-namespace faf::editor::gpu::fops
+namespace scfa::editor::gpu::fops
 {
   using namespace gen;
 
@@ -126,4 +126,4 @@ namespace faf::editor::gpu::fops
     return Grid(g.w, g.h, g.cell, g.ox, g.oz);
   }
 
-} // namespace faf::editor::gpu::fops
+} // namespace scfa::editor::gpu::fops

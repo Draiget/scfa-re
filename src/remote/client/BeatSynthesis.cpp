@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see BeatSynthesis.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -230,4 +230,4 @@ namespace faf::remote::client
     });
     mShown.clear();
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

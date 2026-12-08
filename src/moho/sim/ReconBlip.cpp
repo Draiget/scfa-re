@@ -1053,12 +1053,12 @@ void ReconBlip::Refresh()
 #if FAF_SERVER_MODE
   // sim_BlipHotFlags: the copy does nothing without paths; asked first, the two ids (a line each) are not read.
 #if FAFRE_ARCH_64BIT
-  const bool copyPath = !sim_BlipHotFlags || faf::remote::HasUnderlayPaths();
+  const bool copyPath = !sim_BlipHotFlags || scfa::remote::HasUnderlayPaths();
 #else
   const bool copyPath = true;
 #endif
   if (copyPath) {
-    faf::remote::CopyUnderlayPath(static_cast<std::uint32_t>(sourceUnit->id_), static_cast<std::uint32_t>(id_));
+    scfa::remote::CopyUnderlayPath(static_cast<std::uint32_t>(sourceUnit->id_), static_cast<std::uint32_t>(id_));
   }
 #endif
 
@@ -1162,7 +1162,7 @@ ReconBlip::ERefreshReach ReconBlip::RefreshReach() const
     return ERefreshReach::Shared;
   }
 #if FAF_SERVER_MODE
-  if (faf::remote::HasUnderlayPaths()) {
+  if (scfa::remote::HasUnderlayPaths()) {
     return ERefreshReach::Shared;
   }
 #endif

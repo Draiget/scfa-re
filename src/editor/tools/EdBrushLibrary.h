@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The grid size shapes and images are read at: odd, so the middle of the brush (u = v = 0) is a grid sample. */
   inline constexpr int kShapeGridSize = 129;
@@ -69,4 +69,4 @@ namespace faf::editor
   };
   [[nodiscard]] std::vector<StampDab>
   StampDabsAlong(float x0, float z0, float x1, float z1, float spacing, float& travelled);
-} // namespace faf::editor
+} // namespace scfa::editor

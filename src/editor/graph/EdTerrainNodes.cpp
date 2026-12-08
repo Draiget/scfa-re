@@ -16,7 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::editor::terrain
+namespace scfa::editor::terrain
 {
   namespace
   {
@@ -4170,4 +4170,4 @@ namespace faf::editor::terrain
       );
     }
   }
-} // namespace faf::editor::terrain
+} // namespace scfa::editor::terrain

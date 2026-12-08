@@ -5,7 +5,7 @@
 #include <map>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<EdHistoryRow> HistoryRows(
     const std::vector<std::string>& undo,
@@ -37,4 +37,4 @@ namespace faf::editor
   {
     return target - current;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

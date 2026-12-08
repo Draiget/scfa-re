@@ -10,7 +10,7 @@
 
 // Engine addition, dedicated server: see RoomRelay.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -250,4 +250,4 @@ namespace faf::server
     writer.Bytes(message.data(), message.size());
     return out;
   }
-} // namespace faf::server
+} // namespace scfa::server

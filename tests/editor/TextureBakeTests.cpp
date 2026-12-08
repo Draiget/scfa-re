@@ -13,7 +13,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   /** A smooth tiling pattern with alpha (block compression keeps smooth images close). */
   TexImage Pattern(

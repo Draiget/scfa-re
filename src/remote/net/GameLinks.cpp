@@ -10,7 +10,7 @@
 
 #include "remote/net/Datagram.h"
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -784,4 +784,4 @@ namespace faf::remote::net
     mReady.pop_front();
     return true;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

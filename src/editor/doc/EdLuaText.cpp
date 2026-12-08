@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -308,4 +308,4 @@ namespace faf::editor
     }
     return out == "-0" ? "0" : out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

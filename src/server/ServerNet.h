@@ -33,12 +33,12 @@ namespace moho
   class CClientManagerImpl;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CServerClient;
 }
 
-namespace faf::server
+namespace scfa::server
 {
   struct SServerNetConfig
   {
@@ -491,4 +491,4 @@ namespace faf::server
     remote::EContentCheck mContentMode = remote::EContentCheck::Off;
     remote::SContentReport mContentExpected;
   };
-} // namespace faf::server
+} // namespace scfa::server

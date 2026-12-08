@@ -65,7 +65,7 @@
 // each entity of each op it sends a view by that id (a unit drawn through a blip by the blip's), and -1 for one the
 // view holds under none (server/EffectOpRouter.h). The client applies the lane with remote/client/EffectLaneApplier.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   /**
    * Plan WP9.5: the lane of a beat in which the sim didn't tick its effects (the game paused, or over), when the beat
@@ -132,4 +132,4 @@ namespace faf::remote::wire
     std::uint64_t mUnknownNames = 0;
     std::uint64_t mNamesTaken = 0;
   };
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The particle editor's own 3D view: the effect alone, in empty space or over a plain ground with a grid, seen from
@@ -105,4 +105,4 @@ namespace faf::editor
     moho::ID3DDeviceResources::RenderTargetHandle mRetired;
     moho::ID3DDeviceResources::DepthStencilHandle mRetiredDepth;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

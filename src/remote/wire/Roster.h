@@ -15,7 +15,7 @@
 // targets, the network stats) from the last roster, which the server sends whole whenever it
 // changes.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   struct SRosterEntry
   {
@@ -48,4 +48,4 @@ namespace faf::remote::wire
 
     [[nodiscard]] bool operator==(const SRoster& other) const noexcept;
   };
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

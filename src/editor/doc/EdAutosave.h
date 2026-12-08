@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * One autosave (design §8 Files): a copy of an open map's five files, written while it has unsaved changes into
@@ -63,4 +63,4 @@ namespace faf::editor
 
   /** Removes an autosave's folder (after a save, "Don't save", or Discard). */
   void RemoveAutosave(const std::filesystem::path& folder);
-} // namespace faf::editor
+} // namespace scfa::editor

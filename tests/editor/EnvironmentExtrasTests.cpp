@@ -11,7 +11,7 @@
 
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     DecalSymmetry,
@@ -84,4 +84,4 @@ namespace faf::editor
     EXPECT_NEAR(elevation, dusk->elevation, 0.01f);
     EXPECT_EQ(FindLookMood("nope"), nullptr);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

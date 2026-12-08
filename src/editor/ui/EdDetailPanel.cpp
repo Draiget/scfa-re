@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawDetailPanel()
   {
@@ -98,4 +98,4 @@ namespace faf::editor
     }
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

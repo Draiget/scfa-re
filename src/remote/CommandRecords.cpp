@@ -15,7 +15,7 @@
 
 // Engine addition, server mode: see CommandRecords.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -286,4 +286,4 @@ namespace faf::remote
     }
     return shown;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -4,7 +4,7 @@
 
 #include "editor/tools/EdMarkers.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * What the Select tool's click, hover and box may pick, by kind. The view still draws what is filtered out; it just
@@ -31,4 +31,4 @@ namespace faf::editor
       return markers && pathNodes && units && props && decals;
     }
   };
-} // namespace faf::editor
+} // namespace scfa::editor

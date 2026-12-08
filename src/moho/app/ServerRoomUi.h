@@ -31,7 +31,7 @@ namespace moho
 
   /**
    * Engine addition (in-game launcher): the server session is over (no world session runs): the lobby task and its
-   * lobby go, and the channel closes (`faf::remote::EndServerSession`), so the next game may be any. Called on the
+   * lobby go, and the channel closes (`scfa::remote::EndServerSession`), so the next game may be any. Called on the
    * main thread outside the task's run. Does nothing without a server session.
    */
   void SERVERROOM_End();

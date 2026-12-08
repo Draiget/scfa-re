@@ -10,7 +10,7 @@
 #include "server/EffectOpEncoder.h"
 #include "server/EffectOpRecorder.h"
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -267,4 +267,4 @@ namespace faf::headless
       std::fclose(mRecordFile);
     }
   }
-} // namespace faf::headless
+} // namespace scfa::headless

@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -125,4 +125,4 @@ namespace faf::editor
     EXPECT_TRUE(wet.items.empty());
     EXPECT_EQ(wet.failed, 2 * (1 + 6 + 4) + 4);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

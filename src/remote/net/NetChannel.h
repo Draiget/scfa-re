@@ -51,7 +51,7 @@
 // channel times out when nothing arrives for timeoutUs, which the server's disconnect
 // handling (WP3.5) reads from State().
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   struct ChannelConfig
   {
@@ -382,4 +382,4 @@ namespace faf::remote::net
     std::deque<std::vector<std::uint8_t>> mUnreliableIn;
     ReceiveWindow mLaneIn;
   };
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

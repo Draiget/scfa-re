@@ -60,8 +60,8 @@ namespace
     ReadsFafmesFile
   )
   {
-    faf::editor::LightingState lighting;
-    auto read = faf::editor::LightingFromScmlighting(kFafme, lighting);
+    scfa::editor::LightingState lighting;
+    auto read = scfa::editor::LightingFromScmlighting(kFafme, lighting);
     ASSERT_TRUE(read) << read.error();
     EXPECT_FLOAT_EQ(lighting.multiplier, 1.5f);
     EXPECT_FLOAT_EQ(lighting.sunDirection[0], 0.70710683f);
@@ -78,21 +78,21 @@ namespace
     WritesWhatItReads
   )
   {
-    faf::editor::LightingState lighting;
-    auto read = faf::editor::LightingFromScmlighting(kFafme, lighting);
+    scfa::editor::LightingState lighting;
+    auto read = scfa::editor::LightingFromScmlighting(kFafme, lighting);
     ASSERT_TRUE(read) << read.error();
-    faf::editor::LightingState again;
-    read = faf::editor::LightingFromScmlighting(faf::editor::LightingToScmlighting(lighting), again);
+    scfa::editor::LightingState again;
+    read = scfa::editor::LightingFromScmlighting(scfa::editor::LightingToScmlighting(lighting), again);
     ASSERT_TRUE(read) << read.error();
     EXPECT_TRUE(again == lighting);
-    EXPECT_FALSE(faf::editor::LightingFromScmlighting("{ \"SurfaceColor\": 1 }", again));
+    EXPECT_FALSE(scfa::editor::LightingFromScmlighting("{ \"SurfaceColor\": 1 }", again));
   }
   TEST(
     Lighting,
     ReadsEveryRetailMapsLighting
   )
   {
-    const std::string folderText = faf::editor::test::EnvText("FAF_RETAIL_MAPS");
+    const std::string folderText = scfa::editor::test::EnvText("FAF_RETAIL_MAPS");
     const char* const folder = folderText.empty() ? nullptr : folderText.c_str();
     if (folder == nullptr) {
       GTEST_SKIP() << "FAF_RETAIL_MAPS is not set";
@@ -105,9 +105,9 @@ namespace
         continue;
       }
       const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-      const auto read = faf::editor::LightingFromScmap(bytes);
+      const auto read = scfa::editor::LightingFromScmap(bytes);
       ASSERT_TRUE(read) << file << ": " << read.error();
-      const faf::editor::LightingState& lighting = *read;
+      const scfa::editor::LightingState& lighting = *read;
       // A unit sun direction and a multiplier in the game's range: the read landed on the block.
       const float length = std::sqrt(
         lighting.sunDirection[0] * lighting.sunDirection[0] + lighting.sunDirection[1] * lighting.sunDirection[1] +

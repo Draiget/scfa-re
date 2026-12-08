@@ -8,7 +8,7 @@
 
 // Engine addition, dedicated server: see RoomSignaller.h.
 
-namespace faf::server
+namespace scfa::server
 {
   using remote::net::ERoomSignal;
   using remote::net::SRoomSignal;
@@ -268,4 +268,4 @@ namespace faf::server
       GiveRole(*participant, out); // roles went out while it was away: the old host joins the new one
     }
   }
-} // namespace faf::server
+} // namespace scfa::server

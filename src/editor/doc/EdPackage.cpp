@@ -11,7 +11,7 @@
 
 #include "zlib.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -274,4 +274,4 @@ namespace faf::editor
     std::sort(files.begin(), files.end());
     return files;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

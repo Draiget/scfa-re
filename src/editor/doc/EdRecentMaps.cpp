@@ -6,7 +6,7 @@
 #include <cctype>
 #include <fstream>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -78,4 +78,4 @@ namespace faf::editor
     }
     return static_cast<bool>(out);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

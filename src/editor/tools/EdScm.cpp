@@ -10,7 +10,7 @@
 #include <sstream>
 #include <tuple>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::expected<ObjMesh, std::string> ParseObj(
     const std::string& text
@@ -453,4 +453,4 @@ namespace faf::editor
     out.push_back(0);
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

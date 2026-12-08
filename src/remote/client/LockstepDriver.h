@@ -9,7 +9,7 @@ namespace moho
   class ISTIDriver;
 }
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /**
    * `driver` itself, or the lockstep driver a loopback remote driver stands in for the server
@@ -17,4 +17,4 @@ namespace faf::remote::client
    * under /loopback means the stand-in.
    */
   [[nodiscard]] moho::ISTIDriver* LockstepDriverOf(moho::ISTIDriver* driver) noexcept;
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

@@ -29,16 +29,16 @@
 #include "editor/terrain/EdErosion.h"
 #include "editor/terrain/gpu/EdGpuOps.h"
 
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/blur_params.hlsli"
 #include "editor/terrain/gpu/erosion_drop_params.hlsli"
 #include "editor/terrain/gpu/erosion_hydro_params.hlsli"
 #include "editor/terrain/gpu/erosion_thermal_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using field::Grid;
   using field::OpArgs;
@@ -776,4 +776,4 @@ namespace faf::editor::gpu
     };
     const Registrar gRegistrar;
   } // namespace
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

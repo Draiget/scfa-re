@@ -9,7 +9,7 @@
 
 // Engine addition, server mode: see CommandLane.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -502,4 +502,4 @@ namespace faf::remote::wire
     }
     return true;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

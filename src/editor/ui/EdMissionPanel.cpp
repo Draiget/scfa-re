@@ -29,7 +29,7 @@
 #include <iterator>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -2251,4 +2251,4 @@ namespace faf::editor
       ImGui::EndDisabled();
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -9,7 +9,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -269,4 +269,4 @@ namespace faf::online
     }
     return args;
   }
-} // namespace faf::online
+} // namespace scfa::online

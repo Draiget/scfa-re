@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1010,4 +1010,4 @@ namespace faf::editor
     out += "}\n\n";
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -31,7 +31,7 @@
 // command, its mapping is retired, and a later sim object with the same sim id gets a fresh view
 // id. Inbound translation (WP5.10) uses `EntityToSim` and `CommandToSim`.
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CViewIdMap
   {
@@ -186,4 +186,4 @@ namespace faf::remote
     std::uint64_t mCommandsMapped = 0;
     std::uint64_t mOverflows = 0;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

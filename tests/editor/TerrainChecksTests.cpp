@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -108,4 +108,4 @@ namespace faf::editor
     // Under deep water nothing is land.
     EXPECT_TRUE(CheckTerrainRoutes(Flat(0.0f), 10.0f, starts, TerrainCheckSettings{}).empty());
   }
-} // namespace faf::editor
+} // namespace scfa::editor

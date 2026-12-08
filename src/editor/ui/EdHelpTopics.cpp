@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -428,4 +428,4 @@ namespace faf::editor
     };
     return kSteps;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

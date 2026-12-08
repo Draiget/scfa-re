@@ -18,7 +18,7 @@
 #include "editor/terrain/gpu/EdGpu.h"
 #include "editor/terrain/gpu/EdGpuOps.h"
 
-namespace faf::editor::gpu::gen
+namespace scfa::editor::gpu::gen
 {
   using field::Grid;
   using field::OpArgs;
@@ -283,4 +283,4 @@ namespace faf::editor::gpu::gen
     return OpResult::Done;
   }
 
-} // namespace faf::editor::gpu::gen
+} // namespace scfa::editor::gpu::gen

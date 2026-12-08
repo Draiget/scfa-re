@@ -35,7 +35,7 @@ namespace moho
   class STIMap;
 } // namespace moho
 
-namespace faf::server
+namespace scfa::server
 {
   class CEffectOpRecorder;
 }
@@ -60,7 +60,7 @@ namespace faf::server
 // Writes `<prefix>.lockstep.csv` and `<prefix>.client.csv` (one line per effect) and `<prefix>.join.txt` (the
 // comparison), which `Summary` returns too.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayEffectDump final : public moho::IEffectTickObserver
   {
@@ -254,4 +254,4 @@ namespace faf::headless
       mMapSizeZ = z;
     }
   };
-} // namespace faf::headless
+} // namespace scfa::headless

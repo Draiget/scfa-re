@@ -14,7 +14,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -362,4 +362,4 @@ namespace faf::editor
     );
     return changed;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

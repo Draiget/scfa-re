@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -171,4 +171,4 @@ namespace faf::editor
     }
     return path;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

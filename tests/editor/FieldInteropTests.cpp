@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace faf::editor::field;
+using namespace scfa::editor::field;
 
 namespace
 {

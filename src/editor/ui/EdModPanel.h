@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
 
@@ -80,4 +80,4 @@ namespace faf::editor
     ModEditHistory mHistory;
     std::map<std::string, bool> mIcons; // derived unit icon path -> the game has it
   };
-} // namespace faf::editor
+} // namespace scfa::editor

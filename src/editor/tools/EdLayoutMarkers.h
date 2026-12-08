@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The start and resource generator (FAF Studio's layoutmarkers.lua): start positions from the map's start markers,
@@ -145,4 +145,4 @@ namespace faf::editor
     const std::vector<LayoutPoint>& starts,
     const std::vector<LayoutPoint>& occupied
   );
-} // namespace faf::editor
+} // namespace scfa::editor

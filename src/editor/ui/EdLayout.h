@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A list's or grid's height that fills what its panel has left (design: lists and grids fill their panel), keeping
@@ -19,4 +19,4 @@ namespace faf::editor
   {
     return std::max(minimum, available - reserve);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

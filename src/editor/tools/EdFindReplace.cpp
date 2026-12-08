@@ -7,7 +7,7 @@
 #include <cmath>
 #include <map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<FindTypeCount> CountFindTypes(
     const std::vector<FindObject>& objects
@@ -111,4 +111,4 @@ namespace faf::editor
     }
     return name;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

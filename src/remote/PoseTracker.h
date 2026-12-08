@@ -28,12 +28,12 @@ namespace moho
   class Unit;
 } // namespace moho
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   class CSessionTableWriters;
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CPoseTracker
   {
@@ -269,4 +269,4 @@ namespace faf::remote
     std::uint64_t mTotalChangedBones = 0;
     std::uint64_t mBeats = 0;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

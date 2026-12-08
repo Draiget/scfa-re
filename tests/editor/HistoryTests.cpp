@@ -7,8 +7,8 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::HistoryRows;
-using faf::editor::StepsTo;
+using scfa::editor::HistoryRows;
+using scfa::editor::StepsTo;
 
 namespace
 {

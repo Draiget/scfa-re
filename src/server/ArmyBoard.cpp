@@ -14,7 +14,7 @@
 #include "moho/sim/SimDriver.h"
 #include "server/ControlListener.h"
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -248,4 +248,4 @@ namespace faf::server
     out += "]";
     return out;
   }
-} // namespace faf::server
+} // namespace scfa::server

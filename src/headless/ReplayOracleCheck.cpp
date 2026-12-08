@@ -15,7 +15,7 @@
 
 // Engine addition, server mode: see ReplayOracleCheck.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -277,4 +277,4 @@ namespace faf::headless
     }
     return summary;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

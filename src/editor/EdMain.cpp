@@ -7,5 +7,5 @@
 
 int main()
 {
-  return faf::editor::RunEditor();
+  return scfa::editor::RunEditor();
 }

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <map>
 
-namespace faf::editor::memmap
+namespace scfa::editor::memmap
 {
   /**
    * Where the process's committed memory is, read from the address space (board task WPE.16): which
@@ -39,4 +39,4 @@ namespace faf::editor::memmap
 
   /** Logs `after`'s totals, and what grew or shrank since `before` by heap and by direct allocation. */
   void LogChanges(const Snapshot& before, const Snapshot& after);
-} // namespace faf::editor::memmap
+} // namespace scfa::editor::memmap

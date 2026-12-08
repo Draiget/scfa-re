@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdModPanel;
 
@@ -47,4 +47,4 @@ namespace faf::editor
     std::vector<std::string> mReport;
     std::vector<UnitCheck> mChecks;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

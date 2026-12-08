@@ -20,7 +20,7 @@
 
 // Engine addition, server mode: see SessionLoad.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   std::expected<void, std::string> LoadSessionScenario(
     moho::SWldSessionInfo& sessionInfo,
@@ -124,4 +124,4 @@ namespace faf::headless
     return !sync.IsNil();
   }
 
-} // namespace faf::headless
+} // namespace scfa::headless

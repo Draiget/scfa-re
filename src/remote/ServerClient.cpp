@@ -12,7 +12,7 @@
 #include "moho/net/CMessageStream.h"
 #include "moho/net/EClientMsg.h"
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -176,4 +176,4 @@ namespace faf::remote
     std::scoped_lock lock(mManager->mLock);
     mBeatHook = std::move(hook);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

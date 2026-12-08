@@ -9,7 +9,7 @@
 
 #include "editor/EdLuaDebugger.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   bool SourceIsFile(
     std::string_view source,
@@ -52,4 +52,4 @@ namespace faf::editor
     }
     FAF_UNREACHABLE();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -57,7 +57,7 @@
 
 namespace
 {
-  namespace net = faf::online::link;
+  namespace net = scfa::online::link;
 
   /** A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never). */
   net::SocketHandle ConnectLocal(
@@ -102,8 +102,8 @@ namespace
     return true;
   }
 
-  using faf::online::FafAuth;
-  using faf::online::FafEndpoints;
+  using scfa::online::FafAuth;
+  using scfa::online::FafEndpoints;
 
   // --- A one-connection WebSocket server on 127.0.0.1 --------------------------------------------------------------
 
@@ -459,12 +459,12 @@ TEST(
   ReadsObjectsArraysAndEscapes
 )
 {
-  const auto parsed = faf::online::ParseJson(R"({"a": [1, 2.5, "xé"], "b": {"c": true, "d": null}})");
+  const auto parsed = scfa::online::ParseJson(R"({"a": [1, 2.5, "xé"], "b": {"c": true, "d": null}})");
   ASSERT_TRUE(parsed);
   EXPECT_EQ(parsed->Get("a")->items.size(), 3u);
   EXPECT_EQ(parsed->Get("a")->items[2].text, "x\xC3\xA9");
   EXPECT_TRUE(parsed->Get("b")->Bool("c"));
-  EXPECT_FALSE(faf::online::ParseJson("{\"a\": 1} trailing"));
+  EXPECT_FALSE(scfa::online::ParseJson("{\"a\": 1} trailing"));
 }
 
 TEST(
@@ -473,7 +473,7 @@ TEST(
 )
 {
   const auto text = [](const std::string& json) {
-    const auto parsed = faf::online::ParseJson(json);
+    const auto parsed = scfa::online::ParseJson(json);
     return parsed ? parsed->text : std::string("error: ") + parsed.error();
   };
   EXPECT_EQ(text(R"("\u00e9")"), "\xC3\xA9");
@@ -483,8 +483,8 @@ TEST(
   EXPECT_EQ(text(R"("\uD83D\u0041")"), std::string("\xEF\xBF\xBD") + "A");
   EXPECT_EQ(text(R"("\uDE00")"), "\xEF\xBF\xBD"); // a low half alone
   // Exactly four hex digits: a short escape doesn't swallow the closing quote.
-  EXPECT_FALSE(faf::online::ParseJson(R"({"a":"\u12"})"));
-  EXPECT_FALSE(faf::online::ParseJson(R"("\uZZZZ")"));
+  EXPECT_FALSE(scfa::online::ParseJson(R"({"a":"\u12"})"));
+  EXPECT_FALSE(scfa::online::ParseJson(R"("\uZZZZ")"));
 }
 
 TEST(
@@ -492,20 +492,20 @@ TEST(
   ReadsAndWritesNumbersAsRfc8259Says
 )
 {
-  const auto parsed = faf::online::ParseJson(R"({"a": -12.5e2, "b": 0, "c": 1e20, "d": 7})");
+  const auto parsed = scfa::online::ParseJson(R"({"a": -12.5e2, "b": 0, "c": 1e20, "d": 7})");
   ASSERT_TRUE(parsed) << parsed.error();
   EXPECT_EQ(parsed->Number("a", 0.0), -1250.0);
   EXPECT_EQ(parsed->String("d"), "7");
   EXPECT_EQ(parsed->String("c"), "1e20"); // past a long long: the digits as written
   // Past a double's range, as strtod reads them on every C++ library: a tiny number is 0, a huge one infinite.
-  const auto range = faf::online::ParseJson("[1e-400, -1e-400, 1e400, -1e400]");
+  const auto range = scfa::online::ParseJson("[1e-400, -1e-400, 1e400, -1e400]");
   ASSERT_TRUE(range) << range.error();
   EXPECT_EQ(range->items[0].number, 0.0);
   EXPECT_EQ(range->items[1].number, 0.0);
   EXPECT_TRUE(std::isinf(range->items[2].number) && range->items[2].number > 0.0);
   EXPECT_TRUE(std::isinf(range->items[3].number) && range->items[3].number < 0.0);
   for (const char* bad : {"01", "-", "1.", ".5", "1e", "+1", "0x10", "inf", "nan", "1.5.5"}) {
-    const auto number = faf::online::ParseJson(std::string("[") + bad + "]");
+    const auto number = scfa::online::ParseJson(std::string("[") + bad + "]");
     EXPECT_FALSE(number) << bad;
   }
   // Whatever the process's locale: Lua's os.setlocale can change it.
@@ -519,9 +519,9 @@ TEST(
     }
   }
   if (comma) {
-    const auto local = faf::online::ParseJson(R"({"x": 2.5})");
-    const std::string written = faf::online::ToJson(faf::online::JsonNumber(0.25));
-    const double digits = faf::online::JsonDigits("2.5").number;
+    const auto local = scfa::online::ParseJson(R"({"x": 2.5})");
+    const std::string written = scfa::online::ToJson(scfa::online::JsonNumber(0.25));
+    const double digits = scfa::online::JsonDigits("2.5").number;
     std::setlocale(LC_NUMERIC, saved.c_str());
     ASSERT_TRUE(local) << local.error();
     EXPECT_EQ(local->Number("x", 0.0), 2.5);
@@ -537,8 +537,10 @@ TEST(
   EncodesFormFields
 )
 {
-  EXPECT_EQ(faf::online::UrlEncode("a b&c=d~"), "a%20b%26c%3Dd~");
-  EXPECT_EQ(faf::online::FormBody({{"scope", "openid lobby"}, {"client_id", "x"}}), "scope=openid%20lobby&client_id=x");
+  EXPECT_EQ(scfa::online::UrlEncode("a b&c=d~"), "a%20b%26c%3Dd~");
+  EXPECT_EQ(
+    scfa::online::FormBody({{"scope", "openid lobby"}, {"client_id", "x"}}), "scope=openid%20lobby&client_id=x"
+  );
 }
 
 TEST(
@@ -927,7 +929,7 @@ TEST(
   KeepsAnIdsDigitsAndWritesThemBack
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   const auto parsed = ParseJson(R"({"command":"session","session":9007199254740993})");
   ASSERT_TRUE(parsed);
   EXPECT_EQ(parsed->Get("session")->text, "9007199254740993"); // a double would read 9007199254740992
@@ -1025,7 +1027,7 @@ TEST(
   }
   const std::string zlibFile =
     "{\"uid\": 12345, \"title\": \"test game\", \"mapname\": \"scmp_009\", \"featured_mod\": \"faf\"}\n" + base64;
-  const auto older = faf::online::DecodeFafReplay(zlibFile);
+  const auto older = scfa::online::DecodeFafReplay(zlibFile);
   ASSERT_TRUE(older) << older.error();
   EXPECT_EQ(older->header.String("title"), "test game");
   EXPECT_EQ(older->header.String("uid"), "12345");
@@ -1037,18 +1039,18 @@ TEST(
   ASSERT_EQ(ZSTD_isError(frameSize), 0u);
   frame.resize(frameSize);
   const std::string zstdFile = "{\"uid\": 7, \"compression\": \"zstd\", \"mapname\": \"scmp_009\"}\n" + frame;
-  const auto newer = faf::online::DecodeFafReplay(zstdFile);
+  const auto newer = scfa::online::DecodeFafReplay(zstdFile);
   ASSERT_TRUE(newer) << newer.error();
   EXPECT_EQ(newer->stream, stream);
-  const auto header = faf::online::ReadFafReplayHeader(zstdFile);
+  const auto header = scfa::online::ReadFafReplayHeader(zstdFile);
   ASSERT_TRUE(header);
   EXPECT_EQ(header->String("mapname"), "scmp_009");
 
   // Damage: cut short, no header, not base64.
-  EXPECT_FALSE(faf::online::DecodeFafReplay(zstdFile.substr(0, zstdFile.size() - 20)));
-  EXPECT_FALSE(faf::online::DecodeFafReplay(zlibFile.substr(0, zlibFile.size() - 40)));
-  EXPECT_FALSE(faf::online::DecodeFafReplay("Supreme Commander replay"));
-  EXPECT_FALSE(faf::online::DecodeFafReplay("{\"uid\": 1}\n!!!not base64!!!"));
+  EXPECT_FALSE(scfa::online::DecodeFafReplay(zstdFile.substr(0, zstdFile.size() - 20)));
+  EXPECT_FALSE(scfa::online::DecodeFafReplay(zlibFile.substr(0, zlibFile.size() - 40)));
+  EXPECT_FALSE(scfa::online::DecodeFafReplay("Supreme Commander replay"));
+  EXPECT_FALSE(scfa::online::DecodeFafReplay("{\"uid\": 1}\n!!!not base64!!!"));
 }
 
 // FAF's replay and mod vaults: the queries as the FAF clients send them, and their JSON:API answers read into rows.
@@ -1057,11 +1059,11 @@ TEST(
   BuildsQueriesAndReadsPages
 )
 {
-  faf::online::ReplayQuery replays;
+  scfa::online::ReplayQuery replays;
   replays.player = "Seraphim\"-Noob*";
   replays.map = "seton";
   replays.ratedOnly = true;
-  const std::string replayUrl = faf::online::ReplaySearchUrl("https://api.example", replays);
+  const std::string replayUrl = scfa::online::ReplaySearchUrl("https://api.example", replays);
   EXPECT_TRUE(replayUrl.starts_with("https://api.example/data/game?sort=-startTime&page%5Bsize%5D=30")) << replayUrl;
   EXPECT_NE(replayUrl.find("page%5Btotals%5D&"), std::string::npos) << replayUrl;
   // The quote and the star from the search box are gone; the clauses are joined with ';' in parentheses.
@@ -1086,8 +1088,8 @@ TEST(
     R"(1600.0,"deviationBefore":100.0,"meanAfter":1615.0,"deviationAfter":98.0}},{"type":"gameReviewsSummary",)"
     R"("id":"12345","attributes":{"averageScore":4.5,"reviews":2}}],"meta":{"page":{"number":1,"totalPages":7,)"
     R"("totalRecords":201}}})";
-  faf::online::VaultPage page;
-  const auto games = faf::online::ReadReplayPage(gamePage, &page);
+  scfa::online::VaultPage page;
+  const auto games = scfa::online::ReadReplayPage(gamePage, &page);
   ASSERT_TRUE(games) << games.error();
   ASSERT_EQ(games->size(), 1u);
   const auto& game = games->front();
@@ -1108,17 +1110,17 @@ TEST(
   EXPECT_EQ(game.players[0].ratingAfter, 1321); // the journal after the game: 1615 - 3 * 98
   EXPECT_FALSE(game.players[1].changed);
   EXPECT_NEAR(game.wallSeconds, 1800.0, 0.5); // 12:00 to 12:30
-  EXPECT_NEAR(faf::online::IsoSeconds("1970-01-02T00:00:10Z"), 86410.0, 0.5);
-  EXPECT_EQ(faf::online::IsoSeconds("not a time"), 0.0);
+  EXPECT_NEAR(scfa::online::IsoSeconds("1970-01-02T00:00:10Z"), 86410.0, 0.5);
+  EXPECT_EQ(scfa::online::IsoSeconds("not a time"), 0.0);
   EXPECT_EQ(game.players[1].faction, "CYBRAN");
   EXPECT_EQ(page.totalPages, 7);
   EXPECT_EQ(page.totalRecords, 201);
-  EXPECT_EQ(faf::online::ReplayDownloadUrl("https://replay.example", "12345"), "https://replay.example/12345");
+  EXPECT_EQ(scfa::online::ReplayDownloadUrl("https://replay.example", "12345"), "https://replay.example/12345");
 
-  faf::online::ModQuery mods;
+  scfa::online::ModQuery mods;
   mods.name = "supreme economy";
   mods.type = "UI";
-  const std::string modUrl = faf::online::ModSearchUrl("https://api.example", mods);
+  const std::string modUrl = scfa::online::ModSearchUrl("https://api.example", mods);
   EXPECT_NE(modUrl.find("latestVersion.hidden%3D%3D%22false%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Asupreme%2A%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Aeconomy%2A%22"), std::string::npos) << modUrl;
@@ -1133,7 +1135,7 @@ TEST(
     R"("https://content.example/mods/supreme_economy.v0004.zip","thumbnailUrl":"https://content.example/t.png"}},)"
     R"({"type":"player","id":"9","attributes":{"login":"uploader1"}},{"type":"modReviewsSummary","id":"3",)"
     R"("attributes":{"averageScore":4.8,"reviews":40}}]})";
-  const auto found = faf::online::ReadModPage(modPage);
+  const auto found = scfa::online::ReadModPage(modPage);
   ASSERT_TRUE(found) << found.error();
   ASSERT_EQ(found->size(), 1u);
   EXPECT_EQ(found->front().name, "Supreme Economy");
@@ -1144,8 +1146,8 @@ TEST(
   EXPECT_EQ(found->front().reviews, 40);
   EXPECT_EQ(found->front().downloadUrl, "https://content.example/mods/supreme_economy.v0004.zip");
 
-  EXPECT_FALSE(faf::online::ReadModPage("not json"));
-  EXPECT_FALSE(faf::online::ReadReplayPage(R"({"errors":[{"detail":"bad filter"}]})"));
+  EXPECT_FALSE(scfa::online::ReadModPage("not json"));
+  EXPECT_FALSE(scfa::online::ReadReplayPage(R"({"errors":[{"detail":"bad filter"}]})"));
 }
 
 // The game starting itself again on another featured mod: its own path and switches, and a start that doesn't wait.
@@ -1217,7 +1219,7 @@ TEST(
   const std::string session = "9007199254740993";
   std::atomic<bool> ponged{false};
   EchoServer server(false, [&](const std::string& received) -> std::vector<std::string> {
-    const auto message = faf::online::ParseJson(received.substr(0, received.find('\n')));
+    const auto message = scfa::online::ParseJson(received.substr(0, received.find('\n')));
     if (!message) {
       return {};
     }
@@ -1261,17 +1263,17 @@ TEST(
     }
     return {};
   });
-  faf::online::FafServerSessionSettings settings;
+  scfa::online::FafServerSessionSettings settings;
   settings.webSocketUrl = server.Url();
   settings.testUniqueId = "test-uid";
   settings.version = "1.2.3";
-  faf::online::FafServerSession lobby(settings);
+  scfa::online::FafServerSession lobby(settings);
   lobby.Connect([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
   ASSERT_TRUE(
     WaitUntil([&] {
-    return lobby.GetState() == faf::online::FafServerSession::State::SignedIn;
+    return lobby.GetState() == scfa::online::FafServerSession::State::SignedIn;
   })
   ) << lobby.Message();
   EXPECT_EQ(lobby.Login(), "Tester");
@@ -1298,11 +1300,11 @@ TEST(
   EXPECT_FALSE(games[3].hostedAt);
   EXPECT_FALSE(games[4].hostedAt);
 
-  faf::online::FafHostRequest request;
+  scfa::online::FafHostRequest request;
   request.title = "Mine";
   request.mapname = "scmp_009";
   ASSERT_TRUE(lobby.HostGame(request));
-  std::vector<faf::online::JsonNode> messages;
+  std::vector<scfa::online::JsonNode> messages;
   ASSERT_TRUE(WaitUntil([&] {
     for (auto& message : lobby.TakeMessages()) {
       messages.push_back(std::move(message));
@@ -1333,15 +1335,15 @@ TEST(
   NeverSendsATestUniqueIdToFafsServers
 )
 {
-  faf::online::FafServerSessionSettings settings;
+  scfa::online::FafServerSessionSettings settings;
   settings.webSocketUrl = "wss://ws.faforever.com/?verify=x";
   settings.testUniqueId = "test-uid";
-  faf::online::FafServerSession lobby(settings);
+  scfa::online::FafServerSession lobby(settings);
   lobby.Connect([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
   ASSERT_TRUE(WaitUntil([&] {
-    return lobby.GetState() == faf::online::FafServerSession::State::Failed;
+    return lobby.GetState() == scfa::online::FafServerSession::State::Failed;
   }));
   EXPECT_EQ(lobby.Message(), "a test unique_id is never sent to FAF's own servers");
 }
@@ -1502,7 +1504,7 @@ TEST(
     std::chrono::milliseconds(2000)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  faf::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1540,7 +1542,7 @@ TEST(
     std::chrono::milliseconds(4000)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  faf::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1560,12 +1562,12 @@ TEST(
   ReadsALobbysSeatsAndTheViewersJoinLine
 )
 {
-  const auto parsed = faf::online::ParseJson(
+  const auto parsed = scfa::online::ParseJson(
     R"({"key":"eu-1/l1","state":"lobby","seats":[{"seat":1,"kind":"human","name":"Ann","uid":10},)"
     R"({"seat":2,"kind":"ai","ai":"rush"}],"you":{"seat":1,"join":"/connectserver a:1 /servertoken t /serveruid 10"}})"
   );
   ASSERT_TRUE(parsed);
-  const auto lobby = faf::online::ReadServerLobby(*parsed);
+  const auto lobby = scfa::online::ReadServerLobby(*parsed);
   ASSERT_EQ(lobby.seats.size(), 2u);
   EXPECT_EQ(lobby.seats[0].uid, "10");
   EXPECT_EQ(lobby.seats[1].ai, "rush");
@@ -1588,11 +1590,11 @@ TEST(
     std::chrono::milliseconds(0)
   );
   const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-  faf::online::ControlServiceClient client(base, "faf-re-client/test");
+  scfa::online::ControlServiceClient client(base, "faf-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
-  faf::online::ServerGameRequest request;
+  scfa::online::ServerGameRequest request;
   request.map = "scmp_007";
   request.otherSeats = {"human", "rush"};
   request.options = {{"UnitCap", "500"}};
@@ -1610,14 +1612,14 @@ TEST(
 )
 {
   // The service sends a lobby's map as an object; its id is what the launcher shows and matches.
-  const auto parsed = faf::online::ParseJson(
+  const auto parsed = scfa::online::ParseJson(
     R"({"key":"eu-1/l4","state":"game","map":{"id":"scmp_009","name":"Seton's Clutch","km":20,"players":8}})"
   );
   ASSERT_TRUE(parsed);
-  EXPECT_EQ(faf::online::ReadServerLobby(*parsed).map, "scmp_009");
-  const auto plain = faf::online::ParseJson(R"({"key":"eu-1/l5","map":"scmp_007"})");
+  EXPECT_EQ(scfa::online::ReadServerLobby(*parsed).map, "scmp_009");
+  const auto plain = scfa::online::ParseJson(R"({"key":"eu-1/l5","map":"scmp_007"})");
   ASSERT_TRUE(plain);
-  EXPECT_EQ(faf::online::ReadServerLobby(*plain).map, "scmp_007");
+  EXPECT_EQ(scfa::online::ReadServerLobby(*plain).map, "scmp_007");
 }
 
 TEST(
@@ -1632,7 +1634,7 @@ TEST(
   for (const bool cancel : {false, true}) {
     PlainHttpServer server(reply, {}, std::chrono::milliseconds(0), std::chrono::milliseconds(0));
     const std::string base = server.Url().substr(0, server.Url().find("/api/"));
-    faf::online::ControlServiceClient client(base, "faf-re-client/test");
+    scfa::online::ControlServiceClient client(base, "faf-re-client/test");
     client.SetTokens([] {
       return std::expected<std::string, std::string>("ACCESS");
     });
@@ -1644,7 +1646,7 @@ TEST(
     EXPECT_TRUE(server.RequestHead().contains("Authorization: Bearer ACCESS"));
   }
   // A reference that isn't one never leaves the client: no path of the service's but the request's own.
-  faf::online::ControlServiceClient client("http://127.0.0.1:9", "faf-re-client/test");
+  scfa::online::ControlServiceClient client("http://127.0.0.1:9", "faf-re-client/test");
   client.SetTokens([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1663,14 +1665,14 @@ TEST(
 )
 {
   for (const bool quiet : {true, false}) {
-    faf::online::ControlServiceClient client("https://no-such-host.invalid", "faf-re-client/test");
+    scfa::online::ControlServiceClient client("https://no-such-host.invalid", "faf-re-client/test");
     client.SetTokens([] {
       return std::expected<std::string, std::string>("ACCESS");
     });
     client.SetQuietUntilLive(quiet);
     client.Start();
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    using State = faf::online::ControlServiceClient::State;
+    using State = scfa::online::ControlServiceClient::State;
     while (std::chrono::steady_clock::now() < until &&
            (client.GetState() == State::Stopped || client.GetState() == State::Connecting)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -1706,15 +1708,15 @@ namespace
     }
 
     void Send(
-      const faf::online::link::LinkMessage& message
+      const scfa::online::link::LinkMessage& message
     )
     {
-      const std::string bytes = faf::online::link::EncodeLink(message);
+      const std::string bytes = scfa::online::link::EncodeLink(message);
       (void)net::SendAll(mSocket, bytes.data(), bytes.size());
     }
 
     /** The next message from the link; an empty command after 5 s without one. */
-    faf::online::link::LinkMessage Next()
+    scfa::online::link::LinkMessage Next()
     {
       for (;;) {
         bool bad = false;
@@ -1734,7 +1736,7 @@ namespace
 
   private:
     net::SocketHandle mSocket = net::kInvalidSocket;
-    faf::online::link::LinkDecoder mDecoder;
+    scfa::online::link::LinkDecoder mDecoder;
   };
 } // namespace
 
@@ -1743,22 +1745,22 @@ TEST(
   CreatesTheLobbyOnIdleAndHoldsLobbyMessagesUntilTheGameIsInItsLobby
 )
 {
-  using faf::online::link::LinkArg;
-  faf::online::GameLink link;
+  using scfa::online::link::LinkArg;
+  scfa::online::GameLink link;
   const auto port = link.Listen();
   ASSERT_TRUE(port) << port.error();
   std::mutex lock;
   std::vector<std::string> toLobby;
-  faf::online::GameLinkSettings settings;
+  scfa::online::GameLinkSettings settings;
   settings.login = "Tester";
   settings.playerId = 346886;
   settings.iceServersJson = R"({"id":"s1","forceRelay":false,"servers":[]})";
-  link.Start(settings, [&](const faf::online::JsonNode& message) {
+  link.Start(settings, [&](const scfa::online::JsonNode& message) {
     std::lock_guard<std::mutex> guard(lock);
-    toLobby.push_back(faf::online::ToJson(message));
+    toLobby.push_back(scfa::online::ToJson(message));
   });
   // The lobby's HostGame before the game is in its lobby: held.
-  link.FromLobby(*faf::online::ParseJson(R"({"command":"HostGame","target":"game","args":["scmp_009"]})"));
+  link.FromLobby(*scfa::online::ParseJson(R"({"command":"HostGame","target":"game","args":["scmp_009"]})"));
 
   FakeGame game(*port);
   ASSERT_TRUE(game.connected);
@@ -1782,7 +1784,7 @@ TEST(
   EXPECT_EQ(host.args[0].text, "scmp_009");
 
   // In the lobby: sent at once, the lobby's numbers as launcher link ints.
-  link.FromLobby(*faf::online::ParseJson(R"({"command":"ConnectToPeer","target":"game","args":["Bo",42,1]})"));
+  link.FromLobby(*scfa::online::ParseJson(R"({"command":"ConnectToPeer","target":"game","args":["Bo",42,1]})"));
   const auto peer = game.Next();
   EXPECT_EQ(peer.command, "ConnectToPeer");
   ASSERT_EQ(peer.args.size(), 3u);
@@ -1814,7 +1816,7 @@ TEST(
 )
 {
   EchoServer server(false, [](const std::string& received) -> std::vector<std::string> {
-    const auto message = faf::online::ParseJson(received.substr(0, received.find('\n')));
+    const auto message = scfa::online::ParseJson(received.substr(0, received.find('\n')));
     if (!message) {
       return {};
     }
@@ -1827,13 +1829,13 @@ TEST(
     }
     return {};
   });
-  faf::online::FafServerSessionSettings settings;
+  scfa::online::FafServerSessionSettings settings;
   settings.webSocketUrl = server.Url();
   settings.testUniqueId = "test-uid";
-  faf::online::FafServerSession lobby(settings);
+  scfa::online::FafServerSession lobby(settings);
   std::mutex lock;
   std::vector<std::string> forGame;
-  lobby.SetGameHandler([&](const faf::online::JsonNode& message) {
+  lobby.SetGameHandler([&](const scfa::online::JsonNode& message) {
     std::lock_guard<std::mutex> guard(lock);
     forGame.push_back(message.String("command"));
   });
@@ -1859,7 +1861,7 @@ TEST(
   ACustomGameGetsTheServersArgsThePlayersAndTheLaunchersOwn
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   const auto launchMessage = ParseJson(
     R"({"command":"game_launch","args":["/numgames",12],"uid":51,"mod":"faf","name":"x","init_mode":0,)"
     R"("game_type":"custom","rating_type":"global"})"
@@ -1910,7 +1912,7 @@ TEST(
   TheRatingPairIsNeverLeftOut
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   GameLaunch launch;
   launch.uid = "7";
   launch.ratingType = "tmm_2v2";
@@ -1942,7 +1944,7 @@ TEST(
   AServerGameGetsThePlayersOwnSwitches
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   LaunchPlayer player;
   player.login = "Draiget";
   player.country = "RU";
@@ -1962,7 +1964,7 @@ TEST(
   AMatchmakerGameGetsItsFactionTeamSpotAndOptions
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   const auto launchMessage = ParseJson(
     R"({"command":"game_launch","args":["/numgames",3],"uid":900,"mod":"faf","game_type":"matchmaker",)"
     R"("rating_type":"ladder_1v1","faction":3,"team":2,"expected_players":2,"map_position":1,)"
@@ -2012,9 +2014,9 @@ TEST(
   EchoServer server(false, [](const std::string&) {
     return std::vector<std::string>{};
   });
-  faf::online::ReplayRelaySettings settings;
+  scfa::online::ReplayRelaySettings settings;
   settings.webSocketUrl = server.Url();
-  faf::online::ReplayRelay relay(settings);
+  scfa::online::ReplayRelay relay(settings);
   const auto port = relay.Listen();
   ASSERT_TRUE(port) << port.error();
   relay.Start({});
@@ -2112,9 +2114,9 @@ TEST(
 )
 {
   RefusingHttpServer userService;
-  faf::online::ReplayRelaySettings settings;
+  scfa::online::ReplayRelaySettings settings;
   settings.userServiceUrl = userService.Url();
-  faf::online::ReplayRelay relay(settings);
+  scfa::online::ReplayRelay relay(settings);
   std::mutex lock;
   std::vector<std::string> lines;
   relay.SetLog([&](const char* line) {
@@ -2179,7 +2181,7 @@ TEST(
   ParsesTagsSenderCommandAndTrailing
 )
 {
-  using faf::online::FafChat;
+  using scfa::online::FafChat;
   const FafChat::IrcMessage message =
     FafChat::Parse("@time=2026-11-27T10:00:00.000Z;label=a\\sb :Other!user@host privmsg #aeolus :hello : world\r");
   EXPECT_EQ(message.tags.at("time"), "2026-11-27T10:00:00.000Z");
@@ -2200,7 +2202,7 @@ TEST(
   SignsInWithSaslJoinsReadsHistoryAndSays
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   EchoServer server(false, [](const std::string& received) -> std::vector<std::string> {
     if (received == "CAP LS 302") {
       return {":srv CAP * LS :sasl=PLAIN server-time message-tags draft/chathistory batch"};
@@ -2327,7 +2329,7 @@ TEST(
   WritesWhatTheReaderReadsBack
 )
 {
-  using namespace faf::online;
+  using namespace scfa::online;
   // A map's folder as the launcher uploads it: the folder, a compressible text, a tiny file, an empty one, UTF-8.
   std::string script;
   for (int i = 0; i < 200; ++i) {

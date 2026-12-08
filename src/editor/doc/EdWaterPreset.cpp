@@ -4,7 +4,7 @@
 
 #include "editor/doc/EdJson.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::string WaterToScmwtr(
     const WaterState& water
@@ -151,4 +151,4 @@ namespace faf::editor
       movements[i][1] = kMovement[i][1] * moveScale;
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

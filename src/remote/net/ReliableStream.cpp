@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -411,4 +411,4 @@ namespace faf::remote::net
     mMessages.pop_front();
     return true;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

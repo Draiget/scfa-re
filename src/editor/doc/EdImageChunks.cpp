@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<ImageChunk> FindImageChunks(
     const std::string& bytes,
@@ -62,4 +62,4 @@ namespace faf::editor
     out.append(bytes, at, std::string::npos);
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

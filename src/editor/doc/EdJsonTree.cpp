@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   const JsonTree* JsonTree::Get(
     const std::string& key
@@ -493,4 +493,4 @@ namespace faf::editor
     Write(node, indent, out);
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

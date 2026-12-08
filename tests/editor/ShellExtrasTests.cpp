@@ -17,7 +17,7 @@
 #include <fstream>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     UserFiles,
@@ -177,4 +177,4 @@ namespace faf::editor
     EXPECT_EQ(body.substr(body.size() - 9), "--XyZ--\r\n");
     EXPECT_NE(MapUploadBody("b", "m.zip", "z", false).find("{\"isRanked\":false}"), std::string::npos);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

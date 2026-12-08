@@ -13,14 +13,14 @@
 
 namespace
 {
-  using faf::editor::ExportFacts;
-  using faf::editor::ExportSidecar;
-  using faf::editor::FileStamp;
-  using faf::editor::HeightImage;
-  using faf::editor::ImportedHeights;
-  using faf::editor::ImportSettings;
-  using faf::editor::LiveLink;
-  using faf::editor::OrientHeights;
+  using scfa::editor::ExportFacts;
+  using scfa::editor::ExportSidecar;
+  using scfa::editor::FileStamp;
+  using scfa::editor::HeightImage;
+  using scfa::editor::ImportedHeights;
+  using scfa::editor::ImportSettings;
+  using scfa::editor::LiveLink;
+  using scfa::editor::OrientHeights;
 
   /** 3 x 2: 0 1 2 / 3 4 5. */
   HeightImage Small()

@@ -18,7 +18,7 @@
 
 // Engine addition, dedicated server: see LiveReplaySender.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -210,4 +210,4 @@ namespace faf::server
     }
     mDone.store(true, std::memory_order_relaxed);
   }
-} // namespace faf::server
+} // namespace scfa::server

@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <deque>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -136,4 +136,4 @@ namespace faf::editor
     }
     return best;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

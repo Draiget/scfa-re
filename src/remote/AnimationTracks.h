@@ -24,7 +24,7 @@ namespace moho
   class RScaResource;
 } // namespace moho
 
-namespace faf::remote
+namespace scfa::remote
 {
   /**
    * `srv_PoseTracks` (the server's and headless' `--pose-tracks <0|1>`, default 1): whether a server's pose lanes
@@ -88,4 +88,4 @@ namespace faf::remote
     std::span<moho::VTransform> bones,
     std::span<std::uint8_t> written
   );
-} // namespace faf::remote
+} // namespace scfa::remote

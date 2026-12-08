@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The kind of ground a terrain texture shows (FAF Studio's roledetect.lua), found from its file name and its average
@@ -53,4 +53,4 @@ namespace faf::editor
 
   /** Both together: a clear name wins; the colour says which rock, settles grass against sand, or decides alone. */
   [[nodiscard]] GroundGuess GroundKindOf(std::string_view path, const float* averageRgb);
-} // namespace faf::editor
+} // namespace scfa::editor

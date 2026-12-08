@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct PathEditState
   {
@@ -50,4 +50,4 @@ namespace faf::editor
     std::string status;
     bool previewShown = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

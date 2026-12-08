@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -207,4 +207,4 @@ namespace faf::editor
     EXPECT_EQ(off[3], 0);
     EXPECT_EQ(off[2], picture[2]);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -15,11 +15,11 @@
 
 namespace
 {
-  using faf::editor::HeightImage;
-  using faf::editor::ReadHeightImage;
-  using faf::editor::ResampleHeights;
-  using faf::editor::ScaleHeights;
-  using faf::editor::WriteHeightImage;
+  using scfa::editor::HeightImage;
+  using scfa::editor::ReadHeightImage;
+  using scfa::editor::ResampleHeights;
+  using scfa::editor::ScaleHeights;
+  using scfa::editor::WriteHeightImage;
 
   HeightImage Random(
     const int width,

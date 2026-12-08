@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "editor/ui/EdFramePacing.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   int PacedFps(
     const PacingState& state
@@ -22,4 +22,4 @@ namespace faf::editor
     }
     return 0;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

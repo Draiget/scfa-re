@@ -19,7 +19,7 @@
 
 // Engine addition, server mode: see ReplaySyncWriters.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -196,4 +196,4 @@ end
     )
       .c_str();
   }
-} // namespace faf::headless
+} // namespace scfa::headless

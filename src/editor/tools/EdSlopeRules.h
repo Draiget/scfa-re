@@ -28,7 +28,7 @@
 #include <memory>
 #include <vector>
 
-namespace faf::editor::sloperules
+namespace scfa::editor::sloperules
 {
   constexpr int kTile = 64;  // cells per tile side
   constexpr int kLevels = 7; // block sizes 1, 2, 4 ... 64 cells
@@ -375,4 +375,4 @@ namespace faf::editor::sloperules
     const int step = static_cast<int>(t * static_cast<float>(kSteps));
     return std::min(kSteps, std::max(0, step));
   }
-} // namespace faf::editor::sloperules
+} // namespace scfa::editor::sloperules

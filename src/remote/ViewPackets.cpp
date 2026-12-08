@@ -21,7 +21,7 @@
 
 // Engine addition, server mode: see ViewPackets.h. Each step names the function it replays.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -924,4 +924,4 @@ namespace faf::remote
     update.mEntityId = entity.id_;
     update.mVariableData = std::move(block);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -19,7 +19,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -855,4 +855,4 @@ namespace faf::editor
     return "The picture is on layer " + std::to_string(layout.selected + 1) + ": " + std::to_string(changed) +
       " cells changed (one undo step).";
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace faf::editor
+namespace scfa::editor
 {
   EdCanvasPlace FitCanvas(
     const float minX,
@@ -43,4 +43,4 @@ namespace faf::editor
     view.panY = height * 0.5f / scale - centreY;
     return view;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -19,7 +19,7 @@ namespace moho
   class CD3DDynamicTextureSheet;
 }
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdModPanel;
   class EdUnitLabPanel;
@@ -154,4 +154,4 @@ namespace faf::editor
     std::string mStatus;
     bool mFocus = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

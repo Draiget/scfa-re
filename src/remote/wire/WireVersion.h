@@ -14,7 +14,7 @@
 // version and the content-table hash (WP7.2). A client and server that differ in any of
 // them do not play together; there is no negotiation down to an older lane version.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   /** Bumped when the handshake or the datagram framing changes. */
   inline constexpr std::uint16_t kProtocolVersion = 1;
@@ -72,4 +72,4 @@ namespace faf::remote::wire
 
   /** Empty when the two can play together, otherwise why not (for the player and the log). */
   [[nodiscard]] std::optional<std::string> WireIncompatibility(const SWireHello& local, const SWireHello& remote);
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

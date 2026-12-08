@@ -9,7 +9,7 @@
 
 #include "zlib.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -228,4 +228,4 @@ namespace faf::online
     Put16(out, 0);
     return out;
   }
-} // namespace faf::online
+} // namespace scfa::online

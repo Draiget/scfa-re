@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     ViewMenu,
@@ -34,4 +34,4 @@ namespace faf::editor
       }
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

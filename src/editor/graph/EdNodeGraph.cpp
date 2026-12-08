@@ -11,7 +11,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -673,4 +673,4 @@ namespace faf::editor
     mNextId = 1;
     ++mChanges;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

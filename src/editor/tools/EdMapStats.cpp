@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<StatStart> PerStart(
     std::vector<StatStart> starts,
@@ -105,4 +105,4 @@ namespace faf::editor
     }
     return {};
   }
-} // namespace faf::editor
+} // namespace scfa::editor

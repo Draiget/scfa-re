@@ -8,7 +8,7 @@
 
 // Engine addition, dedicated server: see RoomScriptData.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -373,4 +373,4 @@ namespace faf::server
     }
     return changed;
   }
-} // namespace faf::server
+} // namespace scfa::server

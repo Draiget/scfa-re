@@ -18,7 +18,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawDebuggerPanel()
   {
@@ -156,4 +156,4 @@ namespace faf::editor
     }
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

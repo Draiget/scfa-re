@@ -26,7 +26,7 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayWireStats
   {
@@ -34,7 +34,7 @@ namespace faf::headless
     /** `path`: one CSV line per beat; `mapSizeX/Z` fix the position quantiser. */
     CReplayWireStats(
       const std::string& path,
-      const faf::remote::wire::SContentTables& tables,
+      const scfa::remote::wire::SContentTables& tables,
       float mapSizeX,
       float mapSizeZ
     );
@@ -56,15 +56,15 @@ namespace faf::headless
 
   private:
     void Measure(std::uint32_t beat);
-    void AccountFieldBits(const faf::remote::wire::SFrameDelta& delta);
+    void AccountFieldBits(const scfa::remote::wire::SFrameDelta& delta);
 
     std::FILE* mFile = nullptr;
-    faf::remote::wire::SFrameCodec mCodec;
-    faf::remote::CViewFrameBuilder mBuilder;
-    faf::remote::wire::SViewFrame mPrevious;
+    scfa::remote::wire::SFrameCodec mCodec;
+    scfa::remote::CViewFrameBuilder mBuilder;
+    scfa::remote::wire::SViewFrame mPrevious;
     // The same frames without the yaw form and without the unit block, for comparison.
-    faf::remote::wire::SViewFrame mPreviousNoYaw;
-    faf::remote::wire::SViewFrame mPreviousNoUnits;
+    scfa::remote::wire::SViewFrame mPreviousNoYaw;
+    scfa::remote::wire::SViewFrame mPreviousNoUnits;
     std::uint64_t mDeltaBytesNoYaw = 0;
     std::uint64_t mDeltaBytesNoUnits = 0;
     std::uint64_t mYawOnlyRecords = 0;
@@ -73,9 +73,9 @@ namespace faf::headless
     struct SDeadReckoningVariant
     {
       const char* name;
-      faf::remote::wire::SFrameCodec codec;
-      faf::remote::CDeadReckoner reckoner;
-      faf::remote::wire::SViewFrame previous;
+      scfa::remote::wire::SFrameCodec codec;
+      scfa::remote::CDeadReckoner reckoner;
+      scfa::remote::wire::SViewFrame previous;
       std::uint64_t bytes = 0;
     };
     /**
@@ -84,7 +84,7 @@ namespace faf::headless
      */
     std::vector<SDeadReckoningVariant> mDeadReckoning;
 
-    faf::remote::CHeightFieldGround mGround; // the sim's terrain, for ground following (WP7.8)
+    scfa::remote::CHeightFieldGround mGround; // the sim's terrain, for ground following (WP7.8)
 
     /** Bits of changed records by field class, summed over the run (creations and ids apart). */
     struct SFieldBits
@@ -117,4 +117,4 @@ namespace faf::headless
     std::uint64_t mFullBytesSum = 0;
     std::uint64_t mFullSamples = 0;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

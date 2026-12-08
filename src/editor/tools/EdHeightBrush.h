@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The Tools panel's terrain brush modes, in its order. */
   enum class HeightBrushMode
@@ -386,4 +386,4 @@ namespace faf::editor
 
   /** The symmetry the brush really uses on a map of this size (the square-only modes fall back to None). */
   Symmetry EffectiveSymmetry(Symmetry symmetry, int width, int height);
-} // namespace faf::editor
+} // namespace scfa::editor

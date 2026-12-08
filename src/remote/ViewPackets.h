@@ -54,7 +54,7 @@ namespace moho
   struct SSTIArmyVariableData;
 } // namespace moho
 
-namespace faf::remote
+namespace scfa::remote
 {
   /**
    * Plan WP5.4: army `index`'s record as view `viewArmy` gets it (ViewPackets.cpp): every army's
@@ -457,4 +457,4 @@ namespace faf::remote
     gpg::core::ChunkedVector<std::uint64_t> mBlipHashes; // a block of one per view for each blip with shared updates
     std::vector<std::uint32_t> mFreeBlipHashes;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -6,7 +6,7 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -306,4 +306,4 @@ namespace faf::editor
     return "custom";
   }
 
-} // namespace faf::editor
+} // namespace scfa::editor

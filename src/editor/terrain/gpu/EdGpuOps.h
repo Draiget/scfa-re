@@ -19,7 +19,7 @@
 #include "editor/terrain/EdFieldCore.h"
 #include "editor/terrain/gpu/EdGpu.h"
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   /** What a GPU op did when nothing failed. A failure is the op's error instead (something went wrong on the device,
    * the text says what): the CPU op runs, the fall-back is counted and the reason kept (LastOpError). */
@@ -118,4 +118,4 @@ namespace faf::editor::gpu
   [[nodiscard]] SelfTestReport RunSelfTest(Executor& ex);
   /** The same on the process backend (takes the lease, waits for it; a device failure marks the backend failed). */
   [[nodiscard]] SelfTestReport RunSelfTest();
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

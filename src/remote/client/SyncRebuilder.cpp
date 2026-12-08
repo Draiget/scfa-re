@@ -38,7 +38,7 @@
 
 // Engine addition, server mode: see SyncRebuilder.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -1423,4 +1423,4 @@ namespace faf::remote::client
       entry.mReconFlags = record->unit.detail->reconFlags;
     }
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

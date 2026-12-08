@@ -13,7 +13,7 @@
 
 // Engine addition, server mode: see DisplayModel.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -229,4 +229,4 @@ namespace faf::remote::client
     );
     return text;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

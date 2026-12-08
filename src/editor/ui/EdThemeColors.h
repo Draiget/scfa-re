@@ -4,7 +4,7 @@
 
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The theme's accent (ui/EdTheme: ticks, the tool in use, a picked tile, the current army), for what panels draw
@@ -65,4 +65,4 @@ namespace faf::editor
   {
     return ImGui::GetColorU32(ImGuiCol_TextDisabled);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

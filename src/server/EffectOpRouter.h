@@ -12,7 +12,7 @@
 
 #include "server/EffectOpEncoder.h"
 
-namespace faf::server
+namespace scfa::server
 {
   /**
    * Plan WP9.2: which of the beat's effect ops each view gets. An effect goes to a view only while that player's client
@@ -267,4 +267,4 @@ namespace faf::server
     std::uint64_t mWithdrawn = 0;
     std::uint64_t mLights = 0;
   };
-} // namespace faf::server
+} // namespace scfa::server

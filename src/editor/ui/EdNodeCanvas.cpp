@@ -13,7 +13,7 @@
 #include <map>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -836,4 +836,4 @@ namespace faf::editor
     }
     ImGui::EndPopup();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

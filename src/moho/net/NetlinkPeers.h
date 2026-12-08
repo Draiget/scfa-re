@@ -34,7 +34,7 @@ namespace moho
     bool gameChannel = false;   // net_GameChannel: connections to this peer use the game channel
     bool gameChannelEncrypted = false;
     std::uint32_t attempts = 0;
-    faf::netlink::PathChoice choice; // the path picked in the panel (#322)
+    scfa::netlink::PathChoice choice; // the path picked in the panel (#322)
     // The game protocol's own counts on this link (netlink/GameCounters.h).
     std::uint64_t sent = 0;
     std::uint64_t resends = 0;
@@ -66,7 +66,7 @@ namespace moho
   // Issue #321: drops the link to that peer and connects again (Link::Reconnect);
   // issue #322: with a choice, on that path from now on. False when no link to it
   // exists. Any thread.
-  bool NETLINK_ReconnectPeer(std::int64_t id, const faf::netlink::PathChoice* choice = nullptr);
+  bool NETLINK_ReconnectPeer(std::int64_t id, const scfa::netlink::PathChoice* choice = nullptr);
 
   class CLauncherLink;
   struct SNetCommandArg;

@@ -19,7 +19,7 @@
 #include <map>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -344,4 +344,4 @@ C = [[long text]]
     EXPECT_NE(all.find("material 2 '' is not used"), std::string::npos) << all;
     EXPECT_NE(all.find("texture 'rock_a.dds'"), std::string::npos) << all;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

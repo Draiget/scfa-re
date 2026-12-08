@@ -17,7 +17,7 @@ namespace moho
   struct SSyncData;
 }
 
-namespace faf::server
+namespace scfa::server
 {
   /**
    * Plan WP17.15: each army's state during a game, for the dashboard (`GET /api/v1/armies`), read only from what the
@@ -85,4 +85,4 @@ namespace faf::server
   {
     return (id >> 20u) & 0xFFu;
   }
-} // namespace faf::server
+} // namespace scfa::server

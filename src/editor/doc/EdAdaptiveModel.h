@@ -8,7 +8,7 @@
 #include "editor/doc/EdAdaptiveTables.h"
 #include "editor/doc/EdGroupOptions.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * An adaptive map's lobby options as a mapper thinks of them (user ask 2026-11-11: the adaptive setup by what the
@@ -83,4 +83,4 @@ namespace faf::editor
 
   /** A new value for a level option: the next counted key, text "level N". */
   LobbyOptionInfo::Value NextLevelValue(const LobbyOptionInfo& option, const std::string& text);
-} // namespace faf::editor
+} // namespace scfa::editor

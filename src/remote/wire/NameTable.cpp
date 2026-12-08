@@ -4,7 +4,7 @@
 
 // Engine addition, server mode: see NameTable.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   CNameTableWriter::SInterned CNameTableWriter::Intern(
     const std::string_view name
@@ -63,4 +63,4 @@ namespace faf::remote::wire
   {
     return id < mNames.size() ? &mNames[id] : nullptr;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

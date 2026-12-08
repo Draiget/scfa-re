@@ -19,7 +19,7 @@ namespace moho
   class Sim;
 } // namespace moho
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayKeyframes
   {
@@ -100,4 +100,4 @@ namespace faf::headless
     double mTotalSave = 0.0;
     double mTotalPack = 0.0;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

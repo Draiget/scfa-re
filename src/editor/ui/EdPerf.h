@@ -10,7 +10,7 @@
 #include <map>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdPerf
   {
@@ -59,4 +59,4 @@ namespace faf::editor
     double mElapsed = 0.0;
     int mFrames = 0;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

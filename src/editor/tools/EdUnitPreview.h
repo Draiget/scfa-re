@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct UnitPreviewState
   {
@@ -60,4 +60,4 @@ namespace faf::editor
     float duration = 0.0f;
     std::string status;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

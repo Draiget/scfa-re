@@ -7,7 +7,7 @@
 #include <chrono>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -116,4 +116,4 @@ namespace faf::editor
     }
     return kept;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace faf::editor::memtrace
+namespace scfa::editor::memtrace
 {
   /**
    * `/memtrace`: finds what a play leaves behind (board task WPE.16). Installs the engine's memory
@@ -25,4 +25,4 @@ namespace faf::editor::memtrace
    * (`count` of them, each with up to six frames past the allocator).
    */
   void Report(std::uint32_t play, int count);
-} // namespace faf::editor::memtrace
+} // namespace scfa::editor::memtrace

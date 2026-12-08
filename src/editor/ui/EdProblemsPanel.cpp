@@ -19,7 +19,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::GoToIssue(
     const CheckIssue& issue
@@ -154,4 +154,4 @@ namespace faf::editor
     ImGui::EndChild();
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -23,7 +23,7 @@ namespace moho
 // server-authoritative session. Built only with FAF_SERVER_MODE; without `/connectserver` on
 // the command line, the client takes every lockstep startup path exactly as before.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** What `/connectserver <host:port> /servertoken <token>` asks for. */
   struct SServerConnectRequest
@@ -194,4 +194,4 @@ namespace faf::remote
    * ahead of `Loaded`. `gameMods`: the launch's `GameMods` in its byte form (`LaunchInfoBase::mGameMods`).
    */
   void ReportServerContent(moho::RRuleGameRules& rules, const std::string& gameMods);
-} // namespace faf::remote
+} // namespace scfa::remote

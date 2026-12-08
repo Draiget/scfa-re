@@ -40,7 +40,7 @@ namespace moho
   class EntityDB;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CViewFrames : public CViewPackets
   {
@@ -466,4 +466,4 @@ namespace faf::remote
     std::vector<std::unordered_set<std::uint32_t>> mRetiring; // per view: deleted or erased, still held
     std::vector<std::vector<std::uint32_t>> mRetired;         // per view: no longer held; retired next beat
   };
-} // namespace faf::remote
+} // namespace scfa::remote

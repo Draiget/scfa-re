@@ -6,7 +6,7 @@
 #include <cmath>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -220,4 +220,4 @@ namespace faf::editor
     mUndo.clear();
     mRedo.clear();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

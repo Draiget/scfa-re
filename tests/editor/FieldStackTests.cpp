@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     FieldStack,
@@ -45,4 +45,4 @@ namespace faf::editor
     EXPECT_EQ(p.S("name", ""), "x y");
     EXPECT_EQ(ParamsText(p), "radius=4 mode=soft name=x y levels=0,0.5,1");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

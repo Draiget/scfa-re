@@ -11,7 +11,7 @@
 
 #include <filesystem>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -135,4 +135,4 @@ namespace faf::editor
     EXPECT_EQ(FindNamedMask(files, "deposit"), "");
     EXPECT_EQ(FindNamedMask(files, ""), "");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

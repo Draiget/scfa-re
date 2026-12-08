@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A normal map's pixels (0xAARRGGBB) turned into a grey relief lit from the north-west (FAF Studio's
@@ -19,4 +19,4 @@ namespace faf::editor
   [[nodiscard]] std::filesystem::path MaskSetFile(const std::filesystem::path& file, int layer);
   /** The set's base from one of its files (`masks_3.png` -> `masks.png`; any other name stays). */
   [[nodiscard]] std::filesystem::path MaskSetBase(const std::filesystem::path& file);
-} // namespace faf::editor
+} // namespace scfa::editor

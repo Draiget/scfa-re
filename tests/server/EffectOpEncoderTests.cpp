@@ -17,12 +17,12 @@
 #include "remote/wire/EffectLane.h"
 #include "server/EffectOpEncoder.h"
 
-using faf::remote::wire::CEffectLaneReader;
-using faf::remote::wire::SEffectLaneOp;
-using faf::server::CEffectLaneNames;
-using faf::server::CEffectOpEncoder;
-using faf::server::EEffectNameTable;
-using faf::server::SEffectBeat;
+using scfa::remote::wire::CEffectLaneReader;
+using scfa::remote::wire::SEffectLaneOp;
+using scfa::server::CEffectLaneNames;
+using scfa::server::CEffectOpEncoder;
+using scfa::server::EEffectNameTable;
+using scfa::server::SEffectBeat;
 using moho::EEffectOp;
 using Bytes = std::vector<std::uint8_t>;
 

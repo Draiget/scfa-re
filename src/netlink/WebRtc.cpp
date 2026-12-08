@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   bool IsWebRtcSignal(
     const std::string& json
@@ -238,4 +238,4 @@ namespace faf::netlink
       }
     } catch (const std::exception&) {}
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

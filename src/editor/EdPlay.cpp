@@ -45,7 +45,7 @@ namespace moho
   extern bool ren_FogOfWarHidden;
 }
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1737,4 +1737,4 @@ end
       }
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

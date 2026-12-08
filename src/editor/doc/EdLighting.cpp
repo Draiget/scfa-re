@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::string LightingToScmlighting(
     const LightingState& lighting
@@ -61,4 +61,4 @@ namespace faf::editor
     }
     return look->lighting;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

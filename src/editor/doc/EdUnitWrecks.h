@@ -6,7 +6,7 @@
 
 #include "editor/doc/EdUnitFate.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
 
@@ -39,4 +39,4 @@ namespace faf::editor
     int unknown = 0;
   };
   UnitWreckTotals MapUnitWrecks(const EdDocument& document);
-} // namespace faf::editor
+} // namespace scfa::editor

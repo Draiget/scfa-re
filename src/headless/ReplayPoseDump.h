@@ -49,7 +49,7 @@ namespace moho
 // Writes `<prefix>.beats.csv` (one line per beat), `<prefix>.worst.csv` (the unit-beats with the largest errors) and
 // `<prefix>.summary.txt`, which `Finish` returns too.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayPoseDump
   {
@@ -268,4 +268,4 @@ namespace faf::headless
     std::unordered_map<std::uint32_t, std::uint32_t> mVisibleBeatsByUnit; // beats each unit's flags differed
     std::vector<std::string> mLastSamples; // the first unit-beats whose `mLastTransform` is off
   };
-} // namespace faf::headless
+} // namespace scfa::headless

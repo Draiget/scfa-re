@@ -29,7 +29,7 @@
 // player hosts ("player") the host keeps a host's powers: an eject from the current logical host goes through (and
 // the server takes that participant out of the match), anyone else's is dropped, and nothing is pinned.
 
-namespace faf::server
+namespace scfa::server
 {
   /** Plan WP17.1: who controls a server lobby (the match file's `MatchLobbyControl`). */
   enum class ERoomControl : std::uint8_t
@@ -200,4 +200,4 @@ namespace faf::server
     std::vector<std::pair<std::int32_t, bool>> mReadyChanges;
     std::uint64_t mCounts[static_cast<std::size_t>(ERoomRelayVerdict::Count)]{};
   };
-} // namespace faf::server
+} // namespace scfa::server

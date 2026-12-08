@@ -23,7 +23,7 @@
 #include <utility>
 #include <functional>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1252,4 +1252,4 @@ namespace faf::editor
       HeightsHash() == start ? "restores" : "does not restore"
     );
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -6,7 +6,7 @@
 
 #include "editor/terrain/gpu/EdGpu.h"
 
-namespace faf::editor::gpu::shaders
+namespace scfa::editor::gpu::shaders
 {
   // blur_pass: 16x16x1 threads
   inline constexpr char kSource_blur_pass[] =
@@ -12033,4 +12033,4 @@ void CSMain(KERNEL_IDS)
      0x47FF11E48B36EB4CULL},
   };
   inline constexpr int kKernelCount = 60;
-} // namespace faf::editor::gpu::shaders
+} // namespace scfa::editor::gpu::shaders

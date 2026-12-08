@@ -40,7 +40,7 @@
 
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
   struct EdMenu;
@@ -1237,4 +1237,4 @@ namespace faf::editor
     bool mLayoutBuilt = false;
     bool mResetLayout = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

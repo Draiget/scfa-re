@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   float CellSlope(
     const std::uint16_t* const heights,
@@ -63,4 +63,4 @@ namespace faf::editor
     );
     return text;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

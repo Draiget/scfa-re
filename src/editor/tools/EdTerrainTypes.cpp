@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <regex>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<TerrainTypeInfo> ParseTerrainTypes(
     const std::string& lua
@@ -216,4 +216,4 @@ namespace faf::editor
     }
     return changed;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

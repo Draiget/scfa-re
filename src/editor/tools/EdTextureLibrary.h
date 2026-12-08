@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** One terrain layer texture the game data has. */
   struct LayerTexture
@@ -83,4 +83,4 @@ namespace faf::editor
 
   /** "grass001" from ".../grass001_albedo.dds"; "(empty)" for none. */
   std::string LayerTextureName(const std::string& path);
-} // namespace faf::editor
+} // namespace scfa::editor

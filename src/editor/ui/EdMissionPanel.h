@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
 
@@ -140,4 +140,4 @@ namespace faf::editor
     double mLiveAskedAt = -10.0;
     bool mFocusStages = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

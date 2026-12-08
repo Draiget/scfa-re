@@ -517,7 +517,7 @@ int moho::cfunc_SetFocusArmySim(
 #if FAF_SERVER_MODE
     // Engine addition, server mode: under /loopback the session's driver stands in for a
     // server; the focus belongs to the lockstep driver it wraps.
-    activeDriver = faf::remote::client::LockstepDriverOf(activeDriver);
+    activeDriver = scfa::remote::client::LockstepDriverOf(activeDriver);
 #endif
     if (auto* const simDriver = dynamic_cast<CSimDriver*>(activeDriver)) {
       simDriver->SetPendingFocusArmyRaw(focusArmy);

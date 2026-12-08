@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see OrdinalTable.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -97,4 +97,4 @@ namespace faf::remote::wire
     HashU64(hash, sounds.Hash());
     return hash;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

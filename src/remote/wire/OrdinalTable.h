@@ -15,7 +15,7 @@
 // game data. Both sides sort the same names the same way, so the same content gives the
 // same ordinals; the table hash goes into the handshake and a mismatch refuses the client.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   class COrdinalTable
   {
@@ -59,4 +59,4 @@ namespace faf::remote::wire
   };
 
   [[nodiscard]] std::string NormalizeContentName(std::string_view name);
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

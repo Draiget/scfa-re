@@ -16,7 +16,7 @@
 
 // Engine addition, server mode: see ContentCheck.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -247,4 +247,4 @@ namespace faf::remote
   {
     return mode == EContentCheck::Refuse && verdict != EContentVerdict::Same;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

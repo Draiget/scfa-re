@@ -14,16 +14,16 @@
 
 namespace
 {
-  using faf::remote::wire::CDecalLaneReceiver;
-  using faf::remote::wire::CDecalRoutes;
-  using faf::remote::wire::DecodeDecalLane;
-  using faf::remote::wire::DecodeSoundLane;
-  using faf::remote::wire::EncodeDecalLane;
-  using faf::remote::wire::EncodeSoundLane;
-  using faf::remote::wire::SDecalLane;
-  using faf::remote::wire::SDecalRecord;
-  using faf::remote::wire::SLiveDecal;
-  using faf::remote::wire::SSoundLane;
+  using scfa::remote::wire::CDecalLaneReceiver;
+  using scfa::remote::wire::CDecalRoutes;
+  using scfa::remote::wire::DecodeDecalLane;
+  using scfa::remote::wire::DecodeSoundLane;
+  using scfa::remote::wire::EncodeDecalLane;
+  using scfa::remote::wire::EncodeSoundLane;
+  using scfa::remote::wire::SDecalLane;
+  using scfa::remote::wire::SDecalRecord;
+  using scfa::remote::wire::SLiveDecal;
+  using scfa::remote::wire::SSoundLane;
 
   SDecalRecord Decal(
     const std::uint32_t object

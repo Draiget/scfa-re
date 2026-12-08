@@ -42,7 +42,7 @@
 // from the thread's NEON state, as Windows reads its context.
 
 #if FAFRE_PLATFORM_LINUX // real-time signals, tgkill, /proc/self/task
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -209,9 +209,9 @@ namespace faf::headless
     }
     return text;
   }
-} // namespace faf::headless
+} // namespace scfa::headless
 #elif FAFRE_PLATFORM_MACOS // Mach: task_threads, thread_suspend, thread_get_state
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -294,9 +294,9 @@ namespace faf::headless
     }
     return text;
   }
-} // namespace faf::headless
+} // namespace scfa::headless
 #else
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -404,5 +404,5 @@ namespace faf::headless
     }
     return text;
   }
-} // namespace faf::headless
+} // namespace scfa::headless
 #endif // _WIN32

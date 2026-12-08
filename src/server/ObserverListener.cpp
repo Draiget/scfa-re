@@ -15,7 +15,7 @@
 
 // Engine addition, dedicated server: see ObserverListener.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -346,4 +346,4 @@ namespace faf::server
     }
     mObservers.store(0u, std::memory_order_relaxed);
   }
-} // namespace faf::server
+} // namespace scfa::server

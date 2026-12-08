@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What each painted layer (stratum 0-7) holds: its strongest byte and the mean slope of the ground under its paint.
    */
@@ -123,4 +123,4 @@ namespace faf::editor
     const std::array<int, 8>& arrangement,
     std::uint8_t remapped
   );
-} // namespace faf::editor
+} // namespace scfa::editor

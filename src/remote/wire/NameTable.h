@@ -15,7 +15,7 @@
 // interns each name on first use and sends the new entry on the reliable stream before anything
 // that names it; the client adds entries strictly in id order. Ids are per session.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   class CNameTableWriter
   {
@@ -59,4 +59,4 @@ namespace faf::remote::wire
   private:
     std::vector<std::string> mNames;
   };
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

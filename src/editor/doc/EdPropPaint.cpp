@@ -8,7 +8,7 @@
 
 #include "editor/doc/EdJson.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::string PaintSetToProppaintset(
     const std::vector<PropPaintEntry>& entries
@@ -83,4 +83,4 @@ namespace faf::editor
     }
     return static_cast<int>(entries.size()) - 1;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

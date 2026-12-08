@@ -8,7 +8,7 @@
 
 #include "editor/doc/EdFafApi.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** Same-size cards across a width: how many a row and how wide each (the row filled, none under `minWidth`). */
   struct EdCardGrid
@@ -47,4 +47,4 @@ namespace faf::editor
     unsigned int rgb; // its colour, 0xRRGGBB
   };
   [[nodiscard]] const std::vector<EdNewKind>& NewKinds();
-} // namespace faf::editor
+} // namespace scfa::editor

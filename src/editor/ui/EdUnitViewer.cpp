@@ -31,7 +31,7 @@
 #include <cstring>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -753,4 +753,4 @@ namespace faf::editor
       ImGui::TextDisabled("%s", p.status.c_str());
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

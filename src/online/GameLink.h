@@ -21,7 +21,7 @@
 #include "online/link/LinkSocket.h"
 #include "online/Json.h"
 
-namespace faf::online
+namespace scfa::online
 {
   struct GameLinkSettings
   {
@@ -83,4 +83,4 @@ namespace faf::online
   /** A game's launcher link message as the lobby takes it, the game's "/t" and "/n" as a tab and a newline (the
    * adapter's). */
   [[nodiscard]] JsonNode LinkToLobby(const link::LinkMessage& message);
-} // namespace faf::online
+} // namespace scfa::online

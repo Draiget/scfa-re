@@ -8,7 +8,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::string ReadableKey(
     const std::string& key
@@ -220,4 +220,4 @@ namespace faf::editor
     value.text = text;
     return value;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

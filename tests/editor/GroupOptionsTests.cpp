@@ -15,7 +15,7 @@
 
 namespace
 {
-  using faf::editor::GroupLobbyRule;
+  using scfa::editor::GroupLobbyRule;
 
   const char* const kOptions = R"lua(
 options =
@@ -125,7 +125,7 @@ end
     const char* const group
   )
   {
-    return faf::editor::LobbyRuleOfGroup(kScript, faf::editor::ParseLobbyOptions(kOptions), group);
+    return scfa::editor::LobbyRuleOfGroup(kScript, scfa::editor::ParseLobbyOptions(kOptions), group);
   }
 
   TEST(
@@ -133,7 +133,7 @@ end
     OptionsFileWithoutCommentedOnes
   )
   {
-    const auto options = faf::editor::ParseLobbyOptions(kOptions);
+    const auto options = scfa::editor::ParseLobbyOptions(kOptions);
     ASSERT_EQ(options.size(), 4u);
     EXPECT_EQ(options[0].key, "optional_wreckage");
     EXPECT_EQ(options[0].label, "Wreckage");
@@ -162,7 +162,7 @@ end
     EXPECT_EQ(rule.cases[1].made, GroupLobbyRule::Made::Yes);
     EXPECT_TRUE(rule.cases[1].asWreck);
     EXPECT_FALSE(rule.cases[1].asUnit);
-    const auto lines = faf::editor::DescribeLobbyRule(rule, faf::editor::ParseLobbyOptions(kOptions));
+    const auto lines = scfa::editor::DescribeLobbyRule(rule, scfa::editor::ParseLobbyOptions(kOptions));
     ASSERT_EQ(lines.size(), 3u);
     EXPECT_EQ(lines[0], "Lobby option \"Wreckage\" (optional_wreckage):");
     EXPECT_EQ(lines[1], "  \"disabled\" (default): not created");
@@ -182,7 +182,7 @@ end
     EXPECT_EQ(rule.optionIndex[0], -1);
     EXPECT_EQ(rule.scriptDefault[0], "1");
     EXPECT_TRUE(rule.Never());
-    const auto lines = faf::editor::DescribeLobbyRule(rule, faf::editor::ParseLobbyOptions(kOptions));
+    const auto lines = scfa::editor::DescribeLobbyRule(rule, scfa::editor::ParseLobbyOptions(kOptions));
     ASSERT_EQ(lines.size(), 2u);
     EXPECT_NE(lines[0].find("doesn't offer"), std::string::npos);
     EXPECT_EQ(lines[1], "No lobby setting creates it: never in a game.");
@@ -245,8 +245,8 @@ end
     EXPECT_FALSE(Rule("Spare").scriptNames);
   }
 
-  const faf::editor::SpawnTarget* Find(
-    const std::vector<faf::editor::SpawnTarget>& targets,
+  const scfa::editor::SpawnTarget* Find(
+    const std::vector<scfa::editor::SpawnTarget>& targets,
     const std::string& name
   )
   {
@@ -264,7 +264,7 @@ end
   )
   {
     const auto targets =
-      faf::editor::SpawnTargets(kScript, kOptions, "ARMY_17", {{"Optional_Wreckage_2"}, {"Base", "Civilian_Ruins"}});
+      scfa::editor::SpawnTargets(kScript, kOptions, "ARMY_17", {{"Optional_Wreckage_2"}, {"Base", "Civilian_Ruins"}});
     // An existing level: where it is, and the value that makes it.
     const auto* level2 = Find(targets, "Optional_Wreckage_2");
     ASSERT_NE(level2, nullptr);
@@ -278,7 +278,7 @@ end
     EXPECT_FALSE(level3->exists);
     EXPECT_EQ(level3->optionsChange, "adds the value \"level 2\" to \"Wreckage\"");
     EXPECT_EQ(level3->when, "Wreckage = \"level 2\"");
-    const auto withLevel = faf::editor::ParseLobbyOptions(level3->optionsWith);
+    const auto withLevel = scfa::editor::ParseLobbyOptions(level3->optionsWith);
     ASSERT_EQ(withLevel.size(), 4u);
     ASSERT_EQ(withLevel[0].values.size(), 3u);
     EXPECT_EQ(withLevel[0].values[1].text, "T3 wreckage"); // the values there keep their texts
@@ -287,7 +287,7 @@ end
     const auto* naval = Find(targets, "Optional_Wreckage_Naval_2");
     ASSERT_NE(naval, nullptr);
     EXPECT_NE(naval->optionsChange.find("adds the lobby option \"Optional naval wreckage\""), std::string::npos);
-    EXPECT_EQ(faf::editor::ParseLobbyOptions(naval->optionsWith).size(), 5u);
+    EXPECT_EQ(scfa::editor::ParseLobbyOptions(naval->optionsWith).size(), 5u);
     // Names the script writes; a nested existing group keeps its path.
     const auto* ruins = Find(targets, "Civilian_Ruins");
     ASSERT_NE(ruins, nullptr);
@@ -302,7 +302,7 @@ end
     );
     // Commented-out code offers nothing; another army gets none of ARMY_17's groups.
     EXPECT_EQ(Find(targets, "Optional_Civilian_Commented"), nullptr);
-    EXPECT_TRUE(faf::editor::SpawnTargets(kScript, kOptions, "ARMY_1", {}).empty());
+    EXPECT_TRUE(scfa::editor::SpawnTargets(kScript, kOptions, "ARMY_1", {}).empty());
   }
 
   // The real map, when its folder is given (FAF_DUALGAP_DIR: dualgap_adaptive.v0014).
@@ -311,7 +311,7 @@ end
     DualGapAdaptive
   )
   {
-    const std::string dir = faf::editor::test::EnvText("FAF_DUALGAP_DIR");
+    const std::string dir = scfa::editor::test::EnvText("FAF_DUALGAP_DIR");
     if (dir.empty()) {
       GTEST_SKIP() << "FAF_DUALGAP_DIR is not set (the folder of dualgap_adaptive.v0014)";
     }
@@ -322,26 +322,26 @@ end
       return text.str();
     };
     const std::string script = read("DualGap_Adaptive_script.lua");
-    const auto options = faf::editor::ParseLobbyOptions(read("DualGap_Adaptive_options.lua"));
+    const auto options = scfa::editor::ParseLobbyOptions(read("DualGap_Adaptive_options.lua"));
     ASSERT_FALSE(script.empty());
     // Its lobby: 8 options after the commented-out ones are left out.
     EXPECT_EQ(options.size(), 8u);
-    const GroupLobbyRule wreckage = faf::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_2");
+    const GroupLobbyRule wreckage = scfa::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_2");
     ASSERT_EQ(wreckage.keys, std::vector<std::string>{"optional_wreckage"});
     ASSERT_EQ(wreckage.cases.size(), 2u);
     EXPECT_EQ(wreckage.cases[0].made, GroupLobbyRule::Made::No);
     EXPECT_EQ(wreckage.cases[1].made, GroupLobbyRule::Made::Yes);
     EXPECT_TRUE(wreckage.cases[1].asWreck);
     // The options v14 commented out: their groups never appear.
-    EXPECT_TRUE(faf::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Naval_2").Never());
-    EXPECT_TRUE(faf::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Middle_2").Never());
-    EXPECT_TRUE(faf::editor::LobbyRuleOfGroup(script, options, "Optional_Civilian_Base_2").Never());
-    EXPECT_TRUE(faf::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Back_Top_UEF_2").Never());
-    for (const std::string& line : faf::editor::DescribeLobbyRule(wreckage, options)) {
+    EXPECT_TRUE(scfa::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Naval_2").Never());
+    EXPECT_TRUE(scfa::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Middle_2").Never());
+    EXPECT_TRUE(scfa::editor::LobbyRuleOfGroup(script, options, "Optional_Civilian_Base_2").Never());
+    EXPECT_TRUE(scfa::editor::LobbyRuleOfGroup(script, options, "Optional_Wreckage_Back_Top_UEF_2").Never());
+    for (const std::string& line : scfa::editor::DescribeLobbyRule(wreckage, options)) {
       std::println("{}", line);
     }
     // What the Properties panel offers ARMY_17's units.
-    for (const auto& target : faf::editor::SpawnTargets(
+    for (const auto& target : scfa::editor::SpawnTargets(
            script, read("DualGap_Adaptive_options.lua"), "ARMY_17", {{"Optional_Wreckage_2"}}
          )) {
       std::println(

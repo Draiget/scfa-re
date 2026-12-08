@@ -13,8 +13,8 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /** Called by `CWldSession::DoBeat` once a beat's packet is applied. */
   void NoteSessionBeat(moho::CWldSession& session, const moho::SSyncData& beat);
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

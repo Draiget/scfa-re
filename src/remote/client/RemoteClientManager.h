@@ -22,7 +22,7 @@
 // answers from the server's `Roster` messages, and chat goes through the server (`Chat`,
 // remote/SeatRoster.h, applied by CNetworkSimDriver).
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   class CRemoteClientManager;
 
@@ -188,4 +188,4 @@ namespace faf::remote::client
    * own, standing in for the server). `localIndex`: the receiving client's entry.
    */
   [[nodiscard]] wire::SRoster ReadRoster(moho::IClientManager& manager, int localIndex);
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   const std::vector<LookMood>& LookMoods()
   {
@@ -279,4 +279,4 @@ namespace faf::editor
     out.bloom = mood.bloom;
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

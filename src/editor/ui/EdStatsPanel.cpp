@@ -20,7 +20,7 @@
 #include <chrono>
 #include <map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawStatisticsPanel()
   {
@@ -156,4 +156,4 @@ namespace faf::editor
     }
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

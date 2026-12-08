@@ -9,7 +9,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -218,4 +218,4 @@ namespace faf::editor
       std::filesystem::remove_all(folder, ignored);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

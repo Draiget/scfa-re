@@ -7,7 +7,7 @@
 
 #include "editor/doc/EdUnits.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * What becomes of a unit a map's `_save.lua` holds, read from FAF's Lua (lua/sim/ScenarioUtilities.lua): units are
@@ -72,4 +72,4 @@ namespace faf::editor
   };
   WreckValue
   WreckOfUnit(const std::string& blueprintText, double buildCostMass, double buildCostEnergy, bool underwater);
-} // namespace faf::editor
+} // namespace scfa::editor

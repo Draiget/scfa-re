@@ -11,7 +11,7 @@
 
 #include "platform/Process.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -557,4 +557,4 @@ namespace faf::online
       mMessages.erase(mMessages.begin());
     }
   }
-} // namespace faf::online
+} // namespace scfa::online

@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct DetailClass
   {
@@ -108,4 +108,4 @@ namespace faf::editor
    */
   [[nodiscard]] std::vector<DetailMeasure>
   MeasureDetail(const std::vector<DetailThing>& things, double area, const std::function<float(float, float)>& slope);
-} // namespace faf::editor
+} // namespace scfa::editor

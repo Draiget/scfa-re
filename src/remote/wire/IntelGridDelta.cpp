@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see IntelGridDelta.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -218,4 +218,4 @@ namespace faf::remote::wire
     out = std::move(grid);
     return true;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

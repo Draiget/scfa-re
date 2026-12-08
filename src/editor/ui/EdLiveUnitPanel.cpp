@@ -18,7 +18,7 @@
 #include "editor/view/EdLiveUnits.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawLiveUnitPanel()
   {
@@ -193,4 +193,4 @@ namespace faf::editor
       "files."
     );
   }
-} // namespace faf::editor
+} // namespace scfa::editor

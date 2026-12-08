@@ -20,7 +20,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   std::filesystem::path TempFile(
     const char* name

@@ -9,7 +9,7 @@
 
 // Engine addition, server mode: see ContentTables.h. Reads the rules' blueprint maps only.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -44,4 +44,4 @@ namespace faf::remote
     tables.sounds = wire::COrdinalTable::Build({});
     return tables;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

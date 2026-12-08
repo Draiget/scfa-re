@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   // Issue #274, native mode: no adapter; the launcher talks to the game
   // directly (docs/LAUNCHER_NATIVE_NETWORK.md). The lobby server's own game
@@ -53,4 +53,4 @@ namespace faf::netlink
       std::to_string((a.addrHost >> 8) & 0xFF) + "." + std::to_string(a.addrHost & 0xFF) + ":" +
       std::to_string(a.portHost);
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

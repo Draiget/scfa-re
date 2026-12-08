@@ -22,7 +22,7 @@
 #include <queue>
 #include <string>
 
-namespace faf::editor::field::erosion
+namespace scfa::editor::field::erosion
 {
   namespace
   {
@@ -2820,4 +2820,4 @@ namespace faf::editor::field::erosion
     (void)words;
     return false;
   }
-} // namespace faf::editor::field::erosion
+} // namespace scfa::editor::field::erosion

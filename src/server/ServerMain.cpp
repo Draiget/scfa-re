@@ -145,7 +145,7 @@ namespace
   // `net_Lag` is 500 ms in a lockstep game, time for every player's beats to arrive. Here it's only the
   // sim's head start on the next beat, and a player's command waits for all of it.
   constexpr float kDefaultLeadMs = 150.0f;
-  constexpr float kDefaultWarnBeatMs = 90.0f; // speed -1 starts at `faf::server::kSpeedZeroBeatMs`
+  constexpr float kDefaultWarnBeatMs = 90.0f; // speed -1 starts at `scfa::server::kSpeedZeroBeatMs`
   constexpr double kStallSeconds = 30.0;
   // After a slow stretch the game runs fast for at most this long to make up the time.
   constexpr double kMaxCatchUpSeconds = 1.0;
@@ -164,7 +164,7 @@ namespace
   volatile std::sig_atomic_t gPauseRequests = 0;
   volatile std::sig_atomic_t gForceStartRequests =
     0; // plan WPR.49: SIGUSR2, the operator starts the match from the lobby
-  faf::server::CControlListener* gControl = nullptr; // plan WP17.2: the console's lines also go to the control service
+  scfa::server::CControlListener* gControl = nullptr; // plan WP17.2: the console's lines also go to the control service
 
   [[nodiscard]] double SecondsSince(
     const Clock::time_point start
@@ -207,7 +207,7 @@ namespace
     std::println("[{}] {}", static_cast<const char*>(stamp), static_cast<const char*>(text));
     gpg::Logf("server: %s", text);
     if (gControl != nullptr) {
-      gControl->Event("log", "\"text\":" + faf::server::JsonString(text));
+      gControl->Event("log", "\"text\":" + scfa::server::JsonString(text));
     }
   }
 
@@ -397,7 +397,7 @@ namespace
    */
   [[nodiscard]] std::expected<void, std::string> ReadAddresses(
     LuaPlus::LuaState* const state,
-    std::vector<faf::remote::net::IpAddress>& addresses
+    std::vector<scfa::remote::net::IpAddress>& addresses
   )
   {
     LuaPlus::LuaObject table = state->GetGlobal("MatchAddresses");
@@ -406,10 +406,10 @@ namespace
     }
     std::string error;
     const auto add = [&](const LuaPlus::LuaObject& value) {
-      faf::remote::net::IpAddress address{};
+      scfa::remote::net::IpAddress address{};
       if (
-        !value.IsString() || !faf::remote::net::ParseAddress(value.GetString(), address) ||
-        faf::remote::net::IsAnyAddress(address)
+        !value.IsString() || !scfa::remote::net::ParseAddress(value.GetString(), address) ||
+        scfa::remote::net::IsAnyAddress(address)
       ) {
         error = std::string("MatchAddresses holds ") +
           (value.IsString() ? value.GetString() : "a value that isn't a string") + ", not an IPv4 or IPv6 address";
@@ -482,11 +482,11 @@ namespace
   }
 
   /** Plan WP2.14: what a launch check compares, from a game configuration. */
-  [[nodiscard]] faf::server::SLaunchFacts ReadLaunchFacts(
+  [[nodiscard]] scfa::server::SLaunchFacts ReadLaunchFacts(
     const LuaPlus::LuaObject& config
   )
   {
-    faf::server::SLaunchFacts facts;
+    scfa::server::SLaunchFacts facts;
     LuaPlus::LuaObject options = config["GameOptions"];
     if (options.IsTable()) {
       const LuaPlus::LuaObject scenario = options["ScenarioFile"];
@@ -556,7 +556,7 @@ namespace
     const auto* const bytes = reinterpret_cast<const std::uint8_t*>(message.mBuff.start_);
     std::vector<std::uint8_t> out;
     out.reserve(1u + size - kHeaderBytes);
-    out.push_back(static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::LaunchInfo));
+    out.push_back(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::LaunchInfo));
     out.insert(out.end(), bytes + kHeaderBytes, bytes + size);
     return out;
   }
@@ -587,12 +587,12 @@ namespace
    * `MatchPinnedOptions`, a list of `GameOptions` keys, outside `MatchConfig` as the tokens are; without one, every
    * option `MatchConfig.GameOptions` sets (the game is launched with those whatever the host's lobby shows).
    */
-  [[nodiscard]] faf::server::SPinnedOptions ReadPinnedOptions(
+  [[nodiscard]] scfa::server::SPinnedOptions ReadPinnedOptions(
     LuaPlus::LuaState* const state,
     const LuaPlus::LuaObject& config
   )
   {
-    faf::server::SPinnedOptions pinned;
+    scfa::server::SPinnedOptions pinned;
     LuaPlus::LuaObject options = config["GameOptions"];
     if (!options.IsTable()) {
       return pinned;
@@ -625,16 +625,16 @@ namespace
   }
 
   /** Plan WP2.6: the match file's `MatchContentCheck` ("off", "warn", "refuse"); "warn" without one. */
-  [[nodiscard]] std::expected<faf::remote::EContentCheck, std::string> ReadContentCheck(
+  [[nodiscard]] std::expected<scfa::remote::EContentCheck, std::string> ReadContentCheck(
     LuaPlus::LuaState* const state
   )
   {
     const LuaPlus::LuaObject text = state->GetGlobal("MatchContentCheck");
     if (text.IsNil()) {
-      return faf::remote::EContentCheck::Warn;
+      return scfa::remote::EContentCheck::Warn;
     }
-    const std::optional<faf::remote::EContentCheck> read =
-      text.IsString() ? faf::remote::ReadContentCheck(text.GetString()) : std::nullopt;
+    const std::optional<scfa::remote::EContentCheck> read =
+      text.IsString() ? scfa::remote::ReadContentCheck(text.GetString()) : std::nullopt;
     if (!read) {
       return std::unexpected("MatchContentCheck is \"off\", \"warn\" or \"refuse\"");
     }
@@ -659,9 +659,9 @@ namespace
     for (LuaPlus::LuaTableIterator it(&table, 1); !it.m_isDone; it.Next()) {
       const LuaPlus::LuaObject value = it.GetValue();
       const std::size_t size = value.IsString() ? std::strlen(value.GetString()) : 0u;
-      if (size == 0u || size > faf::remote::kMaxModText) {
+      if (size == 0u || size > scfa::remote::kMaxModText) {
         return std::unexpected(
-          "MatchUiMods holds mod uids: strings of 1 to " + std::to_string(faf::remote::kMaxModText) + " characters"
+          "MatchUiMods holds mod uids: strings of 1 to " + std::to_string(scfa::remote::kMaxModText) + " characters"
         );
       }
       allowed->emplace_back(value.GetString());
@@ -794,16 +794,16 @@ namespace
   }
 
   /** Plan WP17.1: the match file's `MatchLobbyControl` ("organiser", "player"); "organiser" without one. */
-  [[nodiscard]] std::expected<faf::server::ERoomControl, std::string> ReadRoomControl(
+  [[nodiscard]] std::expected<scfa::server::ERoomControl, std::string> ReadRoomControl(
     LuaPlus::LuaState* const state
   )
   {
     const LuaPlus::LuaObject text = state->GetGlobal("MatchLobbyControl");
     if (text.IsNil()) {
-      return faf::server::ERoomControl::Organiser;
+      return scfa::server::ERoomControl::Organiser;
     }
-    const std::optional<faf::server::ERoomControl> read =
-      text.IsString() ? faf::server::ReadRoomControl(text.GetString()) : std::nullopt;
+    const std::optional<scfa::server::ERoomControl> read =
+      text.IsString() ? scfa::server::ReadRoomControl(text.GetString()) : std::nullopt;
     if (!read) {
       return std::unexpected("MatchLobbyControl is \"organiser\" or \"player\"");
     }
@@ -1070,7 +1070,7 @@ namespace
         out += text;
       }
     } else if (value.IsString()) {
-      out += faf::server::JsonString(value.GetString());
+      out += scfa::server::JsonString(value.GetString());
     } else if (value.IsTable() && depth < 32) {
       LuaPlus::LuaObject table = value;
       std::size_t count = 0;
@@ -1113,7 +1113,7 @@ namespace
         }
         out += first ? "" : ",";
         first = false;
-        out += faf::server::JsonString(name);
+        out += scfa::server::JsonString(name);
         out += ':';
         LuaToJson(it.GetValue(), out, depth + 1);
         it.Next();
@@ -1163,7 +1163,7 @@ namespace
       bool first = true;
       for (const char* const name : names) {
         LuaPlus::LuaObject value = object.IsTable() ? object[name] : LuaPlus::LuaObject(state);
-        part += std::string(first ? "" : ",") + faf::server::JsonString(name) + ":";
+        part += std::string(first ? "" : ",") + scfa::server::JsonString(name) + ":";
         first = false;
         LuaToJson(value, part);
       }
@@ -1284,9 +1284,9 @@ namespace
     const int viewThreads = ReadOption("--view-threads", text) ? std::atoi(text.c_str()) : 1;
     const bool perPlayerViews = moho::CFG_GetArgOption("--per-player-views", 0, nullptr);
     const float leadMs = ReadOption("--lead-ms", text) ? static_cast<float>(std::atof(text.c_str())) : kDefaultLeadMs;
-    faf::server::SServerNetConfig netConfig;
+    scfa::server::SServerNetConfig netConfig;
     const bool listening = ReadOption("--listen", text);
-    if (listening && !faf::remote::net::ParseEndpoint(text, netConfig.listen)) {
+    if (listening && !scfa::remote::net::ParseEndpoint(text, netConfig.listen)) {
       end.error = "--listen takes <ip:port>, not " + text;
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
@@ -1309,12 +1309,12 @@ namespace
     }
     // Plan WP10.13: `--view-compression <level>` is `srv_ViewCompression`; each player's stream at that zstd level.
     if (ReadOption("--view-compression", text)) {
-      faf::server::SetViewCompressionSwitch(std::atoi(text.c_str()));
+      scfa::server::SetViewCompressionSwitch(std::atoi(text.c_str()));
     }
-    netConfig.viewCompression = faf::server::ViewCompressionSwitch();
+    netConfig.viewCompression = scfa::server::ViewCompressionSwitch();
     // Plan WP8.5: `--pose-tracks <0|1>` is `srv_PoseTracks`; the clients play the units' animations themselves.
     if (ReadOption("--pose-tracks", text)) {
-      faf::remote::SetPoseTracksSwitch(std::atoi(text.c_str()) != 0);
+      scfa::remote::SetPoseTracksSwitch(std::atoi(text.c_str()) != 0);
     }
     const bool awayPauseGiven = ReadOption("--away-pause-seconds", text);
     double awayPauseSeconds = awayPauseGiven ? std::atof(text.c_str()) : 0.0;
@@ -1367,7 +1367,7 @@ namespace
     }
     std::uint64_t digestsWritten = 0;
 
-    LuaPlus::LuaState* const state = faf::headless::ReplayLuaState();
+    LuaPlus::LuaState* const state = scfa::headless::ReplayLuaState();
     LuaPlus::LuaObject config;
     std::int32_t seed = 1;
     if (auto loaded = LoadMatch(state, matchPath, config, seed); !loaded) {
@@ -1448,7 +1448,7 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
-    std::vector<faf::remote::net::IpAddress> allowedAddresses;
+    std::vector<scfa::remote::net::IpAddress> allowedAddresses;
     if (auto read = ReadAddresses(state, allowedAddresses); !read) {
       end.error = read.error();
       Say("Can't host: %s", end.error.c_str());
@@ -1461,7 +1461,7 @@ namespace
         Say("Can't host: %s", end.error.c_str());
         return kExitBadInput;
       }
-      faf::server::SNftablesConfig nft;
+      scfa::server::SNftablesConfig nft;
       nft.port = netConfig.listen.port;
       nft.listed = allowedAddresses;
       nft.unlistedPerSourcePps =
@@ -1470,7 +1470,7 @@ namespace
         ? static_cast<std::uint32_t>(std::max(0, std::atoi(text.c_str())))
         : 2000u;
       std::ofstream file(nftablesPath, std::ios::binary | std::ios::trunc);
-      file << faf::server::MakeNftablesRuleset(nft);
+      file << scfa::server::MakeNftablesRuleset(nft);
       if (!file.good()) {
         end.error = "the nftables ruleset couldn't be written to " + nftablesPath;
         Say("Can't host: %s", end.error.c_str());
@@ -1499,10 +1499,10 @@ namespace
         return 0;
       }
     }
-    faf::remote::EContentCheck contentCheck = faf::remote::EContentCheck::Warn;
+    scfa::remote::EContentCheck contentCheck = scfa::remote::EContentCheck::Warn;
     if (
       auto read = ReadContentCheck(state)
-                    .transform([&contentCheck](const faf::remote::EContentCheck mode) {
+                    .transform([&contentCheck](const scfa::remote::EContentCheck mode) {
       contentCheck = mode;
     }).and_then([&] {
       return ReadUiMods(state, netConfig.uiModsAllowed);
@@ -1547,7 +1547,7 @@ namespace
     }
     // Plan WP15.4 (#200): each player's pause budget stays with the server, by command source; the sim gets unlimited.
     std::map<std::uint32_t, int> pauseBudgets;
-    const auto pauseBook = std::make_shared<faf::server::CPauseBook>(); // what the players are shown (step 5)
+    const auto pauseBook = std::make_shared<scfa::server::CPauseBook>(); // what the players are shown (step 5)
     std::map<std::uint32_t, int> pauseGranted;                          // what each source was given, for the book
     const auto takePauseBudgets = [&pauseBudgets, &pauseBook, &pauseGranted](moho::SLaunchBuild& launch) {
       pauseBudgets.clear();
@@ -1606,12 +1606,12 @@ namespace
       kServerName, build.localClientIndex, kServerUid, sessionInfo->mSourceId
     );
     // Not listening, nobody can sit in these: they count as loaded and stay silent, and the game goes on regardless.
-    std::unique_ptr<faf::server::CServerNet> net;
+    std::unique_ptr<scfa::server::CServerNet> net;
     if (listening) {
-      net = std::make_unique<faf::server::CServerNet>(netConfig);
+      net = std::make_unique<scfa::server::CServerNet>(netConfig);
     }
     // Plan WP17.2: the control API, for the control service only (research/WP17.2-control-api.md).
-    std::unique_ptr<faf::server::CControlListener> control;
+    std::unique_ptr<scfa::server::CControlListener> control;
     struct SControlUnhook
     {
       ~SControlUnhook()
@@ -1620,11 +1620,11 @@ namespace
       } // before `control` goes: no `Say` reaches it after
     } controlUnhook;
     if (ReadOption("--control", text)) {
-      faf::remote::net::SEndpoint controlAt;
+      scfa::remote::net::SEndpoint controlAt;
       std::string keyPath;
-      faf::server::ControlKey controlKey{};
+      scfa::server::ControlKey controlKey{};
       std::string controlError;
-      if (!faf::remote::net::ParseEndpoint(text, controlAt)) {
+      if (!scfa::remote::net::ParseEndpoint(text, controlAt)) {
         controlError = "--control takes <ip:port>, not " + text;
       } else if (!ReadOption("--control-key", keyPath)) {
         controlError = "--control needs --control-key <file>: 64 hex digits";
@@ -1632,12 +1632,12 @@ namespace
         std::ifstream keyFile(keyPath);
         std::stringstream keyText;
         keyText << keyFile.rdbuf();
-        if (!keyFile || !faf::server::ReadControlKey(keyText.str(), controlKey)) {
+        if (!keyFile || !scfa::server::ReadControlKey(keyText.str(), controlKey)) {
           controlError = "--control-key " + keyPath + " isn't 64 hex digits";
         }
       }
       if (controlError.empty()) {
-        control = std::make_unique<faf::server::CControlListener>();
+        control = std::make_unique<scfa::server::CControlListener>();
         if (auto opened = control->Open(controlAt, controlKey); !opened) {
           controlError = opened.error();
           control.reset();
@@ -1654,11 +1654,11 @@ namespace
     // Plan WP17.11: the same API over HTTP/JSON for a dashboard, guarded by an admin token from a file (not the command
     // line, which every user of the machine can read).
     if (ReadOption("--rest", text)) {
-      faf::remote::net::SEndpoint restAt;
+      scfa::remote::net::SEndpoint restAt;
       std::string tokenPath;
       std::string restError;
       std::string token;
-      if (!faf::remote::net::ParseEndpoint(text, restAt)) {
+      if (!scfa::remote::net::ParseEndpoint(text, restAt)) {
         restError = "--rest takes <ip:port>, not " + text;
       } else if (!ReadOption("--rest-token-file", tokenPath)) {
         restError = "--rest needs --rest-token-file <file>: the admin token, at least 16 characters";
@@ -1679,7 +1679,7 @@ namespace
       (void)ReadOption("--rest-cors-origin", corsOrigin);
       if (restError.empty()) {
         if (!control) {
-          control = std::make_unique<faf::server::CControlListener>();
+          control = std::make_unique<scfa::server::CControlListener>();
         }
         if (auto opened = control->OpenRest(restAt, std::move(token), corsOrigin); !opened) {
           restError = opened.error();
@@ -1703,26 +1703,26 @@ namespace
       std::string seats = "\"seats\":[";
       if (net) {
         bool first = true;
-        for (const faf::server::CServerNet::SSeatState& seat : net->Seats()) {
+        for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
           const auto flag = [](const bool on) {
             return on ? "true" : "false";
           };
           seats += std::string(first ? "" : ",") + "{\"uid\":" + std::to_string(seat.uid) +
-            ",\"name\":" + faf::server::JsonString(seat.name) + ",\"joined\":" + flag(seat.joined) +
+            ",\"name\":" + scfa::server::JsonString(seat.name) + ",\"joined\":" + flag(seat.joined) +
             ",\"loaded\":" + flag(seat.loaded) + ",\"lost\":" + flag(seat.lost) + ",\"gone\":" + flag(seat.gone) +
             ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + std::to_string(seat.pingMs) +
-            ",\"ready\":" + faf::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
-            ",\"country\":" + faf::server::JsonString(seat.country) +
-            ",\"address\":" + faf::server::JsonString(seat.address) +
+            ",\"ready\":" + scfa::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
+            ",\"country\":" + scfa::server::JsonString(seat.country) +
+            ",\"address\":" + scfa::server::JsonString(seat.address) +
             ",\"speed_limit\":" + (seat.speedLimit ? std::to_string(*seat.speedLimit) : std::string("null")) +
             ",\"camera_updates\":" + std::to_string(seat.cameraUpdates) +
             ",\"backlog_kb\":" + std::to_string(seat.backlogBytes / 1024u) +
             ",\"behind_beats\":" + std::to_string(seat.behindBeats) +
-            ",\"load\":" + faf::server::JsonString(seat.load) +
-            ",\"content\":" + faf::server::JsonString(seat.content) +
-            ",\"mods\":" + faf::server::JsonString(seat.mods) + ",\"ui_mods\":[";
+            ",\"load\":" + scfa::server::JsonString(seat.load) +
+            ",\"content\":" + scfa::server::JsonString(seat.content) +
+            ",\"mods\":" + scfa::server::JsonString(seat.mods) + ",\"ui_mods\":[";
           for (std::size_t i = 0; i < seat.uiMods.size(); ++i) {
-            seats += (i == 0 ? "" : ",") + faf::server::JsonString(seat.uiMods[i]);
+            seats += (i == 0 ? "" : ",") + scfa::server::JsonString(seat.uiMods[i]);
           }
           seats += "]}";
           first = false;
@@ -1731,13 +1731,13 @@ namespace
       return seats + "]";
     };
     // The requests that mean the same in the lobby and the game; false for one the caller answers.
-    const auto controlCommon = [&net, &control](const faf::server::SControlRequest& request) {
+    const auto controlCommon = [&net, &control](const scfa::server::SControlRequest& request) {
       if (request.op == "allow" || request.op == "disallow") {
-        faf::remote::net::IpAddress address{};
+        scfa::remote::net::IpAddress address{};
         if (!net) {
           control->Refuse(request.id, "this server has no players (--listen)");
         } else if (
-          !faf::remote::net::ParseAddress(request.address, address) || faf::remote::net::IsAnyAddress(address)
+          !scfa::remote::net::ParseAddress(request.address, address) || scfa::remote::net::IsAnyAddress(address)
         ) {
           control->Refuse(request.id, request.op + " needs an IPv4 address (a.b.c.d) or an IPv6 address");
         } else {
@@ -1786,10 +1786,10 @@ namespace
       }
     };
     const std::map<std::int32_t, std::string> tokens = ReadTokens(state);
-    std::map<std::uint32_t, faf::remote::CServerClient*> pauseSeats; // plan WP15.4: by command source
+    std::map<std::uint32_t, scfa::remote::CServerClient*> pauseSeats; // plan WP15.4: by command source
     std::map<std::int32_t, std::uint32_t> pauseSources;              // and each uid's source
     for (const moho::SLaunchClient& client : roster.Remotes()) {
-      faf::remote::CServerClient& seat = faf::remote::CServerClient::Create(
+      scfa::remote::CServerClient& seat = scfa::remote::CServerClient::Create(
         *static_cast<moho::CClientManagerImpl*>(sessionInfo->mClientManager),
         client.name.c_str(),
         client.clientIndex,
@@ -1816,7 +1816,7 @@ namespace
       net->AddSeat(client.uid, client.name.c_str(), token->second, seat);
     }
     if (net) {
-      for (const faf::remote::net::IpAddress& address : allowedAddresses) {
+      for (const scfa::remote::net::IpAddress& address : allowedAddresses) {
         net->AllowAddress(address);
       }
       if (!allowedAddresses.empty()) {
@@ -1826,14 +1826,14 @@ namespace
           static_cast<int>(allowedAddresses.size())
         );
       }
-      faf::server::SPinnedOptions lobbyPins; // plan WP17.2: the organised lobby's pins, which set_options adds to
+      scfa::server::SPinnedOptions lobbyPins; // plan WP17.2: the organised lobby's pins, which set_options adds to
       if (lobbySeconds <= 0.0) {
         net->CloseLobby(); // the game starts at once: nothing to relay (plan WPR.51)
-      } else if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
+      } else if (netConfig.lobbyControl == scfa::server::ERoomControl::Player) {
         // Plan WP17.1: a player hosts with a host's powers: nothing pinned, and the host's ejects go through.
         Say("Lobby: hosted by a player (MatchLobbyControl \"player\"): the host may change game options and eject");
       } else {
-        faf::server::SPinnedOptions pinned = ReadPinnedOptions(state, config);
+        scfa::server::SPinnedOptions pinned = ReadPinnedOptions(state, config);
         std::string keys;
         for (const auto& [key, bytes] : pinned) {
           keys += (keys.empty() ? "" : ", ") + key;
@@ -1862,10 +1862,10 @@ namespace
         // the match's first participant hosts the lobby in its own FAF lobby; their lobbies talk through the relay. The
         // host's lobby starts on the match's scenario (`HostGame`'s scenario file, not the map file).
         const LuaPlus::LuaObject scenarioFile = gameOptions["ScenarioFile"];
-        faf::server::CRoomSignaller signaller(
+        scfa::server::CRoomSignaller signaller(
           scenarioFile.IsString() ? scenarioFile.GetString() : "",
-          netConfig.lobbyControl == faf::server::ERoomControl::Organiser ? faf::remote::net::kLobbySignalOrganised
-                                                                         : std::uint8_t{0}
+          netConfig.lobbyControl == scfa::server::ERoomControl::Organiser ? scfa::remote::net::kLobbySignalOrganised
+                                                                          : std::uint8_t{0}
         );
         for (const moho::SLaunchClient& client : roster.Remotes()) {
           signaller.AddParticipant(client.uid, client.name.c_str());
@@ -1874,7 +1874,7 @@ namespace
         net->SetLobbyHost(signaller.Host()); // plan WP17.1: whose ejects go through in a player-hosted lobby
         const Clock::time_point lobbyEnd =
           Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(lobbySeconds));
-        std::vector<faf::server::CRoomSignaller::SOutgoing> out;
+        std::vector<scfa::server::CRoomSignaller::SOutgoing> out;
         std::size_t lastIn = 0;
         std::uint64_t toServer = 0;
         bool hostLeftSaid = false;
@@ -1900,12 +1900,12 @@ namespace
         }
         // Plan WP2.14: what the host's launch is checked against. The match file's configuration stays the one the
         // game starts with (plan WPR.55: the clients' launch comes from the server, never from the lobby's message).
-        const faf::server::SLaunchFacts matchFacts = ReadLaunchFacts(config);
-        const auto signal = [&net](const std::int32_t to, const faf::remote::net::ERoomSignal kind, std::string text) {
-          faf::remote::net::SRoomSignal message;
+        const scfa::server::SLaunchFacts matchFacts = ReadLaunchFacts(config);
+        const auto signal = [&net](const std::int32_t to, const scfa::remote::net::ERoomSignal kind, std::string text) {
+          scfa::remote::net::SRoomSignal message;
           message.kind = kind;
           message.text = std::move(text);
-          net->QueueLobbyFromServer(to, faf::remote::net::EncodeRoomSignal(message));
+          net->QueueLobbyFromServer(to, scfa::remote::net::EncodeRoomSignal(message));
         };
         // Plan WP17.1, WP17.2: the launch built again once config's GameOptions changed (the host's or the
         // organiser's), on the seats the server made, so the server's sim starts from what the players' LaunchInfo
@@ -1934,10 +1934,10 @@ namespace
           return {};
         };
         while (!launched && Clock::now() < lobbyEnd && gStopSignal == 0) {
-          for (const faf::server::CServerNet::SMatchLobbyMessage& message : net->TakeLobbyMessages()) {
+          for (const scfa::server::CServerNet::SMatchLobbyMessage& message : net->TakeLobbyMessages()) {
             ++toServer;
             std::span<const std::uint8_t> bytes;
-            if (!faf::remote::net::IsLaunchRequest(message.message, bytes)) {
+            if (!scfa::remote::net::IsLaunchRequest(message.message, bytes)) {
               continue;
             }
             if (message.from != signaller.Host() || launched) {
@@ -1955,10 +1955,10 @@ namespace
             } else if (!DecodeLaunchConfig(state, bytes, config, requested)) {
               refusal = "the launch couldn't be read";
             } else {
-              refusal = faf::server::CheckLaunch(ReadLaunchFacts(requested), matchFacts);
+              refusal = scfa::server::CheckLaunch(ReadLaunchFacts(requested), matchFacts);
             }
             // Plan WP17.1: a player-hosted lobby starts with its host's game options, on the seats the server made.
-            if (refusal.empty() && netConfig.lobbyControl == faf::server::ERoomControl::Player) {
+            if (refusal.empty() && netConfig.lobbyControl == scfa::server::ERoomControl::Player) {
               const std::vector<STakenOption> taken = TakeHostOptions(config, requested, matchRules.noCheats);
               if (!taken.empty()) {
                 refusal = relaunch(taken);
@@ -1981,14 +1981,14 @@ namespace
               // reaches them before the server has checked anything (lobby.lua's `Launch` handler), and all of them
               // should see why the game didn't start.
               for (const std::int32_t uid : signaller.InLobbyUids()) {
-                signal(uid, faf::remote::net::ERoomSignal::LaunchRefused, refusal);
+                signal(uid, scfa::remote::net::ERoomSignal::LaunchRefused, refusal);
               }
               continue;
             }
             Say("Lobby: the host launched; starting the match");
             controlEvent("launched", "\"by\":\"host\"");
             for (const std::int32_t uid : signaller.InLobbyUids()) {
-              signal(uid, faf::remote::net::ERoomSignal::Launching, {});
+              signal(uid, scfa::remote::net::ERoomSignal::Launching, {});
             }
             launched = true;
           }
@@ -2008,7 +2008,7 @@ namespace
             controlLeft(uid);
           }
           // Plan WPR.50: a logical host gone quiet is succeeded; whoever is heard again gets the role it missed.
-          for (const faf::server::CServerNet::SPresence& change : net->TakeLobbyPresence()) {
+          for (const scfa::server::CServerNet::SPresence& change : net->TakeLobbyPresence()) {
             controlEvent(change.away ? "away" : "back", "\"uid\":" + std::to_string(change.uid));
             if (change.away) {
               signaller.OnAway(change.uid, out);
@@ -2016,7 +2016,7 @@ namespace
               signaller.OnBack(change.uid, out);
             }
           }
-          for (const faf::server::CRoomSignaller::SOutgoing& message : out) {
+          for (const scfa::server::CRoomSignaller::SOutgoing& message : out) {
             net->QueueLobbyFromServer(message.to, message.message);
           }
           out.clear();
@@ -2048,9 +2048,9 @@ namespace
           }
           // Plan WP17.2: the control service's requests in the lobby.
           if (control) {
-            std::vector<faf::server::SControlRequest> requests;
+            std::vector<scfa::server::SControlRequest> requests;
             control->Poll(requests, ControlNowUs());
-            for (const faf::server::SControlRequest& request : requests) {
+            for (const scfa::server::SControlRequest& request : requests) {
               if (request.op == "status") {
                 std::string countdown =
                   ",\"start_when_ready_seconds\":" + std::to_string(static_cast<int>(startWhenReadySeconds));
@@ -2077,7 +2077,7 @@ namespace
                   return pair.first == "ScenarioFile" || pair.first == "GameSpeed" || pair.first == "TeamLock" ||
                     (matchRules.noCheats && pair.first == "CheatsEnabled");
                 });
-                if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
+                if (netConfig.lobbyControl == scfa::server::ERoomControl::Player) {
                   control->Refuse(request.id, "a player-hosted lobby's options are its host's");
                 } else if (pairs.empty()) {
                   control->Refuse(request.id, "set_options needs options: Key=Value,Key=Value");
@@ -2132,7 +2132,7 @@ namespace
                     control->Reply(
                       request.id, "\"options\":" + std::to_string(pairs.size()) + ",\"told\":" + std::to_string(told)
                     );
-                    controlEvent("options", "\"options\":" + faf::server::JsonString(request.options));
+                    controlEvent("options", "\"options\":" + scfa::server::JsonString(request.options));
                   }
                 }
               } else if (request.op == "set_player") {
@@ -2155,7 +2155,7 @@ namespace
                   }
                   break;
                 }
-                if (netConfig.lobbyControl == faf::server::ERoomControl::Player) {
+                if (netConfig.lobbyControl == scfa::server::ERoomControl::Player) {
                   control->Refuse(request.id, "a player-hosted lobby's slots are its host's");
                 } else if (!player) {
                   control->Refuse(request.id, "no player of the match has uid " + std::to_string(request.uid));
@@ -2180,7 +2180,7 @@ namespace
                     control->Refuse(request.id, "that changes the match's seats: " + why);
                   } else {
                     int slot = 0;
-                    for (const faf::server::CServerNet::SSeatState& seat : net->Seats()) {
+                    for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
                       if (seat.uid == request.uid) {
                         slot = seat.lobbySlot;
                       }
@@ -2227,8 +2227,8 @@ namespace
                     );
                     controlEvent(
                       "player",
-                      "\"uid\":" + std::to_string(request.uid) +
-                        ",\"options\":" + faf::server::JsonString(request.options) + ",\"slot\":" + std::to_string(slot)
+                      "\"uid\":" + std::to_string(request.uid) + ",\"options\":" +
+                        scfa::server::JsonString(request.options) + ",\"slot\":" + std::to_string(slot)
                     );
                   }
                 }
@@ -2278,7 +2278,7 @@ namespace
             } else if (!everyoneReady && countdownEnd) {
               countdownEnd.reset();
               Say("Lobby: the countdown stops: %s", waitingFor.c_str());
-              controlEvent("countdown_cancelled", "\"reason\":" + faf::server::JsonString(waitingFor));
+              controlEvent("countdown_cancelled", "\"reason\":" + scfa::server::JsonString(waitingFor));
             }
             if (countdownEnd && Clock::now() >= *countdownEnd) {
               Say("Lobby: the countdown ended; the match starts as the match file says");
@@ -2321,8 +2321,8 @@ namespace
     } else if (!roster.Remotes().empty()) {
       Say("%d seats stay empty: this server isn't listening (--listen)", static_cast<int>(roster.Remotes().size()));
     }
-    std::unique_ptr<faf::server::CObserverListener> observers;  // plan WP13.1, with the replay below
-    std::unique_ptr<faf::server::CLiveReplaySender> liveReplay; // plan WP15.3, likewise
+    std::unique_ptr<scfa::server::CObserverListener> observers;  // plan WP13.1, with the replay below
+    std::unique_ptr<scfa::server::CLiveReplaySender> liveReplay; // plan WP15.3, likewise
     const auto sayNetNews = [&net, &observers, &liveReplay] {
       if (net) {
         for (const std::string& line : net->TakeNews()) {
@@ -2344,7 +2344,7 @@ namespace
     Say("Loading the map");
     const Clock::time_point loadStart = Clock::now();
     moho::SWldGameData gameData{};
-    if (auto loaded = faf::headless::LoadSessionScenario(*sessionInfo, gameData); !loaded) {
+    if (auto loaded = scfa::headless::LoadSessionScenario(*sessionInfo, gameData); !loaded) {
       end.error = loaded.error();
       Say("Can't host: %s", end.error.c_str());
       WriteResult(resultPath, end);
@@ -2369,7 +2369,7 @@ namespace
     if (
       fa::vector<fa::string> policyArgs; moho::CFG_GetArgOption("--sync-policy", 1, &policyArgs) && !policyArgs.empty()
     ) {
-      if (auto used = faf::remote::UseSyncPolicyFile(policyArgs[0].c_str()); !used) {
+      if (auto used = scfa::remote::UseSyncPolicyFile(policyArgs[0].c_str()); !used) {
         end.error = "the Sync routing policy can't be used: " + used.error();
         Say("Can't host: %s", end.error.c_str());
         WriteResult(resultPath, end);
@@ -2378,14 +2378,14 @@ namespace
       Say(
         "Sync routing policy %s: %zu keys, FAF game version %s",
         policyArgs[0].c_str(),
-        faf::remote::SyncKeyRoutes().size(),
-        faf::remote::SyncPolicyGameVersionsText().c_str()
+        scfa::remote::SyncKeyRoutes().size(),
+        scfa::remote::SyncPolicyGameVersionsText().c_str()
       );
     }
-    if (const int dataVersion = moho::FAF_GetSessionGameVersion(); !faf::remote::ActiveSyncPolicyCovers(dataVersion)) {
+    if (const int dataVersion = moho::FAF_GetSessionGameVersion(); !scfa::remote::ActiveSyncPolicyCovers(dataVersion)) {
       if (!moho::CFG_GetArgOption("--unvalidated-policy", 0, nullptr)) {
         end.error = "the game data is FAF game version " + std::to_string(dataVersion) +
-          ", and the Sync routing policy is validated on " + faf::remote::SyncPolicyGameVersionsText() +
+          ", and the Sync routing policy is validated on " + scfa::remote::SyncPolicyGameVersionsText() +
           " only (plan WPR.5); --unvalidated-policy hosts anyway";
         Say("Can't host: %s", end.error.c_str());
         WriteResult(resultPath, end);
@@ -2395,7 +2395,7 @@ namespace
         "Hosting on FAF game version %d, which the Sync routing policy is not validated on (%s): keys new since then "
         "reach observers only",
         dataVersion,
-        faf::remote::SyncPolicyGameVersionsText().c_str()
+        scfa::remote::SyncPolicyGameVersionsText().c_str()
       );
     }
 
@@ -2404,7 +2404,7 @@ namespace
     std::unique_ptr<moho::CWldMap> wldMap(gameData.mWldMap);
     gameData = moho::SWldGameData{};
     moho::STIMap* const launchMap =
-      faf::headless::CompleteSessionLaunchInfo(*sessionInfo, *rules, *wldMap, *sessionState);
+      scfa::headless::CompleteSessionLaunchInfo(*sessionInfo, *rules, *wldMap, *sessionState);
     const Wm3::AxisAlignedBox3f mapBounds = launchMap->GetBounds3D();
     const float mapSizeX = mapBounds.Max.x - mapBounds.Min.x;
     const float mapSizeZ = mapBounds.Max.z - mapBounds.Min.z;
@@ -2412,8 +2412,8 @@ namespace
     // The sim's sounds go to the players (the views' sounds lane): its sound manager is made without audio here.
     moho::sSimSoundsForClients = true;
     // Each player's view, before the driver: the sync walk's observer sees the sim from its first beat.
-    const faf::remote::wire::SContentTables contentTables = faf::remote::BuildContentTables(*rules);
-    std::unique_ptr<faf::server::CServerViews> views;
+    const scfa::remote::wire::SContentTables contentTables = scfa::remote::BuildContentTables(*rules);
+    std::unique_ptr<scfa::server::CServerViews> views;
     std::map<std::size_t, std::int32_t> armyUids;                 // each player's army
     std::set<std::size_t> defeatedArmies;                         // plan WP13.7: defeats seen
     std::set<std::size_t> focusFreed;                             // plan WP11.1: defeated players free to focus
@@ -2422,10 +2422,11 @@ namespace
     if (net) {
       // Plan WP2.6, WP1.4: what each player's report is compared with: the server's own rules, before any player has
       // the launch to load them from.
-      faf::remote::SContentReport content;
+      scfa::remote::SContentReport content;
       content.blueprints = contentTables.Hash();
       const fa::string& gameMods = sessionInfo->mLaunchInfo->mGameMods; // the Lua byte form: NULs inside
-      content.mods = faf::remote::HashModUids(faf::remote::ReadModUids(std::string(gameMods.c_str(), gameMods.size())));
+      content.mods =
+        scfa::remote::HashModUids(scfa::remote::ReadModUids(std::string(gameMods.c_str(), gameMods.size())));
       net->SetContentCheck(contentCheck, content);
       static constexpr const char* kModes[] = {"not compared", "warned of", "refused"};
       Say(
@@ -2460,7 +2461,7 @@ namespace
         }
         net->QueueView(client.uid, launchInfo);
         net->QueueView(
-          client.uid, faf::server::MakeGameInfo(mapSizeX, mapSizeZ, playerArmy, client.commandSource, fogOfWar)
+          client.uid, scfa::server::MakeGameInfo(mapSizeX, mapSizeZ, playerArmy, client.commandSource, fogOfWar)
         );
         net->SetFocusRule(client.uid, playerArmy); // plan WP11.1: their SetFocusArmy keeps them on it
       }
@@ -2468,10 +2469,10 @@ namespace
       // Plan WP6.9: `--view-audit` is `srv_ViewAudit 1`: the views check what they send each player against the
       // rules for that player's view, and log what breaks them (remote/ViewAudit.h).
       if (moho::CFG_GetArgOption("--view-audit", 0, nullptr)) {
-        faf::remote::SetViewAuditSwitch(true);
+        scfa::remote::SetViewAuditSwitch(true);
         Say("View audit: on (--view-audit)");
       }
-      views = std::make_unique<faf::server::CServerViews>(
+      views = std::make_unique<scfa::server::CServerViews>(
         contentTables,
         *rules,
         mapSizeX,
@@ -2503,13 +2504,14 @@ namespace
         for (const auto& [army, uid] : armyUids) {
           uidArmies[uid] = army;
         }
-        faf::server::CServerViews* const cameraViews = views.get();
-        net->SetCameraSink([cameraViews,
-                            uidArmies](const std::int32_t uid, const std::vector<faf::remote::SCameraReport>& cameras) {
+        scfa::server::CServerViews* const cameraViews = views.get();
+        net->SetCameraSink(
+          [cameraViews, uidArmies](const std::int32_t uid, const std::vector<scfa::remote::SCameraReport>& cameras) {
           if (const auto found = uidArmies.find(uid); found != uidArmies.end()) {
             cameraViews->SetCameras(found->second, cameras);
           }
-        });
+        }
+        );
       }
       // Plan WP9.1 step 3: the sim's effect operations go in every player's view as its effects lane; plan WP9.2: each
       // view gets those its client can place, or with `--effect-ops-all` every op (to compare).
@@ -2551,20 +2553,21 @@ namespace
     std::string liveText;
     const bool observeGiven = ReadOption("--observe", observeText);
     const bool liveGiven = ReadOption("--live-replay", liveText);
-    std::shared_ptr<faf::server::CReplayLog> replayLog;
+    std::shared_ptr<scfa::server::CReplayLog> replayLog;
     if (observeGiven || liveGiven) {
-      replayLog = std::make_shared<faf::server::CReplayLog>();
-      replay = std::make_unique<faf::server::CReplayTee>(std::move(replay), replayLog, &ControlNowUs);
+      replayLog = std::make_shared<scfa::server::CReplayLog>();
+      replay = std::make_unique<scfa::server::CReplayTee>(std::move(replay), replayLog, &ControlNowUs);
     }
     if (liveGiven) {
       if (
-        const std::optional<faf::server::SLauncherLinkAddress> to = faf::server::ParseLauncherLinkAddress(liveText); !to
+        const std::optional<scfa::server::SLauncherLinkAddress> to = scfa::server::ParseLauncherLinkAddress(liveText);
+        !to
       ) {
         end.error = "--live-replay takes gpgnet://host[:port]/path, not " + liveText;
         Say("Can't host: %s", end.error.c_str());
         return kExitBadInput;
       } else {
-        liveReplay = std::make_unique<faf::server::CLiveReplaySender>(
+        liveReplay = std::make_unique<scfa::server::CLiveReplaySender>(
           replayLog, &ControlNowUs, matchRules.observerDelaySeconds.value_or(0.0), *to
         );
         liveReplay->Start();
@@ -2579,10 +2582,10 @@ namespace
     }
     if (observeGiven) {
       text = observeText;
-      faf::remote::net::SEndpoint observeAt;
+      scfa::remote::net::SEndpoint observeAt;
       std::vector<std::string> tokens;
       std::vector<std::string> referees; // plan WP13.2
-      if (!faf::remote::net::ParseEndpoint(text, observeAt)) {
+      if (!scfa::remote::net::ParseEndpoint(text, observeAt)) {
         end.error = "--observe takes <ip:port>, not " + text;
       } else if (
         auto read = ReadMatchObservers(state, tokens).and_then([&] {
@@ -2592,7 +2595,7 @@ namespace
       ) {
         end.error = read.error();
       } else {
-        observers = std::make_unique<faf::server::CObserverListener>(
+        observers = std::make_unique<scfa::server::CObserverListener>(
           replayLog, &ControlNowUs, matchRules.observerDelaySeconds.value_or(0.0)
         );
         if (control) {
@@ -2644,7 +2647,7 @@ namespace
     // Ahead of the driver going away, on every way out: the network's thread touches its seats.
     struct SStopNet
     {
-      faf::server::CServerNet* net;
+      scfa::server::CServerNet* net;
       ~SStopNet()
       {
         if (net != nullptr) {
@@ -2656,7 +2659,7 @@ namespace
 
     const Clock::time_point playStart = Clock::now();
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
-    faf::server::CSpeedWatch speedWatch(warnBeatMs);
+    scfa::server::CSpeedWatch speedWatch(warnBeatMs);
     bool started = false;
     bool ready = false;
     bool stopped = false;
@@ -2672,12 +2675,12 @@ namespace
     // Beats go on while the game is paused, and no game time with them.
     int pausedBeats = 0;
     std::int32_t pausedBy = -1;
-    faf::server::CArmyBoard armyBoard; // plan WP17.15: each army's state for `armies`
+    scfa::server::CArmyBoard armyBoard; // plan WP17.15: each army's state for `armies`
     const auto boardPlayers = [&end]() {
       auto players = end.players | std::views::transform([&](const SMatchPlayer& player) {
-        return faf::server::CArmyBoard::SPlayer{player.name, player.team, player.human, player.uid, player.result};
+        return scfa::server::CArmyBoard::SPlayer{player.name, player.team, player.human, player.uid, player.result};
       }) |
-        std::ranges::to<std::vector<faf::server::CArmyBoard::SPlayer>>();
+        std::ranges::to<std::vector<scfa::server::CArmyBoard::SPlayer>>();
       return players;
     };
     // The operator's (SIGUSR1, control API) pause or resume asked of the driver, until the game is so: a beat or more.
@@ -2699,7 +2702,7 @@ namespace
     // Plan WP10.7: the speed the game runs at: the one requested, held to the slowest playing seat's sim-speed limit,
     // as lockstep's `CClientManagerImpl::GetSimRate` holds it to the slowest client's.
     std::int32_t speedHolder = 0;
-    faf::server::CLinkSpeedGovernor linkSpeeds; // plan WP10.7 step 2: links that fall behind hold the game too
+    scfa::server::CLinkSpeedGovernor linkSpeeds; // plan WP10.7 step 2: links that fall behind hold the game too
     int pacedNow = 0;
     const auto pacedSpeed = [&net, &linkSpeeds](const int requested) {
       int paced = requested;
@@ -2711,7 +2714,7 @@ namespace
           paced = link->first;
         }
       }
-      return std::clamp(paced, faf::remote::kMinSpeedLimit, std::max(requested, faf::remote::kMinSpeedLimit));
+      return std::clamp(paced, scfa::remote::kMinSpeedLimit, std::max(requested, scfa::remote::kMinSpeedLimit));
     };
     const auto watchSpeed = [&](const double elapsed) {
       moho::CClientManagerImpl* const manager = driver->GetClientManager();
@@ -2719,12 +2722,12 @@ namespace
         return;
       }
       const float gameRate = moho::SIM_GetMeasuredGameRate();
-      const float beatMs = gameRate > 0.0f ? faf::server::kSpeedZeroBeatMs / gameRate : 0.0f;
+      const float beatMs = gameRate > 0.0f ? scfa::server::kSpeedZeroBeatMs / gameRate : 0.0f;
       const int asked = manager->GetSimRateRequested();
       // Plan WP10.7 step 2: each seat's link, how far behind it is at the speed the game runs at now.
-      std::vector<faf::server::CServerNet::SSeatState> seatStates;
+      std::vector<scfa::server::CServerNet::SSeatState> seatStates;
       const auto nameOf = [&seatStates](const std::int32_t uid) {
-        for (const faf::server::CServerNet::SSeatState& seat : seatStates) {
+        for (const scfa::server::CServerNet::SSeatState& seat : seatStates) {
           if (seat.uid == uid) {
             return seat.name;
           }
@@ -2733,15 +2736,15 @@ namespace
       };
       if (net) {
         seatStates = net->Seats();
-        std::vector<faf::server::SLinkSample> samples;
+        std::vector<scfa::server::SLinkSample> samples;
         samples.reserve(seatStates.size());
-        for (const faf::server::CServerNet::SSeatState& seat : seatStates) {
+        for (const scfa::server::CServerNet::SSeatState& seat : seatStates) {
           // Plan WP3.8: a lost seat (its channel timed out, the reconnect window running) holds nothing, as a gone one.
           samples.push_back(
-            faf::server::SLinkSample{seat.uid, seat.behindSeconds, seat.gone || seat.lost, seat.silentSeconds}
+            scfa::server::SLinkSample{seat.uid, seat.behindSeconds, seat.gone || seat.lost, seat.silentSeconds}
           );
         }
-        for (const faf::server::SLinkNews& change : linkSpeeds.Update(elapsed, pacedNow, asked, samples)) {
+        for (const scfa::server::SLinkNews& change : linkSpeeds.Update(elapsed, pacedNow, asked, samples)) {
           if (change.limit) {
             Say(
               "%s's link is %.1f s behind: it holds the game at %+d at most",
@@ -2783,13 +2786,13 @@ namespace
       std::pair<double, int>& oldest = beatHistory[beatSamples % beatHistory.size()];
       if (beatSamples >= beatHistory.size() && elapsed > oldest.first) {
         speed =
-          std::min(requested, faf::server::SpeedOfBeatRate((end.beats - oldest.second) / (elapsed - oldest.first)));
+          std::min(requested, scfa::server::SpeedOfBeatRate((end.beats - oldest.second) / (elapsed - oldest.first)));
       }
       oldest = {elapsed, end.beats};
       ++beatSamples;
 
-      const faf::server::SSpeedNews news = speedWatch.Update(
-        faf::server::SSpeedSample{elapsed, asked, speed, beatMs}
+      const scfa::server::SSpeedNews news = speedWatch.Update(
+        scfa::server::SSpeedSample{elapsed, asked, speed, beatMs}
       ); // what was asked; a hold is said above
       if (news.requestChanged) {
         Say("Game speed requested: %+d (was %+d)", requested, news.requestedBefore);
@@ -2801,7 +2804,7 @@ namespace
         Say(
           "WARNING: the sim is close to speed -1: a beat takes %.0f ms, -1 starts at %.0f ms",
           beatMs,
-          faf::server::kSpeedZeroBeatMs
+          scfa::server::kSpeedZeroBeatMs
         );
       }
       if (news.slowEnded) {
@@ -2814,9 +2817,9 @@ namespace
         // Plan WP10.7: the player whose link is furthest behind, when anyone is more than a second behind.
         std::string behind;
         if (net) {
-          const faf::server::CServerNet::SSeatState* worst = nullptr;
-          const std::vector<faf::server::CServerNet::SSeatState> seats = net->Seats();
-          for (const faf::server::CServerNet::SSeatState& seat : seats) {
+          const scfa::server::CServerNet::SSeatState* worst = nullptr;
+          const std::vector<scfa::server::CServerNet::SSeatState> seats = net->Seats();
+          for (const scfa::server::CServerNet::SSeatState& seat : seats) {
             if (!seat.gone && (worst == nullptr || seat.behindBeats > worst->behindBeats)) {
               worst = &seat;
             }
@@ -2868,9 +2871,9 @@ namespace
       sayNetNews();
       // Plan WP17.2: the control service's requests in the game. Pause and resume take the operator's path (SIGUSR1).
       if (control) {
-        std::vector<faf::server::SControlRequest> requests;
+        std::vector<scfa::server::SControlRequest> requests;
         control->Poll(requests, ControlNowUs());
-        for (const faf::server::SControlRequest& request : requests) {
+        for (const scfa::server::SControlRequest& request : requests) {
           const bool pending = gPauseRequests != pauseRequestsDone;
           if (request.op == "status") {
             control->Reply(
@@ -2921,8 +2924,8 @@ namespace
               }
               controlEvent(
                 "verifier",
-                "\"name\":" + faf::server::JsonString(who) + ",\"verdict\":\"" + verdict +
-                  "\",\"beat\":" + std::to_string(request.count) + ",\"reason\":" + faf::server::JsonString(why)
+                "\"name\":" + scfa::server::JsonString(who) + ",\"verdict\":\"" + verdict +
+                  "\",\"beat\":" + std::to_string(request.count) + ",\"reason\":" + scfa::server::JsonString(why)
               );
               control->Reply(request.id, {});
             }
@@ -2965,7 +2968,7 @@ namespace
               control->Reply(request.id, {});
               controlEvent(
                 "substitute",
-                "\"uid\":" + std::to_string(request.uid) + ",\"name\":" + faf::server::JsonString(request.name)
+                "\"uid\":" + std::to_string(request.uid) + ",\"name\":" + scfa::server::JsonString(request.name)
               );
             }
           } else if (request.op == "extend_timeouts") {
@@ -3073,22 +3076,22 @@ namespace
       }
       if (control && net) {
         // Plan WP17.2, WP17.8: a seat's content or mod verdict as it is made: who differs, for the web.
-        for (const faf::server::CServerNet::SSeatState& seat : net->TakeJudged()) {
+        for (const scfa::server::CServerNet::SSeatState& seat : net->TakeJudged()) {
           std::string fields = "\"uid\":" + std::to_string(seat.uid) +
-            ",\"name\":" + faf::server::JsonString(seat.name) +
-            ",\"content\":" + faf::server::JsonString(seat.content) +
-            ",\"mods\":" + faf::server::JsonString(seat.mods) + ",\"ui_mods\":[";
+            ",\"name\":" + scfa::server::JsonString(seat.name) +
+            ",\"content\":" + scfa::server::JsonString(seat.content) +
+            ",\"mods\":" + scfa::server::JsonString(seat.mods) + ",\"ui_mods\":[";
           for (std::size_t i = 0; i < seat.uiMods.size(); ++i) {
-            fields += (i == 0 ? "" : ",") + faf::server::JsonString(seat.uiMods[i]);
+            fields += (i == 0 ? "" : ",") + scfa::server::JsonString(seat.uiMods[i]);
           }
           controlEvent("content", fields + "]");
         }
       }
       if (control && observers && control->Connected()) {
-        for (const faf::server::CObserverListener::SRequest& asked : observers->TakeRequests()) {
+        for (const scfa::server::CObserverListener::SRequest& asked : observers->TakeRequests()) {
           controlEvent(
             "observer_request",
-            "\"token\":" + faf::server::JsonString(asked.token) + ",\"from\":" + faf::server::JsonString(asked.from)
+            "\"token\":" + scfa::server::JsonString(asked.token) + ",\"from\":" + scfa::server::JsonString(asked.from)
           );
         }
       }
@@ -3117,7 +3120,7 @@ namespace
       if (net && started) {
         // Plan WP3.5, WP14.2. The reconnect window runs on meanwhile. A pause someone else ends or takes over isn't
         // renewed.
-        for (const faf::server::CServerNet::SPresence& change : net->TakePresence()) {
+        for (const scfa::server::CServerNet::SPresence& change : net->TakePresence()) {
           if (change.gone) {
             controlLeft(change.uid);
           } else {
@@ -3240,7 +3243,7 @@ namespace
             stateDigestFile.get(),
             "{} {:016x}",
             packet->mCurBeat,
-            static_cast<unsigned long long>(faf::headless::DigestPublishedState(*packet))
+            static_cast<unsigned long long>(scfa::headless::DigestPublishedState(*packet))
           );
         }
         if (net) {
@@ -3286,7 +3289,7 @@ namespace
         }
         if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
           nextBeatAt = std::max(nextBeatAt, lastBeatAt - kMaxCatchUpSeconds) +
-            faf::server::SecondsPerBeat(pacedSpeed(manager->GetSimRateRequested()));
+            scfa::server::SecondsPerBeat(pacedSpeed(manager->GetSimRateRequested()));
         }
         if (stalled) {
           stalled = false;
@@ -3304,7 +3307,7 @@ namespace
 
         LuaPlus::LuaObject sync;
         if (
-          faf::headless::ReadSyncNaming(
+          scfa::headless::ReadSyncNaming(
             *packet, state, {"GameResult", "GameEnded", "StatsToSend", "Score", "UserUnitEnhancements"}, sync
           )
         ) {
@@ -3330,8 +3333,8 @@ namespace
                 controlEvent(
                   "result",
                   "\"army\":" + std::to_string(army + 1) +
-                    ",\"name\":" + faf::server::JsonString(end.players[army].name) +
-                    ",\"result\":" + faf::server::JsonString(end.players[army].result)
+                    ",\"name\":" + scfa::server::JsonString(end.players[army].name) +
+                    ",\"result\":" + scfa::server::JsonString(end.players[army].result)
                 );
               }
             }
@@ -3443,7 +3446,8 @@ namespace
     controlEvent(
       "game_ended",
       "\"ended\":" + std::string(end.ended ? "true" : "false") + ",\"beats\":" + std::to_string(end.beats) +
-        ",\"stopped_by\":" + faf::server::JsonString(end.stoppedBy) + ",\"error\":" + faf::server::JsonString(end.error)
+        ",\"stopped_by\":" + scfa::server::JsonString(end.stoppedBy) +
+        ",\"error\":" + scfa::server::JsonString(end.error)
     );
     if (end.ended) {
       Say(

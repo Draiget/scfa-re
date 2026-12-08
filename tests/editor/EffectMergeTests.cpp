@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -111,4 +111,4 @@ namespace faf::editor
     EXPECT_EQ(EffectModFile("/effects/Emitters/x_emit.bp"), "effects/Emitters/x_emit.bp");
     EXPECT_EQ(EffectModFile("/maps/m/../../x_emit.bp"), "effects/emitters/x_emit.bp");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

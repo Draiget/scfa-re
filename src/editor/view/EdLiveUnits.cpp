@@ -16,7 +16,7 @@
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/sim/CWldSession.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -238,4 +238,4 @@ end
     );
     LiveUnitDo(id, lua);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

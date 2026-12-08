@@ -20,7 +20,7 @@
 // the views the display ran. The unit tests feed it scripted schedules; the probe feeds it the arrivals it measured on
 // a real link (`--display-model`).
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /** One view as it came: its beat, the server's stamp of it and this side's clock, in seconds. */
   struct SViewArrival
@@ -74,4 +74,4 @@ namespace faf::remote::client
 
   /** One line of a run's counts, for logs: `label: stalls ..., jumps ..., ...`. */
   [[nodiscard]] std::string DescribeDisplayRun(const char* label, const SDisplayRun& run);
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

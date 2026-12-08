@@ -8,7 +8,7 @@
 
 #include "monocypher.h"
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   namespace
   {
@@ -150,4 +150,4 @@ namespace faf::netlink
     }
     return key;
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

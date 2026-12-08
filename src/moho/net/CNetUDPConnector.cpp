@@ -573,7 +573,7 @@ void CNetUDPConnector::ReceiveData()
     for (const SNetDeliveredDatagram& d : delivered) {
       // Engine addition (net_GameChannel): a game channel datagram goes to its connection whole, not through a
       // shipped packet's 512 bytes.
-      if (!d.bytes.empty() && d.bytes[0] == faf::remote::net::kDatagramTag) {
+      if (!d.bytes.empty() && d.bytes[0] == scfa::remote::net::kDatagramTag) {
         for (auto* connection : mConnections.owners()) {
           if (
             connection->GetAddr() == d.addrHost && connection->GetPort() == d.portHost &&

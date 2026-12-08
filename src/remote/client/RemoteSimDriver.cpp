@@ -17,7 +17,7 @@
 
 // Engine addition, server mode: see RemoteSimDriver.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -533,4 +533,4 @@ namespace faf::remote::client
     auto* const remote = dynamic_cast<CRemoteSimDriver*>(driver);
     return remote != nullptr ? remote->Server() : driver;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

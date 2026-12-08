@@ -6,7 +6,7 @@
 
 #include "editor/ui/EdKeymap.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
 
@@ -26,4 +26,4 @@ namespace faf::editor
    * all does every row. True when keys changed this frame (the caller writes keys.ini).
    */
   bool DrawKeysPage(EdCommands& commands, const EdKeyDefaults& defaults);
-} // namespace faf::editor
+} // namespace scfa::editor

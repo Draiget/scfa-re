@@ -12,7 +12,7 @@
 #include <tuple>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -466,4 +466,4 @@ namespace faf::editor
     add('I', "V20", line);
     return list;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

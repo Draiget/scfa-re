@@ -23,7 +23,7 @@
 
 // Engine addition: see BotObservation.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -947,4 +947,4 @@ namespace faf::headless
       std::to_string(mRecorder->Recorded()) + " commands recorded, " + std::to_string(mCommandsWritten) + " written, " +
       std::to_string(mDecodeErrors.load()) + " decode errors";
   }
-} // namespace faf::headless
+} // namespace scfa::headless

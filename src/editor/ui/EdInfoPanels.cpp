@@ -46,7 +46,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -2694,4 +2694,4 @@ namespace faf::editor
     }
     HelpNote("Not kept in the map file: the game sets the strategic view's colours itself.");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

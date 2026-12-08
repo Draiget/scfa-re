@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see RoomSignals.h.
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -100,4 +100,4 @@ namespace faf::remote::net
     configuration = message.subspan(1);
     return true;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

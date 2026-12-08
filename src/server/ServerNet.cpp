@@ -28,7 +28,7 @@
 #include <time.h>
 #endif
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -1432,4 +1432,4 @@ namespace faf::server
     }
     ++mBadMessages;
   }
-} // namespace faf::server
+} // namespace scfa::server

@@ -9,7 +9,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   DecalFootprint DecalAround(
     const float cx,
@@ -290,4 +290,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

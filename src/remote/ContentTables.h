@@ -13,7 +13,7 @@ namespace moho
   class RRuleGameRules;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   /**
    * Blueprints: every unit, prop and projectile blueprint id (one ordinal space, as an
@@ -21,4 +21,4 @@ namespace faf::remote
    * sound parameters come from the sound banks, not the rules (WPR.9).
    */
   [[nodiscard]] wire::SContentTables BuildContentTables(moho::RRuleGameRules& rules);
-} // namespace faf::remote
+} // namespace scfa::remote

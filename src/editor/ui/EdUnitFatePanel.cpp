@@ -22,7 +22,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawUnitSpawn(
     const SelectionProperties& unit,
@@ -322,4 +322,4 @@ namespace faf::editor
       "script creates it (FAF's ScenarioUtilities.lua)."
     );
   }
-} // namespace faf::editor
+} // namespace scfa::editor

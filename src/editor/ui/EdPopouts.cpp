@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace faf::editor::popouts
+namespace scfa::editor::popouts
 {
   namespace
   {
@@ -429,4 +429,4 @@ namespace faf::editor::popouts
     }
     return names;
   }
-} // namespace faf::editor::popouts
+} // namespace scfa::editor::popouts

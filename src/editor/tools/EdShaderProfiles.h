@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The groups of the shader browser. */
   enum class ShaderFamily
@@ -57,4 +57,4 @@ namespace faf::editor
 
   /** How a profile reads its masks, in words: "half range", "full range", or "half range, layer 8 full". */
   [[nodiscard]] std::string MaskRangeText(std::uint8_t remapped);
-} // namespace faf::editor
+} // namespace scfa::editor

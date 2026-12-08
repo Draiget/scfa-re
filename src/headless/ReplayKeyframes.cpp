@@ -25,7 +25,7 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimKeyframe.h"
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -371,4 +371,4 @@ namespace faf::headless
     );
     return line;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -87,4 +87,4 @@ namespace faf::editor
     EXPECT_NEAR(v[3] * v[6] + v[4] * v[7] + v[5] * v[8], 0.0f, 1e-5f);
     EXPECT_STREQ(reinterpret_cast<const char*>(scm.data() + U32(scm, 0x24)), "made by a test");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

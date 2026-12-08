@@ -4,7 +4,7 @@
 
 #include "editor/doc/EdJson.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -97,4 +97,4 @@ namespace faf::editor
     layers = std::move(read);
     return {};
   }
-} // namespace faf::editor
+} // namespace scfa::editor

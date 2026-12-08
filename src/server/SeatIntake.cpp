@@ -18,7 +18,7 @@
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -217,4 +217,4 @@ namespace faf::server
     }
     return line;
   }
-} // namespace faf::server
+} // namespace scfa::server

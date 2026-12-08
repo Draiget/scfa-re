@@ -16,7 +16,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   bool Same(
     const EmitterBlueprint& a,
@@ -131,7 +131,7 @@ EmitterBlueprint {
     TheGamesEmittersReadAndWriteBack
   )
   {
-    const std::string folder = faf::editor::test::EnvText("FAF_RETAIL_EMITTERS");
+    const std::string folder = scfa::editor::test::EnvText("FAF_RETAIL_EMITTERS");
     if (folder.empty()) {
       GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set (a folder of the game's effects/emitters/*.bp)";
     }
@@ -283,7 +283,7 @@ EmitterBlueprint {
     TheGamesBeamsAndTrailsReadAndWriteBack
   )
   {
-    const std::string folder = faf::editor::test::EnvText("FAF_RETAIL_EMITTERS");
+    const std::string folder = scfa::editor::test::EnvText("FAF_RETAIL_EMITTERS");
     if (folder.empty()) {
       GTEST_SKIP() << "FAF_RETAIL_EMITTERS is not set";
     }

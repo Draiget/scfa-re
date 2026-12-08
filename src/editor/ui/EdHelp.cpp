@@ -7,7 +7,7 @@
 
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   bool& FullHelpText()
   {
@@ -68,4 +68,4 @@ namespace faf::editor
       ImGui::EndTooltip();
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

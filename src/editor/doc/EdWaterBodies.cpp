@@ -6,7 +6,7 @@
 
 #include "editor/doc/EdLuaText.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -326,4 +326,4 @@ namespace faf::editor
     }
     return descs;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

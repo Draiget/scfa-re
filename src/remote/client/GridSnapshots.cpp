@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see GridSnapshots.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -118,4 +118,4 @@ namespace faf::remote::client
     mBeats.pop_front();
     return true;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

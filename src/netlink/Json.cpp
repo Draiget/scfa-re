@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   namespace
   {
@@ -547,4 +547,4 @@ namespace faf::netlink
     WriteValue(out, value);
     return out;
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

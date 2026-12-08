@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -138,4 +138,4 @@ namespace faf::editor
     EXPECT_EQ(InvertedHeightMode(HeightBrushMode::WaterErode), HeightBrushMode::Deposit);
     EXPECT_EQ(InvertedHeightMode(HeightBrushMode::Flatten), HeightBrushMode::Flatten);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

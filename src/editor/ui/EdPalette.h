@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
 
@@ -17,4 +17,4 @@ namespace faf::editor
    * stays unrun. Up and Down pick, Enter runs, Escape closes.
    */
   void DrawCommandPalette(EdCommands& commands);
-} // namespace faf::editor
+} // namespace scfa::editor

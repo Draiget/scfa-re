@@ -11,7 +11,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   TEST(
     RoundNineField,

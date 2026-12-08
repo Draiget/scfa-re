@@ -9,10 +9,10 @@
 
 namespace
 {
-  using faf::editor::GroundKind;
-  using faf::editor::GroundKindOf;
-  using faf::editor::GroundKindOfColour;
-  using faf::editor::GroundKindOfName;
+  using scfa::editor::GroundKind;
+  using scfa::editor::GroundKindOf;
+  using scfa::editor::GroundKindOfColour;
+  using scfa::editor::GroundKindOfName;
 
   TEST(
     GroundKind,

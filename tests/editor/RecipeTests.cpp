@@ -15,8 +15,8 @@
 
 namespace
 {
-  using namespace faf::editor;
-  namespace field = faf::editor::field;
+  using namespace scfa::editor;
+  namespace field = scfa::editor::field;
 
   TEST(
     Recipes,

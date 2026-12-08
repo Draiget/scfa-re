@@ -16,9 +16,9 @@ TEST(
   EntityIdsCarryTheirArmy
 )
 {
-  EXPECT_EQ(faf::server::ArmyOfEntity(0x00000005u), 0u);
-  EXPECT_EQ(faf::server::ArmyOfEntity(0x00300012u), 3u);
-  EXPECT_EQ(faf::server::ArmyOfEntity(0x10F00001u), 15u); // the family bits don't count
+  EXPECT_EQ(scfa::server::ArmyOfEntity(0x00000005u), 0u);
+  EXPECT_EQ(scfa::server::ArmyOfEntity(0x00300012u), 3u);
+  EXPECT_EQ(scfa::server::ArmyOfEntity(0x10F00001u), 15u); // the family bits don't count
 }
 
 TEST(
@@ -38,10 +38,10 @@ TEST(
   packet.mArmyUpdates[1].mFaction = 3;
   packet.mArmyUpdates[1].mIsOutOfGame = 1u;
 
-  faf::server::CArmyBoard board;
+  scfa::server::CArmyBoard board;
   board.ReadPacket(packet);
   EXPECT_EQ(board.Armies(), 2u);
-  const std::vector<faf::server::CArmyBoard::SPlayer> players{
+  const std::vector<scfa::server::CArmyBoard::SPlayer> players{
     {"Ann", 2, true, 1001, ""}, {"AI: rush", 3, false, 0, "defeat -10"}
   };
   const std::string json = board.Json(120, players);
@@ -64,7 +64,7 @@ TEST(
   NoPacketYetGivesThePlayersOnly
 )
 {
-  const faf::server::CArmyBoard board;
+  const scfa::server::CArmyBoard board;
   const std::string json = board.Json(0, {{"Ann", 1, true, 1001, ""}});
   EXPECT_EQ(
     json,

@@ -9,7 +9,7 @@
 #include <memory>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1269,4 +1269,4 @@ namespace faf::editor
     }
     return changed;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

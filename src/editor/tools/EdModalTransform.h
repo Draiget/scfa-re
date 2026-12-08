@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * G and R in the view (the consolidated design's Object > Transform, as Blender's): the selection follows the cursor
@@ -43,4 +43,4 @@ namespace faf::editor
 
   /** The HUD's words: "Move  X  12.5" / "Turn  45 degrees". */
   [[nodiscard]] std::string ModalHudText(const ModalInput& input, const ModalDelta& delta);
-} // namespace faf::editor
+} // namespace scfa::editor

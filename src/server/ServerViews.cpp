@@ -31,7 +31,7 @@
 #include "server/RoomScriptData.h"
 #include "server/ServerNet.h"
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -788,4 +788,4 @@ namespace faf::server
       mFailures += TakeClientFailures(army);
     }
   }
-} // namespace faf::server
+} // namespace scfa::server

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The maps opened last, newest first, as their scenario paths (`/maps/x/x_scenario.lua`); kept in a text file, one a
    * line. */
@@ -20,4 +20,4 @@ namespace faf::editor
   WithRecentMap(std::vector<std::string> list, const std::string& scenario, std::size_t kept = kRecentMapsKept);
 
   bool WriteRecentMaps(const std::string& file, const std::vector<std::string>& list);
-} // namespace faf::editor
+} // namespace scfa::editor

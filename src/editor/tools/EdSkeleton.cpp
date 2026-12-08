@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -483,4 +483,4 @@ namespace faf::editor
     }
     return made;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

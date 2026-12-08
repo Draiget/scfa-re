@@ -28,7 +28,7 @@
 // channels over one UDP socket. No engine dependency and no thread: the owner pumps them. Who holds a
 // token may hold a channel; what the bytes on it mean is up to the owner.
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   /** The first byte of each message between a player and a game server. */
   enum class ESeatMessage : std::uint8_t
@@ -591,4 +591,4 @@ namespace faf::remote::net
     std::atomic<bool> mStopPump{false};
     std::uint64_t mOwnerPumpUs = 0; // the caller's last `Pump`, on the `now` clock
   };
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

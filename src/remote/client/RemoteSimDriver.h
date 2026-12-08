@@ -39,7 +39,7 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   class CRemoteSimDriver final : public moho::ISTIDriver
   {
@@ -165,4 +165,4 @@ namespace faf::remote::client
     const Wm3::AxisAlignedBox3f& mapBounds,
     bool multiplayer
   );
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

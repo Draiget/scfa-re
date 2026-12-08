@@ -24,7 +24,7 @@
 #include "moho/resource/blueprints/RPropBlueprint.h"
 #include "moho/sim/RRuleGameRules.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -219,4 +219,4 @@ namespace faf::editor
     mEntries.clear();
     mWanted.clear();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

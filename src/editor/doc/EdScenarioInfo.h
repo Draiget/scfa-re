@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The map's own fields in `_scenario.lua` (Map › Map info): its name, description, type, version and no-rush radius
@@ -44,4 +44,4 @@ namespace faf::editor
 
   /** The text without a leading `<LOC id>` tag (as the game shows it). */
   [[nodiscard]] std::string WithoutLoc(const std::string& text);
-} // namespace faf::editor
+} // namespace scfa::editor

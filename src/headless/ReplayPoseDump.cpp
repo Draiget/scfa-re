@@ -17,7 +17,7 @@
 
 // Engine addition, server mode: see ReplayPoseDump.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -838,4 +838,4 @@ namespace faf::headless
     mClientBeats.clear();
     return mResult;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

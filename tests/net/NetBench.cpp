@@ -124,7 +124,7 @@ namespace
     bool clientCongestionControl = false;
     double ackDelayMs = 10;
     double minRtoMs = 50;
-    faf::remote::client::SInterpConfig interp;
+    scfa::remote::client::SInterpConfig interp;
     std::string out;
     std::string arrivals;
     std::vector<std::pair<std::string, std::string>> convars;
@@ -294,12 +294,12 @@ namespace
       , mInitiator(initiator)
     {
       if (mLaneOn) {
-        faf::remote::net::ChannelConfig config;
+        scfa::remote::net::ChannelConfig config;
         config.redundancy = static_cast<std::uint32_t>(o.redundancy);
         config.timeoutUs = 24ull * 3600 * 1000 * 1000;
         config.keepaliveIntervalUs = 1'000'000;
-        mLane = std::make_unique<faf::remote::net::NetChannel>(config);
-        faf::remote::net::ChannelKeys keys;
+        mLane = std::make_unique<scfa::remote::net::NetChannel>(config);
+        scfa::remote::net::ChannelKeys keys;
         for (std::size_t i = 0; i < keys.send.size(); ++i) {
           keys.send[i] = static_cast<std::uint8_t>(initiator ? i : 0x80 + i);
           keys.receive[i] = static_cast<std::uint8_t>(initiator ? 0x80 + i : i);
@@ -359,7 +359,7 @@ namespace
     }
 
     [[nodiscard]] bool OffersGameChannel(
-      faf::remote::net::ChannelKeys& keys,
+      scfa::remote::net::ChannelKeys& keys,
       bool& keyed
     ) const override
     {
@@ -404,7 +404,7 @@ namespace
     bool mChannel;
     bool mInitiator;
     std::mutex mLaneMutex;
-    std::unique_ptr<faf::remote::net::NetChannel> mLane;
+    std::unique_ptr<scfa::remote::net::NetChannel> mLane;
   };
 
   // Arrival times of one sender's beats at one receiver.
@@ -678,8 +678,8 @@ namespace
     const Options& o
   )
   {
-    namespace rn = faf::remote::net;
-    namespace rc = faf::remote::client;
+    namespace rn = scfa::remote::net;
+    namespace rc = scfa::remote::client;
     constexpr std::uint8_t kView = 1;
     constexpr std::uint8_t kOrder = 2;
     constexpr std::uint8_t kBurst = 3;
@@ -961,7 +961,7 @@ namespace
     const Options& o
   )
   {
-    namespace rc = faf::remote::client;
+    namespace rc = scfa::remote::client;
     std::ifstream f(o.arrivals);
     if (!f) {
       std::fprintf(stderr, "cannot read %s\n", o.arrivals.c_str());

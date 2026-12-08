@@ -35,7 +35,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace faf::editor::field
+namespace scfa::editor::field
 {
   namespace
   {
@@ -394,4 +394,4 @@ namespace faf::editor::field
     };
     const Registrar gRegistrar;
   } // namespace
-} // namespace faf::editor::field
+} // namespace scfa::editor::field

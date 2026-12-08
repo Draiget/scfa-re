@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see FrameWindow.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   const wire::SViewFrame* CServerFrameWindow::Baseline() const noexcept
   {
@@ -93,4 +93,4 @@ namespace faf::remote
     }
     return true;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

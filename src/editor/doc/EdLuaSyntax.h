@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What a piece of Lua text is, for colouring it (the Script Editor). */
   enum class LuaSpanKind
@@ -32,4 +32,4 @@ namespace faf::editor
   /** The text cut into coloured spans, in order and covering it (a span may run over lines: long comments and strings).
    */
   std::vector<LuaSpan> LuaSpans(const std::string& text);
-} // namespace faf::editor
+} // namespace scfa::editor

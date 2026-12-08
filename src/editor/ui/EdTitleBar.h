@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
   struct EdMenu;
@@ -48,4 +48,4 @@ namespace faf::editor
 
   /** One menu's entries as ImGui menu items (also used by right-click menus). */
   void DrawMenuItems(EdCommands& commands, const std::vector<EdMenuItem>& items);
-} // namespace faf::editor
+} // namespace scfa::editor

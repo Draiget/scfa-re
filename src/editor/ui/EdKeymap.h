@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
 
@@ -99,4 +99,4 @@ namespace faf::editor
    * to the button alone; false when none (the press is the tool's).
    */
   bool CameraGestureFor(int button, bool ctrl, bool shift, bool alt, CameraGesture& gesture);
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -27,13 +27,13 @@
 
 #include "editor/terrain/gpu/EdGpuShaders.generated.h"
 
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/field_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   // ---- kernel table
   // --------------------------------------------------------------------------------------------------------------------------
@@ -396,7 +396,7 @@ namespace faf::editor::gpu
       backend_->MarkFailed(why);
     }
   }
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu
 
 // =================================================================================================================================================
 // Direct3D 11
@@ -415,7 +415,7 @@ namespace faf::editor::gpu
 #include <d3d11.h>
 #include <dxgi.h>
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   namespace
   {
@@ -1555,11 +1555,11 @@ namespace faf::editor::gpu
       BackendInfo info_;
     };
   } // namespace
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu
 
 #endif // FAFRE_PLATFORM_WINDOWS
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
 #if !FAFRE_PLATFORM_WINDOWS
   namespace
@@ -1612,4 +1612,4 @@ namespace faf::editor::gpu
 #endif
     return backend;
   }
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

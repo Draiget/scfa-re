@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see RemoteClientManager.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -487,4 +487,4 @@ namespace faf::remote::client
       CClientManagerImpl::Disconnect();
     }
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

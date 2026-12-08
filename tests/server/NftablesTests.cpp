@@ -13,8 +13,8 @@
 
 namespace
 {
-  using faf::server::MakeNftablesRuleset;
-  using faf::server::SNftablesConfig;
+  using scfa::server::MakeNftablesRuleset;
+  using scfa::server::SNftablesConfig;
 
   [[nodiscard]] bool Has(
     const std::string& text,
@@ -24,15 +24,15 @@ namespace
     return text.contains(part);
   }
 
-  using faf::remote::net::IpAddress;
-  using faf::remote::net::MapIpv4;
+  using scfa::remote::net::IpAddress;
+  using scfa::remote::net::MapIpv4;
 
   [[nodiscard]] IpAddress Ip(
     const char* const text
   )
   {
     IpAddress address{};
-    EXPECT_TRUE(faf::remote::net::ParseAddress(text, address)) << text;
+    EXPECT_TRUE(scfa::remote::net::ParseAddress(text, address)) << text;
     return address;
   }
 
@@ -41,9 +41,9 @@ namespace
     ElementText
   )
   {
-    EXPECT_EQ(faf::server::NftablesElementText(MapIpv4(0xC000024Du)), "192.0.2.77");
-    EXPECT_EQ(faf::server::NftablesElementText(MapIpv4(0xC6336401u)), "198.51.100.1");
-    EXPECT_EQ(faf::server::NftablesElementText(Ip("2001:db8:aa:bb:1:2:3:4")), "2001:db8:aa:bb::/64");
+    EXPECT_EQ(scfa::server::NftablesElementText(MapIpv4(0xC000024Du)), "192.0.2.77");
+    EXPECT_EQ(scfa::server::NftablesElementText(MapIpv4(0xC6336401u)), "198.51.100.1");
+    EXPECT_EQ(scfa::server::NftablesElementText(Ip("2001:db8:aa:bb:1:2:3:4")), "2001:db8:aa:bb::/64");
   }
 
   // Issue #160: IPv6 addresses go into their own set by /64; one /64 is one element.

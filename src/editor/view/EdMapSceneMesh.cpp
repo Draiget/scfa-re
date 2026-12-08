@@ -42,7 +42,7 @@ namespace moho
   extern float ren_ShadowExtraMaxY;
 } // namespace moho
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -979,4 +979,4 @@ namespace faf::editor
       }
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

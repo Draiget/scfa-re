@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A mod project (FAF Studio's mod projects, design §8 Assets and mods): a folder in the vault's `mods` folder, so
@@ -254,4 +254,4 @@ namespace faf::editor
   OpenModProject(const std::filesystem::path& folder, bool* fromBackup = nullptr);
   /** The projects in a mods folder (folders with an editor_project.json), sorted. */
   [[nodiscard]] std::vector<std::string> ModProjectsIn(const std::filesystem::path& mods);
-} // namespace faf::editor
+} // namespace scfa::editor

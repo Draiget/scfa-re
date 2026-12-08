@@ -11,7 +11,7 @@
 
 // Engine addition, server mode: see BeatChangeSet.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   void CBeatChangeSet::OnEntityWillSync(
     moho::Entity& entity
@@ -64,4 +64,4 @@ namespace faf::remote
     mBeat = sim.mCurBeat;
     OnBeatChanges(sim, packet);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

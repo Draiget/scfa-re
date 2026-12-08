@@ -12,7 +12,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -360,4 +360,4 @@ namespace faf::editor
     mCommitAsked = true;
     return mStack.Steps().back();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

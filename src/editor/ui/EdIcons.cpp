@@ -7,7 +7,7 @@
 #include <cmath>
 #include <initializer_list>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -292,4 +292,4 @@ namespace faf::editor
     );
     return clicked && enabled;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

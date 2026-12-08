@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <system_error>
 
-namespace faf::editor
+namespace scfa::editor
 {
   int UserFileFormat(
     std::string_view text
@@ -118,4 +118,4 @@ namespace faf::editor
     }
     return false;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

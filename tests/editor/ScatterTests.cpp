@@ -10,9 +10,9 @@
 
 namespace
 {
-  using faf::editor::ScatterOptions;
-  using faf::editor::ScatterPoints;
-  using faf::editor::SlopeDegrees;
+  using scfa::editor::ScatterOptions;
+  using scfa::editor::ScatterPoints;
+  using scfa::editor::SlopeDegrees;
 
   const auto kAll = [](float, float) {
     return true;

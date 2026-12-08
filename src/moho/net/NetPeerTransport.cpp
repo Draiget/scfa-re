@@ -95,7 +95,7 @@ namespace moho
     const CNetUDPConnector* connector,
     const std::uint32_t addrHost,
     const std::uint16_t portHost,
-    faf::remote::net::ChannelKeys& keys,
+    scfa::remote::net::ChannelKeys& keys,
     bool& keyed
   )
   {

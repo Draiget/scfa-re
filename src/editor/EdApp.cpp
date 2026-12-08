@@ -156,7 +156,7 @@ namespace moho
   extern bool ren_TerrainSurface; // the height field's surface drawn (WRenViewport.cpp)
 } // namespace moho
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -12286,7 +12286,7 @@ namespace faf::editor
           );
         }
       } else {
-        made = faf::editor::MakeMapTexture(terrain->heights, terrain->width, terrain->height, target, options, size);
+        made = scfa::editor::MakeMapTexture(terrain->heights, terrain->width, terrain->height, target, options, size);
       }
       if (!made) {
         PostStatusMessage("The map-wide texture wasn't made: " + made.error());
@@ -17726,4 +17726,4 @@ namespace faf::editor
     }
     return exitCode;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

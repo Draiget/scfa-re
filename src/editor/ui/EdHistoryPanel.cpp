@@ -18,7 +18,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdShell::DrawHistoryPanel()
   {
@@ -97,4 +97,4 @@ namespace faf::editor
       gpg::Logf("editor: history: %s x%d to step %d (%d asked)", command, done, target, steps < 0 ? -steps : steps);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

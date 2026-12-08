@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <thread>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1736,4 +1736,4 @@ namespace faf::editor
     }
     return converted;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

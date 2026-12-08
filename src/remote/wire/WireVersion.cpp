@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see WireVersion.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -116,4 +116,4 @@ namespace faf::remote::wire
     }
     return std::nullopt;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

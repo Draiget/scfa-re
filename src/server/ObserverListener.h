@@ -23,7 +23,7 @@
 // no sooner than the observer delay after the server wrote it; when the game is over and everything has gone, the
 // connection closes. Linux only, as the server.
 
-namespace faf::server
+namespace scfa::server
 {
   class CObserverListener
   {
@@ -93,4 +93,4 @@ namespace faf::server
     bool mHoldUnknown = false;
     std::vector<std::string> mNews;
   };
-} // namespace faf::server
+} // namespace scfa::server

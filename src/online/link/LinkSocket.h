@@ -30,7 +30,7 @@
 #include <unistd.h>
 #endif
 
-namespace faf::online::link
+namespace scfa::online::link
 {
 #if FAFRE_PLATFORM_WINDOWS
   using SocketHandle = SOCKET;
@@ -252,4 +252,4 @@ namespace faf::online::link
     }
     return true;
   }
-} // namespace faf::online::link
+} // namespace scfa::online::link

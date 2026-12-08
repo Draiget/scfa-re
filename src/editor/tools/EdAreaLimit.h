@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct AreaBounds
   {
@@ -53,4 +53,4 @@ namespace faf::editor
       rect[1] = std::min(rect[1], rect[3] - 1.0f);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

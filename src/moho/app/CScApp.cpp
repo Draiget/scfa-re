@@ -743,15 +743,15 @@ namespace
 #if FAF_SERVER_MODE
     // Engine addition, server mode: `/oraclegolden <file>`, the visibility oracle's golden test
     // (remote/client/OracleGolden.h), for whatever session starts below.
-    (void)faf::remote::client::InstallOracleGoldenFromCommandLine();
+    (void)scfa::remote::client::InstallOracleGoldenFromCommandLine();
 
     // Engine addition, server mode: `/connectserver` takes over startup. Without it, every
     // path below runs as before.
     // The server's lobby signals make the lobby, as launcher link's commands would (lobby Lua unchanged).
-    switch (faf::remote::StartServerSessionFromCommandLine(&moho::SERVERROOM_Start)) {
-    case faf::remote::EServerSessionStart::NotRequested:
+    switch (scfa::remote::StartServerSessionFromCommandLine(&moho::SERVERROOM_Start)) {
+    case scfa::remote::EServerSessionStart::NotRequested:
       break;
-    case faf::remote::EServerSessionStart::Started:
+    case scfa::remote::EServerSessionStart::Started:
       // Plan WP12.2: a launcher that started the game with /gpgnet too keeps it as its channel (states, results);
       // its lobby and link commands are ignored (ServerRoomUi.h).
       if (moho::CFG_GetArgOption("/gpgnet", 1, &args) && !args.empty()) {
@@ -768,7 +768,7 @@ namespace
         }
       }
       return;
-    case faf::remote::EServerSessionStart::Failed:
+    case scfa::remote::EServerSessionStart::Failed:
       if (gShellApp != nullptr) {
         gShellApp->ExitMainLoop();
       }

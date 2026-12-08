@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor::field
+namespace scfa::editor::field
 {
   struct Grid
   {
@@ -245,4 +245,4 @@ namespace faf::editor::field
     return kG;
   }
 
-} // namespace faf::editor::field
+} // namespace scfa::editor::field

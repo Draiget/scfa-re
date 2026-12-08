@@ -11,7 +11,7 @@
 #include "moho/net/CMessageStream.h"
 #include "moho/net/ECmdStreamOp.h"
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -138,4 +138,4 @@ namespace faf::headless
     }
     return report + (anyRefused ? " (delivered anyway, to keep the recorded game)" : " none");
   }
-} // namespace faf::headless
+} // namespace scfa::headless

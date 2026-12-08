@@ -11,7 +11,7 @@
 #include <set>
 #include <sstream>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -913,4 +913,4 @@ namespace faf::editor
     }
     return grid;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

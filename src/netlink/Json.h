@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   class JsonValue
   {
@@ -204,4 +204,4 @@ namespace faf::netlink
   // other side casts each byte to a char and counts braces without looking at
   // strings (contract §2, "Framing").
   std::string WriteJson(const JsonValue& value);
-} // namespace faf::netlink
+} // namespace scfa::netlink

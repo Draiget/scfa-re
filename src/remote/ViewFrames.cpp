@@ -26,7 +26,7 @@
 
 // Engine addition, server mode: see ViewFrames.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   CViewFrames::CViewFrames(
     const wire::SContentTables& tables,
@@ -1327,4 +1327,4 @@ namespace faf::remote
       }
     }
   }
-} // namespace faf::remote
+} // namespace scfa::remote

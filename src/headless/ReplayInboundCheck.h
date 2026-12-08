@@ -46,7 +46,7 @@ namespace moho
   struct CMessage;
 } // namespace moho
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayInboundCheck
   {
@@ -113,7 +113,7 @@ namespace faf::headless
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoders' own, apart from the sim's
     fa::auto_ptr<gpg::Stream> mNoRecording;
     std::vector<std::vector<char>> mCaptured; // what a marshaller sent for one message
-    faf::remote::client::CRemoteClientManager mCapture;
+    scfa::remote::client::CRemoteClientManager mCapture;
     std::unique_ptr<moho::CMarshaller> mMarshaller;
     remote::CViewIdMap mNoMap{-1};                 // the translator's map before a source is known
     remote::CInboundIdTranslator mTranslator;      // the server's intake
@@ -132,4 +132,4 @@ namespace faf::headless
     std::map<std::string, std::uint64_t> mCallbacks;                        // calls by name
     std::map<std::pair<std::string, std::string>, SPayloadIds> mPayloadIds; // (callback, key path)
   };
-} // namespace faf::headless
+} // namespace scfa::headless

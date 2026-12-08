@@ -21,7 +21,7 @@
 
 // Engine addition, server mode: see LoopbackLink.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   wire::SFrameCodec MakeLoopbackCodec(
     const float mapSizeX,
@@ -435,4 +435,4 @@ namespace faf::remote::client
         .c_str();
     return text;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

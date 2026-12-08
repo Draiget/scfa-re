@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   // An emitter blueprint file (`EmitterBlueprint { ... }`, the game's effects/emitters/*.bp) as the particle editor
   // edits it: its settings, textures and 21 curves, read from the Lua text and written back in the order and number
@@ -241,4 +241,4 @@ namespace faf::editor
   [[nodiscard]] std::expected<FlatBlueprint, std::string> ParseFlatBlueprint(const std::string& text);
   /** The file's text: `Kind {`, a key a line (four spaces, as the game's own), `}`. */
   std::string WriteFlatBlueprint(const FlatBlueprint& blueprint);
-} // namespace faf::editor
+} // namespace scfa::editor

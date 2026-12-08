@@ -24,7 +24,7 @@
 #include <fstream>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -793,4 +793,4 @@ namespace faf::editor
     ImGui::EndChild();
     ImGui::EndPopup();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

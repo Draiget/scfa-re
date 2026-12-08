@@ -40,7 +40,7 @@
 // (attachment parent and children, a unit's creator, selection inheritor, focus, guarded unit and
 // target blip) must be one the client holds. Each miss is a violation, counted by kind.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayViewFrameStats final : public remote::CViewFrames
   {
@@ -146,4 +146,4 @@ namespace faf::headless
     std::uint64_t mIdsChecked = 0; // renumbered ids found in the frames (with `--view-ids`)
     std::uint64_t mIdFailures = 0; // of those, ids that do not map back to a sim id of their family and source
   };
-} // namespace faf::headless
+} // namespace scfa::headless

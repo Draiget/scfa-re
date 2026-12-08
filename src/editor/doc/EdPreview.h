@@ -8,7 +8,7 @@
 #include <functional>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The lobby preview's side in pixels (the game's and the retail editor's). */
   constexpr int kPreviewSide = 256;
@@ -70,4 +70,4 @@ namespace faf::editor
    */
   [[nodiscard]] std::vector<char>
   PreviewRecord(float mapWidth, float mapDepth, const std::vector<std::uint32_t>& pixels);
-} // namespace faf::editor
+} // namespace scfa::editor

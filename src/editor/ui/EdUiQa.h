@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct QaItem
   {
@@ -121,4 +121,4 @@ namespace faf::editor
     std::vector<std::string> mReport;
     std::vector<QaLayoutProblem> mProblems;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

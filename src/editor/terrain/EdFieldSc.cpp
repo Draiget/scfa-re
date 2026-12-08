@@ -61,7 +61,7 @@
 #include <limits>
 #include <queue>
 
-namespace faf::editor::field
+namespace scfa::editor::field
 {
   namespace
   {
@@ -892,4 +892,4 @@ namespace faf::editor::field
     };
     const ScOpRegistrar gScOpRegistrar{};
   } // namespace
-} // namespace faf::editor::field
+} // namespace scfa::editor::field

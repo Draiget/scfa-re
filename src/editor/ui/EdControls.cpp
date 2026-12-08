@@ -17,7 +17,7 @@
 #include <cstring>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -827,4 +827,4 @@ namespace faf::editor
   {
     return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

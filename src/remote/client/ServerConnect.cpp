@@ -41,7 +41,7 @@ namespace gpg
   void Logf(const char* fmt, ...);
 } // namespace gpg
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -970,4 +970,4 @@ namespace faf::remote
     }
     return EServerSessionStart::Started;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

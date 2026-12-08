@@ -48,7 +48,7 @@ namespace moho
    * `WeakObject` needs `T` (`WeakPtr<T>::EncodeOwnerLinkSlot` /
    * `DecodeOwnerObject`).
    *
-   * Type-safe node/owner typing after 4z0t's `Refaf::WeakObject`
+   * Type-safe node/owner typing after 4z0t's `Rescfa::WeakObject`
    * (FA-Binary-Patches, include/Refaf/WeakObject.h), which pointed out that the
    * old `void*` slot and `WeakPtr<void>` head accepted any pointer at all. His
    * version makes the owner a CRTP `WeakObject<T>`; Moho's is one non-template

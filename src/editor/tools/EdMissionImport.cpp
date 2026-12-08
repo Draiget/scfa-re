@@ -8,7 +8,7 @@
 #include <functional>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1231,4 +1231,4 @@ namespace faf::editor
     }
     return dialogues;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

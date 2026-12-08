@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::online
+namespace scfa::online
 {
   /** A JSON value: what the API answers are made of. */
   struct JsonNode
@@ -52,4 +52,4 @@ namespace faf::online
   [[nodiscard]] JsonNode JsonArray(std::vector<JsonNode> items);
   /** `node` as compact JSON text: a number from its digits when it has them, strings escaped. */
   [[nodiscard]] std::string ToJson(const JsonNode& node);
-} // namespace faf::online
+} // namespace scfa::online

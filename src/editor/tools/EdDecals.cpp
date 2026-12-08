@@ -14,7 +14,7 @@
 #include "moho/render/CWldTerrainDecal.h"
 #include "moho/terrain/splat/CWldSplat.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -294,4 +294,4 @@ namespace faf::editor
     });
     return textures;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

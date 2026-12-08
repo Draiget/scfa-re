@@ -7,7 +7,7 @@
 
 #include "editor/doc/EdJson.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -218,4 +218,4 @@ namespace faf::editor
     sky.scale *= ratio;
     return ratio;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

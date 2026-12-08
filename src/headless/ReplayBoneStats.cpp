@@ -25,7 +25,7 @@
 
 // Engine addition, server mode: see ReplayBoneStats.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -389,4 +389,4 @@ namespace faf::headless
     );
     return std::string(text) + "; set by: " + writerSummary + calls;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdSelfTests
   {
@@ -61,4 +61,4 @@ namespace faf::editor
     std::string mBudgetResult;
     bool mFinished = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

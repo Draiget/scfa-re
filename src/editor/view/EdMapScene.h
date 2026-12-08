@@ -60,7 +60,7 @@ namespace moho
   struct RUnitBlueprint;
 } // namespace moho
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
   class EdTools;
@@ -1919,4 +1919,4 @@ namespace faf::editor
     Drag mDrag = Drag::None;
     POINT mDragFrom{};
   };
-} // namespace faf::editor
+} // namespace scfa::editor

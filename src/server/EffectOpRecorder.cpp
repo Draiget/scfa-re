@@ -9,7 +9,7 @@
 #include "moho/effects/rendering/SEfxCurve.h"
 #include "moho/entity/Entity.h"
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -116,4 +116,4 @@ namespace faf::server
     const std::lock_guard<std::mutex> lock(sLock);
     return mEncoder.IdOf(effect, id);
   }
-} // namespace faf::server
+} // namespace scfa::server

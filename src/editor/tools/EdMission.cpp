@@ -12,7 +12,7 @@
 #include <cstdlib>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -3188,4 +3188,4 @@ namespace faf::editor
     }
     return m;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

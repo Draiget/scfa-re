@@ -12,11 +12,11 @@
 
 namespace
 {
-  using faf::editor::FindSymmetryPartners;
-  using faf::editor::FollowItem;
-  using faf::editor::kMaxSymmetryCopies;
-  using faf::editor::Symmetry;
-  using faf::editor::SymmetricPlaces;
+  using scfa::editor::FindSymmetryPartners;
+  using scfa::editor::FollowItem;
+  using scfa::editor::kMaxSymmetryCopies;
+  using scfa::editor::Symmetry;
+  using scfa::editor::SymmetricPlaces;
 
   constexpr int kSide = 257; // a 256-unit map
 

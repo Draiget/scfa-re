@@ -7,12 +7,12 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::EdUnitFilter;
-using faf::editor::EdUnitInfo;
-using faf::editor::FactionCounts;
-using faf::editor::FilterUnits;
-using faf::editor::KindCounts;
-using faf::editor::UnitInfoFrom;
+using scfa::editor::EdUnitFilter;
+using scfa::editor::EdUnitInfo;
+using scfa::editor::FactionCounts;
+using scfa::editor::FilterUnits;
+using scfa::editor::KindCounts;
+using scfa::editor::UnitInfoFrom;
 
 namespace
 {

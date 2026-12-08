@@ -9,7 +9,7 @@
 #include <cmath>
 #include <memory>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -317,4 +317,4 @@ namespace faf::editor
       bgra[i] = a;
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

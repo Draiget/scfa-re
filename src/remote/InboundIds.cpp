@@ -14,7 +14,7 @@
 
 // Engine addition, server mode: see InboundIds.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   void CCommandIdRewriter::Drop(
     const char* const message,
@@ -520,4 +520,4 @@ namespace faf::remote
   {
     mNext.EndGame();
   }
-} // namespace faf::remote
+} // namespace scfa::remote

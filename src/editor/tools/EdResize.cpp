@@ -12,7 +12,7 @@
 #include <regex>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   ResizeGeometry MakeResizeGeometry(
     const ResizeOptions& o
@@ -266,4 +266,4 @@ namespace faf::editor
     return m.prefix().str() + m[1].str() + std::to_string(width) + ", " + std::to_string(depth) + m[2].str() +
       m.suffix().str();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -7,7 +7,7 @@
 #include "editor/ui/EdTheme.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<std::string> ApplyTheme(
     const EdTheme& theme,
@@ -161,4 +161,4 @@ namespace faf::editor
     }
     return unknown;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

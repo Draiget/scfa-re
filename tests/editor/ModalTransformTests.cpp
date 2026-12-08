@@ -11,13 +11,13 @@
 
 namespace
 {
-  using faf::editor::ApplyModalDelta;
-  using faf::editor::ArrangePlaces;
-  using faf::editor::ModalDelta;
-  using faf::editor::ModalDeltaFor;
-  using faf::editor::ModalHudText;
-  using faf::editor::ModalInput;
-  using faf::editor::TypeIntoNumber;
+  using scfa::editor::ApplyModalDelta;
+  using scfa::editor::ArrangePlaces;
+  using scfa::editor::ModalDelta;
+  using scfa::editor::ModalDeltaFor;
+  using scfa::editor::ModalHudText;
+  using scfa::editor::ModalInput;
+  using scfa::editor::TypeIntoNumber;
 
   constexpr float kPi = 3.14159265358979f;
 

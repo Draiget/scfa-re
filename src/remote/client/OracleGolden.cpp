@@ -26,7 +26,7 @@
 
 // Engine addition, server mode: see OracleGolden.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -388,4 +388,4 @@ namespace faf::remote::client
     gpg::Logf("ORACLEGOLDEN installed, writing %s", args[0].c_str());
     return true;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

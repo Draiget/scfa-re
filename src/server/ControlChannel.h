@@ -20,7 +20,7 @@
 // tag), the nonce the frame's counter in that direction (8 bytes little-endian, then zeros), the length its additional
 // data. Go has both: `blake2b.New(32, key)`, `chacha20poly1305.NewX`.
 
-namespace faf::server
+namespace scfa::server
 {
   using ControlKey = std::array<std::uint8_t, 32>;
   using ControlNonce = std::array<std::uint8_t, 24>;
@@ -89,4 +89,4 @@ namespace faf::server
     std::vector<std::uint8_t> mInbox; // bytes of a frame not yet whole
     std::vector<std::vector<std::uint8_t>> mMessages;
   };
-} // namespace faf::server
+} // namespace scfa::server

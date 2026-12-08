@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Stratum recipes (FAF Studio's recipes.lua): the texture layers painted with the eight kinds of ground a landscape
@@ -212,4 +212,4 @@ namespace faf::editor
     const std::map<int, field::Grid>& target,
     std::array<float, 9>& shares
   );
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * One thing the editor can do. Every menu item, key, toolbar button and the command palette run commands from one
@@ -97,4 +97,4 @@ namespace faf::editor
   [[nodiscard]] std::string MenuLabelText(std::string_view label);
   /** The letter after the `&`, upper-case, or 0. */
   [[nodiscard]] char MenuAccessKey(std::string_view label);
-} // namespace faf::editor
+} // namespace scfa::editor

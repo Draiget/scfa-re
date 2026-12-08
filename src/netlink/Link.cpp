@@ -18,7 +18,7 @@
 #include <shared_mutex>
 #include <sstream>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   namespace
   {
@@ -1672,4 +1672,4 @@ namespace faf::netlink
       self->mInvalidReceived.fetch_add(1);
     }
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

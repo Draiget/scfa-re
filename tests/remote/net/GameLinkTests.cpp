@@ -29,7 +29,7 @@
 #include "remote/net/NetChannel.h"
 #include "remote/net/UdpSocket.h"
 
-using namespace faf::remote::net;
+using namespace scfa::remote::net;
 
 namespace
 {

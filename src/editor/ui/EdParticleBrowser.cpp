@@ -20,7 +20,7 @@
 #include <cstdio>
 #include <iterator>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -303,4 +303,4 @@ namespace faf::editor
     DrawUnsavedModal();
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

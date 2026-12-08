@@ -8,7 +8,7 @@
 #include <fstream>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     EditorMods,
@@ -88,4 +88,4 @@ namespace faf::editor
     EXPECT_FALSE(ReadEditorModInfo("uid = 'x'\neditor_mod = true\n", root / "hooked").simHooks) << "ui_only missing";
     std::filesystem::remove_all(root, ec);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

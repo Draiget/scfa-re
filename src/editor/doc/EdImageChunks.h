@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** A DDS image inside a `.scmap`: its 4-byte length, then the image ("DDS ", a 124-byte header, the data). */
   struct ImageChunk
@@ -32,4 +32,4 @@ namespace faf::editor
     const std::vector<std::string>& originals,
     const std::vector<bool>& keep
   );
-} // namespace faf::editor
+} // namespace scfa::editor

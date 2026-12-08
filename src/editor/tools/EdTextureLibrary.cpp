@@ -16,7 +16,7 @@
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -308,4 +308,4 @@ namespace faf::editor
         EdImGuiRenderer::CreateImage(static_cast<int>(level.width), static_cast<int>(level.height), pixels.data());
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

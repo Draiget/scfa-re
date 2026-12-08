@@ -37,7 +37,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CWldSession.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -3267,4 +3267,4 @@ namespace faf::editor
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(4);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

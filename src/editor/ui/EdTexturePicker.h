@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdTextureLibrary;
 
@@ -42,4 +42,4 @@ namespace faf::editor
     std::size_t mFoldersFor = 0; // the choices' count the folders were listed for
     float mTile = 96.0f;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

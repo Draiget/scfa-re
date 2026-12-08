@@ -13,7 +13,7 @@
 #include "lua/luaplus/include/lauxlib.h"
 #include "lua/luaplus/include/lua.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -288,4 +288,4 @@ Theme = {
     }
     return themes;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

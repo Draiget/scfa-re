@@ -33,8 +33,8 @@
 
 namespace
 {
-  using faf::online::FafAuth;
-  using faf::online::FafServerSession;
+  using scfa::online::FafAuth;
+  using scfa::online::FafServerSession;
 
   std::string ReadFile(
     const std::filesystem::path& path
@@ -112,7 +112,7 @@ int main(
     return found != options.end() ? found->second : fallback;
   };
 
-  faf::online::FafEndpoints endpoints;
+  scfa::online::FafEndpoints endpoints;
   endpoints.oauthUrl = option("--oauth", endpoints.oauthUrl);
   endpoints.apiUrl = option("--api", endpoints.apiUrl);
   endpoints.clientId = option("--client-id", endpoints.clientId);
@@ -120,7 +120,7 @@ int main(
   endpoints.tokenDescription = "faf-online-probe login";
   endpoints.approveWho = "faf-online-probe";
 
-  faf::online::FafServerSessionSettings settings;
+  scfa::online::FafServerSessionSettings settings;
   settings.userServiceUrl = option("--user-service", settings.userServiceUrl);
   settings.webSocketUrl = option("--ws");
   settings.uidProgram = option("--uid-program");
@@ -230,7 +230,7 @@ int main(
   std::printf("welcome: %s (id %s)\n", lobby.Login().c_str(), lobby.PlayerId().c_str());
 
   if (command == "host") {
-    faf::online::FafHostRequest request;
+    scfa::online::FafHostRequest request;
     request.title = option("--title", "faf-online-probe test");
     request.mapname = option("--map", "scmp_009");
     request.featuredMod = option("--mod", "faf");

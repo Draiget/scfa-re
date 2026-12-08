@@ -13,7 +13,7 @@
 #include <expected>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** How a group of copies gets its value. */
   enum class SymmetryCombine
@@ -76,4 +76,4 @@ namespace faf::editor
     int fieldHeight,
     const SymmetrizeOptions& options
   );
-} // namespace faf::editor
+} // namespace scfa::editor

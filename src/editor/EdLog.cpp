@@ -13,7 +13,7 @@
 
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -331,4 +331,4 @@ namespace faf::editor
     out.swap(mMissionTrace);
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

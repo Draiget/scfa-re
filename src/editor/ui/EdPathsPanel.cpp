@@ -14,7 +14,7 @@
 #include <ranges>
 #include <functional>
 
-namespace faf::editor
+namespace scfa::editor
 {
   EdPathsPanel::EdPathsPanel(
     EdDocument& document
@@ -744,4 +744,4 @@ namespace faf::editor
       mState.ask = PathEditState::Ask::SkeletonClear;
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

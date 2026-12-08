@@ -4,7 +4,7 @@
 
 #include <cctype>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -288,4 +288,4 @@ namespace faf::editor
     builder.Set("BuildConditions", "{}");
     return builder;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -14,7 +14,7 @@
 #include "gpg/gal/TextureContext.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -392,4 +392,4 @@ float4 ImGuiPS(ImGuiPixel input) : SV_Target
       listIndexBase += static_cast<std::uint32_t>(list->IdxBuffer.Size);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -9,11 +9,11 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::FindHelpTopic;
-using faf::editor::HelpTopicForWindow;
-using faf::editor::HelpTopics;
-using faf::editor::SearchHelp;
-using faf::editor::TourSteps;
+using scfa::editor::FindHelpTopic;
+using scfa::editor::HelpTopicForWindow;
+using scfa::editor::HelpTopics;
+using scfa::editor::SearchHelp;
+using scfa::editor::TourSteps;
 
 namespace
 {

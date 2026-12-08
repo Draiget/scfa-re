@@ -30,7 +30,7 @@
 #include "remote/net/ReliableStream.h"
 #include "remote/net/StyleProof.h"
 
-using namespace faf::remote::net;
+using namespace scfa::remote::net;
 
 namespace
 {

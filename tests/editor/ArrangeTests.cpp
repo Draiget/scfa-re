@@ -13,11 +13,11 @@
 
 namespace
 {
-  using faf::editor::Arrange;
-  using faf::editor::ArrangeFromId;
-  using faf::editor::ArrangeId;
-  using faf::editor::ArrangeOp;
-  using faf::editor::ArrangePlaces;
+  using scfa::editor::Arrange;
+  using scfa::editor::ArrangeFromId;
+  using scfa::editor::ArrangeId;
+  using scfa::editor::ArrangeOp;
+  using scfa::editor::ArrangePlaces;
 
   constexpr float kPi = 3.14159265358979f;
 

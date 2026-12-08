@@ -11,11 +11,11 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::BuiltInThemeSources;
-using faf::editor::EdTheme;
-using faf::editor::LoadThemes;
-using faf::editor::ParseThemeColor;
-using faf::editor::ReadTheme;
+using scfa::editor::BuiltInThemeSources;
+using scfa::editor::EdTheme;
+using scfa::editor::LoadThemes;
+using scfa::editor::ParseThemeColor;
+using scfa::editor::ReadTheme;
 
 namespace
 {

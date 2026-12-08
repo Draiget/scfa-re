@@ -36,7 +36,7 @@
 // also be something the view holds (`SetHeldTest`), or a modified client could order an attack on a
 // unit it can't see and learn where it is from the way its own unit sets off.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /**
    * Plan WP5.11: the Lua fields of sim callbacks that carry an entity id, as the routing policy
@@ -277,4 +277,4 @@ namespace faf::remote
     const CViewIdMap* mMap;
     std::function<bool(std::uint32_t id)> mHeld;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

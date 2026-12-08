@@ -10,7 +10,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   /** The largest step between neighbouring pixels across the image's left/right seam, and inside it. */
   void Steps(

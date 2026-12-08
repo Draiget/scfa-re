@@ -15,10 +15,10 @@
 
 namespace
 {
-  using faf::remote::CViewAudit;
-  using faf::remote::EViewAuditIncident;
-  using faf::remote::SAuditEntity;
-  using faf::remote::SViewAuditLuaFacts;
+  using scfa::remote::CViewAudit;
+  using scfa::remote::EViewAuditIncident;
+  using scfa::remote::SAuditEntity;
+  using scfa::remote::SViewAuditLuaFacts;
 
   /** `LuaObject::ToByteStream`'s encoding, by hand. */
   class CTable
@@ -321,7 +321,7 @@ TEST(
   CommandRecordsNameHeldEntitiesOnly
 )
 {
-  namespace wire = faf::remote::wire;
+  namespace wire = scfa::remote::wire;
   wire::SCommandLane lane;
   wire::SCommandUpdate update;
   update.id = 0x0000002Au;
@@ -354,7 +354,7 @@ TEST(
   OtherArmiesFocusOnlyFieldsAreZero
 )
 {
-  std::vector<faf::remote::wire::SArmyRecord> records(3);
+  std::vector<scfa::remote::wire::SArmyRecord> records(3);
   records[0].economy[0] = 500.0f; // the view's own
   records[0].useWholeMap = 1u;
   CViewAudit clean;

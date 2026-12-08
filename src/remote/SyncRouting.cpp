@@ -27,7 +27,7 @@
 
 // Engine addition, server mode: see SyncRouting.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -2277,4 +2277,4 @@ namespace faf::remote
       globals.SetObject("Sync", canonical);
     }
   }
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -369,4 +369,4 @@ namespace faf::editor
       (plan.failed > 0 ? ", " + std::to_string(plan.failed) + " did not fit" : std::string());
     return plan;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

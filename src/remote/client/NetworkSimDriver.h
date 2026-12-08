@@ -55,7 +55,7 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   class CNetworkSimDriver final : public moho::ISTIDriver
   {
@@ -285,4 +285,4 @@ namespace faf::remote::client
     const moho::LaunchInfoBase& launch,
     const moho::CHeightField* heights
   );
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

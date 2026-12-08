@@ -13,7 +13,7 @@
 #include "editor/ui/EdUiScale.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdTools::DrawUnitBrowser()
   {
@@ -180,4 +180,4 @@ namespace faf::editor
     }
     ImGui::EndChild();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

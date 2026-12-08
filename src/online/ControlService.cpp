@@ -6,7 +6,7 @@
 
 #include <chrono>
 
-namespace faf::online
+namespace scfa::online
 {
   ServerRoom ReadServerLobby(
     const JsonNode& node
@@ -348,4 +348,4 @@ namespace faf::online
     }
     return std::move(*answer);
   }
-} // namespace faf::online
+} // namespace scfa::online

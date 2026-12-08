@@ -17,7 +17,7 @@
 
 // Engine addition, server mode: see ReplayViewFrameStats.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -564,4 +564,4 @@ namespace faf::headless
       }
     }
   }
-} // namespace faf::headless
+} // namespace scfa::headless

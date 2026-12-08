@@ -10,13 +10,13 @@
 #include <utility>
 #include <vector>
 
-namespace faf::server
+namespace scfa::server
 {
   class CEffectLaneNames;
   class CEffectOpRecorder;
-} // namespace faf::server
+} // namespace scfa::server
 
-namespace faf::headless
+namespace scfa::headless
 {
   /**
    * Plan WP9.1: `--effect-ops <file>` counts the sim's effect operations (moho/effects/rendering/EffectOps.h) per
@@ -65,4 +65,4 @@ namespace faf::headless
     std::uint64_t mRecordedOps = 0;
     std::uint64_t mRecordedBytes = 0;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

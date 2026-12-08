@@ -16,7 +16,7 @@
 
 #include "online/Json.h"
 
-namespace faf::online
+namespace scfa::online
 {
   /** One rating of the signed-in player (the lobby's player record, "ratings"). */
   struct LaunchRating
@@ -74,4 +74,4 @@ namespace faf::online
    * of `ratingType` (else global, else the starting pair), /country, /clan, /numgames. `player` may be null.
    */
   [[nodiscard]] std::vector<std::string> BuildPlayerArgs(const LaunchPlayer* player, const std::string& ratingType);
-} // namespace faf::online
+} // namespace scfa::online

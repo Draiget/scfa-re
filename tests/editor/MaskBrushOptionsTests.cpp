@@ -13,14 +13,14 @@
 
 namespace
 {
-  using faf::editor::ApplyMaskBrush;
-  using faf::editor::BrushShape;
-  using faf::editor::MaskBrush;
-  using faf::editor::MaskBrushMode;
-  using faf::editor::MaskByte;
-  using faf::editor::MaskStroke;
-  using faf::editor::MaskTerrain;
-  using faf::editor::Symmetry;
+  using scfa::editor::ApplyMaskBrush;
+  using scfa::editor::BrushShape;
+  using scfa::editor::MaskBrush;
+  using scfa::editor::MaskBrushMode;
+  using scfa::editor::MaskByte;
+  using scfa::editor::MaskStroke;
+  using scfa::editor::MaskTerrain;
+  using scfa::editor::Symmetry;
 
   constexpr int kMask = 32;  // texels
   constexpr int kField = 65; // height samples: two per texel

@@ -14,7 +14,7 @@
 
 namespace
 {
-  namespace sr = faf::editor::sloperules;
+  namespace sr = scfa::editor::sloperules;
 
   struct Field
   {

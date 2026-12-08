@@ -22,11 +22,11 @@
 
 #include <gtest/gtest.h>
 
-using namespace faf::editor::field;
+using namespace scfa::editor::field;
 
 namespace
 {
-  namespace er = faf::editor::field::erosion;
+  namespace er = scfa::editor::field::erosion;
 
 #define CHECK(cond, ...)                                                                                               \
   do {                                                                                                                 \
@@ -791,7 +791,7 @@ namespace
 #ifdef OLD_BRUSH
   // (building this test against the brush of commit 009f88a / ef5c44a for before / after numbers: the window rule it
   // had)
-  namespace faf::editor::field::erosion
+  namespace scfa::editor::field::erosion
   {
     inline void BrushWindow(
       const BrushDab& dab,
@@ -810,7 +810,7 @@ namespace
       x1 = std::min(w - 1, static_cast<int>(std::ceil(dab.cx + radius + margin)) + 1);
       z1 = std::min(h - 1, static_cast<int>(std::ceil(dab.cz + radius + margin)) + 1);
     }
-  } // namespace faf::editor::field::erosion
+  } // namespace scfa::editor::field::erosion
 #endif
 
   namespace

@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <numeric>
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdSelfTests::Add(
     const std::string& name,
@@ -181,4 +181,4 @@ namespace faf::editor
     }
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

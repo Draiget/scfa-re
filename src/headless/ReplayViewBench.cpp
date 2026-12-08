@@ -25,7 +25,7 @@
 
 // Engine addition, server mode: see ReplayViewBench.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -1004,4 +1004,4 @@ namespace faf::headless
     }
     return summary;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

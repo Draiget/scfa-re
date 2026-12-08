@@ -12,7 +12,7 @@
 
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     MapStats,
@@ -135,4 +135,4 @@ namespace faf::editor
     EXPECT_TRUE(shortFound);
     EXPECT_TRUE(twiceFound);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

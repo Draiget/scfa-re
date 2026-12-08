@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The roughness / height atlas of the Terrain1xx and Terrain2xx shaders (FAF Studio's alphagen.lua). Those shaders
@@ -118,4 +118,4 @@ namespace faf::editor
   );
   /** Every pixel's alpha to `value` (0..1), the colours as they are. */
   void SetConstantAlpha(std::vector<std::uint8_t>& bgra, float value);
-} // namespace faf::editor
+} // namespace scfa::editor

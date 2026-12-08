@@ -21,7 +21,7 @@
 // so ids are strictly ascending by construction. Within a record the kind bit comes first
 // (it says whether a unit block can follow), then the fields in mask-bit order.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -2006,4 +2006,4 @@ namespace faf::remote::wire
     out.entities = std::move(merged);
     return true;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

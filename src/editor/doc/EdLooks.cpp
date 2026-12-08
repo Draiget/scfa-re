@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -465,4 +465,4 @@ namespace faf::editor
     look.hasSky = true;
     return look;
   }
-} // namespace faf::editor
+} // namespace scfa::editor
