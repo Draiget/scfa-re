@@ -431,6 +431,15 @@ namespace scfa::remote
     }
   } // namespace
 
+  bool CPoseTracker::PlaybackStill(
+    const std::span<const STrack> tracks
+  ) noexcept
+  {
+    return std::all_of(tracks.begin(), tracks.end(), [](const STrack& track) {
+      return track.sent.step == 0.0f && track.sent.ramp == 0.0f;
+    });
+  }
+
   bool CPoseTracker::WantsTracks(
     const SUnit& unit
   ) const noexcept
@@ -465,7 +474,7 @@ namespace scfa::remote
   {
     // As `ReadUnit` up to the bones: a unit without a pose drops it, a new skeleton goes whole.
     const bool hadTracks = !unit.tracks.empty();
-    unit.tracksBefore = hadTracks;
+    unit.stillBefore = PlaybackStill(unit.tracks);
     moho::CAniActor* const actor = unit.unit != nullptr ? unit.unit->AniActor : nullptr;
     unit.actor = actor;
     const moho::CAniPose* pose = nullptr;
@@ -1029,11 +1038,12 @@ namespace scfa::remote
       float key = 0.0f; // rank 2: -age; ranks 1 and 3: the camera order
       std::uint32_t since = 0;
       bool wasOwed = false;
-      bool clientStill = false; // its client plays no tracks of it (before this send)
+      bool clientStill = false; // its client's playback of it moves no bone (before this send)
     };
-    // Plan WP8.5: a unit whose client plays none of its tracks shows its limbs still until it goes (in a crowd, a
-    // walker that stops and starts again gets new tracks each time), while one it plays only drifts a little without
-    // its changes: under `srv_PoseStillFirst` such units go first.
+    // Plan WP8.5: a unit whose client's playback moves none of its bones shows its limbs still until it goes (in a
+    // crowd, a walker that stops and starts again gets new tracks each time, or its tracks a step of 0 while it
+    // pauses), while one its client plays on only drifts a little without its changes: under `srv_PoseStillFirst`
+    // such units go first.
     const bool stillFirst = PoseStillFirstSwitch();
     thread_local std::vector<SCandidate> candidates;
     thread_local std::vector<SOwedPose> owedNext;
@@ -1067,7 +1077,7 @@ namespace scfa::remote
       candidate.since = since;
       candidate.wasOwed = wasOwed;
       // What its client plays now: nothing for a unit new to it; as it last held it for an owed one; else last beat's.
-      candidate.clientStill = (whole && (fresh || !heldLastBeat)) || (wasOwed ? wasStill : !unit.tracksBefore);
+      candidate.clientStill = (whole && (fresh || !heldLastBeat)) || (wasOwed ? wasStill : unit.stillBefore);
       if (whole) {
         if (unit.sent.empty()) {
           if (!(unit.reset && heldLastBeat && !fresh)) {
@@ -1083,7 +1093,7 @@ namespace scfa::remote
       }
       if (candidate.rank != 0) {
         const std::uint32_t age = beat - since;
-        const bool starts = candidate.clientStill && !unit.tracks.empty();
+        const bool starts = candidate.clientStill && !PlaybackStill(unit.tracks);
         candidate.rank = starts && stillFirst ? 1 : (wasOwed && age >= kOwedMaxBeats ? 2 : 3);
         candidate.key =
           candidate.rank == 2 ? -static_cast<float>(age) : (heldIndex < priority.size() ? priority[heldIndex] : 0.0f);

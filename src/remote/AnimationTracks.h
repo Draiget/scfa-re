@@ -36,8 +36,9 @@ namespace scfa::remote
 
   /**
    * `srv_PoseStillFirst` (the server's and headless' `--pose-still-first <0|1>`, default 1): under a pose budget,
-   * whether a unit that plays tracks while its client plays none of it (new to the view, started walking, or left
-   * out since) goes ahead of the owed units and of every change to a unit the client already plays. Read each beat.
+   * whether a unit whose tracks move its bones while its client's playback moves none (no tracks: new to the view,
+   * started walking, or left out since; or every track at step 0: it walks on after a pause) goes ahead of the owed
+   * units and of every change to a unit the client already plays. Read each beat.
    */
   [[nodiscard]] bool PoseStillFirstSwitch() noexcept;
   void SetPoseStillFirstSwitch(bool on) noexcept;
