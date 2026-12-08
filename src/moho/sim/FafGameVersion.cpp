@@ -352,4 +352,38 @@ namespace moho
     }
     return gameVersion;
   }
+
+  bool FAF_IsLiveReplayStream(
+    const std::string_view name
+  ) noexcept
+  {
+    constexpr std::string_view kScheme = "gpgnet://";
+    if (name.size() < kScheme.size()) {
+      return false;
+    }
+    for (std::size_t index = 0; index < kScheme.size(); ++index) {
+      char letter = name[index];
+      if (letter >= 'A' && letter <= 'Z') {
+        letter = static_cast<char>(letter - 'A' + 'a');
+      }
+      if (letter != kScheme[index]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  std::string FAF_LiveStreamDataMismatch(
+    const int streamVersion,
+    const int dataVersion
+  )
+  {
+    if (streamVersion == dataVersion) {
+      return {};
+    }
+    return "This game is played on FAF game version " + std::to_string(streamVersion) +
+      ", and this game's data is version " + std::to_string(dataVersion) +
+      ": watching it here would go out of step at the first checksum. Watch it with game version " +
+      std::to_string(streamVersion) + ", or start with /noversioncheck to watch it anyway.";
+  }
 } // namespace moho

@@ -36,6 +36,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/command/ICommandSink.h"
 #include "moho/command/SSTITarget.h"
+#include "moho/console/CConCommand.h"
 #include "moho/misc/CDecoder.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/CClientManagerImpl.h"
@@ -1751,6 +1752,73 @@ namespace
     EXPECT_TRUE(tried > 0 && refused == tried);
   }
 
+  // Issue #535: a game watched live is simulated on the watcher's own game data, so a live stream recorded on another
+  // FAF game version is refused before loading, naming both versions; a replay file is not refused for it.
+  void TestLiveStreamOtherGameDataRefused()
+  {
+    EXPECT_TRUE(FAF_IsLiveReplayStream("gpgnet://127.0.0.1:27051/watch-token"));
+    EXPECT_TRUE(FAF_IsLiveReplayStream("GPGNet://host/x"));
+    EXPECT_FALSE(FAF_IsLiveReplayStream("gpgnet:"));
+    EXPECT_FALSE(FAF_IsLiveReplayStream("C:\\replays\\game.scfareplay"));
+    EXPECT_FALSE(FAF_IsLiveReplayStream(""));
+    EXPECT_TRUE(FAF_LiveStreamDataMismatch(3841, 3841).empty());
+    const std::string mismatch = FAF_LiveStreamDataMismatch(3835, 3841);
+    EXPECT_NE(mismatch.find("version 3835"), std::string::npos);
+    EXPECT_NE(mismatch.find("version 3841"), std::string::npos);
+
+    const auto lengthPrefixed = [](const std::string& s) {
+      return Bytes{}.U32(static_cast<std::uint32_t>(s.size())).Raw(s).data;
+    };
+    const auto header = [&](const std::string& banner) {
+      return Bytes{}
+        .Str(banner.c_str())
+        .Str("\r\n")
+        .Raw("Replay v1.9\r\n")
+        .Str("/maps/x/x.scmap")
+        .Str("\r\n\x1a")
+        .Raw(lengthPrefixed(LuaTable(std::string{})))
+        .Raw(lengthPrefixed(LuaTable(LuaString("name") + LuaString("x"))))
+        .U8(1)
+        .Str("player")
+        .I32(0)
+        .U8(0)
+        .U8(1)
+        .Raw(lengthPrefixed(LuaTable(LuaString("PlayerName") + LuaString("p"))))
+        .U8(0)
+        .U8(0xFF)
+        .I32(1234)
+        .data;
+    };
+    const auto refusal = [](const std::string& bytes, const char* name) {
+      fa::string reason;
+      const fa::auto_ptr<SWldSessionInfo> session = VCR_SetupReplaySessionFromStream(
+        std::make_unique<gpg::MemBufferStream>(gpg::CopyMemBuffer(bytes.data(), bytes.size())), name, &reason, nullptr
+      );
+      return session.get() == nullptr ? std::string(reason.c_str()) : std::string{};
+    };
+    const auto refusedForData = [](const std::string& reason) {
+      return reason.find("this game's data is version") != std::string::npos;
+    };
+
+    // Mounted data without lua/version.lua is the oldest version, 3835.
+    MountedFolder folder;
+    ASSERT_EQ(FAF_GetGameDataVersion(), 3835);
+    const std::string newer = header("Supreme Commander v1.50.3841");
+    const std::string same = header("Supreme Commander v1.50.3835");
+    const std::string live = refusal(newer, "gpgnet://127.0.0.1:27051/watch-token");
+    EXPECT_TRUE(refusedForData(live));
+    EXPECT_NE(live.find("version 3841"), std::string::npos);
+    EXPECT_NE(live.find("version 3835"), std::string::npos);
+    EXPECT_FALSE(refusedForData(refusal(same, "gpgnet://127.0.0.1:27051/watch-token")));
+    EXPECT_FALSE(refusedForData(refusal(newer, "game.scfareplay")));
+
+    // The launcher's Replays page leaves rep_PlayAnyVersion on; it doesn't let a live stream on other data in.
+    CON_Execute("rep_PlayAnyVersion true");
+    EXPECT_TRUE(refusedForData(refusal(newer, "gpgnet://127.0.0.1:27051/watch-token")));
+    CON_Execute("rep_PlayAnyVersion false");
+    FAF_SetReplayGameVersion(0);
+  }
+
 } // namespace
 
 TEST(
@@ -1976,6 +2044,13 @@ TEST(
 )
 {
   TestReplayDamagedHeaderRefused();
+}
+TEST(
+  Existing_NetRobustness,
+  LiveStreamOtherGameDataRefused
+)
+{
+  TestLiveStreamOtherGameDataRefused();
 }
 TEST(
   Existing_NetRobustness,

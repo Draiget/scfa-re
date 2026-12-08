@@ -457,6 +457,29 @@ namespace moho
         );
         recordedGameVersion = playedGameVersion;
       }
+
+      // Engine addition (issue #535): the watcher simulates the game on its own game data, and the version above only
+      // picks the engine patches. A live stream on other data goes out of step at its first checksum, so it is
+      // refused before loading, with both versions named; only /noversioncheck overrides it, not rep_PlayAnyVersion,
+      // which the launcher's Replays page leaves on for versions this engine doesn't model. A replay file is only
+      // logged: the launcher plays files on their own version's files, and a file can be watched again.
+      if (const int dataVersion = FAF_GetGameDataVersion(); dataVersion != recordedGameVersion) {
+        if (filename != nullptr && FAF_IsLiveReplayStream(filename)) {
+          const std::string mismatch = FAF_LiveStreamDataMismatch(recordedGameVersion, dataVersion);
+          if (!CFG_GetArgOption("/noversioncheck", 0, nullptr)) {
+            gpg::Warnf("Live game %s refused: %s", filename, mismatch.c_str());
+            return refuse(fa::string(mismatch.c_str()));
+          }
+          gpg::Warnf("Live game %s: %s Watching anyway (/noversioncheck).", filename, mismatch.c_str());
+        } else {
+          gpg::Logf(
+            "Replay %s was recorded on FAF game version %d, and the game data is version %d.",
+            filename,
+            recordedGameVersion,
+            dataVersion
+          );
+        }
+      }
       FAF_SetReplayGameVersion(recordedGameVersion);
 
       fa::string ignoredString{};
