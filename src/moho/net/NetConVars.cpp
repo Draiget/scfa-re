@@ -143,6 +143,7 @@ namespace moho
   int32_t net_GameChannelRepeats = 5;
   int32_t net_GameChannelRepeatMs = 30;
   int32_t net_GameChannelRepeatHoldMs = 0;
+  int32_t net_GameChannelStatsSec = 0;
   int32_t net_LagMin = 100;
   int32_t net_LagMax = 500;
   NetTrafficTotals gNetTraffic;
@@ -236,6 +237,13 @@ namespace moho
       "net_GameChannelRepeatHoldMs",
       "Game channel: above 0, repeats only for this many ms after the start and after each loss; 0 (default): always.",
       &net_GameChannelRepeatHoldMs
+    );
+
+    TConVar<int32_t> gTConVar_net_GameChannelStatsSec(
+      "net_GameChannelStatsSec",
+      "Game channel: above 0, each connection logs its loss counters (CHANSTATS) this often in seconds; 0 (default): "
+      "never.",
+      &net_GameChannelStatsSec
     );
 
     TConVar<int32_t> gTConVar_net_LagAuto(

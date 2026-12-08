@@ -43,6 +43,7 @@ namespace moho
       rn::NetChannel channel;
       std::uint64_t datagramsSent = 0;
       std::uint32_t loggedBackoff = 0; // net_DebugLevel >= 2: the last resend backoff logged
+      std::uint64_t nextStatsUs = 0;   // net_GameChannelStatsSec: when the next CHANSTATS line is due
     };
 
     // Keyed by connection. Every use but the destructor's holds the connector lock; the destructor may run on the
@@ -210,6 +211,26 @@ namespace moho
         wallMs
       );
       gc->loggedBackoff = stats.rtoBackoff;
+    }
+    if (net_GameChannelStatsSec > 0 && now >= gc->nextStatsUs) {
+      // Issue #529: how this connection finds its losses (the network model's channel rules against the lab).
+      if (gc->nextStatsUs != 0) {
+        gpg::Logf(
+          "CHANSTATS %s sent %llu lost %llu spurious %llu timeouts %llu resets %llu threshold %u eighths %u rtt %.1f "
+          "rto %.1f",
+          ToString().c_str(),
+          static_cast<unsigned long long>(gc->datagramsSent),
+          static_cast<unsigned long long>(stats.datagramsLost),
+          static_cast<unsigned long long>(stats.spuriousLosses),
+          static_cast<unsigned long long>(stats.rtoTimeouts),
+          static_cast<unsigned long long>(stats.reorderResets),
+          stats.reorderThreshold,
+          stats.reorderTimeEighths,
+          static_cast<double>(stats.rttSmoothedUs) / 1000.0,
+          static_cast<double>(stats.rtoUs) / 1000.0
+        );
+      }
+      gc->nextStatsUs = now + static_cast<std::uint64_t>(net_GameChannelStatsSec) * 1'000'000ull;
     }
     if (stats.rttSamples > 0) {
       mPingTime = static_cast<float>(stats.rttSmoothedUs) / 1000.0f;

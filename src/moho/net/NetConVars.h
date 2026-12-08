@@ -51,6 +51,9 @@ namespace moho
   // Game channel: above 0, repeats only for this long after the start and after each loss (ms); 0: always. Next
   // connection.
   extern int32_t net_GameChannelRepeatHoldMs;
+  // Game channel (issue #529): above 0, each connection logs its loss counters (CHANSTATS) this often (s); 0: never.
+  // Live.
+  extern int32_t net_GameChannelStatsSec;
   // 1: the order delay (net_Lag) follows the round trip to the slowest peer (LagControl.h), between net_LagMin and
   // net_LagMax; 0 (default): net_Lag as set. Live.
   extern int32_t net_LagAuto;
