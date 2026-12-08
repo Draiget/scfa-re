@@ -43,7 +43,7 @@ namespace
     const char* const name
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_height_tests";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_height_tests";
     std::filesystem::create_directories(folder);
     return folder / name;
   }

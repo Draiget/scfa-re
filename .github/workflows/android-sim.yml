@@ -61,12 +61,12 @@ jobs:
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
       - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/ScfaDependencies.cmake
       - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
-      # The preset's targets: headless, scfa_sim_math_tests, scfa_x87_soft_tests, faf-sim-link and the
+      # The preset's targets: headless, scfa_sim_math_tests, scfa_x87_soft_tests, scfa-sim-link and the
       # toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release
       - if: matrix.abi == 'x64'
         run: |
-          build/android-x64-release/faf-linux-toolchain-check
+          build/android-x64-release/scfa-linux-toolchain-check
           build/android-x64-release/scfa_sim_math_tests tests/sim_math/golden.txt
           build/android-x64-release/scfa_x87_soft_tests
       - if: matrix.abi == 'arm64'
@@ -76,7 +76,7 @@ jobs:
           path: |
             build/android-arm64-release/scfa_sim_math_tests
             build/android-arm64-release/scfa_x87_soft_tests
-            build/android-arm64-release/faf-linux-toolchain-check
+            build/android-arm64-release/scfa-linux-toolchain-check
           retention-days: 7
 
   test-arm64:
@@ -94,6 +94,6 @@ jobs:
           path: bin
       - run: |
           chmod +x bin/*
-          bin/faf-linux-toolchain-check
+          bin/scfa-linux-toolchain-check
           bin/scfa_sim_math_tests tests/sim_math/golden.txt --known tests/sim_math/known_android-arm64.txt
           bin/scfa_x87_soft_tests

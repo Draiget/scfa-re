@@ -185,32 +185,36 @@ float4 ScfaRiverLayer%N%(float4 base, float2 xz, float4 g, float4 fl, float3 ph)
     // 1. the white water, after the wave crests are mixed into the colour
     text.insert(
       text.find(kCrestMix) + kCrestMix.size(),
-      "\n    float fafRiverWhite = ScfaRiverWhite(fafFlow, fafRiverXZ);"
-      "\n    float3 fafRiverWhiteColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
-      "\n    water = lerp(water, fafRiverWhiteColor, fafRiverWhite * 0.92);"
+      "\n    float scfaRiverWhite = ScfaRiverWhite(scfaFlow, scfaRiverXZ);"
+      "\n    float3 scfaRiverWhiteColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
+      "\n    water = lerp(water, scfaRiverWhiteColor, scfaRiverWhite * 0.92);"
     );
     // 1b. the view of the flow (ren_RiverDebug) replaces the colour last, after every other patch's additions to it
     text.insert(
       text.find(kResult),
-      "if (waterRiverDebug.x > 0.5) { water = ScfaRiverDebug(fafFlow, fafRiverWhite, inV.mTexUV); }"
+      "if (waterRiverDebug.x > 0.5) { water = ScfaRiverDebug(scfaFlow, scfaRiverWhite, inV.mTexUV); }"
       "\n    if (waterRiverDebug.x > 8.5 && waterRiverDebug.x < 9.5) { water = W2.rgb * 0.5; }"
-      "\n    if (waterRiverDebug.x > 9.5) { float2 fafG = abs(frac(fafRiverXZ / 10.0) - 0.5); water = min(fafG.x, "
-      "fafG.y) > 0.46 ? float3(1.0, 1.0, 1.0) : float3(0.1, 0.1, 0.3); }"
+      "\n    if (waterRiverDebug.x > 9.5) { float2 scfaG = abs(frac(scfaRiverXZ / 10.0) - 0.5); water = min(scfaG.x, "
+      "scfaG.y) > 0.46 ? float3(1.0, 1.0, 1.0) : float3(0.1, 0.1, 0.3); }"
       "\n    "
     );
     // 2. the layers: after the four reads of the shipped shader, a block that a branch on a constant skips on a map
     // without rivers. The derivatives are taken before the branch on the river of the pixel (they cannot be inside it).
     text.insert(
       text.find(kLayer3) + kLayer3.size(),
-      "\n    float4 fafFlow = ScfaRiverFlow(inV.mTexUV);"
-      "\n    float2 fafRiverXZ = ViewPosition.xz - inV.mViewVec.xz;"
+      "\n    float4 scfaFlow = ScfaRiverFlow(inV.mTexUV);"
+      "\n    float2 scfaRiverXZ = ViewPosition.xz - inV.mViewVec.xz;"
       "\n    [branch] if (waterRiverParams.w > 0.5)"
       "\n    {"
-      "\n        float3 fafPhase = ScfaRiverPhase();"
-      "\n        W0 = ScfaRiverLayer0(W0, fafRiverXZ, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), fafFlow, fafPhase);"
-      "\n        W1 = ScfaRiverLayer1(W1, fafRiverXZ, float4(ddx(inV.mLayer1), ddy(inV.mLayer1)), fafFlow, fafPhase);"
-      "\n        W2 = ScfaRiverLayer2(W2, fafRiverXZ, float4(ddx(inV.mLayer2), ddy(inV.mLayer2)), fafFlow, fafPhase);"
-      "\n        W3 = ScfaRiverLayer3(W3, fafRiverXZ, float4(ddx(inV.mLayer3), ddy(inV.mLayer3)), fafFlow, fafPhase);"
+      "\n        float3 scfaPhase = ScfaRiverPhase();"
+      "\n        W0 = ScfaRiverLayer0(W0, scfaRiverXZ, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), scfaFlow, "
+      "scfaPhase);"
+      "\n        W1 = ScfaRiverLayer1(W1, scfaRiverXZ, float4(ddx(inV.mLayer1), ddy(inV.mLayer1)), scfaFlow, "
+      "scfaPhase);"
+      "\n        W2 = ScfaRiverLayer2(W2, scfaRiverXZ, float4(ddx(inV.mLayer2), ddy(inV.mLayer2)), scfaFlow, "
+      "scfaPhase);"
+      "\n        W3 = ScfaRiverLayer3(W3, scfaRiverXZ, float4(ddx(inV.mLayer3), ddy(inV.mLayer3)), scfaFlow, "
+      "scfaPhase);"
       "\n    }"
     );
     // 3. the functions, before the pixel shader; the foam pattern they call comes from the wave simulation patch, or is
@@ -277,27 +281,27 @@ float4 ScfaRiverLayer%N%(float4 base, float2 xz, float4 g, float4 fl, float3 ph)
       !replace(
         kLastLayer,
         string(kLastLayer) +
-          "\n    const float4 fafFlow = ScfaRiverFlow(inV.mTexUV);"
+          "\n    const float4 scfaFlow = ScfaRiverFlow(inV.mTexUV);"
           "\n    [branch] if (waterRiverParams.w > 0.5)"
           "\n    {"
-          "\n        const float3 fafPhase = ScfaRiverPhase();"
-          "\n        W0 = ScfaRiverLayer0(W0, worldPos.xz, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), fafFlow, "
-          "fafPhase);"
-          "\n        W1 = ScfaRiverLayer1(W1, worldPos.xz, float4(ddx(inV.mLayer1), ddy(inV.mLayer1)), fafFlow, "
-          "fafPhase);"
-          "\n        W2 = ScfaRiverLayer2(W2, worldPos.xz, float4(ddx(inV.mLayer2), ddy(inV.mLayer2)), fafFlow, "
-          "fafPhase);"
-          "\n        W3 = ScfaRiverLayer3(W3, worldPos.xz, float4(ddx(inV.mLayer3), ddy(inV.mLayer3)), fafFlow, "
-          "fafPhase);"
+          "\n        const float3 scfaPhase = ScfaRiverPhase();"
+          "\n        W0 = ScfaRiverLayer0(W0, worldPos.xz, float4(ddx(inV.mLayer0), ddy(inV.mLayer0)), scfaFlow, "
+          "scfaPhase);"
+          "\n        W1 = ScfaRiverLayer1(W1, worldPos.xz, float4(ddx(inV.mLayer1), ddy(inV.mLayer1)), scfaFlow, "
+          "scfaPhase);"
+          "\n        W2 = ScfaRiverLayer2(W2, worldPos.xz, float4(ddx(inV.mLayer2), ddy(inV.mLayer2)), scfaFlow, "
+          "scfaPhase);"
+          "\n        W3 = ScfaRiverLayer3(W3, worldPos.xz, float4(ddx(inV.mLayer3), ddy(inV.mLayer3)), scfaFlow, "
+          "scfaPhase);"
           "\n    }"
       ) ||
-      !replace(kCalm, string(kCalm) + " * (1.0 - fafFlow.z)") ||
+      !replace(kCalm, string(kCalm) + " * (1.0 - scfaFlow.z)") ||
       !replace(
         kCrestMix,
         string(kCrestMix) +
-          "\n    const float fafRiverWhite = ScfaRiverWhite(fafFlow, worldPos.xz);"
+          "\n    const float scfaRiverWhite = ScfaRiverWhite(scfaFlow, worldPos.xz);"
           "\n    water = lerp(water, float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection))), "
-          "fafRiverWhite "
+          "scfaRiverWhite "
           "* 0.92);"
       ) ||
       !replace("if (WaterHdEnabled > 0.5", "if (WaterHdEnabled > 0.5 && waterRiverDebug.x < 0.5")

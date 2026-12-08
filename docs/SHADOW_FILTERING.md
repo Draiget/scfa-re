@@ -12,7 +12,7 @@ All of it is in `src/moho/render/Shadow.cpp` (one `Shadow` per viewport) and the
 2. `RenderShadowMap` draws the terrain's depth and then every mesh into a colour target (16-bit R and G): **R = light-space depth** of the nearest thing to the light (cleared to 1), **G = 0** wherever that is a mesh, 1 on the terrain and the cleared texels. **The shipped terrain depth is wrong:** `TerrainDepthVS` of `terrain.fx` multiplies the whole position, `w` included, by `HeightScale` (1/128) and `TerrainDepthPS` writes the interpolated clip-space `z`, which is 1/128 of the depth (the rasterised depth, z / w, is right, which is why the terrain occludes the meshes correctly; only the value written is small). So R reads about 0 on the terrain (measured on Direct3D 12). The shipped lookups never use it: the ground reads G, the meshes' 5-tap lookup happens to shade a mesh wherever the terrain is nearest, whatever its depth.
 3. With `ren_ShadowBlur` two separable 5-tap passes blur G into a second pair of targets.
 4. **Meshes** (`ComputeShadowPCF`) sample the map with five bilinear taps and compare each with the receiver's depth; **the ground and the decals** (`ComputeShadow` and six more sites in `terrain.fx`) read the blurred G with one bilinear tap.
-5. The effect layer gives every lookup of the shadow sampler a remap to the finest tile that holds the point (`faf_shadow_sampler`, `ModernHlsl.cpp`).
+5. The effect layer gives every lookup of the shadow sampler a remap to the finest tile that holds the point (`scfa_shadow_sampler`, `ModernHlsl.cpp`).
 
 ## What this adds
 

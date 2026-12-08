@@ -178,8 +178,31 @@ func TestSignInByDeviceCode(t *testing.T) {
 	if got := loadRefreshToken(); got != "refresh-1" {
 		t.Errorf("game.token holds %q", got)
 	}
-	if filepath.Dir(gameTokenFile()) != filepath.Join(os.Getenv("LOCALAPPDATA"), "faf-re", "online") {
+	if filepath.Dir(gameTokenFile()) != filepath.Join(os.Getenv("LOCALAPPDATA"), "scfa-re", "online") {
 		t.Errorf("token file %s", gameTokenFile())
+	}
+}
+
+// The sign-in an older build kept in faf-re/online moves to scfa-re/online, so the player stays signed in.
+func TestGameDataFolderMovesTheOldFolder(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+	old := filepath.Join(base, "faf-re", "online")
+	if err := os.MkdirAll(old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(old, "game.token"), []byte("saved"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(base, "scfa-re", "online")
+	if got := gameDataFolder(); got != want {
+		t.Fatalf("gameDataFolder = %s, want %s", got, want)
+	}
+	if b, err := os.ReadFile(filepath.Join(want, "game.token")); err != nil || string(b) != "saved" {
+		t.Errorf("moved token = %q, %v", b, err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Errorf("old folder still there: %v", err)
 	}
 }
 

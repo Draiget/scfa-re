@@ -46,8 +46,8 @@ namespace scfa_core_tests
 
   TempDir::TempDir()
   {
-    const std::string name =
-      "faf_core_tests_" + std::to_string(::GetCurrentProcessId()) + "_" + std::to_string(gTempDirCounter.fetch_add(1u));
+    const std::string name = "scfa_core_tests_" + std::to_string(::GetCurrentProcessId()) + "_" +
+      std::to_string(gTempDirCounter.fetch_add(1u));
     mPath = std::filesystem::temp_directory_path() / name;
     std::error_code error;
     std::filesystem::remove_all(mPath, error);

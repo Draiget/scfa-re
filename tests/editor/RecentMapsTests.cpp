@@ -43,7 +43,7 @@ namespace
     ReadBackAsWritten
   )
   {
-    const std::string file = (std::filesystem::temp_directory_path() / "faf_editor_recent_maps_test.txt").string();
+    const std::string file = (std::filesystem::temp_directory_path() / "scfa_editor_recent_maps_test.txt").string();
     const std::vector<std::string> list = {"/maps/scmp_009/scmp_009_scenario.lua", "/maps/x y/x y_scenario.lua"};
     ASSERT_TRUE(scfa::editor::WriteRecentMaps(file, list));
     EXPECT_EQ(scfa::editor::ReadRecentMaps(file), list);

@@ -334,7 +334,7 @@ namespace
     }
     CHECK(Count(text, "float4 ScfaRiverFlow(float2 uv)") == 1);
     CHECK(Count(text, "float ScfaRiverWhite(float4 fl, float2 xz)") == 1);
-    CHECK(Count(text, "float fafRiverWhite = ScfaRiverWhite(fafFlow, fafRiverXZ);") == 1);
+    CHECK(Count(text, "float scfaRiverWhite = ScfaRiverWhite(scfaFlow, scfaRiverXZ);") == 1);
     CHECK(Count(text, "float4 waterRiverParams;") == 1);
     CHECK(Count(text, "texture waterFlow;") == 1);
     // the river code of the pixel shader is behind a branch on a constant
@@ -356,11 +356,11 @@ namespace
     );
     CHECK(text.find("sampler NormalSampler0") < layer0 && text.find("normalRepeatRate") < layer0);
     // the river block comes after the four reads and before the sum that uses them
-    CHECK(text.find("float4 W3 = tex2D") < text.find("float4 fafFlow = ScfaRiverFlow(inV.mTexUV);"));
+    CHECK(text.find("float4 W3 = tex2D") < text.find("float4 scfaFlow = ScfaRiverFlow(inV.mTexUV);"));
     CHECK(text.find("W3 = ScfaRiverLayer3(") < text.find("float4 sum = W0 + W1 + W2 + W3;"));
     // the white water is mixed in after the wave crests, before the result is written
-    CHECK(text.find("water = lerp(water, waveCrestColor,") < text.find("float fafRiverWhite = "));
-    CHECK(text.find("float fafRiverWhite = ") < text.find("returnPixels.rgb = water;"));
+    CHECK(text.find("water = lerp(water, waveCrestColor,") < text.find("float scfaRiverWhite = "));
+    CHECK(text.find("float scfaRiverWhite = ") < text.find("returnPixels.rgb = water;"));
     // everything after the pixel shader's end (the techniques) is untouched
     const std::size_t tail = base.rfind("technique Water_HighFidelity");
     CHECK(tail != std::string::npos && text.substr(text.size() - (base.size() - tail)) == base.substr(tail));
@@ -490,8 +490,8 @@ TEST(
   ASSERT_TRUE(result.patched) << result.error;
   EXPECT_TRUE(text.contains("ScfaRiverFlow(inV.mTexUV)"));
   EXPECT_TRUE(text.contains("W3 = ScfaRiverLayer3(W3, worldPos.xz,"));
-  EXPECT_TRUE(text.contains("* (1.0 - fafFlow.z)"));
-  EXPECT_TRUE(text.contains("ScfaRiverWhite(fafFlow, worldPos.xz)"));
+  EXPECT_TRUE(text.contains("* (1.0 - scfaFlow.z)"));
+  EXPECT_TRUE(text.contains("ScfaRiverWhite(scfaFlow, worldPos.xz)"));
   EXPECT_EQ(std::ranges::count(text, '{') - std::ranges::count(text, '}'), 0);
   std::string again = text;
   EXPECT_FALSE(PatchWaterDetailRivers(again).patched);

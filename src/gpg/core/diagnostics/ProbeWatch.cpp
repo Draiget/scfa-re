@@ -74,7 +74,7 @@ namespace gpg::diag
       Watch watches[kMaxWatches] = {};
       Probe probes[kMaxProbes] = {};
 
-      // Ring log, mirrored into the crash report and faf_diag.log.
+      // Ring log, mirrored into the crash report and scfa_diag.log.
       char log[kMaxLogLines][160] = {};
       int logCount = 0;
       int logHead = 0;

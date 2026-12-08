@@ -1,4 +1,4 @@
-#include "moho/math/Wm3Segment3FafExtras.h"
+#include "moho/math/Wm3Segment3ScfaExtras.h"
 
 #include <cmath>
 

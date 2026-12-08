@@ -96,12 +96,12 @@ TEST_F(
   FafLaunchsInitFolderLeadsToFafsDataFolder
 )
 {
-  // scfa-launch: ~/.local/share/faf-re/init/bin/init_faf.lua, and gamedata a link into the client's data folder, which
+  // scfa-launch: ~/.local/share/scfa-re/init/bin/init_faf.lua, and gamedata a link into the client's data folder, which
   // a player may have moved out of ~/.faforever.
   const fs::path data = mHome / "games/fafdata";
   Touch(data / "gamedata/lua.nx2");
   Touch(data / "replays/1.fafreplay");
-  const fs::path init = mHome / ".local/share/faf-re/init";
+  const fs::path init = mHome / ".local/share/scfa-re/init";
   Touch(init / "bin/init_faf.lua");
   fs::create_directory_symlink(data / "gamedata", init / "gamedata");
   const std::vector<fs::path> folders = moho::FafDataFolders({init / "bin/init_faf.lua"});
@@ -119,7 +119,7 @@ TEST_F(
   Touch(mHome / "disk2/gamedata/lua.nx2");
   Touch(data / "replays/1.fafreplay");
   fs::create_directory_symlink(mHome / "disk2/gamedata", data / "gamedata");
-  const fs::path init = mHome / ".local/share/faf-re/init";
+  const fs::path init = mHome / ".local/share/scfa-re/init";
   Touch(init / "bin/init_faf.lua");
   fs::create_directory_symlink(data / "gamedata", init / "gamedata");
   EXPECT_EQ(Count(moho::FafDataFolders({init / "bin/init_faf.lua"}), data), 1u);
@@ -155,7 +155,7 @@ TEST_F(
   const fs::path data = mHome / "games/fafdata";
   Touch(data / "bin/init_faf.lua");
   Touch(data / "replays/1.fafreplay");
-  const fs::path own = mHome / ".local/share/faf-re/online/gamefiles/faf-3835";
+  const fs::path own = mHome / ".local/share/scfa-re/online/gamefiles/faf-3835";
   Touch(own / "bin/init_faf.lua");
   Touch(own / "gamedata/lua.nx2");
   const std::vector<fs::path> folders = moho::FafDataFolders({own / "bin/init_faf.lua", data / "bin/init_faf.lua"});

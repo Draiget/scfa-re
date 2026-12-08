@@ -12,7 +12,7 @@
 #define SCFA_PROFILE_ZONE_TEXT(str, len) ZoneText(str, len)
 // A zone named at run time (a task's type, a Lua function): `name` is a C string the
 // profiler copies. Costs more than a named zone; for breakdowns, not for every call.
-#define SCFA_PROFILE_ZONE_TRANSIENT(name) ZoneTransientN(fafTransientZone, name, true)
+#define SCFA_PROFILE_ZONE_TRANSIENT(name) ZoneTransientN(scfaTransientZone, name, true)
 #define SCFA_PROFILE_SET_THREAD_NAME(name) tracy::SetThreadName(name)
 #define SCFA_PROFILE_ALLOC(ptr, size) TracyAlloc(ptr, size)
 #define SCFA_PROFILE_FREE(ptr) TracyFree(ptr)

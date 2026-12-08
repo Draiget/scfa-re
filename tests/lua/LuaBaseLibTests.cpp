@@ -261,10 +261,10 @@ namespace
       "~= nil"
     ));
     EXPECT_TRUE(
-      Check("local r, e = os.remove('faf_lua_tests_no_such_file.tmp') return r == nil and type(e) == 'string'")
+      Check("local r, e = os.remove('scfa_lua_tests_no_such_file.tmp') return r == nil and type(e) == 'string'")
     );
     EXPECT_TRUE(
-      Check("local f, e = io.open('faf_lua_tests_no_such_dir/x.txt', 'r') return f == nil and type(e) == 'string'")
+      Check("local f, e = io.open('scfa_lua_tests_no_such_dir/x.txt', 'r') return f == nil and type(e) == 'string'")
     );
   }
 

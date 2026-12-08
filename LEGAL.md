@@ -1,6 +1,6 @@
 # Legal
 
-faf-re is an independent reverse-engineering, preservation, and interoperability project based on the Moho engine used by Supreme Commander: Forged Alliance.
+scfa-re (named faf-re before 2026-12-08) is an independent reverse-engineering, preservation, and interoperability project based on the Moho engine used by Supreme Commander: Forged Alliance.
 
 The project contains reconstructed engine implementations developed through analysis of the original software, alongside independently developed tools and improvements.
 

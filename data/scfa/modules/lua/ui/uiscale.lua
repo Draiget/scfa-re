@@ -1,4 +1,4 @@
--- faf-re: the interface scale (the `ui_scale` option) without a restart, and following the display's scale.
+-- scfa-re: the interface scale (the `ui_scale` option) without a restart, and following the display's scale.
 --
 -- FAF's Lua reads `ui_scale` once, when /lua/maui/layouthelpers.lua loads, into a local of that module (and of
 -- effecthelpers.lua and hotstats.lua). Most layout helpers read that local when a position is computed (AtLeftIn,

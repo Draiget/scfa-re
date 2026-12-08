@@ -2334,8 +2334,8 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       // of dry ground) are dropped by the alpha test (the owner texture holds the number of the water of each block)
       "\n    if (waterLevelParams.x > 0.5)"
       "\n    {"
-      "\n        float fafOwner = tex2Dlod(waterOwnerSampler, float4(inV.mTexUV, 0, 0)).r * 255.0;"
-      "\n        if (abs(fafOwner - waterLevelParams.y) > 0.5) { returnPixels.a = 0.0; }"
+      "\n        float scfaOwner = tex2Dlod(waterOwnerSampler, float4(inV.mTexUV, 0, 0)).r * 255.0;"
+      "\n        if (abs(scfaOwner - waterLevelParams.y) > 0.5) { returnPixels.a = 0.0; }"
       "\n    }";
   } // namespace
 
@@ -2371,18 +2371,19 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    // the tilt the waves add to the normal is limited: a steep one (a hull's hump, a splash) swings the "
       "reflection and the refraction across the"
       "\n    // screen and paints the hull's colours around the ship in smears"
-      "\n    float2 fafBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
-      "\n    fafBend *= min(1.0, 0.5 / max(length(fafBend), 0.0001));"
-      "\n    N = normalize(N + float3(fafBend.x, 0.0, fafBend.y));"
+      "\n    float2 scfaBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
+      "\n    scfaBend *= min(1.0, 0.5 / max(length(scfaBend), 0.0001));"
+      "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    // sharper highlights, and a slow, large scale undulation from two low frequency reads of the shipped "
       "normal maps (noise: no lattice)"
       "\n    N = normalize(float3(N.x * 1.45, N.y, N.z * 1.45));"
-      "\n    float2 fafUv = ViewPosition.xz - inV.mViewVec.xz;"
-      "\n    float4 fafU0 = tex2D(NormalSampler1, (fafUv + normal2Movement * Time * 0.6 + 17.0) * normalRepeatRate.y * "
+      "\n    float2 scfaUv = ViewPosition.xz - inV.mViewVec.xz;"
+      "\n    float4 scfaU0 = tex2D(NormalSampler1, (scfaUv + normal2Movement * Time * 0.6 + 17.0) * normalRepeatRate.y "
+      "* "
       "0.4);"
-      "\n    float4 fafU1 = tex2D(NormalSampler2, (fafUv - normal3Movement * Time * 4.0) * normalRepeatRate.z * 0.7);"
-      "\n    float3 fafU = (fafU0.xyz + fafU1.xyz) - 1.0;"
-      "\n    N = normalize(N + float3(fafU.x, 0.0, fafU.y) * waterGridParams2.y * 0.9);"
+      "\n    float4 scfaU1 = tex2D(NormalSampler2, (scfaUv - normal3Movement * Time * 4.0) * normalRepeatRate.z * 0.7);"
+      "\n    float3 scfaU = (scfaU0.xyz + scfaU1.xyz) - 1.0;"
+      "\n    N = normalize(N + float3(scfaU.x, 0.0, scfaU.y) * waterGridParams2.y * 0.9);"
     );
     const std::size_t crestAt = text.find(crest);
     if (crestAt > normalAt) {
@@ -2417,10 +2418,10 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       const std::size_t at = text.find(crestMix) + crestMix.size();
       text.insert(
         at,
-        "\n    float fafFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
-        "\n    float fafFoamAmount = ScfaFoamAmount(fafFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
-        "\n    float3 fafFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
-        "\n    water = lerp(water, fafFoamColor, fafFoamAmount * 0.92);"
+        "\n    float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
+        "\n    float scfaFoamAmount = ScfaFoamAmount(scfaFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
+        "\n    float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
+        "\n    water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
       );
     }
     // The mask diagnostic: the shipped shader returns alpha 1 - mask and an alpha test drops the land cut-out.
@@ -2489,18 +2490,18 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     text.insert(
       normalAt + normal.size(),
       "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
-      "\n    float2 fafBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
-      "\n    fafBend *= min(1.0, 0.5 / max(length(fafBend), 0.0001));"
-      "\n    N = normalize(N + float3(fafBend.x, 0.0, fafBend.y));"
+      "\n    float2 scfaBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
+      "\n    scfaBend *= min(1.0, 0.5 / max(length(scfaBend), 0.0001));"
+      "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
     );
     // the foam of the simulation over the colour of the water
     text.insert(
       text.find(crestMix) + crestMix.size(),
-      "\n    float fafFoam = ScfaWaterFoam(worldPos.xz);"
-      "\n    float fafFoamAmount = ScfaFoamAmount(fafFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
-      "\n    float3 fafFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
-      "\n    water = lerp(water, fafFoamColor, fafFoamAmount * 0.92);"
+      "\n    float scfaFoam = ScfaWaterFoam(worldPos.xz);"
+      "\n    float scfaFoamAmount = ScfaFoamAmount(scfaFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
+      "\n    float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
+      "\n    water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
     );
     // the mask diagnostics and the owner clip of the grid of one water
     text.insert(text.find(maskAlpha) + maskAlpha.size(), kMaskTailHlsl);

@@ -151,7 +151,7 @@ namespace
     void SetUp() override
     {
       const auto* const info = ::testing::UnitTest::GetInstance()->current_test_info();
-      mRoot = std::filesystem::temp_directory_path() / (std::string("faf_fa_lua_") + info->name());
+      mRoot = std::filesystem::temp_directory_path() / (std::string("scfa_fa_lua_") + info->name());
       std::error_code error;
       std::filesystem::remove_all(mRoot, error);
       std::filesystem::create_directories(mRoot / "bin");
@@ -328,7 +328,7 @@ TEST(
   EXPECT_TRUE(problems.empty());
   ASSERT_FALSE(entries.empty());
   EXPECT_EQ(zip.mEntries.size(), entries.size() + 1u); // the replacements and manifest.txt
-  for (const moho::SFafLuaManifestEntry& entry : entries) {
+  for (const moho::SScfaLuaManifestEntry& entry : entries) {
     EXPECT_TRUE(moho::SCFALUA_IsReplaceablePath(entry.mMountedPath)) << entry.mMountedPath;
     EXPECT_EQ(readEntry(entry.mEntry), readSource(entry.mEntry)) << entry.mEntry;
   }

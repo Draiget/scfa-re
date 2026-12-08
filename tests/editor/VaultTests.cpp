@@ -94,7 +94,7 @@ namespace
     InstallsAMapAndRefusesOthers
   )
   {
-    const std::filesystem::path maps = FreshFolder("faf_editor_vault_test");
+    const std::filesystem::path maps = FreshFolder("scfa_editor_vault_test");
     const std::string good =
       scfa::editor::WriteZip({{"lake.v0001/lake_scenario.lua", "s"}, {"lake.v0001/lake_save.lua", "v"}});
     const auto installed = scfa::editor::InstallMapZip(good, "lake.v0001", maps);
@@ -129,7 +129,7 @@ namespace
     std::stringstream bytes;
     bytes << in.rdbuf();
     const std::string folder = std::filesystem::path(file).stem().string();
-    const std::filesystem::path maps = FreshFolder("faf_editor_vault_real");
+    const std::filesystem::path maps = FreshFolder("scfa_editor_vault_real");
     const auto installed = scfa::editor::InstallMapZip(bytes.str(), folder, maps);
     ASSERT_TRUE(installed) << installed.error();
     int files = 0;

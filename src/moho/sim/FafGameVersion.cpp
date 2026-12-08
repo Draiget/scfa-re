@@ -22,7 +22,7 @@
 namespace moho
 {
   // Flow-field pathing is never on before a session says so (it is not a fix every game had).
-  std::uint32_t gFafSessionSimFixes = ~(1u << static_cast<std::uint32_t>(EFafSimFix::FlowFieldPathing));
+  std::uint32_t gScfaSessionSimFixes = ~(1u << static_cast<std::uint32_t>(EScfaSimFix::FlowFieldPathing));
 
   namespace
   {
@@ -120,7 +120,7 @@ namespace moho
       &sim_FixRivers
     );
 
-    struct SFafSimFixInfo
+    struct SScfaSimFixInfo
     {
       const char* mName;     ///< console variable
       int mFirstGameVersion; ///< first FAF game version whose exe carries the fix
@@ -135,7 +135,7 @@ namespace moho
     // players' checksum. A patch no release carries yet
     // gets kFafGameVersionUnreleased; when a release ships it, put that game version here and
     // raise kFafGameVersionLatest.
-    const std::array<SFafSimFixInfo, static_cast<std::size_t>(EFafSimFix::Count)> kFafSimFixes{{
+    const std::array<SScfaSimFixInfo, static_cast<std::size_t>(EScfaSimFix::Count)> kScfaSimFixes{{
       {"sim_FixAimLeadOncePerTick", 3836, &sim_FixAimLeadOncePerTick},
       {"sim_FixTargetPointCollisionCentre", 3836, &sim_FixTargetPointCollisionCentre},
       {"sim_FixProjectileImpactBelowZero", 3840, &sim_FixProjectileImpactBelowZero},
@@ -231,7 +231,7 @@ namespace moho
   {
     // The text is a Lua byte stream (`SCR_ToString`); its strings are stored as they are. Without the key's bytes
     // there is nothing to decode, so a game without the option never makes a Lua state here.
-    if (scenarioInfoText.find(kFafFlowFieldOption) == std::string_view::npos) {
+    if (scenarioInfoText.find(kScfaFlowFieldOption) == std::string_view::npos) {
       return false;
     }
     try {
@@ -245,7 +245,7 @@ namespace moho
       if (!options.IsTable()) {
         return false;
       }
-      const LuaPlus::LuaObject value = options[kFafFlowFieldOption];
+      const LuaPlus::LuaObject value = options[kScfaFlowFieldOption];
       return value.IsBoolean() && value.GetBoolean();
     } catch (...) {
       return false;
@@ -297,10 +297,10 @@ namespace moho
     if (launchFlowField && !SCFA_FlowFieldBuilt()) {
       gpg::Warnf("This game plays with flow-field pathing, which this build doesn't have: it will desync.");
     }
-    for (std::size_t index = 0; index < kFafSimFixes.size(); ++index) {
-      const SFafSimFixInfo& fix = kFafSimFixes[index];
+    for (std::size_t index = 0; index < kScfaSimFixes.size(); ++index) {
+      const SScfaSimFixInfo& fix = kScfaSimFixes[index];
       bool active = gameVersion >= fix.mFirstGameVersion;
-      if (index == static_cast<std::size_t>(EFafSimFix::FlowFieldPathing)) {
+      if (index == static_cast<std::size_t>(EScfaSimFix::FlowFieldPathing)) {
         active = launchFlowField && SCFA_FlowFieldBuilt();
       }
       if (*fix.mSwitch >= 0) {
@@ -309,14 +309,14 @@ namespace moho
         forced += fix.mName;
         forced += active ? "=1" : "=0";
       }
-      if (index == static_cast<std::size_t>(EFafSimFix::FlowFieldPathing) && !SCFA_FlowFieldBuilt()) {
+      if (index == static_cast<std::size_t>(EScfaSimFix::FlowFieldPathing) && !SCFA_FlowFieldBuilt()) {
         active = false;
       }
       if (active) {
         fixes |= 1u << index;
       }
     }
-    gFafSessionSimFixes = fixes;
+    gScfaSessionSimFixes = fixes;
     // Engine addition (flow-field pathing): the crowd rules' records belong to one game.
     NAV_ResetSession();
 

@@ -431,7 +431,7 @@ namespace moho
           const Wm3::Vec3f& targetPos = target->GetPosition();
           Wm3::Vector3f moveTarget{targetPos.x, targetPos.y, targetPos.z};
           const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
-          const bool spread = SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing);
+          const bool spread = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing);
           // Engine addition, flow-field pathing: the spot is at the edge of build range, nearest this engineer,
           // so a crowd spreads around the target instead of packing the ring next to its skirt.
           const float reach = mUnit->GetBlueprint()->Economy.MaxBuildDistance +

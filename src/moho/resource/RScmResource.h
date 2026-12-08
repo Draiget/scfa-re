@@ -9,7 +9,7 @@
 #include "gpg/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "Wm3AxisAlignedBox3.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 
 namespace gpg
 {

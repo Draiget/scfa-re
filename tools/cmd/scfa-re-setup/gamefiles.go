@@ -42,24 +42,40 @@ var (
 )
 
 // tokenDescription is the label the game seals its FAF sign-in under (OnlineLauncher.cpp GameEndpoints).
-const tokenDescription = "faf-re game login"
+const tokenDescription = "scfa-re game login"
 
 // sleep waits between sign-in polls; tests make it instant.
 var sleep = time.Sleep
 
 // gameDataFolder is the game's own data folder (OnlineLauncher.cpp DataFolder): LOCALAPPDATA, else XDG_DATA_HOME,
-// else ~/.local/share, then faf-re/online.
+// else ~/.local/share, then scfa-re/online. A build before 2026-12-08 kept it in faf-re/online: moved over the
+// first time like the game does, and used where it is when it can't be moved.
 func gameDataFolder() string {
+	base := ""
 	for _, name := range []string{"LOCALAPPDATA", "XDG_DATA_HOME"} {
 		if v := os.Getenv(name); v != "" {
-			return filepath.Join(v, "faf-re", "online")
+			base = v
+			break
 		}
 	}
-	home, _ := os.UserHomeDir()
-	if home == "" {
-		home = "."
+	if base == "" {
+		home, _ := os.UserHomeDir()
+		if home == "" {
+			home = "."
+		}
+		base = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(home, ".local", "share", "faf-re", "online")
+	folder := filepath.Join(base, "scfa-re", "online")
+	old := filepath.Join(base, "faf-re", "online")
+	if _, err := os.Stat(folder); os.IsNotExist(err) {
+		if info, err := os.Stat(old); err == nil && info.IsDir() {
+			_ = os.MkdirAll(filepath.Dir(folder), 0o755)
+			if os.Rename(old, folder) != nil {
+				return old
+			}
+		}
+	}
+	return folder
 }
 
 // gameTokenFile is where the game keeps the FAF sign-in for FAF's own servers.

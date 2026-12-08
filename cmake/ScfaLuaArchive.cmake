@@ -1,4 +1,4 @@
-# scfa-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (data/fa-lua, written by
+# scfa-lua.nx2: FAF UI Lua that scfa-re ships until FAF releases it (data/fa-lua, written by
 # tools/fa-lua/refresh.py; the engine side is src/moho/misc/ScfaLuaOverrides.h). The archive is a
 # zip of manifest.txt and files/, packed again whenever one of them changes, and copied next to
 # the executable of every target passed to scfa_stage_fa_lua_archive.

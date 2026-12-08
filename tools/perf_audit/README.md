@@ -15,7 +15,7 @@ PowerShell 7 and Python 3. Nothing here is part of the engine or its tests.
   `Game_perf_default.prefs`, `Game_perf_user.prefs`, made from a copy of the profile `Game_tsuser.prefs`: vsync off, no frame limit; `python mk_prefs_umb.py` makes
   the `Game_perf_u_*.prefs` variants of the profile for the `umb` queue). The
   profile of the player is not touched.
-* `PERF_AUDIT_OUT` (default `tools/perf_audit/out`): where the results go (`perf_out/*.json`, `perf_out/*.jsonl`). `FAF_LOGS`: the game's
+* `PERF_AUDIT_OUT` (default `tools/perf_audit/out`): where the results go (`perf_out/*.json`, `perf_out/*.jsonl`). `SCFA_LOGS`: the game's
   log folder (the logs are read from there: `pf_<tag>_<api>_<exe>.log`).
 
 ## Pieces

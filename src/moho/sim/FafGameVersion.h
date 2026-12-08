@@ -30,7 +30,7 @@ namespace moho
    * Simulation behaviour that FA-Binary-Patches changed after game version 3835. Each entry is on
    * from the game version whose exe first carried it (see `FafGameVersion.cpp`).
    */
-  enum class EFafSimFix : std::uint8_t
+  enum class EScfaSimFix : std::uint8_t
   {
     AimLeadOncePerTick = 0,         ///< #143: no velocity lead on a target that already moved this tick (3836)
     TargetPointCollisionCentre = 1, ///< #145/#157: unit with no target bones is aimed at its collision centre (3836)
@@ -51,21 +51,21 @@ namespace moho
     Count = 9,
   };
 
-  /// `SFafSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
+  /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
   inline constexpr int kFafGameVersionUnreleased = 0x7FFFFFFF;
 
-  /// Fixes active in the current session, one bit per `EFafSimFix`; set by `SCFA_BeginSession`.
-  extern std::uint32_t gFafSessionSimFixes;
+  /// Fixes active in the current session, one bit per `EScfaSimFix`; set by `SCFA_BeginSession`.
+  extern std::uint32_t gScfaSessionSimFixes;
 
   /**
    * Whether one FA-Binary-Patches simulation fix applies to the current session. Constant for the
    * whole session, so every client and every replay run of one game takes the same branch.
    */
   [[nodiscard]] inline bool SCFA_IsSimFixActive(
-    const EFafSimFix fix
+    const EScfaSimFix fix
   ) noexcept
   {
-    return (gFafSessionSimFixes & (1u << static_cast<std::uint32_t>(fix))) != 0u;
+    return (gScfaSessionSimFixes & (1u << static_cast<std::uint32_t>(fix))) != 0u;
   }
 
   /// The game version the current session runs as.
@@ -89,7 +89,7 @@ namespace moho
    * Engine addition (flow-field pathing): the key in a launch's `ScenarioInfo.Options` that says the game plays with
    * flow-field pathing. Stamped by the launch (`SCFA_StampLaunchOptions`), so the replay header carries it too.
    */
-  inline constexpr const char* kFafFlowFieldOption = "FafFlowFieldPathing";
+  inline constexpr const char* kScfaFlowFieldOption = "FafFlowFieldPathing";
 
   /// Whether this build has flow-field pathing at all (the `SCFA_FLOWFIELD_PATHING` build option).
   [[nodiscard]] constexpr bool SCFA_FlowFieldBuilt() noexcept

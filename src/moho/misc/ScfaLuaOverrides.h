@@ -12,7 +12,7 @@ namespace moho
   class CVFSImpl;
 
   /**
-   * Engine addition, not in the shipped binary: FAF UI Lua that faf-re ships before FAF releases it.
+   * Engine addition, not in the shipped binary: FAF UI Lua that scfa-re ships before FAF releases it.
    *
    * `scfa-lua.nx2` next to the executable (data/fa-lua in the repository, written by
    * tools/fa-lua/refresh.py) holds whole replacements for FAF files and a manifest.txt that pairs
@@ -24,7 +24,7 @@ namespace moho
   inline constexpr const char* kScfaLuaArchiveName = "scfa-lua.nx2";
 
   /** One manifest.txt line: `<sha256 hex> <game path> <entry in the archive> [notes...]`. */
-  struct SFafLuaManifestEntry
+  struct SScfaLuaManifestEntry
   {
     std::string mBaseDigest;  // lowercase hex, 64 characters
     std::string mMountedPath; // lowercase, starts with '/'
@@ -36,7 +36,7 @@ namespace moho
    * Parses manifest.txt. Blank lines and lines starting with '#' are skipped; a line that isn't
    * `<64 hex digits> /<path> <entry> ...` adds a message to `problems` (when given) and is skipped.
    */
-  [[nodiscard]] std::vector<SFafLuaManifestEntry>
+  [[nodiscard]] std::vector<SScfaLuaManifestEntry>
   SCFALUA_ParseManifest(std::string_view text, std::vector<std::string>* problems);
 
   /** True for a lowercase game path that may be replaced: UI Lua under /lua/ui/ or /lua/keymap/. */

@@ -26,7 +26,7 @@ namespace
     const char* name
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_round8";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_round8";
     std::filesystem::create_directories(folder);
     return folder / name;
   }

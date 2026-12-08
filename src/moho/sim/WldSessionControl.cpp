@@ -828,7 +828,7 @@ namespace moho
      * Engine addition (the launcher's background battle): whether the user interface asks the load to wait before it
      * switches to the game's interface. The launcher is built over a loading battle in the user Lua state, and the
      * switch rebuilds the whole UI in the session's state, so while the player has a dialog open or is typing there
-     * the launcher's `FafreHoldLoadEnd()` answers true and the session waits (the sim not started), for at most
+     * the launcher's `ScfaHoldLoadEnd()` answers true and the session waits (the sim not started), for at most
      * `kMaxHoldSeconds` per session. No such global, or a script error, holds nothing.
      */
     [[nodiscard]] bool UiHoldsLoadEnd()
@@ -849,14 +849,14 @@ namespace moho
         return false;
       }
       try {
-        const LuaPlus::LuaObject hold = state->GetGlobal("FafreHoldLoadEnd"); // a raw read: no strict-globals error
+        const LuaPlus::LuaObject hold = state->GetGlobal("ScfaHoldLoadEnd"); // a raw read: no strict-globals error
         if (!hold.IsFunction()) {
           return false;
         }
         LuaPlus::LuaFunction<bool> holdFn(hold);
         return holdFn();
       } catch (const std::exception& error) {
-        gpg::Warnf("FafreHoldLoadEnd: %s", error.what());
+        gpg::Warnf("ScfaHoldLoadEnd: %s", error.what());
       } catch (...) {}
       return false;
     }

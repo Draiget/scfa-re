@@ -269,7 +269,7 @@ class Converter:
 def convert(obs_path, game, map_roots, out_dir, every):
     with open_text(obs_path) as f:
         header = json.loads(f.readline())
-        if header.get("format") != "faf-bot-obs" or header.get("version") != FORMAT_VERSION:
+        if header.get("format") != "scfa-bot-obs" or header.get("version") != FORMAT_VERSION:
             raise ValueError("not a --bot-obs file of format %d" % FORMAT_VERSION)
         folder = find_map_folder(map_roots, game["map"])
         if folder is None:

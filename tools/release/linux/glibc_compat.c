@@ -24,7 +24,7 @@
 /*
  * glibc 2.38's C23 strtol family: the C11 functions, plus a "0b"/"0B" prefix for base 0 and 2.
  */
-static int faf_binary_prefix(
+static int scfa_binary_prefix(
   const char* text,
   int base
 )
@@ -41,7 +41,7 @@ static int faf_binary_prefix(
   return text[0] == '0' && (text[1] == 'b' || text[1] == 'B') && (text[2] == '0' || text[2] == '1');
 }
 
-static const char* faf_after_binary_prefix(
+static const char* scfa_after_binary_prefix(
   const char* text
 )
 {
@@ -54,13 +54,13 @@ static const char* faf_after_binary_prefix(
 #define SCFA_C23_STRTO(name, type, c11)                                                                                \
   SCFA_COMPAT_EXPORT type name(const char* restrict text, char** restrict end, int base)                               \
   {                                                                                                                    \
-    if (faf_binary_prefix(text, base)) {                                                                               \
+    if (scfa_binary_prefix(text, base)) {                                                                              \
       const char* p = text;                                                                                            \
       while (*p == ' ' || (*p >= '\t' && *p <= '\r')) {                                                                \
         ++p;                                                                                                           \
       }                                                                                                                \
       const int negative = *p == '-';                                                                                  \
-      type value = c11(faf_after_binary_prefix(text), end, 2);                                                         \
+      type value = c11(scfa_after_binary_prefix(text), end, 2);                                                        \
       return negative ? (type)(0 - value) : value;                                                                     \
     }                                                                                                                  \
     return c11(text, end, base);                                                                                       \
@@ -88,7 +88,7 @@ SCFA_C23_STRTO(
 )
 
 /* glibc 2.36's arc4random, on the getrandom system call (glibc 2.25). */
-static void faf_random_bytes(
+static void scfa_random_bytes(
   void* buffer,
   size_t size
 )
@@ -112,7 +112,7 @@ SCFA_COMPAT_EXPORT uint32_t arc4random(
 )
 {
   uint32_t value;
-  faf_random_bytes(&value, sizeof value);
+  scfa_random_bytes(&value, sizeof value);
   return value;
 }
 

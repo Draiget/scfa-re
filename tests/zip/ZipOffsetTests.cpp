@@ -123,7 +123,7 @@ namespace
     void SetUp() override
     {
       mPath = std::filesystem::temp_directory_path() /
-        ("faf_zip_offset_" + std::to_string(GetCurrentProcessId()) + "_" + std::to_string(GetParam()) + ".zip");
+        ("scfa_zip_offset_" + std::to_string(GetCurrentProcessId()) + "_" + std::to_string(GetParam()) + ".zip");
       // Every read goes to the archive, so the second one seeks from the cached offset.
       moho::CZipFile::SetKeepEntryData(false);
     }

@@ -1,4 +1,4 @@
--- faf-re hook of FAF's lua/ui/lobby/changelog/changelogdialog.lua: FAF's lobby opens its patch notes (once per new
+-- scfa-re hook of FAF's lua/ui/lobby/changelog/changelogdialog.lua: FAF's lobby opens its patch notes (once per new
 -- game version when a player joins, and from its Patchnotes button) as the launcher's Changelog page in a dialog, the
 -- same notes in the launcher's look, instead of FAF's old window. The engine appends this file to FAF's
 -- (SCR_LuaDoFileConcat), so these definitions replace FAF's CreateChangelogDialog, CloseChangelogDialog and IsOpen;

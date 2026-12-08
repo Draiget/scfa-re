@@ -1,6 +1,6 @@
 # FAF libjuice 1.7.4 patch: consent from the peer's checks
 
-Baseline: the libjuice 1.7.4 release archive with `libjuice_1_7_4_faf_turn_release.patch` applied. `cmake/FafDependencies.cmake` applies both at configure time, in that order.
+Baseline: the libjuice 1.7.4 release archive with `libjuice_1_7_4_scfa_turn_release.patch` applied. `cmake/FafDependencies.cmake` applies both at configure time, in that order.
 
 ## Patch scope
 

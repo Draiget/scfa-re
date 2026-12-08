@@ -58,7 +58,7 @@ namespace gpg
       return hash;
     }
 
-    /** %LOCALAPPDATA%\FAForever\faf-re\<name>-<hash of bytes>\, created; empty on failure. */
+    /** %LOCALAPPDATA%\scfa-re\<name>-<hash of bytes>\, created; empty on failure. */
     [[nodiscard]] std::wstring CopyFolder(
       const wchar_t* const name,
       const std::string_view bytes
@@ -69,9 +69,7 @@ namespace gpg
       if (length == 0U || length >= MAX_PATH) {
         return {};
       }
-      std::wstring folder = std::wstring(localAppData) + L"\\FAForever";
-      ::CreateDirectoryW(folder.c_str(), nullptr);
-      folder += L"\\faf-re";
+      std::wstring folder = std::wstring(localAppData) + L"\\scfa-re";
       ::CreateDirectoryW(folder.c_str(), nullptr);
       wchar_t leaf[64]{};
       std::swprintf(leaf, 64, L"\\%ls-%016llx", name, static_cast<unsigned long long>(Fnv1a64(bytes)));
@@ -188,7 +186,7 @@ namespace gpg
       }
       const std::wstring folder = CopyFolder(name, packed);
       if (folder.empty()) {
-        gpg::Warnf("embedded files: no folder for %ls under %%LOCALAPPDATA%%\\FAForever\\faf-re", name);
+        gpg::Warnf("embedded files: no folder for %ls under %%LOCALAPPDATA%%\\scfa-re", name);
         return {};
       }
       const std::wstring marker = folder + L".unpacked";
@@ -212,7 +210,7 @@ namespace gpg
       }) &&
         WriteFileOnce(marker, {});
       if (!ok) {
-        gpg::Warnf("embedded files: could not unpack %ls into %%LOCALAPPDATA%%\\FAForever\\faf-re", name);
+        gpg::Warnf("embedded files: could not unpack %ls into %%LOCALAPPDATA%%\\scfa-re", name);
         return {};
       }
       gpg::Logf("embedded files: unpacked %ls (%zu bytes)", name, tar.size());

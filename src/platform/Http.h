@@ -33,7 +33,7 @@ namespace platform::http
   };
 
   /**
-   * The User-Agent of requests that don't name one. "FAF-RE map editor" until a program sets its own (the editor's
+   * The User-Agent of requests that don't name one. "scfa-re map editor" until a program sets its own (the editor's
    * requests have always sent that text).
    */
   void SetDefaultUserAgent(std::string agent);

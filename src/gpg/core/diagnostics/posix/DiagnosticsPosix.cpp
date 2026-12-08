@@ -5,7 +5,7 @@
 // place of CrashHooks.cpp, CrashReport.cpp and ProbeWatch.cpp, which are built on dbghelp,
 // vectored exception handlers, minidumps and the debug registers.
 //
-// What is kept: faf_diag.log beside the executable, fatal signals and std::terminate written
+// What is kept: scfa_diag.log beside the executable, fatal signals and std::terminate written
 // as a text report (reason, the faulting thread's stack, the registered sections) to
 // scfa_crash_<time>.txt and scfa_crash_latest.txt beside the executable, and the report's path
 // on stderr. Minidumps are the system's core dumps; memory watches and code probes are not
@@ -243,7 +243,7 @@ namespace gpg::diag
   const char* DiagLogPath()
   {
     if (gDiagLogPath[0] == '\0') {
-      std::snprintf(gDiagLogPath, sizeof(gDiagLogPath), "%sfaf_diag.log", ExeDir());
+      std::snprintf(gDiagLogPath, sizeof(gDiagLogPath), "%sscfa_diag.log", ExeDir());
     }
     return gDiagLogPath;
   }

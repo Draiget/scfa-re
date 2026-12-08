@@ -32,7 +32,7 @@ namespace moho
         return args[0].c_str();
       }
       std::error_code ignored;
-      return (std::filesystem::temp_directory_path(ignored) / "faf_rejoin_seat.key").string();
+      return (std::filesystem::temp_directory_path(ignored) / "scfa_rejoin_seat.key").string();
     }
 
     void FillRandom(

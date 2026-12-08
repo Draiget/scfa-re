@@ -231,7 +231,7 @@ namespace gpg::gal
 #define SCFA_PROFILE_COUNT(name, amount)                                                                               \
   do {                                                                                                                 \
     if (::gpg::gal::RenderProfiler::Enabled()) {                                                                       \
-      static const std::uint32_t sFafProfileCounter = ::gpg::gal::RenderProfiler::Get().Counter(name);                 \
-      ::gpg::gal::RenderProfiler::Get().AddCount(sFafProfileCounter, static_cast<std::uint64_t>(amount));              \
+      static const std::uint32_t sScfaProfileCounter = ::gpg::gal::RenderProfiler::Get().Counter(name);                \
+      ::gpg::gal::RenderProfiler::Get().AddCount(sScfaProfileCounter, static_cast<std::uint64_t>(amount));             \
     }                                                                                                                  \
   } while (false)

@@ -23,7 +23,7 @@ This page is what a launcher needs to support the mode: downlords-faf-client (op
    | `IceMsg` | sender id, text | that player's signalling, for its link |
 
    GPGNet has no booleans: `offer` goes as an int (0 or 1).
-4. **Forwards every game message to the lobby server**, as the adapter's `onGpgNetMessageReceived` messages are forwarded today. That includes the game's signalling, `IceMsg [receiver id, text]`. The server already routes it: `GameConnection.handle_ice_message` sends it to the receiver's game as `IceMsg [sender id, text]` (faf-server `server/gameconnection.py:465-485`). The launcher does nothing special with it.
+4. **Forwards every game message to the lobby server**, as the adapter's `onGpgNetMessageReceived` messages are forwarded today. That includes the game's signalling, `IceMsg [receiver id, text]`. The server already routes it: `GameConnection.handle_ice_message` sends it to the receiver's game as `IceMsg [sender id, text]` (scfa-server `server/gameconnection.py:465-485`). The launcher does nothing special with it.
 
 That is the whole contract. The game never sends the adapter's callbacks: it has no `onIceConnectionStateChanged` or `onConnected` for the launcher. Link states are in the game log (`NETLINK: peer …`).
 
@@ -48,7 +48,7 @@ In FAF both files are `ForgedAlliance.exe`, and the x86 build is 32-bit like the
 
 | Field | Our exe | The original |
 |---|---|---|
-| `ProductName` | `faf-re` | `Supreme Commander Forged Alliance` |
+| `ProductName` | `scfa-re` | `Supreme Commander Forged Alliance` |
 | `ProductVersion`, `FileVersion` | the release tag, for example `2026.11.001` or `2026.11.001-nightly`; any other build has its commit, for example `7104a74` | `1, 5, 0, 1` |
 | numeric file version | `2026.11.1.0` for that tag; `0.0.0.0` for other builds | `1.5.0.1` |
 | `FafTestedGameVersions` | the FAF game versions the build's replay parity checks play, ascending and comma-separated, for example `3835,3840` | absent |

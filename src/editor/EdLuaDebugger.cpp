@@ -82,7 +82,7 @@ namespace scfa::editor
       explicit CDebuggerInitForm(
         moho::CScrLuaInitFormSet& set
       )
-        : CScrLuaInitForm(set, "__faf_editor_debugger", "editor", "the map editor's script debugger")
+        : CScrLuaInitForm(set, "__scfa_editor_debugger", "editor", "the map editor's script debugger")
       {}
 
       void Run(

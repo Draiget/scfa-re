@@ -62,12 +62,12 @@ namespace
   }
 } // namespace
 
-std::vector<moho::SFafLuaManifestEntry> moho::SCFALUA_ParseManifest(
+std::vector<moho::SScfaLuaManifestEntry> moho::SCFALUA_ParseManifest(
   const std::string_view text,
   std::vector<std::string>* const problems
 )
 {
-  std::vector<SFafLuaManifestEntry> entries;
+  std::vector<SScfaLuaManifestEntry> entries;
   std::size_t lineStart = 0;
   for (std::size_t lineNumber = 1; lineStart <= text.size(); ++lineNumber) {
     std::size_t lineEnd = text.find('\n', lineStart);
@@ -96,7 +96,7 @@ std::vector<moho::SFafLuaManifestEntry> moho::SCFALUA_ParseManifest(
     }
     const std::size_t notesStart = rest.find_first_not_of(" \t");
     entries.push_back(
-      SFafLuaManifestEntry{
+      SScfaLuaManifestEntry{
         loweredDigest,
         ToLowerAscii(mountedPath),
         std::string(entry),
@@ -180,7 +180,7 @@ void moho::SCFALUA_Apply(
     return;
   }
   std::vector<std::string> problems;
-  const std::vector<SFafLuaManifestEntry> entries = SCFALUA_ParseManifest(
+  const std::vector<SScfaLuaManifestEntry> entries = SCFALUA_ParseManifest(
     std::string_view(manifestFile.mBegin, static_cast<std::size_t>(manifestFile.mEnd - manifestFile.mBegin)), &problems
   );
   for (const std::string& problem : problems) {
@@ -188,8 +188,8 @@ void moho::SCFALUA_Apply(
   }
 
   // One FAF file, read and hashed once, can have several entries (one per FAF version).
-  std::map<std::string, std::vector<const SFafLuaManifestEntry*>> byPath;
-  for (const SFafLuaManifestEntry& entry : entries) {
+  std::map<std::string, std::vector<const SScfaLuaManifestEntry*>> byPath;
+  for (const SScfaLuaManifestEntry& entry : entries) {
     if (!SCFALUA_IsReplaceablePath(entry.mMountedPath)) {
       gpg::Warnf(
         "FAF Lua: %s can't be replaced (only UI Lua under /lua/ui/ and /lua/keymap/)", entry.mMountedPath.c_str()
@@ -214,7 +214,8 @@ void moho::SCFALUA_Apply(
     const std::string digest = SCFALUA_DigestHex(
       fafFile.mBegin, fafFile.mBegin == nullptr ? 0u : static_cast<std::size_t>(fafFile.mEnd - fafFile.mBegin)
     );
-    const auto match = std::find_if(candidates.begin(), candidates.end(), [&digest](const SFafLuaManifestEntry* entry) {
+    const auto match =
+      std::find_if(candidates.begin(), candidates.end(), [&digest](const SScfaLuaManifestEntry* entry) {
       return entry->mBaseDigest == digest;
     });
     if (match == candidates.end()) {

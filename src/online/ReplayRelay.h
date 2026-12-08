@@ -29,7 +29,7 @@ namespace scfa::online
     std::string userServiceUrl = "https://user.faforever.com";
     /** A WebSocket address used as it is, instead of asking the user service (tests, a local stack). */
     std::string webSocketUrl;
-    std::string userAgent = "faf-re-client";
+    std::string userAgent = "scfa-re-client";
     /** The most a stream may hold (as the Rust client's MAX_REPLAY_BYTES). */
     std::size_t maxBytes = 512u * 1024u * 1024u;
   };

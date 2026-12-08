@@ -53,7 +53,7 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/WeakObject.h"
 #include "moho/sim/COGrid.h"
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "moho/collision/CColPrimitiveBox3f.h"
 #include "Wm3Box3.h"
 

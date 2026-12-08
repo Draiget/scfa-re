@@ -30,7 +30,7 @@ namespace scfa::online
     /** A WebSocket address used as it is, instead of asking the user service (a local FAF stack). */
     std::string webSocketUrl;
     /** What the lobby stores and shows for this program (ask_session's user_agent). */
-    std::string userAgent = "faf-re-client";
+    std::string userAgent = "scfa-re-client";
     std::string version = "0.0.0";
     /** FAF's faf-uid program, run with the session number; its output is auth's `unique_id`. */
     std::string uidProgram;

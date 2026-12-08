@@ -966,7 +966,7 @@ namespace
   }
 
   /**
-   * Engine addition (issue #215): gpg::diag::BuildLabel ("FAF-RE, Draiget & contributors,
+   * Engine addition (issue #215): gpg::diag::BuildLabel ("scfa-re, Draiget & contributors,
    * build <version or commit> <arch>") in small light text with a dark outline (so it reads on the
    * lobby's striped bottom bar), centred at the bottom of the first head, while
    * the lobby screen is up (a CMatchLobby exists and no game session runs). In a game the

@@ -206,7 +206,7 @@ namespace moho
             return beside;
           }
         }
-        return std::filesystem::temp_directory_path(ignored) / "faf_replay_keyframes";
+        return std::filesystem::temp_directory_path(ignored) / "scfa_replay_keyframes";
       }();
       return root;
     }

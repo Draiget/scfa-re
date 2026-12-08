@@ -358,9 +358,9 @@ namespace gpg::gal
     int samplerAnisotropy = -1; // effects::gTextureAnisotropy the samplers were made for (ren_TextureAnisotropy)
     std::int32_t viewportParameter = -1;
     float lastViewport[4]{-1.0f, -1.0f, -1.0f, -1.0f};
-    std::int32_t shadowCascadeParameter = -1; // faf_ShadowCascades (ren_ShadowCascades)
+    std::int32_t shadowCascadeParameter = -1; // scfa_ShadowCascades (ren_ShadowCascades)
     std::uint64_t shadowCascadeVersion = 0;
-    std::int32_t rayShadowParameter = -1; // faf_RayShadows (ren_RayTracedShadows)
+    std::int32_t rayShadowParameter = -1; // scfa_RayShadows (ren_RayTracedShadows)
     std::uint64_t rayShadowVersion = 0;
 
     std::uint64_t constantsVersion = 0;
@@ -3802,7 +3802,7 @@ namespace gpg::gal
     std::shared_ptr<void>& slot = program.BackendState();
     if (slot == nullptr) {
       auto state = std::make_shared<ProgramState>();
-      state->viewportParameter = program.FindParameter("faf_ViewportSize");
+      state->viewportParameter = program.FindParameter("scfa_ViewportSize");
       state->shadowCascadeParameter = program.FindParameter(effects::kShadowCascadeParameter);
       state->rayShadowParameter = program.FindParameter(effects::kRayShadowParameter);
       slot = state;

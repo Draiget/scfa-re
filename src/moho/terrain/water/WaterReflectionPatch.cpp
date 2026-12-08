@@ -388,20 +388,20 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
     const std::size_t tintAt = text.find(tintLine);
     text.insert(
       tintAt,
-      "float2 fafSurfaceXZ = ViewPosition.xz - inV.mViewVec.xz;"
-      "\n    float fafFoot = length(ddx(fafSurfaceXZ)) + length(ddy(fafSurfaceXZ));"
-      "\n    if (waterAbsorbParams.x > 1.5) { refractedPixels.rgb *= exp(-float3(1.0, 0.4, 0.15) * fafPath / "
+      "float2 scfaSurfaceXZ = ViewPosition.xz - inV.mViewVec.xz;"
+      "\n    float scfaFoot = length(ddx(scfaSurfaceXZ)) + length(ddy(scfaSurfaceXZ));"
+      "\n    if (waterAbsorbParams.x > 1.5) { refractedPixels.rgb *= exp(-float3(1.0, 0.4, 0.15) * scfaPath / "
       "(waterAbsorbParams.y * 4.0)); }"
       // Deep water, the map's baked shade and far water have no caustics to show: most of a map's water skips the web.
-      "\n    float fafVerticalDepth = fafPath * abs(viewVector.y);"
-      "\n    float fafCausticAmount = waterAbsorbParams.x > 0.5 && fafPath > 0.0 ? waterAbsorbParams.z * "
+      "\n    float scfaVerticalDepth = scfaPath * abs(viewVector.y);"
+      "\n    float scfaCausticAmount = waterAbsorbParams.x > 0.5 && scfaPath > 0.0 ? waterAbsorbParams.z * "
       "waterTexture.r * "
-      "exp(-fafVerticalDepth / (waterAbsorbParams.y * 0.5)) - 0.004 : 0.0;"
-      "\n    [branch] if (fafCausticAmount > 0.0 && fafFoot < 1.0)"
+      "exp(-scfaVerticalDepth / (waterAbsorbParams.y * 0.5)) - 0.004 : 0.0;"
+      "\n    [branch] if (scfaCausticAmount > 0.0 && scfaFoot < 1.0)"
       "\n    {"
-      "\n        float3 fafBed = ViewPosition - inV.mViewVec - viewVector * fafPath;"
-      "\n        fafDebugCaustic = ScfaCaustic(fafBed.xz, fafVerticalDepth, fafFoot);"
-      "\n        refractedPixels.rgb *= 1.0 + fafCausticAmount * (fafDebugCaustic - 1.0);"
+      "\n        float3 scfaBed = ViewPosition - inV.mViewVec - viewVector * scfaPath;"
+      "\n        scfaDebugCaustic = ScfaCaustic(scfaBed.xz, scfaVerticalDepth, scfaFoot);"
+      "\n        refractedPixels.rgb *= 1.0 + scfaCausticAmount * (scfaDebugCaustic - 1.0);"
       "\n    }"
       "\n    "
     );
@@ -411,28 +411,28 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
       sunAddAt + sunAdd.size(),
       "\n    if (waterSsrParams2.y > 0.5 && waterSsrParams2.y < 1.5) { water = lerp(float3(0.0, 0.0, 0.4), float3(1.0, "
       "0.0, 0.0), ssrHit.a); }"
-      "\n    if (waterSsrParams2.y > 1.5 && waterSsrParams2.y < 2.5) { water = float3(fafShadow, fafShadow, "
-      "waterShadowParams.x > 0.0 ? fafShadow : 0.0); }"
+      "\n    if (waterSsrParams2.y > 1.5 && waterSsrParams2.y < 2.5) { water = float3(scfaShadow, scfaShadow, "
+      "waterShadowParams.x > 0.0 ? scfaShadow : 0.0); }"
       "\n    if (waterSsrParams2.y > 2.5 && waterSsrParams2.y < 3.5) { water = sunReflection; }"
       "\n    if (waterSsrParams2.y > 3.5 && waterSsrParams2.y < 4.5) { water = reflections * saturate(fresnel * "
       "skyreflectionAmount); }"
       "\n    if (waterSsrParams2.y > 4.5 && waterSsrParams2.y < 5.5) { water = float3(saturate(fresnel * "
       "skyreflectionAmount), 0.0, 0.0); }"
-      "\n    if (waterSsrParams2.y > 5.5) { water = ScfaWaterDebugView(waterSsrParams2.y, fafDebugCaustic, "
+      "\n    if (waterSsrParams2.y > 5.5) { water = ScfaWaterDebugView(waterSsrParams2.y, scfaDebugCaustic, "
       "ViewPosition.xz - inV.mViewVec.xz); }"
       "\n    if (waterSsrParams2.y > 9.5) { water = ScfaWaterShadowDebug(ViewPosition - inV.mViewVec, "
       "waterSsrParams2.y); }"
     );
     const std::size_t unitSunAt = text.find(unitSun);
-    text.insert(unitSunAt + unitSun.size(), "\n\tsunReflection *= (1.0 - ssrHit.a) * fafShadow;");
+    text.insert(unitSunAt + unitSun.size(), "\n\tsunReflection *= (1.0 - ssrHit.a) * scfaShadow;");
     // the transmitted light is darker where a unit, a building or a tree shades the surface
-    text.insert(text.find(waterMix), "refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, fafShadow);\n    ");
+    text.insert(text.find(waterMix), "refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);\n    ");
     const std::size_t mixAt = text.find(mixLine);
     text.insert(
       mixAt + mixLine.size(),
       "\n    reflections *= lerp(float3(1.0, 1.0, 1.0), waterColor / max(max(waterColor.r, max(waterColor.g, "
       "waterColor.b)), 0.001), 0.3 * waterAbsorbParams.w);"
-      "\n    float fafShadow = ScfaWaterShadow(ViewPosition - inV.mViewVec);"
+      "\n    float scfaShadow = ScfaWaterShadow(ViewPosition - inV.mViewVec);"
       "\n    float4 ssrHit = ScfaWaterReflection(ViewPosition - inV.mViewVec, viewVector, N, screenPos);"
       "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
     );
@@ -445,21 +445,21 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
       offsetAt + refractOffset.size(),
       "\n    if (waterAbsorbParams.x > 0.5)"
       "\n    {"
-      "\n        if (ScfaWaterSceneZ(refractionPos) < fafSurfaceZ - 0.05) { refractionPos = screenPos; }"
-      "\n        fafPath = ScfaWaterPath(refractionPos, fafSurfaceZ, fafEye);"
-      "\n        waterDepth = 1.0 - exp(-fafPath / waterAbsorbParams.y);"
+      "\n        if (ScfaWaterSceneZ(refractionPos) < scfaSurfaceZ - 0.05) { refractionPos = screenPos; }"
+      "\n        scfaPath = ScfaWaterPath(refractionPos, scfaSurfaceZ, scfaEye);"
+      "\n        waterDepth = 1.0 - exp(-scfaPath / waterAbsorbParams.y);"
       "\n    }"
     );
     text.insert(
       offsetAt,
-      "float fafSurfaceZ = inV.mScreenPos.w;"
-      "\n    float fafDebugCaustic = 1.0;"
-      "\n    float fafEye = length(inV.mViewVec);"
-      "\n    float fafPath = 0.0;"
+      "float scfaSurfaceZ = inV.mScreenPos.w;"
+      "\n    float scfaDebugCaustic = 1.0;"
+      "\n    float scfaEye = length(inV.mViewVec);"
+      "\n    float scfaPath = 0.0;"
       "\n    if (waterAbsorbParams.x > 0.5)"
       "\n    {"
-      "\n        fafPath = ScfaWaterPath(screenPos, fafSurfaceZ, fafEye);"
-      "\n        waterDepth = 1.0 - exp(-fafPath / waterAbsorbParams.y);"
+      "\n        scfaPath = ScfaWaterPath(screenPos, scfaSurfaceZ, scfaEye);"
+      "\n        waterDepth = 1.0 - exp(-scfaPath / waterAbsorbParams.y);"
       "\n    }"
       "\n    "
     );
@@ -503,15 +503,15 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
       !replace(
         kMix,
         std::string(kMix) +
-          "\n    const float fafShadow = ScfaWaterShadow(worldPos);"
+          "\n    const float scfaShadow = ScfaWaterShadow(worldPos);"
           "\n    const float4 ssrHit = ScfaWaterReflection(worldPos, viewVector, N, screenPos);"
           "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
-          "\n    refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, fafShadow);"
+          "\n    refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);"
       ) ||
       !replace(
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);",
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y) * "
-        "(1.0 - ssrHit.a) * fafShadow;"
+        "(1.0 - ssrHit.a) * scfaShadow;"
       ) ||
       !replace(
         "const float strength = WaterHdCausticGain * shallow",

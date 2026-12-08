@@ -47,7 +47,7 @@ namespace scfa::editor
     OnlyEditorModsAreFoundAndTheEnabledListReadsBack
   )
   {
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "faf_editor_editormods_tests";
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "scfa_editor_editormods_tests";
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root / "b_tools", ec);
@@ -75,7 +75,7 @@ namespace scfa::editor
   )
   {
     // Studio's sim hooks: `ui_only = false` and a `hook` folder; either alone is no sim hook.
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "faf_editor_simhook_tests";
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "scfa_editor_simhook_tests";
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root / "hooked" / "hook", ec);

@@ -33,7 +33,7 @@ namespace
     TempFolder()
     {
       std::random_device random;
-      path = fs::temp_directory_path() / ("faf_autosave_test_" + std::to_string(random()));
+      path = fs::temp_directory_path() / ("scfa_autosave_test_" + std::to_string(random()));
       fs::create_directories(path);
     }
     ~TempFolder()

@@ -37,8 +37,8 @@
  * of device calls stops at the first one that fails, with its message. */
 #define SCFA_GPU_TRY(...)                                                                                              \
   do {                                                                                                                 \
-    if (auto fafGpuTry = (__VA_ARGS__); !fafGpuTry)                                                                    \
-      return std::unexpected(std::move(fafGpuTry.error()));                                                            \
+    if (auto scfaGpuTry = (__VA_ARGS__); !scfaGpuTry)                                                                  \
+      return std::unexpected(std::move(scfaGpuTry.error()));                                                           \
   } while (false)
 
 namespace scfa::editor::gpu

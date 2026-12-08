@@ -383,7 +383,7 @@ namespace
         end
         inBattle = true
         function SessionIsActive() return inBattle end
-        function SessionGetScenarioInfo() return { Options = { FafreMenuBattle = true } } end
+        function SessionGetScenarioInfo() return { Options = { ScfaMenuBattle = true } } end
         function ExitGame() end)");
       Run(source);
     }

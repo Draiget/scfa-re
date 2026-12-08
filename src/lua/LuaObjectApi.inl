@@ -251,7 +251,7 @@ void lua_replace(
   const TObject* const source = state->top - 1;
   *luaA_index(state, idx) = *source;
   if (source->tt >= LUA_TSTRING) {
-    faf_lua51_gc_mark_object(state->l_G, static_cast<GCObject*>(source->value.p));
+    scfa_lua51_gc_mark_object(state->l_G, static_cast<GCObject*>(source->value.p));
   }
   --state->top;
 }
@@ -480,7 +480,7 @@ void lua_pushcclosure(
 
   for (int upvalueIndex = n - 1; upvalueIndex >= 0; --upvalueIndex) {
     closure->c.upvalue[upvalueIndex] = state->top[upvalueIndex];
-    faf_lua51_gc_barrier_value(
+    scfa_lua51_gc_barrier_value(
       state,
       valtogco(closure),
       &closure->c.upvalue[upvalueIndex]
@@ -716,7 +716,7 @@ extern "C" const char* lua_setupvalue(
   if (
     const TObject* const function = luaA_index(state, functionIndex); function != nullptr && function->tt >= LUA_TSTRING
   ) {
-    faf_lua51_gc_barrier_value(
+    scfa_lua51_gc_barrier_value(
       state,
       static_cast<GCObject*>(function->value.p),
       state->top
@@ -1348,7 +1348,7 @@ int lua_setfenv(
   }
 
   static_cast<GCObject*>(object->value.p)->cl.l.g = *state->top;
-  faf_lua51_gc_barrier_value(
+  scfa_lua51_gc_barrier_value(
     state,
     static_cast<GCObject*>(object->value.p),
     state->top
@@ -1637,7 +1637,7 @@ void luaS_resize(
   const int newsize
 )
 {
-  if (faf_lua51_gc_sweep_string_active(state)) {
+  if (scfa_lua51_gc_sweep_string_active(state)) {
     return;
   }
 

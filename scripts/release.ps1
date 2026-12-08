@@ -11,7 +11,7 @@
     <OutDir>\<version>\SHA256SUMS.txt                   checksums of every archive
 
   A package holds the exe (main_x64.exe / main.exe), its .pdb, the DXC runtime
-  (dxcompiler.dll, dxil.dll), the scfa\ hook folder, scfa-lua.nx2 (FAF UI Lua faf-re
+  (dxcompiler.dll, dxil.dll), the scfa\ hook folder, scfa-lua.nx2 (FAF UI Lua scfa-re
   ships until FAF releases it) and an INSTALL.txt for that
   architecture. FFmpeg is linked into the exe, so no FFmpeg DLLs ship.
 

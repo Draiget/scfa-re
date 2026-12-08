@@ -1,6 +1,6 @@
 -- The changelog's game preview: a unit as it is now ("after") beside a copy with the changed values put back
 -- ("before"), shooting at targets, each with its weapon's range drawn on the ground. The launcher starts a sandbox
--- skirmish with the game option FafrePreview = { unit = id, name =, version =, changes = { {label, old, new}, ... } };
+-- skirmish with the game option ScfaPreview = { unit = id, name =, version =, changes = { {label, old, new}, ... } };
 -- the sim hook (scfa/lua/simInit.lua) runs Run here, and the game UI's hook (scfa/lua/ui/game/gamemain.lua)
 -- lists what the preview shows (modules/lua/ui/game/unitpreview.lua).
 --
@@ -247,7 +247,7 @@ local function Build(preview)
                 end
             end
             table.insert(scene.units, unit)
-            -- Its range ring, drawn by the game UI around the unit where it stands (Sync.FafrePreviewScene).
+            -- Its range ring, drawn by the game UI around the unit where it stands (Sync.ScfaPreviewScene).
             copy.ring = { id = unit:GetEntityId(), range = copy.old and oldRange or newRange, before = copy.old }
             if reach > 0 then
                 -- Within both ranges, so both fire; the rings show which reaches farther.
@@ -264,7 +264,7 @@ local function Build(preview)
             table.insert(rings, copy.ring)
         end
     end
-    Sync.FafrePreviewScene = { rings = rings }
+    Sync.ScfaPreviewScene = { rings = rings }
     -- The camera on the scene, with room on the left for the overlay's list (it covers about a third of the screen).
     local margin = 12
     local width = 2 * (reach + margin)

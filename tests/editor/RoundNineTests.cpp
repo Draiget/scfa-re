@@ -38,7 +38,7 @@ namespace
     const HeightImage& volcano = images[4].second;
     EXPECT_GT(value(volcano, 32 + 10, 32), value(volcano, 32 + 28, 32)) << "the cone falls away from the top";
     // Written once: the stamp keeps a deleted one deleted.
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_round9_brushes";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_round9_brushes";
     std::error_code ec;
     std::filesystem::remove_all(folder, ec);
     std::string error;

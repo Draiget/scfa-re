@@ -1726,7 +1726,7 @@ namespace moho
     // on gets a cap that grows with the distance. In a crowd the goal cell next to a unit is often taken, and the
     // search then floods the army's whole cap (2000 expansions) to learn it. A free goal keeps the full cap: it may be
     // near in a straight line and far by path (across a cliff or a wall).
-    if (SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing) && !tShadowSearch) {
+    if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) && !tShadowSearch) {
       const auto* const finder = dynamic_cast<const CAiPathFinder*>(&traveler);
       const gpg::Rect2i goalRect = finder != nullptr
         ? gpg::Rect2i{finder->mGoal.minX, finder->mGoal.minZ, finder->mGoal.maxX, finder->mGoal.maxZ}
@@ -2037,7 +2037,7 @@ namespace moho
   {
     // Engine addition (flow-field pathing): what the queue did, for PATHSTATS (FlowField.h), kept only with the
     // feature on or `path_PathStats` set, so a normal game pays nothing for it. Nothing in the sim reads it.
-    const bool statsOn = SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing) || FLOW_PathStatsWanted();
+    const bool statsOn = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) || FLOW_PathStatsWanted();
     tPathStatsOn = statsOn;
     const auto workStarted = statsOn ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     std::uint64_t shadowNanoseconds = 0; // path_ShadowAStar: kept out of this queue's own time
@@ -2046,7 +2046,7 @@ namespace moho
 
     // Engine addition (flow-field pathing): only a session that has it on ever makes a cache.
     CFlowFieldCache* const flowCache =
-      SCFA_IsSimFixActive(EFafSimFix::FlowFieldPathing) ? &FLOW_CacheFor(this) : nullptr;
+      SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) ? &FLOW_CacheFor(this) : nullptr;
     if (flowCache != nullptr) {
       flowCache->Tick();
     }

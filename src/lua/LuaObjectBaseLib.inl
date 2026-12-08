@@ -22,7 +22,7 @@ int luaB_collectgarbage(
     moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(globalState) &&
     globalState->nblocks >= globalState->GCthreshold
   ) {
-    faf_lua51_gc_full(state);
+    scfa_lua51_gc_full(state);
   }
   return 0;
 }
@@ -1411,7 +1411,7 @@ namespace LuaPlus
 
     TString* const loadedSource = LuaLoadTString(loadState);
     proto->source = (loadedSource != nullptr) ? loadedSource : fallbackSource;
-    faf_lua51_gc_barrier_f(
+    scfa_lua51_gc_barrier_f(
       loadState->state,
       valtogco(proto),
       valtogco(proto->source)
@@ -1531,21 +1531,21 @@ extern "C" void luaV_settable(
 
       if (slot->tt != LUA_TNIL) {
         *slot = *val;
-        faf_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
+        scfa_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
         return;
       }
 
       Table* const metatable = table->metatable;
       if ((metatable->flags & kNoNewIndexTagMethodFlag) != 0) {
         *slot = *val;
-        faf_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
+        scfa_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
         return;
       }
 
       handler = luaT_gettm(metatable, kTagMethodNewIndex, state->l_G->tmname[kTagMethodNewIndex]);
       if (handler == nullptr) {
         *slot = *val;
-        faf_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
+        scfa_lua51_gc_barrier_back(state, table); // Lua 5.1.5 lvm.c: luaV_settable()
         return;
       }
     } else {

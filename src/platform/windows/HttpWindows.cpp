@@ -20,7 +20,7 @@ namespace platform::http
   namespace
   {
     std::mutex gAgentLock;
-    std::string gDefaultAgent = "FAF-RE map editor";
+    std::string gDefaultAgent = "scfa-re map editor";
 
     std::wstring Widen(
       const std::string& text

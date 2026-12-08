@@ -366,7 +366,7 @@ namespace
   constexpr std::uint8_t kSub = 0x4;
   constexpr std::uint8_t kWater = 0x8;
 
-  /// The footprints of faf_repo/fa/lua/footprints.lua, one per class of mover.
+  /// The footprints of scfa_repo/fa/lua/footprints.lua, one per class of mover.
   struct SNamedFootprint
   {
     const char* name;

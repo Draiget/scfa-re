@@ -109,7 +109,7 @@ namespace scfa::editor
     PicturesReadBackFromTheCache
   )
   {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "faf_editor_thumb_tests";
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa_editor_thumb_tests";
     const std::filesystem::path a = ThumbCacheFile(folder, "/env/evergreen/props/trees/pine06_prop.bp");
     EXPECT_EQ(a, ThumbCacheFile(folder, "/env/evergreen/props/trees/pine06_prop.bp"));
     EXPECT_NE(a, ThumbCacheFile(folder, "/env/evergreen/props/trees/pine07_prop.bp"));

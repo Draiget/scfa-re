@@ -1558,7 +1558,7 @@ namespace moho
       "  \"game\": {\"faf_game_version\": %d, \"sim_fixes\": %u, \"map\": %s, \"game_mods_md5\": \"%s\", "
       "\"replay\": %s, \"faf_game_id\": %s},\n",
       SCFA_GetSessionGameVersion(),
-      static_cast<unsigned>(gFafSessionSimFixes),
+      static_cast<unsigned>(gScfaSessionSimFixes),
       TELEMETRY_JsonString(mapName).c_str(),
       modsHash.Digest().ToString().c_str(),
       isReplay ? "true" : "false",
@@ -1710,7 +1710,7 @@ namespace moho
     }
     out.Add("faf.game.id", FafGameIdFromCommandLine());
     out.Add("faf.game.version", static_cast<std::int64_t>(SCFA_GetSessionGameVersion()));
-    out.Add("faf.sim_fixes", static_cast<std::int64_t>(gFafSessionSimFixes));
+    out.Add("faf.sim_fixes", static_cast<std::int64_t>(gScfaSessionSimFixes));
     // The map's folder name, without the rest of its path.
     const std::size_t slash = mapName.find("/maps/");
     std::string mapFolder = slash == std::string::npos ? mapName : mapName.substr(slash + 6u);

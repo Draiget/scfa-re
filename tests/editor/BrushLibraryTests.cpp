@@ -32,7 +32,7 @@ namespace
     explicit TempFolder(
       const char* const name
     )
-      : path(std::filesystem::temp_directory_path() / ("faf_brushlib_" + std::string(name)))
+      : path(std::filesystem::temp_directory_path() / ("scfa_brushlib_" + std::string(name)))
     {
       std::filesystem::remove_all(path);
       std::filesystem::create_directories(path);

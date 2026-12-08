@@ -29,7 +29,7 @@ namespace moho::water
     // taps) and the same plus four between them (8).
     constexpr const char* kDeclarations = R"HLSL(
 // ---- FAF water quality (WaterEffectPatch): filtered reflection and refraction lookups, see docs/WATER_QUALITY.md ----
-float3 faf_WaterFilter = float3(0, 0, 0); // reflection taps (0, 4, 8), refraction taps (0, 4), shoreline blend (0, 1)
+float3 scfa_WaterFilter = float3(0, 0, 0); // reflection taps (0, 4, 8), refraction taps (0, 4), shoreline blend (0, 1)
 
 float2 ScfaFootprint(float2 uv)
 {
@@ -47,7 +47,7 @@ void ScfaReflectionTap(float2 uv, inout float4 acc)
 
 float4 ScfaSampleReflection(float2 uv)
 {
-    if (faf_WaterFilter.x < 3.5)
+    if (scfa_WaterFilter.x < 3.5)
         return tex2D(ReflectionSampler, uv);
     float2 f = ScfaFootprint(uv);
     float4 acc = float4(0, 0, 0, 0);
@@ -56,7 +56,7 @@ float4 ScfaSampleReflection(float2 uv)
     ScfaReflectionTap(uv + f * float2( 0.375,  0.125), acc);
     ScfaReflectionTap(uv + f * float2(-0.125,  0.375), acc);
     float n = 4.0;
-    if (faf_WaterFilter.x > 6.5)
+    if (scfa_WaterFilter.x > 6.5)
     {
         ScfaReflectionTap(uv + f * float2(-0.25,  0.25), acc);
         ScfaReflectionTap(uv + f * float2( 0.25, -0.25), acc);
@@ -77,7 +77,7 @@ void ScfaRefractionTap(float2 uv, float3 background, inout float3 acc)
 
 float4 ScfaSampleRefraction(float2 uv, float4 backGround)
 {
-    if (faf_WaterFilter.y < 3.5)
+    if (scfa_WaterFilter.y < 3.5)
         return tex2D(RefractionSampler, uv);
     float2 f = ScfaFootprint(uv);
     float3 acc = float3(0, 0, 0);
@@ -98,7 +98,7 @@ void ScfaRefractionTapLod(float2 uv, float3 background, inout float3 acc)
 
 float4 ScfaSampleRefractionLod(float2 uv, float4 backGround, float2 f)
 {
-    if (faf_WaterFilter.y < 3.5)
+    if (scfa_WaterFilter.y < 3.5)
         return tex2Dlod(RefractionSampler, float4(uv, 0.0, 0.0));
     float3 acc = float3(0, 0, 0);
     ScfaRefractionTapLod(uv + f * float2(-0.375, -0.125), backGround.rgb, acc);
@@ -112,7 +112,7 @@ float4 ScfaSampleRefractionLod(float2 uv, float4 backGround, float2 f)
 // becomes a one pixel gradient. (The land pixels themselves are not drawn, so the land keeps its own colour.)
 float3 ScfaShoreline(float3 water, float2 screenPos)
 {
-    if (faf_WaterFilter.z < 0.5)
+    if (scfa_WaterFilter.z < 0.5)
         return water;
     float2 px = float2(abs(ddx(screenPos.x)), abs(ddy(screenPos.y)));
     float3 landColour = float3(0, 0, 0);
@@ -237,13 +237,13 @@ float3 ScfaShoreline(float3 water, float2 screenPos)
       !ReplaceOnce(
         text,
         kDetailBranch,
-        "const float2 fafFootprint = ScfaFootprint(refractionPos);\n    " + string(kDetailBranch),
+        "const float2 scfaFootprint = ScfaFootprint(refractionPos);\n    " + string(kDetailBranch),
         result.error
       ) ||
       !ReplaceOnce(
         text,
         kDetailRefraction,
-        "refractedPixels = ScfaSampleRefractionLod(refractionPos, backGroundPixels, fafFootprint);",
+        "refractedPixels = ScfaSampleRefractionLod(refractionPos, backGroundPixels, scfaFootprint);",
         result.error
       ) ||
       !ReplaceOnce(

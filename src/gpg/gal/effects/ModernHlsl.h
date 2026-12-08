@@ -11,7 +11,7 @@
 //
 //   - techniques, state objects and string globals are removed;
 //   - the FX9 texture/sampler model becomes Texture2D/TextureCube/Texture3D
-//     views and SamplerStates on fixed registers, joined in a `faf_sampler`
+//     views and SamplerStates on fixed registers, joined in a `scfa_sampler`
 //     struct so tex2D/texCUBE/... and sampler-typed function parameters keep
 //     working (FXC's backwards-compatibility mode did this for Effects 11);
 //   - numeric parameters stay globals (DXC packs them into $Globals at b0,

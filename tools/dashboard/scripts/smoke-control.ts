@@ -62,7 +62,7 @@ async function signIn(uid: string): Promise<string> {
   const callback = back.headers.get("location");
   if (callback === null) throw new Error(`the provider answered ${back.status} without a redirect`);
   const done = await fetch(callback, { redirect: "manual" });
-  const cookie = done.headers.getSetCookie().find((line) => line.startsWith("faf_control_session="));
+  const cookie = done.headers.getSetCookie().find((line) => line.startsWith("scfa_control_session="));
   if (cookie === undefined) throw new Error(`the callback answered ${done.status} without a session`);
   return cookie.split(";")[0] ?? "";
 }

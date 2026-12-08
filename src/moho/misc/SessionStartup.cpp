@@ -363,7 +363,7 @@ namespace moho
     if (SCFA_FlowFieldWanted()) {
       LuaPlus::LuaObject options = scenarioInfo["Options"];
       if (options.IsTable()) {
-        options.SetBoolean(kFafFlowFieldOption, true);
+        options.SetBoolean(kScfaFlowFieldOption, true);
       }
     }
     launchInfo->mScenarioInfo = SCR_ToString(scenarioInfo);

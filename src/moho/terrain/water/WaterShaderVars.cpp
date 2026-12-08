@@ -160,7 +160,7 @@ namespace moho
   )
   DEFINE_WATER2_SHADER_VAR_GETTER(
     GetWater2WaterFilterShaderVar,
-    "faf_WaterFilter"
+    "scfa_WaterFilter"
   )
 
   /**

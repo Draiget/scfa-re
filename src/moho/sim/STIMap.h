@@ -891,7 +891,7 @@ namespace moho
     /**
      * Engine addition: fills the water bodies `scenarioInfo.WaterBodies`
      * describes over this map's height field, when the session has
-     * `EFafSimFix::WaterBodies` on; otherwise, or when the map describes none,
+     * `EScfaSimFix::WaterBodies` on; otherwise, or when the map describes none,
      * leaves the map with its sea only. Logs what it built or skipped.
      */
     void InstallWaterBodies(const LuaPlus::LuaObject& scenarioInfo);

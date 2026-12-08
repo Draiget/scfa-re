@@ -30,7 +30,8 @@ namespace moho
 
   // For the launcher's replays and mods (LauncherLibrary.cpp).
 
-  /** Where the launcher keeps its files: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then faf-re/online. */
+  /** Where the launcher keeps its files: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then scfa-re/online
+   * (scfa-re/online before 2026-12-08, moved over). */
   [[nodiscard]] std::filesystem::path ONLINE_DataFolder();
   /** FAF's API (https://api.faforever.com, the test server's, or a test stack's). */
   [[nodiscard]] std::string ONLINE_ApiBase();

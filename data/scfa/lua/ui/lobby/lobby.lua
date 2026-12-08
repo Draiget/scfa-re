@@ -1,4 +1,4 @@
--- faf-re hook of FAF's lua/ui/lobby/lobby.lua (plan WP17.6): in a lobby a tournament organiser runs on a game server,
+-- scfa-re hook of FAF's lua/ui/lobby/lobby.lua (plan WP17.6): in a lobby a tournament organiser runs on a game server,
 -- the screen shows what the organiser set and changes nothing. A player chats, readies up and leaves; nobody kicks,
 -- moves, starts the game or changes an option, faction, colour or team. The server drops such requests anyway
 -- (src/server/RoomRelay.cpp); this keeps every screen showing the same lobby. The engine sets the global
@@ -45,14 +45,14 @@ do
         end
         if not saidLocked then
             saidLocked = true
-            LOG('faf-re lobby hook (WP17.6): an organiser runs this lobby; ' .. disabled .. ' controls are read-only')
+            LOG('scfa-re lobby hook (WP17.6): an organiser runs this lobby; ' .. disabled .. ' controls are read-only')
         end
     end
 
     local function Lock()
         local locked, why = pcall(LockLobbyScreen)
         if not locked then
-            WARN('faf-re lobby hook (WP17.6): ' .. tostring(why))
+            WARN('scfa-re lobby hook (WP17.6): ' .. tostring(why))
         end
     end
 
@@ -92,7 +92,7 @@ do
         end
     end)
     if not hooked then
-        WARN('faf-re lobby hook (WP17.6) not installed: ' .. tostring(problem))
+        WARN('scfa-re lobby hook (WP17.6) not installed: ' .. tostring(problem))
     end
 end
 
@@ -117,13 +117,13 @@ do
             if rawget(_G, 'ServerLobbySession') then
                 local restored, why = pcall(RestoreGameInfo)
                 if not restored then
-                    WARN('faf-re lobby (WP2.14): the game info was not rebuilt after the launch: ' .. tostring(why))
+                    WARN('scfa-re lobby (WP2.14): the game info was not rebuilt after the launch: ' .. tostring(why))
                 end
             end
         end
     end)
     if not wrapped then
-        WARN('faf-re lobby (WP2.14): ' .. tostring(problem))
+        WARN('scfa-re lobby (WP2.14): ' .. tostring(problem))
     end
 
     --- The game server refused the launch (`ELobbySignal::LaunchRefused`, sent to everyone in the lobby): back into the
@@ -135,7 +135,7 @@ do
             UpdateGame()
         end)
         if not restored then
-            WARN('faf-re lobby (WP2.14): the lobby was not restored after a refused launch: ' .. tostring(why))
+            WARN('scfa-re lobby (WP2.14): the lobby was not restored after a refused launch: ' .. tostring(why))
         end
         AddChatText(text)
     end
@@ -181,7 +181,7 @@ function ScfaTestPressLaunch()
     return true
 end
 
---- Engine addition (in-game launcher, WP5b): faf-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
+--- Engine addition (in-game launcher, WP5b): scfa-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
 --- draws over this lobby. ScfaLobbyApi is all it touches: reads of this file's state and the calls FAF's own
 --- controls make, so the lobby's logic, network and host rules stay FAF's. Built after CreateUI; any error leaves
 --- FAF's screen showing. Chat lines go to both screens.
@@ -373,7 +373,7 @@ do
                 end
             end)
             if not ok then
-                WARN('faf-re lobby: our screen failed to build, FAF\'s shows: ' .. tostring(why))
+                WARN('scfa-re lobby: our screen failed to build, FAF\'s shows: ' .. tostring(why))
             end
         end
         -- A lost game (the host left, the connection failed, a kick) is said on our screen when it shows, instead of
@@ -420,6 +420,6 @@ do
         end
     end)
     if not wrapped then
-        WARN('faf-re lobby: not installed: ' .. tostring(problem))
+        WARN('scfa-re lobby: not installed: ' .. tostring(problem))
     end
 end

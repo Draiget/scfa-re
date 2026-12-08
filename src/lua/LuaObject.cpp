@@ -406,7 +406,7 @@ static void luaC_checkGC(
       return; // UI_ProcessIdleGC owns this state's pacing
     }
     if (globalState->nblocks >= globalState->GCthreshold && globalState->gcTraversalLockDepth == 0) {
-      faf_lua51_gc_step(state); // Lua 5.1.5 lgc.c: luaC_checkGC()/luaC_step()
+      scfa_lua51_gc_step(state); // Lua 5.1.5 lgc.c: luaC_checkGC()/luaC_step()
     }
     return;
   }
@@ -558,7 +558,7 @@ void lua_setglobaluserdata(
 {
   state->l_G->globalUserData = static_cast<moho::Sim*>(globalUserData);
   if (globalUserData != nullptr && moho::lua_IncrementalGC) {
-    faf_lua51_gc_abandon(state->l_G);
+    scfa_lua51_gc_abandon(state->l_G);
   }
 }
 

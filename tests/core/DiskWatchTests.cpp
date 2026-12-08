@@ -195,7 +195,7 @@ TEST(
   moho::CDiskWatch watch;
   EXPECT_FALSE(watch.AddDirectory(""));
   EXPECT_FALSE(watch.RemoveDirectoryW("c:\\not\\watched"));
-  const std::filesystem::path missing = std::filesystem::temp_directory_path() / "faf_diskwatch_missing_dir";
+  const std::filesystem::path missing = std::filesystem::temp_directory_path() / "scfa_diskwatch_missing_dir";
   EXPECT_FALSE(watch.AddDirectory(missing.string().c_str()));
   EXPECT_TRUE(watch.mDirWatchMap.empty());
 }
@@ -207,7 +207,7 @@ TEST(
 )
 {
   const std::filesystem::path folder =
-    std::filesystem::temp_directory_path() / ("faf_diskwatch_" + std::to_string(::GetCurrentProcessId()));
+    std::filesystem::temp_directory_path() / ("scfa_diskwatch_" + std::to_string(::GetCurrentProcessId()));
   std::filesystem::create_directories(folder);
 
   {
@@ -262,7 +262,7 @@ TEST(
 )
 {
   const std::filesystem::path folder =
-    std::filesystem::temp_directory_path() / ("faf_diskwatch_g" + std::to_string(::GetCurrentProcessId()));
+    std::filesystem::temp_directory_path() / ("scfa_diskwatch_g" + std::to_string(::GetCurrentProcessId()));
   std::filesystem::create_directories(folder);
   {
     moho::CDiskWatchListener listener("*.lua");

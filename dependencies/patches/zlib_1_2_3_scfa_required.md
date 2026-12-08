@@ -1,6 +1,6 @@
 # FAF zlib 1.2.3 patch
 
-Baseline: the `madler/zlib` submodule at tag `v1.2.3` (`dependencies/zlib-1.2.3`), the upstream tree in its own layout (`zconf.h` and `zlib.h` at the root). `cmake/FafDependencies.cmake` applies the patch at configure time; see `wildmagic3p8_faf_required.md` for the `git -c core.autocrlf=false apply` rule.
+Baseline: the `madler/zlib` submodule at tag `v1.2.3` (`dependencies/zlib-1.2.3`), the upstream tree in its own layout (`zconf.h` and `zlib.h` at the root). `cmake/FafDependencies.cmake` applies the patch at configure time; see `wildmagic3p8_scfa_required.md` for the `git -c core.autocrlf=false apply` rule.
 
 Re-cut 2026-10-24 for that layout. The old vendored folder's prebuilt `/MD` `zlib.lib`, `zdll.lib` and `zlib1.dll` are gone.
 

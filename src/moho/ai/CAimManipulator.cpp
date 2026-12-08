@@ -1224,7 +1224,7 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
   // put it, and leading it again aimed a tick ahead of it.
   Wm3::Vector3f predictedImpact = targetPosition;
   if (
-    target != nullptr && (!SCFA_IsSimFixActive(EFafSimFix::AimLeadOncePerTick) || IsTargetStillToMoveThisTick(*target))
+    target != nullptr && (!SCFA_IsSimFixActive(EScfaSimFix::AimLeadOncePerTick) || IsTargetStillToMoveThisTick(*target))
   ) {
     predictedImpact.x += targetVelocity.x;
     predictedImpact.y += targetVelocity.y;

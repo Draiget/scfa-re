@@ -1,6 +1,6 @@
 // Engine addition (issue #314): the exe's version resource.
 //
-// FAF's client tells this exe from the original ForgedAlliance.exe by ProductName "faf-re":
+// FAF's client tells this exe from the original ForgedAlliance.exe by ProductName "scfa-re":
 // in FAF both are named ForgedAlliance.exe, and the x86 build is 32-bit like the original,
 // so neither the name nor the machine type tells them apart. FileVersion and ProductVersion
 // are the build's name as the label players see shows it (SCFA_BUILD_SHOWN): the release or
@@ -29,11 +29,11 @@ BEGIN
     BLOCK "040904b0"
     BEGIN
       VALUE "CompanyName", "Draiget & contributors"
-      VALUE "FileDescription", "faf-re, the Forged Alliance engine"
+      VALUE "FileDescription", "scfa-re, the Forged Alliance engine"
       VALUE "FileVersion", SCFA_BUILD_SHOWN
-      VALUE "InternalName", "faf-re"
+      VALUE "InternalName", "scfa-re"
       VALUE "OriginalFilename", SCFA_EXE_NAME
-      VALUE "ProductName", "faf-re"
+      VALUE "ProductName", "scfa-re"
       VALUE "ProductVersion", SCFA_BUILD_SHOWN
       // The FAF game versions this build's replay parity checks play, "3835,3840"
       // (cmake/ScfaBuildInfo.cmake): a launcher can tell from the file whether this build was

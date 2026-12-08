@@ -638,7 +638,7 @@ void Sim::Load(
   // a client loading a game fills them exactly as the others did at its start. Only a session with
   // them on, for a scenario that names them, parses it here.
   if (
-    SCFA_IsSimFixActive(EFafSimFix::WaterBodies) &&
+    SCFA_IsSimFixActive(EScfaSimFix::WaterBodies) &&
     std::string_view(loadInfo->mScenarioInfo.c_str(), loadInfo->mScenarioInfo.size()).contains("WaterBodies")
   ) {
     LuaPlus::LuaObject scenarioInfo{};

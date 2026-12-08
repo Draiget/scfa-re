@@ -48,7 +48,7 @@ def player_notes(previous, sha):
 
 def write_player_notes(path, tag, previous, sha):
     notes = player_notes(previous, sha)
-    lines = ["## faf-re %s" % tag, ""] + (notes or ["No player-facing changes since %s." % previous]) + [""]
+    lines = ["## scfa-re %s" % tag, ""] + (notes or ["No player-facing changes since %s." % previous]) + [""]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
     print("%d player notes since %s" % (len(notes), previous))

@@ -3420,7 +3420,7 @@ void CMatchLobby::LaunchGame(
   if (mPeerFeatures->FlowField()) {
     LuaPlus::LuaObject options = dat["GameOptions"];
     if (options.IsTable()) {
-      options.SetBoolean(kFafFlowFieldOption, true);
+      options.SetBoolean(kScfaFlowFieldOption, true);
     }
   }
 

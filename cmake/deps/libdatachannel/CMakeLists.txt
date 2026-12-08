@@ -8,7 +8,7 @@
 #   RTC_ENABLE_MEDIA=0       no media tracks, RTP or SRTP (libsrtp not needed)
 #   RTC_ENABLE_WEBSOCKET=0   no WebSocket client or server
 #   USE_MBEDTLS=1            DTLS and certificates through Mbed TLS, with
-#                            MBEDTLS_SSL_DTLS_SRTP (cmake/deps/mbedtls/faf_mbedtls_config.h)
+#                            MBEDTLS_SSL_DTLS_SRTP (cmake/deps/mbedtls/scfa_mbedtls_config.h)
 #   usrsctp                  without INET / INET6: libdatachannel feeds it
 #                            through AF_CONN, as its CMakeLists.txt sets
 #                            sctp_inet / sctp_inet6 OFF

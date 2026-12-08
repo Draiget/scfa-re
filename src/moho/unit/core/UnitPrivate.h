@@ -4,7 +4,7 @@
 
 // Private to moho/unit/core: helpers the pieces of the former Unit.cpp share.
 
-#include "moho/math/Wm3AxisAlignedBox3FafExtras.h"
+#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
 #include "platform/Interlocked.h"
 #include "moho/unit/core/Unit.h"
 #include "gpg/core/profiling/Profiler.h"
