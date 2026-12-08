@@ -1,6 +1,6 @@
 #pragma once
 
-// Issue #233: links inside the engine. The GPGNet messages between the game
+// Issue #233: links inside the engine. The launcher link messages between the game
 // and faf-netbridge when the game runs the peer links itself, and the address
 // the game reaches each peer at. docs/LAUNCHER_ADAPTER_CONTRACT.md §9.
 // Engine addition, not recovered code.

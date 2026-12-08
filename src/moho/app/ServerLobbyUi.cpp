@@ -29,7 +29,7 @@
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CLobby.h"
 #include "moho/net/CMessage.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/ELobbyMsg.h"
 #include "moho/net/LaunchInfoBuilder.h"
@@ -64,9 +64,9 @@ namespace
     std::vector<std::string> args;
   };
 
-  // Plan WP12.2: what waits for the launcher's GPGNet link. Started with /gpgnet and /connectserver, the game joins
-  // the server first and attaches to GPGNet after; the server may launch before that link is up (seen: the launch
-  // came first and the launcher never heard `Launching`).
+  // Plan WP12.2: what waits for the launcher's launcher link link. Started with /gpgnet and /connectserver, the game
+  // joins the server first and attaches to launcher link after; the server may launch before that link is up (seen: the
+  // launch came first and the launcher never heard `Launching`).
   std::vector<SLauncherMessage> sForLauncher;
   constexpr std::size_t kMaxForLauncher = 64;
   bool sInGameLauncherOwns = false; // engine addition: SERVERLOBBY_StartForLauncher
@@ -85,7 +85,7 @@ namespace
     if (sForLauncher.empty()) {
       return;
     }
-    const std::shared_ptr<moho::CGpgNetInterface> gpgnet = moho::GPGNET_GetPtr();
+    const std::shared_ptr<moho::CLauncherLink> gpgnet = moho::LAUNCHLINK_GetPtr();
     if (!gpgnet) {
       sForLauncher.clear(); // the launcher has gone
       return;
@@ -114,7 +114,7 @@ namespace
     const std::initializer_list<const char*> args
   )
   {
-    if (!moho::GPGNET_GetPtr()) {
+    if (!moho::LAUNCHLINK_GetPtr()) {
       return;
     }
     if (sForLauncher.size() >= kMaxForLauncher) {
@@ -160,13 +160,13 @@ namespace
     void CreateLobby(const SLobbySignal& signal);
     [[nodiscard]] LuaPlus::LuaObject LobbyMethod(const char* name) const;
 
-    // What onlineprovider.lua's `CreateLobby` returned (FAF's lobby module), as `CGpgNetInterface::mLobbyObject`. On
+    // What onlineprovider.lua's `CreateLobby` returned (FAF's lobby module), as `CLauncherLink::mLobbyObject`. On
     // the heap and never freed: it must not outlive the Lua state at exit.
     LuaPlus::LuaObject* mLobby = nullptr;
     std::int32_t mHostUid = 0;
     bool mLostSaid = false;
     bool mLaunched = false;
-    bool mLobbyToldLauncher = false; // plan WP12.2: `GameState Lobby` once, as CGpgNetInterface::CreateLobby says it
+    bool mLobbyToldLauncher = false; // plan WP12.2: `GameState Lobby` once, as CLauncherLink::CreateLobby says it
     // TestLobby's clock: when the lobby was made, the last press, and when the game's session was first seen.
     std::chrono::steady_clock::time_point mTestLobbyAt{};
     std::chrono::steady_clock::time_point mTestPressAt{};
@@ -299,7 +299,7 @@ namespace
       delete mLobby;
       mLobby = nullptr;
     }
-    // As `CGpgNetInterface::CreateLobby` (0x007B7DE0): the user state to the UI manager, the lobby UI state, then
+    // As `CLauncherLink::CreateLobby` (0x007B7DE0): the user state to the UI manager, the lobby UI state, then
     // onlineprovider.lua's `CreateLobby(autolaunch, "UDP", port, name, uid, natTraversal, hasSupcom)`.
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::sUIState = moho::UIS_lobby;
@@ -423,7 +423,7 @@ namespace
       CreateLobby(signal);
       mHostUid = faf::remote::ServerSessionUid();
       gpg::Logf("SERVER LOBBY: hosting, map \"%s\".", signal.text.c_str());
-      // As `CGpgNetInterface::HostGame` (0x007B81D0): `HostGame(gameName, scenarioFile)`.
+      // As `CLauncherLink::HostGame` (0x007B81D0): `HostGame(gameName, scenarioFile)`.
       LuaPlus::LuaFunction<void> hostGame(LobbyMethod("HostGame"));
       hostGame("ServerGame", signal.text.c_str());
       return;
@@ -434,7 +434,7 @@ namespace
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
       gpg::Logf("SERVER LOBBY: joining \"%s\" (uid %d) at %s.", signal.text.c_str(), signal.uid, address.c_str());
-      // As `CGpgNetInterface::JoinGame` (0x007B83C0): `JoinGame(hostAddress, false, hostName, hostUid)`.
+      // As `CLauncherLink::JoinGame` (0x007B83C0): `JoinGame(hostAddress, false, hostName, hostUid)`.
       LuaPlus::LuaFunction<void> joinGame(LobbyMethod("JoinGame"));
       joinGame(address.c_str(), false, signal.text.c_str(), uidText.c_str());
       return;
@@ -443,7 +443,7 @@ namespace
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
       gpg::Logf("SERVER LOBBY: peer \"%s\" (uid %d) at %s.", signal.name.c_str(), signal.uid, address.c_str());
-      // As `CGpgNetInterface::ConnectToPeer` (0x007B85A0).
+      // As `CLauncherLink::ConnectToPeer` (0x007B85A0).
       LuaPlus::LuaFunction<void> connectToPeer(LobbyMethod("ConnectToPeer"));
       connectToPeer(address.c_str(), signal.name.c_str(), uidText.c_str());
       return;
@@ -475,7 +475,7 @@ namespace
         faf::remote::EndServerLobbyPeer(signal.uid);
         return;
       }
-      // As `CGpgNetInterface::DisconnectFromPeer` (0x007B8780). `CLobby::PeerDisconnected` ends the connection itself;
+      // As `CLauncherLink::DisconnectFromPeer` (0x007B8780). `CLobby::PeerDisconnected` ends the connection itself;
       // ending it here as well would hand `CLobby::Reconnect` a connection it no longer knows.
       const std::string uidText = std::to_string(signal.uid);
       LuaPlus::LuaFunction<void> disconnectFromPeer(LobbyMethod("DisconnectFromPeer"));
@@ -504,7 +504,7 @@ bool moho::SERVERLOBBY_Start()
   } catch (const std::exception& error) {
     gpg::Warnf("SERVER LOBBY: no waiting screen: %s", error.what());
   }
-  (void)new CServerLobbyTask(); // runs every frame until the session ends (SERVERLOBBY_End), as CGpgNetInterface's
+  (void)new CServerLobbyTask(); // runs every frame until the session ends (SERVERLOBBY_End), as CLauncherLink's
   gpg::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
   return true;
 }
@@ -547,7 +547,7 @@ namespace
   }
 
   void JoinServer(
-    moho::CGpgNetInterface& gpgnet,
+    moho::CLauncherLink& gpgnet,
     const fa::vector<moho::SNetCommandArg>& args
   )
   {
@@ -604,8 +604,8 @@ namespace
   }
 } // namespace
 
-bool moho::SERVERLOBBY_HandleGpgNetCommand(
-  CGpgNetInterface& gpgnet,
+bool moho::SERVERLOBBY_HandleLauncherCommand(
+  CLauncherLink& gpgnet,
   const fa::string& name,
   const fa::vector<SNetCommandArg>& args
 )

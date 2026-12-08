@@ -14,7 +14,7 @@ add_library(faf_online STATIC
   Json.cpp
   LaunchArgs.cpp
   ReplayRelay.cpp
-  "${PROJECT_SOURCE_DIR}/src/netbridge/GpgNet.cpp"
+  "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
   Url.cpp
   Zip.cpp)
 target_include_directories(faf_online PUBLIC "${PROJECT_SOURCE_DIR}/src")

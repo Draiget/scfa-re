@@ -72,7 +72,7 @@ namespace faf::remote::net
      * connection between two participants. Player to server: varint the uid it is for, then the message. Server to
      * player: varint the uid it is from, then the message; the server writes the sender itself, so no player chooses
      * whom a message seems to come from. Uid 0 is the server itself, whose messages are lobby signals
-     * (LobbySignals.h), as FAF's lobby server sends a game over GPGNet.
+     * (LobbySignals.h), as FAF's lobby server sends a game over launcher link.
      */
     Lobby = 10,
     /**

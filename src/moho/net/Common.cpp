@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "CHostManager.h"
-#include "CGpgNetInterface.h"
+#include "LauncherLink.h"
 #include "CNetNullConnector.h"
 #include "CNetTCPConnector.h"
 #include "CNetUDPConnector.h"

@@ -18,7 +18,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/misc/StartupHelpers.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/NetPeerTransport.h"
 #include "netlink/EngineLinks.h"
@@ -128,12 +128,12 @@ namespace moho
         Shutdown();
       }
 
-      void SetGpgNet(
-        const std::weak_ptr<CGpgNetInterface>& gpgnet
+      void SetLauncherLink(
+        const std::weak_ptr<CLauncherLink>& gpgnet
       )
       {
         std::lock_guard lock(mMutex);
-        mGpgNet = gpgnet;
+        mLauncherLink = gpgnet;
       }
 
       void Configure(
@@ -171,7 +171,7 @@ namespace moho
       // Issue #274: native mode, the launcher talks to the game directly. Link
       // options come from the command line and the launcher's messages.
       void StartNative(
-        const std::weak_ptr<CGpgNetInterface>& gpgnet,
+        const std::weak_ptr<CLauncherLink>& gpgnet,
         const std::string& bindAddress,
         const bool forceRelay,
         const bool webrtc,
@@ -181,7 +181,7 @@ namespace moho
       {
         std::lock_guard lock(mMutex);
         mNative = true;
-        mGpgNet = gpgnet;
+        mLauncherLink = gpgnet;
         mBindAddress = bindAddress;
         mForceRelay = forceRelay;
         mWebRtc = webrtc;
@@ -516,7 +516,7 @@ namespace moho
         SNetCommandArg remote(static_cast<std::int32_t>(id));
         SNetCommandArg state(fa::string(nl::LinkStateName(link->GetState())));
         SNetCommandArg connected(link->IsConnected() ? 1 : 0);
-        std::shared_ptr<CGpgNetInterface> gpgnet = GpgNet();
+        std::shared_ptr<CLauncherLink> gpgnet = GpgNet();
         if (gpgnet) {
           try {
             gpgnet->WriteCommandWith3Args(nl::kCmdState, &remote, &state, &connected);
@@ -532,7 +532,7 @@ namespace moho
         const SNetCommandArg* b
       )
       {
-        std::shared_ptr<CGpgNetInterface> gpgnet = GpgNet();
+        std::shared_ptr<CLauncherLink> gpgnet = GpgNet();
         if (!gpgnet) {
           return;
         }
@@ -546,10 +546,10 @@ namespace moho
         }
       }
 
-      std::shared_ptr<CGpgNetInterface> GpgNet()
+      std::shared_ptr<CLauncherLink> GpgNet()
       {
         std::lock_guard lock(mMutex);
-        return mGpgNet.lock();
+        return mLauncherLink.lock();
       }
 
       // mMutex held.
@@ -587,7 +587,7 @@ namespace moho
       std::condition_variable mWake;
       std::thread mTicker;
       bool mStop = false;
-      std::weak_ptr<CGpgNetInterface> mGpgNet;
+      std::weak_ptr<CLauncherLink> mLauncherLink;
       std::int64_t mLocalId = 0;
       std::vector<nl::IceServer> mIceServers;
       bool mForceRelay = false;
@@ -646,7 +646,7 @@ namespace moho
   } // namespace
 
   void NETLINK_SayHello(
-    CGpgNetInterface& gpgnet
+    CLauncherLink& gpgnet
   )
   {
     // `/inenginelinks` on the command line: /con runs on the first frame,
@@ -657,9 +657,9 @@ namespace moho
     if (net_InEngineLinks == 0) {
       return;
     }
-    std::weak_ptr<CGpgNetInterface> weak;
-    weak = GPGNET_GetPtr();
-    Links().SetGpgNet(weak);
+    std::weak_ptr<CLauncherLink> weak;
+    weak = LAUNCHLINK_GetPtr();
+    Links().SetLauncherLink(weak);
     gpg::Logf("NETLINK: asking the adapter for in-engine links");
     SNetCommandArg version(faf::netlink::kEngineLinksVersion);
     gpgnet.WriteCommandWith1Arg(faf::netlink::kCmdHello, &version);
@@ -750,8 +750,8 @@ namespace moho
     }
     // The client's "force relay" setting: only TURN-relayed candidates.
     const bool forceRelay = CFG_GetArgOption("/nativenetrelay", 0u, nullptr);
-    std::weak_ptr<CGpgNetInterface> weak;
-    weak = GPGNET_GetPtr();
+    std::weak_ptr<CLauncherLink> weak;
+    weak = LAUNCHLINK_GetPtr();
     NETLINK_KeepLogLines(); // issue #322: the panel's log lines
     const bool encrypt = net_NativeNetEncrypt != 0;
     Links().StartNative(weak, bindAddress, forceRelay, net_NativeNetWebRtc != 0, net_NativeNetRedundancy, encrypt);

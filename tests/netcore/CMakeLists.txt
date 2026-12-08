@@ -1,5 +1,5 @@
 # The network layer's parts that need no socket: ping statistics, state, packet and protocol names, dotted
-# addresses, the send-stamp ring and bandwidth series, GPGNet argument decoding, the peer features announcement and
+# addresses, the send-stamp ring and bandwidth series, launcher link argument decoding, the peer features announcement and
 # the rejoin seat key. The key test writes its key file in this build folder.
 #
 #   cmake --build --preset clang-x64-release --target faf_netcore_tests

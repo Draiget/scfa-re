@@ -423,8 +423,8 @@ namespace fa
      *          `SNetCommand::SNetCommand(const SNetCommand&)`
      *          (FUN_007BCE70) rather than a placement-new of a trivial
      *          type. Reached from `PushBackQueuedCommand`
-     *          (CGpgNetInterface.cpp), itself called from
-     *          `CGpgNetInterface::EnqueueCommand`.)
+     *          (CLauncherLink.cpp), itself called from
+     *          `CLauncherLink::EnqueueCommand`.)
      * Address: 0x008B4E80 (FUN_008B4E80 -- `push_back` for
      *          `fa::deque<Moho::UserCommandIssueLocalEvent>` (0x50-byte
      *          element, block size 1, so the `% _DEQUESIZ` test folds away
@@ -574,7 +574,7 @@ namespace fa
      * exactly like `clear()` above, THEN additionally frees every
      * allocated node in `_Map` and the map array itself -- strictly
      * more than `clear()` alone does, matching `clear()` followed by
-     * `release_all()`. Reached from six recovered `CGpgNetInterface`
+     * `release_all()`. Reached from six recovered `CLauncherLink`
      * call sites (`FUN_007B6900`, `FUN_007B7680`, `FUN_007B7710`,
      * `FUN_007BB3C0`, `FUN_007BB4D0`, all in CGpgNetInterface.cpp) that
      * tear the queued-command deque all the way down rather than just

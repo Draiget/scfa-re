@@ -49,7 +49,7 @@ namespace faf::remote
   [[nodiscard]] EServerConnectArgs ReadServerConnectArgs(SServerConnectRequest& request, std::string& error);
 
   /**
-   * Plan WP12.2: one connection string's parts, as a launcher hands them over (the switches, or GPGNet's
+   * Plan WP12.2: one connection string's parts, as a launcher hands them over (the switches, or launcher link's
    * `JoinServer address token uid`), checked as the switches are: an IPv4 `a.b.c.d:port`, an IPv6 `[address]:port` or
    * a host name `name:port` (looked up when the session's channel opens), a token of 1 to 1024 printable characters
    * without spaces, a uid above 0. The error says what is wrong; the token never appears in it.
@@ -69,7 +69,8 @@ namespace faf::remote
    */
   [[nodiscard]] bool IsPeerLinkCommand(std::string_view command);
 
-  /** The GPGNet command a launcher sends in place of `CreateLobby` to put this game on a game server (plan WP12.2). */
+  /** The launcher link command a launcher sends in place of `CreateLobby` to put this game on a game server (plan
+   * WP12.2). */
   inline constexpr const char* kJoinServerCommand = "JoinServer";
   /** The game's answer to it: `ServerSession <"connected" | "failed" | "refused"> <why>`, never the token. */
   inline constexpr const char* kServerSessionCommand = "ServerSession";

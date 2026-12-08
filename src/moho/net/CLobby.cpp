@@ -1693,7 +1693,7 @@ int moho::cfunc_InternalCreateLobbyL(
 #if FAF_SERVER_MODE
   // Engine addition, server mode (plan WP2.12, WP2.13, WP12.1): in a server session the lobby's connections are
   // virtual, one per participant over the channel to the server (remote/client/ServerRelayConnector.h), whatever
-  // protocol the lobby Lua names. The server names the participants as FAF's lobby server does through GPGNet
+  // protocol the lobby Lua names. The server names the participants as FAF's lobby server does through launcher link
   // (`ConnectToPeer`), so the lobby works as one with a NAT-traversal provider: no `NewPeer` from its host, no
   // connection accepted that wasn't announced, no LAN discovery.
   if (INetConnector* const relay = faf::remote::TakeServerLobbyConnector(); relay != nullptr) {

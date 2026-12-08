@@ -88,7 +88,7 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/sim/DesyncRecorder.h"
 #include "moho/sim/SDesyncInfo.h"
 #include "moho/misc/TimeBar.h"

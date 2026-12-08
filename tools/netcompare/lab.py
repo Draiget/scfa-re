@@ -19,16 +19,6 @@ Designs:
     lockstep           one `headless --live-match` per human player, linked over the native links (game channel)
     lockstep-shipped   the same, with the shipped transport inside the links (what a game through FAF's Java ICE
                        adapter carries today)
-    adapter-shipped    one `headless --live-match --live-gpgnet` per human player behind FAF's own Java ICE adapter
-                       (--adapter-jar, unchanged), the game's datagrams plain UDP to the adapter, with the shipped
-                       send values: a game through FAF's adapter today
-    adapter            the same with our engine's default send values (no /con overrides)
-
-In the adapter designs each player's namespace runs the adapter (as the FAF client starts it), the game
-(GPGNet to the adapter) and tools/netcompare/adapter_client.py, which plays the FAF client's part over the
-adapter's JSON-RPC port and passes the ICE candidates between adapters through the signal folder (the FAF
-server's part). The adapters use the lab's coturn for STUN and TURN, as the native links do.
-
 Each process is pinned to its own CPUs; the run writes <out>/run.json with everything that was set.
 """
 
@@ -243,115 +233,6 @@ class Procs:
             f.close()
 
 
-ADAPTER_RPC_PORT = 7236
-ADAPTER_GPGNET_PORT = 7237
-ADAPTER_LOBBY_PORT = 7238  # the game port the adapter names in CreateLobby (it picks a free one when not given)
-ICE_PORTS = '6112:7112'  # the adapter's ICE sockets (PeerIceModule: 6112 + up to 1000)
-SHIPPED_CON = ('net_GameChannel=0;net_NativeNetRedundancy=0;net_FlushBeats=0;net_FastRetransmit=0;'
-               'net_MaxSendRate=2048;net_MaxBacklog=2048;net_DuplicateGapMs=0')
-
-
-def human_names(match):
-    import re
-    names = {}
-    for line in open(match):
-        owner = re.search(r"Human = true, OwnerID = '(\d+)'", line)
-        name = re.search(r"PlayerName = '([^']*)'", line)
-        if owner and name:
-            names[int(owner.group(1))] = name.group(1)
-    return names
-
-
-def adapter_counters(nsname):
-    """Counters in a player's namespace that show where its UDP goes: the game only to the adapter (loopback), the
-    adapter to the internet from its ICE ports, nothing from the game port to the internet."""
-    rules = [
-        ('OUTPUT', '-o lo -p udp --sport %d' % ADAPTER_LOBBY_PORT, 'game-to-adapter'),
-        ('OUTPUT', '-o lo -p udp --dport %d' % ADAPTER_LOBBY_PORT, 'adapter-to-game'),
-        ('OUTPUT', '-o eth0 -p udp --sport %d' % ADAPTER_LOBBY_PORT, 'game-port-to-internet'),
-        ('OUTPUT', '-o eth0 -p udp --sport %s' % ICE_PORTS, 'adapter-ice-out'),
-        ('INPUT', '-i eth0 -p udp --dport %s' % ICE_PORTS, 'adapter-ice-in'),
-        ('OUTPUT', '-o eth0 -p udp', 'all-udp-out'),
-        ('INPUT', '-i eth0 -p udp', 'all-udp-in'),
-    ]
-    for chain, match, name in rules:
-        ns(nsname, 'iptables -A %s %s -m comment --comment %s' % (chain, match, name))
-
-
-def adapter_snapshot(out, players, when):
-    """Who holds which UDP socket in each player's namespace, the counters above, and the routers' UDP mappings."""
-    for i in range(1, players + 1):
-        p = 'nc-p%d' % i
-        with open(os.path.join(out, 'adapter-net-%d-%s.txt' % (i, when)), 'w') as f:
-            f.write('# ss -uanp (%s)\n' % p)
-            f.write(ns(p, 'ss -uanp', check=False))
-            f.write('\n# iptables -nvx -L (%s)\n' % p)
-            f.write(ns(p, 'iptables -nvx -L', check=False))
-            f.write('\n# conntrack -L -p udp (nc-r%d)\n' % i)
-            f.write(ns('nc-r%d' % i, 'conntrack -L -p udp 2>&1', check=False))
-
-
-def start_adapter_design(args, out, uids, cpus, procs, ice, stop_beat, init, common):
-    """Per player: FAF's Java ICE adapter as the FAF client starts it, the client's part (adapter_client.py), and the
-    game behind the adapter (headless --live-gpgnet)."""
-    sig = os.path.join(out, 'signal')
-    os.makedirs(sig, exist_ok=True)
-    # The adapter adds three public STUN servers by name to the ones it is given (GameSession.PUBLIC_STUN_SERVERS:
-    # stun.cloudflare.com:3478, stun.l.google.com:19302, stun.sipgate.net:3478) and resolves them when the FAF client
-    # sets its ICE servers. The lab has no internet and no name server: unanswered lookups held setIceServers for over
-    # 30 s. In every player's namespace those names stand for the lab's STUN server (`ip netns exec` puts
-    # /etc/netns/<ns>/hosts over /etc/hosts), and coturn answers on Google's port too.
-    for i in range(1, len(uids) + 1):
-        d = '/etc/netns/nc-p%d' % i
-        os.makedirs(d, exist_ok=True)
-        with open(d + '/hosts', 'w') as f:
-            f.write('127.0.0.1 localhost\n%s stun.cloudflare.com stun.l.google.com stun.sipgate.net\n' % TURN_IP)
-        with open(d + '/resolv.conf', 'w') as f:
-            f.write('nameserver 127.0.0.1\noptions timeout:1 attempts:1\n')
-    ns(TURN, 'iptables -t nat -A PREROUTING -p udp --dport 19302 -j REDIRECT --to-ports 3478')
-    names = human_names(args.match)
-    players_arg = ','.join('%d:%s' % (u, names.get(u, 'p%d' % u)) for u in uids)
-    # --con-extra after the shipped values, so a test can change one of them too.
-    con_vars = ';'.join(v for v in (SHIPPED_CON if args.design == 'adapter-shipped' else '', args.con_extra) if v)
-    con = ' /con ' + shlex.quote(con_vars) if con_vars else ''
-    jars = [args.adapter_jar] + sorted(os.path.join(args.javafx_dir, f) for f in os.listdir(args.javafx_dir)
-                                       if f.startswith('javafx-') and f.endswith('.jar'))
-    # A processor each for the games (as many as fit), the adapters share what is left, coturn and the clients' part
-    # the first.
-    per = max(1, (len(cpus) - 1) // (2 * len(uids)))
-    first_adapter_cpu = 1 + len(uids) * per
-    adapter_cpus = cpu_list(cpus, first_adapter_cpu, max(1, len(cpus) - first_adapter_cpu))
-    for i, uid in enumerate(uids, 1):
-        p = 'nc-p%d' % i
-        adapter_counters(p)
-        log_dir = os.path.join(out, 'adapter-%d' % uid)
-        os.makedirs(log_dir, exist_ok=True)
-        # IceAdapterImpl.buildCommand: ZGC, 128-512 MB, IPv6 off (the client's default), the jar and JavaFX on the
-        # class path, --id/--game-id/--login/--rpc-port/--gpgnet-port, --force-relay when asked. The lab adds the
-        # game port (so the counters can name it) and a telemetry address that refuses at once (no internet here).
-        cmd = ('java -XX:+UseZGC -Xms128m -Xmx512m -Dorg.ice4j.ipv6.DISABLED=true -cp %s '
-               'com.faforever.iceadapter.IceAdapter --id %d --game-id 1 --login %s --rpc-port %d --gpgnet-port %d '
-               '--lobby-port %d --telemetry-server ws://127.0.0.1:9%s' % (
-                   ':'.join(jars), uid, shlex.quote(names.get(uid, 'p%d' % uid)), ADAPTER_RPC_PORT,
-                   ADAPTER_GPGNET_PORT, ADAPTER_LOBBY_PORT, ' --force-relay' if args.relay else ''))
-        procs.start('adapter%d' % uid, p, adapter_cpus, cmd, os.path.join(out, 'adapter-%d.out' % uid),
-                    env={'LOG_DIR': log_dir})
-        procs.start('client%d' % uid, p, cpu_list(cpus, 0, 1),
-                    'python3 %s/adapter_client.py --rpc-port %d --uid %d --players %s --signal-dir %s --ice %s '
-                    '--status %s/adapter-status-%d.jsonl' % (
-                        HERE, ADAPTER_RPC_PORT, uid, shlex.quote(players_arg), sig, ice, out, uid),
-                    os.path.join(out, 'client-%d.out' % uid))
-    for i, uid in enumerate(uids, 1):
-        procs.start('player%d' % uid, 'nc-p%d' % i, cpu_list(cpus, 1 + (i - 1) * per, per),
-                    '%s/headless --label p%d --live-match %s --live-uid %d --live-signal-dir %s '
-                    '--live-gpgnet 127.0.0.1:%d --live-connect-seconds 120 --orders %s/orders-%d.txt '
-                    '--order-log %s/order-%d.csv --beat-log %s/beat-%d.csv --link-log %s/link-%d.csv '
-                    '--stop-beat %d --pace 100 --timeout %d %s %s /log %s/player-%d.log%s' % (
-                        args.bin, uid, args.match, uid, sig, ADAPTER_GPGNET_PORT, out, uid, out, uid, out, uid,
-                        out, uid, stop_beat, int(args.seconds / 60) + 10, init, common, out, uid, con),
-                    os.path.join(out, 'player-%d.out' % uid))
-
-
 def human_uids(match):
     uids = []
     import re
@@ -372,7 +253,7 @@ def cpu_list(cpus, start, count):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--design', required=True,
-                    choices=['server', 'lockstep', 'lockstep-shipped', 'adapter', 'adapter-shipped'])
+                    choices=['server', 'lockstep', 'lockstep-shipped'])
     ap.add_argument('--match', required=True)
     ap.add_argument('--bin', required=True, help='folder with server, headless and faf_server_probe')
     ap.add_argument('--data', required=True, help='FAF game data (with faf/bin/init_replay.lua)')
@@ -406,13 +287,6 @@ def main():
     ap.add_argument('--con-extra', default='',
                     help='lockstep designs: console variables added to the players /con, e.g. net_DebugLevel=2')
     ap.add_argument('--juice-log', default='', help='lockstep: the log level of libjuice in the player output (info, debug)')
-    ap.add_argument('--adapter-jar', default='', help='adapter designs: FAF\'s ICE adapter jar (faf-ice-adapter-*.jar)')
-    ap.add_argument('--javafx-dir', default='/opt/javafx',
-                    help='adapter designs: the JavaFX jars the FAF client puts on the adapter\'s class path')
-    args = ap.parse_args()
-    adapter = args.design.startswith('adapter')
-    if adapter and not args.adapter_jar:
-        ap.error('--design %s needs --adapter-jar' % args.design)
     if args.juice_log:
         os.environ['FAF_JUICE_LOG'] = args.juice_log
 
@@ -495,8 +369,6 @@ def main():
                                 args.bin, SERVER_IP, SERVER_PORT, uid, token, int(args.seconds) + 150,
                                 out, uid, out, uid, out, uid, args.probe_extra.replace(',', ' ')),
                             os.path.join(out, 'probe-%d.out' % uid))
-        elif adapter:
-            start_adapter_design(args, out, uids, cpus, procs, ice, stop_beat, init, common)
         else:
             sig = os.path.join(out, 'signal')
             os.makedirs(sig, exist_ok=True)
@@ -541,12 +413,8 @@ def main():
         start = time.time()
         players = [p for name, p, f in procs.list if name.startswith(('probe', 'player'))]
         deadline = start + args.seconds + 600
-        snapshot_at = 60.0 if adapter else None
         while time.time() < deadline and any(p.poll() is None for p in players):
             now = time.time() - start
-            if snapshot_at is not None and now >= snapshot_at:
-                snapshot_at = None
-                adapter_snapshot(out, len(uids), 'mid')
             while events and events[0][0] <= now:
                 at, name = events.pop(0)
                 profiles.apply_event(name, len(uids), lambda n, c: ns(n, c, check=False), shape, cond_for, layout)
@@ -557,8 +425,6 @@ def main():
         run['codes'] = {name: p.poll() for name, p, f in procs.list}
     finally:
         procs.stop_all()
-        if adapter:
-            adapter_snapshot(out, len(uids), 'end')
         teardown()
         with open(os.path.join(out, 'run.json'), 'w') as f:
             json.dump(run, f, indent=1)

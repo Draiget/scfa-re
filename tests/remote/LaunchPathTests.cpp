@@ -1,7 +1,8 @@
 // Plan WP12.2 (the FAF client's launch path): a game a launcher started with /gpgnet joins a game server from one
-// connection string, given as GPGNet's `JoinServer address token uid` or as /connectserver /servertoken /serveruid.
-// Both are checked by MakeServerConnectRequest; a game on a game server ignores the launcher's peer lobby and link
-// commands (IsPeerLinkCommand); a server-mode build says so in its peer announcement (EPeerFeature::ServerSession).
+// connection string, given as launcher link's `JoinServer address token uid` or as /connectserver /servertoken
+// /serveruid. Both are checked by MakeServerConnectRequest; a game on a game server ignores the launcher's peer lobby
+// and link commands (IsPeerLinkCommand); a server-mode build says so in its peer announcement
+// (EPeerFeature::ServerSession).
 
 #include <algorithm>
 #include <chrono>

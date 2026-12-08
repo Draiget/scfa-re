@@ -50,10 +50,10 @@ namespace faf::online
     std::vector<std::pair<std::string, std::string>> gameOptions;
   };
 
-  /** What this program adds: where the match's GPGNet and replay go, and our own network's switches. */
+  /** What this program adds: where the match's launcher link and replay go, and our own network's switches. */
   struct LaunchLocal
   {
-    std::uint16_t gpgnetPort = 0;
+    std::uint16_t linkPort = 0;
     std::uint16_t replayPort = 0; ///< 0: no /savereplay
     std::string initFile;         ///< empty: init_<featured mod>.lua
     std::string logFile;          ///< empty: no /log

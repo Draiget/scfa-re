@@ -45,7 +45,7 @@
 #include "moho/misc/TimeBar.h"
 #include "moho/misc/CDiskWatch.h"
 #include "moho/net/CRejoinFeed.h"
-#include "moho/net/CGpgNetInterface.h"
+#include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
@@ -566,7 +566,7 @@ namespace
         u_short port = 0;
         if (moho::NET_GetAddrInfo(args[0].c_str(), 0, true, address, port) && port != 0) {
           try {
-            moho::GPGNET_Attach(address, port);
+            moho::LAUNCHLINK_Attach(address, port);
           } catch (const std::exception& exception) {
             gpg::Warnf("REJOIN: can't reach the launcher: %s", exception.what());
           }
@@ -651,7 +651,7 @@ namespace
    * Part of InitializeSessionFromCommandLine (0x008CE3D0), `/gpgnet <host:port>`: attach to the FAF client and start
    * its lobby UI. Every path ends startup handling; the caller returns after it.
    */
-  void StartGpgNetFromCommandLine(
+  void StartLauncherLinkFromCommandLine(
     fa::vector<fa::string>& args
   )
   {
@@ -669,7 +669,7 @@ namespace
     }
 
     try {
-      moho::GPGNET_Attach(address, port);
+      moho::LAUNCHLINK_Attach(address, port);
     } catch (const std::exception& exception) {
       const fa::string message =
         gpg::STR_Printf("Unable to connect to gpgnet endpoint \"%s\":\n%s", endpoint.c_str(), exception.what());
@@ -745,7 +745,7 @@ namespace
 
     // Engine addition, server mode: `/connectserver` takes over startup. Without it, every
     // path below runs as before.
-    // The server's lobby signals make the lobby, as GPGNet's commands would (lobby Lua unchanged).
+    // The server's lobby signals make the lobby, as launcher link's commands would (lobby Lua unchanged).
     switch (faf::remote::StartServerSessionFromCommandLine(&moho::SERVERLOBBY_Start)) {
     case faf::remote::EServerSessionStart::NotRequested:
       break;
@@ -757,7 +757,7 @@ namespace
         u_short port = 0;
         if (moho::NET_GetAddrInfo(args[0].c_str(), 0, true, address, port) && port != 0) {
           try {
-            moho::GPGNET_Attach(address, port);
+            moho::LAUNCHLINK_Attach(address, port);
           } catch (const std::exception& exception) {
             gpg::Warnf("Server session: can't reach the launcher: %s", exception.what());
           }
@@ -829,7 +829,7 @@ namespace
     }
 
     if (moho::CFG_GetArgOption("/gpgnet", 1, &args) && !args.empty()) {
-      StartGpgNetFromCommandLine(args);
+      StartLauncherLinkFromCommandLine(args);
       return;
     }
 
@@ -1664,7 +1664,7 @@ void CScApp::Main()
  *
  * What it does:
  * App shutdown teardown, in the binary's order: restores the screensaver
- * setting, tears down the world session, GPGNet and the UI, finalizes the
+ * setting, tears down the world session, launcher link and the UI, finalizes the
  * session loader (vtable slot 6), destroys the movie manager, shuts D3D down
  * and drops the main-window and viewport pointers, shuts sound down, destroys
  * the Lua debug window, saves the preferences, destroys both frames and
@@ -1684,8 +1684,8 @@ void CScApp::Destroy()
   moho::REN_SaveGlyphCache(true);          // engine addition (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // engine addition (res_UiScriptChunkCache)
   moho::WLD_Teardown();
-  moho::ONLINE_Shutdown(); // engine addition (in-game launcher), before GPGNet goes
-  moho::GPGNET_Shutdown();
+  moho::ONLINE_Shutdown(); // engine addition (in-game launcher), before launcher link goes
+  moho::LAUNCHLINK_Shutdown();
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();

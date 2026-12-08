@@ -2095,7 +2095,7 @@ namespace fa
      * constructor for the 36-byte element, which VC8 implements as
      * `_Buy(count)` (see `reserve`) followed by an `insert(begin(),
      * count, value)` fill on the fresh empty storage -- exactly this
-     * constructor's body. Reached from `CGpgNetInterface::ReadFromSocket`
+     * constructor's body. Reached from `CLauncherLink::ReadFromSocket`
      * (`FUN_007BAF70`'s real per-command arg-vector prefill, each slot
      * overwritten in place with its decoded value afterward).
      *
@@ -4960,7 +4960,7 @@ namespace fa
      * reaches `end_`. The MSVC8 STL emits one inlined fast-path body per
      * engine-type specialization; each `Address:` tag above identifies the
      * binary symbol for one such specialization, and the recovered caller
-     * (e.g. `CAiBrain::ProcessAttackVectors`, `cfunc_GpgNetSendL`,
+     * (e.g. `CAiBrain::ProcessAttackVectors`, `cfunc_LauncherLinkSendL`,
      * `CLobby::LaunchGame`) invokes this method by name through the
      * `fa::vector<T>` API surface — that is the source-level invocation
      * the linker uses to keep the symbol shape in the recovered binary.
@@ -6373,9 +6373,9 @@ namespace fa
      * then rebuilds the returned iterator as `first_ + offset` since a
      * capacity-full call reallocates and invalidates `pos`. Reached
      * from push_back's capacity-full path, FUN_007BB120 (cited above on
-     * `push_back` -- `moho::cfunc_GpgNetSendL`'s three
+     * `push_back` -- `moho::cfunc_LauncherLinkSendL`'s three
      * `args.push_back(SNetCommandArg(...))` call sites,
-     * CGpgNetInterface.cpp).)
+     * CLauncherLink.cpp).)
      *
      * Address: 0x008EFA50 (FUN_008EFA50, fa::vector<gpg::gal::
      * HeadAdapterMode>::insert(iterator, const T&) for the 12-byte
@@ -6943,7 +6943,7 @@ namespace fa
      * FUN_007BB780 (cited above on the single-value `insert`
      * overload), which is itself push_back's capacity-full tail-call
      * target (FUN_007BB120, `moho::cfunc_GpgNetSendL`'s
-     * `args.push_back(...)` sites, CGpgNetInterface.cpp). Builds a
+     * `args.push_back(...)` sites, CLauncherLink.cpp). Builds a
      * local copy of `value` on the stack first (VC8's aliasing-safety
      * idiom, matching this method's own `const T localValue(value)`),
      * then:
@@ -6955,7 +6955,7 @@ namespace fa
      *     in-place branch (below); if false, takes the reallocation
      *     branch: 1.5x growth (`(cap>>1)+cap`) falling back to
      *     `size()+1` through the `size()` accessor FUN_007BB0E0
-     *     (cited as `GetCommandArgCount`, CGpgNetInterface.cpp) when
+     *     (cited as `GetCommandArgCount`, CLauncherLink.cpp) when
      *     1.5x is still insufficient, allocates through the checked
      *     36-byte body FUN_007BCD70 (`AllocateCheckedElementBlock`,
      *     the runtime-width `_Allocate` sibling cited on
@@ -6964,7 +6964,7 @@ namespace fa
      *     calls to the `uninit_move_n` realization FUN_007BED70 (cited
      *     below), constructs the inserted value between them via the
      *     `uninit_fill_n` realization FUN_007BD810 (cited below as
-     *     `CopyAssignCommandArgRangeWithRollback`, CGpgNetInterface.cpp),
+     *     `CopyAssignCommandArgRangeWithRollback`, CLauncherLink.cpp),
      *     destroys the old range through `destroy_range`'s FUN_007BD8F0
      *     (cited above on `destroy_range`), and frees the old block;
      *   - in-place branch (capacity already sufficient): when
@@ -6979,7 +6979,7 @@ namespace fa
      *     in-place tail-shift-by-move-assign loop FUN_007BCD40 (cited
      *     below), then writes `value` into the vacated `pos` slot
      *     through the fill helper FUN_007BD950 (cited as
-     *     `FillCommandArgRangeFromPrototype`, CGpgNetInterface.cpp) --
+     *     `FillCommandArgRangeFromPrototype`, CLauncherLink.cpp) --
      *     the append case reaches the same tail-shift/fill calls with a
      *     degenerate empty range (`pos == last_` collapses both to
      *     no-ops), so no separate append-only body exists in the
@@ -10862,7 +10862,7 @@ namespace fa
      * SNetCommandArg>::uninit_fill_n for the 36-byte element --
      * recovered as the free function
      * `CopyAssignCommandArgRangeWithRollback(prototype, count,
-     * destination)` in CGpgNetInterface.cpp: loops `count` times
+     * destination)` in CLauncherLink.cpp: loops `count` times
      * constructing one copy of `prototype` per slot through the same
      * per-element helper FUN_007BE4B0 this method's `uninit_move_n`
      * sibling uses (cited above), destroying the already-written
@@ -12289,7 +12289,7 @@ namespace fa
      * before touching the string at +0x08 and never touches +0x20 at
      * all -- that shape only matches `SNetCommandArg`
      * (`{EType mType; int32_t mNum; fa::string mStr}`,
-     * CGpgNetInterface.h). Corrected in SSTICommandSource.cpp alongside
+     * CLauncherLink.h). Corrected in SSTICommandSource.cpp alongside
      * this citation.)
      * Address: 0x007BCD00 (FUN_007BCD00, the single-element
      * specialization of the `uninit_move_n` realization above --

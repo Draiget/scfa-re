@@ -9764,7 +9764,7 @@ namespace moho
    * never writes `eax` on its fall-through path) and `data` taken by const
    * reference. The RTTI's `gpg::StrArg` is the *class*-typed original (see
    * `gpg/core/utils/Logging.h`'s `LogScopeEntry` note and
-   * `CGpgNetInterface.cpp`'s `MakeConnectThreadLaunchCallback`): this SDK's
+   * `CLauncherLink.cpp`'s `MakeConnectThreadLaunchCallback`): this SDK's
    * `gpg::StrArg` is currently the simplified `= const char*` alias with no
    * implicit conversion from `fa::string`, so this parameter is kept as
    * `const fa::string&` -- matching that same already-documented,

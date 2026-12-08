@@ -37,7 +37,7 @@ set_target_properties(faf_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND faf_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
-# The game's TCP stream (moho/net/CNetTCPBuf.cpp), GPGNet's link and a live replay's stream: what
+# The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
 # a read takes straight from the socket counts; Linux runs the same file (cmake/FafPosix.cmake).
 add_executable(faf_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)
 target_link_libraries(faf_tcp_stream_tests PRIVATE faf_engine gtest_main)
