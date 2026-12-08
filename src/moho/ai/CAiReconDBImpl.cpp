@@ -1177,10 +1177,15 @@ namespace
   /// from before the unit's skeleton changed is still replaced, as an 11-bone pose must be freed.
   [[nodiscard]] bool BlipHoldsPoses(
     const SPerArmyReconInfo& perArmy,
-    const CAniActor& actor
+    const Unit& unit // its AniActor is not null
   ) noexcept
   {
-    return POSE_HoldClientHandles(actor) || perArmy.mPose.get() != nullptr || perArmy.mPriorPose.get() != nullptr;
+#if SCFA_ARCH_64BIT
+    const bool hold = unit.HoldsClientPoseHandles(); // sim_PoseLaneMirror: the unit's copy, not the actor's line
+#else
+    const bool hold = POSE_HoldClientHandles(*unit.AniActor);
+#endif
+    return hold || perArmy.mPose.get() != nullptr || perArmy.mPriorPose.get() != nullptr;
   }
 } // namespace
 
@@ -1244,7 +1249,9 @@ void CAiReconDBImpl::RefreshBlip(
 
     // 0x005C1C2F: an animated source unit reseats both pose lanes from its
     // actor; one without an actor drops them instead (0x005C1C95/0x005C1CA0).
-    if (const CAniActor* const actor = sourceUnit->AniActor; actor != nullptr && !BlipHoldsPoses(*perArmy, *actor)) {
+    if (
+      const CAniActor* const actor = sourceUnit->AniActor; actor != nullptr && !BlipHoldsPoses(*perArmy, *sourceUnit)
+    ) {
       // No client reads them (`POSE_SetKeepClientHandles`).
     } else if (actor != nullptr) {
       if (assignFromFields) {
@@ -1375,7 +1382,7 @@ void CAiReconDBImpl::RefreshDeferringHandles(
       perArmy->mMeshTypeClassId = sourceUnit->mVarDat.mMeshBlueprint;
       const CAniActor* const sourceActor = sourceUnit->AniActor;
       if (
-        (sourceActor == nullptr || BlipHoldsPoses(*perArmy, *sourceActor)) && BlipHandlesDiffer(*perArmy, *sourceUnit)
+        (sourceActor == nullptr || BlipHoldsPoses(*perArmy, *sourceUnit)) && BlipHandlesDiffer(*perArmy, *sourceUnit)
       ) {
         if (fixups.mCount < SRefreshFixups::kCapacity) {
           ExchangeBlipHandles(*perArmy, *sourceUnit, fixups.mReleased[fixups.mCount++]);
@@ -1458,7 +1465,12 @@ void CAiReconDBImpl::RefreshByBlip(
     }
 
     const CAniActor* const sourceActor = sourceUnit->AniActor;
+#if SCFA_ARCH_64BIT
+    // sim_PoseLaneMirror: the unit's copy of the actor's lane flag, in a line this walk reads anyway
+    const bool holdPoses = sourceActor == nullptr || sourceUnit->HoldsClientPoseHandles();
+#else
     const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
+#endif
     const std::uint8_t maybeDead = sourceUnit->IsDead() ? 1u : 0u;
     const std::uint32_t knownBy = blip->KnownByArmies();
 #if SCFA_ARCH_64BIT
@@ -1487,7 +1499,7 @@ void CAiReconDBImpl::RefreshByBlip(
         blip->mSumDead = maybeDead;
         blip->mSumValid = gReconSkipGeneration;
       }
-      skipFree = sourceActor != nullptr ? !POSE_HoldClientHandles(*sourceActor) : !POSE_KeepClientHandles();
+      skipFree = sourceActor != nullptr ? !sourceUnit->HoldsClientPoseHandles() : !POSE_KeepClientHandles();
     }
 #endif
     for (const SRefreshTarget& target : targets) {
@@ -1508,7 +1520,7 @@ void CAiReconDBImpl::RefreshByBlip(
         if (perArmy->mMeshTypeClassId != sourceUnit->mVarDat.mMeshBlueprint) {
           perArmy->mMeshTypeClassId = sourceUnit->mVarDat.mMeshBlueprint;
         }
-        if ((holdPoses || BlipHoldsPoses(*perArmy, *sourceActor)) && BlipHandlesDiffer(*perArmy, *sourceUnit)) {
+        if ((holdPoses || BlipHoldsPoses(*perArmy, *sourceUnit)) && BlipHandlesDiffer(*perArmy, *sourceUnit)) {
           SRefreshFixups& fixups = *target.mFixups;
           SRefreshFixups::SReleasedHandles& released = fixups.mReleased[begin + fixups.mChunkCounts[chunk]++];
           ExchangeBlipHandles(*perArmy, *sourceUnit, released);

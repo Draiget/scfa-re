@@ -328,6 +328,9 @@ void Unit::SetMesh(
 
   CAniActor* const oldActor = AniActor;
   AniActor = newActor;
+#if SCFA_ARCH_64BIT
+  NotePoseLane(); // engine addition (sim_PoseLaneMirror)
+#endif
   if (oldActor != nullptr) {
     delete oldActor; // its own operator delete: the actor may sit in the unit's part block (sim_UnitParts)
   }
@@ -350,6 +353,9 @@ void Unit::SetPoses(
   varDat.mPriorSharedPose = priorSharedPose;
 
   AniActor->AssignPoses(sharedPose, priorSharedPose);
+#if SCFA_ARCH_64BIT
+  NotePoseLane(); // engine addition (sim_PoseLaneMirror)
+#endif
 }
 
 /**

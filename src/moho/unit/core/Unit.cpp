@@ -30,6 +30,41 @@ namespace moho
     }();
     return active;
   }
+
+  bool sim_PoseLaneMirror = true;
+  TConVar<bool> gTConVar_sim_PoseLaneMirror(
+    "sim_PoseLaneMirror",
+    "64-bit: a unit keeps its own copy of its animation actor's pose-lane flag beside the actor pointer, so the sync "
+    "and the recon refresh decide whether to hold client pose handles without reading the actor (same results).",
+    &sim_PoseLaneMirror
+  );
+
+  void Unit::NotePoseLane() noexcept
+  {
+    mPoseInBinaryLane = AniActor != nullptr && AniActor->mPoseInBinaryLane;
+  }
+
+  bool Unit::HoldsClientPoseHandles() const noexcept
+  {
+    if (POSE_KeepClientHandles()) {
+      return true; // the game's own client: the actor's flag is not needed at all
+    }
+    if (!sim_PoseLaneMirror) {
+      return POSE_HoldClientHandles(*AniActor);
+    }
+    if (sim_SyncUnitDeltaCheck && mPoseInBinaryLane != AniActor->mPoseInBinaryLane) {
+      static std::uint32_t sMismatches = 0u;
+      if (++sMismatches <= 50u) {
+        gpg::Warnf(
+          "POSELANE mismatch: unit 0x%08x copy %d actor %d",
+          static_cast<unsigned>(id_),
+          mPoseInBinaryLane ? 1 : 0,
+          AniActor->mPoseInBinaryLane ? 1 : 0
+        );
+      }
+    }
+    return mPoseInBinaryLane;
+  }
 #endif
 
   /**

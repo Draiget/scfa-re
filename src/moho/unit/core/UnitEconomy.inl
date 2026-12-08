@@ -246,7 +246,11 @@ void Unit::RefreshSyncBlock(
     NeedSyncGameData = false;
   }
 
+#if SCFA_ARCH_64BIT
+  if (!HoldsClientPoseHandles()) { // engine addition (sim_PoseLaneMirror): the unit's copy, not the actor's line
+#else
   if (!POSE_HoldClientHandles(*AniActor)) {
+#endif
     if (VarDat().mSharedPose.get() != nullptr || VarDat().mPriorSharedPose.get() != nullptr) {
       std::shared_ptr<CAniPose> none;
       std::shared_ptr<CAniPose> nonePrior;

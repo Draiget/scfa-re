@@ -353,7 +353,11 @@ namespace moho
   )
     : mPose(pose)
     , mPriorPose(priorPose)
-  {}
+  {
+    // 64-bit: the lane flag follows every assignment of mPose, this one too (the 32-bit check reads the pose itself,
+    // so it was right from the start); Unit::NotePoseLane copies it right after.
+    RememberPoseLane();
+  }
 
   /**
    * Address: 0x0063A930 (FUN_0063A930, ??1CAniActor@Moho@@QAE@XZ)
