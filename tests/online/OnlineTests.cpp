@@ -1624,6 +1624,20 @@ TEST(
 
 TEST(
   OnlineControlService,
+  ReadsTheConnectionEachPlayerNeeds
+)
+{
+  // The launcher shows it on the game's card; a lobby whose host gave none reads as 0 and shows no line.
+  const auto parsed = scfa::online::ParseJson(R"({"key":"eu-1/l6","state":"lobby","min_connection_kbps":165})");
+  ASSERT_TRUE(parsed);
+  EXPECT_EQ(scfa::online::ReadServerLobby(*parsed).minConnectionKBps, 165);
+  const auto none = scfa::online::ParseJson(R"({"key":"eu-1/l7","state":"lobby"})");
+  ASSERT_TRUE(none);
+  EXPECT_EQ(scfa::online::ReadServerLobby(*none).minConnectionKBps, 0);
+}
+
+TEST(
+  OnlineControlService,
   FollowsAndCancelsTheRequestByItsReference
 )
 {

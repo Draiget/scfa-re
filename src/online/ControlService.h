@@ -42,6 +42,11 @@ namespace scfa::online
     std::string tournament;
     std::string map;
     std::vector<ServerSeat> seats;
+    /**
+     * The download each player needs, KB/s (`min_connection_kbps`, the server's MatchRules.MinConnectionKBps);
+     * 0 when none was given.
+     */
+    int minConnectionKBps = 0;
     bool stale = false;
     /** The viewer's own join line (`you.join`) or watch line (`you.watch`), when the lobby has a seat for them. */
     std::string join;

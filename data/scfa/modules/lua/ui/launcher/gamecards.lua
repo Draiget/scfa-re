@@ -538,6 +538,12 @@ function DetailsPanel(parent, launcher, opts)
         local lines = {}
         if game.source == 'server' then
             table.insert(lines, { 'Seats taken', string.format('%d of %d', game.players, game.maxPlayers), C.text })
+            -- The download each player needs (the server's MatchRules.MinConnectionKBps), so a player can tell
+            -- before joining whether their connection will keep up.
+            if (game.minConnectionKBps or 0) > 0 then
+                table.insert(lines, { 'Connection needed',
+                    string.format('%.1f Mbit/s down', game.minConnectionKBps * 8 / 1000), C.text })
+            end
             table.insert(lines, { 'Server', game.host or '', C.muted })
         else
             for _, team in teams do

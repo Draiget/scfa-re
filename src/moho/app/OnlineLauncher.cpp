@@ -2641,8 +2641,9 @@ namespace
 
   /**
    * table FafOnline_ServerGames(): the lobbies of our control services, each a table: key, host, name, state, kind,
-   * origin, tournament, map, service, humans, humanSeats, aiSeats, openSeats, seated (the player has a seat), stale,
-   * joinable, why. Join and watch lines are the player's credentials and stay here.
+   * origin, tournament, map, service, humans, humanSeats, aiSeats, openSeats, minConnectionKBps (the download each
+   * player needs, 0: none given), seated (the player has a seat), stale, joinable, why. Join and watch lines are the
+   * player's credentials and stay here.
    */
   int ServerGamesBody(
     lua_State* const L
@@ -2682,6 +2683,7 @@ namespace
         SetField(L, "humanSeats", static_cast<double>(humanSeats));
         SetField(L, "aiSeats", static_cast<double>(aiSeats));
         SetField(L, "openSeats", static_cast<double>(openSeats));
+        SetField(L, "minConnectionKBps", static_cast<double>(lobby.minConnectionKBps));
         SetBool(L, "seated", !lobby.join.empty());
         SetBool(L, "stale", lobby.stale);
         const std::string why = WhyNotJoinable(lobby);

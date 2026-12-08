@@ -953,7 +953,7 @@ local function RefreshOnline(launcher)
                     source = 'server', uid = lobby.key, title = lobby.name ~= '' and lobby.name or lobby.key,
                     map = lobby.map, players = lobby.humans, maxPlayers = lobby.humanSeats, featuredMod = '',
                     host = lobby.host, state = state, password = false, joinable = lobby.joinable, why = lobby.why,
-                    seated = lobby.seated,
+                    seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
                 })
             end
         end
