@@ -102,7 +102,7 @@ fn server_cell(runs: &[&Value], calib: &Calib, profiles: &Value) -> Value {
             "event_stall": opt(p.event_stall_ms), "event_order_wait": opt(p.event_order_wait_ms),
             "event_catchup_s": opt(p.event_catchup_s),
             "sim_stall_per_min": opt(p.sim.map(|x| x.0)), "sim_stall_left_per_min": opt(p.sim.map(|x| x.1)),
-            "sim_depth": opt(p.sim.map(|x| x.2)),
+            "sim_depth": opt(p.sim.map(|x| x.2)), "sim_wait": opt(p.sim.map(|x| x.3)),
             "q": p.order_q.iter().map(|x| r1(*x)).collect::<Vec<_>>()
         },
         "measured": {
@@ -263,7 +263,7 @@ fn predict(args: &[String]) {
                 "view_p50": r1(p.view_p50), "view_p99": r1(p.view_p99), "depth": r1(p.depth),
                 "stall_per_min": r1(p.stall_per_min), "stall_real_per_min": r1(p.stall_real_per_min),
                 "sim_stall_per_min": opt(p.sim.map(|x| x.0)), "sim_stall_left_per_min": opt(p.sim.map(|x| x.1)),
-                "sim_depth": opt(p.sim.map(|x| x.2)),
+                "sim_depth": opt(p.sim.map(|x| x.2)), "sim_wait": opt(p.sim.map(|x| x.3)),
                 "down_kbs": r1(p.down_kbs), "up_kbs": r1(p.up_kbs), "event_stall": opt(p.event_stall_ms)}));
         }
         Setup::Server(s) => println!("{:#?}", model::server(&link, &s, &calib, Event::from_run(&run, &link).as_ref())),

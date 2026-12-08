@@ -1193,7 +1193,7 @@ pub struct ServerPrediction {
     /// The model beat by beat (simulate_views) through the client's own display code (`faf_netbench carrier=display`,
     /// when `--display <faf_netbench>` is given): frozen ms a minute as the display counts it, the same less the
     /// made-up beats' cover from the moments real beats were shown (as the lab measures it), the mean depth.
-    pub sim: Option<(f64, f64, f64)>,
+    pub sim: Option<(f64, f64, f64, f64)>,
 }
 
 /// The channel's time threshold for loss detection in eighths of a round trip: 9 at the start, raised by one for
@@ -1689,14 +1689,15 @@ pub fn simulate_views(link: &Link, s: &Server, calib: &Calib, beats: usize, seed
 }
 
 /// Plays simulate_views through the client's display (`faf_netbench carrier=display`): (frozen ms a minute, the same
-/// from the shown beats less the made-up beats' cover, mean depth).
-fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64)> {
+/// from the shown beats less the made-up beats' cover, mean depth target, mean wait from a view's arrival to its beat
+/// being shown in beats).
+fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f64, f64, f64, f64)> {
     // An hour of views has few freezes, and which datagrams are lost decides them: one hour's frozen time moves by
     // about 1.5 to 1.9 times between seeds (16 % loss: 44-81 ms a minute over five). The average of NETMODEL_SEEDS
     // hours (5) with different seeds; NETMODEL_SEED picks the first.
     let first: u64 = std::env::var("NETMODEL_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5eed);
     let n: u64 = std::env::var("NETMODEL_SEEDS").ok().and_then(|v| v.parse().ok()).unwrap_or(5).max(1);
-    let runs: Vec<(f64, f64, f64)> = (0..n).filter_map(|i| display_sim_seed(bench, link, s, calib, first.wrapping_add(i))).collect();
+    let runs: Vec<(f64, f64, f64, f64)> = (0..n).filter_map(|i| display_sim_seed(bench, link, s, calib, first.wrapping_add(i))).collect();
     if runs.is_empty() {
         return None;
     }
@@ -1705,10 +1706,11 @@ fn display_sim(bench: &str, link: &Link, s: &Server, calib: &Calib) -> Option<(f
         runs.iter().map(|r| r.0).sum::<f64>() / m,
         runs.iter().map(|r| r.1).sum::<f64>() / m,
         runs.iter().map(|r| r.2).sum::<f64>() / m,
+        runs.iter().map(|r| r.3).sum::<f64>() / m,
     ))
 }
 
-fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u64) -> Option<(f64, f64, f64)> {
+fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u64) -> Option<(f64, f64, f64, f64)> {
     let beats = 36_000; // an hour
     let arrivals = simulate_views(link, s, calib, beats, seed);
     // NETMODEL_VIEW_TAIL=1 (diagnostic): how late the views come past their median, as the lab's beat-*.csv gives it
@@ -1749,7 +1751,17 @@ fn display_sim_seed(bench: &str, link: &Link, s: &Server, calib: &Calib, seed: u
     let shown: Vec<f64> = v["shown"].as_array()?.iter().filter_map(Value::as_f64).collect();
     let cover = if s.interp { f64::from(s.synth) * 0.1 } else { 0.0 }; // 100 ms per made-up beat
     let (_, left, m) = crate::measure::shown_stalls(&shown, cover);
-    Some((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?))
+    // How long each beat waited between its view arriving and being shown, in beats, from beat 50 on, as the lab's beat
+    // logs give it (shown_s - arrived_s): the display's buffer depth as players see it.
+    let waits: Vec<f64> = shown
+        .iter()
+        .zip(arrivals.iter())
+        .skip(50)
+        .filter(|(sh, a)| a.is_finite() && **sh >= **a)
+        .map(|(sh, a)| (sh - a) / BEAT_MS)
+        .collect();
+    let wait = if waits.is_empty() { f64::NAN } else { waits.iter().sum::<f64>() / waits.len() as f64 };
+    Some((stall, if m > 0.0 { left / m } else { f64::NAN }, v["display"]["meanTarget"].as_f64()?, wait))
 }
 
 fn seed_of(link: &Link, s: &Server) -> u64 {
