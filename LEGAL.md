@@ -12,6 +12,8 @@ No repository-wide open-source license is currently granted. Any future licensin
 
 ## Forged Alliance Forever
 
+The engine was reconstructed and optimized over about a year, almost entirely by one person, with help from the contributors named in the README. The reconstruction started from IDA exports of the original binary made by Hdt80bro, 4z0t and others in the Forged Alliance Forever community, with thanks. The engine was offered to Forged Alliance Forever for free; FAF chose to keep its own copy of the code and continue there. This repository therefore grants no license to that copy or to any other, and limits FAF's use to the official release binaries, as follows.
+
 Forged Alliance Forever (the FAForever organization, its projects and services) and its community may use this project only through the official release binaries published on this repository's Releases page, unmodified, exactly as published and signed. That is all that is permitted; in particular:
 
 - Running an official release, as a player or for testing, is permitted.
