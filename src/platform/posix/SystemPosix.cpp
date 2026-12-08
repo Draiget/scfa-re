@@ -4,7 +4,7 @@
 
 #include "platform/posix/SystemPosix.h"
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 
 #include <algorithm>
 #include <climits>
@@ -20,13 +20,13 @@
 #include <sched.h>
 #include <unistd.h>
 
-#if FAFRE_PLATFORM_LINUX // /proc, malloc_usable_size, sched_*affinity, gettid, prctl
+#if SCFA_PLATFORM_LINUX // /proc, malloc_usable_size, sched_*affinity, gettid, prctl
 #include <malloc.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
-#elif FAFRE_PLATFORM_MACOS          // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
+#elif SCFA_PLATFORM_MACOS           // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
 #include <crt_externs.h>
 #include <sys/event.h>
 #include <mach-o/dyld.h>
@@ -41,7 +41,7 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 
 namespace platform::posix
 {
-#if FAFRE_PLATFORM_LINUX // the /proc file system and the Linux scheduler calls
+#if SCFA_PLATFORM_LINUX // the /proc file system and the Linux scheduler calls
   namespace
   {
     /// A CPU list file ("0-3,8-11") as a mask.
@@ -326,7 +326,7 @@ namespace platform::posix
       ::_exit(0); // the parent ended before the signal was armed
     }
   }
-#elif FAFRE_PLATFORM_MACOS // Mach threads and VM regions, dyld, the malloc zone, BSD mount table
+#elif SCFA_PLATFORM_MACOS // Mach threads and VM regions, dyld, the malloc zone, BSD mount table
   namespace
   {
     /// A mask of the first `count` CPUs.
@@ -551,4 +551,4 @@ namespace platform::posix
 #endif
 } // namespace platform::posix
 
-#endif // FAFRE_PLATFORM_POSIX
+#endif // SCFA_PLATFORM_POSIX

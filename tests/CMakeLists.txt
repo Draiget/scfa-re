@@ -483,7 +483,7 @@ add_executable(scfa_river_flow_tests EXCLUDE_FROM_ALL water/RiverFlowTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(scfa_river_flow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_river_flow_tests PRIVATE cxx_std_20)
-target_compile_definitions(scfa_river_flow_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+target_compile_definitions(scfa_river_flow_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_link_libraries(scfa_river_flow_tests PRIVATE gtest_main)
 set_target_properties(scfa_river_flow_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME river_flow COMMAND scfa_river_flow_tests)
@@ -499,7 +499,7 @@ add_executable(scfa_water_bank_tests EXCLUDE_FROM_ALL water/WaterBankTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/RiverFlowPatch.cpp)
 target_include_directories(scfa_water_bank_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_water_bank_tests PRIVATE cxx_std_20)
-target_compile_definitions(scfa_water_bank_tests PRIVATE FAFRE_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+target_compile_definitions(scfa_water_bank_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_link_libraries(scfa_water_bank_tests PRIVATE gtest_main)
 set_target_properties(scfa_water_bank_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_banks COMMAND scfa_water_bank_tests)
@@ -796,7 +796,7 @@ set_tests_properties(slab_tests PROPERTIES LABELS "Sim")
 
 # Swap-chain decisions (src/gpg/gal/backends/dxgi/DxgiSwapChainPolicy.h): header-only, no device.
 # Windows only: the header uses DXGI's own headers, which the Linux builds of scfa_tests don't have.
-if(FAFRE_PLATFORM_WINDOWS)
+if(SCFA_PLATFORM_WINDOWS)
   add_executable(scfa_dxgi_tests EXCLUDE_FROM_ALL dxgi/SwapChainPolicyTests.cpp)
   target_include_directories(scfa_dxgi_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_compile_features(scfa_dxgi_tests PRIVATE cxx_std_20)
@@ -809,7 +809,7 @@ endif()
 # scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket echo on
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
 # cmake/ScfaPosixClient.cmake.
-if(FAFRE_PLATFORM_WINDOWS)
+if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
     online/UpdateRulesTests.cpp online/GameFilesUpdateTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp

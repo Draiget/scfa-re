@@ -432,7 +432,7 @@ namespace moho
     [[nodiscard]] const std::int32_t* FindBlipCell(std::uint32_t blipId) const;
     void UpsertBlipCell(std::uint32_t blipId, std::int32_t cellIndex);
     void RemoveBlipCell(std::uint32_t blipId);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip, and the blip's entry in that cell.
     struct SBlipIndexValue
     {
@@ -484,7 +484,7 @@ namespace moho
     std::int32_t mGridSize;                // +0x10
     BlipCellMap mBlipCells;                // +0x14
     fa::vector<InfluenceGrid> mMapEntries; // +0x20
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's entry node, so a
     /// blip's position update finds its entry without walking two trees. Built from the trees on first use and after
     /// a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees stay what is saved and

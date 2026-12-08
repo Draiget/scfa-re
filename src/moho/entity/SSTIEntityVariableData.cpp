@@ -767,7 +767,7 @@ namespace moho
     return (mLayerMask & kUserEntityUnderwaterLayerMaskBits) != 0u;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   void SSTIEntityHotData::CaptureFrom(
     const SSTIEntityVariableData& data
   ) noexcept

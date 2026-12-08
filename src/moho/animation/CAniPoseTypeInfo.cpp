@@ -84,7 +84,7 @@ namespace
     pose.mBones.mOriginal = &pose.mBones.mInlineStorage;
 
     pose.mMaxOffset = 0.0f;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // The engine's own fields have no constructor here either: the load writes through mEditWatch (ForgetKnownState
     // -> NoteEdited), so a stale pointer in the raw storage is a crash.
     pose.mKnownState = 0u;

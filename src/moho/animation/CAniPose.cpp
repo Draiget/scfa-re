@@ -185,7 +185,7 @@ namespace
 
 } // namespace
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 namespace moho
 {
   bool sim_PoseVisibilityToken = true;
@@ -242,7 +242,7 @@ namespace moho
     mCompositeTransform = copy.mCompositeTransform;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !FAFRE_ARCH_64BIT
+#if !SCFA_ARCH_64BIT
     pad_1E_1F[0] = copy.pad_1E_1F[0];
     pad_1E_1F[1] = copy.pad_1E_1F[1];
     pad_4A_4B[0] = copy.pad_4A_4B[0];
@@ -267,7 +267,7 @@ namespace moho
     mCompositeDirty = LoadCopyableCompositeState(copy);
     mCompositeTransform = copy.mCompositeTransform;
     mCompositeIsLocal = copy.mCompositeIsLocal;
-#if !FAFRE_ARCH_64BIT
+#if !SCFA_ARCH_64BIT
     pad_1E_1F[0] = copy.pad_1E_1F[0];
     pad_1E_1F[1] = copy.pad_1E_1F[1];
 #endif
@@ -277,7 +277,7 @@ namespace moho
     mParent = copy.mParent;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !FAFRE_ARCH_64BIT
+#if !SCFA_ARCH_64BIT
     pad_4A_4B[0] = copy.pad_4A_4B[0];
     pad_4A_4B[1] = copy.pad_4A_4B[1];
 #endif
@@ -532,7 +532,7 @@ namespace moho
     : mSkeleton(skeleton)
     , mScale(scale)
     , mLocalTransform(MakeIdentityPoseTransform())
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     , mMaxOffset(gpg::nInf)
     , mBones()
 #else
@@ -561,14 +561,14 @@ namespace moho
     }
 
     mKnownState = kBonesAtRest | kAllBonesVisible;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mWrittenBones = 0u;
 #endif
     for (std::uint32_t index = 0; index < boneCount; ++index) {
       const SAniSkelBone* const skeletonBone = mSkeleton->GetBone(index);
       if (skeletonBone == nullptr) {
         mKnownState = 0u;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         mWrittenBones = kAllBonesWritten;
 #endif
         // Ground truth dereferences the skeleton bone unconditionally here; the
@@ -619,7 +619,7 @@ namespace moho
     : mSkeleton()
     , mScale(0.0f)
     , mLocalTransform(MakeIdentityPoseTransform())
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     , mMaxOffset(0.0f)
     , mBones()
 #else
@@ -679,7 +679,7 @@ namespace moho
     mLocalTransform = copy.mLocalTransform;
     mMaxOffset = copy.mMaxOffset;
     mKnownState = copy.mKnownState;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mWrittenBones = copy.mWrittenBones; // every bone below is copied, transform and flags
 #endif
 
@@ -779,12 +779,12 @@ namespace moho
 
     const std::int32_t destinationBoneCount = static_cast<std::int32_t>(destinationEnd - destinationBegin);
     const float scale = mScale;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
     if (destinationBoneCount <= static_cast<std::int32_t>(skeleton->mBones.size())) {
       mKnownState |= kBonesAtRest;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mWrittenBones = 0u;
 #endif
     } else {
@@ -865,7 +865,7 @@ namespace moho
       return false;
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
     // What `SetWorldTransform` leaves after `OverwritePose` gave this pose the previous one's transform.
@@ -873,7 +873,7 @@ namespace moho
       PoseTransformDiffers(previous.mLocalTransform, worldTransform) ? worldTransform : previous.mLocalTransform;
 
     if ((mKnownState & previous.mKnownState & kAllBonesVisible) == 0u) {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       // Engine addition (sim_PoseVisibilityToken): the same token means the same flags; the copy reads one line
       // per bone of the previous pose, and the flags hardly ever change between steps.
       const bool sameFlags =
@@ -904,7 +904,7 @@ namespace moho
     mLocalTransform = world;
 
     if (!atRest) {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       // Engine addition (sim_PoseDeltaRest): the bones not written since the last rest still hold it at this scale.
       if (!sameScale || !sim_PoseDeltaRest || !ResetWrittenBones(sameWorld)) {
         UpdateBones();
@@ -920,7 +920,7 @@ namespace moho
     return true;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   bool CAniPose::ResetWrittenBones(
     const bool sameWorld
   )
@@ -1059,7 +1059,7 @@ namespace moho
     }
 
     mLocalTransform = transform;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEdited(); // engine addition (sim_PoseSteadySkip)
 #endif
 
@@ -1211,7 +1211,7 @@ namespace moho
       return;
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_PoseDeltaRest): the bones the walk below marks are the ones under `idx`, since a bone with
     // a dirty parent is dirty itself; their mask spares reading every later bone.
     if (sim_PoseDeltaRest) {
@@ -1282,7 +1282,7 @@ namespace moho
     }
 
     archive->ReadFloat(&mMaxOffset);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mEditWatch = nullptr; // no actor watches a pose being loaded (sim_PoseEditWatch); the raw storage held anything
 #endif
     ForgetKnownState();

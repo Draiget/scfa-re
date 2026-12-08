@@ -238,12 +238,12 @@ namespace moho
     fa::sort(mBoneNameToIndex.begin(), mBoneNameToIndex.end(), BoneNameIndexLess);
 
     UpdateBoneBounds();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     BuildSubtreeMasks();
 #endif
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   void CAniSkel::BuildSubtreeMasks()
   {
     mSubtreeMasks = fa::vector<std::uint64_t>{};

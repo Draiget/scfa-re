@@ -7,7 +7,7 @@
 
 #include <mutex>
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <pthread.h>
 #endif
 
@@ -47,7 +47,7 @@ namespace fa
     {
       Mutex& mutex = *lock.mutex();
       typename Mutex::cv_state state{};
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       EnterWait();
       mutex.begin_wait(state);
       DoWait();
@@ -60,7 +60,7 @@ namespace fa
     }
 
   private:
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     void EnterWait();
     void DoWait();
 
@@ -75,7 +75,7 @@ namespace fa
 #endif
   };
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   SCFA_LAYOUT_ASSERT(
     sizeof(void*) != 4 || sizeof(condition) == 0x18,
     "fa::condition keeps boost::condition's x86 size"

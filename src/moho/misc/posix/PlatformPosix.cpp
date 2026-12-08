@@ -8,7 +8,7 @@
 // symbolised with dladdr(3); a message box is a line on stderr; the error-report attachments are
 // kept as on Windows but nothing sends them.
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 
 #include "moho/app/WinApp.h"
 

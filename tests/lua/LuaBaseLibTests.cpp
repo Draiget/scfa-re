@@ -12,7 +12,7 @@
 #include "LuaTestSupport.h"
 #include "platform/PlatformDefines.h"
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 #include <stdlib.h>
 #endif
 
@@ -295,7 +295,7 @@ namespace
          and atEnd == nil and not closedOk)"));
   }
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   // Engine addition (issue #255): scripts join the engine's folders, which SHGetFolderPath ends with
   // '\', with their own names, and Windows finds a file whatever the case of its name. FAF's start-up
   // script deletes old compiled shaders as `SHGetFolderPath('LOCAL_APPDATA') .. 'Gas Powered

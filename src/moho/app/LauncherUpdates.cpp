@@ -430,11 +430,11 @@ namespace
   /** The package this build installs from: release.json's `package` names (tools/release/release_manifest.py). */
   const char* PackageSystem()
   {
-#if FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
     return "windows-x64";
-#elif FAFRE_PLATFORM_WINDOWS
+#elif SCFA_PLATFORM_WINDOWS
     return "windows-x86";
-#elif FAFRE_PLATFORM_LINUX && FAFRE_ARCH_64BIT // _LINUX: releases carry a Linux package, none for macOS yet
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_64BIT // _LINUX: releases carry a Linux package, none for macOS yet
     return "linux-x64";
 #else
     return "";
@@ -444,9 +444,9 @@ namespace
   /** The setup release.json lists for this system (`setup`), and its file name. */
   const char* SetupSystem()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     return "windows";
-#elif FAFRE_PLATFORM_LINUX // _LINUX: scfa-re-setup-linux; no macOS setup yet
+#elif SCFA_PLATFORM_LINUX // _LINUX: scfa-re-setup-linux; no macOS setup yet
     return "linux";
 #else
     return "";
@@ -739,11 +739,11 @@ namespace
       "--no-shortcut",
       "--yes",
     };
-#if FAFRE_PLATFORM_WINDOWS && !FAFRE_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
     args.push_back("--x86");
 #endif
     const std::filesystem::path setup = stage / ready->String("setup");
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
     std::error_code error;
     std::filesystem::permissions(
       setup,

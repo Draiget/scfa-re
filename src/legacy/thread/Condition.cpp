@@ -5,13 +5,13 @@
 #include <limits>
 #include <system_error>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include "platform/Platform.h"
 #endif
 
 namespace fa
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   namespace
   {
     HANDLE AsHandle(

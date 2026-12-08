@@ -192,7 +192,7 @@ void Unit::HandleResourceManagement()
  */
 void Unit::UpdateGuardFormation()
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // sim_HotHints: nothing was added to the guarded-by set since it was last seen empty.
   if (GuardFormation != nullptr || (sim_HotHints && mGuardedByHint == 0u)) {
     return;
@@ -396,7 +396,7 @@ Unit::Unit(
 {
   // Engine addition (sim_UnitParts): the intel manager, motion and command queue go to the block behind this unit.
   // Only those three allocations open it: the scripts this constructor runs make objects other entities own.
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   mPartNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
   char* const partEnd = reinterpret_cast<char*>(this) + sizeof(Unit) + kPartBytes;
 #define SCFA_UNIT_PART(statement)                                                                                      \
@@ -501,7 +501,7 @@ Unit::Unit(
   mVarDat.mHealth = params.mComplete != 0 ? blueprint.Defense.Health : 1.0f;
   mVarDat.mFractionComplete = static_cast<float>(params.mComplete);
   mVarDat.mIsBeingBuilt = 0;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
   mVarDat.mIntelAttributes.Initialize(&blueprint);
@@ -758,7 +758,7 @@ void Unit::MemberConstruct(
  */
 Unit::~Unit()
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   CPartSlab::ForgetCursor(&mPartNext); // engine addition: a scope left open on this unit's block ends with it
   // sim_UnitFlagLists: the accumulator list keeps no pointer to a deleted unit (ids in the kill list are looked up).
   if (mInBeatAccumulated && SimulationRef != nullptr) {

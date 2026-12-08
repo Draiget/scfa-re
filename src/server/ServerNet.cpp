@@ -16,7 +16,7 @@
 #include "remote/ServerClient.h"
 #include "remote/net/Datagram.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -67,7 +67,7 @@ namespace scfa::server
     /** Plan WP10.13: the calling thread's CPU time, user and system; 0 when the system doesn't say. */
     [[nodiscard]] std::uint64_t ThreadCpuNs() noexcept
     {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       FILETIME created{};
       FILETIME exited{};
       FILETIME kernel{};

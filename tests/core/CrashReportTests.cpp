@@ -24,7 +24,7 @@
 #include "gpg/core/diagnostics/CrashReport.h"
 #include "gpg/core/utils/Global.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
 
@@ -146,7 +146,7 @@ namespace
     EXPECT_EQ(gDieLog.written, 0);
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   void EarlySection(
     std::FILE* sink,
     const gpg::diag::CrashSectionInfo& info
@@ -165,7 +165,7 @@ namespace
 #endif
 } // namespace
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 TEST(
   CrashReport,
   WritesEverySectionForAnAccessViolation

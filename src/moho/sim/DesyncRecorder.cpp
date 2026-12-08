@@ -367,7 +367,7 @@ namespace moho
       {
         const std::time_t now = std::time(nullptr);
         std::tm local{};
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
         (void)localtime_s(&local, &now);
 #else
         (void)localtime_r(&now, &local);

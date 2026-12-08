@@ -43,7 +43,7 @@ namespace moho
     [[nodiscard]] fa::string FormatResolvedLine() const;
   };
 
-#if FAFRE_PLATFORM_WINDOWS && FAFRE_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
   SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, addr) == 0x00, "SPlatSymbolInfo::addr offset must be 0x00");
   SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symbol) == 0x08, "SPlatSymbolInfo::symbol offset must be 0x08");
   SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symDis) == 0x28, "SPlatSymbolInfo::symDis offset must be 0x28");

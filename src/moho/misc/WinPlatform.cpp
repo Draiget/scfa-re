@@ -55,7 +55,7 @@ namespace
     StackWalkSeedRegisters* const outRegisters
   )
   {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
     if (outRegisters == nullptr) {
       return;
     }
@@ -360,7 +360,7 @@ std::uint32_t moho::PLAT_GetCallStack(
     return 0;
   }
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   STACKFRAME stackFrame{};
   stackFrame.AddrFrame.Mode = AddrModeFlat;
   stackFrame.AddrPC.Mode = AddrModeFlat;
@@ -419,7 +419,7 @@ std::uint32_t moho::PLAT_GetCallStack(
   }
 
   return frameCount;
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
   CONTEXT context{};
   if (contextRecord != nullptr) {
     context = *static_cast<const CONTEXT*>(contextRecord);

@@ -296,7 +296,7 @@ TEST(
     ASSERT_NE(block, nullptr);
     EXPECT_TRUE(pool.Owns(block));
     EXPECT_TRUE(pool.Owns(block + kBlockBytes - 1));
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(block) % 64u, 0u);
 #endif
     std::memset(block, 0x5A, kBlockBytes);

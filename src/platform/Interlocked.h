@@ -16,7 +16,7 @@
 
 namespace platform
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   using InterlockedLong = long;
 #else
   using InterlockedLong = int;

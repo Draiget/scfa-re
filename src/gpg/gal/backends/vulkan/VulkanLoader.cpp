@@ -4,7 +4,7 @@
 
 #include "VulkanLoader.h"
 
-#if FAFRE_PLATFORM_MACOS // MoltenVK's path beside the executable
+#if SCFA_PLATFORM_MACOS // MoltenVK's path beside the executable
 #include <filesystem>
 
 #include "platform/posix/SystemPosix.h"
@@ -23,9 +23,9 @@ namespace gpg::gal::vulkan
     if (module != nullptr) {
       return true;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     module = ::LoadLibraryA("vulkan-1.dll");
-#elif FAFRE_PLATFORM_MACOS // MoltenVK, Vulkan over Metal: macOS has no system Vulkan
+#elif SCFA_PLATFORM_MACOS // MoltenVK, Vulkan over Metal: macOS has no system Vulkan
     // The macOS client (issue #263): MoltenVK beside the executable is the whole Vulkan API, with no
     // loader in between; a system loader (the Vulkan SDK's or Homebrew's) when it isn't there.
     // LoadLibraryA is dlopen here.

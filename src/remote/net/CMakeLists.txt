@@ -23,7 +23,7 @@ target_include_directories(scfa_netchannel PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(scfa_netchannel PUBLIC cxx_std_20)
 # zstd: the server's player channels compress what they send (StreamCompression.h, plan WP10.13).
 target_link_libraries(scfa_netchannel PRIVATE scfa_monocypher scfa_zstd scfa_codegen)
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_netchannel PRIVATE -Wall -Wextra)
 else()
   target_compile_options(scfa_netchannel PRIVATE /W4 /EHsc)

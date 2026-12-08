@@ -455,7 +455,7 @@ namespace moho
     Wm3::Vec3f mLocalCenter; // +0x14
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(CColPrimitiveBase) == 0x04, "CColPrimitiveBase size must be 0x04");
 
   SCFA_LAYOUT_ASSERT(

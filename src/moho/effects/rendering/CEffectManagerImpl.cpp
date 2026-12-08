@@ -682,7 +682,7 @@ namespace moho
     constexpr std::int32_t kNoEmitters = 0;
     (void)sEngineStatRenderActiveEmitters->SetInt(&kNoEmitters);
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (mSim != nullptr && sim_EffectSteps) {
       CEffectSteps* steps = CEffectSteps::Of(this);
       if (steps == nullptr) {

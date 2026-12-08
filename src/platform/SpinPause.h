@@ -4,7 +4,7 @@
 
 #include "PlatformDefines.h"
 
-#if FAFRE_ARCH_X86 || FAFRE_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
 #include <immintrin.h>
 #endif
 
@@ -20,9 +20,9 @@ namespace platform
    */
   inline void SpinPause() noexcept
   {
-#if FAFRE_ARCH_X86 || FAFRE_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
     _mm_pause();
-#elif FAFRE_ARCH_ARM64
+#elif SCFA_ARCH_ARM64
     __builtin_arm_isb(15);
 #endif
   }

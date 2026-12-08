@@ -18,7 +18,7 @@ add_library(scfa_online STATIC
   Url.cpp
   Zip.cpp)
 target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
-if(FAFRE_PLATFORM_WINDOWS)
+if(SCFA_PLATFORM_WINDOWS)
   target_sources(scfa_online PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/windows/HttpWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"

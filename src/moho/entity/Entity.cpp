@@ -977,7 +977,7 @@ namespace moho
     if (archive == nullptr) {
       return;
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta: the loaded record goes out whole first
 #endif
 
@@ -1043,7 +1043,7 @@ namespace moho
     archive->ReadString(&mUniqueName);
 
     archive->Read(gpg::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mShootersHint = 1u; // sim_HotHints
 #endif
 
@@ -1972,7 +1972,7 @@ namespace moho
   {
     static_cast<void>(allowExplicitPlaceholder);
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
     if (meshResId.name.empty()) {
@@ -2106,7 +2106,7 @@ namespace moho
     }
 
     mLastTickProcessed = SimulationRef->mCurTick;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_HotHints: no shooter was added since the set was last seen empty, so the prune walk has nothing to do.
     if (!sim_HotHints || mShootersHint != 0u) {
       ProcessEntitiesShootingAtMe();
@@ -2274,7 +2274,7 @@ namespace moho
     }
 
     (void)mShooters.Add(shooter);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mShootersHint = 1u; // sim_HotHints
 #endif
   }
@@ -2324,7 +2324,7 @@ namespace moho
    * What it does:
    * Removes null/destroyed/dead shooter entries from the shooter container.
    */
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   bool sim_HotHints = true;
   TConVar<bool> gTConVar_sim_HotHints(
     "sim_HotHints",
@@ -2585,7 +2585,7 @@ namespace moho
     createParams.mTickCreated = static_cast<std::uint32_t>(mTickCreated);
     (void)QueueCreateEntityParams(syncData, createParams);
     mInterfaceCreated = 1u;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta: a new client entity gets a whole record first
 #endif
   }
@@ -2661,7 +2661,7 @@ namespace moho
           std::bit_cast<std::int32_t>(child ? child->id_ : kInvalidEntityId);
       }
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_SyncEntityDelta: nothing the short record leaves out has changed since the last whole one.
     if (syncData != nullptr && SyncEntityDeltaForPacket()) {
       const bool noIds = mAttachedEntities.empty();
@@ -3414,7 +3414,7 @@ namespace moho
     const RResId& underlayId
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
     if (underlayId.name.empty()) {
@@ -3463,7 +3463,7 @@ namespace moho
       return;
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     NoteEntityColdChanged(); // sim_SyncEntityDelta
 #endif
     mVarDat.mUnderlayTexture = underlayTexture;

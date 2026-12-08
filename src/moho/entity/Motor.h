@@ -78,7 +78,7 @@ namespace moho
     {}
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(Motor) == 0x04, "Motor size must be 0x04");
 #endif
 } // namespace moho

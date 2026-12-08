@@ -39,7 +39,7 @@ namespace
   [[clang::no_destroy]] std::mutex gDiskWatchInitMutex;
   CDiskWatch* gDiskWatch = nullptr;
   constexpr std::size_t kDefaultReadBufferSize = 0x1000u;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   constexpr DWORD kDirectoryNotifyFilter =
     FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE;
 #endif
@@ -47,12 +47,12 @@ namespace
   constexpr const char* kEnablePrivilegesWarning =
     "CDiskWatch::EnablePrivileges: Unable to enable privilege: %s -- GetLastError(): %d "
     "Notifications may not work as intended due to insufficient access rights/process privileges.";
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   constexpr const char* kReadDirectoryChangesFailedWarning = "CDiskWatch::Read() failed: %s";
   constexpr const char* kGetOverlappedResultFailedWarning = "CDiskWatch::Check(): GetOverlappedResult() failed: %s";
 #endif
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   [[nodiscard]]
   int ComparePathViews(
     const std::string_view lhs,
@@ -130,7 +130,7 @@ namespace
     return FileWildMatch(path + 1, currentPattern);
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   [[nodiscard]]
   OVERLAPPED* AsOverlapped(
     CDiskDirWatch& watch
@@ -178,7 +178,7 @@ namespace
   }
 #endif
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   void SetEventTimestampFromTimer(
     SDiskWatchEvent& event,
     const gpg::time::Timer& timer
@@ -209,7 +209,7 @@ namespace
     return gpg::time::CyclesToMilliseconds(static_cast<LONGLONG>(elapsedCycles)) >= kPendingEventDispatchDelayMs;
   }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   [[nodiscard]]
   bool IsDuplicateEvent(
     const fa::vector<SDiskWatchEvent>& queuedEvents,
@@ -231,7 +231,7 @@ namespace
     const SDiskWatchEvent& event
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     if (event.mActionCode != FILE_ACTION_MODIFIED) {
       return false;
     }
@@ -334,7 +334,7 @@ CDiskDirWatch::CDiskDirWatch(
   mReadBuffer.resize(kDefaultReadBufferSize, 0u);
 
   const char* const watchPath = mDirectoryPath.c_str();
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   const HANDLE watchHandle = ::CreateFileA(
     watchPath,
     FILE_READ_DATA,
@@ -366,7 +366,7 @@ CDiskDirWatch::CDiskDirWatch(
  */
 CDiskDirWatch::~CDiskDirWatch()
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   const HANDLE watchHandle = static_cast<HANDLE>(mDirectoryHandle);
   if (watchHandle != INVALID_HANDLE_VALUE) {
     (void)::CancelIo(watchHandle);
@@ -388,7 +388,7 @@ CDiskDirWatch::~CDiskDirWatch()
  */
 void CDiskDirWatch::DoRead()
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   const HANDLE watchHandle = static_cast<HANDLE>(mDirectoryHandle);
   if (watchHandle == INVALID_HANDLE_VALUE || mReadBuffer.empty()) {
     return;
@@ -426,7 +426,7 @@ void CDiskDirWatch::DoRead()
  */
 void CDiskDirWatch::Update()
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   HANDLE watchHandle = static_cast<HANDLE>(mDirectoryHandle);
   while (watchHandle != INVALID_HANDLE_VALUE) {
     DWORD transferredBytes = 0;
@@ -754,7 +754,7 @@ bool CDiskWatch::EnablePrivilege(
   const bool enable
 ) const
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   HANDLE tokenHandle = nullptr;
   const HANDLE currentProcess = ::GetCurrentProcess();
   if (!::OpenProcessToken(currentProcess, TOKEN_ADJUST_PRIVILEGES, &tokenHandle)) {

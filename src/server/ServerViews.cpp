@@ -84,7 +84,7 @@ namespace scfa::server
     , mNet(net)
     , mPlayers(std::move(players))
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     moho::BlockSyncUnitDelta(); // sim_SyncUnitDelta: the views read whole unit records
 #endif
     EnableIdMaps();

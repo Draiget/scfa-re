@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <thread>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 
 #define VK_USE_PLATFORM_WIN32_KHR

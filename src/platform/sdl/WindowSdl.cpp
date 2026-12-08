@@ -1210,7 +1210,7 @@ namespace platform::window
       // default, Desktop/SC_CAPTURE, often doesn't). Windows' folder dialog takes only backslashes: given a
       // path with `/` (the engine writes them), SDL's modern dialog fails and its old fallback ignores it.
       std::string location = pick.location;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       for (char& c : location) {
         if (c == '/') {
           c = '\\';

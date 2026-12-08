@@ -28,7 +28,7 @@ namespace lua
    * into it plus 16 MB - the address the other builds' range normally starts at - so a pointer's
    * bits, and with them the hash a pointer key takes in a table, are the same as theirs.
    */
-#if FAFRE_PLATFORM_MACOS // __PAGEZERO covers the low 4 GB
+#if SCFA_PLATFORM_MACOS // __PAGEZERO covers the low 4 GB
   /// The range's base less 16 MB, set once before any Lua object exists (ArenaReserve).
   inline std::uintptr_t gArenaBias = 0;
 #else

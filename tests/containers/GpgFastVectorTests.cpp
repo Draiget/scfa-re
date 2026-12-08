@@ -501,7 +501,7 @@ TEST(
 }
 
 // The storage hooks exist on 64-bit builds only (FastVector.h), where SimBlockLane accounts for them.
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 TEST(
   GpgFastVector,
   UIntStorageHooksSeeEveryBlock

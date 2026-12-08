@@ -1608,7 +1608,7 @@ namespace moho
    */
   CInfluenceMap::~CInfluenceMap()
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mBlipIndexValid = false;
 #endif
     mMapEntries.clear();
@@ -1655,7 +1655,7 @@ namespace moho
     const RUnitBlueprint* const sourceBlueprint
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (sim_ThreatBlipIndex) {
       // The same steps as below, with both tree searches answered by the index.
       const SBlipIndexValue* const known = LookupBlipIndex(blipId);
@@ -1945,7 +1945,7 @@ namespace moho
       massExtractorCategory = sim->mRules->GetEntityCategory("MASSEXTRACTION");
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     const bool zeroCells = sim_ThreatZeroCells;
     if (zeroCells && mCellThreatsZero.size() != mMapEntries.size()) {
       mCellThreatsZero.assign(mMapEntries.size(), 0u);
@@ -1953,7 +1953,7 @@ namespace moho
 #endif
     for (InfluenceGrid* cell = mMapEntries.begin(); cell != mMapEntries.end(); ++cell) {
       cell->DecayInfluence();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       // sim_ThreatZeroCells: rows the last update left zero are still zero (nothing else writes them).
       std::uint8_t* const rowsZero =
         zeroCells ? &mCellThreatsZero[static_cast<std::size_t>(cell - mMapEntries.begin())] : nullptr;
@@ -2027,7 +2027,7 @@ namespace moho
           entry.sourceBlueprint != nullptr
         ) {
           SThreat& armyThreat = cell->threats[static_cast<std::size_t>(sourceArmyIndex)];
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
           if (rowsZero != nullptr) {
             *rowsZero = 0u; // this row gets a value
           }
@@ -2092,7 +2092,7 @@ namespace moho
       }
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (!zeroCells) {
       mCellThreatsZero.clear(); // rows were written untracked
     }
@@ -2150,7 +2150,7 @@ namespace moho
     mBlipCells[blipId] = cellIndex;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   const CInfluenceMap::SBlipIndexValue* CInfluenceMap::LookupBlipIndex(
     const std::uint32_t blipId
   )
@@ -2194,7 +2194,7 @@ namespace moho
     if (it != mBlipCells.end()) {
       mBlipCells.erase(it);
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (mBlipIndexValid) {
       mBlipIndex.Erase(blipId);
     }
@@ -2238,7 +2238,7 @@ namespace moho
     stored = entry;
 
     UpsertBlipCell(blipId, cellIndex);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     IndexBlip(blipId, cellIndex, &stored);
 #endif
   }

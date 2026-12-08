@@ -135,7 +135,7 @@ set(_scfa_main_options
 
 # Defines SCFA_LAYOUT_ASSERT for the Win32 layout asserts (see the header).
 list(APPEND _scfa_main_options /FIplatform/LayoutAsserts.h)
-# FAFRE_PLATFORM_WINDOWS and the other platform macros (see the header).
+# SCFA_PLATFORM_WINDOWS and the other platform macros (see the header).
 list(APPEND _scfa_main_options /FIplatform/PlatformDefines.h)
 if(NOT FAF_TARGET_ARCH STREQUAL "x64")
   # Keeps sqrt a CRT call under the sim's _PC_24 x87 control word (see the

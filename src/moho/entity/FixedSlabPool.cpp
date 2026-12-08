@@ -36,7 +36,7 @@ namespace moho
       PVOID*
     ) noexcept
     {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       void* const base = ::VirtualAlloc(nullptr, kReserveBytes, MEM_RESERVE, PAGE_NOACCESS);
       gBase = reinterpret_cast<std::uintptr_t>(base);
 #else

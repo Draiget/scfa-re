@@ -120,7 +120,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(SPerArmyReconInfo) == 0x34, "SPerArmyReconInfo size must be 0x34");
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /**
    * Engine addition (64-bit): a blip's per-army records, held inside the blip for up to `kInline` armies (more go to
    * the heap), so a refresh reaches them without loading a vector's pointer and a block elsewhere. The interface is
@@ -318,7 +318,7 @@ namespace moho
    * VFTABLE: 0x00E1D824
    * COL:  0x00E743E8
    */
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /// Engine addition (ReconBlip.cpp): Refresh rewrites the unit-data flag copies only when one changed.
   extern bool sim_BlipRefreshShadow;
   extern bool sim_BlipHotFlags;
@@ -591,7 +591,7 @@ namespace moho
     /// Engine addition: one bit for each army below 32 whose recon flags are set; all ones where the blip has no mask.
     [[nodiscard]] std::uint32_t KnownByArmies() noexcept
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       return std::atomic_ref(mKnownByArmies).load(std::memory_order_relaxed);
 #else
       return 0xFFFFFFFFu;
@@ -606,7 +606,7 @@ namespace moho
       const std::int32_t armyIndex
     ) noexcept
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (armyIndex >= 0 && armyIndex < 32) {
         std::atomic_ref(mReconSynced).fetch_and(~(1u << armyIndex), std::memory_order_relaxed);
       }
@@ -616,7 +616,7 @@ namespace moho
     }
 
     WeakPtr<Unit> mCreator; // +0x270
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // One army's bit changes on the sim thread while workers refresh the records of the others.
     std::uint32_t mKnownByArmies = 0u;
     // Engine addition (sim_ReconRefreshSkip): bit a = army a's record already holds what a by-blip refresh would

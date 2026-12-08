@@ -83,7 +83,7 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen
     libjuice libdatachannel usrsctp plog mbedtls imgui)
-  if(FAFRE_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
+  if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   endif()
   include(ScfaDependencies)
@@ -135,7 +135,7 @@ target_include_directories(scfa_client_dxc PRIVATE
   "${PROJECT_SOURCE_DIR}/src"
   "${FAF_DEPENDENCIES_DIR}/dxc-linux/include")
 target_compile_options(scfa_client_dxc PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
-  -Wundef-prefix=FAFRE_PLATFORM_ -Werror=undef-prefix)
+  -Wundef-prefix=SCFA_PLATFORM_ -Werror=undef-prefix)
 
 # MSDF text (moho/render/font, issue #306): FreeType and msdfgen, built as Windows builds them
 # (their recipes take FAF_LINUX already).
@@ -193,7 +193,7 @@ target_include_directories(scfa_client_imaging PRIVATE
 target_include_directories(scfa_client_imaging SYSTEM PRIVATE "${FAF_DEPENDENCIES_DIR}/stb")
 target_link_libraries(scfa_client_imaging PUBLIC scfa_directxtex_linux)
 target_compile_options(scfa_client_imaging PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
-  -Wundef-prefix=FAFRE_PLATFORM_ -Werror=undef-prefix)
+  -Wundef-prefix=SCFA_PLATFORM_ -Werror=undef-prefix)
 
 # BC1 to BC3 decoded on the CPU for a Vulkan device without BC textures (BlockCompression.cpp), as Windows
 # runs it in scfa_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
@@ -220,7 +220,7 @@ ProcessorCount(_scfa_ffmpeg_jobs)
 if(_scfa_ffmpeg_jobs EQUAL 0)
   set(_scfa_ffmpeg_jobs 2)
 endif()
-if(FAFRE_PLATFORM_MACOS)
+if(SCFA_PLATFORM_MACOS)
   # Apple's compiler driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
   # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
   set(_scfa_ffmpeg_sysroot "${CMAKE_OSX_SYSROOT}")
@@ -288,7 +288,7 @@ target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
-if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
+if(SCFA_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
   # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. Linux's case-sensitive
   # build still turns a wrong spelling into an error.
@@ -348,7 +348,7 @@ add_custom_command(TARGET scfa_client POST_BUILD
 # scfa-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
+if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone, for this architecture and oldest macOS. About four minutes on six cores, once per build tree.

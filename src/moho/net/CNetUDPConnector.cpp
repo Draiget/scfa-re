@@ -872,7 +872,7 @@ void CNetUDPConnector::LogPacket(
 
   // Lazy open
   if (!mPacketLogFile) {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     char* temp = nullptr;
     size_t tempLen = 0;
     if (_dupenv_s(&temp, &tempLen, "TEMP") != 0 || temp == nullptr) {
@@ -899,7 +899,7 @@ void CNetUDPConnector::LogPacket(
     }
 
     const unsigned localPort = GetLocalPort();
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const fa::string path = gpg::STR_Printf("%s\\%s-%u.pktlog", temp, host, localPort);
 #else
     const fa::string path = gpg::STR_Printf("%s/%s-%u.pktlog", temp, host, localPort);

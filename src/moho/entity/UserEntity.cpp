@@ -354,7 +354,7 @@ namespace moho
    * Applies one replicated variable-data snapshot, refreshes mesh/pose and
    * spatial-db state, then updates fog-of-war vision handle tracking.
    */
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   void UserEntity::UpdateEntityHotData(
     const SSTIEntityHotData& payload
   )

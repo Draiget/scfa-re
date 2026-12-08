@@ -17,7 +17,7 @@
  *   ARM64            legacy/math/X87Soft.cpp: software, bit for bit what the x87 unit stores
  *                    (#262). SCFA_SOFT_X87 builds it on x86-64 in their place, to compare.
  */
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 extern "C" float __cdecl msvc8_x87_sinf(float x);
 extern "C" float __cdecl msvc8_x87_cosf(float x);
 extern "C" float __cdecl msvc8_x87_tanf(float x);

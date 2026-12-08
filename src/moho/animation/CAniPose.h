@@ -265,7 +265,7 @@ namespace moho
       const std::size_t count
     )
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (count == kBinaryLaneBones) {
         static_assert(sizeof(CAniPoseBone) * kBinaryLaneBones <= SimBlockLane::kBlockBytes);
         void* const block = SimBlockLane::Allocate();
@@ -323,7 +323,7 @@ namespace moho
     /// the next formation's allocation, so that formation reuses the block (replay 27064121 at beat 7380).
     void FreeHeapBones() noexcept
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (capacity() == kBinaryLaneBones) {
         ::operator delete(mBegin);
         return;
@@ -339,7 +339,7 @@ namespace moho
     CAniPoseBone mInlineStorage; // +0x10
   };
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /// Engine addition (64-bit): see `sim_PoseDeltaRest` in docs/SWITCHES.md.
   extern bool sim_PoseDeltaRest;
 #endif
@@ -409,7 +409,7 @@ namespace moho
     void NoteBoneWritten() noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mWrittenBones = kAllBonesWritten;
       NoteEdited();
 #endif
@@ -421,7 +421,7 @@ namespace moho
     ) noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mWrittenBones |= (index >= 0 && index < 64) ? (std::uint64_t{1} << index) : kAllBonesWritten;
       NoteEdited();
 #else
@@ -446,7 +446,7 @@ namespace moho
     void ForgetKnownState() noexcept
     {
       mKnownState = 0u;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mWrittenBones = kAllBonesWritten;
 #endif
       NoteVisibilityWritten();
@@ -456,13 +456,13 @@ namespace moho
     /// flags of the poses holding its token.
     void NoteVisibilityWritten() noexcept
     {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mVisibilityToken = 0u;
       NoteEdited();
 #endif
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseSteadySkip): counts the writes of anything of this pose (a bone's state, the world
     /// transform): every write path above, `SetWorldTransform`, `UpdateBones` and `StartFromRest`. An actor that
     /// remembers the count after its update knows whether anything wrote the pose since.
@@ -552,7 +552,7 @@ namespace moho
      */
     void MarkBoneDirty(int idx);
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseDeltaRest): `UpdateBones` for a pose whose written bones are known: only those go
     /// back to rest, and only they and the bones below them (all bones when the world transform moved) are marked
     /// for a composite rebuild. Returns false, with nothing done, when the skeleton or the pose doesn't allow it.
@@ -563,7 +563,7 @@ namespace moho
     std::shared_ptr<const CAniSkel> mSkeleton;   // +0x00
     float mScale;                                // +0x08
     VTransform mLocalTransform;                  // +0x0C
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine change (64-bit): these four ahead of the bone array, whose inline bone slot pushed them two cache
     // lines further; every pose step reads or writes them.
     float mMaxOffset;
@@ -592,7 +592,7 @@ namespace moho
     std::uint8_t pad_8D_8F[0x03]{};
 #endif
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     static constexpr std::uint64_t kAllBonesWritten = ~std::uint64_t{0};
 #endif
 

@@ -32,7 +32,7 @@ namespace gpg::gal
     NoOverwrite = 0x4,
   };
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   namespace d3d9
   {
     using RenderState = _D3DRENDERSTATETYPE;

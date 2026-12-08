@@ -22,7 +22,7 @@ namespace platform
   /// The cache root (the caches add their own subfolders); empty when the system names none.
   [[nodiscard]] inline std::filesystem::path CacheFolder()
   {
-#if FAFRE_PLATFORM_MACOS // ~/Library/Caches
+#if SCFA_PLATFORM_MACOS // ~/Library/Caches
     const char* const home = std::getenv("HOME");
     if (home == nullptr || home[0] != '/') {
       return {};

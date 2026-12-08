@@ -2369,7 +2369,7 @@ namespace moho
     mScale = 0.0f;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   static_assert(sizeof(CAiFormationInstance) <= SimBlockLane::kBlockBytes);
 #endif
 
@@ -2390,7 +2390,7 @@ namespace moho
   {
     // x86 runs the recovered binary allocator (malloc_0, 0x00958B20), whose per-thread 896-byte lane formations share
     // with projectiles and others; a list of our own would override that order (26916583 fails at beat 4900 with one).
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (size == sizeof(CAiFormationInstance)) {
       return SimBlockLane::Allocate();
     }
@@ -2406,7 +2406,7 @@ namespace moho
     if (block == nullptr) {
       return;
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (size == sizeof(CAiFormationInstance)) {
       SimBlockLane::Free(block);
       return;

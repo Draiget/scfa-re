@@ -61,7 +61,7 @@ set(_scfa_libm_calls
 #    (--gc-sections with lld, -dead_strip with Apple's ld).
 #
 # Never -ffast-math or -Ofast: checked below.
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   set(_scfa_no_builtin "")
   foreach(_fn IN LISTS _scfa_libm_calls)
     list(APPEND _scfa_no_builtin "-fno-builtin-${_fn}" "-fno-builtin-${_fn}f" "-fno-builtin-${_fn}l")
@@ -74,7 +74,7 @@ if(FAFRE_PLATFORM_POSIX)
   target_compile_options(scfa_codegen INTERFACE
     "$<$<COMPILE_LANGUAGE:C,CXX>:-ffp-model=precise;-ffp-contract=off;-fmath-errno;${_scfa_no_builtin};-fno-strict-aliasing;-fwrapv;-fno-delete-null-pointer-checks;-fno-strict-float-cast-overflow;-fno-finite-loops;-fsigned-char;-ffunction-sections;-fdata-sections;-Wno-overriding-option>"
     $<$<COMPILE_LANGUAGE:CXX>:-fno-strict-return>)
-  if(FAFRE_PLATFORM_MACOS)
+  if(SCFA_PLATFORM_MACOS)
     # A library named both directly and through scfa_sim's interface is one library, as with lld.
     target_link_options(scfa_codegen INTERFACE -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries)
   else()

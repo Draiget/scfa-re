@@ -86,7 +86,7 @@ namespace
     if (const std::filesystem::path set = moho::PathFromEnv("FAF_UID"); !set.empty()) {
       return moho::PathToUtf8(set);
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const char* const name = "faf-uid.exe";
 #else
     const char* const name = "faf-uid";
@@ -102,7 +102,7 @@ namespace
         return moho::PathToUtf8(beside);
       }
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     if (const std::filesystem::path programs = moho::PathFromEnv("ProgramFiles"); !programs.empty()) {
       const auto client = programs / "FAF Client" / "natives" / name;
       if (std::filesystem::exists(client, ignored)) {

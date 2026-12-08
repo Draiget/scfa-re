@@ -644,7 +644,7 @@ namespace moho
     // Engine addition: the binary keeps every file it decompressed for the whole session, so a texture's
     // bytes stay after its upload and a mesh file's after its geometry is built. On x64 a second read
     // decompresses again; x86 keeps the original behaviour.
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
     bool gKeepEntryData = true;
 #else
     bool gKeepEntryData = false;

@@ -1461,7 +1461,7 @@ void CAiReconDBImpl::RefreshByBlip(
     const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
     const std::uint8_t maybeDead = sourceUnit->IsDead() ? 1u : 0u;
     const std::uint32_t knownBy = blip->KnownByArmies();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_ReconRefreshSkip: an army whose record already holds this source's values, holds no poses and would get no
     // handle work (its source's poses are not kept for clients) is passed without reading the record: every write
     // below would leave it as it is.
@@ -1494,7 +1494,7 @@ void CAiReconDBImpl::RefreshByBlip(
       if (target.mArmyIndex < 32 && (knownBy >> target.mArmyIndex & 1u) == 0u) {
         continue;
       }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (skipFree && target.mArmyIndex < 32 && (synced >> target.mArmyIndex & 1u) != 0u) {
         continue;
       }
@@ -1522,13 +1522,13 @@ void CAiReconDBImpl::RefreshByBlip(
       if ((flags & static_cast<std::uint32_t>(RECON_AnySense)) != 0u && perArmy->mMaybeDead != maybeDead) {
         perArmy->mMaybeDead = maybeDead;
       }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (skipOn && target.mArmyIndex < 32 && perArmy->mPose.get() == nullptr && perArmy->mPriorPose.get() == nullptr) {
         nowSynced |= 1u << target.mArmyIndex;
       }
 #endif
     }
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     if (nowSynced != 0u) {
       std::atomic_ref(blip->mReconSynced).fetch_or(nowSynced, std::memory_order_relaxed);
     }
@@ -1634,7 +1634,7 @@ void CAiReconDBImpl::UpdateBlip(
 
   if ((newFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u && sourceUnit) {
     const std::string customName = sourceUnit->GetCustomName();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_BlipHotFlags: an empty name over a name known to be empty changes nothing, and the blip's name (a line of
     // its own) is not read.
     if (!sim_BlipHotFlags || !customName.empty() || blip->mNameKnownEmpty == 0u) {

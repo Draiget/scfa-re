@@ -244,7 +244,7 @@ namespace
     SSyncWalkResult mResult;
   };
   std::vector<SSyncWalkItem> sSyncWalk;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   std::size_t sLastHotUpdates = 0;       // sim_SyncUnitDelta: short records in the last packet
   std::size_t sLastEntityHotUpdates = 0; // sim_SyncEntityDelta: short entity records in the last packet
 #endif
@@ -537,7 +537,7 @@ void Sim::Sync(
   // workers, which finish it before anything else touches the packet.
   CUnitUpdateFills unitUpdateFills(outSyncData);
   bool walkPrepared = false;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   {
     // sim_SyncUnitDelta: short unit records only for the game's own session, and not on a focus change, which
     // republishes every unit.
@@ -639,7 +639,7 @@ void Sim::Sync(
       case SSyncWalkResult::EKind::Nothing:
         break;
       case SSyncWalkResult::EKind::Records:
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         if (item.mResult.mUnitHot) {
           if (item.mResult.mEntityHot) {
             // sim_SyncEntityDelta: both records short, written now (they are small).
@@ -668,7 +668,7 @@ void Sim::Sync(
         }
 #endif
         if (QueueSyncWalkRecords(outSyncData, item.mResult)) {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
           if (SyncEntityDeltaForPacket()) {
             item.mEntity->mEntityColdSent = 1u;
             CheckSyncEntityDelta(item.mResult.mEntityId, *item.mResult.mEntityData, true);
@@ -708,7 +708,7 @@ void Sim::Sync(
     }
   }
   unitUpdateFills.Finish();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   if (outSyncData != nullptr) {
     sLastHotUpdates = outSyncData->mUnitHotUpdates.size();
     sLastEntityHotUpdates = outSyncData->mEntityHotUpdates.size();
@@ -1231,7 +1231,7 @@ namespace
     const std::size_t end
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // sim_ReconRefreshSkip: the records may have changed while the switch was off; summaries made before are void.
     static bool sSkipWasOn = false;
     if (sim_ReconRefreshSkip && !sSkipWasOn && ++gReconSkipGeneration == 0u) {
@@ -1508,7 +1508,7 @@ void Sim::AdvanceBeat(
       UpdatePaths(mPathTables, pathBudget);
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_UnitFlagLists): only the units that added to their accumulators since the last tick, not
     // every unit. Each clear writes only its own unit, so their order does not matter; dead units keep theirs, as
     // below.
@@ -1615,7 +1615,7 @@ void Sim::AdvanceBeat(
 
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::KillCleanup");
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (flagLists) {
         RunKillCleanupList();
       } else
@@ -1625,7 +1625,7 @@ void Sim::AdvanceBeat(
             unit->KillCleanup();
           }
         });
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       mUnitFlagListsValid = sim_UnitFlagLists;
 #endif
     }
@@ -1719,7 +1719,7 @@ void Sim::AdvanceBeat(
   mDidProcess = true;
 }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 void Sim::RunKillCleanupList()
 {
   // The full pass walks units in id order and cleans each flagged one; a cleanup may flag more units. Ids flagged

@@ -20,7 +20,7 @@
 #include "moho/misc/XFileError.h"
 #include "platform/PlatformDefines.h"
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
 
@@ -200,7 +200,7 @@ TEST(
   EXPECT_TRUE(watch.mDirWatchMap.empty());
 }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 TEST(
   DiskWatch,
   ReportsAFileWrittenIntoAWatchedDirectory

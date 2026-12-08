@@ -30,7 +30,7 @@
 #include "online/link/LinkSocket.h"
 #include "platform/PlatformDefines.h"
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -72,7 +72,7 @@ namespace
     }
     net::NoSigPipe(socket);
     if (receiveMs > 0) {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       const DWORD timeout = static_cast<DWORD>(receiveMs);
 #else
       const timeval timeout{receiveMs / 1000, (receiveMs % 1000) * 1000};
@@ -550,7 +550,7 @@ TEST(
 {
   const auto sealed = platform::secret::Seal("refresh-token-value", "scfa_online test");
   ASSERT_TRUE(sealed) << sealed.error();
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   EXPECT_FALSE(sealed->contains("refresh-token-value")); // DPAPI; POSIX keeps it behind file permissions
 #endif
   const auto opened = platform::secret::Open(*sealed);
@@ -633,9 +633,9 @@ TEST(
   }
   const std::string sealed = ReadAll(tokenFile);
   ASSERT_FALSE(sealed.empty());
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   EXPECT_FALSE(sealed.contains("R1")); // DPAPI
-#elif FAFRE_PLATFORM_POSIX
+#elif SCFA_PLATFORM_POSIX
   // Owner only: on POSIX that is what keeps the token to this user (platform/SecretStore.h).
   const auto perms = std::filesystem::status(tokenFile).permissions();
   EXPECT_EQ(
@@ -954,7 +954,7 @@ TEST(
   RunsAProgramAndReadsItsOutput
 )
 {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   const char* const comspec = std::getenv("ComSpec");
   const std::string shell = comspec != nullptr ? comspec : "C:\\Windows\\System32\\cmd.exe";
   const std::vector<std::string> hello{"/c", "echo", "hello"};
@@ -1168,7 +1168,7 @@ TEST(
     std::filesystem::temp_directory_path() / ("faf-online-start-" + std::to_string(std::rand()) + ".txt");
   std::error_code ignored;
   std::filesystem::remove(marker, ignored);
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   const char* const comspec = std::getenv("ComSpec");
   const std::string shell = comspec != nullptr ? comspec : "C:\\Windows\\System32\\cmd.exe";
   // cmd takes the rest of its line as it is: no quotes around the path (the temp folder has no spaces on the runners).
@@ -2358,7 +2358,7 @@ TEST(
   }
 }
 
-#if FAFRE_PLATFORM_POSIX // our own HTTP/1.1 and WebSocket code; on Windows WinHTTP reads these
+#if SCFA_PLATFORM_POSIX // our own HTTP/1.1 and WebSocket code; on Windows WinHTTP reads these
 
 TEST(
   OnlineHttp,

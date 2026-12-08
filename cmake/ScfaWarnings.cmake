@@ -25,7 +25,7 @@ set(SCFA_WARNING_OPTIONS
 # 64-bit builds declare the members every step reads first (platform/FieldOrder.h), x86 keeps the
 # binary's order. One constructor initializer list serves both orders, so on 64-bit it can't match
 # the declaration order; members are still initialized in declaration order.
-if(FAFRE_ARCH_64BIT)
+if(SCFA_ARCH_64BIT)
   list(APPEND SCFA_WARNING_OPTIONS -Wno-reorder-ctor)
 endif()
 
@@ -46,9 +46,9 @@ endforeach()
 # The platform macros (src/platform/PlatformDefines.h) are always defined to 0 or 1: a `#if` on one
 # that isn't defined would read 0 and silently drop that platform's code, so it is an error.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  list(APPEND SCFA_WARNING_OPTIONS "/clang:-Wundef-prefix=FAFRE_PLATFORM_" "/clang:-Werror=undef-prefix")
+  list(APPEND SCFA_WARNING_OPTIONS "/clang:-Wundef-prefix=SCFA_PLATFORM_" "/clang:-Werror=undef-prefix")
 else()
-  list(APPEND SCFA_WARNING_OPTIONS "-Wundef-prefix=FAFRE_PLATFORM_" "-Werror=undef-prefix")
+  list(APPEND SCFA_WARNING_OPTIONS "-Wundef-prefix=SCFA_PLATFORM_" "-Werror=undef-prefix")
 endif()
 
 # Sources with the application shell's event tables (src/platform/shell), relative to

@@ -14,7 +14,7 @@ endif()
 # with them before it installs the release (moho/app/ReleaseSigning.h).
 add_library(scfa_monocypher STATIC "${_monocypher_src}/monocypher.c" "${_monocypher_src}/optional/monocypher-ed25519.c")
 target_include_directories(scfa_monocypher SYSTEM PUBLIC "${_monocypher_src}" "${_monocypher_src}/optional")
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_monocypher PRIVATE -w)
 else()
   target_compile_options(scfa_monocypher PRIVATE /W0)

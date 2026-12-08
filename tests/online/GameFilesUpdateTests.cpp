@@ -190,7 +190,7 @@ namespace
   {
     std::error_code error;
     std::filesystem::remove(link, error);
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     const std::string command = "cmd /c mklink /J \"" + link.string() + "\" \"" + target.string() + "\" >nul";
     return std::system(command.c_str()) == 0;
 #else
@@ -200,7 +200,7 @@ namespace
   }
 } // namespace
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 TEST(
   GameFilesUpdate,
   TheGameBeforeTheRestartIsWaitedFor

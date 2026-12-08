@@ -3356,7 +3356,7 @@ fa::string moho::FILE_Dir(
   if (filename == nullptr || filename[0] == '\0') {
     ThrowStartupFileError("Moho::FILE_Dir", "Null argument.");
   }
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   // Engine addition: a system path here starts with '/' and has no drive. The check below (0x00410D10) would refuse
   // every one, InternalSaveGame's save path among them, and the end of this function would put the current drive,
   // which POSIX does not have (_getdrive() is 0), before it. The Linux client, issue #255.
@@ -4105,7 +4105,7 @@ namespace
 {
   // The separator USER_LoadPreferences joins its path with: the binary's backslash on Windows; '/'
   // elsewhere, where a backslash is part of a file name (the Linux client, issue #255).
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   constexpr wchar_t kPreferencePathSeparator = L'\\';
 #else
   constexpr wchar_t kPreferencePathSeparator = L'/';

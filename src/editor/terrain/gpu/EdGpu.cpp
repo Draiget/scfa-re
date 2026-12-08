@@ -402,7 +402,7 @@ namespace scfa::editor::gpu
 // Direct3D 11
 // =================================================================================================================================================
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -1557,11 +1557,11 @@ namespace scfa::editor::gpu
   } // namespace
 } // namespace scfa::editor::gpu
 
-#endif // FAFRE_PLATFORM_WINDOWS
+#endif // SCFA_PLATFORM_WINDOWS
 
 namespace scfa::editor::gpu
 {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   namespace
   {
     /** Built without Direct3D 11 (the tests on other systems): never available. */
@@ -1605,7 +1605,7 @@ namespace scfa::editor::gpu
     if (gOverride != nullptr) {
       return *gOverride;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     static D3D11Backend backend;
 #else
     static NullBackend backend;

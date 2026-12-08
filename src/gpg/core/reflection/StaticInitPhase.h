@@ -45,7 +45,7 @@
  *     GPG_PREREGISTER_INIT(SFootprintTypeInfo, register_SFootprintTypeInfo)
  */
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #define GPG_PREREGISTER_INIT(TAG, FN)                                                                                  \
   static void __cdecl gGpgPreRegisterThunk_##TAG()                                                                     \
   {                                                                                                                    \

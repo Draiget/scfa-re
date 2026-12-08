@@ -13,7 +13,7 @@
 #include "gpg/core/utils/Global.h"
 #include "moho/sim/SimBlockLane.h"
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 namespace
 {
   const bool gSimBlockLaneWatchesUIntStorage = []() noexcept {

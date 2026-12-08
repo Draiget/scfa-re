@@ -322,7 +322,7 @@ namespace
     if (!statItem) {
       return;
     }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     statItem->AddPrimaryBits(delta);
 #else
     statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
@@ -743,7 +743,7 @@ bool Unit::NeedsKillCleanup() const noexcept
 
 void Unit::NoteBeatAccumulated() noexcept
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   if (!mInBeatAccumulated && SimulationRef != nullptr) {
     mInBeatAccumulated = true;
     SimulationRef->mBeatAccumulated.push_back(this);
@@ -753,7 +753,7 @@ void Unit::NoteBeatAccumulated() noexcept
 
 void Unit::NoteKillCleanup() noexcept
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   if (SimulationRef != nullptr) {
     SimulationRef->mKillCleanupIds.push_back(static_cast<std::uint32_t>(id_));
   }

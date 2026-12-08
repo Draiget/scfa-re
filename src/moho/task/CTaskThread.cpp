@@ -485,7 +485,7 @@ gpg::RType* CTaskThread::GetPointerType()
   return cached;
 }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 namespace moho
 {
   bool task_WalkAhead = true;
@@ -715,7 +715,7 @@ CTaskThread::CTaskThread()
 CTaskThread::~CTaskThread()
 {
   PopTaskStack(this);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   WalkTrail::Forget(this);
 #endif
   // The bases then run in reverse: `InstanceCounter` (0x0040913A), the
@@ -833,13 +833,13 @@ void CTaskStage::UserFrame()
   auto* const stageSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&mThreads);
   auto* const processedSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&processed);
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   WalkTrail trail;
 #endif
   auto* stageNode = mThreads.mNext;
   while (stageNode != stageSentinel) {
     auto* const thread = static_cast<CTaskThread*>(stageNode);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     trail.Visit(thread);
 #endif
     thread->ListLinkBefore(&processed);

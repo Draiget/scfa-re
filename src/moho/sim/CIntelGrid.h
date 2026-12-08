@@ -173,7 +173,7 @@ namespace moho
         return false;
       }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       if (sim_IntelGridBits) {
         return CellBit(ux, uz);
       }
@@ -301,7 +301,7 @@ namespace moho
     std::uint32_t mHeight;                      // +0x0C
     fa::vector<SDelayedSubVizInfo> mUpdateList; // +0x10
     std::uint32_t mGridSize;                    // +0x20
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_IntelGridBits): bit x of row z is `mGrid[z * mWidth + x] != 0`, rows of `mBitWords`
     /// 64-bit words. `Raster`, the only writer of the cells after construction, keeps it. The point tests read it:
     /// an eighth of the bytes, so the grids the recon probes hit stay in the processor cache.

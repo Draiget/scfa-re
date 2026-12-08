@@ -129,7 +129,7 @@ namespace
 
 namespace
 {
-#if FAFRE_PLATFORM_MACOS // Mach-O dynamic libraries end in .dylib
+#if SCFA_PLATFORM_MACOS // Mach-O dynamic libraries end in .dylib
   constexpr const char* kSignerFile = "libdxil.dylib";
   constexpr const char* kCompilerFile = "libdxcompiler.dylib";
 #else

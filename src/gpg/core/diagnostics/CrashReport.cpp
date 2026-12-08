@@ -186,9 +186,9 @@ namespace gpg::diag
       std::FILE* const sink
     )
     {
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       ReportLine(sink, "Arch      : x86");
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       ReportLine(sink, "Arch      : x64");
 #else
       ReportLine(sink, "Arch      : unknown");
@@ -496,12 +496,12 @@ namespace gpg::diag
         ReportLine(sink, "unavailable (no context record)");
         return;
       }
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       const CONTEXT* const c = context.exceptionInfo->ContextRecord;
       ReportLine(sink, "EAX=%08lX EBX=%08lX ECX=%08lX EDX=%08lX", c->Eax, c->Ebx, c->Ecx, c->Edx);
       ReportLine(sink, "ESI=%08lX EDI=%08lX EBP=%08lX ESP=%08lX", c->Esi, c->Edi, c->Ebp, c->Esp);
       ReportLine(sink, "EIP=%08lX EFLAGS=%08lX", c->Eip, c->EFlags);
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       const CONTEXT* const c = context.exceptionInfo->ContextRecord;
       ReportLine(sink, "RAX=%016llX RBX=%016llX RCX=%016llX RDX=%016llX", c->Rax, c->Rbx, c->Rcx, c->Rdx);
       ReportLine(sink, "RSI=%016llX RDI=%016llX RBP=%016llX RSP=%016llX", c->Rsi, c->Rdi, c->Rbp, c->Rsp);
@@ -525,12 +525,12 @@ namespace gpg::diag
     {
       std::uint32_t count = 0;
       STACKFRAME64 frame{};
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       const DWORD machine = IMAGE_FILE_MACHINE_I386;
       frame.AddrPC.Offset = context.Eip;
       frame.AddrStack.Offset = context.Esp;
       frame.AddrFrame.Offset = context.Ebp;
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
       frame.AddrPC.Offset = context.Rip;
       frame.AddrStack.Offset = context.Rsp;
@@ -1006,9 +1006,9 @@ namespace gpg::diag
       ::RtlCaptureContext(&context);
       EXCEPTION_RECORD record{};
       record.ExceptionCode = 0xE0000001; // synthetic: engine fatal
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
       record.ExceptionAddress = reinterpret_cast<PVOID>(context.Eip);
-#elif FAFRE_ARCH_X64
+#elif SCFA_ARCH_X64
       record.ExceptionAddress = reinterpret_cast<PVOID>(context.Rip);
 #else
       record.ExceptionAddress = nullptr;

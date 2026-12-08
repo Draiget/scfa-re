@@ -12,7 +12,7 @@
 #include <cstring>
 #include <string>
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 #include <fcntl.h>
 #endif
 
@@ -243,7 +243,7 @@ TEST(
   ASSERT_EQ(
     net::SelectSocketEvents(client, clientReady.event, net::kEventRead | net::kEventConnect | net::kEventClose), 0
   );
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   // Winsock may have finished a loopback connect before the selection, and then posts nothing.
   ASSERT_TRUE(Signalled(clientReady.event, kSignalWaitMs)) << "connect is reported";
 #endif
@@ -266,7 +266,7 @@ TEST(
   char buffer[64]{};
   EXPECT_EQ(net::Recv(accepted, buffer, sizeof(buffer)), net::kSocketError);
   EXPECT_EQ(net::LastError(), net::error::kWouldBlock);
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   EXPECT_NE(::fcntl(accepted, F_GETFL, 0) & O_NONBLOCK, 0);
 #endif
 

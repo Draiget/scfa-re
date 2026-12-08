@@ -59,7 +59,7 @@ namespace moho
     ) noexcept;
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(
     offsetof(WeaponExtractor, mRangeCategory) == 0x04,
     "WeaponExtractor::mRangeCategory offset must be 0x04"

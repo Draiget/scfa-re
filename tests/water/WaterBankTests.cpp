@@ -435,6 +435,6 @@ TEST(
 )
 {
   std::string text;
-  ASSERT_TRUE(ReadFile(FAFRE_WATER_HD_FX, text));
+  ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, text));
   EXPECT_TRUE(PatchWaterDetailBanks(text).patched);
 }

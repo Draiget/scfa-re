@@ -75,7 +75,7 @@
 #include <thread>
 #include <vector>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include <windows.h>
 #include <timeapi.h>
 #endif
@@ -1016,7 +1016,7 @@ int main(
   if (!Parse(argc, argv, o)) {
     return 2;
   }
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
   // The game raises the timer resolution to 1 ms at startup (StartupClientHelpers.cpp); so does the bench.
   (void)::timeBeginPeriod(1u);
 #endif

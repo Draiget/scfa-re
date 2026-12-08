@@ -10,7 +10,7 @@
 #include "moho/sim/BuildQueueCommandDecrement.h"
 #include "platform/BinaryObjectBytes.h"
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
 #include "platform/Window.h"
 #endif
 
@@ -1167,7 +1167,7 @@ static IMauiDragger* func_GetCurrentDragger2()
     return;
   }
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   if (!platform::window::SetRelativeMouseMode(doStart)) {
     return;
   }
@@ -1177,7 +1177,7 @@ static IMauiDragger* func_GetCurrentDragger2()
   auto* const cursor = moho::g_UIManager->GetCursor();
   (void)SetCursorShowingAndMarkDirty(cursor, !doStart);
 
-#if FAFRE_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX
   (void)control;
   sMouseScrubDelta = {};
 #else

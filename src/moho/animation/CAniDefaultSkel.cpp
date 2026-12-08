@@ -35,7 +35,7 @@ namespace moho
     mBoneNameToIndex.push_back(rootNameIndex);
 
     UpdateBoneBounds();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     BuildSubtreeMasks();
 #endif
   }

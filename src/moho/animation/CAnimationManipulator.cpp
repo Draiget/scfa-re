@@ -1279,7 +1279,7 @@ namespace moho
       return (static_cast<float>(clip.mFrameCount - 1u) / clip.mDurationSeconds) * animationTime;
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     [[nodiscard]] bool SameFloatBits(
       const float lhs,
       const float rhs
@@ -1301,7 +1301,7 @@ namespace moho
     return kPoseWriteKeys;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /**
    * Engine addition (sim_PoseSteadySkip), not in the binary. The update (0x0063FDD0) writes the time (+0xA8),
    * the signal (0x0063FB10: mTriggered, and the waiters it wakes when set), the frame-changed flag (+0xB1) and

@@ -5,7 +5,7 @@
 #include "lua/LuaArena.h"
 
 #include <Windows.h>
-#if FAFRE_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
 #include <cstdlib>
 #include <sys/mman.h>
 #endif
@@ -20,7 +20,7 @@
 #include <cwchar>
 #include <new>
 #include <utility>
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
 #include <pthread.h>
 #endif
 
@@ -37,7 +37,7 @@ namespace
 {
   constexpr std::uint32_t kPageShift = 12u;
   constexpr std::uint32_t kPageSizeBytes = (1u << kPageShift);
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   constexpr std::uint32_t kMaxPageIndex = 0xC0000u;
   constexpr std::uint32_t kPageOwnerMapBytes = 0x3FF000u;
 #else
@@ -290,7 +290,7 @@ namespace
     return node;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // x64 always allocates from a system heap. The engine allocator is the x86
   // binary's: its smallest size classes (4..28 bytes, step 4) cannot hold the
   // 8-byte free-list link a freed block carries, nor give the 16-byte
@@ -326,7 +326,7 @@ namespace
 
   [[nodiscard]] bool ImageIsLargeAddressAware() noexcept
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     // Engine addition (dedicated-server plan WPL.5): a 64-bit ELF process has the whole
     // address space.
     return true;
@@ -570,7 +570,7 @@ namespace
     /// 1 MB step got small pages: the kernel gives a huge one only where all 2 MB of it may be used.
     [[nodiscard]] bool HugePagesWanted() noexcept
     {
-#if FAFRE_PLATFORM_LINUX // transparent huge pages are a Linux feature
+#if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
       static const bool wanted = [] {
         const char* const value = std::getenv("FAF_SMALLPOOL_HUGEPAGES");
         return value == nullptr || value[0] != '0';
@@ -648,7 +648,7 @@ namespace
             (kReserveBytes - gCommittedBytes < stepBytes) ? kReserveBytes - gCommittedBytes : stepBytes;
           void* const commitStart = reinterpret_cast<void*>(gBase + gCommittedBytes);
           if (::VirtualAlloc(commitStart, commitBytes, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
-#if FAFRE_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
             if (HugePagesWanted()) {
               (void)::madvise(commitStart, commitBytes, MADV_HUGEPAGE);
             }
@@ -1399,7 +1399,7 @@ namespace
     (void)moduleHandle;
     (void)reserved;
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Not in the binary: the x64 FAF_HIGHMEM test mode has to run before
     // the CRT allocates anything, and this callback is the first code the
     // loader runs in the image.
@@ -1412,7 +1412,7 @@ namespace
     }
   }
 
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
   /**
    * Engine addition (dedicated-server plan WPL.5): an ELF image has no TLS callback
    * directory. A pthread key whose destructor runs `TlsCallback_1`'s thread-detach path
@@ -1795,7 +1795,7 @@ namespace
 
     if (request.head != nullptr) {
       gThreadHeapCache = ResetThreadHeapCache(reinterpret_cast<ThreadHeapCache*>(request.head));
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
       RegisterThreadHeapCacheExit(gThreadHeapCache);
 #endif
       if (hasLock != 0) {
@@ -1838,8 +1838,8 @@ namespace
  * Registering the real callback fixes both: the reason code is whatever Windows
  * passes, and every thread exit runs it.
  */
-#if FAFRE_PLATFORM_WINDOWS
-#if FAFRE_ARCH_X86
+#if SCFA_PLATFORM_WINDOWS
+#if SCFA_ARCH_X86
 #pragma comment(linker, "/INCLUDE:__tls_used")
 #pragma comment(linker, "/INCLUDE:_gAllocatorTlsCallbackEntry")
 #else // x64 C names carry no leading underscore
@@ -1851,7 +1851,7 @@ extern "C" const PIMAGE_TLS_CALLBACK gAllocatorTlsCallbackEntry = &TlsCallback_1
 #pragma const_seg()
 #endif // _WIN32 (POSIX: RegisterThreadHeapCacheExit)
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
 void gpg::LogHighMemoryReservation()
 {
   // Plan 7.1: Stage A keeps the image below 4 GB (static addresses still
@@ -2020,7 +2020,7 @@ extern "C" void* __cdecl malloc_0(
   const std::uint32_t size
 )
 {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   void* block = (size <= small_pool::kMaxPooledBytes && small_pool::Enabled()) ? small_pool::Allocate(size) : nullptr;
   if (block == nullptr) {
     block = SystemHeapAlloc(size); // larger blocks, no pool, or the pool's range is used up
@@ -2133,7 +2133,7 @@ extern "C" void __cdecl free_0(
   }
 #endif
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // This has to come before `GetPageOwner`, which is only meaningful for
   // pages the engine allocator owns.
   if (gMemHook != nullptr) {
@@ -2206,7 +2206,7 @@ extern "C" size_t __cdecl msize(
     return 0;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // `realloc_0` sizes its copy from this, so it has to answer for system-heap
   // blocks; `HeapSize` reports `(SIZE_T)-1` for a pointer it does not own.
   if (small_pool::Owns(memblock)) {
@@ -2393,7 +2393,7 @@ void* __cdecl operator new(
       return block;
     }
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     if (_callnewh(size) == 0) {
       throw std::bad_alloc{};
     }
@@ -2531,7 +2531,7 @@ void gpg::GetHeapInfo(
     return;
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   // On the x64 system heap the engine allocator never starts, and must not
   // be started here just to read its (empty) counters.
   FillSystemHeapStats(*outStats);
@@ -2624,6 +2624,6 @@ void gpg::SetThreadName(
   SCFA_PROFILE_SET_THREAD_NAME(name);
 }
 
-#if FAFRE_PLATFORM_WINDOWS && !FAFRE_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
 #include "../../../../tests/memory/AllocatorBoundsNative.inl"
 #endif

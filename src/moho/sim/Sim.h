@@ -1595,7 +1595,7 @@ namespace moho
     uint32_t mReserved98C;
     uint32_t mReserved990;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_UnitFlagLists): the units the two per-tick flag passes need, instead of walking every
     // unit. Valid only while mUnitFlagListsValid; a tick that finds them invalid runs the full passes and starts
     // them again (first tick, after a load, after the switch was off).
@@ -7436,7 +7436,7 @@ namespace moho
     void Init() override;
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(SimSerializer) == 0x14, "SimSerializer size must be 0x14");
   SCFA_LAYOUT_ASSERT(sizeof(SimTypeInfo) == 0x64, "SimTypeInfo size must be 0x64");
   SCFA_LAYOUT_ASSERT(sizeof(CRandomStream) == 0x9CC, "CRandomStream size must be 0x9CC");

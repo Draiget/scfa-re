@@ -31,7 +31,7 @@ namespace
     &sim_RecyclePose
   );
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   bool sim_PoseSteadySkip = true;
   moho::TConVar<bool> gTConVar_sim_PoseSteadySkip(
     "sim_PoseSteadySkip",
@@ -405,7 +405,7 @@ namespace moho
     archive->ReadPointerShared(&mPose, &nullOwner);
     archive->ReadPointerShared(&mPriorPose, &nullOwner);
     RememberPoseLane();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip)
 #endif
     DeserializeManipulatorList(this, archive);
@@ -483,12 +483,12 @@ namespace moho
     mPose = pose;
     mPriorPose = priorPose;
     RememberPoseLane();
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip): new poses
 #endif
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   bool sim_PoseEditWatch = true;
   TConVar<bool> gTConVar_sim_PoseEditWatch(
     "sim_PoseEditWatch",
@@ -500,7 +500,7 @@ namespace moho
 
   void CAniActor::WatchPoses() noexcept
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     CAniPose* const pose = mPose.get();
     CAniPose* const priorPose = mPriorPose.get();
     mPoseWatched = false;
@@ -524,7 +524,7 @@ namespace moho
 
   void CAniActor::UnwatchPoses() noexcept
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     for (CAniPose* const pose : {mPose.get(), mPriorPose.get()}) {
       if (pose != nullptr && pose->mEditWatch == &mPoseEdited) {
         pose->mEditWatch = nullptr;
@@ -537,7 +537,7 @@ namespace moho
 
   void CAniActor::RememberPoseLane() noexcept
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     mPoseInBinaryLane = mPose.get() != nullptr && mPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
 #endif
   }
@@ -558,7 +558,7 @@ namespace moho
     const VTransform& worldTransform
   )
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_PoseSteadySkip): when this update would give the pose the last one gave, and the prior
     // pose already holds that pose too, the swap, the copy, the reset and the manipulators would leave every pose,
     // manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose (each update has to take a
@@ -574,7 +574,7 @@ namespace moho
     std::uint32_t runCount = 0u;
 #endif
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     UnwatchPoses(); // engine addition (sim_PoseEditWatch): a pose may be released below; the end watches again
 #endif
     // 0x0063AA9C-0x0063AAB5 exchanges both `(px,pi)` pairs with no refcount
@@ -597,7 +597,7 @@ namespace moho
         mPose->OverwritePose(*mPriorPose);
       }
     } else {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       // Engine addition (sim_PoseDeltaRest): the pose and its use count in one block, so the recycle test above
       // reads the pose's own first line instead of a separate count block. Not for an 11-bone pose (as above).
       if (sim_PoseDeltaRest && mPriorPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones) {
@@ -644,7 +644,7 @@ namespace moho
           }
         }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         // Engine addition (sim_PoseSteadySkip): where it ran and what it writes, before the update (which may
         // call Lua and delete it); an animation manipulator's writes are known after it, and it calls no Lua.
         bool writesKnownAfter = false;
@@ -659,7 +659,7 @@ namespace moho
         // Result discarded at the call site.
         (void)manipulator->ManipulatorUpdate();
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
         if (writesKnownAfter) {
           manipulator->mPoseWriteKind = POSE_PoseWriteKindAfter(*manipulator);
         }
@@ -680,7 +680,7 @@ namespace moho
       }
     }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     // Engine addition (sim_PoseSteadySkip): a steady update gave the pose the last one gave, so the prior pose now
     // holds the same one; what wrote the poses so far is in the stamps.
     mPoseRunCount = static_cast<std::uint8_t>(runCount < kPoseRunCountOverflow ? runCount : kPoseRunCountOverflow);
@@ -695,7 +695,7 @@ namespace moho
     }
   }
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
   /**
    * Engine addition (sim_PoseSteadySkip). Whether this update would give exactly the pose the last one gave (bones,
    * flags, world transform, scale, max offset), and leave every manipulator, and every field of another object
@@ -783,7 +783,7 @@ namespace moho
     const CAniActor& actor
   ) noexcept
   {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     return gKeepClientPoseHandles || actor.mPoseInBinaryLane;
 #else
     return gKeepClientPoseHandles ||
@@ -804,7 +804,7 @@ namespace moho
     }
     const auto* node = head->mNext;
     if (stage == 1) {
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
       // sim_PoseEditWatch: a pose that was steady and is still unwritten is likely not read this step.
       if (!(mPoseWatched && mPoseEdited == 0u && mPriorPoseMatches && sim_PoseEditWatch)) {
         __builtin_prefetch(mPose.get());

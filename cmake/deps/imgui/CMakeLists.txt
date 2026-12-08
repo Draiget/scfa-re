@@ -29,7 +29,7 @@ target_compile_definitions(scfa_imgui_core PRIVATE IMGUI_ENABLE_TEST_ENGINE)
 # 32-bit indices: the editor's renderer reads them from a structured buffer of uint; SDL's renderer
 # takes either size.
 target_compile_definitions(scfa_imgui_core PUBLIC "ImDrawIdx=unsigned int" IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_imgui_core PRIVATE -w)
   set_target_properties(scfa_imgui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 else()
@@ -38,7 +38,7 @@ else()
 endif()
 set_target_properties(scfa_imgui_core PROPERTIES FOLDER "dependencies")
 
-if(NOT FAFRE_PLATFORM_POSIX)
+if(NOT SCFA_PLATFORM_POSIX)
   # The editor's panels draw their text through FreeType with hinting (misc/freetype; the editor sets the loader).
   add_library(scfa_imgui STATIC "${_imgui}/backends/imgui_impl_win32.cpp" "${_imgui}/misc/freetype/imgui_freetype.cpp")
   target_compile_options(scfa_imgui PRIVATE /W0)
@@ -51,7 +51,7 @@ add_library(scfa_imgui_sdl STATIC
   "${_imgui}/backends/imgui_impl_sdl3.cpp"
   "${_imgui}/backends/imgui_impl_sdlrenderer3.cpp")
 target_link_libraries(scfa_imgui_sdl PUBLIC scfa_imgui_core SDL3::SDL3-static)
-if(FAFRE_PLATFORM_POSIX)
+if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_imgui_sdl PRIVATE -w)
   set_target_properties(scfa_imgui_sdl PROPERTIES POSITION_INDEPENDENT_CODE ON)
 else()

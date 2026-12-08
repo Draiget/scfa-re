@@ -196,7 +196,7 @@ namespace platform::http
         if (!connected) {
           return std::unexpected("no answer from " + target.host + " (" + why + ")");
         }
-#if FAFRE_PLATFORM_MACOS // SO_NOSIGPIPE, the socket option only macOS has
+#if SCFA_PLATFORM_MACOS // SO_NOSIGPIPE, the socket option only macOS has
         // A write to a closed socket is an error, not a signal (Linux uses MSG_NOSIGNAL below).
         int on = 1;
         (void)::setsockopt(mFd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
@@ -283,7 +283,7 @@ namespace platform::http
               const int n = mbedtls_ssl_write(&mSsl, reinterpret_cast<const unsigned char*>(data), size);
               wrote = n >= 0 ? n : (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE ? 0 : -1);
             } else {
-#if FAFRE_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
               const ssize_t n = ::send(mFd, data, size, MSG_NOSIGNAL);
 #else
               const ssize_t n = ::send(mFd, data, size, 0);
@@ -482,7 +482,7 @@ namespace platform::http
         std::size_t size
       )
       {
-#if FAFRE_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
         const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, MSG_NOSIGNAL);
 #else
         const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, 0);

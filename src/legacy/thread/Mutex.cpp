@@ -5,7 +5,7 @@
 #include <new>
 #include <system_error>
 
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
 #include "platform/Platform.h"
 #endif
 
@@ -13,7 +13,7 @@ namespace fa
 {
   namespace
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     /** boost's new_critical_section (mutex.inl): a heap CRITICAL_SECTION, initialized. */
     void* NewCriticalSection()
     {
@@ -65,19 +65,19 @@ namespace fa
   // ---------------------------------------------------------------- mutex
 
   mutex::mutex()
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     : mCriticalSection(NewCriticalSection())
     , mUsesCriticalSection(true)
 #endif
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     InitRecursive(&mMutex);
 #endif
   }
 
   mutex::~mutex()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     FreeCriticalSection(mCriticalSection);
 #else
     pthread_mutex_destroy(&mMutex);
@@ -86,7 +86,7 @@ namespace fa
 
   void mutex::lock()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Enter(mCriticalSection);
 #else
     pthread_mutex_lock(&mMutex);
@@ -95,7 +95,7 @@ namespace fa
 
   void mutex::unlock()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Leave(mCriticalSection);
 #else
     pthread_mutex_unlock(&mMutex);
@@ -106,7 +106,7 @@ namespace fa
     cv_state&
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Leave(mCriticalSection);
 #endif
   }
@@ -115,7 +115,7 @@ namespace fa
     cv_state&
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Enter(mCriticalSection);
 #endif
   }
@@ -123,7 +123,7 @@ namespace fa
   // ---------------------------------------------------------------- recursive_mutex
 
   recursive_mutex::recursive_mutex()
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     : mCriticalSection(NewCriticalSection())
     , mUsesCriticalSection(true)
     , mCount(0)
@@ -131,14 +131,14 @@ namespace fa
     : mCount(0)
 #endif
   {
-#if !FAFRE_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS
     InitRecursive(&mMutex);
 #endif
   }
 
   recursive_mutex::~recursive_mutex()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     FreeCriticalSection(mCriticalSection);
 #else
     pthread_mutex_destroy(&mMutex);
@@ -148,7 +148,7 @@ namespace fa
   // boost's do_lock: take the OS lock, count, and give back the extra level so the OS lock is held once.
   void recursive_mutex::lock()
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Enter(mCriticalSection);
     if (++mCount > 1) {
       Leave(mCriticalSection);
@@ -165,7 +165,7 @@ namespace fa
   void recursive_mutex::unlock()
   {
     if (--mCount == 0) {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
       Leave(mCriticalSection);
 #else
       pthread_mutex_unlock(&mMutex);
@@ -180,7 +180,7 @@ namespace fa
   {
     state.count = mCount;
     mCount = 0;
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Leave(mCriticalSection);
 #endif
   }
@@ -190,7 +190,7 @@ namespace fa
     cv_state& state
   )
   {
-#if FAFRE_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS
     Enter(mCriticalSection);
 #endif
     mCount = state.count;

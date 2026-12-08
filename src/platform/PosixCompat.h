@@ -11,7 +11,7 @@
 // half the x86 binary's 2 MB and a quarter of the 4 MB the x64 build reserves for its wider frames
 // (/STACK, src/CMakeLists.txt). A macro, as Apple's linker has no --wrap; on Android x86_64 the call
 // goes on through FpEnvPosix.cpp's --wrap of pthread_create.
-#if FAFRE_PLATFORM_MACOS || FAFRE_PLATFORM_ANDROID // default thread stacks: macOS 512 KB, bionic 1 MB
+#if SCFA_PLATFORM_MACOS || SCFA_PLATFORM_ANDROID // default thread stacks: macOS 512 KB, bionic 1 MB
 #define pthread_create faf_pthread_create
 #endif
 
@@ -20,7 +20,7 @@
 // build force-includes this header (cmake/ScfaPosix.cmake); Windows builds never see it.
 // Each name means what it means on Windows.
 
-#if !FAFRE_PLATFORM_WINDOWS && defined(__cplusplus)
+#if !SCFA_PLATFORM_WINDOWS && defined(__cplusplus)
 
 #include <cstddef>
 #include <cstdint>

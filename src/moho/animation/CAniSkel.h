@@ -172,7 +172,7 @@ namespace moho
      */
     void CollectChildBoneIndices(std::int32_t parentBoneIndex, fa::vector<std::int32_t>& outIndices) const;
 
-#if FAFRE_ARCH_64BIT
+#if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseDeltaRest): fills `mSubtreeMasks` from the bones' parent indices. Both constructors
     /// call it after the bones are set.
     void BuildSubtreeMasks();

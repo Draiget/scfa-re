@@ -135,7 +135,7 @@ namespace moho
     EIntelCounter mType;  // +0x2C
   };
 
-#if FAFRE_ARCH_X86
+#if SCFA_ARCH_X86
   SCFA_LAYOUT_ASSERT(sizeof(CIntelCounterHandle) == 0x30, "CIntelCounterHandle size must be 0x30");
   SCFA_LAYOUT_ASSERT(offsetof(CIntelCounterHandle, mSim) == 0x24, "CIntelCounterHandle::mSim offset must be 0x24");
   SCFA_LAYOUT_ASSERT(
