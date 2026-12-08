@@ -5,13 +5,13 @@
 # the user world). The order of what remains is the engine's, so the
 # static-init order is the Windows build's.
 #
-# A source is left out when it matches a _faf_client_only_patterns entry and
-# none of the _faf_sim_patterns entries (sim code that lives in a client
+# A source is left out when it matches a _scfa_client_only_patterns entry and
+# none of the _scfa_sim_patterns entries (sim code that lives in a client
 # folder). What the sim still references in the files left out is the
 # WPL.3/WPL.4 work list; those references are cut by splits, not by adding
 # the client files back.
 
-set(_faf_client_only_patterns
+set(_scfa_client_only_patterns
   # Render backends, shader tooling and Effects 11.
   "^gpg/gal/"
   "/FX11/"
@@ -73,7 +73,7 @@ set(_faf_client_only_patterns
   "^platform/(shell|sdl)/"
   "^platform/windows/WindowSdlWindows\\.cpp$")
 
-set(_faf_sim_patterns
+set(_scfa_sim_patterns
   # Decals the sim creates and expires (CDecalBuffer::CleanupTick runs on
   # the sim thread), their reflection and serialisers.
   "^moho/render/(CDecalBuffer|CDecalBufferSerializer|CDecalBufferTypeInfo|CDecalGroup|CDecalHandle|CDecalHandleSerializer|CDecalHandleTypeInfo|CDecalTypes|IDecalGroup|SDecalInfoTypeInfo)\\.cpp$"
@@ -101,14 +101,14 @@ set(_faf_sim_patterns
 set(SCFA_SIM_SOURCES "")
 foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   set(_keep TRUE)
-  foreach(_pattern IN LISTS _faf_client_only_patterns)
+  foreach(_pattern IN LISTS _scfa_client_only_patterns)
     if(_src MATCHES "${_pattern}")
       set(_keep FALSE)
       break()
     endif()
   endforeach()
   if(NOT _keep)
-    foreach(_pattern IN LISTS _faf_sim_patterns)
+    foreach(_pattern IN LISTS _scfa_sim_patterns)
       if(_src MATCHES "${_pattern}")
         set(_keep TRUE)
         break()

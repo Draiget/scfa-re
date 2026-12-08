@@ -38,7 +38,7 @@
 add_library(scfa_codegen INTERFACE)
 add_library(scfa::codegen ALIAS scfa_codegen)
 
-set(_faf_libm_calls
+set(_scfa_libm_calls
   acos asin atan atan2 cos cosh sin sinh tan tanh
   exp exp2 expm1 log log10 log1p log2 logb pow cbrt hypot erf erfc tgamma lgamma)
 
@@ -62,9 +62,9 @@ set(_faf_libm_calls
 #
 # Never -ffast-math or -Ofast: checked below.
 if(FAFRE_PLATFORM_POSIX)
-  set(_faf_no_builtin "")
-  foreach(_fn IN LISTS _faf_libm_calls)
-    list(APPEND _faf_no_builtin "-fno-builtin-${_fn}" "-fno-builtin-${_fn}f" "-fno-builtin-${_fn}l")
+  set(_scfa_no_builtin "")
+  foreach(_fn IN LISTS _scfa_libm_calls)
+    list(APPEND _scfa_no_builtin "-fno-builtin-${_fn}" "-fno-builtin-${_fn}f" "-fno-builtin-${_fn}l")
   endforeach()
   foreach(_flags IN ITEMS CMAKE_C_FLAGS CMAKE_CXX_FLAGS CMAKE_C_FLAGS_RELEASE CMAKE_CXX_FLAGS_RELEASE)
     if("${${_flags}}" MATCHES "-ffast-math|-Ofast|-ffp-contract=(on|fast)|-march=|-mfma|-mavx")
@@ -72,7 +72,7 @@ if(FAFRE_PLATFORM_POSIX)
     endif()
   endforeach()
   target_compile_options(scfa_codegen INTERFACE
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-ffp-model=precise;-ffp-contract=off;-fmath-errno;${_faf_no_builtin};-fno-strict-aliasing;-fwrapv;-fno-delete-null-pointer-checks;-fno-strict-float-cast-overflow;-fno-finite-loops;-fsigned-char;-ffunction-sections;-fdata-sections;-Wno-overriding-option>"
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-ffp-model=precise;-ffp-contract=off;-fmath-errno;${_scfa_no_builtin};-fno-strict-aliasing;-fwrapv;-fno-delete-null-pointer-checks;-fno-strict-float-cast-overflow;-fno-finite-loops;-fsigned-char;-ffunction-sections;-fdata-sections;-Wno-overriding-option>"
     $<$<COMPILE_LANGUAGE:CXX>:-fno-strict-return>)
   if(FAFRE_PLATFORM_MACOS)
     # A library named both directly and through scfa_sim's interface is one library, as with lld.
@@ -83,18 +83,18 @@ if(FAFRE_PLATFORM_POSIX)
   return()
 endif()
 
-set(_faf_no_builtin "")
-foreach(_fn IN LISTS _faf_libm_calls)
-  list(APPEND _faf_no_builtin "/clang:-fno-builtin-${_fn}" "/clang:-fno-builtin-${_fn}f" "/clang:-fno-builtin-${_fn}l")
+set(_scfa_no_builtin "")
+foreach(_fn IN LISTS _scfa_libm_calls)
+  list(APPEND _scfa_no_builtin "/clang:-fno-builtin-${_fn}" "/clang:-fno-builtin-${_fn}f" "/clang:-fno-builtin-${_fn}l")
 endforeach()
 if(FAF_TARGET_ARCH STREQUAL "x86")
-  list(APPEND _faf_no_builtin /clang:-fno-builtin-sqrt /clang:-fno-builtin-sqrtf /clang:-fno-builtin-sqrtl)
+  list(APPEND _scfa_no_builtin /clang:-fno-builtin-sqrt /clang:-fno-builtin-sqrtf /clang:-fno-builtin-sqrtl)
 endif()
 
-set(_faf_codegen_options
+set(_scfa_codegen_options
   /fp:precise
   /clang:-ffp-contract=off
-  ${_faf_no_builtin}
+  ${_scfa_no_builtin}
   /clang:-fno-strict-aliasing
   /clang:-fwrapv
   /clang:-fno-delete-null-pointer-checks
@@ -106,13 +106,13 @@ set(_faf_codegen_options
   -Wno-overriding-option)
 if(FAF_TARGET_ARCH STREQUAL "x86")
   # MSVC's x86 default; spelled out so clang cannot pick another baseline.
-  list(APPEND _faf_codegen_options /arch:SSE2)
+  list(APPEND _scfa_codegen_options /arch:SSE2)
 endif()
 
 # C and C++ only: the x64 MASM file goes through llvm-ml, which takes none of
 # these.
 target_compile_options(scfa_codegen INTERFACE
-  "$<$<COMPILE_LANGUAGE:C,CXX>:${_faf_codegen_options}>"
+  "$<$<COMPILE_LANGUAGE:C,CXX>:${_scfa_codegen_options}>"
   $<$<COMPILE_LANGUAGE:CXX>:/clang:-fno-strict-return>)
 
 # Checked iterators off in Debug as well, for every library: the setting changes

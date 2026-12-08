@@ -122,7 +122,7 @@ Each path has a console variable with three values: `-1` (default, auto: on only
 
 ## Toolchain setup
 
-Configuring the CMake build fetches all three into `dependencies/` (`cmake/FafDependencies.cmake`):
+Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
 
 - **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, `microsoft/FX11` at `bec3b8fc`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
 - **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) v1.9.2609 (`dxc_2026_09_29.zip`, SHA256-pinned), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `FAF_DXC_DIR`, or else from the copy the executable carries (issue #315): the build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\FAForeveraf-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.

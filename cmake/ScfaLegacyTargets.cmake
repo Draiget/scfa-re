@@ -105,6 +105,7 @@ set(_scfa_renamed_targets
   sim_settings
   skeleton_build_thread_tests
   slab_tests
+  spirv_reflect_tests
   splat_budget_tests
   startup_tests
   stratum_mask_tests

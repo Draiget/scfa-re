@@ -3,7 +3,7 @@
 #pragma once
 
 // Force-included into every Windows engine translation unit (src/CMakeLists.txt)
-// and into the Linux and macOS builds (cmake/FafPosix.cmake).
+// and into the Linux and macOS builds (cmake/ScfaPosix.cmake).
 //
 // The recovered tree pins the Win32 layout of the 2007 binary with thousands of
 // `SCFA_LAYOUT_ASSERT(sizeof(T) == 0xNN)` / `SCFA_LAYOUT_ASSERT(offsetof(T, m) == 0xNN)`.

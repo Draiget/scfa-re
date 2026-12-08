@@ -2,7 +2,7 @@
 # to src/.
 #
 # SCFA_HEADLESS_SOURCES: its own sources only; the simulation comes from scfa_sim
-# (src/CMakeLists.txt, cmake/FafPosix.cmake). Every Windows build has headless; SCFA_SERVER_MODE adds the
+# (src/CMakeLists.txt, cmake/ScfaPosix.cmake). Every Windows build has headless; SCFA_SERVER_MODE adds the
 # wire format and the remote client (src/remote), which --wire-stats, --loopback,
 # --command-check and --oracle-check use. Without it the build leaves out SCFA_HEADLESS_SERVER_SOURCES and
 # those switches (#if SCFA_SERVER_MODE in the rest). The Linux build is always server mode.

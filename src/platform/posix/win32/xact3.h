@@ -3,7 +3,7 @@
 #pragma once
 
 // Engine addition (issue #258): <xact3.h> for the Linux client, from FAudio's FACT (FAudio 26.10,
-// cmake/FafDependencies.cmake), the XACT reimplementation Wine's XACT engines use. FACT keeps
+// cmake/ScfaDependencies.cmake), the XACT reimplementation Wine's XACT engines use. FACT keeps
 // XACT's structures field for field, so the XACT names are aliases of FACT's; the engine object
 // itself is platform/posix/XactOverFact.cpp, created where Windows calls CoCreateInstance.
 //

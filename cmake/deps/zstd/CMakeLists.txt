@@ -1,6 +1,6 @@
 # Zstandard 1.5.7 (BSD-3-Clause, LICENSE in the tree): packs the save a returning player is
 # sent (moho/net/CRejoinFeed.cpp, issue #275). dependencies/zstd is the release archive, pinned
-# by SHA256 in cmake/FafDependencies.cmake. Only the library's C files; no assembly, so one set
+# by SHA256 in cmake/ScfaDependencies.cmake. Only the library's C files; no assembly, so one set
 # of sources builds for every target. SCFA_ZSTD_DIR is for a tree that can't write to its
 # dependencies folder.
 

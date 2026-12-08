@@ -1,10 +1,10 @@
-# Mbed TLS 3.6 (dependencies/mbedtls, cmake/FafDependencies.cmake) as scfa_mbedtls: libdatachannel's DTLS
+# Mbed TLS 3.6 (dependencies/mbedtls, cmake/ScfaDependencies.cmake) as scfa_mbedtls: libdatachannel's DTLS
 # (cmake/deps/libdatachannel) and scfa_online's HTTPS and WebSocket on Linux and macOS (src/platform/posix/HttpPosix.cpp)
 # use it. Built only for what links it.
 
 set(_mbed "${FAF_DEPENDENCIES_DIR}/mbedtls")
 if(NOT EXISTS "${_mbed}/library/ssl_tls.c")
-  message(FATAL_ERROR "${_mbed}/library/ssl_tls.c not found (cmake -P cmake/FafDependencies.cmake)")
+  message(FATAL_ERROR "${_mbed}/library/ssl_tls.c not found (cmake -P cmake/ScfaDependencies.cmake)")
 endif()
 file(GLOB _mbed_sources CONFIGURE_DEPENDS "${_mbed}/library/*.c")
 add_library(scfa_mbedtls STATIC ${_mbed_sources})

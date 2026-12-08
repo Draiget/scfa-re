@@ -1,6 +1,6 @@
 # FreeType 2.15.0 (FTL, docs/LICENSE.TXT in the tree): reads font outlines for MSDF text
 # (moho/render/font, issue #306). dependencies/freetype is the release archive, pinned by SHA256 in
-# cmake/FafDependencies.cmake. A static library with only the TrueType and CFF drivers: fonts can
+# cmake/ScfaDependencies.cmake. A static library with only the TrueType and CFF drivers: fonts can
 # come from mods, so everything else a font can ask a parser to do stays out (config/, issue #305).
 # FAF_FREETYPE_DIR, as a variable or in the environment, is for a tree that can't write to its
 # dependencies folder.
@@ -13,15 +13,15 @@ endif()
 if(NOT EXISTS "${FAF_FREETYPE_DIR}/include/ft2build.h")
   message(FATAL_ERROR "Dependencies: FreeType not found in ${FAF_FREETYPE_DIR}")
 endif()
-# A tree from FAF_FREETYPE_DIR isn't patched by cmake/FafDependencies.cmake, and without this patch a
+# A tree from FAF_FREETYPE_DIR isn't patched by cmake/ScfaDependencies.cmake, and without this patch a
 # mod's font that runs FreeType out of its capped memory crashes the game (dependencies/patches/freetype_2_15_0_faf_oom.md).
-file(READ "${FAF_FREETYPE_DIR}/src/base/fthash.c" _faf_fthash)
-string(FIND "${_faf_fthash}" "The free function walks `size` buckets" _faf_fthash_patched)
-if(_faf_fthash_patched EQUAL -1)
+file(READ "${FAF_FREETYPE_DIR}/src/base/fthash.c" _scfa_fthash)
+string(FIND "${_scfa_fthash}" "The free function walks `size` buckets" _scfa_fthash_patched)
+if(_scfa_fthash_patched EQUAL -1)
   message(FATAL_ERROR "Dependencies: ${FAF_FREETYPE_DIR} lacks dependencies/patches/freetype_2_15_0_faf_oom.patch; "
                       "apply it there with git -c core.autocrlf=false apply")
 endif()
-unset(_faf_fthash)
+unset(_scfa_fthash)
 
 add_library(scfa_freetype STATIC
   "${FAF_FREETYPE_DIR}/src/autofit/autofit.c"

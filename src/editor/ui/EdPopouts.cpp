@@ -24,7 +24,7 @@ namespace scfa::editor::popouts
     constexpr const wchar_t* kPopoutClass = L"FafEditorPopout";
 
     /**
-     * imgui_impl_win32.cpp's ImGui_ImplWin32_ViewportData (ImGui 1.92.4, cmake/FafDependencies.cmake), which the
+     * imgui_impl_win32.cpp's ImGui_ImplWin32_ViewportData (ImGui 1.92.4, cmake/ScfaDependencies.cmake), which the
      * backend keeps in each viewport's PlatformUserData; a pooled window takes the place of the one it made.
      */
     struct BackendViewportData

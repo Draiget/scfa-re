@@ -10,7 +10,7 @@
 # vtable the binary's layout fixes.
 #
 # Not -Wall here: clang-cl reads it as -Weverything. /W3 turns on the same set on
-# Windows, and cmake/FafPosix.cmake adds -Wall for the GNU driver.
+# Windows, and cmake/ScfaPosix.cmake adds -Wall for the GNU driver.
 
 set(SCFA_WARNING_OPTIONS
   -Wextra
@@ -35,11 +35,11 @@ endif()
 # Wild Magic is named without a folder ("Wm3Vector3.h"); its .inl files follow their
 # header. An engine header under moho/math with a Wm3 name is included by path, so
 # it isn't caught.
-foreach(_faf_third_party_prefix Wm3)
+foreach(_scfa_third_party_prefix Wm3)
   if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    list(APPEND SCFA_WARNING_OPTIONS "/clang:--system-header-prefix=${_faf_third_party_prefix}")
+    list(APPEND SCFA_WARNING_OPTIONS "/clang:--system-header-prefix=${_scfa_third_party_prefix}")
   else()
-    list(APPEND SCFA_WARNING_OPTIONS "--system-header-prefix=${_faf_third_party_prefix}")
+    list(APPEND SCFA_WARNING_OPTIONS "--system-header-prefix=${_scfa_third_party_prefix}")
   endif()
 endforeach()
 

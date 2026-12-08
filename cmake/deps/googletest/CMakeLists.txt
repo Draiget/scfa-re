@@ -1,11 +1,11 @@
 # GoogleTest 1.15.2 (BSD-3-Clause, LICENSE in the tree): the framework of the engine's tests
 # (tests/README.md). dependencies/googletest is the tag's source archive, pinned by SHA256 in
-# cmake/FafDependencies.cmake. gtest and gtest_main as static libraries on the project's static
+# cmake/ScfaDependencies.cmake. gtest and gtest_main as static libraries on the project's static
 # runtime (/MT), without gmock. FAF_GTEST_DIR, as a variable or in the environment, is for a tree
 # that can't write to its dependencies folder.
 #
 # Not optional: scfa_sim_math_tests links gtest and is part of every build (tests/CMakeLists.txt,
-# cmake/FafPosix.cmake), so a missing tree stops the configure here instead of the link later.
+# cmake/ScfaPosix.cmake), so a missing tree stops the configure here instead of the link later.
 
 if(DEFINED ENV{FAF_GTEST_DIR})
   set(FAF_GTEST_DIR "$ENV{FAF_GTEST_DIR}" CACHE PATH "Where the GoogleTest release is unpacked")

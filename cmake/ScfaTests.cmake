@@ -1,11 +1,11 @@
 # scfa_tests: one target that builds every GoogleTest executable below a directory.
 #
-#   faf_add_tests_target(<directory>)
+#   scfa_add_tests_target(<directory>)
 #
 # A target counts as a test when it links gtest or gtest_main, so a new test needs no list
 # entry here. Run them all with `ctest --test-dir <build> --output-on-failure`.
 
-function(_faf_collect_gtest_targets directory out)
+function(_scfa_collect_gtest_targets directory out)
   set(found "")
   get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
   foreach(target IN LISTS targets)
@@ -20,14 +20,14 @@ function(_faf_collect_gtest_targets directory out)
   endforeach()
   get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
   foreach(child IN LISTS children)
-    _faf_collect_gtest_targets("${child}" child_found)
+    _scfa_collect_gtest_targets("${child}" child_found)
     list(APPEND found ${child_found})
   endforeach()
   set(${out} "${found}" PARENT_SCOPE)
 endfunction()
 
-function(faf_add_tests_target directory)
-  _faf_collect_gtest_targets("${directory}" targets)
+function(scfa_add_tests_target directory)
+  _scfa_collect_gtest_targets("${directory}" targets)
   # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake).
   foreach(extra scfa_math_dump)
     if(TARGET ${extra})

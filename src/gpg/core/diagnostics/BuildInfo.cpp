@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "gpg/core/diagnostics/BuildInfo.h"
 
-// Written by the scfa_build_info build step (cmake/FafBuildInfo.cmake). This is the
+// Written by the scfa_build_info build step (cmake/ScfaBuildInfo.cmake). This is the
 // only file that includes it, so a new commit recompiles this file alone.
 #include "faf/BuildInfoGenerated.h"
 

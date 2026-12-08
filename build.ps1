@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Configures (first run, or after a CMake change) and builds the clang-cl preset for each
-  architecture. Configure fetches and patches every dependency (cmake/FafDependencies.cmake),
+  architecture. Configure fetches and patches every dependency (cmake/ScfaDependencies.cmake),
   FFmpeg included, so a fresh clone needs nothing else than the tools listed in README.md.
 
   x64 goes to <FafDir>\bin_x64 as main_x64.exe, x86 to <FafDir>\bin as main.exe, each with
@@ -225,7 +225,7 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
     Copy-Item $hooks $destDir -Recurse -Force
   }
 
-  # scfa-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
+  # scfa-lua.nx2: FAF UI Lua that faf-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
   # A running game keeps it open; the one there stays then.
   $luaArchive = Join-Path $src 'scfa-lua.nx2'
   if (Test-Path $luaArchive) {

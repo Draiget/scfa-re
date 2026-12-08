@@ -293,9 +293,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
       - if: steps.built.outputs.cache-hit != 'true'
-        run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/FafDependencies.cmake
+        run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/ScfaDependencies.cmake
       - if: steps.built.outputs.cache-hit != 'true'
         run: cmake --preset linux-clang-x64-release
       - if: steps.built.outputs.cache-hit != 'true'
@@ -323,7 +323,7 @@ jobs:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           lookup-only: true
       - if: steps.have.outputs.cache-hit != 'true'
         shell: pwsh
@@ -331,14 +331,14 @@ jobs:
           New-Item -ItemType Directory -Force llvm-installer | Out-Null
           $exe = "LLVM-$env:LLVM_VERSION-win64.exe"
           Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/$exe" -OutFile "llvm-installer/$exe"
-          cmake -P cmake/FafDependencies.cmake
+          cmake -P cmake/ScfaDependencies.cmake
       - if: steps.have.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
 
   build-windows:
     needs: [plan, windows-downloads]
@@ -367,7 +367,7 @@ jobs:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           restore-keys: windows-downloads-${{ env.LLVM_VERSION }}-
       # Puts its Scripts folder on PATH, for the ninja pip installs.
       - if: steps.wanted.outputs.build == 'true'
@@ -419,7 +419,7 @@ jobs:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           restore-keys: windows-downloads-${{ env.LLVM_VERSION }}-
       - uses: actions/setup-python@v7
         with:
@@ -469,7 +469,7 @@ jobs:
           path: |
             dependencies/.downloads
             llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/FafDependencies.cmake') }}
+          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           restore-keys: windows-downloads-${{ env.LLVM_VERSION }}-
       - shell: pwsh
         run: |

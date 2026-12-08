@@ -1,17 +1,17 @@
 # Engine addition (issue #255, milestone "Linux client"): the game client on Linux.
 #
-# Included by cmake/FafPosix.cmake when SCFA_LINUX_CLIENT is ON (default OFF while the client
+# Included by cmake/ScfaPosix.cmake when SCFA_LINUX_CLIENT is ON (default OFF while the client
 # doesn't build yet; the headless and server targets are unchanged either way):
 #
 #   cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
 #   cmake --build --preset linux-clang-x64-release-plain --target scfa_client_objs -- -k 0
 #
 # The client's translation units are scfa_engine's sources that scfa_sim leaves out
-# (src/sim_sources.cmake: _faf_client_only_patterns and not _faf_sim_patterns), compiled with
+# (src/sim_sources.cmake: _scfa_client_only_patterns and not _scfa_sim_patterns), compiled with
 # scfa_sim's settings, minus the Windows-only render backends: Direct3D 9/10/11/12, DXGI and
 # Effects 11. Vulkan is the only renderer on Linux.
 
-set(_faf_client_windows_only
+set(_scfa_client_windows_only
   "^gpg/gal/backends/(d3d9|d3d10|d3d11|d3d12|dxgi)/"
   "/FX11/"
   "^gpg/gal/(DxgiAdapterInfo|D3DErrorToWideString)\\.cpp$"
@@ -20,7 +20,7 @@ set(_faf_client_windows_only
   "^gpg/core/diagnostics/CrashReportDialog\\.cpp$"
   # The Windows half of the SDL3 window layer; platform/posix/WindowSdlPosix.cpp is this one.
   "^platform/windows/"
-  # scfa_sim compiles its own copy (cmake/FafPosix.cmake).
+  # scfa_sim compiles its own copy (cmake/ScfaPosix.cmake).
   "^gpg/gal/MatrixPortable\\.cpp$"
   # The Windows entry point (src/platform/posix/ClientMainPosix.cpp takes its place, issue #256).
   # WinApp (the main loop), the app windows, the main frame, the viewports, CScApp and the
@@ -32,34 +32,34 @@ set(_faf_client_windows_only
 # tables, the Direct3D 11 vertex layouts (D3D11_INPUT_ELEMENT_DESC from the POSIX <d3d11.h>) and
 # the effect-source translator (FX to modern HLSL, plain text work), the abstract base classes'
 # out-of-line members, and the vertex formatters Direct3D 10 to 12 and Vulkan share.
-set(_faf_client_shared_backend_files
+set(_scfa_client_shared_backend_files
   "^gpg/gal/backends/dxgi/DxgiFormats\\.cpp$"
   "^gpg/gal/backends/d3d11/(D3D11VertexLayouts|EffectSourceD3D11)\\.cpp$"
   "^gpg/gal/backends/d3d9/D3D9BaseClasses\\.cpp$"
   "^gpg/gal/backends/d3d10/(Float16)?HardwareVertexFormatterD3D10\\.cpp$")
-list(APPEND _faf_client_windows_only
+list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^gpg/gal/StateCache\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^gpg/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
-set(_faf_client_files "")
+set(_scfa_client_files "")
 foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   set(_client FALSE)
-  foreach(_pattern IN LISTS _faf_client_only_patterns)
+  foreach(_pattern IN LISTS _scfa_client_only_patterns)
     if(_src MATCHES "${_pattern}")
       set(_client TRUE)
       break()
     endif()
   endforeach()
   if(_client)
-    foreach(_pattern IN LISTS _faf_sim_patterns _faf_client_windows_only)
+    foreach(_pattern IN LISTS _scfa_sim_patterns _scfa_client_windows_only)
       if(_src MATCHES "${_pattern}")
         set(_client FALSE)
         break()
       endif()
     endforeach()
-    foreach(_pattern IN LISTS _faf_client_shared_backend_files)
+    foreach(_pattern IN LISTS _scfa_client_shared_backend_files)
       if(_src MATCHES "${_pattern}")
         set(_client TRUE)
         break()
@@ -68,16 +68,16 @@ foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
   endif()
   if(_client)
     if(IS_ABSOLUTE "${_src}")
-      list(APPEND _faf_client_files "${_src}")
+      list(APPEND _scfa_client_files "${_src}")
     else()
-      list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/${_src}")
+      list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/${_src}")
     endif()
   endif()
 endforeach()
-list(LENGTH _faf_client_files _faf_client_count)
-message(STATUS "scfa_client: ${_faf_client_count} client translation units")
+list(LENGTH _scfa_client_files _scfa_client_count)
+message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 
-# The client's downloads (cmake/FafDependencies.cmake): DirectX-Headers for the DXGI format numbers
+# The client's downloads (cmake/ScfaDependencies.cmake): DirectX-Headers for the DXGI format numbers
 # the Vulkan backend and the texture code use (<dxgiformat.h>); SDL3 for the window, input and
 # audio output; FAudio for XACT and X3DAudio (issue #258).
 if(SCFA_FETCH_DEPENDENCIES)
@@ -86,7 +86,7 @@ if(SCFA_FETCH_DEPENDENCIES)
   if(FAFRE_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   endif()
-  include(FafDependencies)
+  include(ScfaDependencies)
 endif()
 
 # SDL3, static. Its X11, Wayland, audio and input backends load their system libraries at run time.
@@ -107,25 +107,25 @@ set(SDL3_INCLUDE_DIRS "${FAF_DEPENDENCIES_DIR}/SDL3/include")
 set(SDL3_LIBRARIES SDL3-static)
 add_subdirectory("${FAF_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
 # FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's and
-# Wild Magic's do on Windows (cmake/FafWarnings.cmake).
+# Wild Magic's do on Windows (cmake/ScfaWarnings.cmake).
 target_compile_options(FAudio-static PRIVATE -w)
 
 # Lowercase spellings of POSIX stand-in headers the client includes (the file system is
-# case-sensitive here, and a Windows checkout can't hold both spellings), as FafPosix.cmake writes
+# case-sensitive here, and a Windows checkout can't hold both spellings), as ScfaPosix.cmake writes
 # <windows.h>.
 file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <ShlObj.h>\n")
 
 # The Win32 window, cursor and key-state calls the UI code makes (platform/posix/win32/Windows.h).
-list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
 # The XACT engine on FAudio's FACT (issue #258).
-list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);
 # the shell and the shared half come with the engine's sources.
-list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/WindowSdlPosix.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/WindowSdlPosix.cpp")
 # Movie sound on an SDL3 audio stream (moho::sfd::AudioSink; DirectSoundMovieSink.cpp on Windows).
-list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/SdlMovieSink.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/SdlMovieSink.cpp")
 # CD3DFont's GDI text calls on FreeType.
-list(APPEND _faf_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOverFreeType.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOverFreeType.cpp")
 
 # DXC's Linux headers bring their own Win32 types, which clash with the POSIX <Windows.h> the
 # client's files are compiled with (platform/PosixCompat.h), so the one file that includes them is
@@ -153,33 +153,33 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlin
 # (src/platform/posix/sal). DirectXTex brings DirectX-Headers' Win32 adapter, which can't meet the
 # POSIX <Windows.h>, so ImageCodecDirectXTex.cpp (the engine's side of it) and stb, which reads and
 # writes PNG, BMP and JPG there in WIC's place, are built apart too.
-set(_faf_dxtex "${FAF_DEPENDENCIES_DIR}/DirectXTex/DirectXTex")
-set(_faf_dx_headers "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include")
-set(_faf_imaging_includes
+set(_scfa_dxtex "${FAF_DEPENDENCIES_DIR}/DirectXTex/DirectXTex")
+set(_scfa_dx_headers "${FAF_DEPENDENCIES_DIR}/DirectX-Headers/include")
+set(_scfa_imaging_includes
   "${PROJECT_SOURCE_DIR}/src/platform/posix/sal"
-  "${_faf_dxtex}"
+  "${_scfa_dxtex}"
   "${FAF_DEPENDENCIES_DIR}/DirectXMath/Inc"
-  "${_faf_dx_headers}"
-  "${_faf_dx_headers}/directx"
-  "${_faf_dx_headers}/wsl/stubs")
+  "${_scfa_dx_headers}"
+  "${_scfa_dx_headers}/directx"
+  "${_scfa_dx_headers}/wsl/stubs")
 add_library(scfa_directxtex_linux STATIC
-  "${_faf_dxtex}/BC.cpp"
-  "${_faf_dxtex}/BC4BC5.cpp"
-  "${_faf_dxtex}/BC6HBC7.cpp"
-  "${_faf_dxtex}/DirectXTexCompress.cpp"
-  "${_faf_dxtex}/DirectXTexConvert.cpp"
-  "${_faf_dxtex}/DirectXTexDDS.cpp"
+  "${_scfa_dxtex}/BC.cpp"
+  "${_scfa_dxtex}/BC4BC5.cpp"
+  "${_scfa_dxtex}/BC6HBC7.cpp"
+  "${_scfa_dxtex}/DirectXTexCompress.cpp"
+  "${_scfa_dxtex}/DirectXTexConvert.cpp"
+  "${_scfa_dxtex}/DirectXTexDDS.cpp"
   # DirectXTexFlipRotate.cpp is WIC's, Windows only in DirectXTex's own build; the engine doesn't use it.
-  "${_faf_dxtex}/DirectXTexHDR.cpp"
-  "${_faf_dxtex}/DirectXTexImage.cpp"
-  "${_faf_dxtex}/DirectXTexMipmaps.cpp"
-  "${_faf_dxtex}/DirectXTexMisc.cpp"
-  "${_faf_dxtex}/DirectXTexNormalMaps.cpp"
-  "${_faf_dxtex}/DirectXTexPMAlpha.cpp"
-  "${_faf_dxtex}/DirectXTexResize.cpp"
-  "${_faf_dxtex}/DirectXTexTGA.cpp"
-  "${_faf_dxtex}/DirectXTexUtil.cpp")
-target_include_directories(scfa_directxtex_linux SYSTEM PUBLIC ${_faf_imaging_includes})
+  "${_scfa_dxtex}/DirectXTexHDR.cpp"
+  "${_scfa_dxtex}/DirectXTexImage.cpp"
+  "${_scfa_dxtex}/DirectXTexMipmaps.cpp"
+  "${_scfa_dxtex}/DirectXTexMisc.cpp"
+  "${_scfa_dxtex}/DirectXTexNormalMaps.cpp"
+  "${_scfa_dxtex}/DirectXTexPMAlpha.cpp"
+  "${_scfa_dxtex}/DirectXTexResize.cpp"
+  "${_scfa_dxtex}/DirectXTexTGA.cpp"
+  "${_scfa_dxtex}/DirectXTexUtil.cpp")
+target_include_directories(scfa_directxtex_linux SYSTEM PUBLIC ${_scfa_imaging_includes})
 # The platform macros for src/platform/posix/sal/sal.h, which DirectXTex reads.
 target_compile_options(scfa_directxtex_linux PRIVATE -w -pthread "SHELL:-include ${PROJECT_SOURCE_DIR}/src/platform/PlatformDefines.h")
 
@@ -206,58 +206,58 @@ add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
 # Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
-# build the same components (SCFA_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
+# build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
 # libraries, with the pinned compiler, position-independent code for the executable, and no
 # autodetection, so no library of the build machine is picked up.
 include(ExternalProject)
 include(ProcessorCount)
-set(_faf_ffmpeg "${FAF_DEPENDENCIES_DIR}/ffmpeg")
-if(NOT EXISTS "${_faf_ffmpeg}/configure")
-  message(FATAL_ERROR "FFmpeg sources not found in ${_faf_ffmpeg} (git submodule update --init dependencies/ffmpeg)")
+set(_scfa_ffmpeg "${FAF_DEPENDENCIES_DIR}/ffmpeg")
+if(NOT EXISTS "${_scfa_ffmpeg}/configure")
+  message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} (git submodule update --init dependencies/ffmpeg)")
 endif()
 find_program(SCFA_MAKE make REQUIRED)
-ProcessorCount(_faf_ffmpeg_jobs)
-if(_faf_ffmpeg_jobs EQUAL 0)
-  set(_faf_ffmpeg_jobs 2)
+ProcessorCount(_scfa_ffmpeg_jobs)
+if(_scfa_ffmpeg_jobs EQUAL 0)
+  set(_scfa_ffmpeg_jobs 2)
 endif()
 if(FAFRE_PLATFORM_MACOS)
   # Apple's compiler driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
   # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
-  set(_faf_ffmpeg_sysroot "${CMAKE_OSX_SYSROOT}")
-  if(NOT _faf_ffmpeg_sysroot)
+  set(_scfa_ffmpeg_sysroot "${CMAKE_OSX_SYSROOT}")
+  if(NOT _scfa_ffmpeg_sysroot)
     # CMake leaves CMAKE_OSX_SYSROOT empty when the compiler finds the SDK by itself.
     execute_process(COMMAND xcrun --sdk macosx --show-sdk-path
-      OUTPUT_VARIABLE _faf_ffmpeg_sysroot OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+      OUTPUT_VARIABLE _scfa_ffmpeg_sysroot OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
   endif()
-  set(_faf_ffmpeg_target_flags "-isysroot ${_faf_ffmpeg_sysroot} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
-  set(_faf_ffmpeg_cflags "-w ${_faf_ffmpeg_target_flags}")
-  set(_faf_ffmpeg_ldflags "${_faf_ffmpeg_target_flags}")
+  set(_scfa_ffmpeg_target_flags "-isysroot ${_scfa_ffmpeg_sysroot} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  set(_scfa_ffmpeg_cflags "-w ${_scfa_ffmpeg_target_flags}")
+  set(_scfa_ffmpeg_ldflags "${_scfa_ffmpeg_target_flags}")
   # FFmpeg's configure also builds helper programs with a host compiler that takes no extra flags;
   # SDKROOT gives that driver the SDK too.
-  set(_faf_ffmpeg_env "${CMAKE_COMMAND}" -E env "SDKROOT=${_faf_ffmpeg_sysroot}")
+  set(_scfa_ffmpeg_env "${CMAKE_COMMAND}" -E env "SDKROOT=${_scfa_ffmpeg_sysroot}")
 else()
-  set(_faf_ffmpeg_env "")
+  set(_scfa_ffmpeg_env "")
   # hypot bound to the version glibc 2.34 has (see the header).
-  set(_faf_ffmpeg_cflags "-w -include ${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg-linux-glibc.h")
-  set(_faf_ffmpeg_ldflags "")
+  set(_scfa_ffmpeg_cflags "-w -include ${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg-linux-glibc.h")
+  set(_scfa_ffmpeg_ldflags "")
 endif()
-set(_faf_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
-set(_faf_ffmpeg_libs avformat avcodec swscale swresample avutil)
-set(_faf_ffmpeg_archives "")
-foreach(_lib IN LISTS _faf_ffmpeg_libs)
-  list(APPEND _faf_ffmpeg_archives "${_faf_ffmpeg_prefix}/lib/lib${_lib}.a")
+set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
+set(_scfa_ffmpeg_libs avformat avcodec swscale swresample avutil)
+set(_scfa_ffmpeg_archives "")
+foreach(_lib IN LISTS _scfa_ffmpeg_libs)
+  list(APPEND _scfa_ffmpeg_archives "${_scfa_ffmpeg_prefix}/lib/lib${_lib}.a")
 endforeach()
-ExternalProject_Add(faf_ffmpeg_build
-  SOURCE_DIR "${_faf_ffmpeg}"
-  BINARY_DIR "${_faf_ffmpeg_prefix}/build"
-  INSTALL_DIR "${_faf_ffmpeg_prefix}"
+ExternalProject_Add(scfa_ffmpeg_build
+  SOURCE_DIR "${_scfa_ffmpeg}"
+  BINARY_DIR "${_scfa_ffmpeg_prefix}/build"
+  INSTALL_DIR "${_scfa_ffmpeg_prefix}"
   DOWNLOAD_COMMAND ""
   UPDATE_COMMAND ""
-  CONFIGURE_COMMAND ${_faf_ffmpeg_env} "${_faf_ffmpeg}/configure" --prefix=<INSTALL_DIR>
+  CONFIGURE_COMMAND ${_scfa_ffmpeg_env} "${_scfa_ffmpeg}/configure" --prefix=<INSTALL_DIR>
     "--cc=${CMAKE_C_COMPILER}" "--ar=${CMAKE_AR}" "--ranlib=${CMAKE_RANLIB}" "--nm=${CMAKE_NM}"
     --enable-pic --disable-autodetect --pkg-config=false
-    # -w keeps FFmpeg's own warnings out of the build log, as on Windows (cmake/FafWarnings.cmake).
-    "--extra-cflags=${_faf_ffmpeg_cflags}" "--extra-ldflags=${_faf_ffmpeg_ldflags}"
+    # -w keeps FFmpeg's own warnings out of the build log, as on Windows (cmake/ScfaWarnings.cmake).
+    "--extra-cflags=${_scfa_ffmpeg_cflags}" "--extra-ldflags=${_scfa_ffmpeg_ldflags}"
     --disable-x86asm --disable-everything --disable-programs --disable-doc --disable-network
     --enable-static --disable-shared
     --enable-avcodec --enable-avformat --enable-avutil --enable-swscale --enable-swresample
@@ -265,18 +265,18 @@ ExternalProject_Add(faf_ffmpeg_build
     --enable-parser=mpegvideo,mpegaudio,adx
     --enable-demuxer=mpegps,mpegvideo,adx,mp3
     --enable-protocol=file
-  BUILD_COMMAND ${_faf_ffmpeg_env} "${SCFA_MAKE}" -j${_faf_ffmpeg_jobs}
-  INSTALL_COMMAND ${_faf_ffmpeg_env} "${SCFA_MAKE}" install-headers install-libs
-  BUILD_BYPRODUCTS ${_faf_ffmpeg_archives})
-file(MAKE_DIRECTORY "${_faf_ffmpeg_prefix}/include")
+  BUILD_COMMAND ${_scfa_ffmpeg_env} "${SCFA_MAKE}" -j${_scfa_ffmpeg_jobs}
+  INSTALL_COMMAND ${_scfa_ffmpeg_env} "${SCFA_MAKE}" install-headers install-libs
+  BUILD_BYPRODUCTS ${_scfa_ffmpeg_archives})
+file(MAKE_DIRECTORY "${_scfa_ffmpeg_prefix}/include")
 add_library(scfa_ffmpeg INTERFACE)
-foreach(_lib IN LISTS _faf_ffmpeg_libs)
+foreach(_lib IN LISTS _scfa_ffmpeg_libs)
   add_library(scfa_ffmpeg_${_lib} STATIC IMPORTED)
-  set_target_properties(scfa_ffmpeg_${_lib} PROPERTIES IMPORTED_LOCATION "${_faf_ffmpeg_prefix}/lib/lib${_lib}.a")
-  add_dependencies(scfa_ffmpeg_${_lib} faf_ffmpeg_build)
+  set_target_properties(scfa_ffmpeg_${_lib} PROPERTIES IMPORTED_LOCATION "${_scfa_ffmpeg_prefix}/lib/lib${_lib}.a")
+  add_dependencies(scfa_ffmpeg_${_lib} scfa_ffmpeg_build)
   target_link_libraries(scfa_ffmpeg INTERFACE scfa_ffmpeg_${_lib})
 endforeach()
-target_include_directories(scfa_ffmpeg SYSTEM INTERFACE "${_faf_ffmpeg_prefix}/include")
+target_include_directories(scfa_ffmpeg SYSTEM INTERFACE "${_scfa_ffmpeg_prefix}/include")
 target_link_libraries(scfa_ffmpeg INTERFACE m)
 
 # What a failed call a Vulkan frame stands on leads to (VulkanFrameFailure.h), as Windows runs it
@@ -287,7 +287,7 @@ target_include_directories(scfa_vulkan_frame_failure_tests PRIVATE
 target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
-add_library(scfa_client_objs OBJECT ${_faf_client_files})
+add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
   # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. Linux's case-sensitive
@@ -295,13 +295,13 @@ if(FAFRE_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand
   target_compile_options(scfa_client_objs PRIVATE -Wno-nonportable-include-path)
 endif()
 # The application shell's event tables cast their handlers as the 2.4 window library's did; the
-# same per-source exception as the Windows build (cmake/FafWarnings.cmake, src/CMakeLists.txt).
+# same per-source exception as the Windows build (cmake/ScfaWarnings.cmake, src/CMakeLists.txt).
 foreach(_src IN LISTS SCFA_SHELL_EVENT_TABLE_SOURCES)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY scfa_client_objs
     APPEND PROPERTY COMPILE_OPTIONS ${SCFA_SHELL_EVENT_TABLE_OPTIONS})
 endforeach()
-add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging faf_ffmpeg_build)
-# The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/FafPosix.cmake).
+add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
+# The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
 target_link_libraries(scfa_client_objs PUBLIC scfa_online)
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings Wm3Headers zlib123 scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
@@ -345,18 +345,18 @@ add_custom_command(TARGET scfa_client POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
           "$<TARGET_FILE_DIR:scfa_client>/scfa"
   VERBATIM)
-# scfa-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/FafLuaArchive.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/FafLuaArchive.cmake")
-faf_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
+# scfa-lua.nx2, FAF UI Lua that faf-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
-  # The shader compiler: DXC v1.9.2609 (cmake/FafDependencies.cmake, dxc-source) built with DXC's own
+  # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone, for this architecture and oldest macOS. About four minutes on six cores, once per build tree.
   # DxcGlue.cpp loads it from beside the executable.
-  set(_faf_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
-  ExternalProject_Add(faf_dxc_build
+  set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
+  ExternalProject_Add(scfa_dxc_build
     SOURCE_DIR "${FAF_DEPENDENCIES_DIR}/dxc-source"
-    BINARY_DIR "${_faf_dxc_prefix}/build"
+    BINARY_DIR "${_scfa_dxc_prefix}/build"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
     CMAKE_ARGS
@@ -372,15 +372,15 @@ if(FAFRE_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for ma
       -DLLVM_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_TESTS=OFF
       # DXC is a pinned dependency: its own warnings stay out of the build log, as FFmpeg's do.
       -DCMAKE_CXX_FLAGS=-w -DCMAKE_C_FLAGS=-w
-    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_faf_ffmpeg_jobs}
+    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_ffmpeg_jobs}
     INSTALL_COMMAND ""
-    BUILD_BYPRODUCTS "${_faf_dxc_prefix}/build/lib/libdxcompiler.dylib")
-  add_dependencies(scfa_client faf_dxc_build)
+    BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib")
+  add_dependencies(scfa_client scfa_dxc_build)
   # Vulkan on macOS: MoltenVK next to the executable (gpg/gal/backends/vulkan/VulkanLoader.cpp), and DXC.
   add_custom_command(TARGET scfa_client POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
       "${FAF_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"
-      "${_faf_dxc_prefix}/build/lib/libdxcompiler.dylib"
+      "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib"
       "$<TARGET_FILE_DIR:scfa_client>"
     VERBATIM)
 endif()

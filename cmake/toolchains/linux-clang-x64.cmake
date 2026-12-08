@@ -5,7 +5,7 @@
 #   cmake --preset linux-clang-x64-release && cmake --build --preset linux-clang-x64-release
 #
 # The top-level CMakeLists.txt sees FAF_LINUX and builds the Linux project
-# (cmake/FafPosix.cmake) instead of the Windows one.
+# (cmake/ScfaPosix.cmake) instead of the Windows one.
 #
 #   FAF_LINUX_LLVM_ROOT               LLVM install with clang, clang++ and
 #                                     ld.lld. Default: the pinned one
@@ -14,7 +14,7 @@
 #                                     the pinned release (not a parity build).
 #
 # Code generation (what the simulation's results depend on) is in
-# cmake/FafCodegen.cmake, shared with the Windows toolchains. Here: the tools,
+# cmake/ScfaCodegen.cmake, shared with the Windows toolchains. Here: the tools,
 # the C++ library (libc++, linked statically: plan D9) and the linker.
 
 include("${CMAKE_CURRENT_LIST_DIR}/linux-clang-pins.cmake")
@@ -36,25 +36,25 @@ endif()
 
 # --- Pins ---------------------------------------------------------------------------------
 execute_process(COMMAND "${FAF_LINUX_LLVM_ROOT}/bin/clang++" --version
-  OUTPUT_VARIABLE _faf_clang_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
-string(REGEX MATCH "clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _faf_clang_match "${_faf_clang_banner}")
-set(_faf_clang_version "${CMAKE_MATCH_1}")
+  OUTPUT_VARIABLE _scfa_clang_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
+string(REGEX MATCH "clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _scfa_clang_match "${_scfa_clang_banner}")
+set(_scfa_clang_version "${CMAKE_MATCH_1}")
 execute_process(COMMAND getconf GNU_LIBC_VERSION
-  OUTPUT_VARIABLE _faf_glibc_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
-string(REGEX REPLACE "^glibc " "" _faf_glibc_version "${_faf_glibc_banner}")
+  OUTPUT_VARIABLE _scfa_glibc_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
+string(REGEX REPLACE "^glibc " "" _scfa_glibc_version "${_scfa_glibc_banner}")
 
-set(_faf_pin_problems "")
-if(NOT _faf_clang_version STREQUAL FAF_LINUX_PINNED_CLANG_VERSION)
-  string(APPEND _faf_pin_problems " clang ${_faf_clang_version} (pinned ${FAF_LINUX_PINNED_CLANG_VERSION});")
+set(_scfa_pin_problems "")
+if(NOT _scfa_clang_version STREQUAL FAF_LINUX_PINNED_CLANG_VERSION)
+  string(APPEND _scfa_pin_problems " clang ${_scfa_clang_version} (pinned ${FAF_LINUX_PINNED_CLANG_VERSION});")
 endif()
-if(NOT _faf_glibc_version STREQUAL FAF_LINUX_PINNED_GLIBC_VERSION)
-  string(APPEND _faf_pin_problems " glibc ${_faf_glibc_version} (pinned ${FAF_LINUX_PINNED_GLIBC_VERSION});")
+if(NOT _scfa_glibc_version STREQUAL FAF_LINUX_PINNED_GLIBC_VERSION)
+  string(APPEND _scfa_pin_problems " glibc ${_scfa_glibc_version} (pinned ${FAF_LINUX_PINNED_GLIBC_VERSION});")
 endif()
-if(_faf_pin_problems)
+if(_scfa_pin_problems)
   if(FAF_LINUX_ALLOW_UNPINNED_TOOLCHAIN)
-    message(WARNING "Unpinned Linux toolchain:${_faf_pin_problems} this is not a parity build.")
+    message(WARNING "Unpinned Linux toolchain:${_scfa_pin_problems} this is not a parity build.")
   else()
-    message(FATAL_ERROR "Linux toolchain differs from cmake/toolchains/linux-clang-pins.cmake:${_faf_pin_problems} "
+    message(FATAL_ERROR "Linux toolchain differs from cmake/toolchains/linux-clang-pins.cmake:${_scfa_pin_problems} "
                         "install the pinned release or set FAF_LINUX_ALLOW_UNPINNED_TOOLCHAIN=ON.")
   endif()
 endif()

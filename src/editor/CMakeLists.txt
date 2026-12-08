@@ -14,11 +14,11 @@ endif()
 
 include(sources.cmake)
 include(graph/presets/EmbedGraphs.cmake)
-faf_embed_terrain_graphs(_faf_terrain_graph_files)
-list(APPEND SCFA_EDITOR_SOURCES "${_faf_terrain_graph_files}")
+scfa_embed_terrain_graphs(_scfa_terrain_graph_files)
+list(APPEND SCFA_EDITOR_SOURCES "${_scfa_terrain_graph_files}")
 include(tools/data/EmbedData.cmake)
-faf_embed_editor_data(_faf_editor_data_files)
-list(APPEND SCFA_EDITOR_SOURCES "${_faf_editor_data_files}")
+scfa_embed_editor_data(_scfa_editor_data_files)
+list(APPEND SCFA_EDITOR_SOURCES "${_scfa_editor_data_files}")
 
 add_executable(scfa_editor WIN32 ${SCFA_EDITOR_SOURCES})
 if(FAF_TARGET_ARCH STREQUAL "x64")
@@ -35,8 +35,8 @@ target_link_options(scfa_editor PRIVATE "/ENTRY:mainCRTStartup")
 
 # The game's window resources (the icon) and manifest, as scfa_main has them (src/CMakeLists.txt):
 # the game's frame and viewport are the editor's window.
-set(_faf_editor_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../moho/app")
-target_sources(scfa_editor PRIVATE "${_faf_editor_app_dir}/MohoResources.rc" "${_faf_editor_app_dir}/MohoManifest.rc")
+set(_scfa_editor_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../moho/app")
+target_sources(scfa_editor PRIVATE "${_scfa_editor_app_dir}/MohoResources.rc" "${_scfa_editor_app_dir}/MohoManifest.rc")
 target_link_options(scfa_editor PRIVATE /MANIFEST:NO)
 
 # The older renderers' DLLs load only if something calls into them, which the editor never
@@ -57,7 +57,7 @@ endif()
 # DXC's DLLs, carried as scfa_main carries them (src/CMakeLists.txt, issue #315): Direct3D 12
 # and Vulkan compile their shaders with it. The packed archive is made in src/ (scfa_dxc_pack),
 # so the resource waits for that target and is rebuilt when the archive changes.
-target_sources(scfa_editor PRIVATE "${_faf_embed_dir}/EmbeddedFiles.rc")
-set_source_files_properties("${_faf_embed_dir}/EmbeddedFiles.rc" PROPERTIES
-  OBJECT_DEPENDS "${_faf_embed_dir}/dxc.tar.zst")
+target_sources(scfa_editor PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
+set_source_files_properties("${_scfa_embed_dir}/EmbeddedFiles.rc" PROPERTIES
+  OBJECT_DEPENDS "${_scfa_embed_dir}/dxc.tar.zst")
 add_dependencies(scfa_editor scfa_dxc_pack)

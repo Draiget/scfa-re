@@ -4,13 +4,13 @@
 # SCFA_PCH=STD      the standard headers most sources include
 # SCFA_PCH=ENGINE   those plus the reflection and container headers
 #
-# Call faf_precompile after the per-source settings: a source with its own
+# Call scfa_precompile after the per-source settings: a source with its own
 # defines or options can't share the header, and neither can third-party code.
 
 set(SCFA_PCH "ENGINE" CACHE STRING "Precompiled header for the engine's sources: OFF, STD or ENGINE")
 set_property(CACHE SCFA_PCH PROPERTY STRINGS OFF STD ENGINE)
 
-function(faf_precompile target)
+function(scfa_precompile target)
   # A syntax-only build (the Layout check) writes no files, so it has no header to share.
   if(SCFA_PCH STREQUAL "OFF" OR SCFA_SYNTAX_ONLY)
     return()

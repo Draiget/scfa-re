@@ -2,7 +2,7 @@
 #
 # The engine and every library it uses, built from source with clang-cl, with
 # the C/C++ runtime linked statically (/MT), so the executables import no MSVC
-# runtime DLL. Configure fetches and patches dependencies/ (FafDependencies).
+# runtime DLL. Configure fetches and patches dependencies/ (ScfaDependencies).
 #
 #   cmake --preset clang-x64-release && cmake --build --preset clang-x64-release
 #   cmake --preset clang-x86-release && cmake --build --preset clang-x86-release
@@ -40,24 +40,24 @@ endif()
 
 # Engine addition (dedicated-server plan WPL.2): the Linux and macOS builds, chosen by their
 # toolchain files (cmake/toolchains/linux-clang-*.cmake, macos-clang-*.cmake, read by project())
-# and described in cmake/FafPosix.cmake. The Android toolchains (cmake/toolchains/android-*.cmake)
+# and described in cmake/ScfaPosix.cmake. The Android toolchains (cmake/toolchains/android-*.cmake)
 # build the Linux project against bionic. Nothing below this block runs for them.
 if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
   project(scfa_engine LANGUAGES C CXX)
-  include(cmake/FafPlatform.cmake)
-  include(cmake/FafPosix.cmake)
+  include(cmake/ScfaPlatform.cmake)
+  include(cmake/ScfaPosix.cmake)
   include(cmake/ScfaLegacyTargets.cmake)
   return()
 endif()
 
 project(scfa_engine LANGUAGES C CXX RC)
-include(cmake/FafPlatform.cmake)
+include(cmake/ScfaPlatform.cmake)
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
 endif()
 
-# FAF_TARGET_ARCH (x86 or x64) comes from cmake/FafPlatform.cmake.
+# FAF_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
 if(FAF_TARGET_ARCH STREQUAL "x64")
   enable_language(ASM_MASM)
   # CMake maps the Embedded debug format to ml64's -Zi, which llvm-ml64 does
@@ -97,39 +97,39 @@ option(SCFA_CALL_HASH_BUILD "Instrument the build for tests/replay_sets (x86 hea
 if(SCFA_CALL_HASH_BUILD)
   string(REPLACE "/Ob2" "/Ob0" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
   string(APPEND CMAKE_CXX_FLAGS_RELEASE " /clang:-fpatchable-function-entry=8 /clang:-finstrument-functions")
-  set(_faf_icf "/OPT:NOICF")
+  set(_scfa_icf "/OPT:NOICF")
 else()
-  set(_faf_icf "/OPT:ICF")
+  set(_scfa_icf "/OPT:ICF")
 endif()
 
 # Release links like the shipped binary's: debug information,
 # unreferenced code dropped, identical COMDATs folded.
 foreach(_kind EXE SHARED MODULE)
-  string(APPEND CMAKE_${_kind}_LINKER_FLAGS_RELEASE " /DEBUG /OPT:REF ${_faf_icf}")
+  string(APPEND CMAKE_${_kind}_LINKER_FLAGS_RELEASE " /DEBUG /OPT:REF ${_scfa_icf}")
 endforeach()
 
 # --- Locations ------------------------------------------------------------------------
 set(FAF_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
     "Third-party tree (dependencies/ in the repository)")
-# Submodules, pinned downloads and patches: see cmake/FafDependencies.cmake.
+# Submodules, pinned downloads and patches: see cmake/ScfaDependencies.cmake.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  include(FafDependencies)
+  include(ScfaDependencies)
 endif()
 if(DEFINED ENV{DXSDK_DIR})
-  file(TO_CMAKE_PATH "$ENV{DXSDK_DIR}" _faf_dxsdk_default)
+  file(TO_CMAKE_PATH "$ENV{DXSDK_DIR}" _scfa_dxsdk_default)
 else()
-  set(_faf_dxsdk_default "C:/Program Files (x86)/Microsoft DirectX SDK (June 2010)")
+  set(_scfa_dxsdk_default "C:/Program Files (x86)/Microsoft DirectX SDK (June 2010)")
 endif()
-string(REGEX REPLACE "/$" "" _faf_dxsdk_default "${_faf_dxsdk_default}")
-set(SCFA_DXSDK_DIR "${_faf_dxsdk_default}" CACHE PATH "DirectX SDK (June 2010): D3DX9, XACT3, X3DAudio")
+string(REGEX REPLACE "/$" "" _scfa_dxsdk_default "${_scfa_dxsdk_default}")
+set(SCFA_DXSDK_DIR "${_scfa_dxsdk_default}" CACHE PATH "DirectX SDK (June 2010): D3DX9, XACT3, X3DAudio")
 if(NOT EXISTS "${SCFA_DXSDK_DIR}/Include/d3dx9.h")
   message(FATAL_ERROR "DirectX SDK (June 2010) not found: SCFA_DXSDK_DIR=${SCFA_DXSDK_DIR}")
 endif()
 
-include(FafPgoWindows)
-include(FafCoverage)
-include(FafCodegen)
+include(ScfaPgoWindows)
+include(ScfaCoverage)
+include(ScfaCodegen)
 
 # Server-authoritative sessions (docs/SWITCHES.md, "Server mode"): the client's side of games
 # on our servers (the launcher's, `/connectserver`). On by default: it runs only in such a game,

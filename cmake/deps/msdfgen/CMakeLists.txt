@@ -1,6 +1,6 @@
 # msdfgen 1.13 (MIT, LICENSE.txt in the tree): generates MSDF glyphs for text (moho/render/font,
 # issue #306). dependencies/msdfgen is the tag's source archive, pinned by SHA256 in
-# cmake/FafDependencies.cmake. A static library of the generator and its font import, without the
+# cmake/ScfaDependencies.cmake. A static library of the generator and its font import, without the
 # command line tool, the file writers or SVG and PNG support. FAF_MSDFGEN_DIR, as a variable or in
 # the environment, is for a tree that can't write to its dependencies folder.
 

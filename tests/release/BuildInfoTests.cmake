@@ -1,4 +1,4 @@
-# The version a build reports (cmake/FafBuildInfo.cmake), checked in a small git repository of its own (issue #525).
+# The version a build reports (cmake/ScfaBuildInfo.cmake), checked in a small git repository of its own (issue #525).
 #
 #   cmake -DSCFA_ROOT=<checkout> -DWORK=<empty folder> -P tests/release/BuildInfoTests.cmake
 
@@ -22,7 +22,7 @@ endfunction()
 # Runs the build step; `rc` is 0 when it went through.
 function(build_info expect rc)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_SOURCE_DIR=${_repo}" "-DSCFA_OUT=${_out}" -DSCFA_ARCH=x64
-      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" -P "${SCFA_ROOT}/cmake/FafBuildInfo.cmake"
+      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" -P "${SCFA_ROOT}/cmake/ScfaBuildInfo.cmake"
     RESULT_VARIABLE _rc OUTPUT_QUIET ERROR_VARIABLE _error)
   set(${rc} "${_rc}" PARENT_SCOPE)
   set(build_error "${_error}" PARENT_SCOPE)
