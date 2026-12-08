@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The Particle Browser (View > Particle Browser): the game's effects in a grid, previewed live; part of the particle
 // editor (it shares its preview and opens effects in it).
 

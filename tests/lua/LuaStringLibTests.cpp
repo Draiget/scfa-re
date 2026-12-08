@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The string library (luaopen_string 0x00926EF0): len, sub, upper/lower, rep, byte/char,
 // format with the fork's %Q and %b additions, and the 5.0 pattern functions find, gfind and gsub.
 

@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
 // Engine addition (in-game launcher plan, WP4): the launcher's launcher link side of one FAF match, as

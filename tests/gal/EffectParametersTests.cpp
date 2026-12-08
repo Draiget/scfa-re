@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // gpg/gal/effects/EffectParameters.h: the $Globals image the Direct3D 12 and Vulkan backends upload,
 // written with Direct3D 9 / Effects 11 semantics. The offsets come from the HLSL packing rules (see
 // ModernHlslTests.cpp); the conversions are the ones the setters document: values converted to the

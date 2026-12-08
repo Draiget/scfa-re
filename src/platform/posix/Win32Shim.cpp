@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (dedicated-server plan WPL.5): POSIX implementations of the Win32 and MSVC
 // CRT calls declared in platform/posix/win32/Windows.h, for the Linux build. Windows builds do
 // not compile this file.

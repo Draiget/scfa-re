@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 // Engine addition (in-game launcher): FAF's chat, as FAF's clients speak it (FAForeverRustClient irc.rs, the Java
 // client's KittehChatService): IRC over a WebSocket to chat.faforever.com with the binary.ircv3.net subprotocol, one

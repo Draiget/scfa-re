@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's History panel (src/editor/ui/EdHistory.cpp): the rows from the undo and redo orders, oldest first,
 // numbered where names repeat, and how many Undos or Redos reach a row.
 

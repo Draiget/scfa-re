@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's Problems panel (src/editor/ui/EdProblems.cpp): the check's findings and the log's warnings in one
 // list, repeats of a log warning merged with a count, the filters, and the counts.
 

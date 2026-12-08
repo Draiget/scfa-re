@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
 // HLSL shared by the water simulation shader (compute), the patched water effect (pixel) and the headless lab

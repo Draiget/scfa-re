@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // FAF addition: what DeviceVulkan::CreateSwapChain makes a window's swap chain with, from what its surface
 // supports, and when a suboptimal one is made again. A desktop surface has all the engine asks for; Android's
 // window surfaces have no B8G8R8A8 format, only INHERIT for composite alpha, and a current transform that turns

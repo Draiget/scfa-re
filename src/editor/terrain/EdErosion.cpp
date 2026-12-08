@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // the erosion suite, see EdErosion.h.
 //
 // Determinism: the grid solver is double buffered and gather style (every output sample is computed from the state at

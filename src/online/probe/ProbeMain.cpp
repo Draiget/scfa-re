@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // faf-online-probe: signs in to FAF's lobby with faf_online and prints what it sees (in-game launcher plan, WP2).
 // Engine addition, not recovered code. Prints no token and no unique_id.
 //

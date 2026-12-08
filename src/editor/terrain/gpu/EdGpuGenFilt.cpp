@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // EDITOR GPU compute: GPU versions of heavy filter ops (occlusion, bilateral, diffuse, blur_dir, dwarp and the slope /
 // curvature / aspect / normal_map / hillshade family). Each op reads its options exactly like the CPU op
 // (EdFieldFilt.cpp, EdFieldCore.cpp, EdFieldGen.cpp) and answers Unsupported for what it does not handle, so the CPU op

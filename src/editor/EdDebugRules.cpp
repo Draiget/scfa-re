@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The debugger's rules (EdLuaDebugger.h) apart from the Lua hook, so tests reach them without the engine.
 
 #include "gpg/core/utils/Unreachable.h"

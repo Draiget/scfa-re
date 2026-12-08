@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The gpg string helpers (src/gpg/core/containers/String.h, String.cpp): UTF-8 walking and
 // coding, tokens, word starts, prefix and case tests, wildcards, filenames, printf.
 

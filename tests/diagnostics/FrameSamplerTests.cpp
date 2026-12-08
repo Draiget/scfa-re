@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // gpg/core/diagnostics/FrameSampler (Windows only): with FAF_FRAME_SAMPLER=<ms> the first FrameSamplerMark starts a
 // thread that samples the marking thread's stack once a millisecond, and every frame of at least <ms> is reported as
 // [FRAMESAMPLE] log lines; with FAF_FRAME_SAMPLER_DUMP=<path> each non-zero dbg_FrameSamplerPhase's whole stacks are

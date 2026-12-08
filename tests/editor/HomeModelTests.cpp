@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's start screen (src/editor/ui/EdHomeModel.cpp): same-size cards filling a row, the search over the
 // maps here, the vault searches it runs, how long ago a map changed, and New's five kinds.
 

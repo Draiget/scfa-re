@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
 // The Paths panel (FAF Studio's panels_paths.lua and the skeleton part of panels_sctools.lua): the map's kept paths,

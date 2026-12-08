@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (macOS milestone, #269): platform/posix/SystemPosix.h on Linux and on macOS.
 
 #include "platform/posix/SystemPosix.h"

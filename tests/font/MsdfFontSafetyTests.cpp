@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition: the checks on a mod's font (issue #305).
 //
 //   faf_msdf_safety_tests [folder of fonts that must pass the structure check] [more fonts for the out of memory sweep]

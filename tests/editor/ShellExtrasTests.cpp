@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The shell's smaller parts: settings files (format, .bad, reset), data discovery, frame pacing, the tooltip check's
 // tally, resource snapping.
 

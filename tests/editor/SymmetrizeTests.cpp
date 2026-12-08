@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Symmetry detection with markers and Make symmetric with options (src/editor/tools/EdSymmetryCheck.cpp,
 // EdSymmetrize.cpp; FAF Studio's symmetry.lua and `symmetrize` op): images about any centre, start positions and
 // resource markers that prove or rule out a mode, an axis a little off the middle, and the heights, masks and

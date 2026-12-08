@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Lua values leaving and re-entering a state: the SCR byte stream (LuaObject::ToByteStream,
 // 0x004D2C80, and SCR_FromByteStream, 0x004D2A40) that lobby messages and sim callbacks use, the
 // `serialize` library's text archives (0x00923AC0 / 0x00923D20), and string.dump with

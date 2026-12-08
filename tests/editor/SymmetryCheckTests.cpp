@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's symmetry check (src/editor/tools/EdSymmetryCheck.cpp), as the plan's stage 3 asks: it
 // finds a planted one-vertex difference, and copying the source part to the copies clears it.
 

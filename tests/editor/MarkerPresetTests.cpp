@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The map editor's marker files (src/editor/doc/EdMarkerPreset.cpp): FAForeverMapEditor's `.fafmapmarkers`, read and
 // written, with Unity's Euler angles and FAFME's world units.
 

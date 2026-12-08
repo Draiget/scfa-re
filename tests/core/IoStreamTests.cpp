@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The streams that move bytes somewhere: PipeStream (in memory, between threads), FileStream (a file under a
 // temporary folder) and ZLibOutputFilterStream (raw deflate/inflate into a pipe). Compressed bytes are checked
 // by inflating them with zlib itself, and the inflate side is fed what zlib's own deflate produced.

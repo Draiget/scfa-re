@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (dedicated-server plan WPL.4, WPL.5, WPR.11): the Windows
 // platform services the simulation uses - symbol-handler init, crash-report
 // attachment paths, call stacks and their formatting, the last Win32 error as

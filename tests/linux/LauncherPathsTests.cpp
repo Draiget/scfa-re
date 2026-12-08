@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Engine addition (issue #522): FAF's and the game's own folders as the launcher finds them on POSIX, where the
 // engine's own paths keep Windows' backslashes and faf-launch starts the game with an init file outside FAF's data
 // folder.

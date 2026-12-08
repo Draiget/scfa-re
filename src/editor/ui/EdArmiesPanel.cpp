@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The Armies panel (View > Armies): the lobby's player slots and the extra armies as cards, and the chosen army's
 // settings.
 

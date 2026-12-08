@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The fourth comparison with FAF Studio (brush target): marker heights in the Check, any-size new maps, the reference
 // maps' numbers, the camera's mouse gestures in keys.ini, strata themes.
 

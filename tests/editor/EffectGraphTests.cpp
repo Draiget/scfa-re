@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // The particle editor's node graph (src/editor/graph/EdEffectGraph.cpp): emitters into graphs and back, the curve
 // nodes, the pins' kinds, FAF's effect templates.
 

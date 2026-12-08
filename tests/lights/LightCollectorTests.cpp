@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Host test of the dynamic light pool (src/moho/render/lights): importance classes, the quality gate, validation,
 // envelope, motion, ranking and the pool limits. No engine objects and no GPU: it compiles LightModel.h and
 // LightCollector.cpp on their own.

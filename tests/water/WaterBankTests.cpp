@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // Host test of the banks of water bodies (src/moho/terrain/water/WaterBanks.h, docs/WATER_SIMULATION.md, "Banks"): the
 // growth of a river's water over the pits beside it (up to the ground, never past the rings, the river's own reach, the
 // sea or another body) and the source patch of water2.fx (it must refuse text it does not recognise and leave it

@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 // stage T7 filters, analysis masks and the colour ramp of the field engine (FAF Studio's
 // docs/projects/editor/TERRAIN_GEN_DESIGN.md, section T7). Engine independent; registered through RegisterOp.
 //
