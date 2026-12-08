@@ -14,6 +14,10 @@
 -- it loads: Leave keeps the action, the game ends (ExitGame), and the front end's launcher runs it (TakePending); a
 -- FAF match the engine starts asks EndForMatch. Off: Options > Battle behind the launcher, /nomenubattle; on in a
 -- test only with /menubattle (the tests' /nomovie turns it off, as it turns off the menu movie).
+--
+-- Silent by default: the battle's weapons, explosions and voices (the World and VO volumes) are turned down while it
+-- runs and its battle and peace music (FAF's UserMusic) don't play; the launcher's own menu music and clicks stay.
+-- Options > Battle sound plays them. The volumes the player set come back when the battle ends, whichever way.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Prefs = import('/lua/user/prefs.lua')
@@ -37,6 +41,11 @@ local kArmies = {
 local kPendingKey = 'scfa_battle_pending' -- the front end's action after the battle: { method, args }
 local kPageKey = 'scfa_battle_page'       -- the page the launcher showed, for the next build
 local kStartsKey = 'scfa_battle_starts'   -- { started = n, failed = n }: a battle that never showed is not retried
+local kVolumesKey = 'scfa_battle_volumes' -- { World = v, VO = v }: the player's volumes while the battle is silent
+local kSilenced = { 'World', 'VO' }        -- the battle's own sounds; Interface (clicks) and Music (the menu's) stay
+-- SupCom.xgs puts Units, Ambient, Weapons, Destroy and Rumble under World and every voice language under VO.
+-- The options FAF's Options page keeps them in (0 to 100): what the player set, also during the battle.
+local kOptionOf = { World = 'fx_volume', VO = 'vo_volume' }
 
 local loading = false -- the user Lua state: a battle this state started is loading (or runs; the state then sleeps)
 local building = false -- the launcher is being built over the load
@@ -63,9 +72,140 @@ function Wanted()
     return value ~= false and value ~= 0 and value ~= 'off'
 end
 
+--- Whether the battle plays its sounds: Options > Battle sound, off unless turned on.
+function SoundWanted()
+    local value = Prefs.GetOption('scfa_menu_battle_sound')
+    return value == true or value == 1 or value == 'on'
+end
+
 local function FrontEndData(key)
     local ok, value = pcall(GetFrontEndData, key)
     return ok and value or nil
+end
+
+-- A category's volume, or nil: with no sound (/nosound, or audio that failed to start) GetVolume gives no number.
+local function Volume(category)
+    local ok, value = pcall(GetVolume, category)
+    return ok and type(value) == 'number' and value or nil
+end
+
+local silenced = false -- this battle's sounds are down (this Lua state)
+local ending = false   -- the battle is being left: its sound watch stops
+local musicKept = false -- FAF's music functions while the battle keeps them quiet
+
+local kMusicCalls = { 'NotifyBattle', 'StartBattleMusic', 'StartPeaceMusic', 'PlayMusic' }
+
+--- Puts back the volumes the battle turned down (front-end data, as every UI build has its own Lua state) and the
+--- game's music. Safe to call any time; does nothing when nothing was turned down.
+function RestoreSound()
+    silenced = false
+    if musicKept then
+        local ok, music = pcall(import, '/lua/UserMusic.lua')
+        if ok and music then
+            for name, call in musicKept do
+                music[name] = call
+            end
+        end
+        musicKept = false
+    end
+    local saved = FrontEndData(kVolumesKey)
+    if type(saved) ~= 'table' then
+        return
+    end
+    for _, category in kSilenced do
+        local option = Prefs.GetOption(kOptionOf[category])
+        if type(option) == 'number' then
+            SetVolume(category, option / 100)
+        elseif type(saved[category]) == 'number' then
+            SetVolume(category, saved[category])
+        end
+    end
+    SetFrontEndData(kVolumesKey, false)
+    LOG('MENU BATTLE: sound back as the player set it')
+end
+
+-- The battle's sounds down and FAF's music for a game (peace music at the start, battle music on fights) off.
+local function Silence()
+    local saved = FrontEndData(kVolumesKey)
+    if type(saved) ~= 'table' then
+        saved = {}
+        for _, category in kSilenced do
+            saved[category] = Volume(category)
+        end
+        SetFrontEndData(kVolumesKey, saved)
+    end
+    for _, category in kSilenced do
+        SetVolume(category, 0)
+    end
+    local ok, music = pcall(import, '/lua/UserMusic.lua')
+    if ok and type(music) == 'table' and not musicKept then
+        musicKept = {}
+        for _, name in kMusicCalls do
+            if music[name] then
+                musicKept[name] = music[name]
+                music[name] = function() end
+            end
+        end
+    end
+    silenced = true
+    LOG('MENU BATTLE: silent (Options > Battle sound plays it)')
+end
+
+-- Ten times a second while the battle runs: a volume the Options page set again goes down again (with no saved
+-- option it is the one to put back), and Options > Battle sound turned on or off while the battle runs takes effect.
+local function WatchSound()
+    if silenced then
+        local saved = FrontEndData(kVolumesKey)
+        saved = type(saved) == 'table' and saved or {}
+        local changed = false
+        for _, category in kSilenced do
+            local now = Volume(category)
+            if now and now > 0 then
+                saved[category] = now
+                SetVolume(category, 0)
+                changed = true
+            end
+        end
+        if changed then
+            SetFrontEndData(kVolumesKey, saved)
+        end
+    end
+    local wanted = SoundWanted()
+    if wanted and silenced then
+        RestoreSound()
+    elseif not wanted and not silenced then
+        Silence()
+    end
+end
+
+--- The battle's game UI: its sounds down and its music off, unless Options > Battle sound plays them; the option
+--- and the Options page's volumes are followed while it runs.
+function SilenceBattle()
+    ending = false
+    if not SoundWanted() then
+        Silence()
+    end
+    ForkThread(function()
+        while not ending and InBattle() do
+            WaitSeconds(0.1)
+            if ending or not InBattle() then
+                break
+            end
+            WatchSound()
+        end
+    end)
+end
+
+-- The battle is being left: its watch stops, and its sound stays down while the session closes. The front end's
+-- launcher (FrontEnd) or the next game's UI (the gamemain hook: OnOtherGameUI) puts the player's volumes back.
+local function EndSound()
+    ending = true
+end
+
+--- The gamemain hook, in a game's UI that is not the battle (a FAF match after EndForMatch, a replay): the player's
+--- volumes back if a battle left them down.
+function OnOtherGameUI()
+    RestoreSound()
 end
 
 local function Starts()
@@ -97,6 +237,7 @@ end
 --- The front end's launcher is up: no battle loads any more; a battle that ended before it ever showed counts as
 --- failed (two such and the launcher stops starting it for this run of the game).
 function FrontEnd()
+    RestoreSound()
     if loading then
         loading = false
         ConExecute('UI_RenderUnitBars true')
@@ -195,6 +336,7 @@ function Leave(method, args)
     SetFrontEndData(kPendingKey, { method = method, args = args or {} })
     LOG('MENU BATTLE: ending it for ' .. tostring(method) .. (loading and not InBattle() and ' (still loading)' or ''))
     loading = false -- asked for: not a battle that failed to show
+    EndSound()
     ExitGame()
     return true
 end
@@ -215,6 +357,7 @@ function EndForMatch()
         SetFrontEndData(kPendingKey, false)
         LOG('MENU BATTLE: ending it for a FAF match')
         loading = false
+        EndSound()
         ExitGame()
     end
 end
@@ -740,6 +883,11 @@ function OnGameUI()
     ConExecute('UI_RenderUnitBars false')
     ConExecute('ren_SelectBoxes false')
     ConExecute('UI_NisRenderIcons false')
+    -- Sound only: an error here must not cost the battle its camera or the HUD hiding.
+    local silentOk, silentWhy = pcall(SilenceBattle)
+    if not silentOk then
+        WARN('MENU BATTLE: its sound could not be turned down: ' .. tostring(silentWhy))
+    end
     ForkThread(Director)
     ForkThread(HideHud)
     LOG('MENU BATTLE: the launcher is over the battle')

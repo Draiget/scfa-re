@@ -219,5 +219,13 @@ function CreateUI(isReplay)
         if not ok then
             WARN('MENU BATTLE: ' .. tostring(why))
         end
+    else
+        -- A game after the battle (a FAF match ends it from the launcher): the volumes it turned down come back.
+        local ok, why = pcall(function()
+            import('/scfa/modules/lua/ui/launcher/battle.lua').OnOtherGameUI()
+        end)
+        if not ok then
+            WARN('MENU BATTLE: ' .. tostring(why))
+        end
     end
 end
