@@ -24,6 +24,9 @@ import sys
 
 # Lab builds from this time (the binary of 2026-12-07 ~17:23 UTC) send DATA copies by default (net_DuplicateGapMs 20).
 COPIES_DEFAULT_SINCE = 1796664188
+# The lab's build from COPIES_DEFAULT_SINCE also resets a channel's reordering allowance after 16 losses with none
+# spurious (ChannelConfig::reorderPersist, in its tree from 2026-12-07 10:40 UTC); the games before it ran without.
+REORDER_PERSIST_SINCE = COPIES_DEFAULT_SINCE
 DESIGNS = {'sv': 'server', 'ls': 'channel', 'lx': 'retail', 'ja': 'retail', 'jo': 'tuned'}
 
 
@@ -129,6 +132,8 @@ def main():
                 con = dict(kv.split('=', 1) for kv in (run.get('con_extra') or '').split(';') if '=' in kv)
                 args['consentreq'] = int(con.get('net_NativeNetConsent', on))
                 args['alivedata'] = int(con.get('net_NativeNetAlive', on))
+        if setup in ('server', 'channel'):
+            args['reorderpersist'] = 16 if run.get('started', 0) >= REORDER_PERSIST_SINCE else 0
         cases.append((tag, setup, args, s))
     lines = []
     for i, (tag, setup, args, _) in enumerate(cases):
