@@ -701,6 +701,13 @@ function renderInfo(lobby: Lobby | undefined): void {
   }
 }
 
+/** The lobby's game settings as it was made with them (the rest are the game's defaults), read-only. */
+function settingsChips(options: Lobby["options"]): Child {
+  const entries = Object.entries(options ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) return h("span", { class: "dim" }, "the game's defaults");
+  return h("ul", { class: "chips" }, ...entries.map(([key, value]) => h("li", { class: "chip" }, `${key}: ${String(value)}`)));
+}
+
 /** Through the control service: the lobby's host, who made it and for what, and the lines the viewer may see. */
 function renderServiceInfo(lobby: Lobby, sv: ServiceLobby): void {
   const map = lobby.map;
@@ -718,6 +725,8 @@ function renderServiceInfo(lobby: Lobby, sv: ServiceLobby): void {
     fact("Made", origin),
     sv.created_by ? fact("By", sv.created_by.name || `FAF user ${sv.created_by.uid}`) : null,
     fact("Who starts it", lobby.control === "organiser" ? "the organiser (nobody hosts)" : lobby.control === "player" ? `the host player${seats.find((seat) => seat.seat === 1)?.name ? ` (${seats.find((seat) => seat.seat === 1)?.name ?? ""})` : ""}` : "–"),
+    // Those who run the lobby have the settings form; everyone else reads them here, as in the game's lobby screen.
+    seesAll() ? null : fact("Game settings", settingsChips(lobby.options), true),
     cpus.length > 0 ? fact("CPUs", cpuChips(cpus, lobby.id)) : null,
     RUNNING.has(lobby.state) && lobby.usage ? fact("Use now", usageLine(cpus.length, lobby.usage), true) : null,
     fact("Started", timeOf(lobby.started_at ?? lobby.created)),
