@@ -17,7 +17,7 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdCommands;
   class EdDocument;
@@ -214,4 +214,4 @@ namespace faf::editor
     std::vector<std::unique_ptr<LuaPlus::LuaState>> mRetired;
     Mod* mLoading = nullptr;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

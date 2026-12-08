@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see ArmyLane.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -273,4 +273,4 @@ namespace faf::remote::wire
     held = std::move(grids);
     return true;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

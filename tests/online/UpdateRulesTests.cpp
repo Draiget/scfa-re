@@ -15,13 +15,13 @@ namespace
   const std::string kSha(64, 'A');
   const std::string kShaLower(64, 'a');
 
-  faf::online::JsonNode Json(
+  scfa::online::JsonNode Json(
     const std::string& text
   )
   {
-    const auto node = faf::online::ParseJson(text);
+    const auto node = scfa::online::ParseJson(text);
     EXPECT_TRUE(node.has_value()) << text;
-    return node ? *node : faf::online::JsonNode{};
+    return node ? *node : scfa::online::JsonNode{};
   }
 } // namespace
 

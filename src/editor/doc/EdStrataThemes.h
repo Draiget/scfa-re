@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct StrataThemeLayer
   {
@@ -38,4 +38,4 @@ namespace faf::editor
   [[nodiscard]] std::string WriteStrataThemes(const std::vector<StrataTheme>& themes);
   /** An id from a name: `user_` and its letters and digits, lower case, others as `_`. */
   [[nodiscard]] std::string StrataThemeId(const std::string& name);
-} // namespace faf::editor
+} // namespace scfa::editor

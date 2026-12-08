@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A decal's footprint as the game keeps it (CWldTerrainDecal): (x, z) is a corner, not the middle; the decal
@@ -84,4 +84,4 @@ namespace faf::editor
 
   /** A short name for a decal type number ("albedo", "normals"...). */
   const char* DecalTypeName(int type);
-} // namespace faf::editor
+} // namespace scfa::editor

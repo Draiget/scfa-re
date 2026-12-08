@@ -21,7 +21,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -288,4 +288,4 @@ namespace faf::editor
     gQueue.clear();
     gWater.pending = false;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

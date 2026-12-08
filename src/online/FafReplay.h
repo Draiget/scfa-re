@@ -14,7 +14,7 @@
 
 #include "online/Json.h"
 
-namespace faf::online
+namespace scfa::online
 {
   struct FafReplayFile
   {
@@ -51,4 +51,4 @@ namespace faf::online
 
   /** Base64 (RFC 4648, padding optional, line breaks ignored) to bytes; the error on any other character. */
   [[nodiscard]] std::expected<std::string, std::string> DecodeBase64(const std::string& text);
-} // namespace faf::online
+} // namespace scfa::online

@@ -17,7 +17,7 @@
 #include <variant>
 #include <vector>
 
-namespace faf::online::link
+namespace scfa::online::link
 {
   struct LinkArg
   {
@@ -79,4 +79,4 @@ namespace faf::online::link
   };
 
   std::string DescribeLink(const LinkMessage& m);
-} // namespace faf::online::link
+} // namespace scfa::online::link

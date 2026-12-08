@@ -14,7 +14,7 @@
 
 #include "moho/effects/rendering/EffectOps.h"
 
-namespace faf::server
+namespace scfa::server
 {
   /** Which name table a name is in. */
   enum class EEffectNameTable : std::uint8_t
@@ -283,4 +283,4 @@ namespace faf::server
     std::vector<SEffectBeatName> mNew; // this lane's names new to the client, in first-use order
     std::uint64_t mNamesSent = 0;
   };
-} // namespace faf::server
+} // namespace scfa::server

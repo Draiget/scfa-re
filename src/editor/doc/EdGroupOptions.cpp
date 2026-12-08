@@ -13,7 +13,7 @@
 #include <set>
 #include <utility>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1567,4 +1567,4 @@ namespace faf::editor
     }
     return targets;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Map-wide scatter (the Props tool's Fill the map): points over a rectangle at a density, none closer than a spacing,
@@ -49,4 +49,4 @@ namespace faf::editor
     std::uint32_t seed,
     int maxNew
   );
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -17,7 +17,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -217,4 +217,4 @@ namespace faf::editor
     );
     return head + text;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -20,7 +20,7 @@
 // Engine addition, server mode: see VisibilityOracle.h. Each step cites the function it
 // reproduces; every write those functions make to the entity is a local value here.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -424,4 +424,4 @@ namespace faf::remote
       return true;
     }
   }
-} // namespace faf::remote
+} // namespace scfa::remote

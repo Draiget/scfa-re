@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct MeshScanFinding
   {
@@ -56,4 +56,4 @@ namespace faf::editor
    */
   [[nodiscard]] std::vector<MeshScanFinding>
   CheckMeshManifest(const edmesh::MeshMap& map, const MeshManifestFacts& facts);
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -11,16 +11,16 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::AutosaveDue;
-using faf::editor::AutosaveNote;
-using faf::editor::BackupMapFolder;
-using faf::editor::BackupsToRemove;
-using faf::editor::EdAutosaveEntry;
-using faf::editor::ListAutosaves;
-using faf::editor::MapFolderFiles;
-using faf::editor::ReadAutosaveNote;
-using faf::editor::RemoveAutosave;
-using faf::editor::RestoreAutosave;
+using scfa::editor::AutosaveDue;
+using scfa::editor::AutosaveNote;
+using scfa::editor::BackupMapFolder;
+using scfa::editor::BackupsToRemove;
+using scfa::editor::EdAutosaveEntry;
+using scfa::editor::ListAutosaves;
+using scfa::editor::MapFolderFiles;
+using scfa::editor::ReadAutosaveNote;
+using scfa::editor::RemoveAutosave;
+using scfa::editor::RestoreAutosave;
 
 namespace
 {

@@ -20,7 +20,7 @@
 // seen. Every new key after that is seen (a top-level key's first write each beat, each new entry
 // of a stored table); an overwrite of an existing entry is not.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CSyncWriters
   {
@@ -31,4 +31,4 @@ namespace faf::headless
     /** Writes "key<TAB>writes<TAB>call site" lines, sorted, and returns a one-line summary. */
     [[nodiscard]] std::string Write(const std::string& path) const;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

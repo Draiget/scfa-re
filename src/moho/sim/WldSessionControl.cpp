@@ -399,7 +399,7 @@ namespace moho
       );
 #if FAF_SERVER_MODE
       driver =
-        faf::remote::client::WrapForLoopback(driver, *rules, launchMap->GetBounds3D(), sessionInfo->mIsMultiplayer);
+        scfa::remote::client::WrapForLoopback(driver, *rules, launchMap->GetBounds3D(), sessionInfo->mIsMultiplayer);
 #endif
       sEarlySim.driver = driver;
     }
@@ -594,7 +594,7 @@ namespace moho
         // Engine addition, server mode (plan WP2.8): a server session's client has no sim. Its driver makes every
         // beat from the server's views (remote/client/NetworkSimDriver.h); no rejoin restore, replay timeline,
         // recording (the server keeps the replay) or sim pacing.
-        const bool serverSession = faf::remote::client::HasServerLaunch();
+        const bool serverSession = scfa::remote::client::HasServerLaunch();
 #else
         constexpr bool serverSession = false;
 #endif
@@ -619,9 +619,9 @@ namespace moho
           }
           // Plan WP2.6: what the loaded rules hold goes to the server before the driver says the game is loaded.
           const fa::string& gameMods = sessionInfo->mLaunchInfo->mGameMods;
-          faf::remote::ReportServerContent(*wldSession->mRules, std::string(gameMods.c_str(), gameMods.size()));
+          scfa::remote::ReportServerContent(*wldSession->mRules, std::string(gameMods.c_str(), gameMods.size()));
           driver =
-            faf::remote::client::CreateServerSessionDriver(*wldSession->mRules, *sessionInfo->mLaunchInfo, heights);
+            scfa::remote::client::CreateServerSessionDriver(*wldSession->mRules, *sessionInfo->mLaunchInfo, heights);
           // The driver makes its own client manager, which the session's start never saw (a lockstep session's gets
           // the UI interface when it begins): chat the server relays reaches the UI through it (plan WP11.4).
           driver->GetClientManager()->SetUIInterface(&sCWldUiInterface);
@@ -645,7 +645,7 @@ namespace moho
           // Engine addition, server mode: `/loopback` runs the session through the remote
           // driver, the lockstep driver standing in for its server (replays and single-player
           // sessions only). Without it, unchanged.
-          driver = faf::remote::client::WrapForLoopback(
+          driver = scfa::remote::client::WrapForLoopback(
             driver, *wldSession->mRules, launchMap->GetBounds3D(), wldSession->IsMultiplayer != 0
           );
 #endif
@@ -707,7 +707,7 @@ namespace moho
         static_cast<CClientManagerImpl*>(clientManager), nullptr, sessionInfo->mLaunchInfo, sessionInfo->mSourceId
       );
 #if FAF_SERVER_MODE
-      driver = faf::remote::client::WrapForLoopback(
+      driver = scfa::remote::client::WrapForLoopback(
         driver, *session.mRules, launchMap->GetBounds3D(), session.IsMultiplayer != 0
       );
 #endif

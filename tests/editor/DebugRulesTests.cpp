@@ -7,9 +7,9 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::EdStepMode;
-using faf::editor::ShouldPause;
-using faf::editor::SourceIsFile;
+using scfa::editor::EdStepMode;
+using scfa::editor::ShouldPause;
+using scfa::editor::SourceIsFile;
 
 namespace
 {

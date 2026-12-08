@@ -20,7 +20,7 @@
 
 // Engine addition, dedicated server: see ControlListener.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -680,4 +680,4 @@ namespace faf::server
       requests.push_back(std::move(*request));
     }
   }
-} // namespace faf::server
+} // namespace scfa::server

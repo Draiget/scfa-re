@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * An adaptive map's `_tables.lua` (the "Ultimate maps" script by CookieNoob and KeyBlue that FAF's adaptive maps use;
@@ -124,4 +124,4 @@ namespace faf::editor
   );
   /** The text without option `key` (unchanged when it has none). */
   std::string WithoutLobbyOption(const std::string& text, const std::string& key);
-} // namespace faf::editor
+} // namespace scfa::editor

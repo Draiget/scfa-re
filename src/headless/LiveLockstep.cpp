@@ -50,11 +50,11 @@
 
 #include <juice/juice.h>
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
-    namespace nl = faf::netlink;
+    namespace nl = scfa::netlink;
     using Clock = std::chrono::steady_clock;
 
     struct SHuman
@@ -77,7 +77,7 @@ namespace faf::headless
       }
 
       [[nodiscard]] bool OffersGameChannel(
-        faf::remote::net::ChannelKeys& keys,
+        scfa::remote::net::ChannelKeys& keys,
         bool& keyed
       ) const override
       {
@@ -737,11 +737,11 @@ namespace faf::headless
       peer->link->Close();
     }
   }
-} // namespace faf::headless
+} // namespace scfa::headless
 
 #else // !FAF_HEADLESS_LIVE
 
-namespace faf::headless
+namespace scfa::headless
 {
   bool LIVE_Available() noexcept
   {
@@ -771,6 +771,6 @@ namespace faf::headless
   }
 
   void LIVE_Finish() {}
-} // namespace faf::headless
+} // namespace scfa::headless
 
 #endif

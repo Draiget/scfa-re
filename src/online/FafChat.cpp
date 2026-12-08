@@ -6,7 +6,7 @@
 #include <cctype>
 #include <utility>
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -660,4 +660,4 @@ namespace faf::online
       mOrder.push_back(nick);
     }
   }
-} // namespace faf::online
+} // namespace scfa::online

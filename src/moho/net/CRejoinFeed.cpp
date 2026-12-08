@@ -1964,7 +1964,7 @@ std::expected<void, fa::string> moho::REJOIN_BeginSetup(
     // In native mode the launcher knows players, not the addresses the game gives their links.
     std::string address = entry.substr(0, equals);
     if (!address.empty() && address.find_first_not_of("0123456789") == std::string::npos) {
-      address = faf::netlink::EngineAddressText(std::atoll(address.c_str()));
+      address = scfa::netlink::EngineAddressText(std::atoll(address.c_str()));
     }
     if (!NET_GetAddrInfo(address.c_str(), 0, false, peer->address, peer->port) || peer->port == 0) {
       return refuse("A peer's address could not be read.");

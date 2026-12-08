@@ -41,7 +41,7 @@
       return std::unexpected(std::move(fafGpuTry.error()));                                                            \
   } while (false)
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using u32 = std::uint32_t;
   using u64 = std::uint64_t;
@@ -388,4 +388,4 @@ namespace faf::editor::gpu
    * `targetMs`, `remaining` iterations left. */
   [[nodiscard]] u32 NextBatch(u32 batch, double ms, double targetMs, u32 remaining);
 
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

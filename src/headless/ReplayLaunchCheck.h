@@ -10,7 +10,7 @@
 // participants in the lobby's order and in another order (as a game server's roster would give
 // them), and compares every field the header carries with the recorded one, byte for byte.
 
-namespace faf::headless
+namespace scfa::headless
 {
   struct SLaunchCheckResult
   {
@@ -26,4 +26,4 @@ namespace faf::headless
    * header (another client's replay of the same game), or with its own when that is empty.
    */
   [[nodiscard]] SLaunchCheckResult RunLaunchCheck(const std::string& replayPath, const std::string& expectPath);
-} // namespace faf::headless
+} // namespace scfa::headless

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "netlink/GameCounters.h"
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   namespace
   {
@@ -90,4 +90,4 @@ namespace faf::netlink
     const std::uint64_t expected = received - repeats + lost;
     return expected > 0 ? 100.0 * static_cast<double>(lost) / static_cast<double>(expected) : 0.0;
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

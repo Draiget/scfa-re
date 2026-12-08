@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -218,4 +218,4 @@ namespace faf::editor
     (void)mTarget->GetSurface(surface);
     mImage = EdImGuiRenderer::TargetImage(surface.get());
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -18,7 +18,7 @@
 #include <iterator>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   const std::string& EmbeddedEditorData(const std::string& name);
 
@@ -658,4 +658,4 @@ namespace faf::editor
       }
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

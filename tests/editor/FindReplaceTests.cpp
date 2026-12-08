@@ -12,16 +12,16 @@
 
 namespace
 {
-  using faf::editor::CountFindTypes;
-  using faf::editor::FindKind;
-  using faf::editor::FindMatches;
-  using faf::editor::FindObject;
-  using faf::editor::FindScope;
-  using faf::editor::FindTypeLabel;
-  using faf::editor::HeightBrushCentres;
-  using faf::editor::InFirstPart;
-  using faf::editor::kMaxSymmetryCopies;
-  using faf::editor::Symmetry;
+  using scfa::editor::CountFindTypes;
+  using scfa::editor::FindKind;
+  using scfa::editor::FindMatches;
+  using scfa::editor::FindObject;
+  using scfa::editor::FindScope;
+  using scfa::editor::FindTypeLabel;
+  using scfa::editor::HeightBrushCentres;
+  using scfa::editor::InFirstPart;
+  using scfa::editor::kMaxSymmetryCopies;
+  using scfa::editor::Symmetry;
 
   constexpr int kSide = 257;
 

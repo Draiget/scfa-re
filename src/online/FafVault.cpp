@@ -16,7 +16,7 @@
 
 #include "online/Url.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -463,4 +463,4 @@ namespace faf::online
     }
     return rows;
   }
-} // namespace faf::online
+} // namespace scfa::online

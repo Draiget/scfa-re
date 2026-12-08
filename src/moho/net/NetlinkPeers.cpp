@@ -33,7 +33,7 @@ namespace moho
 {
   namespace
   {
-    namespace nl = faf::netlink;
+    namespace nl = scfa::netlink;
 
     // Issue #322: the game protocol's counts on one link, for the network panel.
     // Sends count on the game's thread, arrivals on libjuice's.
@@ -63,7 +63,7 @@ namespace moho
 
       // Game channel (net_GameChannel): the link says whether both ends offered it.
       [[nodiscard]] bool OffersGameChannel(
-        faf::remote::net::ChannelKeys& keys,
+        scfa::remote::net::ChannelKeys& keys,
         bool& keyed
       ) const override
       {
@@ -559,7 +559,7 @@ namespace moho
       const int beat
     )
     {
-      const faf::netlink::WireTotals wire = faf::netlink::GetWireTotals();
+      const scfa::netlink::WireTotals wire = scfa::netlink::GetWireTotals();
       gpg::Logf(
         "NET: links at beat %d: %llu packets, %llu bytes",
         beat,
@@ -604,7 +604,7 @@ namespace moho
 
   bool NETLINK_ReconnectPeer(
     const std::int64_t id,
-    const faf::netlink::PathChoice* const choice
+    const scfa::netlink::PathChoice* const choice
   )
   {
     return Links().Reconnect(id, choice);
@@ -670,7 +670,7 @@ namespace moho
     fa::vector<SNetCommandArg>& args
   )
   {
-    namespace nl = faf::netlink;
+    namespace nl = scfa::netlink;
     if (!Links().IsNative()) {
       return false;
     }

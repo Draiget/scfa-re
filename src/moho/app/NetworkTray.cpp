@@ -197,8 +197,8 @@ namespace moho
           static_cast<unsigned long long>(p.resends)
         );
         out += "peer " + PeerName(p) + ": " + p.state + ", attempts " + std::to_string(p.attempts) + ", " +
-          NETPANEL_PathText(p) + " (picked: " + faf::netlink::PathChoiceText(p.choice) + "), round trip " + RttText(p) +
-          ", lane " +
+          NETPANEL_PathText(p) + " (picked: " + scfa::netlink::PathChoiceText(p.choice) + "), round trip " +
+          RttText(p) + ", lane " +
           std::string(
                  p.gameChannel ? (p.gameChannelEncrypted ? "game channel, encrypted" : "game channel")
                    : p.onLane  ? (p.laneEncrypted ? "encrypted" : "plain")

@@ -6,7 +6,7 @@
 #include <cctype>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -493,4 +493,4 @@ namespace faf::editor
     }
     return problems;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

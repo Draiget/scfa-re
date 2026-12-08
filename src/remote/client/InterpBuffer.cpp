@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see InterpBuffer.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   void CInterpBuffer::Configure(
     const SInterpConfig& config
@@ -226,4 +226,4 @@ namespace faf::remote::client
   {
     return mTarget;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

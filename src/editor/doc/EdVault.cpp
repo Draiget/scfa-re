@@ -13,7 +13,7 @@
 
 #include "zlib.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -248,4 +248,4 @@ namespace faf::editor
       mState = State::Idle;
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

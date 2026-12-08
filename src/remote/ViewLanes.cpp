@@ -18,7 +18,7 @@
 #include "remote/ArmyRecords.h"
 #include "remote/VisibilityOracle.h"
 
-namespace faf::remote
+namespace scfa::remote
 {
   wire::SFrameCodec MakeViewCodec(
     const float mapSizeX,
@@ -732,4 +732,4 @@ namespace faf::remote
     }
     OnLanesEncoded(army, lanes);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

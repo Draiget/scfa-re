@@ -13,7 +13,7 @@
 
 #include "editor/doc/EdPackage.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** Where the FAF vault serves its map archives (public; the FAF client downloads from here too). */
   constexpr const char kVaultMapUrl[] = "https://content.faforever.com/maps/";
@@ -103,4 +103,4 @@ namespace faf::editor
     VaultMapName mMap;
     std::filesystem::path mMapsFolder;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

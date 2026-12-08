@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   struct WebRtcOptions
   {
@@ -79,4 +79,4 @@ namespace faf::netlink
     std::atomic<bool> mOpen{false};
     std::atomic<bool> mFailed{false};
   };
-} // namespace faf::netlink
+} // namespace scfa::netlink

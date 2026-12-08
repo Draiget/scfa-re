@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<std::vector<int>> FindSymmetryPartners(
     const std::vector<FollowItem>& items,
@@ -81,4 +81,4 @@ namespace faf::editor
     }
     return copies;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -7,7 +7,7 @@
 
 // Engine addition, server mode (plan WP9.3): see `HasEffectBlueprint` in EffectLaneApplier.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   bool HasEffectBlueprint(
     moho::RRuleGameRules& rules,
@@ -30,4 +30,4 @@ namespace faf::remote::client
       return moho::RULE_FindEmitterBlueprintByName(&rules, name.c_str()) != nullptr;
     }
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

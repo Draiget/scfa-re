@@ -10,7 +10,7 @@
 
 #include "editor/terrain/gpu/EdGpuGen.h"
 
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/filt_bilateral_params.hlsli"
@@ -20,9 +20,9 @@ namespace faf::editor::gpu::hk
 #include "editor/terrain/gpu/filt_normal_params.hlsli"
 #include "editor/terrain/gpu/filt_occlusion_params.hlsli"
 #include "editor/terrain/gpu/filt_terrain_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using namespace gen;
 
@@ -557,4 +557,4 @@ namespace faf::editor::gpu
     };
     const Registrar gRegistrar;
   } // namespace
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

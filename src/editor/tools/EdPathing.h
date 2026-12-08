@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The footprint numbers a unit's pathing goes by (SFootprint: occupancy caps, MaxSlope, Min/MaxWaterDepth). */
   struct PathFootprint
@@ -39,4 +39,4 @@ namespace faf::editor
   /** The area of the passable cell nearest (x, z) within `reach` cells (a resource on a slope is reached beside it), or
    * 0. */
   int AreaNear(const std::vector<int>& areas, int cellsX, int cellsZ, float x, float z, int reach);
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -10,7 +10,7 @@
 #include <cstring>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   bool SaveUnit::operator==(
     const SaveUnit& other
@@ -651,4 +651,4 @@ namespace faf::editor
       std::ranges::to<std::vector<std::string>>();
     return names;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -31,5 +31,5 @@ namespace moho
 
   /** release.json's entry with `field` == `value`: its file name and SHA-256 (lowercase). */
   [[nodiscard]] std::expected<std::pair<std::string, std::string>, std::string>
-  ManifestFile(const faf::online::JsonNode& manifest, const std::string& field, const std::string& value);
+  ManifestFile(const scfa::online::JsonNode& manifest, const std::string& field, const std::string& value);
 } // namespace moho

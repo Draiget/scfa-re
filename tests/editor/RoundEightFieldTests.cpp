@@ -15,7 +15,7 @@
 
 namespace
 {
-  using namespace faf::editor;
+  using namespace scfa::editor;
 
   std::size_t ParamAt(
     const NodeType& type,

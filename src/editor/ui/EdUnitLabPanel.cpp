@@ -20,7 +20,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   EdUnitLabPanel::EdUnitLabPanel(
     EdModPanel& project
@@ -552,4 +552,4 @@ namespace faf::editor
       ImGui::PopID();
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

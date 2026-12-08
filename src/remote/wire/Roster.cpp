@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see Roster.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -133,4 +133,4 @@ namespace faf::remote::wire
     }
     return roster;
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

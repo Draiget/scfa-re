@@ -10,7 +10,7 @@
 
 // Engine addition, server mode: see SessionTables.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -291,4 +291,4 @@ namespace faf::remote::wire
     }
     return reader.Ok();
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

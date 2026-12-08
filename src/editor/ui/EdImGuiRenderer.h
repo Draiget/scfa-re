@@ -19,7 +19,7 @@ namespace gpg::gal
   class GpuProgram;
 } // namespace gpg::gal
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Draws Dear ImGui's frames through gal's GPU-program path (gpg/gal/GpuDriven.h), so the same
@@ -73,4 +73,4 @@ namespace faf::editor
     std::vector<std::uint8_t> mVertexStage;
     std::vector<std::uint32_t> mIndexStage;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -238,4 +238,4 @@ namespace faf::editor
     out.insert(out.end(), dds.begin(), dds.end());
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

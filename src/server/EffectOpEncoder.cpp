@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace faf::server
+namespace scfa::server
 {
   using moho::EEffectOp;
 
@@ -583,4 +583,4 @@ namespace faf::server
     }
     return true;
   }
-} // namespace faf::server
+} // namespace scfa::server

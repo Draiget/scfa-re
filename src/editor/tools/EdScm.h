@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** A Wavefront OBJ model as read: positions, texture coordinates, normals and triangles of their corners. */
   struct ObjMesh
@@ -73,4 +73,4 @@ namespace faf::editor
     float scale,
     const std::string& info
   );
-} // namespace faf::editor
+} // namespace scfa::editor

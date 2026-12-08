@@ -10,7 +10,7 @@
 #include <memory>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1448,4 +1448,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

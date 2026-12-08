@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** A terrain type from the game's `/lua/TerrainTypes.lua`: the byte a map's cell holds (its TypeCode) and its look.
    */
@@ -67,4 +67,4 @@ namespace faf::editor
     int gridHeight,
     bool onlyDefault
   );
-} // namespace faf::editor
+} // namespace scfa::editor

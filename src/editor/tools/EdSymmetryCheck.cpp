@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
 
   SymmetryReport CheckSymmetry(
@@ -454,4 +454,4 @@ namespace faf::editor
     }
     return best;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

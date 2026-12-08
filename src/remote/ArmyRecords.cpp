@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see ArmyRecords.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -127,4 +127,4 @@ namespace faf::remote
     army.mHandicapValue = record.handicapValue;
     army.mHandicapExtra = record.handicapExtra;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -94,7 +94,7 @@ namespace
   )
   {
     std::println("[{}] FATAL {}", gLabel, message != nullptr ? message : "engine Die()");
-    std::println("[{}] VERDICT ended=False mismatches={} crash=True", gLabel, faf::headless::ChecksumMismatchCount());
+    std::println("[{}] VERDICT ended=False mismatches={} crash=True", gLabel, scfa::headless::ChecksumMismatchCount());
     EndProcess(kExitCrash);
   }
 
@@ -110,7 +110,7 @@ namespace
       record != nullptr ? record->ExceptionCode : 0ul,
       record != nullptr ? record->ExceptionAddress : nullptr
     );
-    std::println("[{}] VERDICT ended=False mismatches={} crash=True", gLabel, faf::headless::ChecksumMismatchCount());
+    std::println("[{}] VERDICT ended=False mismatches={} crash=True", gLabel, scfa::headless::ChecksumMismatchCount());
     EndProcess(kExitCrash);
   }
 #else
@@ -128,7 +128,7 @@ namespace
     void* frames[64];
     platform::posix::BacktraceSymbolsFd(frames, platform::posix::Backtrace(frames, 64), 1);
     std::printf(
-      "[%s] VERDICT ended=False mismatches=%d crash=True\n", gLabel.c_str(), faf::headless::ChecksumMismatchCount()
+      "[%s] VERDICT ended=False mismatches=%d crash=True\n", gLabel.c_str(), scfa::headless::ChecksumMismatchCount()
     );
     EndProcess(kExitCrash);
   }
@@ -352,7 +352,7 @@ int HEADLESS_Main(
 #endif
   gpg::SetDieHandler(&ReplayDieHandler);
 
-  faf::headless::SReplayOptions options{};
+  scfa::headless::SReplayOptions options{};
   bool bad = false;
   (void)ReadOption("--label", gLabel);
   options.label = gLabel;
@@ -371,7 +371,7 @@ int HEADLESS_Main(
   (void)ReadIntOption("--rejoin-port", options.rejoinPort, bad);
   (void)ReadIntOption("--rejoin-beat", options.rejoinBeat, bad);
   if (liveGame) {
-    if (!faf::headless::LIVE_Available()) {
+    if (!scfa::headless::LIVE_Available()) {
       std::println(stderr, "[{}] --live-match: this build has no live lockstep mode", gLabel);
       return kExitBadInput;
     }
@@ -462,7 +462,7 @@ int HEADLESS_Main(
   {
     int poseTracks = 1;
     if (ReadIntOption("--pose-tracks", poseTracks, bad)) {
-      faf::remote::SetPoseTracksSwitch(poseTracks != 0); // plan WP8.5, as the server's
+      scfa::remote::SetPoseTracksSwitch(poseTracks != 0); // plan WP8.5, as the server's
     }
   }
   options.poseCheck = moho::CFG_GetArgOption("--pose-check", 0, nullptr);
@@ -609,7 +609,7 @@ int HEADLESS_Main(
   // `--sync-policy <file>`: the Lua routing answers from a policy file (tools/sync-routing/policy_gen.py) instead of
   // the compiled table, so a generated policy runs through the spy without a rebuild.
   if (std::string policyPath; ReadOption("--sync-policy", policyPath)) {
-    if (auto used = faf::remote::UseSyncPolicyFile(policyPath); !used) {
+    if (auto used = scfa::remote::UseSyncPolicyFile(policyPath); !used) {
       std::printf("[%s] --sync-policy: %s\n", gLabel.c_str(), used.error().c_str());
       return kExitBadInput;
     }
@@ -617,13 +617,13 @@ int HEADLESS_Main(
       "[%s] sync policy %s: %zu keys, FAF game version %s\n",
       gLabel.c_str(),
       policyPath.c_str(),
-      faf::remote::SyncKeyRoutes().size(),
-      faf::remote::SyncPolicyGameVersionsText().c_str()
+      scfa::remote::SyncKeyRoutes().size(),
+      scfa::remote::SyncPolicyGameVersionsText().c_str()
     );
   }
   // `--view-audit` (plan WP6.9): `srv_ViewAudit 1`, as `/con srv_ViewAudit=1` sets it, for the views a run builds.
   if (moho::CFG_GetArgOption("--view-audit", 0, nullptr)) {
-    faf::remote::SetViewAuditSwitch(true);
+    scfa::remote::SetViewAuditSwitch(true);
   }
 #endif
   std::println("[{}] replay {}", gLabel, options.replayPath);
@@ -698,7 +698,7 @@ int HEADLESS_Main(
     // Plan WP2.10: the header against `BuildLaunchInfo`; plays nothing.
     std::string expectPath;
     (void)ReadOption("--launch-expect", expectPath);
-    const faf::headless::SLaunchCheckResult check = faf::headless::RunLaunchCheck(options.replayPath, expectPath);
+    const scfa::headless::SLaunchCheckResult check = scfa::headless::RunLaunchCheck(options.replayPath, expectPath);
     if (!check.ran) {
       std::println("[{}] LAUNCHCHECK error: {}", gLabel, check.error);
       std::fflush(stdout);
@@ -709,9 +709,9 @@ int HEADLESS_Main(
     EndProcess(check.differences == 0 ? 0 : 1);
   }
 
-  faf::headless::InstallChecksumWatch(gLabel);
-  const faf::headless::SReplayResult result =
-    seekPlan.empty() ? faf::headless::RunReplay(options) : faf::headless::RunSeekPlan(options, seekPlan);
+  scfa::headless::InstallChecksumWatch(gLabel);
+  const scfa::headless::SReplayResult result =
+    seekPlan.empty() ? scfa::headless::RunReplay(options) : scfa::headless::RunSeekPlan(options, seekPlan);
 
   const char* const label = gLabel.c_str();
   if (!result.error.empty()) {

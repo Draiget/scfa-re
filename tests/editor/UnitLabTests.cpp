@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -103,4 +103,4 @@ namespace faf::editor
     EXPECT_TRUE(h.Record("speed", before, e, "", 1.1));
     EXPECT_EQ(h.Size(), 3U);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

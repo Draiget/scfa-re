@@ -8,7 +8,7 @@
 
 // Engine addition, dedicated server: see ControlChannel.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -228,4 +228,4 @@ namespace faf::server
     mMessages.erase(mMessages.begin());
     return true;
   }
-} // namespace faf::server
+} // namespace scfa::server

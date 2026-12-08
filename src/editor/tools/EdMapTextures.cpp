@@ -11,7 +11,7 @@
 #include <map>
 #include <memory>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -421,4 +421,4 @@ namespace faf::editor
     }
     return rgba;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

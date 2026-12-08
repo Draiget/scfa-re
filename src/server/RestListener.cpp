@@ -15,7 +15,7 @@
 
 // Engine addition, dedicated server: see RestListener.h.
 
-namespace faf::server
+namespace scfa::server
 {
   namespace
   {
@@ -502,4 +502,4 @@ namespace faf::server
       return connection->socket < 0;
     });
   }
-} // namespace faf::server
+} // namespace scfa::server

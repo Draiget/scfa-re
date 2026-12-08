@@ -9,7 +9,7 @@
 
 #include "editor/ui/EdCommands.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   EdCardGrid CardGrid(
     const float available,
@@ -126,4 +126,4 @@ namespace faf::editor
     };
     return kKinds;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -11,7 +11,7 @@
 #include "editor/terrain/EdFieldUtil.h"
 #include "editor/terrain/gpu/EdGpuFieldCommon.h"
 
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/field_glacier_params.hlsli"
@@ -20,9 +20,9 @@ namespace faf::editor::gpu::hk
 #include "editor/terrain/gpu/field_snowinit_params.hlsli"
 #include "editor/terrain/gpu/field_weather_params.hlsli"
 #include "editor/terrain/gpu/field_wind_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using namespace fops;
 
@@ -732,4 +732,4 @@ namespace faf::editor::gpu
     };
     const Registrar gRegistrar;
   } // namespace
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

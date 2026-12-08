@@ -12,7 +12,7 @@
 #include "lua/luaplus/include/lauxlib.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -349,4 +349,4 @@ namespace faf::editor
     mPause = Pause{};
     mStepDepth = depth;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

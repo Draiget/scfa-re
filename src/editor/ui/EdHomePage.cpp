@@ -29,7 +29,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -921,4 +921,4 @@ namespace faf::editor
     ImGui::EndChild();
     ImGui::TextDisabled("Enter: the FAF vault page with these words.");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

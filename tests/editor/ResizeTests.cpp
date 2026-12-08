@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -224,4 +224,4 @@ namespace faf::editor
     );
     EXPECT_EQ(WithScenarioSize("no size", 1, 1), "no size");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

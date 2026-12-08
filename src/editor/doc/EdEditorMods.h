@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Editor mods (design §8 Assets and mods, after FAF Studio's editor mod API): a mod whose `mod_info.lua` says
@@ -44,4 +44,4 @@ namespace faf::editor
   /** The turned-on mods (uids), kept as a uid a line. */
   [[nodiscard]] std::set<std::string> ParseEnabledMods(const std::string& text);
   [[nodiscard]] std::string SaveEnabledMods(const std::set<std::string>& uids);
-} // namespace faf::editor
+} // namespace scfa::editor

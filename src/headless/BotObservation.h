@@ -59,7 +59,7 @@ namespace gpg
   class Stream;
 }
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CBotCommandRecorder;
 
@@ -142,4 +142,4 @@ namespace faf::headless
     std::uint64_t mCommandsWritten = 0;
     std::atomic<std::uint64_t> mDecodeErrors{0}; // messages this observation's decoder threw on (sim's thread)
   };
-} // namespace faf::headless
+} // namespace scfa::headless

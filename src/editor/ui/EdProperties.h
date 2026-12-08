@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What the Properties panel shows: the selection's active (first) item, by kind. */
   struct SelectionProperties
@@ -67,4 +67,4 @@ namespace faf::editor
     std::string key;
     std::string value;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

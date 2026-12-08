@@ -23,7 +23,7 @@
 // the frame it shows and the next one (`ComputeFrameDelta`), so a mistake in applying one
 // update is corrected by the next.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   /**
    * One item of a unit's stats tree (`Stats<StatItem>`, what `UserUnit::GetStat` reads: veterancy,
@@ -502,4 +502,4 @@ namespace faf::remote::wire
    */
   [[nodiscard]] bool
   DecodeFrame(BitReader& reader, const SViewFrame* baseline, const SFrameCodec& codec, SViewFrame& out);
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

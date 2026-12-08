@@ -18,7 +18,7 @@
 #include "online/Json.h"
 #include "platform/Http.h"
 
-namespace faf::online
+namespace scfa::online
 {
   /** One seat of a lobby ("A lobby as its viewer sees it"). */
   struct ServerSeat
@@ -149,4 +149,4 @@ namespace faf::online
 
   /** One lobby object as the service sends it. */
   [[nodiscard]] ServerRoom ReadServerLobby(const JsonNode& node);
-} // namespace faf::online
+} // namespace scfa::online

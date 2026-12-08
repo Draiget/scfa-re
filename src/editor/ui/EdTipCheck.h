@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The tooltip coverage check (FAF Studio's tipcheck, `/tipcheck`): the mouse is moved over every panel on a grid,
@@ -91,4 +91,4 @@ namespace faf::editor
     TipTally mTally;
     float mSavedDelays[3] = {};
   };
-} // namespace faf::editor
+} // namespace scfa::editor

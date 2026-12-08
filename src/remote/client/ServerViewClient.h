@@ -34,7 +34,7 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /**
    * `GameInfo`: the map's size, the player's army (-1: none), command source, and whether the game has fog of war (as
@@ -249,4 +249,4 @@ namespace faf::remote::client
     std::unordered_map<std::uint32_t, moho::HSound*> mLoops;
     std::vector<std::pair<std::uint32_t, moho::HSound*>> mStoppedLoops; // freed some beats after their stop
   };
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

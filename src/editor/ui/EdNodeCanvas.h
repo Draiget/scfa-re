@@ -12,7 +12,7 @@
 struct ImVec2;
 struct ImDrawList;
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Draws a node graph and edits it, as UE4's material graph does: nodes with a coloured header by category, typed
@@ -146,4 +146,4 @@ namespace faf::editor
 
   /** A category's header colour (ImU32). */
   std::uint32_t NodeCategoryColor(const std::string& category);
-} // namespace faf::editor
+} // namespace scfa::editor

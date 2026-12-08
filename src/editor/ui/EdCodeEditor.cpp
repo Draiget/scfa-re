@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -515,4 +515,4 @@ namespace faf::editor
     ImGui::PopFont();
     return changed;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

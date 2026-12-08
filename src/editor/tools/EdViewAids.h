@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** Game units in a kilometre on the game's scale (a 20 km map is 1024 units). */
   constexpr float kUnitsPerKm = 51.2f;
@@ -25,4 +25,4 @@ namespace faf::editor
 
   /** "123.4 units, 2.41 km" for a measured distance. */
   std::string DistanceText(float units);
-} // namespace faf::editor
+} // namespace scfa::editor

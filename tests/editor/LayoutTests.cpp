@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::FillHeightFor;
+using scfa::editor::FillHeightFor;
 
 namespace
 {

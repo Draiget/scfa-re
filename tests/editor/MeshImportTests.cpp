@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -136,4 +136,4 @@ namespace faf::editor
     }
     EXPECT_TRUE(found);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

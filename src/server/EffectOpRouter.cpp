@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <bit>
 
-namespace faf::server
+namespace scfa::server
 {
   using moho::EEffectOp;
 
@@ -335,4 +335,4 @@ namespace faf::server
     mNames.Finish(mOps, count, lane, beat.ticked);
     mOpsSent += count;
   }
-} // namespace faf::server
+} // namespace scfa::server

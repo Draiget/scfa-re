@@ -12,7 +12,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -201,4 +201,4 @@ namespace faf::editor
     }
     ImGui::EndPopup();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

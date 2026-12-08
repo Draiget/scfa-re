@@ -31,7 +31,7 @@
 
 // Engine addition, server mode: see FrameBuilder.h. Reads the packet only.
 
-namespace faf::remote
+namespace scfa::remote
 {
   std::uint32_t SessionSoundId(
     const moho::CSndParams* const params,
@@ -1443,4 +1443,4 @@ namespace faf::remote
     }
     mSent.erase(sent, mSent.end());
   }
-} // namespace faf::remote
+} // namespace scfa::remote

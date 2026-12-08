@@ -45,7 +45,7 @@ namespace moho
   class Sim;
 } // namespace moho
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** What a lockstep client focused on one army holds for one entity this beat. */
   struct SViewVisibility
@@ -150,4 +150,4 @@ namespace faf::remote
     std::uint32_t unitId,
     std::array<std::int32_t, 32>* blipIds = nullptr
   );
-} // namespace faf::remote
+} // namespace scfa::remote

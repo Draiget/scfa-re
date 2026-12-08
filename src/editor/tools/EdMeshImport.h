@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** A `.scm` model as read back (version 5, moho::SScmFile's layout): what the editor needs of it. */
   struct ScmModel
@@ -81,4 +81,4 @@ namespace faf::editor
    * the highest vertex plus this, and the mesh checks expect it.
    */
   inline constexpr float kMeshHighMargin = 32.0f;
-} // namespace faf::editor
+} // namespace scfa::editor

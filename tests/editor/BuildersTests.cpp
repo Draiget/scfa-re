@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace faf::editor
+namespace scfa::editor
 {
   TEST(
     Builders,
@@ -46,4 +46,4 @@ namespace faf::editor
     EXPECT_TRUE(none);
     EXPECT_TRUE(none->empty());
   }
-} // namespace faf::editor
+} // namespace scfa::editor

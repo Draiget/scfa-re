@@ -6,11 +6,11 @@
 
 #include "lua/LuaObject.h"
 
-namespace faf::headless
+namespace scfa::headless
 {
   LuaPlus::LuaState* ReplayLuaState()
   {
     static LuaPlus::LuaState sState(LuaPlus::LuaState::LIB_BASE);
     return &sState;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

@@ -49,7 +49,7 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /** The client's mesh blueprint for each ordinal of the meshes table (null: not in its rules). */
   [[nodiscard]] std::vector<moho::RMeshBlueprint*>
@@ -351,4 +351,4 @@ namespace faf::remote::client
     std::unordered_map<std::uint32_t, SHeldEntity> mHeld;
     SRebuildStats mStats;
   };
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

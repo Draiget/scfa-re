@@ -51,7 +51,7 @@
 // 9. Reclaim labels (`Sync.Reclaim`): a lockstep client is told of every wreck, seen or not. A view
 //    gets the map's first labels; any later one, or change to one, waits until it sees the spot.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** How a top-level `Sync` key of the focus -1 table reaches the players. */
   enum class ESyncRoute : std::uint8_t
@@ -460,4 +460,4 @@ namespace faf::remote
     std::vector<std::string> mLoggedKeys;
     std::string mDumpPrefix;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

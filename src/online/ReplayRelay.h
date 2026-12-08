@@ -22,7 +22,7 @@
 #include "online/link/LinkSocket.h"
 #include "platform/Http.h"
 
-namespace faf::online
+namespace scfa::online
 {
   struct ReplayRelaySettings
   {
@@ -92,4 +92,4 @@ namespace faf::online
     bool mDone = false; ///< the stream ended and the relay stopped trying
     bool mAllSent = false;
   };
-} // namespace faf::online
+} // namespace scfa::online

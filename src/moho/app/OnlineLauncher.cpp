@@ -56,7 +56,7 @@
 
 namespace
 {
-  using namespace faf::online;
+  using namespace scfa::online;
 
   void LogLine(
     const char* const line
@@ -2539,14 +2539,14 @@ namespace
     if (!ReadJoinLine(found->join, address, token, uid) || uid > 0x7FFFFFFFll) {
       return std::unexpected(std::string("the server's join line for this seat doesn't read"));
     }
-    faf::remote::SServerConnectRequest request;
+    scfa::remote::SServerConnectRequest request;
     if (
-      auto made = faf::remote::MakeServerConnectRequest(address, token, static_cast<std::int32_t>(uid), request); !made
+      auto made = scfa::remote::MakeServerConnectRequest(address, token, static_cast<std::int32_t>(uid), request); !made
     ) {
       return std::unexpected(made.error());
     }
     std::string error;
-    if (!faf::remote::BeginServerSession(request, error)) {
+    if (!scfa::remote::BeginServerSession(request, error)) {
       return std::unexpected(error);
     }
     if (gServerRequest) {
@@ -2559,7 +2559,7 @@ namespace
     s.serverGameKey = key;
     // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
     // rating into the player's slot, which every other player's lobby shows and the server reads.
-    moho::CFG_SetLaunchArgs(faf::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
+    moho::CFG_SetLaunchArgs(scfa::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
     s.endedFromLobby = false;
     s.match = MatchState::Preparing;
     s.matchMessage = "Connecting to the game server";
@@ -2598,15 +2598,15 @@ namespace
     }
     if (s.match == MatchState::Preparing) {
       std::string error;
-      switch (faf::remote::PollServerSession(&StartLauncherServerLobby, error)) {
-      case faf::remote::EServerSessionStart::NotRequested:
+      switch (scfa::remote::PollServerSession(&StartLauncherServerLobby, error)) {
+      case scfa::remote::EServerSessionStart::NotRequested:
         return;
-      case faf::remote::EServerSessionStart::Started:
+      case scfa::remote::EServerSessionStart::Started:
         s.match = MatchState::Running;
         s.matchMessage = "On the game server: waiting for its lobby";
         LogLine(("server game " + s.serverGameKey + ": connected").c_str());
         return;
-      case faf::remote::EServerSessionStart::Failed:
+      case scfa::remote::EServerSessionStart::Failed:
         moho::SERVERROOM_End();
         s.serverGame = false;
         Fail(s, error);
@@ -2614,7 +2614,7 @@ namespace
         return;
       }
     }
-    if (s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr && !faf::remote::ServerSessionUp()) {
+    if (s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr && !scfa::remote::ServerSessionUp()) {
       // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so. A
       // game's own end goes through the session's (ONLINE_ReturnToLauncherInsteadOfQuitting).
       LogLine(("server game " + s.serverGameKey + ": the connection to the game server was lost").c_str());

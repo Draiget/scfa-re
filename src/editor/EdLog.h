@@ -13,7 +13,7 @@
 
 struct ImGuiInputTextCallbackData;
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The engine's log (gpg::Logf, Warnf and the rest) as the editor's Log panel shows it: a log
@@ -118,4 +118,4 @@ namespace faf::editor
     int mHistoryAt = -1;               // Up / Down's place in it (-1: the line being typed)
     static int HistoryCallback(::ImGuiInputTextCallbackData* data);
   };
-} // namespace faf::editor
+} // namespace scfa::editor

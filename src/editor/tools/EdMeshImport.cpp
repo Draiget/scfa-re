@@ -8,7 +8,7 @@
 #include <cstring>
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -397,4 +397,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

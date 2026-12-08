@@ -24,7 +24,7 @@
 // IPv6 (issue #160) as the process treats it (`AddressPrefix`): a listed IPv6 address lists its /64, and the
 // per-source limit counts a /64 as one source, since an IPv6 host has its whole /64 to send from.
 
-namespace faf::server
+namespace scfa::server
 {
   struct SNftablesConfig
   {
@@ -106,4 +106,4 @@ namespace faf::server
     out += "  }\n}\n";
     return out;
   }
-} // namespace faf::server
+} // namespace scfa::server

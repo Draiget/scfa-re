@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Terrain paths (FAF Studio's paths.lua): a Catmull-Rom curve through picked points shapes the ground along it, as
@@ -81,4 +81,4 @@ namespace faf::editor
     float highest = 0.0f;
   };
   void AddHeightChange(HeightChange& change, std::uint16_t before, std::uint16_t after);
-} // namespace faf::editor
+} // namespace scfa::editor

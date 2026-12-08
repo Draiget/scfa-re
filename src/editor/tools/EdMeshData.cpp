@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace edmesh
   {
@@ -963,4 +963,4 @@ namespace faf::editor
       return found;
     }
   } // namespace edmesh
-} // namespace faf::editor
+} // namespace scfa::editor

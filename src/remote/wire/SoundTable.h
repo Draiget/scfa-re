@@ -18,7 +18,7 @@
 // on first use and sends the new entry on the reliable stream before any event that names it;
 // the client adds entries strictly in id order. Ids are per session and never reused.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   struct SSoundEntry
   {
@@ -71,4 +71,4 @@ namespace faf::remote::wire
   private:
     std::vector<SSoundEntry> mEntries;
   };
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

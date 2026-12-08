@@ -12,17 +12,17 @@
 
 namespace
 {
-  using faf::editor::GroundKind;
-  using faf::editor::MakeMapTexture;
-  using faf::editor::MakePaintTexture;
-  using faf::editor::MapPaint;
-  using faf::editor::MapPaintOptions;
-  using faf::editor::MapTextureKind;
-  using faf::editor::MapTextureOptions;
-  using faf::editor::VisibleWeights;
-  using faf::editor::MapTexturePack;
-  using faf::editor::MapTextureTargetOf;
-  using faf::editor::WaterDepthAt;
+  using scfa::editor::GroundKind;
+  using scfa::editor::MakeMapTexture;
+  using scfa::editor::MakePaintTexture;
+  using scfa::editor::MapPaint;
+  using scfa::editor::MapPaintOptions;
+  using scfa::editor::MapTextureKind;
+  using scfa::editor::MapTextureOptions;
+  using scfa::editor::VisibleWeights;
+  using scfa::editor::MapTexturePack;
+  using scfa::editor::MapTextureTargetOf;
+  using scfa::editor::WaterDepthAt;
 
   float Channel(
     const std::vector<float>& rgba,

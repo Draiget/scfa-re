@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "editor/ui/EdViewMenu.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<std::string> ViewMenuCommands(
     const bool selection
@@ -36,4 +36,4 @@ namespace faf::editor
       "view.bookmark.go.1",
     };
   }
-} // namespace faf::editor
+} // namespace scfa::editor

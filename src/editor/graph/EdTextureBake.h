@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** How a texture graph's image is written. */
   enum class DdsKind : std::uint8_t
@@ -48,4 +48,4 @@ namespace faf::editor
     }
     return bytes;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

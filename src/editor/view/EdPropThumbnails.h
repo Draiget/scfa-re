@@ -15,7 +15,7 @@ namespace moho
   class CD3DDynamicTextureSheet;
 }
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Pictures of prop models for the panels: each blueprint's mesh drawn into a small texture sheet by the game's own
@@ -76,4 +76,4 @@ namespace faf::editor
     std::map<std::string, Entry> mEntries;
     std::vector<std::string> mWanted;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

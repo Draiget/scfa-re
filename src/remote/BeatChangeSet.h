@@ -16,7 +16,7 @@
 // change. An entity the walk did not sync kept its data; a view may still admit or drop it
 // (visibility is the oracle's, every beat), but its packed data is the previous frame's.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** One entity of the change set. */
   struct SChangedEntity
@@ -85,4 +85,4 @@ namespace faf::remote
     bool mEveryEntity = false;
     bool mEveryEntitySealed = false;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

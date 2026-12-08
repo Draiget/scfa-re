@@ -9,7 +9,7 @@
 
 namespace
 {
-  using faf::editor::PropPaintEntry;
+  using scfa::editor::PropPaintEntry;
 
   // As FAFME's ExportPropsSet writes it (JsonUtility, pretty).
   const char* const kFafme = R"({
@@ -38,7 +38,7 @@ namespace
     ReadsFafmesSet
   )
   {
-    const auto read = faf::editor::PaintSetFromProppaintset(kFafme);
+    const auto read = scfa::editor::PaintSetFromProppaintset(kFafme);
     ASSERT_TRUE(read) << read.error();
     const std::vector<PropPaintEntry>& entries = *read;
     ASSERT_EQ(entries.size(), 2u);
@@ -55,10 +55,10 @@ namespace
     WritesEachEntrysOwnValues
   )
   {
-    auto read = faf::editor::PaintSetFromProppaintset(kFafme);
+    auto read = scfa::editor::PaintSetFromProppaintset(kFafme);
     ASSERT_TRUE(read) << read.error();
     const std::vector<PropPaintEntry> entries = std::move(*read);
-    read = faf::editor::PaintSetFromProppaintset(faf::editor::PaintSetToProppaintset(entries));
+    read = scfa::editor::PaintSetFromProppaintset(scfa::editor::PaintSetToProppaintset(entries));
     ASSERT_TRUE(read) << read.error();
     std::vector<PropPaintEntry> again = std::move(*read);
     ASSERT_EQ(again.size(), entries.size());
@@ -66,11 +66,11 @@ namespace
       EXPECT_TRUE(again[i] == entries[i]) << "entry " << i;
     }
     // An empty list is a set too.
-    read = faf::editor::PaintSetFromProppaintset(faf::editor::PaintSetToProppaintset({}));
+    read = scfa::editor::PaintSetFromProppaintset(scfa::editor::PaintSetToProppaintset({}));
     ASSERT_TRUE(read) << read.error();
     again = std::move(*read);
     EXPECT_TRUE(again.empty());
-    EXPECT_FALSE(faf::editor::PaintSetFromProppaintset("{ \"Units\": [] }"));
+    EXPECT_FALSE(scfa::editor::PaintSetFromProppaintset("{ \"Units\": [] }"));
   }
 
   TEST(
@@ -82,13 +82,13 @@ namespace
     entries[0].chance = 70;
     entries[1].chance = 0;
     entries[2].chance = 30;
-    EXPECT_EQ(faf::editor::PickPaintEntry(entries, 0.0f), 0);
-    EXPECT_EQ(faf::editor::PickPaintEntry(entries, 0.69f), 0);
-    EXPECT_EQ(faf::editor::PickPaintEntry(entries, 0.70f), 2);
-    EXPECT_EQ(faf::editor::PickPaintEntry(entries, 0.999f), 2);
+    EXPECT_EQ(scfa::editor::PickPaintEntry(entries, 0.0f), 0);
+    EXPECT_EQ(scfa::editor::PickPaintEntry(entries, 0.69f), 0);
+    EXPECT_EQ(scfa::editor::PickPaintEntry(entries, 0.70f), 2);
+    EXPECT_EQ(scfa::editor::PickPaintEntry(entries, 0.999f), 2);
     entries[0].chance = 0;
     entries[2].chance = 0;
-    EXPECT_EQ(faf::editor::PickPaintEntry(entries, 0.5f), -1);
-    EXPECT_EQ(faf::editor::PickPaintEntry({}, 0.5f), -1);
+    EXPECT_EQ(scfa::editor::PickPaintEntry(entries, 0.5f), -1);
+    EXPECT_EQ(scfa::editor::PickPaintEntry({}, 0.5f), -1);
   }
 } // namespace

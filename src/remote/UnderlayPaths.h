@@ -11,7 +11,7 @@
 // one the texture is null: CD3DBatchTexture.h sBatchTextureFromFile), so the path is recorded
 // where the sim sets it and the frame builder sends that.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** `Entity::SetStrategicUnderlay`: the entity's underlay is now `path` (empty: none). */
   void SetUnderlayPath(std::uint32_t entityId, const std::string& path);
@@ -46,4 +46,4 @@ namespace faf::remote
     std::uint64_t mVersion = 0;
     std::unordered_map<std::uint32_t, std::string> mPaths;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

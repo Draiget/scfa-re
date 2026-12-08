@@ -27,7 +27,7 @@
 #include <unistd.h>
 #endif
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -429,4 +429,4 @@ namespace faf::remote::net
     }
     return keys;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

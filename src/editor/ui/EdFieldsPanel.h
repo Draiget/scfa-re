@@ -11,7 +11,7 @@
 #include <vector>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Terrain > Fields (FAF Studio's Fields panel, "advanced"): the field library op by op on the map's heights. Pick an
@@ -139,4 +139,4 @@ namespace faf::editor
     std::vector<std::string> mAreas;
     void DrawQuickGen();
   };
-} // namespace faf::editor
+} // namespace scfa::editor

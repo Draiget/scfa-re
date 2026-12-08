@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #include "remote/net/Datagram.h"
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -182,4 +182,4 @@ namespace faf::remote::net
     mPos += size;
     return at;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

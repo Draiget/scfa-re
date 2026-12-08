@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A Lua value as a map's data files write them, read from text without a Lua state: a number, a string, a boolean, a
@@ -45,4 +45,4 @@ namespace faf::editor
 
   /** A number as a map file writes it: no trailing zeros, at most 3 decimals. */
   std::string LuaNumber(double value);
-} // namespace faf::editor
+} // namespace scfa::editor

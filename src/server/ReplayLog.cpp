@@ -6,7 +6,7 @@
 
 // Engine addition, dedicated server: see ReplayLog.h.
 
-namespace faf::server
+namespace scfa::server
 {
   void CReplayLog::Append(
     const char* const data,
@@ -122,4 +122,4 @@ namespace faf::server
       mLog->Finish();
     }
   }
-} // namespace faf::server
+} // namespace scfa::server

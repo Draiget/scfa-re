@@ -84,9 +84,9 @@ namespace moho
       bool announced{false};
       bool challengeAnswered{false};
       bool awaitingProof{false};
-      faf::remote::net::StyleChallenge challenge{};
+      scfa::remote::net::StyleChallenge challenge{};
       bool hasStyle{false};
-      faf::remote::net::StyleColor style{};
+      scfa::remote::net::StyleColor style{};
       std::chrono::steady_clock::time_point established{};
       bool flowFieldReported{false};
     };
@@ -95,8 +95,8 @@ namespace moho
 
     const CMatchLobby& mLobby;
     std::map<std::int32_t, SLobbyPeer> mPeers;
-    std::unique_ptr<faf::remote::net::StyleSigningKey> mKey;
-    faf::remote::net::StyleColor mLocalStyle{};
+    std::unique_ptr<scfa::remote::net::StyleSigningKey> mKey;
+    scfa::remote::net::StyleColor mLocalStyle{};
     bool mFlowField{false};
   };
 } // namespace moho

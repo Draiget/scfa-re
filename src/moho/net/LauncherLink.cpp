@@ -1417,7 +1417,7 @@ void CLauncherLink::Connected(
 #if FAF_SERVER_MODE
   // Engine addition (plan WP12.2): started with /connectserver too, the game is on a game server already: the
   // launcher hears the usual first state and nothing starts peer links (the server is the only link).
-  if (faf::remote::ServerSessionStarted()) {
+  if (scfa::remote::ServerSessionStarted()) {
     gpg::Logf("GPGNET: entering idle state; this game plays on a game server, so no lobby or peer links from here.");
     SNetCommandArg idleArg(fa::string("Idle"));
     WriteCommandWith1Arg("GameState", &idleArg);

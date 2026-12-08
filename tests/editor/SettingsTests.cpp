@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::EdSettings;
+using scfa::editor::EdSettings;
 
 namespace
 {

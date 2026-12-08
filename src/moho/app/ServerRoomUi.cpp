@@ -46,8 +46,8 @@
 
 namespace
 {
-  using faf::remote::net::ERoomSignal;
-  using faf::remote::net::SRoomSignal;
+  using scfa::remote::net::ERoomSignal;
+  using scfa::remote::net::SRoomSignal;
 
   /** The participant's virtual connection, as the lobby Lua passes addresses: "a.b.c.d:port" (netlink/EngineLinks.h).
    */
@@ -55,7 +55,7 @@ namespace
     const std::int32_t uid
   )
   {
-    const faf::netlink::EngineAddress address = faf::netlink::EngineAddressFor(uid);
+    const scfa::netlink::EngineAddress address = scfa::netlink::EngineAddressFor(uid);
     return std::string(moho::NET_GetDottedOctetFromUInt32(address.addrHost).c_str()) + ":" +
       std::to_string(address.portHost);
   }
@@ -224,7 +224,7 @@ namespace
       mTestPressAt = now;
       return;
     }
-    const bool host = mHostUid == faf::remote::ServerSessionUid();
+    const bool host = mHostUid == scfa::remote::ServerSessionUid();
     if (host ? (seconds(mTestLobbyAt) < launchAfter || seconds(mTestPressAt) < 10.0) : seconds(mTestPressAt) < 3.0) {
       return;
     }
@@ -244,7 +244,7 @@ namespace
   {
     FlushLauncher();
     SRoomSignal signal;
-    while (faf::remote::TakeServerLobbySignal(signal)) {
+    while (scfa::remote::TakeServerLobbySignal(signal)) {
       try {
         Apply(signal);
       } catch (const std::exception& error) {
@@ -254,8 +254,8 @@ namespace
     // The server's launch: its first game message is the configuration it launched (with or without a lobby before).
     if (!mLaunched) {
       std::vector<std::uint8_t> message;
-      if (faf::remote::TakeServerGameMessage(message)) {
-        if (!message.empty() && message[0] == static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::LaunchInfo)) {
+      if (scfa::remote::TakeServerGameMessage(message)) {
+        if (!message.empty() && message[0] == static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::LaunchInfo)) {
           Launch(message);
         } else {
           gpg::Warnf(
@@ -266,10 +266,10 @@ namespace
       }
     }
     if (mLaunched) {
-      faf::remote::KeepServerSessionAlive(); // the map loads; the driver reads the channel once the session runs
+      scfa::remote::KeepServerSessionAlive(); // the map loads; the driver reads the channel once the session runs
     }
     TestLobby();
-    if (mLobby == nullptr && !mLostSaid && !mLaunched && !faf::remote::ServerSessionUp()) {
+    if (mLobby == nullptr && !mLostSaid && !mLaunched && !scfa::remote::ServerSessionUp()) {
       mLostSaid = true;
       gpg::Logf("SERVER LOBBY: the channel to the server is gone before the lobby started.");
       if (!sInGameLauncherOwns) {
@@ -311,7 +311,7 @@ namespace
     // Plan WP17.6: the lobby screen's hook (data/scfa/lua/ui/lobby/lobby.lua) reads who runs this lobby, and
     // (WP2.14) that a game server starts the match, so a launch may be refused.
     state->GetGlobals().SetBoolean("ServerLobbySession", true);
-    if ((signal.flags & faf::remote::net::kLobbySignalOrganised) != 0) {
+    if ((signal.flags & scfa::remote::net::kLobbySignalOrganised) != 0) {
       state->GetGlobals().SetString("ServerLobbyControl", "organiser");
     } else {
       state->GetGlobals().SetNil("ServerLobbyControl");
@@ -323,10 +323,10 @@ namespace
     }
     LuaPlus::LuaObject createLobby = provider["CreateLobby"];
     LuaPlus::LuaFunction<LuaPlus::LuaObject> createLobbyFn(createLobby);
-    const std::string uidText = std::to_string(faf::remote::ServerSessionUid());
+    const std::string uidText = std::to_string(scfa::remote::ServerSessionUid());
     // No NAT-traversal object: `InternalCreateLobby` takes the session's relay connector (CMatchLobby.cpp).
     mLobby = new LuaPlus::LuaObject(createLobbyFn.Call_UDP(
-      (signal.flags & faf::remote::net::kLobbySignalAutoLobby) != 0,
+      (signal.flags & scfa::remote::net::kLobbySignalAutoLobby) != 0,
       0,
       fa::string(signal.name.c_str()),
       uidText.c_str(),
@@ -362,7 +362,7 @@ namespace
       return;
     }
     // This player's name, from their slot in the launch; the server's own observer entry (uid 0) is left out.
-    const std::int32_t uid = faf::remote::ServerSessionUid();
+    const std::int32_t uid = scfa::remote::ServerSessionUid();
     std::string name = "Player";
     LuaPlus::LuaObject players = config["PlayerOptions"];
     if (players.IsTable()) {
@@ -384,12 +384,12 @@ namespace
       gpg::Warnf("SERVER LOBBY: the server's launch can't be used: %s", build.failure);
       return;
     }
-    faf::remote::client::SServerLaunch launch;
+    scfa::remote::client::SServerLaunch launch;
     launch.playerName = name;
     launch.clientIndex = build.localClientIndex;
     launch.uid = uid;
     launch.source = build.localSourceId;
-    faf::remote::client::SetServerLaunch(launch);
+    scfa::remote::client::SetServerLaunch(launch);
     gpg::Logf(
       "SERVER LOBBY: launched by the server: map %s, client %d, source %u",
       build.mapName.c_str(),
@@ -423,7 +423,7 @@ namespace
     switch (signal.kind) {
     case ERoomSignal::Host: {
       CreateLobby(signal);
-      mHostUid = faf::remote::ServerSessionUid();
+      mHostUid = scfa::remote::ServerSessionUid();
       gpg::Logf("SERVER LOBBY: hosting, map \"%s\".", signal.text.c_str());
       // As `CLauncherLink::HostGame` (0x007B81D0): `HostGame(gameName, scenarioFile)`.
       LuaPlus::LuaFunction<void> hostGame(LobbyMethod("HostGame"));
@@ -474,7 +474,7 @@ namespace
       gpg::Logf("SERVER LOBBY: uid %d left.", signal.uid);
       if (signal.uid == mHostUid) {
         // The host's connection ends: `CMatchLobby` tells the Lua the host left, as it does when the host's link drops.
-        faf::remote::EndServerLobbyPeer(signal.uid);
+        scfa::remote::EndServerLobbyPeer(signal.uid);
         return;
       }
       // As `CLauncherLink::DisconnectFromPeer` (0x007B8780). `CMatchLobby::PeerDisconnected` ends the connection
@@ -525,7 +525,7 @@ bool moho::SERVERROOM_StartForLauncher()
 void moho::SERVERROOM_End()
 {
   sInGameLauncherOwns = false;
-  if (!faf::remote::ServerSessionStarted() && sLobbyTask == nullptr) {
+  if (!scfa::remote::ServerSessionStarted() && sLobbyTask == nullptr) {
     return;
   }
   delete sLobbyTask; // unlinks itself from its task thread (CTask::~CTask)
@@ -534,7 +534,7 @@ void moho::SERVERROOM_End()
     state->GetGlobals().SetNil("ServerLobbySession");
     state->GetGlobals().SetNil("ServerLobbyControl");
   }
-  faf::remote::EndServerSession();
+  scfa::remote::EndServerSession();
   gpg::Logf("SERVER LOBBY: the server session is over.");
 }
 
@@ -558,33 +558,33 @@ namespace
       args.size() != 3 || args[0].mType != SNetCommandArg::NETARG_String ||
       args[1].mType != SNetCommandArg::NETARG_String || args[2].mType != SNetCommandArg::NETARG_Num
     ) {
-      TellLauncher(faf::remote::kServerSessionCommand, {"refused", "JoinServer takes address, token and uid"});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "JoinServer takes address, token and uid"});
       throw std::runtime_error("Wrong arguments to JoinServer, expected address (string), token (string), uid (int)");
     }
     if (!net_ServerGames) {
       gpg::Logf("GPGNET: JoinServer refused: games on our servers are turned off (net_ServerGames 0).");
-      TellLauncher(faf::remote::kServerSessionCommand, {"refused", "games on game servers are turned off"});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "games on game servers are turned off"});
       return;
     }
-    if (faf::remote::ServerSessionStarted()) {
+    if (scfa::remote::ServerSessionStarted()) {
       gpg::Logf("GPGNET: JoinServer ignored: this game is on a game server already.");
-      TellLauncher(faf::remote::kServerSessionCommand, {"refused", "this game is on a game server already"});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "this game is on a game server already"});
       return;
     }
     if (gpgnet.HasLobby()) {
       // The lobby `CreateLobby` made owns its port and screen; a launcher sends JoinServer in CreateLobby's place.
       gpg::Logf("GPGNET: JoinServer refused: CreateLobby has made a lobby already.");
-      TellLauncher(faf::remote::kServerSessionCommand, {"refused", "CreateLobby has made a lobby already"});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "CreateLobby has made a lobby already"});
       return;
     }
-    faf::remote::SServerConnectRequest request;
+    scfa::remote::SServerConnectRequest request;
     if (
       auto made =
-        faf::remote::MakeServerConnectRequest(args[0].mStr.view(), args[1].mStr.view(), args[2].mNum, request);
+        scfa::remote::MakeServerConnectRequest(args[0].mStr.view(), args[1].mStr.view(), args[2].mNum, request);
       !made
     ) {
       gpg::Logf("GPGNET: JoinServer refused: %s", made.error().c_str());
-      TellLauncher(faf::remote::kServerSessionCommand, {"refused", made.error().c_str()});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"refused", made.error().c_str()});
       moho::WIN_OkBox("Ack!", made.error().c_str());
       return;
     }
@@ -596,13 +596,13 @@ namespace
     );
     std::string error;
     if (
-      faf::remote::StartServerSession(request, &StartServerLobbyTask, error) !=
-      faf::remote::EServerSessionStart::Started
+      scfa::remote::StartServerSession(request, &StartServerLobbyTask, error) !=
+      scfa::remote::EServerSessionStart::Started
     ) {
-      TellLauncher(faf::remote::kServerSessionCommand, {"failed", error.c_str()});
+      TellLauncher(scfa::remote::kServerSessionCommand, {"failed", error.c_str()});
       return;
     }
-    TellLauncher(faf::remote::kServerSessionCommand, {"connected", request.endpoint.c_str()});
+    TellLauncher(scfa::remote::kServerSessionCommand, {"connected", request.endpoint.c_str()});
   }
 } // namespace
 
@@ -613,11 +613,11 @@ bool moho::SERVERROOM_HandleLauncherCommand(
 )
 {
   const std::string_view command = name.view();
-  if (command == faf::remote::kJoinServerCommand) {
+  if (command == scfa::remote::kJoinServerCommand) {
     JoinServer(gpgnet, args);
     return true;
   }
-  if (faf::remote::ServerSessionStarted() && faf::remote::IsPeerLinkCommand(command)) {
+  if (scfa::remote::ServerSessionStarted() && scfa::remote::IsPeerLinkCommand(command)) {
     gpg::Logf("GPGNET: %s ignored: this game plays on a game server.", name.c_str());
     return true;
   }

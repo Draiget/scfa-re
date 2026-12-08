@@ -27,7 +27,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -802,4 +802,4 @@ namespace faf::editor
       mTools.AskPropertyEdit(change);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

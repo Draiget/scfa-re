@@ -41,17 +41,17 @@
 
 struct juice_agent;
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   class WebRtcChannel;
 }
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   class NetChannel;
 }
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   // PeerIceModule's IceState, with the strings it reports through
   // onIceConnectionStateChanged.
@@ -336,4 +336,4 @@ namespace faf::netlink
     std::optional<remote::net::ChannelKeys> mLaneKeys;
     bool mLaneKeyed = false;
   };
-} // namespace faf::netlink
+} // namespace scfa::netlink

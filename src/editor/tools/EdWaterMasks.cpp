@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::uint8_t WaterMaskDefault(
     const WaterMask mask
@@ -133,4 +133,4 @@ namespace faf::editor
     }
     return changed;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

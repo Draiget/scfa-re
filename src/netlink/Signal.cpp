@@ -5,7 +5,7 @@
 #include <charconv>
 #include <sstream>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   const char* CandidateTypeName(
     const CandidateType type
@@ -316,4 +316,4 @@ namespace faf::netlink
     }
     return out;
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

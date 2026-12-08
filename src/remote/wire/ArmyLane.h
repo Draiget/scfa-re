@@ -25,7 +25,7 @@
 // ally, each as a run-length delta (IntelGridDelta.h) against the copy the client holds, tagged
 // with its army, kind and cell size (`CIntelGrid::mGridSize`) so the client can build its own grid.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   struct SArmyRecord
   {
@@ -95,4 +95,4 @@ namespace faf::remote::wire
 
   /** Reads one grid lane against `held` and replaces it with the grids sent. False for anything malformed. */
   [[nodiscard]] bool DecodeGridLane(BitReader& reader, std::vector<SGridSlot>& held);
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

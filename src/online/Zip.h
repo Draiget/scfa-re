@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::online
+namespace scfa::online
 {
   /** A file in a zip archive: its path inside the archive and its bytes. */
   struct ZipEntry
@@ -29,4 +29,4 @@ namespace faf::online
    * UTF-8; a name ending in "/" is a folder. The error past 1 GB or 65535 entries (no zip64).
    */
   [[nodiscard]] std::expected<std::string, std::string> WriteZip(const std::vector<ZipEntry>& entries);
-} // namespace faf::online
+} // namespace scfa::online

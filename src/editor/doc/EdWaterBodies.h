@@ -8,7 +8,7 @@
 
 #include "moho/sim/WaterBodies.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * One water body of a map as its scenario writes it (`ScenarioInfo.WaterBodies`, docs/WATER_BODIES.md). A field the
@@ -83,4 +83,4 @@ namespace faf::editor
     std::vector<std::string>& log,
     std::vector<std::size_t>* bodyOf = nullptr
   );
-} // namespace faf::editor
+} // namespace scfa::editor

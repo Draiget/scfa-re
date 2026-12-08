@@ -37,7 +37,7 @@ namespace moho
   class CIntelGrid;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** The codec a server's frames use: positions over the map, no dead reckoning. */
   [[nodiscard]] wire::SFrameCodec MakeViewCodec(float mapSizeX, float mapSizeZ);
@@ -334,4 +334,4 @@ namespace faf::remote
     std::unique_ptr<CSyncRouter> mRouter; // made once the army count is known
     std::unique_ptr<CViewAudit> mAudit;   // plan WP6.9, `srv_ViewAudit`: made with the views, or never
   };
-} // namespace faf::remote
+} // namespace scfa::remote

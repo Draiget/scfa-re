@@ -7,7 +7,7 @@
 #include <utility>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -302,4 +302,4 @@ namespace faf::editor
     wreck.energy = energy;
     return wreck;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The Generate workspace's terrain graph (the consolidated design's Terrain > Generate; FAF Studio's graph editor):
@@ -234,4 +234,4 @@ namespace faf::editor
     void RetireThumbs();
     void FreeRetired();
   };
-} // namespace faf::editor
+} // namespace scfa::editor

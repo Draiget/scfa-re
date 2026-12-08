@@ -15,7 +15,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -469,4 +469,4 @@ namespace faf::editor
     ImGui::PopStyleVar(5);
     return height;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -381,4 +381,4 @@ namespace faf::editor
     }
     return PreviewRecord(width, depth, pixels);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -53,7 +53,7 @@
 #include "moho/render/CWldTerrainDecal.h"
 #include "moho/terrain/splat/CWldSplat.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** One open on the worker thread: what it was given and what it made. */
   struct EdDocument::Load
@@ -1725,7 +1725,7 @@ namespace faf::editor
   {
     if (moho::IDecalManager* const manager = Decals(); manager != nullptr) {
       const DecalSnapshot before = LiveDecals() != nullptr ? DecalsNow() : DecalSnapshot{};
-      faf::editor::RestoreDecals(*manager, decals);
+      scfa::editor::RestoreDecals(*manager, decals);
       MirrorDecalsLive(before, decals);
       mModified = true;
     }
@@ -2467,7 +2467,7 @@ namespace faf::editor
         scenario.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
       }
     }
-    PackagePlan plan = faf::editor::PlanPackage(folder.filename().string(), scenario, FilesUnder(folder));
+    PackagePlan plan = scfa::editor::PlanPackage(folder.filename().string(), scenario, FilesUnder(folder));
     if (mModified) {
       plan.warnings.insert(plan.warnings.begin(), "the map has unsaved edits: the package is the folder as saved");
     }
@@ -2495,7 +2495,7 @@ namespace faf::editor
       );
     }
     const std::string zip =
-      faf::editor::WriteZip(entries); // not online::WriteZip, which ZipEntry's namespace brings in
+      scfa::editor::WriteZip(entries); // not online::WriteZip, which ZipEntry's namespace brings in
     std::error_code error;
     const std::filesystem::path packages = mVault / "packages";
     std::filesystem::create_directories(packages, error);
@@ -3115,4 +3115,4 @@ namespace faf::editor
     mMissionRead = text;
     gpg::Logf("editor: mission read from %s: %zu stages", file.string().c_str(), mMission.stages.size());
   }
-} // namespace faf::editor
+} // namespace scfa::editor

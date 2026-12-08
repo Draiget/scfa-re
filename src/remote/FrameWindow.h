@@ -18,7 +18,7 @@
 // and decodes each new one against the frame its header names; a whole frame drops the older ones
 // only when its id restarts, as acknowledgements arrive late and can name a frame before it.
 
-namespace faf::remote
+namespace scfa::remote
 {
   inline constexpr std::size_t kMaxFrames = 32;
 
@@ -76,4 +76,4 @@ namespace faf::remote
   private:
     std::deque<wire::SViewFrame> mFrames; // decoded, oldest first
   };
-} // namespace faf::remote
+} // namespace scfa::remote

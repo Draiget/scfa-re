@@ -13,7 +13,7 @@
 
 // Engine addition, server mode: see ViewAudit.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -545,4 +545,4 @@ namespace faf::remote
     }
     return summary;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

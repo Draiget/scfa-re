@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-namespace faf::online
+namespace scfa::online
 {
   using link::LinkArg;
   using link::LinkMessage;
@@ -253,4 +253,4 @@ namespace faf::online
     }
     Log("to game: " + link::DescribeLink(message));
   }
-} // namespace faf::online
+} // namespace scfa::online

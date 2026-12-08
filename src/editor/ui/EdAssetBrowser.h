@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdTools;
 
@@ -115,4 +115,4 @@ namespace faf::editor
     DropAsk mDrop;
     std::string mStatus;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -37,7 +37,7 @@ namespace moho
     // so connections to it carry their stream on a net channel instead of the shipped DATA packets. Both ends answer
     // the same from the same facts. `keys` receives the channel's keys and `keyed` whether there are any.
     [[nodiscard]] virtual bool OffersGameChannel(
-      faf::remote::net::ChannelKeys& /*keys*/,
+      scfa::remote::net::ChannelKeys& /*keys*/,
       bool& keyed
     ) const
     {
@@ -81,7 +81,7 @@ namespace moho
     const CNetUDPConnector* connector,
     std::uint32_t addrHost,
     std::uint16_t portHost,
-    faf::remote::net::ChannelKeys& keys,
+    scfa::remote::net::ChannelKeys& keys,
     bool& keyed
   );
 

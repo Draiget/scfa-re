@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   EdPerf& EdPerf::Get()
   {
@@ -102,4 +102,4 @@ namespace faf::editor
       );
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

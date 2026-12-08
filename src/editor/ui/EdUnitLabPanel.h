@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdModPanel;
 
@@ -119,4 +119,4 @@ namespace faf::editor
     bool mTestAsked = false;
     std::string mModelAsk;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

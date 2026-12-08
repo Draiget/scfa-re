@@ -13,7 +13,7 @@
 #include "online/Url.h"
 #include "platform/SecretStore.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -487,4 +487,4 @@ namespace faf::online
     mState = State::LoggedOut;
     SetMessage("Logged out of FAF");
   }
-} // namespace faf::online
+} // namespace scfa::online

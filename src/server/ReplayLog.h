@@ -18,7 +18,7 @@
 // with the time it was written. Whoever sends the replay on (an observer's connection, FAF's live replay service) reads
 // the log from its own thread, only the bytes written long enough ago: nobody sees the game sooner than its delay.
 
-namespace faf::server
+namespace scfa::server
 {
   class CReplayLog
   {
@@ -64,4 +64,4 @@ namespace faf::server
     std::shared_ptr<CReplayLog> mLog;
     Clock mClock;
   };
-} // namespace faf::server
+} // namespace scfa::server

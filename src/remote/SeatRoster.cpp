@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see SeatRoster.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   std::vector<std::uint8_t> EncodeRosterMessage(
     const wire::SRoster& roster
@@ -116,4 +116,4 @@ namespace faf::remote
     mTokens -= 1.0;
     return true;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

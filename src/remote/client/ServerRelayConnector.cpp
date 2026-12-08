@@ -13,7 +13,7 @@
 
 // Engine addition, server mode: see ServerRelayConnector.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -410,4 +410,4 @@ namespace faf::remote
     writer.Bytes(data, size);
     mChannel.SendLobbyFrame(frame);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

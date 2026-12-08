@@ -17,7 +17,7 @@
 
 // Engine addition, server mode: see ReplayViewPacketCheck.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -413,4 +413,4 @@ namespace faf::headless
     );
     return text;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

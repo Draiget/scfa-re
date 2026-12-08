@@ -7,7 +7,7 @@
 
 struct ImGuiStyle;
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct EdTheme;
 
@@ -17,4 +17,4 @@ namespace faf::editor
    * then the theme's own by name; corners when it sets them. Returns the colour names ImGui doesn't have.
    */
   std::vector<std::string> ApplyTheme(const EdTheme& theme, ImGuiStyle& style);
-} // namespace faf::editor
+} // namespace scfa::editor

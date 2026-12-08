@@ -28,7 +28,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1139,4 +1139,4 @@ namespace faf::editor
       "(Ctrl+Z); Save writes them into the map's folder."
     );
   }
-} // namespace faf::editor
+} // namespace scfa::editor

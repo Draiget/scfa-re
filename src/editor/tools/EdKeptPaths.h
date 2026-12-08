@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   enum class KeptPathMode : std::uint8_t
   {
@@ -323,4 +323,4 @@ namespace faf::editor
   /** The file text (`<map>_paths.editor`, JSON) and back. */
   [[nodiscard]] std::string KeptPathsText(const KeptPathSet& set);
   [[nodiscard]] std::expected<KeptPathSet, std::string> ReadKeptPaths(const std::string& text);
-} // namespace faf::editor
+} // namespace scfa::editor

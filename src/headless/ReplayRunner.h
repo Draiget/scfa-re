@@ -14,7 +14,7 @@
 // It plays one `.scfareplay` through the same sim, driver and replay client the game uses,
 // with no world session, window, render device or audio engine.
 
-namespace faf::headless
+namespace scfa::headless
 {
   struct SReplayOptions
   {
@@ -171,4 +171,4 @@ namespace faf::headless
   /** Counts the checksum warnings the sim logs; installed for the whole process. */
   void InstallChecksumWatch(const std::string& label);
   [[nodiscard]] int ChecksumMismatchCount() noexcept;
-} // namespace faf::headless
+} // namespace scfa::headless

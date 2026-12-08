@@ -8,7 +8,7 @@
 
 #include "editor/doc/EdSaveFile.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What an import of a `.fafmapmarkers` file did. */
   struct MarkerImport
@@ -45,4 +45,4 @@ namespace faf::editor
     const std::vector<std::string>& reserved = {}
   );
 
-} // namespace faf::editor
+} // namespace scfa::editor

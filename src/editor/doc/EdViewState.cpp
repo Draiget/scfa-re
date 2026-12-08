@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <sstream>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::string WriteViewState(
     const ViewState& s
@@ -136,4 +136,4 @@ namespace faf::editor
     (void)std::snprintf(tail, sizeof(tail), "-%08x.txt", hash);
     return (name.empty() ? std::string("map") : name) + tail;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

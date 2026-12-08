@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * A slider drawn as a fill. `format` is ImGui's ("Radius %.0f"): the text before the number is the name shown on the
@@ -124,4 +124,4 @@ namespace faf::editor
   /** The widths ImGui gives a checkbox and a button with these labels (for SameLineIfFits). */
   [[nodiscard]] float CheckboxWidth(const char* label);
   [[nodiscard]] float ButtonWidth(const char* label);
-} // namespace faf::editor
+} // namespace scfa::editor

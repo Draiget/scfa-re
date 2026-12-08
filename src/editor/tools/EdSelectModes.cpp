@@ -4,7 +4,7 @@
 
 #include <set>
 
-namespace faf::editor
+namespace scfa::editor
 {
   const char* SelectModeName(
     const SelectMode mode
@@ -56,4 +56,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

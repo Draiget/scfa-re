@@ -14,7 +14,7 @@
 
 // Engine addition, dedicated server: see ReplayTargetAudit.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -134,4 +134,4 @@ namespace faf::headless
     }
     return line + mExamples;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

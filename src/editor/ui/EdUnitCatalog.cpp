@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -155,4 +155,4 @@ namespace faf::editor
     }
     return counts;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

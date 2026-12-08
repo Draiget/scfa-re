@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   struct ScaKey
   {
@@ -50,4 +50,4 @@ namespace faf::editor
   /** Where each bone is in the model (its keys chained through the parents), for drawing the skeleton. */
   [[nodiscard]] std::vector<std::array<float, 3>>
   ScaBoneWorld(const ScaAnimation& anim, const std::vector<ScaKey>& keys);
-} // namespace faf::editor
+} // namespace scfa::editor

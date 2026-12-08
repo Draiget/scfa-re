@@ -15,7 +15,7 @@
 // string up to its NUL, 2 nil, 3 a boolean byte, 4 a table's key/value pairs up to a 5. No Lua state: the relay runs on
 // the network thread, and reads no more than a message's `Type` and its game options, which it may write back.
 
-namespace faf::server
+namespace scfa::server
 {
   struct SLuaBytesValue
   {
@@ -109,4 +109,4 @@ namespace faf::server
     float value,
     std::vector<std::uint8_t>& out
   );
-} // namespace faf::server
+} // namespace scfa::server

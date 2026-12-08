@@ -7,13 +7,13 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::CardGrid;
-using faf::editor::LocalMatches;
-using faf::editor::MostPlayedQuery;
-using faf::editor::NewKinds;
-using faf::editor::TypedQuery;
-using faf::editor::UploadsQuery;
-using faf::editor::WhenText;
+using scfa::editor::CardGrid;
+using scfa::editor::LocalMatches;
+using scfa::editor::MostPlayedQuery;
+using scfa::editor::NewKinds;
+using scfa::editor::TypedQuery;
+using scfa::editor::UploadsQuery;
+using scfa::editor::WhenText;
 
 namespace
 {

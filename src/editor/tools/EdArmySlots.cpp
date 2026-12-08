@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<int> MirrorPartners(
     const std::vector<std::optional<std::array<float, 2>>>& starts,
@@ -86,4 +86,4 @@ namespace faf::editor
     }
     return "ARMY_" + std::to_string(highest + 1);
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** What the New map dialog asks for. */
   struct NewMapSettings
@@ -85,4 +85,4 @@ namespace faf::editor
    * under the sea's level, with the start positions as white dots.
    */
   std::vector<char> NewMapPreviewRecord(const NewMapSettings& settings);
-} // namespace faf::editor
+} // namespace scfa::editor

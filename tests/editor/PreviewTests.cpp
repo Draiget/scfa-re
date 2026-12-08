@@ -7,7 +7,7 @@
 
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -91,4 +91,4 @@ namespace faf::editor
     std::memcpy(&corner, made.data() + 26 + 128, 4);
     EXPECT_EQ(corner, 0xFF000000u) << "the top left is outside a wide map's band";
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -22,7 +22,7 @@
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldMap.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -446,4 +446,4 @@ namespace faf::editor
     }
     return true;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

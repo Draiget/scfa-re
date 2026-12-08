@@ -27,7 +27,7 @@
 #include <unistd.h>
 #endif
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -862,4 +862,4 @@ namespace faf::remote::net
     (void)poll(&entry, 1, milliseconds);
 #endif
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

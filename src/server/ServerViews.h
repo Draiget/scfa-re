@@ -38,7 +38,7 @@ namespace moho
 // every record they'd hold, against nothing, and its army and grid lanes are whole too (plan WP14.1). The
 // Lua lane can't be: what the UI built from earlier beats' `Sync` needs the client's resync (WP6.8).
 
-namespace faf::server
+namespace scfa::server
 {
   class CServerNet;
   class CEffectOpRecorder;
@@ -242,4 +242,4 @@ namespace faf::server
     bool mInstalled = false;
     bool mObserverViews = false;
   };
-} // namespace faf::server
+} // namespace scfa::server

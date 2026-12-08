@@ -4,7 +4,7 @@
 
 #include <map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<EdProblem> ProblemRows(
     const std::vector<CheckIssue>& checks,
@@ -73,4 +73,4 @@ namespace faf::editor
     }
     return counts;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

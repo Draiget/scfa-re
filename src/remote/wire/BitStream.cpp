@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see BitStream.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   void BitWriter::WriteBits(
     const std::uint32_t value,
@@ -133,4 +133,4 @@ namespace faf::remote::wire
   {
     return std::bit_cast<float>(ReadBits(32));
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

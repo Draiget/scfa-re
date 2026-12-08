@@ -21,7 +21,7 @@
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/Logging.h"
 
-namespace faf::editor::memtrace
+namespace scfa::editor::memtrace
 {
   namespace
   {
@@ -299,4 +299,4 @@ namespace faf::editor::memtrace
     }
     --tInside;
   }
-} // namespace faf::editor::memtrace
+} // namespace scfa::editor::memtrace

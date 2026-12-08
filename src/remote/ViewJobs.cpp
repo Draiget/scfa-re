@@ -8,7 +8,7 @@
 
 // Engine addition, server mode: see ViewJobs.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   CViewJobs::CViewJobs(
     const unsigned int threads
@@ -80,4 +80,4 @@ namespace faf::remote
       }
     }
   }
-} // namespace faf::remote
+} // namespace scfa::remote

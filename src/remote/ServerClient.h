@@ -26,7 +26,7 @@ namespace moho
   struct CMessage;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** Whether a player may send this op. The beats, the checksums and who's playing are the server's, and cheats aren't
    * allowed. */
@@ -112,4 +112,4 @@ namespace faf::remote
     std::array<std::uint64_t, kOpCount> mRefused{};
     std::atomic<bool> mPauseAllowed{true};
   };
-} // namespace faf::remote
+} // namespace scfa::remote

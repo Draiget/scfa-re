@@ -19,7 +19,7 @@
 // The sim thread never takes a job itself, even while it waits: what it allocates and frees decides
 // the addresses later sim objects get, and this work must not touch that.
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CViewJobs
   {
@@ -49,4 +49,4 @@ namespace faf::remote
     bool mStopping = false;
     std::vector<std::thread> mThreads;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

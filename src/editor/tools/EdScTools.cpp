@@ -10,7 +10,7 @@
 #include <memory>
 #include <numeric>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -507,4 +507,4 @@ namespace faf::editor
     report.over = distance > 0.0f ? overLength / distance : 0.0f;
     return report;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

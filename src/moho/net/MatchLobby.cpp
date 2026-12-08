@@ -1698,7 +1698,7 @@ int moho::cfunc_InternalCreateLobbyL(
   // protocol the lobby Lua names. The server names the participants as FAF's lobby server does through launcher link
   // (`ConnectToPeer`), so the lobby works as one with a NAT-traversal provider: no `NewPeer` from its host, no
   // connection accepted that wasn't announced, no LAN discovery.
-  if (INetConnector* const relay = faf::remote::TakeServerLobbyConnector(); relay != nullptr) {
+  if (INetConnector* const relay = scfa::remote::TakeServerLobbyConnector(); relay != nullptr) {
     connector = relay;
     noNatTraversalProvider = false;
   }
@@ -1725,7 +1725,7 @@ int moho::cfunc_InternalCreateLobbyL(
 
   CMatchLobby* const lobby = new CMatchLobby(clazz, connector, maxConnections, noNatTraversalProvider, playerName, uid);
 #if FAF_SERVER_MODE
-  if (dynamic_cast<faf::remote::CServerRelayConnector*>(connector) != nullptr) {
+  if (dynamic_cast<scfa::remote::CServerRelayConnector*>(connector) != nullptr) {
     sServerSessionLobby = lobby;
   }
 #endif
@@ -3428,7 +3428,7 @@ void CMatchLobby::LaunchGame(
   // Engine addition, server mode (plan WP2.14, WPR.55): the server starts the match. The host's configuration goes
   // to it to be checked; every client, the host too, takes its launch from the server, never from the lobby's
   // Launch message.
-  if (faf::remote::ServerSessionUid() != 0) {
+  if (scfa::remote::ServerSessionUid() != 0) {
     if (peerConnection == nullptr) {
       CMessage request(EMatchLobbyMsg::LOBMSG_DirectScriptData);
       bool encoded = false;
@@ -3444,7 +3444,7 @@ void CMatchLobby::LaunchGame(
       const auto* const bytes = reinterpret_cast<const std::uint8_t*>(request.mBuff.start_);
       const std::size_t size = request.mBuff.Size();
       constexpr std::size_t kHeaderBytes = 3u; // type, 16-bit size
-      (void)faf::remote::SendServerLaunchRequest(
+      (void)scfa::remote::SendServerLaunchRequest(
         std::span<const std::uint8_t>(bytes + kHeaderBytes, size - kHeaderBytes)
       );
       gpg::Logf("LOBBY: launch sent to the server (%u bytes).", static_cast<unsigned>(size - kHeaderBytes));

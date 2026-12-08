@@ -19,7 +19,7 @@
 
 // Engine addition, server mode: see ServerViewClient.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   bool ReadGameInfo(
     const std::span<const std::uint8_t> message,
@@ -435,4 +435,4 @@ namespace faf::remote::client
       mEffects->Ended(id);
     });
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

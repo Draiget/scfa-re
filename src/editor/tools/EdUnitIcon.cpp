@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 
-namespace faf::editor
+namespace scfa::editor
 {
   IconBox AlphaBox(
     const std::uint32_t* bgra,
@@ -418,4 +418,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

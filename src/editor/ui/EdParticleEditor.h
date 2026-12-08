@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The particle editor (View > Particle Editor), a node graph as the material editor is (user ask 2026-11-11): an
@@ -280,4 +280,4 @@ namespace faf::editor
     std::string mGamePath;
     EdTextureLibrary mLibrary;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

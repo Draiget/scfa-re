@@ -20,7 +20,7 @@
 
 #include "platform/Http.h"
 
-namespace faf::online
+namespace scfa::online
 {
   struct FafChatSettings
   {
@@ -137,4 +137,4 @@ namespace faf::online
     std::vector<std::string> mOrder;          ///< channels in the order they were joined
     std::map<std::string, Channel> mChannels; ///< by lower-case name
   };
-} // namespace faf::online
+} // namespace scfa::online

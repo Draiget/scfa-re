@@ -30,13 +30,13 @@ namespace moho
   class RRuleGameRules;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   class CServerClient;
   class CViewIdMap;
-} // namespace faf::remote
+} // namespace scfa::remote
 
-namespace faf::server
+namespace scfa::server
 {
   class CSeatIntake
   {
@@ -113,4 +113,4 @@ namespace faf::server
     std::uint64_t mRefused = 0;
     std::uint64_t mDropped = 0;
   };
-} // namespace faf::server
+} // namespace scfa::server

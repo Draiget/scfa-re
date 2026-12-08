@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace faf::editor
+namespace scfa::editor
 {
   const char* PathModeName(
     const PathMode mode
@@ -238,4 +238,4 @@ namespace faf::editor
       change.highest = std::max(change.highest, delta);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

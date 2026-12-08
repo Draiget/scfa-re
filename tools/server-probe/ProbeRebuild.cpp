@@ -39,7 +39,7 @@
 
 // Plan WP11 step 1: see ProbeRebuild.h.
 
-namespace faf::probe
+namespace scfa::probe
 {
   namespace
   {
@@ -100,7 +100,7 @@ namespace faf::probe
       return {}; // not asked to rebuild from it, or the rules are loaded already (a reconnect sends it again)
     }
     // As `CMatchLobby::OnScriptData` reads script data: the lobby's Lua byte form.
-    LuaPlus::LuaState* const state = faf::headless::ReplayLuaState();
+    LuaPlus::LuaState* const state = scfa::headless::ReplayLuaState();
     LuaPlus::LuaObject config;
     try {
       moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
@@ -132,7 +132,7 @@ namespace faf::probe
     }
 
     // The match, as the server reads it (`MatchConfig`, `MatchSeed`); a client will get it from the server (WPR.55).
-    LuaPlus::LuaState* const state = faf::headless::ReplayLuaState();
+    LuaPlus::LuaState* const state = scfa::headless::ReplayLuaState();
     std::ifstream file(matchPath, std::ios::binary);
     std::stringstream text;
     text << file.rdbuf();
@@ -151,7 +151,7 @@ namespace faf::probe
     const int uid
   )
   {
-    LuaPlus::LuaState* const state = faf::headless::ReplayLuaState();
+    LuaPlus::LuaState* const state = scfa::headless::ReplayLuaState();
     // As the player this probe is: `BuildLaunchInfo` wants the local player in the match.
     moho::CLaunchRoster roster(uid, fa::string("probe"), {});
     // The seed is the sim's; a client with no sim needs none.
@@ -164,7 +164,7 @@ namespace faf::probe
     sessionInfo.mMapName = build.mapName;
     sessionInfo.mLaunchInfo = std::static_pointer_cast<moho::LaunchInfoBase>(build.launchInfo);
     moho::SWldGameData gameData{};
-    if (auto loaded = faf::headless::LoadSessionScenario(sessionInfo, gameData); !loaded) {
+    if (auto loaded = scfa::headless::LoadSessionScenario(sessionInfo, gameData); !loaded) {
       return loaded;
     }
     moho::FAF_BeginSession(false);
@@ -435,4 +435,4 @@ namespace faf::probe
       static_cast<unsigned long long>(s.posesWithoutMesh)
     );
   }
-} // namespace faf::probe
+} // namespace scfa::probe

@@ -12,7 +12,7 @@
 
 #include "online/Json.h"
 
-namespace faf::online
+namespace scfa::online
 {
   /** What a replay search asks for; empty fields don't filter. */
   struct ReplayQuery
@@ -128,4 +128,4 @@ namespace faf::online
 
   /** Text as it may go into an RSQL value: the characters that would end or widen it ("\*;(),') taken out. */
   [[nodiscard]] std::string RsqlSafe(const std::string& text);
-} // namespace faf::online
+} // namespace scfa::online

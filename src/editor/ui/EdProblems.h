@@ -7,7 +7,7 @@
 
 #include "editor/tools/EdChecks.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** Where a problem came from: the Check panel's run (and test run), or a warning in the log. */
   enum class EdProblemSource
@@ -46,4 +46,4 @@ namespace faf::editor
     int notes = 0;
   };
   [[nodiscard]] EdProblemCounts CountProblems(const std::vector<EdProblem>& rows);
-} // namespace faf::editor
+} // namespace scfa::editor

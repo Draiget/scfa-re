@@ -5,7 +5,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -193,4 +193,4 @@ namespace faf::editor
     }
     return spans;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

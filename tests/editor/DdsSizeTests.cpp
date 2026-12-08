@@ -7,8 +7,8 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::DdsFileSize;
-using faf::editor::DdsKind;
+using scfa::editor::DdsFileSize;
+using scfa::editor::DdsKind;
 
 namespace
 {

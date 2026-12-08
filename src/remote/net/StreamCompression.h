@@ -23,7 +23,7 @@
 struct ZSTD_CCtx_s;
 struct ZSTD_DCtx_s;
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   inline constexpr std::uint64_t kCompressionFormat = 1;
   /** The window a server's compressor keeps (256 KB), unless the client's decoder takes less. */
@@ -98,4 +98,4 @@ namespace faf::remote::net
   private:
     ZSTD_DCtx_s* mContext = nullptr;
   };
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

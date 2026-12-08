@@ -9,7 +9,7 @@
 
 namespace
 {
-  using faf::editor::ShaderSlotUseOf;
+  using scfa::editor::ShaderSlotUseOf;
 
   TEST(
     ShaderSlots,
@@ -50,8 +50,8 @@ namespace
   )
   {
     // terrain.fx: a scale of 1024 on a 512-unit map is a tile value of 0.5, under 1: map-wide.
-    EXPECT_TRUE(faf::editor::MapWideOn(1024.0f, 512.0f));
-    EXPECT_FALSE(faf::editor::MapWideOn(4.0f, 512.0f));
-    EXPECT_FALSE(faf::editor::MapWideOn(512.0f, 512.0f));
+    EXPECT_TRUE(scfa::editor::MapWideOn(1024.0f, 512.0f));
+    EXPECT_FALSE(scfa::editor::MapWideOn(4.0f, 512.0f));
+    EXPECT_FALSE(scfa::editor::MapWideOn(512.0f, 512.0f));
   }
 } // namespace

@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -95,4 +95,4 @@ namespace faf::editor
     std::memcpy(&width, static_cast<const char*>(bytes) + 16, sizeof(width));
     return width > 0 && width < 65536 ? static_cast<int>(width) : 0;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

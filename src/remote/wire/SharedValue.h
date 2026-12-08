@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: a value shared between copies until one of them is changed.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   /**
    * A `T` held by a shared pointer: copying is a pointer copy, `Edit` copies the value first when
@@ -93,4 +93,4 @@ namespace faf::remote::wire
 
     std::shared_ptr<const T> mValue; // null: the default value
   };
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

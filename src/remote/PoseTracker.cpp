@@ -27,7 +27,7 @@
 
 // Engine addition, server mode: see PoseTracker.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -1116,4 +1116,4 @@ namespace faf::remote
     });
     return wire::EncodePoseLane(lane, out);
   }
-} // namespace faf::remote
+} // namespace scfa::remote

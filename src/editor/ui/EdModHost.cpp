@@ -23,7 +23,7 @@
 #include <sstream>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -1690,4 +1690,4 @@ namespace faf::editor
     }
     ImGui::End();
   }
-} // namespace faf::editor
+} // namespace scfa::editor

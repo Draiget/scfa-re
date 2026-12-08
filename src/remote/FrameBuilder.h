@@ -52,7 +52,7 @@ namespace moho
   struct SSTIUnitVariableData;
 } // namespace moho
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** Flag bit of an erased entity's record while the frame keeps it (see above). */
   inline constexpr std::uint16_t kEntityFlagOrphaned = 1u << 12;
@@ -836,4 +836,4 @@ namespace faf::remote
     std::uint64_t mGroundAnchors = 0;
     SReanchorCauses mCauses;
   };
-} // namespace faf::remote
+} // namespace scfa::remote

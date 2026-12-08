@@ -9,7 +9,7 @@ namespace moho
   struct SSyncData;
 }
 
-namespace faf::headless
+namespace scfa::headless
 {
   /**
    * Engine addition (plan N4, WP16.1): a digest of what the sim published in one beat, independent of
@@ -20,4 +20,4 @@ namespace faf::headless
    * its replay played back elsewhere compare beat by beat.
    */
   [[nodiscard]] std::uint64_t DigestPublishedState(const moho::SSyncData& packet);
-} // namespace faf::headless
+} // namespace scfa::headless

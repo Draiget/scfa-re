@@ -16,7 +16,7 @@
 #include "online/FafAuth.h"
 #include "online/Json.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The FAF login and API as the FAF client uses them (downlords-faf-client: application-prod.yml, TokenRetriever):
@@ -247,4 +247,4 @@ namespace faf::editor
     bool mPictureWorker = false;
     std::filesystem::path mPictureCache;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -29,7 +29,7 @@ namespace moho
   class LaunchInfoBase;
 } // namespace moho
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplaySeatFeed
   {
@@ -77,4 +77,4 @@ namespace faf::headless
     std::atomic<std::uint64_t> mLostToEject{0};
     std::array<std::atomic<std::uint64_t>, remote::CServerClient::kOpCount> mRefused{};
   };
-} // namespace faf::headless
+} // namespace scfa::headless

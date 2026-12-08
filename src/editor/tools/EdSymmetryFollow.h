@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Follow symmetry (the consolidated design's Select tool: "follow symmetry on move, turn and delete"): an object's
@@ -52,4 +52,4 @@ namespace faf::editor
     float (&outZ)[kMaxSymmetryCopies],
     float (&outHeading)[kMaxSymmetryCopies]
   );
-} // namespace faf::editor
+} // namespace scfa::editor

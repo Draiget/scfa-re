@@ -1770,7 +1770,7 @@ namespace moho
 
 #if FAF_SERVER_MODE
     // Engine addition, server mode: `/sessionsummary` (WP11.6 check). Without it, nothing.
-    faf::remote::client::NoteSessionBeat(*this, beat);
+    scfa::remote::client::NoteSessionBeat(*this, beat);
 #endif
 
     if (beat.mGameOver && IsGameOver == 0u) {

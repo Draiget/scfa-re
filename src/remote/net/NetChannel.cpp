@@ -6,7 +6,7 @@
 #include <cstring>
 #include <ranges>
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -831,4 +831,4 @@ namespace faf::remote::net
     mStats.reliableBytesResent = mSender.BytesResent();
     mStats.reliableBytesRepeated = mSender.BytesRepeated();
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

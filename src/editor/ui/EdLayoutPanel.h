@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
 
@@ -199,4 +199,4 @@ namespace faf::editor
     bool mPlanAsked = false;
     bool mPlaceAsked = false;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

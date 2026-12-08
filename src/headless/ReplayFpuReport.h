@@ -11,8 +11,8 @@
 // stretches; the report lists every value seen per thread with how often, busiest thread first
 // (the sim thread and its workers do the most work in a replay run).
 
-namespace faf::headless
+namespace scfa::headless
 {
   /** Samples every thread but the caller's `samples` times, `intervalMs` apart; one text block. */
   [[nodiscard]] std::string ReportThreadFloatingPointState(int samples, int intervalMs);
-} // namespace faf::headless
+} // namespace scfa::headless

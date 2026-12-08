@@ -23,7 +23,7 @@ namespace moho
 {
   namespace
   {
-    namespace rn = faf::remote::net;
+    namespace rn = scfa::remote::net;
 
     // The first byte of each reliable message on the channel.
     constexpr std::uint8_t kStreamBytes = 1; // then stream bytes

@@ -23,7 +23,7 @@ namespace moho
   class RRuleGameRules;
 }
 
-namespace faf::remote
+namespace scfa::remote
 {
   struct SContentReport
   {
@@ -92,4 +92,4 @@ namespace faf::remote
   [[nodiscard]] EContentVerdict JudgeContent(const SContentReport& expected, const SContentReport* report) noexcept;
   /** Whether that verdict takes the player out of the game under `mode`. */
   [[nodiscard]] bool RefusesPlayer(EContentCheck mode, EContentVerdict verdict) noexcept;
-} // namespace faf::remote
+} // namespace scfa::remote

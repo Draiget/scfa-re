@@ -7,13 +7,13 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::FitCanvas;
+using scfa::editor::FitCanvas;
 
 namespace
 {
   /** Where a graph point lands on the canvas for a place (screen = (graph + pan) * zoom * unit). */
   float ScreenX(
-    const faf::editor::EdCanvasPlace& place,
+    const scfa::editor::EdCanvasPlace& place,
     const float gx,
     const float unit
   )

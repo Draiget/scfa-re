@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * An effect blueprint for a mod project (FAF Studio's effects output, design §8 Assets and mods): what an edited game
@@ -33,4 +33,4 @@ namespace faf::editor
   FlatModBlueprint(const FlatBlueprint& game, const FlatBlueprint& edited, const std::string& source);
   /** Where a game effect's mod blueprint goes in the project: `/effects/emitters/x.bp` -> `effects/emitters/x.bp`. */
   [[nodiscard]] std::string EffectModFile(const std::string& source);
-} // namespace faf::editor
+} // namespace scfa::editor

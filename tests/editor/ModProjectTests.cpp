@@ -10,7 +10,7 @@
 #include <sstream>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -417,4 +417,4 @@ namespace faf::editor
     EXPECT_NE(text.find("UniformScale = 0.2"), std::string::npos) << text;
     EXPECT_TRUE(ModMergeProjectile(id, {}).empty());
   }
-} // namespace faf::editor
+} // namespace scfa::editor

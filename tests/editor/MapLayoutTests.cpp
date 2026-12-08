@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -309,4 +309,4 @@ namespace faf::editor
     EXPECT_GT(changed, 0.1f) << "the droplets moved ground";
     EXPECT_EQ(weathered.v, again.v) << "the same seed weathers the same way";
   }
-} // namespace faf::editor
+} // namespace scfa::editor

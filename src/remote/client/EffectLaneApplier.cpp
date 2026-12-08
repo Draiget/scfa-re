@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see EffectLaneApplier.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   using moho::EEffectOp;
 
@@ -246,4 +246,4 @@ namespace faf::remote::client
       ++mTotal.ended;
     }
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

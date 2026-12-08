@@ -26,7 +26,7 @@
 
 // constant buffer structs of the kernels: the very files the kernels include (so the layouts cannot differ); inside a
 // namespace that has the HLSL scalar type names
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/blur_params.hlsli"
@@ -34,9 +34,9 @@ namespace faf::editor::gpu::hk
 #include "editor/terrain/gpu/filt_lerpmask_params.hlsli"
 #include "editor/terrain/gpu/reduce_params.hlsli"
 #include "editor/terrain/gpu/scale_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using field::Grid;
   using field::GridPtr;
@@ -711,4 +711,4 @@ namespace faf::editor::gpu
     }
     return rep;
   }
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

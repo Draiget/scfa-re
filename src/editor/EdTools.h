@@ -49,7 +49,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
   /**
@@ -3898,4 +3898,4 @@ namespace faf::editor
     int mCheckedSymmetry = -1;
     int mCheckedTurns = 0;
   };
-} // namespace faf::editor
+} // namespace scfa::editor

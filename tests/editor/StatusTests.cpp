@@ -7,12 +7,12 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::AgoText;
-using faf::editor::FitStatusItems;
-using faf::editor::PostStatusMessageAt;
-using faf::editor::SelectionCountText;
-using faf::editor::StatusMessage;
-using faf::editor::StatusMessageTime;
+using scfa::editor::AgoText;
+using scfa::editor::FitStatusItems;
+using scfa::editor::PostStatusMessageAt;
+using scfa::editor::SelectionCountText;
+using scfa::editor::StatusMessage;
+using scfa::editor::StatusMessageTime;
 
 namespace
 {

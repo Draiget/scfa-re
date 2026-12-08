@@ -14,13 +14,13 @@
 
 namespace
 {
-  using faf::editor::ApplyHeightBrush;
-  using faf::editor::HeightBrush;
-  using faf::editor::HeightBrushMode;
-  using faf::editor::HeightBrushRects;
-  using faf::editor::HeightHistory;
-  using faf::editor::SampleRect;
-  using faf::editor::Symmetry;
+  using scfa::editor::ApplyHeightBrush;
+  using scfa::editor::HeightBrush;
+  using scfa::editor::HeightBrushMode;
+  using scfa::editor::HeightBrushRects;
+  using scfa::editor::HeightHistory;
+  using scfa::editor::SampleRect;
+  using scfa::editor::Symmetry;
 
   constexpr int kSize = 129;
 

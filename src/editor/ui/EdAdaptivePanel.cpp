@@ -23,7 +23,7 @@
 #include "editor/ui/EdHelp.h"
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -367,4 +367,4 @@ namespace faf::editor
       mDocument.SetOptionsText(options);
     }
   }
-} // namespace faf::editor
+} // namespace scfa::editor

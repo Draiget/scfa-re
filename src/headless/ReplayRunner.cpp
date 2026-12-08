@@ -88,7 +88,7 @@
 #include "remote/ContentTables.h"
 #endif
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -445,10 +445,10 @@ namespace faf::headless
 #if FAF_HEADLESS_NET
     // `--seats-listen`: the players' network on those seats. Nobody is waited for or put out: this
     // measures the load, and the recording goes on whoever is there.
-    std::unique_ptr<faf::server::CServerNet> seatNet;
+    std::unique_ptr<scfa::server::CServerNet> seatNet;
     if (seatFeed && !options.seatsListen.empty()) {
-      faf::server::SServerNetConfig netConfig;
-      if (!faf::remote::net::ParseEndpoint(options.seatsListen, netConfig.listen)) {
+      scfa::server::SServerNetConfig netConfig;
+      if (!scfa::remote::net::ParseEndpoint(options.seatsListen, netConfig.listen)) {
         result.error = "--seats-listen takes <ip:port>";
         return result;
       }
@@ -457,9 +457,9 @@ namespace faf::headless
       netConfig.holdViewsForJoin = !options.targetAudit;
       // Each player's stream compressed as the server compresses it (`srv_ViewCompression`), so a seat run measures
       // the bytes a real server sends; a probe with --no-view-compression still gets it uncompressed.
-      netConfig.viewCompression = faf::server::ViewCompressionSwitch();
-      seatNet = std::make_unique<faf::server::CServerNet>(netConfig);
-      for (faf::remote::CServerClient* const seat : seatFeed->Seats()) {
+      netConfig.viewCompression = scfa::server::ViewCompressionSwitch();
+      seatNet = std::make_unique<scfa::server::CServerNet>(netConfig);
+      for (scfa::remote::CServerClient* const seat : seatFeed->Seats()) {
         seatNet->AddSeat(
           seat->GetIndex(), seat->GetNickname().c_str(), "seat-" + std::to_string(seat->GetIndex()), *seat
         );
@@ -515,7 +515,7 @@ namespace faf::headless
 
 #if FAF_SERVER_MODE
     // The wire format's content tables (plan WP7.2), as a server or client builds them at load.
-    const faf::remote::wire::SContentTables tables = faf::remote::BuildContentTables(*rules);
+    const scfa::remote::wire::SContentTables tables = scfa::remote::BuildContentTables(*rules);
     {
       std::printf(
         "[%s] content: %u blueprints, %u meshes, hash %016llx\n",
@@ -771,7 +771,7 @@ namespace faf::headless
           result.error = "--pose-camera needs --focus <army>";
           return result;
         }
-        faf::remote::SCameraReport camera;
+        scfa::remote::SCameraReport camera;
         const float scale = 1.0f / options.poseCameraHalf;
         camera.viewProjection[0] = scale;
         camera.viewProjection[9] = scale;
@@ -818,11 +818,11 @@ namespace faf::headless
 #endif
 
 #if FAF_HEADLESS_NET
-    std::unique_ptr<faf::server::CServerViews> seatViews;
+    std::unique_ptr<scfa::server::CServerViews> seatViews;
     if (seatNet) {
       std::map<std::size_t, std::int32_t> players;
       const auto& armies = launchInfo->mArmyLaunchInfo;
-      for (faf::remote::CServerClient* const seat : seatFeed->Seats()) {
+      for (scfa::remote::CServerClient* const seat : seatFeed->Seats()) {
         std::int32_t playerArmy = -1;
         for (std::size_t army = 0; army < armies.size(); ++army) {
           if (armies[army].mUnitSources.Contains(static_cast<unsigned int>(seat->GetIndex()))) {
@@ -833,7 +833,7 @@ namespace faf::headless
         }
         seatNet->QueueView(
           seat->GetIndex(),
-          faf::server::MakeGameInfo(
+          scfa::server::MakeGameInfo(
             mapBounds.Max.x - mapBounds.Min.x,
             mapBounds.Max.z - mapBounds.Min.z,
             playerArmy,
@@ -842,7 +842,7 @@ namespace faf::headless
           )
         );
       }
-      seatViews = std::make_unique<faf::server::CServerViews>(
+      seatViews = std::make_unique<scfa::server::CServerViews>(
         tables,
         *rules,
         mapBounds.Max.x - mapBounds.Min.x,
@@ -899,7 +899,7 @@ namespace faf::headless
     // Ahead of the driver going away, on every way out: the network's thread touches its seats.
     struct SStopSeatNet
     {
-      faf::server::CServerNet* net;
+      scfa::server::CServerNet* net;
       ~SStopSeatNet()
       {
         if (net != nullptr) {
@@ -984,16 +984,16 @@ namespace faf::headless
 
     // `--loopback`: every packet through the wire format and the client's rebuild, after the
     // consumers above have seen the sim's own packet.
-    std::unique_ptr<faf::remote::client::CLoopbackLink> loopback;
+    std::unique_ptr<scfa::remote::client::CLoopbackLink> loopback;
     // The remote client's client manager, answering from the roster the link sends (WP11.4).
-    std::unique_ptr<faf::remote::client::CRemoteClientManager> rosterFacade;
+    std::unique_ptr<scfa::remote::client::CRemoteClientManager> rosterFacade;
     if (options.loopback) {
-      faf::remote::client::SLoopbackOptions loopbackOptions{};
+      scfa::remote::client::SLoopbackOptions loopbackOptions{};
       loopbackOptions.deadReckoningTolerance = static_cast<std::uint32_t>(options.loopbackDeadReckoning);
       loopbackOptions.orientationTolerance = static_cast<std::uint32_t>(options.loopbackTurnTolerance);
-      loopback = std::make_unique<faf::remote::client::CLoopbackLink>(
+      loopback = std::make_unique<scfa::remote::client::CLoopbackLink>(
         *rules,
-        faf::remote::client::MakeLoopbackCodec(
+        scfa::remote::client::MakeLoopbackCodec(
           mapBounds.Max.x - mapBounds.Min.x, mapBounds.Max.z - mapBounds.Min.z, loopbackOptions
         ),
         loopbackOptions
@@ -1215,7 +1215,7 @@ namespace faf::headless
           loopback->Pass(*packet);
           if (moho::CClientManagerImpl* const standIn = driver->GetClientManager(); standIn != nullptr) {
             if (!rosterFacade) {
-              rosterFacade = std::make_unique<faf::remote::client::CRemoteClientManager>(nullptr, standIn);
+              rosterFacade = std::make_unique<scfa::remote::client::CRemoteClientManager>(nullptr, standIn);
             }
             loopback->PassRoster(*standIn, *rosterFacade);
           }
@@ -1555,4 +1555,4 @@ namespace faf::headless
     }
     return total;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

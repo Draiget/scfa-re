@@ -24,7 +24,7 @@
 // makes it. Connection events are this side's own, as the UDP connection makes them: `ConnMade` first on every
 // connection, `ConnLostEof` on one whose participant the server says left, and on all once the channel is gone.
 
-namespace faf::remote
+namespace scfa::remote
 {
   /** The client's channel to the server, as the relay connector sees it. Not owned. */
   class IRelayChannel
@@ -120,4 +120,4 @@ namespace faf::remote
     bool mPulling = false;      // inside Pull: a Destroy waits for its end
     bool mDestroyAsked = false; // Destroy came while pulling
   };
-} // namespace faf::remote
+} // namespace scfa::remote

@@ -14,7 +14,7 @@
 
 // Engine addition, net channel: see StreamCompression.h.
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -199,4 +199,4 @@ namespace faf::remote::net
   {
     return mContext == nullptr ? 0u : ZSTD_sizeof_DCtx(mContext);
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

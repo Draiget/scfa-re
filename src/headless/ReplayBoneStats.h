@@ -23,7 +23,7 @@ namespace moho
   struct SSyncData;
 }
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayBoneStats
   {
@@ -76,4 +76,4 @@ namespace faf::headless
     std::vector<std::uint32_t> mChangedPerBeat;
     std::uint64_t mBeats = 0;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

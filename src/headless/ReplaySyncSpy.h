@@ -26,7 +26,7 @@
 // for an id, as it could be anything; the ids of army 0's units are that small as numbers, though FA's
 // Lua hands ids around as strings.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplaySyncSpy
   {
@@ -65,4 +65,4 @@ namespace faf::headless
     std::uint64_t mDecodeFailures = 0;
     std::vector<std::string> mExamples;
   };
-} // namespace faf::headless
+} // namespace scfa::headless

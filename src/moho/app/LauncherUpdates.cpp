@@ -57,7 +57,7 @@
 
 namespace
 {
-  using namespace faf::online;
+  using namespace scfa::online;
 
   void LogLine(
     const std::string& line

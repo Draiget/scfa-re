@@ -24,7 +24,7 @@
 
 // Engine addition, server mode: see ReplayEffectDump.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -1087,4 +1087,4 @@ namespace faf::headless
     );
     return out;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

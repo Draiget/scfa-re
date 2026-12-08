@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see PoseLane.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -323,4 +323,4 @@ namespace faf::remote::wire
     }
     return in.Ok();
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

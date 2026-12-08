@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::server
+namespace scfa::server
 {
   /** A beat at speed +0. A beat that takes longer is speed -1 (`RATE_GameRateToSpeed` rounds down). */
   inline constexpr float kSpeedZeroBeatMs = 100.0f;
@@ -123,4 +123,4 @@ namespace faf::server
     bool mSlow = false;
     double mHoldSince = -1.0;
   };
-} // namespace faf::server
+} // namespace scfa::server

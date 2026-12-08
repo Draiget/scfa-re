@@ -8,7 +8,7 @@
 
 #include "online/Json.h"
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -226,4 +226,4 @@ namespace faf::online
     mAllSent = allSent;
     mDoneSignal.notify_all();
   }
-} // namespace faf::online
+} // namespace scfa::online

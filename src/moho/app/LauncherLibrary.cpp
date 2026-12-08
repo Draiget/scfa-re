@@ -45,7 +45,7 @@
 
 namespace
 {
-  using namespace faf::online;
+  using namespace scfa::online;
 
   void LogLine(
     const std::string& line
@@ -938,9 +938,9 @@ namespace
         return;
       }
       auto parsed =
-        answer->empty() ? std::expected<JsonNode, std::string>(faf::online::JsonObject({})) : ParseJson(*answer);
+        answer->empty() ? std::expected<JsonNode, std::string>(scfa::online::JsonObject({})) : ParseJson(*answer);
       if (!parsed) {
-        parsed = faf::online::JsonObject({});
+        parsed = scfa::online::JsonObject({});
       }
       LogLine(method + " " + url.substr(url.find("/data/")) + ": done");
       std::lock_guard<std::mutex> guard(job.lock);
@@ -987,13 +987,13 @@ namespace
       lua_pushstring(L, why);
       return 2;
     }
-    using faf::online::JsonDigits;
-    using faf::online::JsonNumber;
-    using faf::online::JsonObject;
-    using faf::online::JsonString;
+    using scfa::online::JsonDigits;
+    using scfa::online::JsonNumber;
+    using scfa::online::JsonObject;
+    using scfa::online::JsonString;
     const auto attributes = JsonObject({{"score", JsonNumber(score)}, {"text", JsonString(text)}});
     if (review.empty()) {
-      const std::string body = faf::online::ToJson(JsonObject(
+      const std::string body = scfa::online::ToJson(JsonObject(
         {{"data",
           JsonObject({
             {"type", JsonString(kind->review)},
@@ -1007,7 +1007,7 @@ namespace
       ));
       return ReviewJob(L, "POST", moho::ONLINE_ApiBase() + "/data/" + kind->subject + "/" + subject + "/reviews", body);
     }
-    const std::string body = faf::online::ToJson(JsonObject(
+    const std::string body = scfa::online::ToJson(JsonObject(
       {{"data",
         JsonObject({{"type", JsonString(kind->review)}, {"id", JsonString(review)}, {"attributes", attributes}})}}
     ));
@@ -1074,10 +1074,10 @@ namespace
       lua_pushstring(L, why);
       return 2;
     }
-    using faf::online::JsonArray;
-    using faf::online::JsonNode;
-    using faf::online::JsonObject;
-    using faf::online::JsonString;
+    using scfa::online::JsonArray;
+    using scfa::online::JsonNode;
+    using scfa::online::JsonObject;
+    using scfa::online::JsonString;
     const auto Ref = [](const char* type, const std::string& id) {
       return JsonObject({{"type", JsonString(type)}, {"id", JsonString(id)}});
     };
@@ -1093,7 +1093,7 @@ namespace
       // The attribute's own spelling, with a lower-case c.
       attributes.push_back({"gameIncidentTimecode", JsonString(time)});
     }
-    const std::string body = faf::online::ToJson(JsonObject(
+    const std::string body = scfa::online::ToJson(JsonObject(
       {{"data",
         JsonObject({
           {"type", JsonString("moderationReport")},
@@ -1540,12 +1540,12 @@ namespace
   // client sends them.
 
   /** The files under `folder` as zip entries named "<folder's name>/...", folders ending in "/"; or why not. */
-  std::expected<std::vector<faf::online::ZipEntry>, std::string> FolderEntries(
+  std::expected<std::vector<scfa::online::ZipEntry>, std::string> FolderEntries(
     const std::filesystem::path& folder
   )
   {
     constexpr std::uintmax_t kLimit = 512ull * 1024 * 1024;
-    std::vector<faf::online::ZipEntry> entries;
+    std::vector<scfa::online::ZipEntry> entries;
     const std::string top = reinterpret_cast<const char*>(folder.filename().generic_u8string().c_str());
     entries.push_back({top + "/", ""});
     std::uintmax_t total = 0;
@@ -1660,7 +1660,7 @@ namespace
         job.Fail(entries.error());
         return;
       }
-      const auto zip = faf::online::WriteZip(*entries);
+      const auto zip = scfa::online::WriteZip(*entries);
       if (!zip) {
         job.Fail(zip.error());
         return;
@@ -1698,9 +1698,9 @@ namespace
           job.Fail("the mod's archive didn't upload: " + put.error());
           return;
         }
-        using faf::online::JsonObject;
-        using faf::online::JsonString;
-        const std::string complete = faf::online::ToJson(JsonObject({{"requestId", JsonString(requestId)}}));
+        using scfa::online::JsonObject;
+        using scfa::online::JsonString;
+        const std::string complete = scfa::online::ToJson(JsonObject({{"requestId", JsonString(requestId)}}));
         if (const auto done = ApiCall("POST", api + "/mods/upload/complete", "application/json", complete); !done) {
           job.Fail("FAF's vault didn't take the mod: " + done.error());
           return;
@@ -1710,7 +1710,7 @@ namespace
       LogLine("uploaded the " + kind + " " + folder + " (" + std::to_string(zip->size()) + " bytes)");
       std::lock_guard<std::mutex> guard(job.lock);
       job.message = folder;
-      job.answer = faf::online::JsonObject({});
+      job.answer = scfa::online::JsonObject({});
     })));
     return 1;
   }
@@ -1928,7 +1928,7 @@ namespace
       }
       std::sort(parameters.begin(), parameters.end());
     }
-    const std::string url = faf::online::ApiUrl(moho::ONLINE_ApiBase(), path, parameters);
+    const std::string url = scfa::online::ApiUrl(moho::ONLINE_ApiBase(), path, parameters);
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("api", [url](Job& job) {
       const auto body = ApiGet(url);
       if (!body) {

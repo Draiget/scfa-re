@@ -13,7 +13,7 @@
 
 // Engine addition, server mode: see AnimationTracks.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -222,4 +222,4 @@ namespace faf::remote
       }
     }
   }
-} // namespace faf::remote
+} // namespace scfa::remote

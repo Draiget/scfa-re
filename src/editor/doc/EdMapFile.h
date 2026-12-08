@@ -20,7 +20,7 @@ namespace moho
   class CWldMap;
 } // namespace moho
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * One prop as the `.scmap` stores it: its blueprint path, then 15 floats (position, a 3 x 3 rotation
@@ -110,4 +110,4 @@ namespace faf::editor
   /** A whole game file (`/maps/...`, from a folder or an archive), resolved as MapLoad does; false if it can't be read.
    */
   bool ReadGameFile(const std::string& virtualPath, std::string& out);
-} // namespace faf::editor
+} // namespace scfa::editor

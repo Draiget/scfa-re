@@ -9,7 +9,7 @@
 #include <cstdlib>
 #include <map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -607,4 +607,4 @@ namespace faf::editor
     }
     return templates;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

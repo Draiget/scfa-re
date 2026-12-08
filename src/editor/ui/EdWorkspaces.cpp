@@ -8,7 +8,7 @@
 #include <cctype>
 #include <unordered_map>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -408,4 +408,4 @@ namespace faf::editor
     static std::map<std::string, std::vector<std::string>> shown;
     return shown;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

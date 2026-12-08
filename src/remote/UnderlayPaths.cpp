@@ -7,7 +7,7 @@
 
 // Engine addition, server mode: see UnderlayPaths.h.
 
-namespace faf::remote
+namespace scfa::remote
 {
   namespace
   {
@@ -80,4 +80,4 @@ namespace faf::remote
     mVersion = gVersion.load(std::memory_order_relaxed);
     mPaths = gPaths;
   }
-} // namespace faf::remote
+} // namespace scfa::remote

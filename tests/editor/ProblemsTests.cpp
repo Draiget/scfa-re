@@ -7,10 +7,10 @@
 
 #include <gtest/gtest.h>
 
-using faf::editor::CheckIssue;
-using faf::editor::CountProblems;
-using faf::editor::EdProblemSource;
-using faf::editor::ProblemRows;
+using scfa::editor::CheckIssue;
+using scfa::editor::CountProblems;
+using scfa::editor::EdProblemSource;
+using scfa::editor::ProblemRows;
 
 namespace
 {

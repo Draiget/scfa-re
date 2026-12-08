@@ -6,7 +6,7 @@
 #include <cmath>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   void NormalRelief(
     std::vector<std::uint32_t>& pixels
@@ -59,4 +59,4 @@ namespace faf::editor
     }
     return file;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

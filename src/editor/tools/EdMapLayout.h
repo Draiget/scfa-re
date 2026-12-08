@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The map layout (FAF Studio's layout.lua): a coarse drawing of the map in layers (hills, mountains, plateaus, water,
@@ -293,4 +293,4 @@ namespace faf::editor
 
   /** Whether layer i has cells above `level` (a water layer above 0.3 sets the water level). */
   [[nodiscard]] bool LayoutLayerHas(const LayoutLayer& layer, float level);
-} // namespace faf::editor
+} // namespace scfa::editor

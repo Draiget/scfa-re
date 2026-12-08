@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::expected<void, std::string> ParseStrataThemes(
     const std::string& text,
@@ -115,4 +115,4 @@ namespace faf::editor
     }
     return id;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

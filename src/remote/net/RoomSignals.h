@@ -16,7 +16,7 @@
 //
 // Wire form: kind byte, flags byte, varint uid, then two strings (varint length, bytes): `name`, `text`.
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   enum class ERoomSignal : std::uint8_t
   {
@@ -70,4 +70,4 @@ namespace faf::remote::net
   /** True for a launch request; `configuration` is then its bytes. */
   [[nodiscard]] bool
   IsLaunchRequest(std::span<const std::uint8_t> message, std::span<const std::uint8_t>& configuration);
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

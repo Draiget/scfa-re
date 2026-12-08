@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -770,4 +770,4 @@ namespace faf::editor
     }
     return {0, 0, maskWidth - 1, maskHeight - 1};
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -7,7 +7,7 @@
 #include "moho/effects/rendering/EffectOps.h"
 #include "server/EffectOpEncoder.h"
 
-namespace faf::server
+namespace scfa::server
 {
   /**
    * The encoder takes floats (EffectOpEncoder.h): a curve becomes its bounds (min x, min y, max x, max y) and its keys
@@ -52,4 +52,4 @@ namespace faf::server
   private:
     CEffectOpEncoder mEncoder;
   };
-} // namespace faf::server
+} // namespace scfa::server

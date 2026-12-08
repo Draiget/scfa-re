@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace faf::editor::test
+namespace scfa::editor::test
 {
   /** An environment variable's text, or "" when it isn't set (the tests that read retail files take their folder so).
    */
@@ -28,4 +28,4 @@ namespace faf::editor::test
     return value != nullptr ? std::string(value) : std::string();
 #endif
   }
-} // namespace faf::editor::test
+} // namespace scfa::editor::test

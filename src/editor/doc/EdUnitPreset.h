@@ -8,7 +8,7 @@
 
 #include "editor/doc/EdUnits.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * FAForeverMapEditor's units file (`.scunits`, JsonUtility's dump of its UnitsStorage): each unit's blueprint id,
@@ -24,4 +24,4 @@ namespace faf::editor
    * centre is the map's (FAFME moves only the ones off the map, which pulls a group apart). True when they moved.
    */
   bool FitUnitsOnMap(std::vector<SaveUnit>& units, const float (&centre)[3], float width, float height);
-} // namespace faf::editor
+} // namespace scfa::editor

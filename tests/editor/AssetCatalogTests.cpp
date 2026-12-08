@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -136,12 +136,12 @@ namespace faf::editor
   )
   {
     EXPECT_EQ(
-      faf::editor::EffectPictureTexture(
+      scfa::editor::EffectPictureTexture(
         "TrailEmitterBlueprint {\n    RepeatTexture = true,\n    TextureName = "
         "'/textures/particles/beam_white_01.dds',\n}"
       ),
       "/textures/particles/beam_white_01.dds"
     );
-    EXPECT_EQ(faf::editor::EffectPictureTexture("SomethingBlueprint { Lifetime = 1 }"), "");
+    EXPECT_EQ(scfa::editor::EffectPictureTexture("SomethingBlueprint { Lifetime = 1 }"), "");
   }
-} // namespace faf::editor
+} // namespace scfa::editor

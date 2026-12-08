@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   enum class SkeletonStyle : std::uint8_t
   {
@@ -117,4 +117,4 @@ namespace faf::editor
     float water,
     KeptPathSet& ids
   );
-} // namespace faf::editor
+} // namespace scfa::editor

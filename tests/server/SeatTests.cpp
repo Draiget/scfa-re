@@ -49,7 +49,7 @@
 
 namespace
 {
-  using faf::remote::CServerClient;
+  using scfa::remote::CServerClient;
   using moho::ECmdStreamOp;
 
   void Check(
@@ -171,7 +171,7 @@ namespace
 
   void Policy()
   {
-    using faf::remote::SeatMaySend;
+    using scfa::remote::SeatMaySend;
     int allowed = 0;
     for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
       allowed += SeatMaySend(static_cast<ECmdStreamOp>(op)) ? 1 : 0;
@@ -362,13 +362,13 @@ namespace
 
   void TheIntakeHandsOnWhatItCanTranslate()
   {
-    using faf::remote::net::ECommandAnswer;
+    using scfa::remote::net::ECommandAnswer;
     SGame game;
-    faf::server::CSeatIntake intake;
+    scfa::server::CSeatIntake intake;
     intake.AddSeat(1, *game.one);
     intake.SetArmy(1, 0);
 
-    faf::remote::CViewIdMap map(0);
+    scfa::remote::CViewIdMap map(0);
     constexpr std::uint32_t kSimBlip = 0x30100123u; // an enemy's blip: family 3, source byte 1
     const std::uint32_t viewBlip = map.EntityId(kSimBlip);
     Check(viewBlip != kSimBlip, "a blip has its own number in a view");
@@ -377,15 +377,15 @@ namespace
     constexpr std::uint32_t kHiddenUnit = 0x00100007u;
     std::vector<std::pair<std::uint64_t, ECommandAnswer>> answers;
     const auto drain = [&] {
-      intake.Drain(nullptr, [&map](const std::int32_t army) -> const faf::remote::CViewIdMap* {
+      intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
         return army == 0 ? &map : nullptr;
       }, [](const std::int32_t army, const std::uint32_t id) {
         return army == 0 && id == kSeenUnit;
       }, [&answers](const std::int32_t uid, std::vector<std::uint8_t> message) {
         Check(uid == 1, "the answer goes to who asked");
-        faf::remote::net::ByteReader reader(message.data(), message.size());
+        scfa::remote::net::ByteReader reader(message.data(), message.size());
         Check(
-          reader.Byte() == static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::CommandAnswer), "it's an answer"
+          reader.Byte() == static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::CommandAnswer), "it's an answer"
         );
         const std::uint64_t beat = reader.Varint();
         const auto answer = static_cast<ECommandAnswer>(reader.Byte());
@@ -463,26 +463,26 @@ namespace
     // A flood waits its turn, and past the limit the player is told on.
     answers.clear();
     const std::vector<std::uint8_t> pause = Command(ECmdStreamOp::CMDST_RequestPause);
-    for (std::size_t i = 0; i < faf::server::CSeatIntake::kMaxCommandsPerBeat + 10u; ++i) {
+    for (std::size_t i = 0; i < scfa::server::CSeatIntake::kMaxCommandsPerBeat + 10u; ++i) {
       (void)push(pause);
     }
     drain();
-    Check(answers.size() == faf::server::CSeatIntake::kMaxCommandsPerBeat, "one beat takes only so many");
+    Check(answers.size() == scfa::server::CSeatIntake::kMaxCommandsPerBeat, "one beat takes only so many");
     drain();
-    Check(answers.size() == faf::server::CSeatIntake::kMaxCommandsPerBeat + 10u, "the rest go next beat");
+    Check(answers.size() == scfa::server::CSeatIntake::kMaxCommandsPerBeat + 10u, "the rest go next beat");
     answers.clear();
     std::size_t taken = 0;
-    for (std::size_t i = 0; i < faf::server::CSeatIntake::kMaxWaiting + 10u; ++i) {
+    for (std::size_t i = 0; i < scfa::server::CSeatIntake::kMaxWaiting + 10u; ++i) {
       taken += push(pause) ? 1u : 0u;
     }
-    Check(taken == faf::server::CSeatIntake::kMaxWaiting, "and only so many can wait");
+    Check(taken == scfa::server::CSeatIntake::kMaxWaiting, "and only so many can wait");
     intake.Forget(1);
     drain();
     Check(answers.empty(), "what a player leaves behind goes with them");
 
     // Big commands wait too.
     SGame other;
-    faf::server::CSeatIntake bytes;
+    scfa::server::CSeatIntake bytes;
     bytes.AddSeat(1, *other.one);
     const std::vector<std::uint8_t> big =
       Command(ECmdStreamOp::CMDST_RequestPause, std::vector<std::uint8_t>(40000u, 0u));
@@ -492,7 +492,7 @@ namespace
     const auto count = [&answered](std::int32_t, std::vector<std::uint8_t>) {
       ++answered;
     };
-    const auto noMaps = [](std::int32_t) -> const faf::remote::CViewIdMap* {
+    const auto noMaps = [](std::int32_t) -> const scfa::remote::CViewIdMap* {
       return nullptr;
     };
     const auto holdsNothing = [](std::int32_t, std::uint32_t) {
@@ -579,9 +579,9 @@ TEST(
 // Plan WP2.13, WPR.51: the lobby relay (server/RoomRelay.h).
 namespace
 {
-  using faf::server::CRoomRelay;
-  using faf::server::ERoomRelayVerdict;
-  using faf::server::SLobbyRelayLimits;
+  using scfa::server::CRoomRelay;
+  using scfa::server::ERoomRelayVerdict;
+  using scfa::server::SLobbyRelayLimits;
 
   /** A Lobby frame's body: varint `to`, then `message`. */
   std::vector<std::uint8_t> LobbyBody(
@@ -590,7 +590,7 @@ namespace
   )
   {
     std::vector<std::uint8_t> body;
-    faf::remote::net::ByteWriter writer(body);
+    scfa::remote::net::ByteWriter writer(body);
     writer.Varint(to);
     writer.Bytes(message.data(), message.size());
     return body;
@@ -632,8 +632,8 @@ TEST(
   ASSERT_EQ(relayed.verdict, ERoomRelayVerdict::Forward);
   EXPECT_EQ(relayed.to, 1002);
   std::vector<std::uint8_t> expected;
-  faf::remote::net::ByteWriter writer(expected);
-  writer.Byte(static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby));
+  scfa::remote::net::ByteWriter writer(expected);
+  writer.Byte(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Lobby));
   writer.Varint(1001u);
   writer.Bytes(hello.data(), hello.size());
   EXPECT_EQ(relayed.frame, expected);
@@ -645,7 +645,7 @@ TEST(
   const std::vector<std::uint8_t> fromServer = CRoomRelay::FrameFromServer(hello);
   EXPECT_EQ(
     fromServer,
-    (std::vector<std::uint8_t>{static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby), 0u, 7u, 1u, 2u, 3u})
+    (std::vector<std::uint8_t>{static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Lobby), 0u, 7u, 1u, 2u, 3u})
   );
 }
 
@@ -753,7 +753,7 @@ TEST(
 // Plan WPR.49: the lobby's script data as the relay reads it (server/RoomScriptData.h).
 namespace
 {
-  using faf::server::SLuaBytesValue;
+  using scfa::server::SLuaBytesValue;
 
   SLuaBytesValue LuaString(
     const std::string& text
@@ -793,7 +793,7 @@ namespace
   )
   {
     std::vector<std::uint8_t> bytes;
-    faf::server::WriteLuaBytes(value, bytes);
+    scfa::server::WriteLuaBytes(value, bytes);
     return bytes;
   }
 
@@ -818,7 +818,7 @@ namespace
   )
   {
     SLuaBytesValue root;
-    if (!faf::server::ParseLuaBytes(payload, root)) {
+    if (!scfa::server::ParseLuaBytes(payload, root)) {
       return "<unreadable>";
     }
     SLuaBytesValue* options = root.Field("Options");
@@ -844,24 +844,24 @@ TEST(
   EXPECT_EQ(bytes.front(), 4u);
   EXPECT_EQ(bytes.back(), 5u);
   SLuaBytesValue back;
-  ASSERT_TRUE(faf::server::ParseLuaBytes(bytes, back));
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(bytes, back));
   EXPECT_EQ(LuaBytes(back), bytes);
   ASSERT_NE(back.Field("Type"), nullptr);
   EXPECT_TRUE(back.Field("Type")->IsString("GameOptions"));
 
   // Cut short, bytes left over, an unknown tag, nesting past the limit: not one value.
-  EXPECT_FALSE(faf::server::ParseLuaBytes(std::span<const std::uint8_t>(bytes).first(bytes.size() - 1u), back));
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(std::span<const std::uint8_t>(bytes).first(bytes.size() - 1u), back));
   std::vector<std::uint8_t> longer = bytes;
   longer.push_back(2u);
-  EXPECT_FALSE(faf::server::ParseLuaBytes(longer, back));
-  EXPECT_FALSE(faf::server::ParseLuaBytes(std::vector<std::uint8_t>{9u}, back));
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(longer, back));
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(std::vector<std::uint8_t>{9u}, back));
   std::vector<std::uint8_t> deep;
   for (int i = 0; i < 40; ++i) {
     deep.insert(deep.end(), {4u, 1u, 'k', 0u});
   }
   deep.push_back(2u);
   deep.insert(deep.end(), 40u, 5u);
-  EXPECT_FALSE(faf::server::ParseLuaBytes(deep, back));
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(deep, back));
 }
 
 // Plan WP15.4: the server's pause count written into a `Sync` table's bytes, nothing else of it changed.
@@ -876,10 +876,10 @@ TEST(
      {LuaString("Score"), LuaTable({{LuaString("x"), LuaString("y")}})}}
   ));
   std::vector<std::uint8_t> out;
-  ASSERT_TRUE(faf::server::SetTableNumber(sync, "TimeoutsRemaining", 3.0f, out));
+  ASSERT_TRUE(scfa::server::SetTableNumber(sync, "TimeoutsRemaining", 3.0f, out));
   EXPECT_EQ(out.size(), sync.size());
   SLuaBytesValue back;
-  ASSERT_TRUE(faf::server::ParseLuaBytes(out, back));
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(out, back));
   float value = 0.0f;
   std::memcpy(&value, back.Field("TimeoutsRemaining")->raw, sizeof(value));
   EXPECT_EQ(value, 3.0f);
@@ -889,9 +889,9 @@ TEST(
   EXPECT_TRUE(back.Field("Score")->Field("x")->IsString("y"));
   // A key that isn't there, or isn't a number, and bytes that don't read: nothing written.
   std::vector<std::uint8_t> untouched = {7u};
-  EXPECT_FALSE(faf::server::SetTableNumber(sync, "Missing", 1.0f, untouched));
-  EXPECT_FALSE(faf::server::SetTableNumber(sync, "Score", 1.0f, untouched));
-  EXPECT_FALSE(faf::server::SetTableNumber(std::vector<std::uint8_t>{4u, 1u}, "TimeoutsRemaining", 1.0f, untouched));
+  EXPECT_FALSE(scfa::server::SetTableNumber(sync, "Missing", 1.0f, untouched));
+  EXPECT_FALSE(scfa::server::SetTableNumber(sync, "Score", 1.0f, untouched));
+  EXPECT_FALSE(scfa::server::SetTableNumber(std::vector<std::uint8_t>{4u, 1u}, "TimeoutsRemaining", 1.0f, untouched));
   EXPECT_EQ(untouched, (std::vector<std::uint8_t>{7u}));
 }
 
@@ -900,7 +900,7 @@ TEST(
   PinnedOptionsGetTheMatchsValues
 )
 {
-  const faf::server::SPinnedOptions pinned = {
+  const scfa::server::SPinnedOptions pinned = {
     {"Victory", LuaBytes(LuaString("demoralization"))}, {"Share", LuaBytes(LuaString("FullShare"))}
   };
 
@@ -910,12 +910,12 @@ TEST(
      {LuaString("Options"),
       LuaTable({{LuaString("Victory"), LuaString("sandbox")}, {LuaString("UnitCap"), LuaString("500")}})}}
   ));
-  EXPECT_TRUE(faf::server::PinGameOptions(options, pinned));
+  EXPECT_TRUE(scfa::server::PinGameOptions(options, pinned));
   EXPECT_EQ(OptionIn(options, "Victory"), "demoralization");
   EXPECT_EQ(OptionIn(options, "UnitCap"), "500");
   EXPECT_EQ(OptionIn(options, "Share"), "<none>"); // a change names only what it changes
   // Already the match's: left as it is.
-  EXPECT_FALSE(faf::server::PinGameOptions(options, pinned));
+  EXPECT_FALSE(scfa::server::PinGameOptions(options, pinned));
 
   // The whole game state a joiner gets: every pinned option, those the host left out too.
   std::vector<std::uint8_t> info = LuaBytes(LuaTable(
@@ -923,7 +923,7 @@ TEST(
      {LuaString("GameInfo"),
       LuaTable({{LuaString("GameOptions"), LuaTable({{LuaString("Victory"), LuaString("assassination")}})}})}}
   ));
-  EXPECT_TRUE(faf::server::PinGameOptions(info, pinned));
+  EXPECT_TRUE(scfa::server::PinGameOptions(info, pinned));
   EXPECT_EQ(OptionIn(info, "Victory"), "demoralization");
   EXPECT_EQ(OptionIn(info, "Share"), "FullShare");
 
@@ -931,10 +931,10 @@ TEST(
   std::vector<std::uint8_t> chat =
     LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}, {LuaString("Victory"), LuaString("x")}}));
   const std::vector<std::uint8_t> chatBefore = chat;
-  EXPECT_FALSE(faf::server::PinGameOptions(chat, pinned));
+  EXPECT_FALSE(scfa::server::PinGameOptions(chat, pinned));
   EXPECT_EQ(chat, chatBefore);
   std::vector<std::uint8_t> garbage = {104u, 105u, 33u};
-  EXPECT_FALSE(faf::server::PinGameOptions(garbage, pinned));
+  EXPECT_FALSE(scfa::server::PinGameOptions(garbage, pinned));
 }
 
 // Plan WP17.6: an organiser-run lobby's player readies up and nothing else.
@@ -967,16 +967,16 @@ TEST(
   APlayersOwnOptionsKeepOnlyReady
 )
 {
-  using faf::server::EPlayerScript;
+  using scfa::server::EPlayerScript;
   // Faction and team go; Ready stays, and so does the rest of the message.
   std::vector<std::uint8_t> mixed = PlayerOptions(
     {{LuaString("Faction"), LuaNumber(3.0f)},
      {LuaString("Ready"), LuaBoolean(true)},
      {LuaString("Team"), LuaNumber(2.0f)}}
   );
-  EXPECT_EQ(faf::server::LimitPlayerScript(mixed), EPlayerScript::Rewritten);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(mixed), EPlayerScript::Rewritten);
   SLuaBytesValue back;
-  ASSERT_TRUE(faf::server::ParseLuaBytes(mixed, back));
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(mixed, back));
   ASSERT_NE(back.Field("Options"), nullptr);
   EXPECT_EQ(back.Field("Options")->keys.size(), 1u);
   ASSERT_NE(back.Field("Options")->Field("Ready"), nullptr);
@@ -985,24 +985,24 @@ TEST(
   // Ready alone: as it was.
   std::vector<std::uint8_t> ready = PlayerOptions({{LuaString("Ready"), LuaBoolean(false)}});
   const std::vector<std::uint8_t> readyBefore = ready;
-  EXPECT_EQ(faf::server::LimitPlayerScript(ready), EPlayerScript::Unchanged);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(ready), EPlayerScript::Unchanged);
   EXPECT_EQ(ready, readyBefore);
   // Nothing but a colour: nothing left to send.
   std::vector<std::uint8_t> colour = PlayerOptions({{LuaString("PlayerColor"), LuaNumber(4.0f)}});
-  EXPECT_EQ(faf::server::LimitPlayerScript(colour), EPlayerScript::Refused);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(colour), EPlayerScript::Refused);
   // The requests to the host.
   for (const char* const request :
        {"MovePlayer", "RequestColor", "RequestConvertToObserver", "RequestConvertToPlayer"}) {
     std::vector<std::uint8_t> asked =
       LuaBytes(LuaTable({{LuaString("Type"), LuaString(request)}, {LuaString("RequestedSlot"), LuaNumber(2.0f)}}));
-    EXPECT_EQ(faf::server::LimitPlayerScript(asked), EPlayerScript::Refused) << request;
+    EXPECT_EQ(scfa::server::LimitPlayerScript(asked), EPlayerScript::Refused) << request;
   }
   // Chat, game options, garbage: not this rule's.
   std::vector<std::uint8_t> chat =
     LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}, {LuaString("Text"), LuaString("gl hf")}}));
-  EXPECT_EQ(faf::server::LimitPlayerScript(chat), EPlayerScript::Unchanged);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(chat), EPlayerScript::Unchanged);
   std::vector<std::uint8_t> garbage = {104u, 105u, 33u};
-  EXPECT_EQ(faf::server::LimitPlayerScript(garbage), EPlayerScript::Unchanged);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Unchanged);
 }
 
 TEST(
@@ -1037,7 +1037,7 @@ TEST(
   ASSERT_GT(forwarded.size(), 3u);
   EXPECT_EQ(forwarded.size(), static_cast<std::size_t>(forwarded[1]) | (static_cast<std::size_t>(forwarded[2]) << 8u));
   SLuaBytesValue back;
-  ASSERT_TRUE(faf::server::ParseLuaBytes(std::span<const std::uint8_t>(forwarded).subspan(3u), back));
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(std::span<const std::uint8_t>(forwarded).subspan(3u), back));
   EXPECT_EQ(back.Field("Options")->keys.size(), 1u);
   EXPECT_NE(back.Field("Options")->Field("Ready"), nullptr);
   EXPECT_EQ(relay.PlayerOptionsLimited(), 1u);
@@ -1050,7 +1050,7 @@ TEST(
   EXPECT_EQ(std::vector<std::uint8_t>(chatted.frame.begin() + 3, chatted.frame.end()), chat);
   // A player-hosted lobby's players change what they like.
   CRoomRelay player;
-  player.SetControl(faf::server::ERoomControl::Player);
+  player.SetControl(scfa::server::ERoomControl::Player);
   player.AddParticipant(1001);
   player.AddParticipant(1002);
   player.SetHost(1001);
@@ -1220,7 +1220,7 @@ TEST(
 )
 {
   CRoomRelay relay;
-  relay.SetControl(faf::server::ERoomControl::Player);
+  relay.SetControl(scfa::server::ERoomControl::Player);
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
   relay.AddParticipant(1003);
@@ -1266,12 +1266,12 @@ TEST(
   ReadsTheLobbyControl
 )
 {
-  EXPECT_EQ(faf::server::ReadRoomControl("organiser"), faf::server::ERoomControl::Organiser);
-  EXPECT_EQ(faf::server::ReadRoomControl("player"), faf::server::ERoomControl::Player);
-  EXPECT_FALSE(faf::server::ReadRoomControl("Player").has_value());
-  EXPECT_FALSE(faf::server::ReadRoomControl("").has_value());
+  EXPECT_EQ(scfa::server::ReadRoomControl("organiser"), scfa::server::ERoomControl::Organiser);
+  EXPECT_EQ(scfa::server::ReadRoomControl("player"), scfa::server::ERoomControl::Player);
+  EXPECT_FALSE(scfa::server::ReadRoomControl("Player").has_value());
+  EXPECT_FALSE(scfa::server::ReadRoomControl("").has_value());
   // Organised is the default: WPR.49's rules hold unless the match says otherwise.
-  EXPECT_EQ(CRoomRelay().Control(), faf::server::ERoomControl::Organiser);
+  EXPECT_EQ(CRoomRelay().Control(), scfa::server::ERoomControl::Organiser);
 }
 
 TEST(
@@ -1311,38 +1311,38 @@ TEST(
   ModReportsAndTheUiModPolicy
 )
 {
-  using faf::remote::SModEntry;
+  using scfa::remote::SModEntry;
   const std::vector<SModEntry> mods = {
     {false, "sim-mod-uid", ""}, {true, "ui-allowed", "3"}, {true, "ui-extra", "1.2"}
   };
-  const std::vector<std::uint8_t> message = faf::remote::EncodeModReport(mods);
-  EXPECT_EQ(message[0], static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::ModReport));
+  const std::vector<std::uint8_t> message = scfa::remote::EncodeModReport(mods);
+  EXPECT_EQ(message[0], static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::ModReport));
   std::vector<SModEntry> back;
-  ASSERT_TRUE(faf::remote::DecodeModReport(message, back));
+  ASSERT_TRUE(scfa::remote::DecodeModReport(message, back));
   EXPECT_EQ(back, mods);
   // Cut short, a byte left over, a kind that isn't one: not a report.
-  EXPECT_FALSE(faf::remote::DecodeModReport(std::span<const std::uint8_t>(message).first(message.size() - 1u), back));
+  EXPECT_FALSE(scfa::remote::DecodeModReport(std::span<const std::uint8_t>(message).first(message.size() - 1u), back));
   std::vector<std::uint8_t> longer = message;
   longer.push_back(0u);
-  EXPECT_FALSE(faf::remote::DecodeModReport(longer, back));
+  EXPECT_FALSE(scfa::remote::DecodeModReport(longer, back));
   std::vector<std::uint8_t> badKind = message;
   badKind[2] = 7u; // the first mod's kind byte (after the message kind and the count)
-  EXPECT_FALSE(faf::remote::DecodeModReport(badKind, back));
+  EXPECT_FALSE(scfa::remote::DecodeModReport(badKind, back));
   // None at all is a report too.
-  ASSERT_TRUE(faf::remote::DecodeModReport(faf::remote::EncodeModReport({}), back));
+  ASSERT_TRUE(scfa::remote::DecodeModReport(scfa::remote::EncodeModReport({}), back));
   EXPECT_TRUE(back.empty());
   // An empty uid or one past the limit isn't sent.
   ASSERT_TRUE(
-    faf::remote::DecodeModReport(
-      faf::remote::EncodeModReport({{true, "", "1"}, {true, std::string(201, 'x'), "1"}}), back
+    scfa::remote::DecodeModReport(
+      scfa::remote::EncodeModReport({{true, "", "1"}, {true, std::string(201, 'x'), "1"}}), back
     )
   );
   EXPECT_TRUE(back.empty());
 
   // UI mods outside the allowlist; sim mods are the launch's, never judged here.
-  EXPECT_EQ(faf::remote::UiModsOutside(mods, {"ui-allowed"}), (std::vector<std::string>{"ui-extra"}));
-  EXPECT_EQ(faf::remote::UiModsOutside(mods, {}), (std::vector<std::string>{"ui-allowed", "ui-extra"}));
-  EXPECT_TRUE(faf::remote::UiModsOutside(mods, {"ui-allowed", "ui-extra"}).empty());
+  EXPECT_EQ(scfa::remote::UiModsOutside(mods, {"ui-allowed"}), (std::vector<std::string>{"ui-extra"}));
+  EXPECT_EQ(scfa::remote::UiModsOutside(mods, {}), (std::vector<std::string>{"ui-allowed", "ui-extra"}));
+  EXPECT_TRUE(scfa::remote::UiModsOutside(mods, {"ui-allowed", "ui-extra"}).empty());
 }
 
 // Plan WP2.6: content reports (remote/ContentCheck.h).
@@ -1351,39 +1351,39 @@ TEST(
   ReportsAndVerdicts
 )
 {
-  using faf::remote::EContentCheck;
-  using faf::remote::EContentVerdict;
-  using faf::remote::SContentReport;
+  using scfa::remote::EContentCheck;
+  using scfa::remote::EContentVerdict;
+  using scfa::remote::SContentReport;
   const SContentReport report{0x0123456789ABCDEFull, 0xFEDCBA9876543210ull};
-  const std::vector<std::uint8_t> message = faf::remote::EncodeContentReport(report);
+  const std::vector<std::uint8_t> message = scfa::remote::EncodeContentReport(report);
   EXPECT_EQ(message.size(), 17u);
-  EXPECT_EQ(message[0], static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::ContentReport));
+  EXPECT_EQ(message[0], static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::ContentReport));
   SContentReport back;
-  ASSERT_TRUE(faf::remote::DecodeContentReport(message, back));
+  ASSERT_TRUE(scfa::remote::DecodeContentReport(message, back));
   EXPECT_EQ(back, report);
-  EXPECT_FALSE(faf::remote::DecodeContentReport(std::span<const std::uint8_t>(message).first(16), back));
+  EXPECT_FALSE(scfa::remote::DecodeContentReport(std::span<const std::uint8_t>(message).first(16), back));
   std::vector<std::uint8_t> other = message;
-  other[0] = static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Loaded);
-  EXPECT_FALSE(faf::remote::DecodeContentReport(other, back));
+  other[0] = static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Loaded);
+  EXPECT_FALSE(scfa::remote::DecodeContentReport(other, back));
 
   // The mod set whatever the order; not the empty set's hash for one mod.
-  EXPECT_EQ(faf::remote::HashModUids({"b", "a"}), faf::remote::HashModUids({"a", "b"}));
-  EXPECT_NE(faf::remote::HashModUids({"a"}), faf::remote::HashModUids({}));
-  EXPECT_NE(faf::remote::HashModUids({"ab"}), faf::remote::HashModUids({"a", "b"}));
+  EXPECT_EQ(scfa::remote::HashModUids({"b", "a"}), scfa::remote::HashModUids({"a", "b"}));
+  EXPECT_NE(scfa::remote::HashModUids({"a"}), scfa::remote::HashModUids({}));
+  EXPECT_NE(scfa::remote::HashModUids({"ab"}), scfa::remote::HashModUids({"a", "b"}));
 
   const SContentReport differs{report.blueprints, report.mods + 1u};
-  EXPECT_EQ(faf::remote::JudgeContent(report, &report), EContentVerdict::Same);
-  EXPECT_EQ(faf::remote::JudgeContent(report, &differs), EContentVerdict::Differs);
-  EXPECT_EQ(faf::remote::JudgeContent(report, nullptr), EContentVerdict::Missing);
-  EXPECT_TRUE(faf::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Differs));
-  EXPECT_TRUE(faf::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Missing));
-  EXPECT_FALSE(faf::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Same));
-  EXPECT_FALSE(faf::remote::RefusesPlayer(EContentCheck::Warn, EContentVerdict::Differs));
-  EXPECT_FALSE(faf::remote::RefusesPlayer(EContentCheck::Off, EContentVerdict::Missing));
-  EXPECT_TRUE(faf::remote::ReadContentCheck("refuse") == EContentCheck::Refuse);
-  EXPECT_TRUE(faf::remote::ReadContentCheck("warn") == EContentCheck::Warn);
-  EXPECT_TRUE(faf::remote::ReadContentCheck("off") == EContentCheck::Off);
-  EXPECT_FALSE(faf::remote::ReadContentCheck("Refuse").has_value());
+  EXPECT_EQ(scfa::remote::JudgeContent(report, &report), EContentVerdict::Same);
+  EXPECT_EQ(scfa::remote::JudgeContent(report, &differs), EContentVerdict::Differs);
+  EXPECT_EQ(scfa::remote::JudgeContent(report, nullptr), EContentVerdict::Missing);
+  EXPECT_TRUE(scfa::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Differs));
+  EXPECT_TRUE(scfa::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Missing));
+  EXPECT_FALSE(scfa::remote::RefusesPlayer(EContentCheck::Refuse, EContentVerdict::Same));
+  EXPECT_FALSE(scfa::remote::RefusesPlayer(EContentCheck::Warn, EContentVerdict::Differs));
+  EXPECT_FALSE(scfa::remote::RefusesPlayer(EContentCheck::Off, EContentVerdict::Missing));
+  EXPECT_TRUE(scfa::remote::ReadContentCheck("refuse") == EContentCheck::Refuse);
+  EXPECT_TRUE(scfa::remote::ReadContentCheck("warn") == EContentCheck::Warn);
+  EXPECT_TRUE(scfa::remote::ReadContentCheck("off") == EContentCheck::Off);
+  EXPECT_FALSE(scfa::remote::ReadContentCheck("Refuse").has_value());
 }
 
 TEST(
@@ -1396,7 +1396,7 @@ TEST(
     {{LuaNumber(1.0f), LuaTable({{LuaString("uid"), LuaString("mod-b")}, {LuaString("name"), LuaString("B")}})},
      {LuaNumber(2.0f), LuaTable({{LuaString("uid"), LuaString("mod-a")}})}}
   ));
-  std::vector<std::string> uids = faf::remote::ReadModUids(std::string(bytes.begin(), bytes.end()));
+  std::vector<std::string> uids = scfa::remote::ReadModUids(std::string(bytes.begin(), bytes.end()));
   std::sort(uids.begin(), uids.end());
   EXPECT_EQ(uids, (std::vector<std::string>{"mod-a", "mod-b"}));
   // `{[uid] = true}`, as the lobby keeps them before the launch.
@@ -1404,25 +1404,25 @@ TEST(
   yes.kind = SLuaBytesValue::EKind::Boolean;
   yes.raw[0] = 1u;
   const std::vector<std::uint8_t> byKey = LuaBytes(LuaTable({{LuaString("mod-c"), yes}}));
-  EXPECT_EQ(faf::remote::ReadModUids(std::string(byKey.begin(), byKey.end())), (std::vector<std::string>{"mod-c"}));
-  EXPECT_TRUE(faf::remote::ReadModUids({}).empty());
+  EXPECT_EQ(scfa::remote::ReadModUids(std::string(byKey.begin(), byKey.end())), (std::vector<std::string>{"mod-c"}));
+  EXPECT_TRUE(scfa::remote::ReadModUids({}).empty());
   const std::vector<std::uint8_t> none = LuaBytes(LuaTable({}));
-  EXPECT_TRUE(faf::remote::ReadModUids(std::string(none.begin(), none.end())).empty());
+  EXPECT_TRUE(scfa::remote::ReadModUids(std::string(none.begin(), none.end())).empty());
 }
 
 // Plan WP2.2, WP2.12: the server's lobby signals (remote/net/RoomSignals.h, server/RoomSignaller.h).
 namespace
 {
-  using faf::remote::net::ERoomSignal;
-  using faf::remote::net::SRoomSignal;
-  using faf::server::CRoomSignaller;
+  using scfa::remote::net::ERoomSignal;
+  using scfa::remote::net::SRoomSignal;
+  using scfa::server::CRoomSignaller;
 
   SRoomSignal Decoded(
     const std::vector<std::uint8_t>& message
   )
   {
     SRoomSignal signal;
-    EXPECT_TRUE(faf::remote::net::DecodeRoomSignal(message, signal));
+    EXPECT_TRUE(scfa::remote::net::DecodeRoomSignal(message, signal));
     return signal;
   }
 
@@ -1452,13 +1452,13 @@ TEST(
 )
 {
   for (const SRoomSignal& signal :
-       {SRoomSignal{ERoomSignal::Host, faf::remote::net::kLobbySignalAutoLobby, 0, "Ann", "/maps/x/x_scenario.lua"},
+       {SRoomSignal{ERoomSignal::Host, scfa::remote::net::kLobbySignalAutoLobby, 0, "Ann", "/maps/x/x_scenario.lua"},
         SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"},
         SRoomSignal{ERoomSignal::ConnectToPeer, 0, 0x7FFFFFFF, "Cy", ""},
         SRoomSignal{ERoomSignal::DisconnectFromPeer, 0, 1003, "", ""},
         SRoomSignal{ERoomSignal::LaunchRefused, 0, 0, "", "the map"},
         SRoomSignal{ERoomSignal::Launching, 0, 0, "", ""}}) {
-    const SRoomSignal back = Decoded(faf::remote::net::EncodeRoomSignal(signal));
+    const SRoomSignal back = Decoded(scfa::remote::net::EncodeRoomSignal(signal));
     EXPECT_EQ(back.kind, signal.kind);
     EXPECT_EQ(back.flags, signal.flags);
     EXPECT_EQ(back.uid, signal.uid);
@@ -1467,17 +1467,17 @@ TEST(
   }
   SRoomSignal out;
   std::vector<std::uint8_t> bytes =
-    faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
+    scfa::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
   bytes.push_back(0u);
-  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out)); // bytes left over
+  EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out)); // bytes left over
   bytes.pop_back();
   bytes.pop_back();
-  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out)); // cut short
-  bytes = faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
+  EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out)); // cut short
+  bytes = scfa::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
   bytes[0] = 9u;
-  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(bytes, out));          // no such kind
+  EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out));         // no such kind
   const std::vector<std::uint8_t> longName = {2u, 0u, 1u, 0x81u, 0x02u}; // a 257-byte name
-  EXPECT_FALSE(faf::remote::net::DecodeRoomSignal(longName, out));
+  EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(longName, out));
 }
 
 TEST(
@@ -1653,9 +1653,9 @@ TEST(
 // ConnMade.
 namespace
 {
-  using faf::remote::CMatchLobbyInbox;
-  using faf::remote::CServerRelayConnector;
-  using faf::remote::IRelayChannel;
+  using scfa::remote::CMatchLobbyInbox;
+  using scfa::remote::CServerRelayConnector;
+  using scfa::remote::IRelayChannel;
 
   /** One client's channel to the in-process server, its frames in a `CMatchLobbyInbox` as the client's are. */
   struct SLoopChannel final : IRelayChannel
@@ -1794,14 +1794,14 @@ namespace
     const std::int32_t uid
   )
   {
-    return static_cast<u_long>(faf::netlink::EngineAddressFor(uid).addrHost);
+    return static_cast<u_long>(scfa::netlink::EngineAddressFor(uid).addrHost);
   }
 
   [[nodiscard]] u_short PortOf(
     const std::int32_t uid
   )
   {
-    return faf::netlink::EngineAddressFor(uid).portHost;
+    return scfa::netlink::EngineAddressFor(uid).portHost;
   }
 
   constexpr std::uint8_t kJoin = 100;
@@ -1830,10 +1830,10 @@ TEST(
 {
   CMatchLobbyInbox inbox;
   const std::vector<std::uint8_t> signal = CRoomRelay::FrameFromServer(
-    faf::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::ConnectToPeer, 0, 1002, "Bo", ""})
+    scfa::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::ConnectToPeer, 0, 1002, "Bo", ""})
   );
   const std::vector<std::uint8_t> fromBo = {
-    static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby), 0xEAu, 0x07u, kJoin, 3u, 0u
+    static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Lobby), 0xEAu, 0x07u, kJoin, 3u, 0u
   };
   inbox.Push(signal);
   inbox.Push(fromBo);
@@ -1983,7 +1983,7 @@ TEST(
   // Heard again (a reconnect within the server's window): what it sends reaches the new connection.
   channel.inbox.Push(
     std::vector<std::uint8_t>{
-      static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Lobby), 0xEAu, 0x07u, kWelcome, 3u, 0u
+      static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Lobby), 0xEAu, 0x07u, kWelcome, 3u, 0u
     }
   );
   connector->Pull();
@@ -2043,8 +2043,8 @@ TEST(
   TheMatchsMapAndSeatsAndNoSimMods
 )
 {
-  using faf::server::CheckLaunch;
-  using faf::server::SLaunchFacts;
+  using scfa::server::CheckLaunch;
+  using scfa::server::SLaunchFacts;
   const SLaunchFacts match{"/maps/SCMP_009/SCMP_009_scenario.lua", {1001, 1002}, 0};
   EXPECT_EQ(
     CheckLaunch(SLaunchFacts{"/maps/scmp_009/scmp_009_scenario.lua", {1002, 1001}, 0}, match), ""
@@ -2068,15 +2068,15 @@ TEST(
 )
 {
   const std::vector<std::uint8_t> configuration = {4u, 1u, 2u};
-  const std::vector<std::uint8_t> message = faf::remote::net::EncodeLaunchRequest(configuration);
-  EXPECT_EQ(message, (std::vector<std::uint8_t>{faf::remote::net::kLobbyLaunchRequest, 4u, 1u, 2u}));
+  const std::vector<std::uint8_t> message = scfa::remote::net::EncodeLaunchRequest(configuration);
+  EXPECT_EQ(message, (std::vector<std::uint8_t>{scfa::remote::net::kLobbyLaunchRequest, 4u, 1u, 2u}));
   std::span<const std::uint8_t> back;
-  ASSERT_TRUE(faf::remote::net::IsLaunchRequest(message, back));
+  ASSERT_TRUE(scfa::remote::net::IsLaunchRequest(message, back));
   EXPECT_EQ(std::vector<std::uint8_t>(back.begin(), back.end()), configuration);
   EXPECT_FALSE(
-    faf::remote::net::IsLaunchRequest(std::vector<std::uint8_t>{faf::remote::net::kLobbyLaunchRequest}, back)
+    scfa::remote::net::IsLaunchRequest(std::vector<std::uint8_t>{scfa::remote::net::kLobbyLaunchRequest}, back)
   );
-  EXPECT_FALSE(faf::remote::net::IsLaunchRequest(faf::remote::net::EncodeRoomSignal(SRoomSignal{}), back));
+  EXPECT_FALSE(scfa::remote::net::IsLaunchRequest(scfa::remote::net::EncodeRoomSignal(SRoomSignal{}), back));
 }
 
 // Plan WP11 step 3: a client's view is its own frame and its team's, less the team's blips of its own units.
@@ -2085,21 +2085,21 @@ TEST(
   OwnAndTeamLessBlipsOfOwnUnits
 )
 {
-  using faf::remote::client::CViewFrameMerger;
+  using scfa::remote::client::CViewFrameMerger;
   const auto record = [](const std::uint32_t id) {
-    faf::remote::wire::SEntityRecord r{};
+    scfa::remote::wire::SEntityRecord r{};
     r.id = id;
     return r;
   };
-  faf::remote::wire::SViewFrame own;
+  scfa::remote::wire::SViewFrame own;
   own.frameId = 7;
   own.beat = 42;
   own.entities = {record(0x00500001u), record(0x00500009u)}; // army 5's units
-  faf::remote::wire::SViewFrame team;
+  scfa::remote::wire::SViewFrame team;
   team.entities = {
     record(0x00500001u), record(0x00600002u), record(0x20000003u), record(0x30500004u), record(0x30600005u)
   };
-  faf::remote::wire::SViewFrame merged;
+  scfa::remote::wire::SViewFrame merged;
   std::uint64_t leftOut = 0;
   CViewFrameMerger::Merge(own, &team, 5, merged, leftOut);
   std::vector<std::uint32_t> ids;
@@ -2126,22 +2126,22 @@ TEST(
   LockstepsFormulaAndTheMessage
 )
 {
-  using faf::remote::SpeedLimitOfBeatMs;
+  using scfa::remote::SpeedLimitOfBeatMs;
   EXPECT_EQ(SpeedLimitOfBeatMs(100.0), 0);  // ten beats a second: +0
   EXPECT_EQ(SpeedLimitOfBeatMs(10.0), 10);  // a hundred: +10
   EXPECT_EQ(SpeedLimitOfBeatMs(50.0), 3);   // twenty: 10 log10(2) = 3.01, rounded down
   EXPECT_EQ(SpeedLimitOfBeatMs(200.0), -4); // five: -3.01, rounded down as RATE_GameRateToSpeed does
-  EXPECT_EQ(SpeedLimitOfBeatMs(0.0), faf::remote::kMaxSpeedLimit);
-  EXPECT_EQ(SpeedLimitOfBeatMs(100000.0), faf::remote::kMinSpeedLimit);
-  faf::remote::CSpeedMeter meter;
-  for (std::size_t i = 0; i + 1 < faf::remote::CSpeedMeter::kWindow; ++i) {
+  EXPECT_EQ(SpeedLimitOfBeatMs(0.0), scfa::remote::kMaxSpeedLimit);
+  EXPECT_EQ(SpeedLimitOfBeatMs(100000.0), scfa::remote::kMinSpeedLimit);
+  scfa::remote::CSpeedMeter meter;
+  for (std::size_t i = 0; i + 1 < scfa::remote::CSpeedMeter::kWindow; ++i) {
     meter.Add(i % 8 == 0 ? 400.0 : 20.0); // a slow beat now and then
   }
   EXPECT_FALSE(meter.Limit().has_value()); // not before a full window
   meter.Add(20.0);
   EXPECT_EQ(meter.Limit(), std::optional<int>(6)); // the median, 20 ms: fifty beats a second, +6
   // A machine at a step's edge: reported once it holds for a window, not at every flip.
-  faf::remote::CSpeedMeter edge;
+  scfa::remote::CSpeedMeter edge;
   int reports = 0;
   std::optional<int> last;
   for (int view = 0; view < 400; ++view) {
@@ -2163,20 +2163,21 @@ TEST(
   EXPECT_EQ(reports, 2);
   EXPECT_EQ(last, std::optional<int>(-4));
   for (const int limit : {-10, -3, 0, 7, 50}) {
-    EXPECT_EQ(faf::remote::DecodeSpeedLimit(faf::remote::EncodeSpeedLimit(limit)), std::optional<int>(limit)) << limit;
+    EXPECT_EQ(scfa::remote::DecodeSpeedLimit(scfa::remote::EncodeSpeedLimit(limit)), std::optional<int>(limit))
+      << limit;
   }
   EXPECT_EQ(
-    faf::remote::DecodeSpeedLimit(faf::remote::EncodeSpeedLimit(99)), std::optional<int>(50)
+    scfa::remote::DecodeSpeedLimit(scfa::remote::EncodeSpeedLimit(99)), std::optional<int>(50)
   ); // clamped when sent
-  std::vector<std::uint8_t> past = faf::remote::EncodeSpeedLimit(0);
+  std::vector<std::uint8_t> past = scfa::remote::EncodeSpeedLimit(0);
   past[1] = 61u; // 51
-  EXPECT_FALSE(faf::remote::DecodeSpeedLimit(past).has_value());
-  std::vector<std::uint8_t> longer = faf::remote::EncodeSpeedLimit(0);
+  EXPECT_FALSE(scfa::remote::DecodeSpeedLimit(past).has_value());
+  std::vector<std::uint8_t> longer = scfa::remote::EncodeSpeedLimit(0);
   longer.push_back(0u);
-  EXPECT_FALSE(faf::remote::DecodeSpeedLimit(longer).has_value());
+  EXPECT_FALSE(scfa::remote::DecodeSpeedLimit(longer).has_value());
   EXPECT_FALSE(
-    faf::remote::DecodeSpeedLimit(
-      std::vector<std::uint8_t>{static_cast<std::uint8_t>(faf::remote::net::ESeatMessage::Chat), 10u}
+    scfa::remote::DecodeSpeedLimit(
+      std::vector<std::uint8_t>{static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Chat), 10u}
     )
       .has_value()
   );
@@ -2188,24 +2189,24 @@ TEST(
   MessagesRoundTrip
 )
 {
-  for (const int army : {-1, 0, 2, 15, faf::remote::kMaxFocusArmy}) {
-    EXPECT_EQ(faf::remote::DecodeFocusArmy(faf::remote::EncodeFocusArmy(army)), std::optional<int>(army)) << army;
+  for (const int army : {-1, 0, 2, 15, scfa::remote::kMaxFocusArmy}) {
+    EXPECT_EQ(scfa::remote::DecodeFocusArmy(scfa::remote::EncodeFocusArmy(army)), std::optional<int>(army)) << army;
   }
-  std::vector<std::uint8_t> past = faf::remote::EncodeFocusArmy(0);
-  past[1] = static_cast<std::uint8_t>(faf::remote::kMaxFocusArmy + 2);
-  EXPECT_FALSE(faf::remote::DecodeFocusArmy(past).has_value());
-  std::vector<faf::remote::SCameraReport> cameras(2);
+  std::vector<std::uint8_t> past = scfa::remote::EncodeFocusArmy(0);
+  past[1] = static_cast<std::uint8_t>(scfa::remote::kMaxFocusArmy + 2);
+  EXPECT_FALSE(scfa::remote::DecodeFocusArmy(past).has_value());
+  std::vector<scfa::remote::SCameraReport> cameras(2);
   cameras[0].viewProjection[5] = 1.5f;
   cameras[1].lodScale = 0.25f;
-  std::vector<faf::remote::SCameraReport> back;
-  ASSERT_TRUE(faf::remote::DecodeCameras(faf::remote::EncodeCameras(cameras), back));
+  std::vector<scfa::remote::SCameraReport> back;
+  ASSERT_TRUE(scfa::remote::DecodeCameras(scfa::remote::EncodeCameras(cameras), back));
   EXPECT_EQ(back, cameras);
-  std::vector<faf::remote::SCameraReport> many(9);
-  ASSERT_TRUE(faf::remote::DecodeCameras(faf::remote::EncodeCameras(many), back));
-  EXPECT_EQ(back.size(), faf::remote::kMaxCameras); // at most four go
-  std::vector<std::uint8_t> cut = faf::remote::EncodeCameras(cameras);
+  std::vector<scfa::remote::SCameraReport> many(9);
+  ASSERT_TRUE(scfa::remote::DecodeCameras(scfa::remote::EncodeCameras(many), back));
+  EXPECT_EQ(back.size(), scfa::remote::kMaxCameras); // at most four go
+  std::vector<std::uint8_t> cut = scfa::remote::EncodeCameras(cameras);
   cut.pop_back();
-  EXPECT_FALSE(faf::remote::DecodeCameras(cut, back));
+  EXPECT_FALSE(scfa::remote::DecodeCameras(cut, back));
 }
 
 // Plan WP10.7 step 2: a link that falls further behind holds the game a step at a time; one that catches up lets go a
@@ -2215,8 +2216,8 @@ TEST(
   FallingBehindHoldsTheGameSteadyDelayDoesNot
 )
 {
-  using faf::server::CLinkSpeedGovernor;
-  using faf::server::SLinkSample;
+  using scfa::server::CLinkSpeedGovernor;
+  using scfa::server::SLinkSample;
   CLinkSpeedGovernor governor;
   const auto at = [&governor](const double now, const int speed, const double behindSeconds) {
     const SLinkSample seat{1002, behindSeconds, false};

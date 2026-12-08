@@ -9,7 +9,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::map<std::string, std::string> ModInfoFields(
     const std::string& text
@@ -174,4 +174,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

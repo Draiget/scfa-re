@@ -16,7 +16,7 @@ namespace moho
   class ISTIDriver;
 }
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   class CLoopbackCommandIntake final : public moho::ICommandSink
   {
@@ -107,4 +107,4 @@ namespace faf::remote::client
     bool mHaveCookie = false;
     std::uint64_t mUnexpected = 0;
   };
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

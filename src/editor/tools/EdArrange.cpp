@@ -7,7 +7,7 @@
 #include <cmath>
 #include <numeric>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -204,4 +204,4 @@ namespace faf::editor
     }
     return true;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

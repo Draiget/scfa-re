@@ -13,7 +13,7 @@
 
 // Engine addition, server mode: see ReplayCommandCheck.h.
 
-namespace faf::headless
+namespace scfa::headless
 {
   namespace
   {
@@ -291,4 +291,4 @@ namespace faf::headless
     }
     return summary + "; by opcode:" + byOpcode;
   }
-} // namespace faf::headless
+} // namespace scfa::headless

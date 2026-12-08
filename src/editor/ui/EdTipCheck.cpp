@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace faf::editor
+namespace scfa::editor
 {
   void EdTipCheck::Start(
     const int framesToWait
@@ -108,4 +108,4 @@ namespace faf::editor
     }
     mState = State::Done;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

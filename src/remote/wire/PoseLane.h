@@ -36,7 +36,7 @@
 // playback's quantised value each beat (visible, interpolated), so a bone that stops being covered goes as the
 // difference from that.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   inline constexpr float kPosePositionSteps = 2048.0f;  // per unit of local position
   inline constexpr float kPoseRotationSteps = 16384.0f; // per unit of a quaternion component
@@ -103,4 +103,4 @@ namespace faf::remote::wire
   /** `units` in ascending id order; false (nothing to trust in `out`) on a malformed one. */
   [[nodiscard]] bool EncodePoseLane(std::span<const SUnitPose> units, BitWriter& out);
   [[nodiscard]] bool DecodePoseLane(BitReader& in, std::vector<SUnitPose>& out);
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

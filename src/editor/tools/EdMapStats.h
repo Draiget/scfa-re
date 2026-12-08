@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The Statistics panel's per-start fairness (FAF Studio's mapstats.lua): each mass and hydrocarbon point and each
@@ -64,4 +64,4 @@ namespace faf::editor
     bool overlaps = false;        // another unit's footprint takes the same cells
   };
   [[nodiscard]] std::string FitProblem(const FitFacts& facts);
-} // namespace faf::editor
+} // namespace scfa::editor

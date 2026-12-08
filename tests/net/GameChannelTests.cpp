@@ -85,7 +85,7 @@ namespace
     ) override
     {
       const auto* bytes = static_cast<const std::uint8_t*>(data);
-      if (size > 0 && bytes[0] == faf::remote::net::kDatagramTag) {
+      if (size > 0 && bytes[0] == scfa::remote::net::kDatagramTag) {
         ++channelDatagrams;
         if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) < loss) {
           return;
@@ -97,7 +97,7 @@ namespace
     }
 
     [[nodiscard]] bool OffersGameChannel(
-      faf::remote::net::ChannelKeys& keys,
+      scfa::remote::net::ChannelKeys& keys,
       bool& keyed
     ) const override
     {

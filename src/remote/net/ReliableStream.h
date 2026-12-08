@@ -23,7 +23,7 @@
 // whatever another datagram already delivered. The receiver puts fragments back in stream
 // order, drops what it already has, and hands out whole messages in order.
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   inline constexpr std::uint8_t kChunkReliable = 1;
   inline constexpr std::uint8_t kChunkUnreliable = 2;
@@ -232,4 +232,4 @@ namespace faf::remote::net
     std::size_t mAssemblyPos = 0;
     std::deque<std::vector<std::uint8_t>> mMessages;
   };
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

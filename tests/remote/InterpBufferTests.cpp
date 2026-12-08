@@ -21,18 +21,18 @@
 
 namespace
 {
-  using faf::remote::client::CBeatSynthesizer;
-  using faf::remote::client::CInterpBuffer;
-  using faf::remote::client::DescribeDisplayRun;
-  using faf::remote::client::EBeatKind;
-  using faf::remote::client::EDisplayPolicy;
-  using faf::remote::client::ExtrapolateTransform;
-  using faf::remote::client::RunDisplayModel;
-  using faf::remote::client::SDisplayRun;
-  using faf::remote::client::SInterpConfig;
-  using faf::remote::client::SSynthTransform;
-  using faf::remote::client::SSynthUpdate;
-  using faf::remote::client::SViewArrival;
+  using scfa::remote::client::CBeatSynthesizer;
+  using scfa::remote::client::CInterpBuffer;
+  using scfa::remote::client::DescribeDisplayRun;
+  using scfa::remote::client::EBeatKind;
+  using scfa::remote::client::EDisplayPolicy;
+  using scfa::remote::client::ExtrapolateTransform;
+  using scfa::remote::client::RunDisplayModel;
+  using scfa::remote::client::SDisplayRun;
+  using scfa::remote::client::SInterpConfig;
+  using scfa::remote::client::SSynthTransform;
+  using scfa::remote::client::SSynthUpdate;
+  using scfa::remote::client::SViewArrival;
 
   constexpr double kBeat = 0.1;
   constexpr double kTransit = 0.04; // the quickest a view crosses the link

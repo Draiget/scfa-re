@@ -20,7 +20,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/net/StreamCompression.h"
 
-using namespace faf::remote::net;
+using namespace scfa::remote::net;
 
 namespace
 {

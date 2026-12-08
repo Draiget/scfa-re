@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 
-namespace faf::editor
+namespace scfa::editor
 {
   HeightImage OrientHeights(
     const HeightImage& image,
@@ -550,4 +550,4 @@ namespace faf::editor
     mSince = -1.0;
     return true;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

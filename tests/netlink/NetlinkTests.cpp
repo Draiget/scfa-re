@@ -36,7 +36,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace faf::netlink;
+using namespace scfa::netlink;
 
 namespace
 {

@@ -9,7 +9,7 @@
 
 #include "editor/tools/EdHeightBrush.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Each slot's mirror under the symmetry: the slot whose start is nearest its start's first copy (-1 when the slot has
@@ -32,4 +32,4 @@ namespace faf::editor
 
   /** The next free `ARMY_<n>` after every `ARMY_<k>` given (ARMY_1 when there are none). */
   std::string NextArmyName(const std::vector<std::string>& names);
-} // namespace faf::editor
+} // namespace scfa::editor

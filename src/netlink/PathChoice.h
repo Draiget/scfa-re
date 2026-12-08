@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <string>
 
-namespace faf::netlink
+namespace scfa::netlink
 {
   struct PathChoice
   {
@@ -46,4 +46,4 @@ namespace faf::netlink
       return "auto";
     }
   }
-} // namespace faf::netlink
+} // namespace scfa::netlink

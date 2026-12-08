@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Texture sets (FAF Studio's texsets.lua): ready-made choices of terrain textures by kind of ground, so a map gets a
@@ -57,4 +57,4 @@ namespace faf::editor
     const std::function<bool(const std::string&)>& exists,
     const std::function<int(const std::string&)>& pixels
   );
-} // namespace faf::editor
+} // namespace scfa::editor

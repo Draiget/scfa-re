@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -384,4 +384,4 @@ namespace faf::editor
     }
     return static_cast<char>(std::toupper(static_cast<unsigned char>(label[amp + 1])));
   }
-} // namespace faf::editor
+} // namespace scfa::editor

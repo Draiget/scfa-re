@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<TipPoint> TipCheckPoints(
     const std::vector<TipRect>& rects,
@@ -62,4 +62,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

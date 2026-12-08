@@ -8,7 +8,7 @@
 #include <expected>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The map's lighting as the `.scmap` keeps it and the terrain resource gives it (Get/SetLightingMultiplier,
@@ -89,4 +89,4 @@ namespace faf::editor
    * error for a file it can't follow.
    */
   [[nodiscard]] std::expected<LightingState, std::string> LightingFromScmap(const std::string& bytes);
-} // namespace faf::editor
+} // namespace scfa::editor

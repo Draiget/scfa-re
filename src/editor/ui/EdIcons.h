@@ -4,7 +4,7 @@
 
 #include "imgui.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The toolbar's small drawn icons (no image files). */
   enum class EdIcon
@@ -63,4 +63,4 @@ namespace faf::editor
   bool EdTextSegment(const char* id, const char* text, EdSegment segment, bool enabled = true, float minWidth = 0.0f);
   /** The width `EdTextSegment` takes for `text`. */
   [[nodiscard]] float EdTextSegmentWidth(const char* text, float minWidth = 0.0f);
-} // namespace faf::editor
+} // namespace scfa::editor

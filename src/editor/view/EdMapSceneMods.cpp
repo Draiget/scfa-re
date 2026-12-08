@@ -23,7 +23,7 @@
 #include <map>
 #include <ranges>
 
-namespace faf::editor
+namespace scfa::editor
 {
   std::vector<EdMapScene::ModObject> EdMapScene::ModProps() const
   {
@@ -631,4 +631,4 @@ namespace faf::editor
     }
     return out;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

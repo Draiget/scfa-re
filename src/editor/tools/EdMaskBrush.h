@@ -9,7 +9,7 @@
 
 #include "editor/tools/EdHeightBrush.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The Texture tool's modes. */
   enum class MaskBrushMode
@@ -223,4 +223,4 @@ namespace faf::editor
     const MaskTerrain& terrain,
     const std::vector<MaskRule>& rules
   );
-} // namespace faf::editor
+} // namespace scfa::editor

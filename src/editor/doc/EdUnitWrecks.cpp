@@ -14,7 +14,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/RRuleGameRules.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -143,4 +143,4 @@ namespace faf::editor
     }
     return totals;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

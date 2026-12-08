@@ -11,7 +11,7 @@
 
 #include "editor/terrain/EdFieldFractal.h"
 
-namespace faf::editor::gpu::hk
+namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;
 #include "editor/terrain/gpu/gen_fbm_params.hlsli"
@@ -22,9 +22,9 @@ namespace faf::editor::gpu::hk
 #include "editor/terrain/gpu/gen_fractal_params.hlsli"
 #include "editor/terrain/gpu/gen_island_params.hlsli"
 #include "editor/terrain/gpu/gen_musgrave_params.hlsli"
-} // namespace faf::editor::gpu::hk
+} // namespace scfa::editor::gpu::hk
 
-namespace faf::editor::gpu
+namespace scfa::editor::gpu
 {
   using namespace gen;
   namespace fractal = field::fractal;
@@ -687,4 +687,4 @@ namespace faf::editor::gpu
     };
     const Registrar gRegistrar;
   } // namespace
-} // namespace faf::editor::gpu
+} // namespace scfa::editor::gpu

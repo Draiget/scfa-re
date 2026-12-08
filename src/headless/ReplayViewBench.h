@@ -20,7 +20,7 @@
 #include "server/EffectOpEncoder.h"
 #include "server/EffectOpRouter.h"
 
-namespace faf::server
+namespace scfa::server
 {
   class CEffectOpRecorder;
 }
@@ -45,7 +45,7 @@ namespace moho
 // bytes of all lanes. The summary gives the mean, p50, p95, p99 and maximum of each time and the
 // bytes per client per second.
 
-namespace faf::headless
+namespace scfa::headless
 {
   class CReplayEffectDump;
   class CReplayPoseDump;
@@ -289,4 +289,4 @@ namespace faf::headless
     std::vector<SEffectView> mEffectViews;                  // by army
     std::array<std::uint64_t, kEffectKinds> mEffectKinds{}; // every op, by `EEffectOp`, once
   };
-} // namespace faf::headless
+} // namespace scfa::headless

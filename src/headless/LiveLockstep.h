@@ -26,7 +26,7 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::headless
+namespace scfa::headless
 {
   struct SLiveOptions
   {
@@ -66,4 +66,4 @@ namespace faf::headless
 
   /** Writes the logs' summaries and closes the links. */
   void LIVE_Finish();
-} // namespace faf::headless
+} // namespace scfa::headless

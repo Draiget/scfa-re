@@ -9,7 +9,7 @@
 #include "editor/doc/EdJson.h"
 #include "editor/tools/EdMarkers.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   namespace
   {
@@ -243,4 +243,4 @@ namespace faf::editor
     }
     return {};
   }
-} // namespace faf::editor
+} // namespace scfa::editor

@@ -6,7 +6,7 @@
 #include <functional>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The water's three masks (CWldTerrainRes::GetWaterFoam / Flatness / DepthBias): a byte for every 2 x 2 units of the
@@ -70,4 +70,4 @@ namespace faf::editor
     int mode,
     float strength
   );
-} // namespace faf::editor
+} // namespace scfa::editor

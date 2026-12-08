@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdDocument;
 
@@ -29,4 +29,4 @@ namespace faf::editor
    * a second time and compares the two files byte for byte. The map itself is not changed.
    */
   RoundTripResult RoundTripMap(EdDocument& document, const std::filesystem::path& folder);
-} // namespace faf::editor
+} // namespace scfa::editor

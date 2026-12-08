@@ -4,7 +4,7 @@
 
 // Engine addition, server mode: see LuaSyncLane.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   bool EncodeLuaSyncLane(
     const std::span<const std::uint8_t> table,
@@ -62,4 +62,4 @@ namespace faf::remote::wire
     }
     return reader.Ok();
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

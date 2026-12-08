@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * The Erosion window (the consolidated design's Terrain > Erosion; FAF Studio's erosion.lua): three solvers of the
@@ -98,4 +98,4 @@ namespace faf::editor
     int step,
     ErosionMasks* masks = nullptr
   );
-} // namespace faf::editor
+} // namespace scfa::editor

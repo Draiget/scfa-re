@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Map › Resize (FAF Studio's resize.lua): the map made another size in a new folder (the engine's terrain can't
@@ -92,4 +92,4 @@ namespace faf::editor
   ResizeSaveText(const std::string& saveText, const ResizeGeometry& g, ResizeReport& report);
   /** The scenario's `size = {w, d}` set. */
   [[nodiscard]] std::string WithScenarioSize(const std::string& scenario, int width, int depth);
-} // namespace faf::editor
+} // namespace scfa::editor

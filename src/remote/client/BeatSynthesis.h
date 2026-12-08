@@ -24,7 +24,7 @@
 //
 // Pure logic on plain transforms, for the unit tests; the driver turns them into `SEntityVariableUpdateEntry`s.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   /** An entity's transform as plain numbers: position, then orientation as a unit quaternion (w, x, y, z). */
   struct SSynthTransform
@@ -140,4 +140,4 @@ namespace faf::remote::client
     std::map<std::int32_t, std::vector<std::pair<std::uint32_t, SSynthTransform>>> mMadeUp;
     SSynthStats mStats;
   };
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

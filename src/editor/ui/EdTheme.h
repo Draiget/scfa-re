@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** One colour a theme sets: an ImGui colour's name without its prefix (`WindowBg`) and its red, green, blue, alpha.
    */
@@ -59,4 +59,4 @@ namespace faf::editor
    * it. A file that names no theme is listed by its file name.
    */
   [[nodiscard]] std::vector<EdTheme> LoadThemes(const std::filesystem::path& folder);
-} // namespace faf::editor
+} // namespace scfa::editor

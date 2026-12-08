@@ -14,7 +14,7 @@
 
 // Engine addition, server mode: see SessionSummary.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   namespace
   {
@@ -80,4 +80,4 @@ namespace faf::remote::client
       unitHealth
     );
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

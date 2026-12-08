@@ -12,7 +12,7 @@
 #include "editor/EdMemMap.h"
 #include "moho/sim/CWldSession.h"
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** One entry of a Play setup list: the key the game's Lua takes ("rush", "uef") and the name shown. */
   struct PlayChoice
@@ -343,4 +343,4 @@ namespace faf::editor
 
   /** "SCMP_009" for "/maps/scmp_009/SCMP_009_scenario.lua". */
   [[nodiscard]] std::string MapDisplayName(const std::string& scenarioPath);
-} // namespace faf::editor
+} // namespace scfa::editor

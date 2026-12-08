@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see DecalSoundLanes.h.
 
-namespace faf::remote::wire
+namespace scfa::remote::wire
 {
   namespace
   {
@@ -362,4 +362,4 @@ namespace faf::remote::wire
       }
     }
   }
-} // namespace faf::remote::wire
+} // namespace scfa::remote::wire

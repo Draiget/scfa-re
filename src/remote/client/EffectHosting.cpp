@@ -28,7 +28,7 @@
 
 // Engine addition, server mode: see EffectHosting.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   using moho::EEffectOp;
 
@@ -683,4 +683,4 @@ namespace faf::remote::client
     mManager->CreateLightParticle(Wm3::Vector3<float>(v[0], v[1], v[2]), primary, secondary, v[3], v[4], op.army);
     ++mCounts.lights;
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

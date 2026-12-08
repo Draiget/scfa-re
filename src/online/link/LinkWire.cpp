@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace faf::online::link
+namespace scfa::online::link
 {
   namespace
   {
@@ -157,4 +157,4 @@ namespace faf::online::link
     }
     return s;
   }
-} // namespace faf::online::link
+} // namespace scfa::online::link

@@ -18,7 +18,7 @@
 #include <expected>
 #include <string>
 
-namespace faf::editor::field::fractal
+namespace scfa::editor::field::fractal
 {
   enum Kind
   {
@@ -149,4 +149,4 @@ namespace faf::editor::field::fractal
     s.fit = static_cast<float>(a.p.N("fit", static_cast<double>(s.fit)));
     return s;
   }
-} // namespace faf::editor::field::fractal
+} // namespace scfa::editor::field::fractal

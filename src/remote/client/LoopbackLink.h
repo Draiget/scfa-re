@@ -30,7 +30,7 @@ namespace moho
   struct SSyncData;
 } // namespace moho
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   struct SLoopbackOptions
   {
@@ -163,4 +163,4 @@ namespace faf::remote::client
     double mMaxBeatSeconds = 0.0;
     CSyncRebuilder mRebuilder;
   };
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

@@ -6,7 +6,7 @@
 
 #include "monocypher.h"
 
-namespace faf::remote::net
+namespace scfa::remote::net
 {
   namespace
   {
@@ -88,4 +88,4 @@ namespace faf::remote::net
     const SignedBytes bytes = BuildSignedBytes(signerUid, checkerUid, challenge, color);
     return crypto_eddsa_check(signature.data(), publicKey.data(), bytes.data(), bytes.size()) == 0;
   }
-} // namespace faf::remote::net
+} // namespace scfa::remote::net

@@ -15,7 +15,7 @@
 
 #include "gpg/core/utils/Logging.h"
 
-namespace faf::editor::memmap
+namespace scfa::editor::memmap
 {
   namespace
   {
@@ -296,4 +296,4 @@ namespace faf::editor::memmap
       );
     }
   }
-} // namespace faf::editor::memmap
+} // namespace scfa::editor::memmap

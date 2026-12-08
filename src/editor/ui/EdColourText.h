@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace faf::editor
+namespace scfa::editor
 {
   /** The brightness a colour's hex leaves out: its brightest component when above 1, else 1. */
   [[nodiscard]] inline float ColourBrightness(
@@ -90,4 +90,4 @@ namespace faf::editor
     }
     return true;
   }
-} // namespace faf::editor
+} // namespace scfa::editor

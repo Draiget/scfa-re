@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
 #pragma once
 
-namespace faf::editor
+namespace scfa::editor
 {
   /**
    * Runs the map editor: the engine's common services (log, reflection types, the game data
@@ -10,4 +10,4 @@ namespace faf::editor
    * panels until the window closes. Returns the process exit code.
    */
   int RunEditor();
-} // namespace faf::editor
+} // namespace scfa::editor

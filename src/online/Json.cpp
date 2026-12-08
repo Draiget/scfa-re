@@ -13,7 +13,7 @@
 #include <locale>
 #include <sstream>
 
-namespace faf::online
+namespace scfa::online
 {
   namespace
   {
@@ -595,4 +595,4 @@ namespace faf::online
     Write(out, node);
     return out;
   }
-} // namespace faf::online
+} // namespace scfa::online

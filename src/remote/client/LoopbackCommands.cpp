@@ -6,7 +6,7 @@
 
 // Engine addition, server mode: see LoopbackCommands.h.
 
-namespace faf::remote::client
+namespace scfa::remote::client
 {
   // The client manager's own messages: a client's driver slots never marshal these.
   void CLoopbackCommandIntake::SetCommandSource(
@@ -196,4 +196,4 @@ namespace faf::remote::client
   {
     Took(mServer.ExecuteDebugCommand(command, worldPos, focusArmy, entities));
   }
-} // namespace faf::remote::client
+} // namespace scfa::remote::client

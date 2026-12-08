@@ -22,7 +22,7 @@
 #include "online/Json.h"
 #include "platform/Http.h"
 
-namespace faf::online
+namespace scfa::online
 {
   struct FafServerSessionSettings
   {
@@ -167,4 +167,4 @@ namespace faf::online
     std::vector<JsonNode> mMessages;
     std::map<std::string, int> mCounts;
   };
-} // namespace faf::online
+} // namespace scfa::online

@@ -13,7 +13,7 @@
 #include <memory>
 #include <string>
 
-namespace faf::editor
+namespace scfa::editor
 {
   class EdPathsPanel
   {
@@ -47,4 +47,4 @@ namespace faf::editor
     std::string mReportFor;
     KeptPathReport mReport;
   };
-} // namespace faf::editor
+} // namespace scfa::editor
