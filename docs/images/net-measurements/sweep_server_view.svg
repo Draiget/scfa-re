@@ -19,46 +19,46 @@
 <text x='509.7' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>20,000</text>
 <text x='622.9' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>25,000</text>
 <text x='736.0' y='322' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#52514e' text-anchor='middle'>30,000</text>
-<path d='M64.0,275.1 L79.8,274.5 L125.1,274.1 L736.0,258.7' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round'/>
-<circle cx='64.0' cy='275.1' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 300, 229</title></circle>
-<circle cx='79.8' cy='274.5' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 1,000, 234</title></circle>
-<circle cx='125.1' cy='274.1' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 3,000, 237</title></circle>
+<path d='M64.0,274.4 L79.8,274.3 L125.1,273.8 L736.0,258.7' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='64.0' cy='274.4' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 300, 234</title></circle>
+<circle cx='79.8' cy='274.3' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 1,000, 235</title></circle>
+<circle cx='125.1' cy='273.8' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 3,000, 239</title></circle>
 <circle cx='736.0' cy='258.7' r='5' fill='#2a78d6' stroke='#2a78d6' stroke-width='2'><title>typical: 30,000, 351</title></circle>
-<path d='M64.0,273.6 L79.8,273.6 L125.1,273.6 L736.0,259.9' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='273.6' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 300, 241</title></circle>
-<circle cx='79.8' cy='273.6' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 1,000, 241</title></circle>
-<circle cx='125.1' cy='273.6' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 3,000, 241</title></circle>
-<circle cx='736.0' cy='259.9' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 30,000, 342</title></circle>
-<path d='M64.0,274.2 L79.8,275.5 L125.1,275.0 L736.0,258.3' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round'/>
-<circle cx='64.0' cy='274.2' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 300, 236</title></circle>
-<circle cx='79.8' cy='275.5' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 1,000, 226</title></circle>
-<circle cx='125.1' cy='275.0' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 3,000, 230</title></circle>
+<path d='M64.0,273.6 L79.8,273.5 L125.1,272.9 L736.0,258.1' fill='none' stroke='#2a78d6' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='273.6' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 300, 240</title></circle>
+<circle cx='79.8' cy='273.5' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 1,000, 241</title></circle>
+<circle cx='125.1' cy='272.9' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 3,000, 246</title></circle>
+<circle cx='736.0' cy='258.1' r='5' fill='#fcfcfb' stroke='#2a78d6' stroke-width='2'><title>typical (model): 30,000, 356</title></circle>
+<path d='M64.0,276.8 L79.8,274.7 L125.1,275.1 L736.0,258.3' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='64.0' cy='276.8' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 300, 217</title></circle>
+<circle cx='79.8' cy='274.7' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 1,000, 232</title></circle>
+<circle cx='125.1' cy='275.1' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 3,000, 229</title></circle>
 <circle cx='736.0' cy='258.3' r='5' fill='#eb6834' stroke='#eb6834' stroke-width='2'><title>wifi: 30,000, 354</title></circle>
-<path d='M64.0,270.1 L79.8,270.4 L125.1,269.6 L736.0,262.0' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='270.1' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 300, 266</title></circle>
-<circle cx='79.8' cy='270.4' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 1,000, 264</title></circle>
-<circle cx='125.1' cy='269.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 3,000, 270</title></circle>
-<circle cx='736.0' cy='262.0' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 30,000, 327</title></circle>
-<path d='M64.0,258.9 L79.8,253.6 L125.1,235.7 L736.0,223.8' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round'/>
-<circle cx='64.0' cy='258.9' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 300, 350</title></circle>
-<circle cx='79.8' cy='253.6' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 1,000, 389</title></circle>
-<circle cx='125.1' cy='235.7' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 3,000, 522</title></circle>
-<circle cx='736.0' cy='223.8' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 30,000, 610</title></circle>
-<path d='M64.0,241.2 L79.8,239.7 L125.1,236.1 L736.0,240.0' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='241.2' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 300, 481</title></circle>
-<circle cx='79.8' cy='239.7' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 1,000, 492</title></circle>
-<circle cx='125.1' cy='236.1' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 3,000, 519</title></circle>
-<circle cx='736.0' cy='240.0' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 30,000, 490</title></circle>
-<path d='M64.0,197.1 L79.8,198.5 L125.1,183.0 L736.0,139.3' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round'/>
-<circle cx='64.0' cy='197.1' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 300, 809</title></circle>
-<circle cx='79.8' cy='198.5' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 1,000, 798</title></circle>
-<circle cx='125.1' cy='183.0' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 3,000, 913</title></circle>
-<circle cx='736.0' cy='139.3' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 30,000, 1,238</title></circle>
-<path d='M64.0,201.8 L79.8,201.0 L125.1,198.0 L736.0,165.0' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
-<circle cx='64.0' cy='201.8' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 300, 774</title></circle>
-<circle cx='79.8' cy='201.0' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 1,000, 780</title></circle>
-<circle cx='125.1' cy='198.0' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 3,000, 802</title></circle>
-<circle cx='736.0' cy='165.0' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 30,000, 1,047</title></circle>
+<path d='M64.0,275.3 L79.8,274.8 L125.1,272.7 L736.0,258.6' fill='none' stroke='#eb6834' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='275.3' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 300, 228</title></circle>
+<circle cx='79.8' cy='274.8' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 1,000, 232</title></circle>
+<circle cx='125.1' cy='272.7' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 3,000, 247</title></circle>
+<circle cx='736.0' cy='258.6' r='5' fill='#fcfcfb' stroke='#eb6834' stroke-width='2'><title>wifi (model): 30,000, 352</title></circle>
+<path d='M64.0,259.1 L79.8,253.7 L125.1,236.4 L736.0,222.9' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='64.0' cy='259.1' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 300, 348</title></circle>
+<circle cx='79.8' cy='253.7' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 1,000, 388</title></circle>
+<circle cx='125.1' cy='236.4' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 3,000, 517</title></circle>
+<circle cx='736.0' cy='222.9' r='5' fill='#1baf7a' stroke='#1baf7a' stroke-width='2'><title>bad: 30,000, 617</title></circle>
+<path d='M64.0,243.0 L79.8,239.9 L125.1,233.0 L736.0,226.0' fill='none' stroke='#1baf7a' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='243.0' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 300, 468</title></circle>
+<circle cx='79.8' cy='239.9' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 1,000, 491</title></circle>
+<circle cx='125.1' cy='233.0' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 3,000, 542</title></circle>
+<circle cx='736.0' cy='226.0' r='5' fill='#fcfcfb' stroke='#1baf7a' stroke-width='2'><title>bad (model): 30,000, 594</title></circle>
+<path d='M64.0,194.0 L79.8,192.0 L125.1,176.4 L736.0,140.7' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='64.0' cy='194.0' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 300, 832</title></circle>
+<circle cx='79.8' cy='192.0' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 1,000, 846</title></circle>
+<circle cx='125.1' cy='176.4' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 3,000, 962</title></circle>
+<circle cx='736.0' cy='140.7' r='5' fill='#eda100' stroke='#eda100' stroke-width='2'><title>worst: 30,000, 1,227</title></circle>
+<path d='M64.0,192.0 L79.8,189.9 L125.1,183.1 L736.0,156.7' fill='none' stroke='#eda100' stroke-width='2' stroke-linejoin='round' stroke-dasharray='5 3'/>
+<circle cx='64.0' cy='192.0' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 300, 846</title></circle>
+<circle cx='79.8' cy='189.9' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 1,000, 862</title></circle>
+<circle cx='125.1' cy='183.1' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 3,000, 912</title></circle>
+<circle cx='736.0' cy='156.7' r='5' fill='#fcfcfb' stroke='#eda100' stroke-width='2'><title>worst (model): 30,000, 1,108</title></circle>
 <line x1='64' x2='80' y1='66' y2='66' stroke='#2a78d6' stroke-width='3'/>
 <text x='85' y='70' font-family='system-ui, -apple-system, Segoe UI, sans-serif' font-size='11' fill='#0b0b0b'>typical</text>
 <line x1='149.2' x2='165.2' y1='66' y2='66' stroke='#2a78d6' stroke-width='3' stroke-dasharray='5 3'/>
