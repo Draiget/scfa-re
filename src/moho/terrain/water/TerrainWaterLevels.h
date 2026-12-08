@@ -13,7 +13,7 @@ namespace moho
 // level and abyss of its water) and `fafWaterLevelParams` says so; otherwise it is the water map, as shipped.
 namespace moho::water
 {
-  // Set by the effect loader: terrain.fx was built with the patch (FafWaterDepth exists).
+  // Set by the effect loader: terrain.fx was built with the patch (ScfaWaterDepth exists).
   void SetTerrainWaterLevelsPatched(bool patched);
   [[nodiscard]] bool TerrainWaterLevelsPatched();
 

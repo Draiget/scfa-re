@@ -287,7 +287,7 @@ static const float kSwellSpeed[8] = { 1.36, 1.68, 1.92, 2.09, 2.49, 2.83, 3.34, 
 
 // the wind sea: eight short travelling waves (direction x, z, wave number, height) with sharp crests (1.273 - 2 |sin(theta / 2)| has a cusp at
 // the crest, flat troughs and no mean). It bends the normals and drives the surf; it does not lift the mesh (a coarse grid shows it as facets).
-float FafSwellHeight(float2 p, float t)
+float ScfaSwellHeight(float2 p, float t)
 {
     float h = 0.0;
     [unroll] for (int i = 0; i < 8; ++i)
@@ -298,7 +298,7 @@ float FafSwellHeight(float2 p, float t)
     return h;
 }
 
-float2 FafSwellSlope(float2 p, float t)
+float2 ScfaSwellSlope(float2 p, float t)
 {
     float2 s = float2(0.0, 0.0);
     [unroll] for (int i = 0; i < 8; ++i)
@@ -567,36 +567,36 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
         float seed = sD.z;
         float target = 0.0;
 
-        float windAngle = 6.2832 * FafNoiseCorner(float2(seed, 91.7));
+        float windAngle = 6.2832 * ScfaNoiseCorner(float2(seed, 91.7));
         // the crests are not straight: the position the waves are read at is pushed about by slow noise (a fraction of a wave length)
-        float2 wq = wpos + (float2(FafNoise2(wpos * 0.022 + float2(seed, 3.1) + float2(0.013, 0.0) * t), FafNoise2(wpos * 0.022 + float2(seed + 17.3, 8.9) + float2(0.0, 0.011) * t)) - 0.5) * 16.0;
+        float2 wq = wpos + (float2(ScfaNoise2(wpos * 0.022 + float2(seed, 3.1) + float2(0.013, 0.0) * t), ScfaNoise2(wpos * 0.022 + float2(seed + 17.3, 8.9) + float2(0.0, 0.011) * t)) - 0.5) * 16.0;
         // three fields of patches, shared by the waves (where the sea is rough and where it is calm; they drift along the wind)
         float2 windDir = float2(cos(windAngle), sin(windAngle));
-        float p0 = smoothstep(0.30, 0.75, FafNoise2((wpos - windDir * 1.2 * t) * 0.035 + float2(7.3, 2.9 + seed)));
-        float p1 = smoothstep(0.30, 0.75, FafNoise2((wpos - windDir * 0.9 * t) * 0.055 + float2(14.6, 5.8 + seed)));
-        float p2 = smoothstep(0.30, 0.75, FafNoise2((wpos - windDir * 1.6 * t) * 0.085 + float2(21.9, 8.7 + seed)));
+        float p0 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 1.2 * t) * 0.035 + float2(7.3, 2.9 + seed)));
+        float p1 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 0.9 * t) * 0.055 + float2(14.6, 5.8 + seed)));
+        float p2 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 1.6 * t) * 0.085 + float2(21.9, 8.7 + seed)));
         [unroll] for (int i = 0; i < 10; ++i)
         {
             float fi = (float)i;
-            float heading = windAngle + (FafNoiseCorner(float2(seed + 13.1, fi * 5.3 + 1.0)) - 0.5) * 3.2;
-            float u = FafNoiseCorner(float2(seed + 29.9, fi * 7.1 + 2.0));
+            float heading = windAngle + (ScfaNoiseCorner(float2(seed + 13.1, fi * 5.3 + 1.0)) - 0.5) * 3.2;
+            float u = ScfaNoiseCorner(float2(seed + 29.9, fi * 7.1 + 2.0));
             float lambda = 8.0 + 52.0 * u * u;                                        // many short waves, a few long ones
             float k = 6.2832 / lambda;
             float omega = sqrt(3.2 * k);                                             // deep-water dispersion, about 3.5 units a second at 24
             float2 dir = float2(cos(heading), sin(heading));
-            float th = k * dot(dir, wq) - omega * t + 6.2832 * FafNoiseCorner(float2(seed + 41.3, fi * 3.9 + 3.0));
+            float th = k * dot(dir, wq) - omega * t + 6.2832 * ScfaNoiseCorner(float2(seed + 41.3, fi * 3.9 + 3.0));
             float s = 0.5 + 0.5 * saturate((sin(th) + 0.28 * sin(2.0 * th + 1.0)) * 0.9);
             float patch = (i % 3 == 0) ? p0 : ((i % 3 == 1) ? p1 : p2);
-            float amp = 0.052 * sD.y * calm * pow(lambda / 24.0, 0.8) * (0.55 + 0.9 * FafNoiseCorner(float2(seed + 53.7, fi * 2.3 + 4.0)));
+            float amp = 0.052 * sD.y * calm * pow(lambda / 24.0, 0.8) * (0.55 + 0.9 * ScfaNoiseCorner(float2(seed + 53.7, fi * 2.3 + 4.0)));
             target += amp * (0.2 + 0.8 * patch) * (1.6 * pow(s, 2.2) - 0.55);
         }
         target *= 1.0 - 0.9 * wSurf;
 
         // the surf train: follows the coast, wanders along it, comes in segments
-        float warp = (FafNoise2(wpos * 0.04 + float2(1.7, 9.2) + seed) - 0.5) * 6.0 + (FafNoise2(wpos * 0.11 + float2(4.1, 0.3) + float2(0.0, 0.05) * t) - 0.5) * 3.0;
+        float warp = (ScfaNoise2(wpos * 0.04 + float2(1.7, 9.2) + seed) - 0.5) * 6.0 + (ScfaNoise2(wpos * 0.11 + float2(4.1, 0.3) + float2(0.0, 0.05) * t) - 0.5) * 3.0;
         float theta = 1.1 * t + 3.2 * sqrt(dist) + warp;
         float skew = 0.5 + 0.5 * saturate((sin(theta) + 0.32 * sin(2.0 * theta + 1.2)) * 0.9);
-        float segment = smoothstep(0.22, 0.70, FafNoise2(wpos * 0.075 + float2(13.1, 5.7) + float2(0.03, 0.02) * t));
+        float segment = smoothstep(0.22, 0.70, ScfaNoise2(wpos * 0.075 + float2(13.1, 5.7) + float2(0.03, 0.02) * t));
         float group = 0.6 + 0.4 * sin(0.17 * theta + 1.0);
         float rawAmp = 0.22 * sD.y * calm * pow(30.0 / max(dist, 4.0), 0.25) * group * (0.25 + 0.75 * segment);
         float amp = min(rawAmp, 0.42 * depth + 0.02);
@@ -629,14 +629,14 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // (the surf of the shore waves fades faster: a trail of a second behind the crest, not a smear that looks as if it stood still)
     float foam = lerp(cur.z, 0.25 * (fl + fr + fu + fd), 0.05) * (sF.z - 0.008 * shoreWaveBand);
     // the grain of the foam a source throws: smooth noise of the place and the time (a hash per cell and step made a mosaic of cells in it)
-    float noise = 0.3 + 1.4 * FafGradNoise(FafTurn(wpos) * 1.7 + float2(sF.x * 0.6, 3.7 * sF.x));
+    float noise = 0.3 + 1.4 * ScfaGradNoise(ScfaTurn(wpos) * 1.7 + float2(sF.x * 0.6, 3.7 * sF.x));
     foam += foamAdd * noise;
     float ring2 = max(max(WallF(Cur[cell.y * n + (cell.x + n - 2) % n], domW), WallF(Cur[cell.y * n + (cell.x + 2) % n], domW)),
                       max(WallF(Cur[((cell.y + n - 2) % n) * n + cell.x], domW), WallF(Cur[((cell.y + 2) % n) * n + cell.x], domW)));
     // the beach by depth, not by neighbours on land: a yes / no ring of one cell made the surf a hard band of square blocks. The depth fades the
     // surf out over the shallows (about 0.3 units of water); the neighbours still count for the cells right at the edge.
     float shore = max(max(max(max(WallF(L, domW), WallF(R, domW)), max(WallF(U, domW), WallF(D, domW))), 0.6 * ring2), 1.0 - smoothstep(0.0, 0.12, groundDepth));
-    float crest = saturate(FafSwellHeight(wpos, sF.x) * sF.y * 6.0 + 0.1);
+    float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * 6.0 + 0.1);
     foam += shore * calm * (saturate(abs(hn) * 5.0 - 0.1) * 0.012 + crest * crest * 0.006 * sF.w);
     // (waves make foam only where they are steep: a ship's V is waves, not foam; the foam of a ship is thrown by its own sources)
     foam += saturate((abs(hn) - 0.55) * 5.0) * 0.004;
@@ -667,20 +667,20 @@ float4 SimVS(uint id : SV_VertexID) : SV_Position
 // that no crest runs on for ever and no sea repeats. Height, and its slope in x and z. It is added to what the simulation holds when the result is made:
 // the lifted water and the tilt of the surface show it, the simulation (and its foam) never sees it.
 static const float kOceanLength[6] = { 58.0, 37.0, 24.0, 16.0, 10.5, 7.0 };
-float3 FafOceanSwell(float2 p, float t, float seed)
+float3 ScfaOceanSwell(float2 p, float t, float seed)
 {
-    float windAngle = 6.2832 * FafNoiseCorner(float2(seed, 91.7));
+    float windAngle = 6.2832 * ScfaNoiseCorner(float2(seed, 91.7));
     float3 r = float3(0.0, 0.0, 0.0);
     [unroll] for (int i = 0; i < 6; ++i)
     {
         float fi = (float)i;
         float lambda = kOceanLength[i];
-        float heading = windAngle + (FafNoiseCorner(float2(seed + 5.1, fi * 3.7 + 1.0)) - 0.5) * 1.5;
+        float heading = windAngle + (ScfaNoiseCorner(float2(seed + 5.1, fi * 3.7 + 1.0)) - 0.5) * 1.5;
         float2 dir = float2(cos(heading), sin(heading));
         float k = 6.2832 / lambda;
         float omega = sqrt(3.2 * k);
-        float th = k * dot(dir, p) - omega * t + 6.2832 * FafNoiseCorner(float2(seed + 9.9, fi * 5.3 + 2.0));
-        float patch = 0.45 + 1.0 * FafNoise2(p * 0.02 + float2(fi * 7.3 + t * 0.01, 3.1 + seed));
+        float th = k * dot(dir, p) - omega * t + 6.2832 * ScfaNoiseCorner(float2(seed + 9.9, fi * 5.3 + 2.0));
+        float patch = 0.45 + 1.0 * ScfaNoise2(p * 0.02 + float2(fi * 7.3 + t * 0.01, 3.1 + seed));
         float a = 0.020 * lambda * patch;
         float s = sin(th);
         float arg = th + 0.35 * s;
@@ -715,7 +715,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
             // a lake has no fetch for a sea, and the swell hands over to the surf of the simulation at the beach
             k *= lerp(0.08, 1.0, smoothstep(25.0, 160.0, ShoreOpen(wpos))) * smoothstep(12.0, 70.0, ShoreDist(wpos));
         }
-        float3 swell = FafOceanSwell(wpos, sF.x, sD.z);
+        float3 swell = ScfaOceanSwell(wpos, sF.x, sD.z);
         height += swell.x * k;
         slope += swell.yz * k * 0.35; // (the lifted water shows the height; the tilt of a long swell must not wash the reflection out into big patches)
     }
@@ -1073,7 +1073,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     return 1.0f + static_cast<float>(h % 997u);
   }
 
-  // FafNoiseCorner of WaterShaderCommon.h on the CPU (the same float hash), for the heading of the wind the shader
+  // ScfaNoiseCorner of WaterShaderCommon.h on the CPU (the same float hash), for the heading of the wind the shader
   // draws from the seed
   static float WaterHashCorner(
     const float ix,
@@ -2036,8 +2036,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   namespace
   {
     // The part of the screen (the uv the grid vertex shader takes: 0 .. 1 over the screen with a margin of 25 % in x
-    // and 15 % in y, FafWaterGridPosition) that holds the rectangle of a water at its level, with a margin for the lift
-    // of the waves. False when it is off the screen. A corner behind the camera takes the whole screen.
+    // and 15 % in y, ScfaWaterGridPosition) that holds the rectangle of a water at its level, with a margin for the
+    // lift of the waves. False when it is off the screen. A corner behind the camera takes the whole screen.
     bool GridWindowOf(
       const GeomCamera3& camera,
       const GridLevel& level,
@@ -2235,7 +2235,7 @@ static const float kSwellSpeed[8] = { 1.36, 1.68, 1.92, 2.09, 2.49, 2.83, 3.34, 
 
 // the wind sea: eight short travelling waves (direction x, z, wave number, height) with sharp crests (1.273 - 2 |sin(theta / 2)| has a cusp at
 // the crest, flat troughs and no mean). It bends the normals and drives the surf; it does not lift the mesh (a coarse grid shows it as facets).
-float FafSwellHeight(float2 p, float t)
+float ScfaSwellHeight(float2 p, float t)
 {
     float h = 0.0;
     [unroll] for (int i = 0; i < 8; ++i)
@@ -2246,7 +2246,7 @@ float FafSwellHeight(float2 p, float t)
     return h;
 }
 
-float2 FafSwellSlope(float2 p, float t)
+float2 ScfaSwellSlope(float2 p, float t)
 {
     float2 s = float2(0.0, 0.0);
     [unroll] for (int i = 0; i < 8; ++i)
@@ -2259,7 +2259,7 @@ float2 FafSwellSlope(float2 p, float t)
 }
 
 // the foam of the simulation at a world position (0 outside its window)
-float FafWaterFoam(float2 xz)
+float ScfaWaterFoam(float2 xz)
 {
     float f = 0.0;
     if (waterSimParams2.x > 0.5)
@@ -2277,7 +2277,7 @@ float FafWaterFoam(float2 xz)
 }
 
 // slope x, slope z, height, weight (0 outside the window the simulation follows)
-float4 FafWaterRipple(float2 xz)
+float4 ScfaWaterRipple(float2 xz)
 {
     float4 r = float4(0, 0, 0, 0);
     if (waterSimParams2.x > 0.5)
@@ -2296,7 +2296,7 @@ float4x4 waterGridInv;     // inverse view projection of the camera
 float4 waterGridParams;    // x: 1 = projected grid, y: far distance, z, w: extent of the map in x and z
 float4 waterGridParams2;   // x: how much of the simulated height lifts the geometry, y: the swell
 
-float3 FafWaterGridPosition(float2 uv, float elevation)
+float3 ScfaWaterGridPosition(float2 uv, float elevation)
 {
     // (a margin around the screen: the lifted water is seen further in than where its flat surface is, so a grid that ends at the screen edge leaves gaps there)
     float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * float2(1.25, 1.15);
@@ -2308,7 +2308,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     t = clamp(t, 0.0, waterGridParams.y);
     float3 p = a + d * t;
     p.xz = clamp(p.xz, float2(0.0, 0.0), waterGridParams.zw);
-    float4 ripple = FafWaterRipple(p.xz);
+    float4 ripple = ScfaWaterRipple(p.xz);
     p.y = elevation + ripple.z * ripple.w * waterGridParams2.x;
     return p;
 }
@@ -2357,7 +2357,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     const std::string normal = "N = normalize(N.xzy);";
     if (
       count(shader) != 1 || count(crest) != 1 || count(normal) != 1 || count(vertexShader) != 1 ||
-      count(elevation) != 1 || source.find("FafWaterRipple") != std::string::npos ||
+      count(elevation) != 1 || source.find("ScfaWaterRipple") != std::string::npos ||
       source.find(vertexShader) > source.find(shader)
     ) {
       result.error = "HighFidelityPS, WaterVS, their anchor lines not found exactly once in the expected order";
@@ -2390,7 +2390,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     }
     text.insert(
       crestAt + crest.size(),
-      "\n    float4 simRipple = FafWaterRipple(ViewPosition.xz - inV.mViewVec.xz);"
+      "\n    float4 simRipple = ScfaWaterRipple(ViewPosition.xz - inV.mViewVec.xz);"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
     );
     // the vertex shader: the projected grid (the input uv is the screen position of the vertex) or the flat quad
@@ -2400,7 +2400,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
       elevation.size(),
       "if (waterGridParams.x > 0.5)\n"
       "\t{\n"
-      "\t\tinPos.xyz = FafWaterGridPosition(waterGridWindow.xy + inTexUV * waterGridWindow.zw, WaterElevation);\n"
+      "\t\tinPos.xyz = ScfaWaterGridPosition(waterGridWindow.xy + inTexUV * waterGridWindow.zw, WaterElevation);\n"
       "\t\tinTexUV = inPos.xz / waterGridParams.zw;\n"
       "\t}\n"
       "\telse\n"
@@ -2416,8 +2416,8 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
       const std::size_t at = text.find(crestMix) + crestMix.size();
       text.insert(
         at,
-        "\n    float fafFoam = FafWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
-        "\n    float fafFoamAmount = FafFoamAmount(fafFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
+        "\n    float fafFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
+        "\n    float fafFoamAmount = ScfaFoamAmount(fafFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
         "\n    float3 fafFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
         "\n    water = lerp(water, fafFoamColor, fafFoamAmount * 0.92);"
       );
@@ -2468,7 +2468,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     const std::string maskAlpha = "returnPixels.a = 1 - mask;";
     if (
       count(shader) != 1 || count(crest) != 1 || count(normal) != 1 || count(crestMix) != 1 || count(maskAlpha) != 1 ||
-      source.find("FafWaterRipple") != std::string::npos
+      source.find("ScfaWaterRipple") != std::string::npos
     ) {
       result.error = "WaterHdPS, its anchor lines not found exactly once";
       return result;
@@ -2487,7 +2487,7 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     // reflection and the refraction) and raise the crest, as in HighFidelityPS (PatchWaterSimulation).
     text.insert(
       normalAt + normal.size(),
-      "\n    float4 simRipple = FafWaterRipple(worldPos.xz);"
+      "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
       "\n    float2 fafBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
       "\n    fafBend *= min(1.0, 0.5 / max(length(fafBend), 0.0001));"
       "\n    N = normalize(N + float3(fafBend.x, 0.0, fafBend.y));"
@@ -2496,8 +2496,8 @@ float3 FafWaterGridPosition(float2 uv, float elevation)
     // the foam of the simulation over the colour of the water
     text.insert(
       text.find(crestMix) + crestMix.size(),
-      "\n    float fafFoam = FafWaterFoam(worldPos.xz);"
-      "\n    float fafFoamAmount = FafFoamAmount(fafFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
+      "\n    float fafFoam = ScfaWaterFoam(worldPos.xz);"
+      "\n    float fafFoamAmount = ScfaFoamAmount(fafFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
       "\n    float3 fafFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
       "\n    water = lerp(water, fafFoamColor, fafFoamAmount * 0.92);"
     );

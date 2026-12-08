@@ -188,7 +188,7 @@ namespace moho
     void MountDirectoryLate(const std::filesystem::path& directory, gpg::StrArg mountpoint);
 
     /**
-     * Engine addition (scfa-lua.nx2, moho/misc/FafLuaOverrides.cpp): one mounted file served
+     * Engine addition (scfa-lua.nx2, moho/misc/ScfaLuaOverrides.cpp): one mounted file served
      * from another place. Both paths are lowercase; `mDiskPath` is a path inside a zip archive,
      * in the form FindFile gives (`<archive>\lua\ui\uimain.lua`).
      */

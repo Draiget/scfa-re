@@ -516,7 +516,7 @@ float4 faf_ray_water(float3 surface, float3 direction, float4x4 worldToClip, flo
           // two percent of the distance, faded out over as much again); elsewhere the sky stays. waterSsrParams2.w
           // is 1 while the scene depth copy is bound (WaterReflections.cpp).
           out += " if (waterSsrParams2.w > 0.5) { const float faf_tolerance = 0.75 + 0.02 * faf_water_hit.w; "
-                 "faf_water_hit.z *= 1 - saturate((abs(FafWaterSceneZ(faf_water_hit.xy) - faf_water_hit.w) - "
+                 "faf_water_hit.z *= 1 - saturate((abs(ScfaWaterSceneZ(faf_water_hit.xy) - faf_water_hit.w) - "
                  "faf_tolerance) / faf_tolerance); }";
         }
         out += head + "lerp(" + call_text + ", tex2D(RefractionSampler, faf_water_hit.xy), faf_water_hit.z);";
@@ -1767,7 +1767,7 @@ float4 tex3Dlod(faf_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz,
           functionBody = PassShadowCoordinates(functionBody, shadowLookupSamplers);
         }
         if (rayWater) {
-          functionBody = PassWaterRays(functionBody, body.contains("FafWaterSceneZ("));
+          functionBody = PassWaterRays(functionBody, body.contains("ScfaWaterSceneZ("));
         }
         body += ReplaceSamplerTypes(original.substr(0U, open)) + "{" + copies + ReplaceSamplerTypes(functionBody) + "}";
         continue;

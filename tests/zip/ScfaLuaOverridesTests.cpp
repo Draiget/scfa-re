@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Vladislav Smetannikov and contributors. No license is granted; see LEGAL.md.
-// scfa-lua.nx2 (moho/misc/FafLuaOverrides.h): a replacement is used only when FAF's mounted file
+// scfa-lua.nx2 (moho/misc/ScfaLuaOverrides.h): a replacement is used only when FAF's mounted file
 // is the one its manifest line names by SHA-256, only for UI Lua, and the file system then serves
 // the replacement for the game path and maps its archive path back.
 //
-// Each FafLuaOverrides test writes a stand-in FAF archive and a scfa-lua.nx2 (stored zip entries)
+// Each ScfaLuaOverrides test writes a stand-in FAF archive and a scfa-lua.nx2 (stored zip entries)
 // to a folder of its own, mounts the first like an init file does and applies the second.
 // ScfaLuaArchive reads the archive the build made (FAF_FA_LUA_ARCHIVE) with the engine's zip reader,
 // which skips entries it can't read, so a packer the engine can't read fails here, not in a game.
@@ -25,7 +25,7 @@
 #include "gpg/core/containers/String.h"
 #include "gpg/core/streams/MemBufferStream.h"
 #include "moho/misc/CZipFile.h"
-#include "moho/misc/FafLuaOverrides.h"
+#include "moho/misc/ScfaLuaOverrides.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
 
@@ -124,7 +124,7 @@ namespace
     const std::string& bytes
   )
   {
-    return moho::FAFLUA_DigestHex(bytes.data(), bytes.size());
+    return moho::SCFALUA_DigestHex(bytes.data(), bytes.size());
   }
 
   [[nodiscard]] std::string ReadMounted(
@@ -145,7 +145,7 @@ namespace
     return file.mBegin == nullptr ? std::string{} : std::string(file.mBegin, file.mEnd);
   }
 
-  class FafLuaOverrides : public ::testing::Test
+  class ScfaLuaOverrides : public ::testing::Test
   {
   protected:
     void SetUp() override
@@ -178,11 +178,11 @@ namespace
     )
     {
       files.emplace_back("manifest.txt", manifest);
-      WriteZip(mRoot / "bin" / moho::kFafLuaArchiveName, files);
+      WriteZip(mRoot / "bin" / moho::kScfaLuaArchiveName, files);
       fa::vector<moho::SVFSMountPoint> mounts;
       mounts.push_back(moho::SVFSMountPoint((mRoot / "lua.nx2").string().c_str(), "/"));
       mVfs = std::make_unique<moho::CVFSImpl>(mounts, mRoot);
-      moho::FAFLUA_Apply(*mVfs, mRoot / "bin");
+      moho::SCFALUA_Apply(*mVfs, mRoot / "bin");
       return *mVfs;
     }
 
@@ -195,13 +195,13 @@ namespace
 } // namespace
 
 TEST(
-  FafLuaManifest,
+  ScfaLuaManifest,
   ParsesLinesAndReportsBadOnes
 )
 {
   const std::string digest(64, 'a');
   std::vector<std::string> problems;
-  const auto entries = moho::FAFLUA_ParseManifest(
+  const auto entries = moho::SCFALUA_ParseManifest(
     "# comment\n\n" + digest + " /Lua/UI/UiMain.lua files/x/lua/ui/uimain.lua FAForever/fa#1 develop\r\n" +
       "nothex /lua/ui/a.lua files/a\n" + std::string(64, 'B') + " /lua/ui/b.lua files/b\n" + digest +
       " /lua/ui/c.lua\n",
@@ -217,21 +217,21 @@ TEST(
 }
 
 TEST(
-  FafLuaManifest,
+  ScfaLuaManifest,
   OnlyUiLuaIsReplaceable
 )
 {
-  EXPECT_TRUE(moho::FAFLUA_IsReplaceablePath("/lua/ui/uimain.lua"));
-  EXPECT_TRUE(moho::FAFLUA_IsReplaceablePath("/lua/keymap/hotbuild.lua"));
-  EXPECT_FALSE(moho::FAFLUA_IsReplaceablePath("/lua/sim/unit.lua"));
-  EXPECT_FALSE(moho::FAFLUA_IsReplaceablePath("/lua/simutils.lua"));
-  EXPECT_FALSE(moho::FAFLUA_IsReplaceablePath("/units/uel0001/uel0001_script.lua"));
-  EXPECT_FALSE(moho::FAFLUA_IsReplaceablePath("/lua/ui/../sim/unit.lua"));
-  EXPECT_FALSE(moho::FAFLUA_IsReplaceablePath("/lua/ui/game/unitview.bp"));
+  EXPECT_TRUE(moho::SCFALUA_IsReplaceablePath("/lua/ui/uimain.lua"));
+  EXPECT_TRUE(moho::SCFALUA_IsReplaceablePath("/lua/keymap/hotbuild.lua"));
+  EXPECT_FALSE(moho::SCFALUA_IsReplaceablePath("/lua/sim/unit.lua"));
+  EXPECT_FALSE(moho::SCFALUA_IsReplaceablePath("/lua/simutils.lua"));
+  EXPECT_FALSE(moho::SCFALUA_IsReplaceablePath("/units/uel0001/uel0001_script.lua"));
+  EXPECT_FALSE(moho::SCFALUA_IsReplaceablePath("/lua/ui/../sim/unit.lua"));
+  EXPECT_FALSE(moho::SCFALUA_IsReplaceablePath("/lua/ui/game/unitview.bp"));
 }
 
 TEST(
-  FafLuaManifest,
+  ScfaLuaManifest,
   DigestIsSha256
 )
 {
@@ -239,7 +239,7 @@ TEST(
 }
 
 TEST_F(
-  FafLuaOverrides,
+  ScfaLuaOverrides,
   ReplacesOnlyFilesWhoseFafFileMatches
 )
 {
@@ -272,7 +272,7 @@ TEST_F(
 }
 
 TEST_F(
-  FafLuaOverrides,
+  ScfaLuaOverrides,
   PicksTheEntryMadeForTheMountedFafFile
 )
 {
@@ -289,7 +289,7 @@ TEST_F(
 }
 
 TEST_F(
-  FafLuaOverrides,
+  ScfaLuaOverrides,
   MissingEntryKeepsFafFile
 )
 {
@@ -324,25 +324,25 @@ TEST(
   const std::string manifest = readEntry("manifest.txt");
   ASSERT_EQ(manifest, readSource("manifest.txt"));
   std::vector<std::string> problems;
-  const auto entries = moho::FAFLUA_ParseManifest(manifest, &problems);
+  const auto entries = moho::SCFALUA_ParseManifest(manifest, &problems);
   EXPECT_TRUE(problems.empty());
   ASSERT_FALSE(entries.empty());
   EXPECT_EQ(zip.mEntries.size(), entries.size() + 1u); // the replacements and manifest.txt
   for (const moho::SFafLuaManifestEntry& entry : entries) {
-    EXPECT_TRUE(moho::FAFLUA_IsReplaceablePath(entry.mMountedPath)) << entry.mMountedPath;
+    EXPECT_TRUE(moho::SCFALUA_IsReplaceablePath(entry.mMountedPath)) << entry.mMountedPath;
     EXPECT_EQ(readEntry(entry.mEntry), readSource(entry.mEntry)) << entry.mEntry;
   }
 }
 
 TEST_F(
-  FafLuaOverrides,
+  ScfaLuaOverrides,
   NoArchiveChangesNothing
 )
 {
   fa::vector<moho::SVFSMountPoint> mounts;
   mounts.push_back(moho::SVFSMountPoint((mRoot / "lua.nx2").string().c_str(), "/"));
   mVfs = std::make_unique<moho::CVFSImpl>(mounts, mRoot);
-  moho::FAFLUA_Apply(*mVfs, mRoot / "bin"); // bin holds no scfa-lua.nx2
+  moho::SCFALUA_Apply(*mVfs, mRoot / "bin"); // bin holds no scfa-lua.nx2
   EXPECT_EQ(ReadMounted(*mVfs, "/lua/ui/uimain.lua"), kFafUiMain);
   EXPECT_TRUE(mVfs->mReplacements.empty());
 }

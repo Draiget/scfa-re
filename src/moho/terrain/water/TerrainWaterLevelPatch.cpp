@@ -16,7 +16,7 @@ float4 fafWaterLevelParams;   // x: 1 = UtilityTextureC holds the level and the 
 // the shipped read). With bodies: the block's own level and abyss, read at the texel's centre (the linear filter then returns the
 // texel unmixed), and the depth taken at the pixel's own height. The channels are the bytes of the texel (B8G8R8A8): b the low and
 // g the high byte of the level, r the low and a the high byte of the abyss, in 1/128 unit; 0xFFFF is no water.
-float FafWaterDepth(float stock, float2 uv, float height)
+float ScfaWaterDepth(float stock, float2 uv, float height)
 {
     if (fafWaterLevelParams.x < 0.5)
     {
@@ -45,7 +45,7 @@ float FafWaterDepth(float stock, float2 uv, float height)
   )
   {
     TerrainWaterLevelPatchResult result;
-    if (source.find("FafWaterDepth") != std::string::npos) {
+    if (source.find("ScfaWaterDepth") != std::string::npos) {
       result.error = "terrain.fx: already patched";
       return result;
     }
@@ -80,7 +80,7 @@ float FafWaterDepth(float stock, float2 uv, float height)
       const std::string uv = direct ? "(" + m.str(2) + ".mTexWT * TerrainScale).xy" : "(" + m.str(2) + ").xy";
       const std::string var = direct ? m.str(2) : "inV";
       out.append(source, last, at - last);
-      out += "FafWaterDepth(" + fetch + ", " + uv + ", " + var + ".mTexWT.z)";
+      out += "ScfaWaterDepth(" + fetch + ", " + uv + ", " + var + ".mTexWT.z)";
       last = at + whole.size();
       ++result.sites;
     }

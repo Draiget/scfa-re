@@ -1877,7 +1877,7 @@ void gpg::LogHighMemoryReservation()
   }
   if (!gHighMemoryReservation.active) {
     gpg::Warnf(
-      "FAF_HIGHMEM: skipped, the image is not large-address-aware (build with /p:FafX64LargeAddress=heap|full)"
+      "FAF_HIGHMEM: skipped, the image is not large-address-aware (configure with -DSCFA_X64_LARGE_ADDRESS=heap|full)"
     );
     return;
   }

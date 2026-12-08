@@ -286,7 +286,7 @@ namespace
 float4 waterSsrParams2;
 texture waterSceneDepth;
 sampler2D waterSceneDepthSampler = sampler_state { Texture = (waterSceneDepth); };
-float FafWaterSceneZ( float2 uv )
+float ScfaWaterSceneZ( float2 uv )
 {
     return tex2Dlod( waterSceneDepthSampler, float4( uv, 0.0, 0.0 ) ).x;
 }
@@ -352,7 +352,7 @@ TEST(
   gRayQueryShaders = false;
   const std::string& hlsl = generated.modern.hlsl;
   EXPECT_NE(hlsl.find("RayQuery<"), std::string::npos) << hlsl;
-  EXPECT_EQ(hlsl.find("FafWaterSceneZ"), std::string::npos) << hlsl; // no scene depth declared: no depth check
+  EXPECT_EQ(hlsl.find("ScfaWaterSceneZ"), std::string::npos) << hlsl; // no scene depth declared: no depth check
   EXPECT_NE(hlsl.find("faf_ray_water(ViewPosition - water.mViewVec, R"), std::string::npos) << hlsl;
   EXPECT_NE(hlsl.find("faf_water_hit.z)"), std::string::npos) << hlsl;
   ASSERT_EQ(generated.modern.entries.size(), 2U);
@@ -384,7 +384,7 @@ TEST(
   gRayQueryShaders = false;
   const std::string& hlsl = generated.modern.hlsl;
   EXPECT_NE(
-    hlsl.find("faf_water_hit.z *= 1 - saturate((abs(FafWaterSceneZ(faf_water_hit.xy) - faf_water_hit.w)"),
+    hlsl.find("faf_water_hit.z *= 1 - saturate((abs(ScfaWaterSceneZ(faf_water_hit.xy) - faf_water_hit.w)"),
     std::string::npos
   ) << hlsl;
   ASSERT_EQ(generated.modern.entries.size(), 2U);

@@ -204,13 +204,13 @@ namespace
     };
     LCHECK(find("float4 dynFieldWater;") != std::string::npos);
     LCHECK(find("float DynFieldWaterLevel(float3 p, float fallback)") != std::string::npos);
-    LCHECK(find("float FafSunUnder(float sun, float3 p)") != std::string::npos);
+    LCHECK(find("float ScfaSunUnder(float sun, float3 p)") != std::string::npos);
     LCHECK(find("DynFieldWaterLevel(p, WaterElevation) - p.y") != std::string::npos);
     // no read of the highest level of the map is left in the dimming
     LCHECK(find("max(WaterElevation - p.y, 0.0)") == std::string::npos);
-    LCHECK(find("float DynFieldWaterLevel(") < find("float FafSunUnder("));
-    LCHECK(find("float FafSunUnder(") < find("float4 CalculateLighting("));
-    LCHECK(find("float FafSunUnder(") < find("shadow = FafSunUnder("));
+    LCHECK(find("float DynFieldWaterLevel(") < find("float ScfaSunUnder("));
+    LCHECK(find("float ScfaSunUnder(") < find("float4 CalculateLighting("));
+    LCHECK(find("float ScfaSunUnder(") < find("shadow = ScfaSunUnder("));
     // the lookup is gated by the field and by the flag the binding sets only on a map with water bodies, and falls
     // back to the map's level otherwise
     LCHECK(find("dynFieldWater.x > 0.5") != std::string::npos);

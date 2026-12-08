@@ -36,9 +36,9 @@ The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at 
   `(sceneZ - surfaceZ) * |eye| / surfaceZ`, turned into the same 0..1 quantity the shader always used, `1 - exp(-path / ren_WaterAbsorbDepth)`, so `waterLerp`,
   `waterColor` and `refractionScale` keep their meaning and old maps stay in their authored range. A refracted lookup that lands on something in front of the water
   (a unit, a bridge, the shore) falls back to the straight view. 2 also multiplies the refracted picture by `exp(-(1, 0.4, 0.15) * path / (4 * depth))`.
-- **Caustics.** For the bed point seen through the water (rebuilt from the thickness) `FafCaustic` takes the sun ray's entry point on the surface (the bed point
+- **Caustics.** For the bed point seen through the water (rebuilt from the thickness) `ScfaCaustic` takes the sun ray's entry point on the surface (the bed point
   shifted up-sun by the refracted sun direction times the depth), shifts it by the wave simulation's slope there (refraction), multiplies a smooth analytic web
-  (`FafCausticWeb`: an iterated sine warp of two layers of different scale and heading, a slow noise warp, no texture lookups, mean 1) by a focus term from the
+  (`ScfaCausticWeb`: an iterated sine warp of two layers of different scale and heading, a slow noise warp, no texture lookups, mean 1) by a focus term from the
   simulation's curvature (a crest is a lens), and fades it with the thickness and with the pixel's footprint on the surface so it cannot alias; where nothing of it would show (deep water, the map's baked shade, far water) the web is skipped. Without the
   simulation patch in the shader the surface is flat and only the web remains. The web is a block of its own that `tools/watersimlab.py caustic --check` compiles
   and measures (mean 0.99, no tile, 0.99 correlation a tick later, 0.78 a second later).

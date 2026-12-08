@@ -7,40 +7,40 @@
 
 #include <gtest/gtest.h>
 
-extern "C" int FafRunAllocatorBoundsCase(const char* mode);
+extern "C" int ScfaRunAllocatorBoundsCase(const char* mode);
 
 TEST(
   AllocatorBounds,
   Normal
 )
 {
-  EXPECT_EQ(FafRunAllocatorBoundsCase("normal"), 0);
+  EXPECT_EQ(ScfaRunAllocatorBoundsCase("normal"), 0);
 }
 TEST(
   AllocatorBounds,
   Low
 )
 {
-  EXPECT_EQ(FafRunAllocatorBoundsCase("low"), 0);
+  EXPECT_EQ(ScfaRunAllocatorBoundsCase("low"), 0);
 }
 TEST(
   AllocatorBounds,
   High
 )
 {
-  EXPECT_EQ(FafRunAllocatorBoundsCase("high"), 0);
+  EXPECT_EQ(ScfaRunAllocatorBoundsCase("high"), 0);
 }
 TEST(
   AllocatorBounds,
   Map
 )
 {
-  EXPECT_EQ(FafRunAllocatorBoundsCase("map"), 0);
+  EXPECT_EQ(ScfaRunAllocatorBoundsCase("map"), 0);
 }
 TEST(
   AllocatorBounds,
   Separate
 )
 {
-  EXPECT_EQ(FafRunAllocatorBoundsCase("separate"), 0);
+  EXPECT_EQ(ScfaRunAllocatorBoundsCase("separate"), 0);
 }

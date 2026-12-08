@@ -31,7 +31,7 @@ namespace moho::lights
     // whose only material input is the gloss of the specular map.
     constexpr const char* kPropsCode = R"HLSL(
 // ---- FAF props material (PropsMaterialPatch.cpp, ren_PropsGgx, #512): PBR()'s sun lobe and filtered reflection ----
-void FafPropsGgx(float3 n, float3 viewDirection, float4 specular, float shadow, inout float3 phongAdditive, inout float3 phongMultiplicative)
+void ScfaPropsGgx(float3 n, float3 viewDirection, float4 specular, float shadow, inout float3 phongAdditive, inout float3 phongMultiplicative)
 {
     float3 v = normalize(viewDirection);
     float roughness = saturate(1.0 - specular.g * 0.8);   // the gloss of the specular map, never a perfect mirror
@@ -83,7 +83,7 @@ void FafPropsGgx(float3 n, float3 viewDirection, float4 specular, float shadow, 
     const std::size_t end = source.find("\n}", begin);
     if (
       end == std::string::npos || CountIn(source, phong, begin, end) != 1 ||
-      CountIn(source, lightLine, begin, end) != 1 || source.find("FafPropsGgx") != std::string::npos
+      CountIn(source, lightLine, begin, end) != 1 || source.find("ScfaPropsGgx") != std::string::npos
     ) {
       result.error = "the Phong lines of NormalMappedPS not found exactly once";
       return result;
@@ -102,7 +102,7 @@ void FafPropsGgx(float3 n, float3 viewDirection, float4 specular, float shadow, 
       // props and trees only: the units of medium fidelity (Unit_MedFidelity) draw with NormalMappedPS too, with
       // maskAlbedo set; they keep their cheaper path (#512 item 5). maskAlbedo is a uniform: the branch compiles away.
       "float fafShadow = ComputeShadow( vertex.shadow, hiDefShadows);\n"
-      "    if (!maskAlbedo) { FafPropsGgx(normal, vertex.viewDirection, specular, fafShadow, phongAdditive, "
+      "    if (!maskAlbedo) { ScfaPropsGgx(normal, vertex.viewDirection, specular, fafShadow, phongAdditive, "
       "phongMultiplicative); }\n"
       "    float3 light = ComputeLight( dotLightNormal, fafShadow);"
     );
