@@ -543,7 +543,7 @@ impl Setup {
                                 .collect()
                         })
                         .unwrap_or_default(),
-                    timeout_copy: f("timeoutcopy", 0.0),
+                    timeout_copy: f("timeoutcopy", f("tcopy", 0.0)), // the bench row's tcopy; rows before it had none
                     view_list: r
                         .get("viewlist")
                         .and_then(Value::as_str)
