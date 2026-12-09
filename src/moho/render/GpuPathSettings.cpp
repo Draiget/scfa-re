@@ -80,6 +80,16 @@ namespace moho
       &gpg::gal::gAsyncPipelines
     );
 
+    /** Engine addition: `ren_PipelineSettle` (see gpg/gal/PipelineDefer.h). */
+    TConVar<bool> gTConVar_ren_PipelineSettle(
+      "ren_PipelineSettle",
+      "Direct3D 12 and Vulkan: for two frames after the world's pipelines were all replaced (a live video option "
+      "rebuilt the effects, or HDR lighting went on or off), missing pipelines are built in place, up to 250 ms a "
+      "frame, and past that 16 build at once (1, the default): a longer frame instead of a black one and units "
+      "popping in; 0 lets those draws wait for workers as any other.",
+      &gpg::gal::gPipelineSettle
+    );
+
     /** Engine addition: `ren_PipelineMemo` (see gpg/gal/backends/common/PipelineMemo.h). */
     TConVar<bool> gTConVar_ren_PipelineMemo(
       "ren_PipelineMemo",
