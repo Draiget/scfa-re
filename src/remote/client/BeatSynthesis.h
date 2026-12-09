@@ -76,6 +76,10 @@ namespace scfa::remote::client
     std::uint64_t compared = 0;   // made-up positions compared with the real beat's when it came
     double errorSum = 0.0;        // their distances, all told
     double errorMost = 0.0;       // the largest
+    // Issue #529: the same for air units alone (flying drones and aircraft turn where the made-up step goes straight).
+    std::uint64_t comparedAir = 0;
+    double errorSumAir = 0.0;
+    double errorMostAir = 0.0;
   };
 
   class CBeatSynthesizer
@@ -103,7 +107,8 @@ namespace scfa::remote::client
      * A real beat for display tick `beat` was applied to the client's data: the made-up positions of that tick, if
      * any, against the real ones (counts only).
      */
-    void CompareWithReal(std::int32_t beat, const Lookup& lookup);
+    void
+    CompareWithReal(std::int32_t beat, const Lookup& lookup, const std::function<bool(std::uint32_t id)>& isAir = {});
 
     /**
      * A catch-up beat's entity updates (applied with no display time): an entity it moves that the screen showed at

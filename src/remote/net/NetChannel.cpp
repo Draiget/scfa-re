@@ -426,6 +426,7 @@ namespace scfa::remote::net
     if (acked) {
       mBackoff = 0;
       mStats.rtoBackoff = 0;
+      mLastProgressUs = nowUs;
     }
     DropSettled(nowUs);
   }
@@ -572,6 +573,9 @@ namespace scfa::remote::net
         continue;
       }
       const std::uint64_t age = nowUs - sent.sentUs;
+      // Issue #529 (ChannelConfig::timeoutFromProgress): the timeout restarts while acknowledgements bring progress.
+      const std::uint64_t timerAge =
+        mConfig.timeoutFromProgress && mLastProgressUs > sent.sentUs ? nowUs - mLastProgressUs : age;
       const bool behindAcked = sent.sequence < mLargestAcked;
       const std::uint32_t behind = behindAcked ? mLargestAcked - sent.sequence : 0;
       if (behindAcked && behind >= mStats.reorderThreshold) {
@@ -580,7 +584,9 @@ namespace scfa::remote::net
       } else if (behindAcked && age >= reorderDelay) {
         sent.lostByTime = true;
         Resolve(sent, false);
-      } else if (age >= rto) {
+      } else if (timerAge >= rto && !(timedOut && mConfig.timeoutFromProgress)) {
+        // With timeoutFromProgress one timeout counts only the oldest datagram lost, as TCP resends one segment and
+        // doubles its timer (RFC 6298 5.4-5.5): the rest wait for the doubled timeout or for the acks to move.
         sent.lostByTimeout = true;
         Resolve(sent, false);
         timedOut = true;

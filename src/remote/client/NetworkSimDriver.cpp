@@ -21,6 +21,7 @@
 #include "moho/lua/SCR_String.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/resource/CSimResources.h"
+#include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/MatchLobbyMsg.h"
@@ -131,6 +132,20 @@ namespace scfa::remote::client
         last = ToSynth(held.data->mLastTransform);
         cur = ToSynth(held.data->mCurTransform);
         return true;
+      };
+    }
+
+    /** Issue #529: whether a held entity is an air unit (its blueprint's motion type), for the made-up beats' stats. */
+    [[nodiscard]] std::function<bool(std::uint32_t)> AirLookup(
+      const CSyncRebuilder& rebuilder
+    )
+    {
+      return [&rebuilder](const std::uint32_t id) {
+        CSyncRebuilder::SHeldView held;
+        if (!rebuilder.FindHeld(id, false, held) || !held.isUnit || held.blueprint == nullptr) {
+          return false;
+        }
+        return static_cast<const moho::RUnitBlueprint*>(held.blueprint)->Physics.MotionType == moho::RULEUMT_Air;
       };
     }
 
@@ -359,7 +374,8 @@ namespace scfa::remote::client
       "server driver %s: view buffer %s, target %d beats (floor %d, most %d; raised %llu, lowered %llu), views late "
       "95%% %.0f ms, median %.0f ms; %llu late views, %llu underruns: %llu made up, %llu stalled (%.2f s, longest "
       "%.2f s), %llu caught up, %llu outages; made-up beats moved %llu entities, %llu eased back (%llu added), made-up "
-      "positions %.3f off on average, %.3f at most (%llu compared)",
+      "positions %.3f off on average, %.3f at most (%llu compared); air units %.3f off on average, %.3f at most "
+      "(%llu compared)",
       when,
       !mInterp.Config().enabled ? "off" : (mInterp.Config().adaptive ? "adaptive" : "fixed"),
       static_cast<int>(mInterp.TargetDepth()),
@@ -382,7 +398,10 @@ namespace scfa::remote::client
       static_cast<unsigned long long>(made.easedAdded),
       made.compared != 0u ? made.errorSum / static_cast<double>(made.compared) : 0.0,
       made.errorMost,
-      static_cast<unsigned long long>(made.compared)
+      static_cast<unsigned long long>(made.compared),
+      made.comparedAir != 0u ? made.errorSumAir / static_cast<double>(made.comparedAir) : 0.0,
+      made.errorMostAir,
+      static_cast<unsigned long long>(made.comparedAir)
     );
     if (mViews) {
       LogEffects(when, mViews->Effects().Total());
@@ -452,7 +471,7 @@ namespace scfa::remote::client
 
     const CSyncRebuilder& rebuilder = mViews->Rebuilder();
     const CBeatSynthesizer::Lookup lookup = HeldLookup(rebuilder);
-    mSynth.CompareWithReal(static_cast<std::int32_t>(view.beat), lookup);
+    mSynth.CompareWithReal(static_cast<std::int32_t>(view.beat), lookup, AirLookup(rebuilder));
     if (stamp.kind == EBeatKind::CatchUp) {
       mSynth.OnCatchUp(UpdatesOf(packet));
     } else if (mSynth.Shown() != 0u) {

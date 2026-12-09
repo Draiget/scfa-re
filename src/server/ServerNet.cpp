@@ -147,6 +147,10 @@ namespace scfa::server
       channel.congestionControl = config.congestionControl; // plan WP10.7
       channel.reorderPersist = config.reorderPersist;       // issue #529
       channel.timeoutCopyUs = static_cast<std::uint64_t>(std::max(0.0, config.timeoutCopyMs) * 1000.0); // issue #529
+      // Issue #529: repeats of the view stream while lossy (--view-repeats).
+      channel.reliableRepeats = config.viewRepeats;
+      channel.reliableRepeatMaxInFlight = static_cast<std::uint64_t>(std::max(0.0, config.viewRepeatMaxKb) * 1024.0);
+      channel.reliableRepeatHoldUs = static_cast<std::uint64_t>(std::max(0.0, config.viewRepeatHoldMs) * 1000.0);
       return channel;
     }())
   {

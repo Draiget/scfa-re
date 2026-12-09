@@ -81,6 +81,16 @@ namespace scfa::server
      * against 540 at 8 % loss in runs of 4.
      */
     double timeoutCopyMs = 20.0;
+    /**
+     * Issue #529 (`--view-repeats <n>`, `--view-repeat-max-kb <kb>`, `--view-repeat-hold-ms <ms>`): each player's
+     * `ChannelConfig::reliableRepeats`, `reliableRepeatMaxInFlight` and `reliableRepeatHoldUs`. Each new range of the
+     * view stream goes again up to n times while unacked (30 ms after it was sent, then 60 ms later, 120 ...), as
+     * native ICE's game channel does, but only while no more than the cap is in flight and only for the hold after the
+     * channel starts and after each datagram counted lost, so a clean link sends no repeats. 0: none.
+     */
+    std::uint32_t viewRepeats = 0;
+    double viewRepeatMaxKb = 16.0;
+    double viewRepeatHoldMs = 10000.0;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**

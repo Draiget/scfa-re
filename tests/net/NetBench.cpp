@@ -34,6 +34,10 @@
 //   cc=0 ackdelay=10 minrto=50 (carrier=server: the server's congestion window (--congestion-control), the channels'
 //   ack delay and least resend timeout in ms) clientcc=0 (carrier=server: the same window on the player's channel)
 //   tcopy=20 (carrier=server: the server's timeout copies in ms, --timeout-copy-ms, its default; 0 none)
+//   clientrto=0 serverrto=0 (carrier=server: the player's / the server's channel runs each resend timeout from the last
+//   acknowledgement that brought progress, net_ServerLinkTimeoutFromAck)
+//   srepeats=0 srepeatmax=16 srepeathold=10000 srepeatgap=30 (carrier=server: the server channel's repeats of the view
+//   stream, --view-repeats, their in-flight cap in KB, how long after a loss they run in ms, the first gap in ms)
 //   beatmsg=after|before|none (carrier=server: the server's unreliable beat message each tick, in a datagram of its own
 //   after the view as the server sends it; it is acknowledged, so a view lost at a tick's end is found sooner)
 //   table=<file> (netem's delay table, e.g. tc/paretonormal.dist: jitter as netem draws it, reordering on)
@@ -132,6 +136,12 @@ namespace
     double viewSpread = 0.5;
     bool congestionControl = false;
     bool clientCongestionControl = false;
+    bool clientTimeoutFromProgress = false; // clientrto=1: the player's channel restarts its resend timeout on progress
+    bool serverTimeoutFromProgress = false; // serverrto=1: the same on the server's channel
+    std::uint32_t serverRepeats = 0;        // srepeats: the server channel's reliable repeats (--view-repeats)
+    double serverRepeatMaxKb = 16;          // srepeatmax: their in-flight cap in KB (--view-repeat-max-kb)
+    double serverRepeatHoldMs = 10000;      // srepeathold: repeats only this long after a loss (--view-repeat-hold-ms)
+    double serverRepeatGapMs = 30;          // srepeatgap: the first repeat's gap (ChannelConfig::redundantRepeatUs)
     double timeoutCopyMs = 20; // the server's default (--timeout-copy-ms)
     double ackDelayMs = 10;
     double minRtoMs = 50;
@@ -625,6 +635,18 @@ namespace
         o.congestionControl = v != "0";
       else if (k == "clientcc")
         o.clientCongestionControl = v != "0";
+      else if (k == "clientrto")
+        o.clientTimeoutFromProgress = v != "0";
+      else if (k == "serverrto")
+        o.serverTimeoutFromProgress = v != "0";
+      else if (k == "srepeats")
+        o.serverRepeats = static_cast<std::uint32_t>(std::stoul(v));
+      else if (k == "srepeatmax")
+        o.serverRepeatMaxKb = std::stod(v);
+      else if (k == "srepeathold")
+        o.serverRepeatHoldMs = std::stod(v);
+      else if (k == "srepeatgap")
+        o.serverRepeatGapMs = std::stod(v);
       else if (k == "tcopy")
         o.timeoutCopyMs = std::stod(v);
       else if (k == "ackdelay")
@@ -741,6 +763,12 @@ namespace
     serverConfig.congestionControl = o.congestionControl;
     serverConfig.timeoutCopyUs = static_cast<std::uint64_t>(o.timeoutCopyMs * 1000.0);
     config.congestionControl = o.clientCongestionControl;
+    config.timeoutFromProgress = o.clientTimeoutFromProgress;
+    serverConfig.timeoutFromProgress = o.serverTimeoutFromProgress;
+    serverConfig.reliableRepeats = o.serverRepeats;
+    serverConfig.reliableRepeatMaxInFlight = static_cast<std::uint64_t>(o.serverRepeatMaxKb * 1024.0);
+    serverConfig.reliableRepeatHoldUs = static_cast<std::uint64_t>(o.serverRepeatHoldMs * 1000.0);
+    serverConfig.redundantRepeatUs = static_cast<std::uint64_t>(o.serverRepeatGapMs * 1000.0);
     rn::NetChannel server(serverConfig);
     rn::NetChannel client(config);
     rn::ChannelKeys serverKeys;
@@ -1014,7 +1042,11 @@ namespace
        << ",\"burst\":" << o.burst << ",\"bandwidth\":" << o.bandwidthKbps << ",\"apm\":" << o.apm
        << ",\"burstat\":" << o.burstAtS << ",\"burstbytes\":" << o.burstBytes << ",\"view\":" << o.viewBytes
        << ",\"viewspread\":" << o.viewSpread << ",\"cc\":" << (o.congestionControl ? 1 : 0)
-       << ",\"clientcc\":" << (o.clientCongestionControl ? 1 : 0) << ",\"tcopy\":" << o.timeoutCopyMs
+       << ",\"clientcc\":" << (o.clientCongestionControl ? 1 : 0)
+       << ",\"clientrto\":" << (o.clientTimeoutFromProgress ? 1 : 0)
+       << ",\"serverrto\":" << (o.serverTimeoutFromProgress ? 1 : 0) << ",\"srepeats\":" << o.serverRepeats
+       << ",\"srepeatmax\":" << o.serverRepeatMaxKb << ",\"srepeathold\":" << o.serverRepeatHoldMs
+       << ",\"srepeatgap\":" << o.serverRepeatGapMs << ",\"tcopy\":" << o.timeoutCopyMs
        << ",\"beatmsg\":" << o.beatMessage << ",\"ackdelay\":" << o.ackDelayMs << ",\"minrto\":" << o.minRtoMs
        << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0) << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0)
        << ",\"floor\":" << o.interp.floorBeats << ",\"max\":" << o.interp.maxBeats
