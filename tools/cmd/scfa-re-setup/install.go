@@ -51,7 +51,8 @@ type manifest struct {
 	// or FAF's bin for --x86). They are kept in originalsName and put back by --uninstall.
 	Originals []string `json:"originals,omitempty"`
 	Shortcuts []string `json:"shortcuts,omitempty"`
-	// Extras are files setup added that no package holds (FAF's faf-uid): kept by updates, removed by --uninstall.
+	// Extras are files setup added that no package holds (FAF's faf-uid, until the engine made its unique_id
+	// itself): kept by updates, removed by --uninstall.
 	Extras []string `json:"extras,omitempty"`
 }
 
@@ -170,11 +171,7 @@ func install(s *system, o options, p *pkgSource) error {
 			}
 		}
 	}
-	if name, fetched, err := ensureUid(s); err != nil {
-		fmt.Printf("  faf-uid could not be downloaded (%v); FAF's lobby needs it to sign in.\n", err)
-	} else if fetched && !contains(m.Extras, name) {
-		m.Extras = append(m.Extras, name)
-	}
+	m.Extras = dropRetiredUid(s.installDir, m.Extras)
 	if err := writeManifest(s.installDir, m); err != nil {
 		return err
 	}

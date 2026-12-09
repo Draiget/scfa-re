@@ -1,13 +1,13 @@
 package main
 
-// FAF's game files and faf-uid, for a computer without FAF's client. Setup signs in to FAF the way the game does
-// (device code, src/online/FafAuth.cpp), hands the sign-in to the game (its game.token), downloads the latest file
-// list of FAF's featured mod "faf" into FAF's data folder in FAF's own layout (bin/, gamedata/, fa_path.lua), as
-// FAF's client does before a game, and puts FAF's own faf-uid program next to the engine.
+// FAF's game files, for a computer without FAF's client. Setup signs in to FAF the way the game does (device code,
+// src/online/FafAuth.cpp), hands the sign-in to the game (its game.token) and downloads the latest file list of
+// FAF's featured mod "faf" into FAF's data folder in FAF's own layout (bin/, gamedata/, fa_path.lua), as FAF's
+// client does before a game. FAF's lobby also wants what FAF's faf-uid program prints; the engine makes that itself
+// (src/online/FafUid.cpp), so setup no longer puts faf-uid next to it, and removes a copy an older setup put there.
 
 import (
 	"crypto/md5"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -31,15 +31,6 @@ var (
 	fafScopes   = "openid offline public_profile lobby" // the game's own (OnlineLauncher.cpp GameEndpoints)
 )
 
-// faf-uid, FAF's own program for the lobby's sign-in (github.com/FAForever/uid, GPL-3.0). It runs as its own
-// program, as FAF's client runs it; the release is pinned by hash, so a changed file is never run.
-var (
-	uidRelease = "https://github.com/FAForever/uid/releases/download/v4.0.7/"
-	uidHashes  = map[string]string{
-		"faf-uid.exe": "b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337",
-		"faf-uid":     "1136d0e1cd7e61682ad375043fdac4bae690bf63d7fdd98a7a3a1fb9ccac61da",
-	}
-)
 
 // tokenDescription is the label the game seals its FAF sign-in under (OnlineLauncher.cpp GameEndpoints).
 const tokenDescription = "scfa-re game login"
@@ -518,53 +509,21 @@ func gameFilesStep(s *system, refresh bool) error {
 	return nil
 }
 
-// uidName is faf-uid's file name on this system, "" where FAF's release has none we pin.
-func uidName(goos string) string {
-	switch goos {
-	case "windows":
-		return "faf-uid.exe"
-	case "linux":
-		return "faf-uid"
-	}
-	return ""
-}
+// retiredUid are the names of FAF's faf-uid program an older setup put next to the engine and recorded in Extras.
+var retiredUid = []string{"faf-uid.exe", "faf-uid"}
 
-// ensureUid puts FAF's faf-uid next to the engine, where the game looks for it, unless the right one is there.
-// It returns the file's name relative to the install folder ("" when there is none) and whether it downloaded it.
-func ensureUid(s *system) (string, bool, error) {
-	name := uidName(s.goos)
-	want := uidHashes[name]
-	if name == "" || want == "" {
-		return "", false, nil
+// dropRetiredUid removes the faf-uid an older setup put next to the engine (the engine makes the lobby's unique_id
+// itself now) and returns Extras without it.
+func dropRetiredUid(installDir string, extras []string) []string {
+	var kept []string
+	for _, f := range extras {
+		if contains(retiredUid, f) {
+			if err := os.Remove(filepath.Join(installDir, filepath.FromSlash(f))); err == nil {
+				fmt.Printf("  Removed %s: the engine signs in to FAF's lobby without it.\n", f)
+			}
+			continue
+		}
+		kept = append(kept, f)
 	}
-	target := filepath.Join(s.installDir, name)
-	if sum, err := fileSHA256(target); err == nil && sum == want {
-		return name, false, nil
-	}
-	resp, err := get(uidRelease + name)
-	if err != nil {
-		return "", false, err
-	}
-	defer resp.Body.Close()
-	part := target + ".scfa-re-part"
-	out, err := os.OpenFile(part, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
-	if err != nil {
-		return "", false, err
-	}
-	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(out, h), io.LimitReader(resp.Body, 32<<20))
-	if cerr := out.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil && hex.EncodeToString(h.Sum(nil)) != want {
-		err = errors.New("the download isn't the faf-uid release setup knows")
-	}
-	if err != nil {
-		os.Remove(part)
-		return "", false, err
-	}
-	if err := renameNew(part, target); err != nil {
-		return "", false, err
-	}
-	return name, true, nil
+	return kept
 }

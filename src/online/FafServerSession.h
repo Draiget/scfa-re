@@ -35,6 +35,11 @@ namespace scfa::online
     /** FAF's faf-uid program, run with the session number; its output is auth's `unique_id`. */
     std::string uidProgram;
     /**
+     * Makes auth's `unique_id` for the session number instead of running uidProgram (the game's own, FafUid.h);
+     * called on the session's thread. Its error fails the sign-in with it.
+     */
+    std::function<std::expected<std::string, std::string>(const std::string& session)> makeUniqueId;
+    /**
      * Sent as `unique_id` instead of faf-uid's output, for a local FAF stack only. Refused for an address on
      * faforever.com: FAF's policy server judges that value (tmp/claude/ingame-client/wp0, plan section 4).
      */

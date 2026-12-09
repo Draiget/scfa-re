@@ -8,6 +8,7 @@ add_library(scfa_online STATIC
   FafAuth.cpp
   FafChat.cpp
   FafServerSession.cpp
+  FafUid.cpp
   FafReplay.cpp
   FafVault.cpp
   GameLink.cpp
@@ -18,18 +19,26 @@ add_library(scfa_online STATIC
   Url.cpp
   Zip.cpp)
 target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
+# FAF's public key for the lobby's unique_id, read from FAF's faf-uid program at configure time (issue #542).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaFafUidKey.cmake")
+scfa_faf_uid_key("${CMAKE_CURRENT_BINARY_DIR}/generated/online/FafUidKey.h")
+target_include_directories(scfa_online PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(SCFA_PLATFORM_WINDOWS)
   target_sources(scfa_online PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/windows/HttpWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/windows/SecretStoreWindows.cpp")
-  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32)
+    "${PROJECT_SOURCE_DIR}/src/platform/windows/SecretStoreWindows.cpp"
+    FafUidMachineWindows.cpp)
+  # oleaut32 and wbemuuid: WMI for the unique_id's computer details; Mbed TLS: its RSA and AES (FafUid.cpp).
+  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32 oleaut32 wbemuuid)
+  target_link_libraries(scfa_online PRIVATE scfa_mbedtls)
 else()
   # Linux and macOS: BSD sockets with Mbed TLS (the build's scfa_mbedtls, cmake/deps/libdatachannel).
   target_sources(scfa_online PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/posix/HttpPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/ProcessPosix.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/posix/SecretStorePosix.cpp")
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/SecretStorePosix.cpp"
+    FafUidMachinePosix.cpp)
   find_package(Threads REQUIRED)
   target_link_libraries(scfa_online PUBLIC scfa_mbedtls Threads::Threads)
 endif()
