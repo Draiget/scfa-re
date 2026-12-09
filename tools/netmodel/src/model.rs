@@ -1027,8 +1027,9 @@ pub fn consent_drop_ms_per_min(link: &Link, players: u32) -> f64 {
 /// trips in a row fail, f = 1 - (1 - p)^2 each: (1 - f) f^9 runs a second, on n (n - 1) / 2 links. A drop costs less
 /// than a consent drop (the link is offered again at once): three lab games at 16 % loss on every home connection,
 /// consent on, alive_data off, had 3 "no echo answer" drops in 9 minutes (0.33 a minute against this term's 0.36),
-/// and the two the link logs show froze the game 1.4 s each (drop_cost.py; fixed neighbour entries). With alive_data
-/// (net_NativeNetAlive 1) the game's own datagrams, about 20 a second, answer too: no drop in three games.
+/// and the two the link logs show froze the game 0.8 and 2.0 s, 1.4 on average (drop_cost.py; fixed neighbour
+/// entries). With alive_data (net_NativeNetAlive 1) the game's own datagrams, about 20 a second, answer too: no drop
+/// in three games.
 pub const ECHO_RECONNECT_MS: f64 = 1400.0;
 pub fn echo_drop_ms_per_min(link: &Link, players: u32) -> f64 {
     if link.alive_data {
