@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <exception>
+#include <mutex>
 #include <new>
 
 #include "gpg/core/streams/BinaryReader.h"
@@ -13,6 +14,7 @@
 #include "legacy/exceptions/StdExcept.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/SCR_Color.h"
+#include "moho/misc/StartupHelpers.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/UiRuntimeTypes.h"
@@ -199,6 +201,19 @@ bool moho::UI_StartFrontEnd()
  */
 bool moho::UI_StartSplashScreens()
 {
+  // Engine addition: the logo and intro movies play only when asked for, with /movies or the preference movie.nologo
+  // set to false; otherwise the game opens on the main menu, as uimain's splash does itself for movie.nologo or
+  // /nomovie (it calls EngineStartFrontEndUI, which is UI_StartFrontEnd). Retail plays them unless told not to.
+  if (!CFG_GetArgOption("/movies", 0, nullptr)) {
+    bool play = false;
+    if (IUserPrefs* const preferences = USER_GetPreferences(); preferences != nullptr) {
+      const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // #247
+      play = !preferences->GetBoolean("movie.nologo", true);
+    }
+    if (!play) {
+      return UI_StartFrontEnd();
+    }
+  }
   return StartUIMainEntry(UIS_splash, "StartSplashScreen", [](const LuaPlus::LuaFunction<void>& entryPointFn) {
     entryPointFn();
   });
