@@ -34,7 +34,7 @@ namespace platform::posix
   /// The CPUs the process may run on, one bit per CPU (the first 64).
   [[nodiscard]] std::uint64_t ProcessCpuMask() noexcept;
 
-  /// Every online CPU (the first 64).
+  /// Every online CPU (the first 64); Linux reads the list at the first call.
   [[nodiscard]] std::uint64_t OnlineCpuMask() noexcept;
 
   /// Restricts the process to `mask`; false when the system refused.
