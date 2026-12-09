@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <iterator>
 #include <mutex>
 
@@ -249,6 +250,7 @@ namespace platform::http
     HINTERNET connection = nullptr;
     HINTERNET request = nullptr;
     int idleTimeoutMs = 0;
+    long long left = -1; ///< the body's bytes still to come, by its Content-Length; -1 without one
 
     void Drop()
     {
@@ -336,6 +338,13 @@ namespace platform::http
       &size,
       WINHTTP_NO_HEADER_INDEX
     );
+    const std::string length = Header("Content-Length");
+    {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      mState->left = !length.empty() && length.find_first_not_of("0123456789") == std::string::npos
+        ? std::strtoll(length.c_str(), nullptr, 10)
+        : -1;
+    }
     return static_cast<long>(code);
   }
 
@@ -360,12 +369,22 @@ namespace platform::http
       );
     }
     if (available == 0) {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      if (mState->left > 0) {
+        return std::unexpected(std::string("the answer broke off before its length"));
+      }
       return std::string(); // the server closed: the body ended
     }
     char buffer[16384];
     DWORD read = 0;
     if (!::WinHttpReadData(request, buffer, std::min<DWORD>(available, sizeof(buffer)), &read)) {
       return std::unexpected("the answer broke off (error " + std::to_string(::GetLastError()) + ")");
+    }
+    {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      if (mState->left > 0) {
+        mState->left -= std::min<long long>(mState->left, read);
+      }
     }
     return std::string(buffer, read);
   }

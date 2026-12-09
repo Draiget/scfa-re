@@ -209,6 +209,28 @@ namespace
     EXPECT_EQ(Str("return notes[6]"), "Update not downloaded");
   }
 
+  // A download that gave up waiting for the connection keeps what came: the release list is read again in five
+  // minutes, not the hour, and the download goes on. A download that failed otherwise (a checksum) waits the hour.
+  TEST_F(
+    LuaLauncherUpdates,
+    ADownloadThatGaveUpOnTheConnectionGoesOnSoon
+  )
+  {
+    Run(R"(
+      running = '2026.11.016'
+      updates = Create(launcher)
+      updates:Offer(Signed('2026.11.017'))
+      updates.nextCheck = 3600
+      state = { state = 'failed', key = '2026.11.017', message = 'checksum: scfa-engine.zip didn\'t match its checksum' }
+      updates:PollStaging())");
+    EXPECT_EQ(Num("return updates.nextCheck"), 3600.0);
+    Run(R"(
+      state = { state = 'failed', key = '2026.11.017',
+                message = 'x.zip: no answer (gave up after 8 tries; what came is kept)' }
+      updates:PollStaging())");
+    EXPECT_EQ(Num("return updates.nextCheck"), 300.0);
+  }
+
   // ScfaUpdate_Start refuses a second release once setup waits to install the first.
   TEST_F(
     LuaLauncherUpdates,

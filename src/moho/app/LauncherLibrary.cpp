@@ -267,6 +267,7 @@ namespace
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
   std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends
+  std::set<std::string> gPartsInUse;  ///< the part files jobs download into now (under gJobsLock)
 
   int StartJob(
     const std::string& kind,
@@ -339,8 +340,26 @@ namespace
     }
     char hash[17]{};
     std::snprintf(hash, sizeof(hash), "%016llx", static_cast<unsigned long long>(std::hash<std::string>{}(call.url)));
-    const std::filesystem::path part =
-      moho::ONLINE_DataFolder() / "partial" / moho::PathFromUtf8(file.substr(0, 64) + "-" + hash + ".part");
+    // The part of a link another job downloads now (the map a replay needs, fetched from the maps page as well) is
+    // that job's: this one takes a part of its own, so two never write one file.
+    std::string name = file.substr(0, 64) + "-" + hash;
+    {
+      std::lock_guard<std::mutex> guard(gJobsLock);
+      if (!gPartsInUse.insert(name).second) {
+        name += "-" + std::to_string(job.id);
+        gPartsInUse.insert(name);
+      }
+    }
+    struct Release
+    {
+      std::string name;
+      ~Release()
+      {
+        std::lock_guard<std::mutex> guard(gJobsLock);
+        gPartsInUse.erase(name);
+      }
+    } release{name};
+    const std::filesystem::path part = moho::ONLINE_DataFolder() / "partial" / moho::PathFromUtf8(name + ".part");
     moho::DownloadWatch watch;
     watch.received = &job.received;
     watch.total = &job.total;
@@ -2557,4 +2576,6 @@ void moho::LIBRARY_Shutdown()
       job->thread.join();
     }
   }
+  // A switch to another server shuts the library down too, and its downloads after it go on as usual.
+  gJobsStop = false;
 }
