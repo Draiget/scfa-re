@@ -351,6 +351,13 @@ set_target_properties(scfa_transport_preorder_tests PROPERTIES FOLDER "Tests/Sim
 add_test(NAME transport_preorders COMMAND scfa_transport_preorder_tests)
 set_tests_properties(transport_preorders PROPERTIES LABELS "Sim")
 
+# Engine addition: the sim job stream's FinishAll with the pool's one worker held by an older job.
+add_executable(scfa_jobstream_tests EXCLUDE_FROM_ALL sim/JobStreamTests.cpp)
+target_link_libraries(scfa_jobstream_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME jobstream COMMAND scfa_jobstream_tests)
+set_tests_properties(jobstream PROPERTIES LABELS "Sim")
+
 # Engine addition: queue reorder plans (doing a queued order first, dropping an order on another).
 add_executable(scfa_queue_reorder_tests EXCLUDE_FROM_ALL sim/QueueReorderPlanTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/ui/QueueReorderPlan.cpp)
 target_include_directories(scfa_queue_reorder_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
