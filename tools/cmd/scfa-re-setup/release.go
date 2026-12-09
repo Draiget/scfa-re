@@ -190,39 +190,43 @@ func fetchPackage(p *pkgSource, dir string) (path string, temp bool, err error) 
 		}
 		return p.file, false, nil
 	}
-	f, err := os.CreateTemp(dir, ".scfa-re-setup-download-*")
-	if err != nil {
-		return "", false, err
-	}
-	defer func() {
-		f.Close()
-		if err != nil {
-			os.Remove(f.Name())
-		}
-	}()
-	resp, err := get(p.url)
-	if err != nil {
-		return "", false, err
-	}
-	defer resp.Body.Close()
-	h := sha256.New()
+	// Into a part file of its own name, which survives the network (download.go): a run that gave up goes on from it.
+	part := filepath.Join(dir, ".scfa-re-setup-download-"+p.name+".part")
 	fmt.Printf("Downloading %s\n", p.name)
-	n, err := io.Copy(io.MultiWriter(f, h), &progressReader{r: resp.Body, total: p.size})
+	shown := int64(-1)
+	progress := func(have, total int64) {
+		if total <= 0 {
+			total = p.size
+		}
+		if total > 0 {
+			if pct := have * 100 / total; pct != shown {
+				shown = pct
+				fmt.Printf("\r  %3d %%  %d of %d MB", pct, have>>20, total>>20)
+			}
+		}
+	}
+	err = fetchPatiently(p.name, func() (int64, error) {
+		got, err := fetchToPart(p.url, nil, part, "sha256 "+p.sha256, progress)
+		if err != nil {
+			return got, err
+		}
+		if st, serr := os.Stat(part); serr == nil && p.size > 0 && st.Size() != p.size {
+			removePart(part)
+			return got, fmt.Errorf("%w: %d bytes, the release lists %d", errBadChecksum, st.Size(), p.size)
+		}
+		if sum, serr := fileSHA256(part); serr != nil || sum != p.sha256 {
+			removePart(part)
+			return got, fmt.Errorf("%w: got %s, expected %s", errBadChecksum, sum, p.sha256)
+		}
+		return got, nil
+	})
 	fmt.Println()
 	if err != nil {
 		return "", false, fmt.Errorf("download failed: %w", err)
 	}
-	if p.size > 0 && n != p.size {
-		return "", false, fmt.Errorf("download stopped at %d of %d bytes", n, p.size)
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); got != p.sha256 {
-		return "", false, fmt.Errorf("the download doesn't match the release's checksum (got %s, expected %s)", got, p.sha256)
-	}
-	if err := f.Close(); err != nil {
-		return "", false, err
-	}
+	os.Remove(part + ".id")
 	fmt.Println("Checksum matches.")
-	return f.Name(), true, nil
+	return part, true, nil
 }
 
 func fileSHA256(path string) (string, error) {

@@ -44,14 +44,8 @@ var (
 // tokenDescription is the label the game seals its FAF sign-in under (OnlineLauncher.cpp GameEndpoints).
 const tokenDescription = "scfa-re game login"
 
-// sleep waits between sign-in polls; tests make it instant.
+// sleep waits between sign-in polls and between download tries; tests make it instant.
 var sleep = time.Sleep
-
-// A game file's download goes this many times before setup gives up, waiting downloadRetryWait times the try
-// between them; tests make the wait instant.
-const downloadTries = 3
-
-var downloadRetryWait = 2 * time.Second
 
 // gameDataFolder is the game's own data folder (OnlineLauncher.cpp DataFolder): LOCALAPPDATA, else XDG_DATA_HOME,
 // else ~/.local/share, then scfa-re/online. A build before 2026-12-08 kept it in faf-re/online: moved over the
@@ -333,62 +327,43 @@ func downloadGameFiles(fafData string, files []gameFile) (int, error) {
 			return fetched, err
 		}
 		fmt.Printf("  %s/%s (%d of %d)\n", f.Group, f.Name, i+1, len(files))
-		// A download that broke off (the network dropped, a reset, a damaged transfer) goes again a few times before
-		// setup gives up; a spent download permission goes back to the caller, which asks for a fresh list.
-		for try := 1; ; try++ {
-			err := downloadChecked(f, target)
-			if err == nil {
-				break
-			}
-			if errors.Is(err, errTokenSpent) || try == downloadTries {
-				return fetched, fmt.Errorf("%s: %w", f.Name, err)
-			}
-			fmt.Printf("    broke off (%v); trying again (%d of %d)...\n", err, try+1, downloadTries)
-			sleep(downloadRetryWait * time.Duration(try))
+		// A download that broke off (the network dropped, a failed name lookup, a busy server) goes on from where it
+		// stopped (download.go); a spent download permission goes back to the caller, which asks for a fresh list and
+		// goes on from the part too.
+		if err := fetchPatiently(f.Name, func() (int64, error) { return downloadChecked(f, target) }); err != nil {
+			return fetched, fmt.Errorf("%s: %w", f.Name, err)
 		}
 		fetched++
 	}
 	return fetched, nil
 }
 
-func downloadChecked(f gameFile, target string) error {
-	req, err := http.NewRequest(http.MethodGet, f.URL, nil)
-	if err != nil {
-		return err
-	}
-	if f.HmacParameter != "" {
-		req.Header.Set(f.HmacParameter, f.HmacToken)
-	}
-	req.Header.Set("User-Agent", "scfa-re-setup/"+version)
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone {
-		return fmt.Errorf("%w (the server answered %s)", errTokenSpent, resp.Status)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("the server answered %s", resp.Status)
-	}
+// downloadChecked is one try of f's download into target, through target+".scfa-re-part" (fetchToPart): the bytes it
+// brought, and nil once the file is in place with the MD5 FAF lists. A spent download permission (403, 410) is
+// errTokenSpent; the part stays for the try with a fresh one.
+func downloadChecked(f gameFile, target string) (int64, error) {
 	part := target + ".scfa-re-part"
-	out, err := os.Create(part)
-	if err != nil {
-		return err
+	headers := map[string]string{}
+	if f.HmacParameter != "" {
+		headers[f.HmacParameter] = f.HmacToken
 	}
-	h := md5.New()
-	_, err = io.Copy(io.MultiWriter(out, h), resp.Body)
-	if cerr := out.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil && hex.EncodeToString(h.Sum(nil)) != f.MD5 {
-		err = errors.New("the download doesn't have the MD5 FAF lists")
+	got, err := fetchToPart(f.URL, headers, part, "md5 "+f.MD5, nil)
+	var status *statusError
+	if errors.As(err, &status) && (status.code == http.StatusForbidden || status.code == http.StatusGone) {
+		return got, fmt.Errorf("%w (the server answered %s)", errTokenSpent, status.status)
 	}
 	if err != nil {
-		os.Remove(part)
-		return err
+		return got, err
 	}
-	return renameNew(part, target)
+	if fileMD5(part) != f.MD5 {
+		removePart(part)
+		return got, fmt.Errorf("%w: it doesn't have the MD5 FAF lists", errBadChecksum)
+	}
+	if err := renameNew(part, target); err != nil {
+		return got, err
+	}
+	os.Remove(part + ".id")
+	return got, nil
 }
 
 // renameNew renames a file setup has just written. A virus scanner may hold a new file for a moment while it reads

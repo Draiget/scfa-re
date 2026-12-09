@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
@@ -44,8 +45,10 @@ type fakeFAF struct {
 	lists     int // file lists answered
 	gen       int // the download permission the content server takes: "tok<gen>"
 	expireAt  int // after this many downloads the permission runs out once (0: never)
-	breakOff  int // this many downloads break off halfway, as a dropped network does
+	breakOff  int // this many downloads break off halfway through what they send, as a dropped network does
 	busy      int // this many downloads are answered 503, as an overloaded server does
+	downAfter int // after a break, this many downloads are answered 503 (the network stays down)
+	ranges    []string // the Range header of each download ("" for none)
 }
 
 func newFakeFAF(t *testing.T) *fakeFAF {
@@ -128,6 +131,7 @@ func newFakeFAF(t *testing.T) *fakeFAF {
 		}
 		key := strings.TrimPrefix(r.URL.Path, "/content/")
 		f.downloads = append(f.downloads, key)
+		f.ranges = append(f.ranges, r.Header.Get("Range"))
 		if f.expireAt > 0 && len(f.downloads) == f.expireAt {
 			f.gen++ // the permissions handed out so far run out
 		}
@@ -140,19 +144,31 @@ func newFakeFAF(t *testing.T) *fakeFAF {
 		broken := f.breakOff > 0
 		if broken {
 			f.breakOff--
+			f.busy = f.downAfter
 		}
 		f.mu.Unlock()
+		data := f.files[key]
 		if broken {
-			// Half the file, then the connection goes: the client reads an unexpected end of the body.
-			w.Header().Set("Content-Length", strconv.Itoa(len(f.files[key])))
-			w.WriteHeader(200)
-			w.Write(f.files[key][:len(f.files[key])/2])
+			// Half of what was asked for, then the connection goes: the client reads an unexpected end of the body.
+			from := 0
+			if rg := r.Header.Get("Range"); rg != "" {
+				from, _ = strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(rg, "bytes="), "-"))
+			}
+			rest := data[from:]
+			w.Header().Set("Content-Length", strconv.Itoa(len(rest)))
+			if from > 0 {
+				w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(data)-1, len(data)))
+				w.WriteHeader(http.StatusPartialContent)
+			} else {
+				w.WriteHeader(http.StatusOK)
+			}
+			w.Write(rest[:len(rest)/2])
 			if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
 				conn.Close()
 			}
 			return
 		}
-		w.Write(f.files[key])
+		http.ServeContent(w, r, key, time.Time{}, bytes.NewReader(data)) // takes a Range as nginx does
 	})
 	f.srv = httptest.NewServer(mux)
 	t.Cleanup(f.srv.Close)
@@ -347,8 +363,32 @@ func TestGameFilesRefuseBadMD5(t *testing.T) {
 	}
 }
 
-// A download that breaks off goes again, up to downloadTries times, and nothing half-written stays behind.
-func TestGameFilesDownloadGoesAgainAfterABreak(t *testing.T) {
+// A download that breaks off goes on from where it stopped: each try asks only for the rest.
+func TestGameFilesDownloadGoesOnAfterABreak(t *testing.T) {
+	f := newFakeFAF(t)
+	f.add("gamedata/lua.nx2", 3842, strings.Repeat("lua archive ", 4000)) // 48000 bytes
+	files, err := fetchFileList("access", "faf", "latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fafData := t.TempDir()
+	target := filepath.Join(fafData, "gamedata", "lua.nx2")
+	f.breakOff = 3
+	if n, err := downloadGameFiles(fafData, files); err != nil || n != 1 {
+		t.Fatalf("after 3 breaks: %d downloaded, %v", n, err)
+	}
+	if fileMD5(target) != files[0].MD5 || fileExists(target+".scfa-re-part") || fileExists(target+".scfa-re-part.id") {
+		t.Errorf("file right %v, part left %v", fileMD5(target) == files[0].MD5, fileExists(target+".scfa-re-part"))
+	}
+	// Half, then half the rest, then half of that, then the last part.
+	if got := strings.Join(f.ranges, ","); got != ",bytes=24000-,bytes=36000-,bytes=42000-" {
+		t.Errorf("ranges asked for: %q", got)
+	}
+}
+
+// With the network gone for good after a break (no name lookup, no connection, a server that stays busy), setup
+// gives up after downloadQuietTries tries that brought nothing; what came stays, and the next run goes on from it.
+func TestGameFilesDownloadKeepsWhatCameWhenItGivesUp(t *testing.T) {
 	f := newFakeFAF(t)
 	f.add("gamedata/lua.nx2", 3842, strings.Repeat("lua archive ", 4000))
 	files, err := fetchFileList("access", "faf", "latest")
@@ -357,22 +397,62 @@ func TestGameFilesDownloadGoesAgainAfterABreak(t *testing.T) {
 	}
 	fafData := t.TempDir()
 	target := filepath.Join(fafData, "gamedata", "lua.nx2")
-	f.breakOff = downloadTries - 1
+	f.breakOff, f.downAfter = 1, downloadQuietTries
+	_, err = downloadGameFiles(fafData, files)
+	if err == nil || !strings.Contains(err.Error(), "gave up after 8 tries") {
+		t.Fatalf("a download with the network down: %v", err)
+	}
+	if st, serr := os.Stat(target + ".scfa-re-part"); serr != nil || st.Size() != 24000 {
+		t.Fatalf("the part that came isn't kept: %v", serr)
+	}
+	f.ranges = nil
 	if n, err := downloadGameFiles(fafData, files); err != nil || n != 1 {
-		t.Fatalf("after %d breaks: %d downloaded, %v", downloadTries-1, n, err)
+		t.Fatalf("the next run: %d downloaded, %v", n, err)
 	}
-	if fileMD5(target) != files[0].MD5 || len(f.downloads) != downloadTries {
-		t.Errorf("%d downloads, file right %v", len(f.downloads), fileMD5(target) == files[0].MD5)
+	if fileMD5(target) != files[0].MD5 || strings.Join(f.ranges, ",") != "bytes=24000-" {
+		t.Errorf("file right %v, ranges %q", fileMD5(target) == files[0].MD5, f.ranges)
 	}
+}
 
-	// Every try breaks: setup gives up with the reason, and leaves no part file.
-	os.Remove(target)
-	f.breakOff = downloadTries
-	if _, err := downloadGameFiles(fafData, files); err == nil {
-		t.Fatal("a download that never completed was taken")
+// A failed name lookup is tried again with growing waits, and gives up with the reason.
+func TestGameFilesDownloadWaitsForTheNameToResolve(t *testing.T) {
+	var waits []time.Duration
+	old := sleep
+	sleep = func(d time.Duration) { waits = append(waits, d) }
+	t.Cleanup(func() { sleep = old })
+	f := gameFile{Group: "gamedata", Name: "lua.nx2", MD5: strings.Repeat("0", 32),
+		URL: "http://scfa-setup-download-test.invalid/lua.nx2"} // RFC 6761: never resolves
+	target := filepath.Join(t.TempDir(), "gamedata", "lua.nx2")
+	os.MkdirAll(filepath.Dir(target), 0o755)
+	_, err := downloadGameFiles(filepath.Dir(filepath.Dir(target)), []gameFile{f})
+	if err == nil || !strings.Contains(err.Error(), "gave up after 8 tries") {
+		t.Fatalf("got %v", err)
 	}
-	if fileExists(target) || fileExists(target+".scfa-re-part") {
-		t.Error("a broken download was left behind")
+	want := []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second, 30 * time.Second,
+		30 * time.Second, 30 * time.Second}
+	if fmt.Sprint(waits) != fmt.Sprint(want) {
+		t.Errorf("waits %v, want %v", waits, want)
+	}
+}
+
+// A part of another version of the file (another MD5 in its .id) isn't gone on from: no Range, the whole file.
+func TestGameFilesPartOfAnotherVersionStartsOver(t *testing.T) {
+	f := newFakeFAF(t)
+	f.add("gamedata/lua.nx2", 3842, strings.Repeat("lua archive ", 4000))
+	files, err := fetchFileList("access", "faf", "latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fafData := t.TempDir()
+	target := filepath.Join(fafData, "gamedata", "lua.nx2")
+	os.MkdirAll(filepath.Dir(target), 0o755)
+	os.WriteFile(target+".scfa-re-part", []byte(strings.Repeat("x", 1000)), 0o644)
+	os.WriteFile(target+".scfa-re-part.id", []byte("md5 "+strings.Repeat("1", 32)), 0o644)
+	if n, err := downloadGameFiles(fafData, files); err != nil || n != 1 {
+		t.Fatalf("%d downloaded, %v", n, err)
+	}
+	if fileMD5(target) != files[0].MD5 || strings.Join(f.ranges, ",") != "" {
+		t.Errorf("file right %v, ranges %q", fileMD5(target) == files[0].MD5, f.ranges)
 	}
 }
 
@@ -413,7 +493,7 @@ func TestAnUnfinishedDownloadIsFinishedNextRun(t *testing.T) {
 	os.MkdirAll(filepath.Join(s.fafData, "bin"), 0o755)
 	os.WriteFile(filepath.Join(s.fafData, "bin", "init_faf.lua"), []byte("-- init"), 0o644)
 	os.WriteFile(filepath.Join(s.fafData, "gamedata", "a.nx2"), []byte(strings.Repeat("a", 5000)), 0o644)
-	f.breakOff = downloadTries
+	f.busy = downloadQuietTries // the server stays busy: setup gives up on the first missing file
 	if err := getGameFiles(s); err == nil {
 		t.Fatal("a download that never completed counted as done")
 	}
