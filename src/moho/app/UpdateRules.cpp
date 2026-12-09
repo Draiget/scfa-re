@@ -150,15 +150,16 @@ namespace moho
       return "The game can't be started from this launcher (" + facts.refusedLauncher +
         ").\n\nStart it from the official FAF client, or from the game's own shortcut.";
     }
-    if (!facts.link || facts.testBuild) {
-      return std::nullopt;
-    }
-    if (!facts.nativeNet) {
+    if (facts.gpgnet) {
       return std::string(
-        "Another program started the game to run its lobby, but not on the game's own network (/nativenet), the only "
-        "way this engine plays games another program starts.\n\nUse a FAF client that supports this engine, or start "
+        "Another program started the game to run its lobby over GPGNet (/gpgnet), which this engine doesn't have: it "
+        "signs in to FAF and plays over its own network itself.\n\nUse a FAF client that supports this engine, or "
+        "start "
         "the game from its own shortcut."
       );
+    }
+    if (!facts.handoff || facts.testBuild) {
+      return std::nullopt;
     }
     if (!facts.release) {
       return "Another program may start only an official release of this engine, and this copy isn't one: " +
