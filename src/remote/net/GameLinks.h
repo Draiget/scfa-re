@@ -414,6 +414,12 @@ namespace scfa::remote::net
      * they arrive, in runs of `meanRun` on average, as a lossy downlink would. 0: none.
      */
     void SetTestLoss(double share, double meanRun = 1.0);
+    /**
+     * Issue #529, tests only (`net_DebugServerLinkDelayMs`, `net_DebugServerLinkJitterMs`): hold each of the server's
+     * channel datagrams this long after it arrives, plus a uniform extra up to `jitterUs` (which reorders them), as a
+     * slow, jittery downlink would. 0: none.
+     */
+    void SetTestDelay(std::uint64_t delayUs, std::uint64_t jitterUs);
 
     void Pump(std::uint64_t nowUs);
 
@@ -594,6 +600,9 @@ namespace scfa::remote::net
     double mTestLossRun = 1.0; // and the mean run of them
     bool mTestLossInRun = false;
     std::uint64_t mTestLossRng = 0x9e3779b97f4a7c15ull;
+    std::uint64_t mTestDelayUs = 0; // issue #529, tests only: the held datagrams' delay and its jitter
+    std::uint64_t mTestJitterUs = 0;
+    std::multimap<std::uint64_t, std::vector<std::uint8_t>> mTestHeld; // by when they are let in
     std::vector<std::vector<std::uint8_t>> mHeld; // sent while a new session starts
     std::uint64_t mReliableSends = 0;
     std::deque<std::pair<std::vector<std::uint8_t>, std::uint64_t>> mReady; // whole and decoded, with when

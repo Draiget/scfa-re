@@ -151,6 +151,7 @@ namespace scfa::server
       channel.reliableRepeats = config.viewRepeats;
       channel.reliableRepeatMaxInFlight = static_cast<std::uint64_t>(std::max(0.0, config.viewRepeatMaxKb) * 1024.0);
       channel.reliableRepeatHoldUs = static_cast<std::uint64_t>(std::max(0.0, config.viewRepeatHoldMs) * 1000.0);
+      channel.reliableRepeatMinLoss = std::max(0.0, config.viewRepeatMinLossPercent) / 100.0;
       return channel;
     }())
   {

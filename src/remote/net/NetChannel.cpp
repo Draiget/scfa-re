@@ -629,7 +629,7 @@ namespace scfa::remote::net
         mRepeatsUntilUs = nowUs + mConfig.reliableRepeatHoldUs;
         mLostSeen = mStats.datagramsLost;
       }
-      const bool active = nowUs < mRepeatsUntilUs;
+      const bool active = nowUs < mRepeatsUntilUs && mStats.lossRecent >= mConfig.reliableRepeatMinLoss;
       if (active != mStats.reliableRepeatsActive) {
         mSender.SetRepeatsActive(active);
       }
