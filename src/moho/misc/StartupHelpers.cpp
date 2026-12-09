@@ -12,6 +12,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <atomic>
 #include <cstring>
 #include <exception>
 #include <fstream>
@@ -2180,6 +2181,9 @@ namespace
   constexpr bool kExternalLaunchLink = false;
 #endif
 
+  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used.
+  std::atomic<bool> gExternalLaunchLinkAllowed{false};
+
   /** The switch that links the game to a launcher process; answered only by the in-game launcher's match. */
   bool IsLauncherLinkOption(
     const gpg::StrArg option
@@ -2242,6 +2246,13 @@ bool moho::CFG_AcceptsExternalLaunchLink()
   return kExternalLaunchLink;
 }
 
+void moho::CFG_SetExternalLaunchLinkAllowed(
+  const bool allowed
+)
+{
+  gExternalLaunchLinkAllowed.store(allowed, std::memory_order_relaxed);
+}
+
 bool moho::CFG_GetArgOption(
   const gpg::StrArg option,
   const std::uint32_t requiredArgCount,
@@ -2258,10 +2269,10 @@ bool moho::CFG_GetArgOption(
     return true;
   }
 
-  // Engine addition: the game is started only from inside itself. The link to a launcher process comes from the
-  // in-game launcher's match switches above, never from the real command line, so no outside program can start it
-  // and drive its lobby. Test builds (build.ps1 -Name) keep the command-line link for the multiplayer test rigs.
-  if (!kExternalLaunchLink && IsLauncherLinkOption(option)) {
+  // Engine addition: the link to a launcher process comes from the in-game launcher's match switches above, or from
+  // the real command line only when the startup check allowed it (moho/app/OutsideLaunch.h): an official signed
+  // release on its own network, or a test build (build.ps1 -Name) for the multiplayer test rigs.
+  if (IsLauncherLinkOption(option) && !gExternalLaunchLinkAllowed.load(std::memory_order_relaxed)) {
     return false;
   }
 

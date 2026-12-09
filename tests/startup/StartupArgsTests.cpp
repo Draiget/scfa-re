@@ -259,16 +259,28 @@ TEST_F(
 
 TEST_F(
   ArgsFixture,
-  LauncherLinkComesOnlyFromTheInGameLauncher
+  LauncherLinkFromTheCommandLineOnlyWhenTheStartupCheckAllowsIt
 )
 {
   SetArgs({"game.exe", "/init", "init_faf.lua", "/gpgnet", "127.0.0.1:7237", "/nosound"});
   moho::CFG_ClearLaunchArgs();
-  // Players' builds: an outside program can't link to the game through its command line. Other switches still work.
-  EXPECT_EQ(moho::CFG_GetArgOption("/gpgnet", 1, nullptr), moho::CFG_AcceptsExternalLaunchLink());
-  EXPECT_EQ(moho::CFG_GetArgOption("/GPGNET", 0, nullptr), moho::CFG_AcceptsExternalLaunchLink());
+  // Until the startup check (moho/app/OutsideLaunch.cpp) allows it, an outside program can't link to the game
+  // through its command line, in any build. Other switches still work.
+  moho::CFG_SetExternalLaunchLinkAllowed(false);
+  EXPECT_FALSE(moho::CFG_GetArgOption("/gpgnet", 1, nullptr));
+  EXPECT_FALSE(moho::CFG_GetArgOption("/GPGNET", 0, nullptr));
   EXPECT_TRUE(moho::CFG_GetArgOption("/init", 1, nullptr));
   EXPECT_TRUE(moho::CFG_GetArgOption("/nosound", 0, nullptr));
+
+  // Allowed: the command line's link, with its address.
+  moho::CFG_SetExternalLaunchLinkAllowed(true);
+  {
+    fa::vector<fa::string> values;
+    ASSERT_TRUE(moho::CFG_GetArgOption("/gpgnet", 1, &values));
+    ASSERT_EQ(values.size(), 1u);
+    EXPECT_STREQ(values[0].c_str(), "127.0.0.1:7237");
+  }
+  moho::CFG_SetExternalLaunchLinkAllowed(false);
 
   // The in-game launcher's match switches always carry the link.
   moho::CFG_SetLaunchArgs({"/gpgnet", "127.0.0.1:52114"});
