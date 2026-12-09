@@ -683,6 +683,13 @@ set_target_properties(scfa_skeleton_build_thread_tests PROPERTIES FOLDER "Tests/
 add_test(NAME skeleton_build_threads COMMAND scfa_skeleton_build_thread_tests)
 set_tests_properties(skeleton_build_threads PROPERTIES LABELS "Sim")
 
+# The sim job stream's FinishAll with the pool's one worker held by an older job; no game data required.
+add_executable(scfa_jobstream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/JobStreamTests.cpp")
+target_link_libraries(scfa_jobstream_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME jobstream COMMAND scfa_jobstream_tests)
+set_tests_properties(jobstream PROPERTIES LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # gpg/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
