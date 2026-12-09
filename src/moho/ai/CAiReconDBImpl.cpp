@@ -2687,13 +2687,13 @@ std::size_t moho::RECON_StartQueryCache(
   const CEntityFlatList* const flat = nullptr;
 #endif
   if (flat != nullptr) { // sim_ReconUnitFlatWalk: the flat id-ordered list, stopping where the tree walk stops
-    flat->Walk([db, &cache](Entity* const entity) {
+    flat->Walk([db](Entity* const entity) {
       if (entity == nullptr) {
         return false;
       }
       Unit* const unit = static_cast<Unit*>(entity);
       if (IsReconTickQueryUnit(*db, unit)) {
-        cache.mEntries.push_back(SReconQueryCache::SEntry{unit, RECON_None});
+        sReconQueryCache.mEntries.push_back(SReconQueryCache::SEntry{unit, RECON_None});
       }
       return true;
     });
