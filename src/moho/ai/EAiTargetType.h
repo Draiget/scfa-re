@@ -11,4 +11,4 @@ namespace moho
     AITARGET_Entity = 0x1,
     AITARGET_Ground = 0x2,
   };
-}
+} // namespace moho
