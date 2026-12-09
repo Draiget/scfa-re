@@ -2,13 +2,13 @@
 
 Issue #274. With the switch `/nativenet` the game runs every peer link itself: ICE over libjuice, a link that FAF's Java ICE adapter accepts as one of its own, and WebRTC between two of our builds. The launcher starts no adapter. It talks to the game over GPGNet directly, as FAF clients did before ICE adapters existed. Without the switch nothing changes: the game talks to an adapter as described in [LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md).
 
-This page is what a launcher needs to support the mode: downlords-faf-client (open PR [FAForever/downlords-faf-client#3599](https://github.com/FAForever/downlords-faf-client/pull/3599), for games whose exe is ours, on any featured mod, unless the player turns its "Game's own network with the rebuilt engine" setting off; returning after a crash is [#3590](https://github.com/FAForever/downlords-faf-client/pull/3590), on top of it), FAForeverRustClient (not started), and `tools/seat` (mpemu) today. The lobby server needs no change.
+This page is what a launcher needs to support the mode: downlords-faf-client (open PR [FAForever/downlords-faf-client#3599](https://github.com/FAForever/downlords-faf-client/pull/3599), for games whose exe is ours, on any featured mod; returning after a crash is [#3590](https://github.com/FAForever/downlords-faf-client/pull/3590), on top of it) and `tools/seat` (mpemu) today. The lobby server needs no change.
 
 ## What the launcher does
 
 1. **Hosts GPGNet itself.** It listens on a local TCP port and starts the game with `/gpgnet 127.0.0.1:<port> /nativenet` and its usual arguments. No adapter process, no JSON-RPC.
 2. **On the game's `GameState Idle`**, it sends:
-   - `IceServers [json]`: the TURN/STUN list for this game, as a JSON text. The game accepts a list of `{urls, username, credential}` (the Java client's `IceServerMapper` shape; `urls` may be a list or a single string, `url` works too). It also accepts the API's ICE session object with the list under `servers` (the Rust client passes it on unmapped). URLs may be `turn:host:port` or `turn://host:port`, with `?transport=udp|tcp`.
+   - `IceServers [json]`: the TURN/STUN list for this game, as a JSON text. The game accepts a list of `{urls, username, credential}` (the Java client's `IceServerMapper` shape; `urls` may be a list or a single string, `url` works too). It also accepts the API's ICE session object with the list under `servers`. URLs may be `turn:host:port` or `turn://host:port`, with `?transport=udp|tcp`.
    - `CreateLobby [init mode, port, login, id, 1]`, as the adapter sends it today: init mode 1 for matchmaker games, else 0; the port may be 0.
 
    It sends `IceServers` again if the list changes. Links started afterwards use the new list.
@@ -41,6 +41,18 @@ There's no adapter to keep the links, so they die with the game and the returnin
 4. **On the new connection, sends without waiting:** `IceServers`, `CreateLobby` as before, then the remembered messages in their original order. The returning game sends no `GameState`, and these messages start no lobby, so the launcher can't wait for `Idle`. Every other message goes on as usual, `IceMsg` in both directions included.
 
 The lobby server needs no change: it routes `IceMsg` by player, and the player's connection never closed.
+
+## Who may start the game this way
+
+A release of the engine plays a game another program starts (`/gpgnet` on its command line) only when all of this holds; otherwise it shows the reason and ends before it opens a window (`src/moho/app/OutsideLaunch.h`):
+
+- **Native mode.** The command line has `/nativenet`. The game never plays through another program's network adapter.
+- **An official release.** `release.json` and `release.json.sig` lie next to the exe, the signature checks against the release key compiled into the exe (`src/moho/app/ReleaseSigning.h`; the public half is `tools/release/release-signing.pub.pem`, an Ed25519 key of this project), and `release.json` lists a game file (an entry that is neither a package nor a setup) with the SHA-256 the exe has. The match is by content, so the exe may be named `ForgedAlliance.exe`. scfa-re-setup and the game's updater put both files there; an install made before them gets them with its next update. A build from source, a changed exe or a copy without the files isn't one.
+- **A supported launcher.** One launcher is refused outright, whatever it asks for: the engine looks at the programs above it (Windows: the process list and each program's product name; under Wine also the Unix processes above Wine's; Linux: `/proc`).
+
+Test builds for the multiplayer test rigs (`build.ps1 -Name`, CMake `SCFA_EXTERNAL_LAUNCH_LINK`) take `/gpgnet` without the first two conditions. The in-game launcher's own matches don't go through the command line and aren't affected.
+
+A build with this check says so in its version resource: `ScfaOutsideLaunch` is `native-signed` (see the table below). Releases before it either take `/gpgnet` on any network or ignore it, so a launcher starts no exe without that value. A launcher that wants to know beforehand whether a copy will accept it checks the same files: `release.json.sig` is the 64-byte Ed25519 signature of `release.json`'s bytes, and `release.json` is `{"schema": 1, "tag": ..., "files": {"main_x64.exe": {"sha256": ...}, ...}}` (`tools/release/release_manifest.py`).
 
 ## Telling our exe from the original
 
@@ -115,22 +127,15 @@ With no adapter there is no adapter tray icon either, so the game shows one whil
 
 The icon has its own thread and window, so the menu works while the game window is minimised after alt-tab.
 
-## Change points in the launchers
+## Change points in the launcher
 
-From reading both clients (Java: downlords-faf-client `develop` 66e624f119; Rust: FAForeverRustClient `develop` 70c88a5f9b, both 2026-10-31):
+From reading downlords-faf-client `develop` 66e624f119 (2026-10-31):
 
-- **downlords-faf-client.** Implement a second `IceAdapter` (`fa/relay/ice/IceAdapter.java`), chosen per game (FAForever/downlords-faf-client#3599 picks it whenever the exe is ours, on any featured mod, with a setting, on by default, that falls back to the Java adapter). Offer such a fallback: our exe plays with the adapter too, and players on either side still connect to each other.
+- Implement a second `IceAdapter` (`fa/relay/ice/IceAdapter.java`), used whenever the exe is ours (FAForever/downlords-faf-client#3599), on any featured mod. Our exe plays a game the client starts only in native mode, so there is no fallback to the Java adapter for it; the original exe keeps the adapter. Before the launch, check the signed `release.json` next to the exe as described above, so a copy that would refuse is reported in the client instead.
   - Its `start` opens the GPGNet listener and returns its port. `LaunchCommandBuilder` already writes `/gpgnet` from that port; add `/nativenet` beside it.
   - Move the lobby subscriptions in `IceAdapterImpl.java:81-111` behind the choice, so only one implementation forwards.
   - The client has no GPGNet codec today, so one is needed. The adapter jar's `GPGNetServer` is the reference; `tools/gpgnet/codec.go` in this repository is another.
   - `GameFull` stays handled in the client. Every other game message goes to the server, `IceMsg` included.
-- **FAForeverRustClient.** Add a fourth adapter kind (`connectivity.rs:14-28`, `ice_select.rs`, `infra/mod.rs:921-927`), built from the Go backend's pieces:
-  - the GPGNet codec;
-  - `CreateLobby` on `Idle` (`ice_pioneer.rs:257-273`);
-  - the lobby-to-GPGNet mapping (`:345-390`), which must keep `IceMsg` and `offer` instead of dropping them;
-  - the ICE session fetch in `ice_java.rs:1040`, sent to the game as `IceServers`.
-
-  Game messages already reach the server unchanged (`ice_pioneer.rs:249-286`).
 
 ## Testing
 

@@ -39,6 +39,10 @@ BEGIN
       // (cmake/ScfaBuildInfo.cmake): a launcher can tell from the file whether this build was
       // tested on the game version FAF plays.
       VALUE "FafTestedGameVersions", SCFA_TESTED_GAME_VERSIONS
+      // How another program may start this build to run its lobby (moho/app/OutsideLaunch.h): "native-signed" is
+      // /gpgnet with /nativenet, an official signed release only. Builds before that check have no such value: some
+      // take /gpgnet on any network, others ignore it, so a launcher starts none of them.
+      VALUE "ScfaOutsideLaunch", "native-signed"
     END
   END
   BLOCK "VarFileInfo"
