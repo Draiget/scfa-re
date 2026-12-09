@@ -123,6 +123,16 @@ namespace moho
   // wait behind all of it (bench, 256 kbit/s uplink, a 44,891-byte order late in a game: views up to 3.3-13.8 s late in
   // 7 of 8 runs without, at most 1.4 s with). 0: no window, as before. Read when the session connects.
   int32_t net_ServerLinkCongestion = 1;
+  // Issue #529: in a server game, 1 runs each resend timeout on the player's channel to the server from the last
+  // acknowledgement that brought progress, as TCP does, not from the datagram's own send; on a slow uplink the
+  // datagrams still queued behind an order are then not counted lost and sent again while acknowledgements keep coming.
+  // 0: from each datagram's send, as before. Read when the session connects.
+  int32_t net_ServerLinkTimeoutFromAck = 0;
+  // Issue #529, tests only: in a server game, drop this percentage of the server's datagrams as they arrive, in runs of
+  // net_DebugServerLinkLossRun on average, as a lossy downlink would (to watch what the display does with late views
+  // on one machine). 0: none. Read when the session connects.
+  float net_DebugServerLinkLoss = 0.0f;
+  float net_DebugServerLinkLossRun = 1.0f;
   // Issue #236, diagnostics: log every beat that became available this many ms
   // or more after the one before it (waiting on a peer's data); 0 logs nothing.
   // Live.
@@ -354,6 +364,28 @@ namespace moho
       "In a server game, 1 (default): a congestion window on this player's channel to the server, so a large order on "
       "a slow uplink is not sent again while it still waits to leave; 0: none.",
       &net_ServerLinkCongestion
+    );
+
+    TConVar<int32_t> gTConVar_net_ServerLinkTimeoutFromAck(
+      "net_ServerLinkTimeoutFromAck",
+      "In a server game, 1: the resend timeout on this player's channel to the server runs from the last "
+      "acknowledgement "
+      "that brought progress, so datagrams waiting in a slow uplink are not sent again; 0 (default): from each "
+      "datagram's send.",
+      &net_ServerLinkTimeoutFromAck
+    );
+
+    TConVar<float> gTConVar_net_DebugServerLinkLoss(
+      "net_DebugServerLinkLoss",
+      "Tests only: in a server game, the percentage of the server's datagrams this client drops as they arrive (0, "
+      "the default: none). Read when the session connects.",
+      &net_DebugServerLinkLoss
+    );
+
+    TConVar<float> gTConVar_net_DebugServerLinkLossRun(
+      "net_DebugServerLinkLossRun",
+      "Tests only: the mean run of datagrams net_DebugServerLinkLoss drops together (default 1: one at a time).",
+      &net_DebugServerLinkLossRun
     );
 
     TConVar<int32_t> gTConVar_net_NativeNetEncrypt(

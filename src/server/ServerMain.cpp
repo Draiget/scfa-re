@@ -127,6 +127,7 @@ namespace
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--timeout-copy-ms <ms>] "
+    "[--view-repeats <n> [--view-repeat-max-kb <kb>] [--view-repeat-hold-ms <ms>]] "
     "[--view-compression <level>] "
     "[--pose-tracks <0|1>] [--pose-still-first <0|1>] "
     "[--nftables-out <file> "
@@ -1307,6 +1308,15 @@ namespace
     }
     if (ReadOption("--timeout-copy-ms", text)) {
       netConfig.timeoutCopyMs = std::atof(text.c_str()); // issue #529
+    }
+    if (ReadOption("--view-repeats", text)) {
+      netConfig.viewRepeats = static_cast<std::uint32_t>(std::max(0, std::atoi(text.c_str()))); // issue #529
+    }
+    if (ReadOption("--view-repeat-max-kb", text)) {
+      netConfig.viewRepeatMaxKb = std::atof(text.c_str()); // issue #529
+    }
+    if (ReadOption("--view-repeat-hold-ms", text)) {
+      netConfig.viewRepeatHoldMs = std::atof(text.c_str()); // issue #529
     }
     if (ReadOption("--link-stats", text)) {
       netConfig.linkStatsSeconds = std::atof(text.c_str()); // issue #529

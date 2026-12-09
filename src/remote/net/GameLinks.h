@@ -409,6 +409,11 @@ namespace scfa::remote::net
     [[nodiscard]] std::expected<void, std::string> Open(const SEndpoint& local = {});
     /** Starts a new session with new keys, as after a lost link or a restart. */
     void Reconnect();
+    /**
+     * Issue #529, tests only (`net_DebugServerLinkLoss`): drop this share (0-1) of the server's channel datagrams as
+     * they arrive, in runs of `meanRun` on average, as a lossy downlink would. 0: none.
+     */
+    void SetTestLoss(double share, double meanRun = 1.0);
 
     void Pump(std::uint64_t nowUs);
 
@@ -585,6 +590,10 @@ namespace scfa::remote::net
     std::uint64_t mNextProbeUs = 0;  // the next cookie request while silent; 0: not asking
     std::uint64_t mAnsweredAtUs = 0; // when the server answered one, 0: not yet
     std::uint64_t mLastPumpUs = 0;
+    double mTestLoss = 0.0;    // issue #529, tests only: the share of arriving channel datagrams dropped
+    double mTestLossRun = 1.0; // and the mean run of them
+    bool mTestLossInRun = false;
+    std::uint64_t mTestLossRng = 0x9e3779b97f4a7c15ull;
     std::vector<std::vector<std::uint8_t>> mHeld; // sent while a new session starts
     std::uint64_t mReliableSends = 0;
     std::deque<std::pair<std::vector<std::uint8_t>, std::uint64_t>> mReady; // whole and decoded, with when

@@ -80,6 +80,8 @@ namespace
     double duplicate = 0.0;
     /** [begin, end) times when everything is dropped both ways. */
     std::vector<std::pair<std::uint64_t, std::uint64_t>> partitions;
+    /** A to B only: an uplink that sends this many bytes a ms, one datagram after another; 0: no limit. */
+    double uplinkBytesPerMs = 0.0;
   };
 
   /** Two channels, A and B, joined by the simulated link, stepped 1 ms at a time. */
@@ -92,6 +94,7 @@ namespace
     std::uint64_t now = 0;
     std::multimap<std::uint64_t, std::pair<bool, Bytes>> inFlight; // time -> (to B?, datagram)
     std::uint64_t carried = 0;
+    std::uint64_t uplinkFreeAt = 0; // when A's uplink has sent everything queued so far
     std::vector<ReceiveResult> resultsAtB;
 
     Pair(
@@ -121,13 +124,19 @@ namespace
     {
       for (Bytes& d : datagrams) {
         carried += d.size();
+        std::uint64_t departure = now;
+        if (toB && link.uplinkBytesPerMs > 0.0) {
+          uplinkFreeAt = std::max(uplinkFreeAt, now) +
+            static_cast<std::uint64_t>(static_cast<double>(d.size()) * 1000.0 / link.uplinkBytesPerMs);
+          departure = uplinkFreeAt;
+        }
         if (Partitioned(now) || Unit(rng) < link.loss) {
           continue;
         }
         const int copies = Unit(rng) < link.duplicate ? 2 : 1;
         for (int i = 0; i < copies; ++i) {
           const std::uint64_t jitter = link.jitterUs ? rng() % (link.jitterUs + 1) : 0;
-          inFlight.emplace(now + link.latencyUs + jitter, std::make_pair(toB, d));
+          inFlight.emplace(departure + link.latencyUs + jitter, std::make_pair(toB, d));
         }
       }
       datagrams.clear();
@@ -1567,6 +1576,84 @@ TEST(
   const ChannelStats kept = ReorderThenLose(0);
   EXPECT_EQ(kept.reorderResets, 0u);
   EXPECT_GT(kept.reorderThreshold, ChannelConfig{}.lossThreshold);
+}
+
+namespace
+{
+  // Issue #529 (ChannelConfig::timeoutFromProgress): after a clean second, A hands over a 45,000-byte order on a
+  // 256 kbit/s uplink (32 bytes a ms), which takes about 1.4 s to leave, while acknowledgements of what already left
+  // keep coming. Returns A's stats, when the whole order had arrived at B (ms after it was handed over), and the bytes
+  // A put on its uplink from then on (what anything sent after the order waits behind).
+  struct UplinkRun
+  {
+    std::uint64_t doneMs = 0;
+    std::uint64_t uplinkBytes = 0;
+    ChannelStats stats;
+  };
+
+  UplinkRun OrderOnSlowUplink(
+    const bool fromProgress
+  )
+  {
+    ChannelConfig config;
+    config.timeoutFromProgress = fromProgress;
+    LinkConfig link;
+    link.latencyUs = 40'000;
+    link.uplinkBytesPerMs = 32.0;
+    Pair pair(config, link, 47);
+    Bytes drop;
+    for (int ms = 0; ms < 1000; ++ms) {
+      if (ms % 100 == 0) {
+        const Bytes ping = {1, 2, 3};
+        EXPECT_TRUE(pair.a.SendReliable(ping.data(), ping.size()));
+        EXPECT_TRUE(pair.b.SendReliable(ping.data(), ping.size()));
+      }
+      pair.Step();
+      while (pair.a.TakeReliable(drop)) {}
+      while (pair.b.TakeReliable(drop)) {}
+    }
+    constexpr std::size_t kPieces = 50;
+    const std::uint64_t start = pair.now;
+    const std::uint64_t carriedBefore = pair.carried;
+    for (std::size_t i = 0; i < kPieces; ++i) {
+      const Bytes piece(900, static_cast<std::uint8_t>(i));
+      EXPECT_TRUE(pair.a.SendReliable(piece.data(), piece.size()));
+    }
+    std::size_t arrived = 0;
+    UplinkRun run;
+    for (int ms = 0; ms < 20000 && run.doneMs == 0; ++ms) {
+      pair.Step();
+      while (pair.b.TakeReliable(drop)) {
+        if (drop.size() == 900 && ++arrived == kPieces) {
+          run.doneMs = (pair.now - start) / 1000;
+        }
+      }
+      while (pair.a.TakeReliable(drop)) {}
+    }
+    run.stats = pair.a.Stats();
+    run.uplinkBytes = pair.carried - carriedBefore;
+    return run;
+  }
+} // namespace
+
+TEST(
+  Existing_NetChannel,
+  TimeoutFromProgressKeepsAQueuedOrder
+)
+{
+  const UplinkRun before = OrderOnSlowUplink(false);
+  const UplinkRun after = OrderOnSlowUplink(true);
+  ASSERT_GT(before.doneMs, 0u);
+  ASSERT_GT(after.doneMs, 0u);
+  // The link loses nothing: every loss the channel counts is a datagram still in the uplink's queue.
+  EXPECT_GT(before.stats.datagramsLost, 10u) << "without it, the queued datagrams time out and go again";
+  // With it, only the first timeout's one datagram, before any acknowledgement of the order could come back.
+  EXPECT_LE(after.stats.datagramsLost, 1u);
+  EXPECT_LE(after.stats.reliableBytesResent, kMaxDatagramSize);
+  // The uplink decides when the order is through either way; the resends only queue behind it, and everything sent
+  // after the order waits behind them.
+  EXPECT_LE(after.doneMs, before.doneMs);
+  EXPECT_LT(after.uplinkBytes + 50'000, before.uplinkBytes);
 }
 
 namespace

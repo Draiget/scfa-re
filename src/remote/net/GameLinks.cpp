@@ -583,6 +583,17 @@ namespace scfa::remote::net
     PumpLocked(nowUs);
   }
 
+  void CClientLink::SetTestLoss(
+    const double share,
+    const double meanRun
+  )
+  {
+    const std::lock_guard<std::mutex> lock(mLock);
+    mTestLoss = std::clamp(share, 0.0, 0.95);
+    mTestLossRun = std::max(1.0, meanRun);
+    mTestLossInRun = false;
+  }
+
   void CClientLink::PumpLocked(
     const std::uint64_t askedUs
   )
@@ -603,6 +614,19 @@ namespace scfa::remote::net
         continue;
       }
       if (buffer[0] == kDatagramTag) {
+        if (mTestLoss > 0.0) {
+          // Issue #529, tests only: a two-state loss chain (Gilbert): in a run, the next is lost with 1 - 1 / run;
+          // out of one, a run starts with share / (run (1 - share)), so the share and the mean run come out as asked.
+          mTestLossRng ^= mTestLossRng << 13u;
+          mTestLossRng ^= mTestLossRng >> 7u;
+          mTestLossRng ^= mTestLossRng << 17u;
+          const double draw = static_cast<double>(mTestLossRng >> 11u) / 9007199254740992.0;
+          const double p = mTestLossInRun ? 1.0 - 1.0 / mTestLossRun : mTestLoss / (mTestLossRun * (1.0 - mTestLoss));
+          mTestLossInRun = draw < p;
+          if (mTestLossInRun) {
+            continue;
+          }
+        }
         if (mChannel) {
           const ReceiveResult result = mChannel->Receive(buffer.data(), size, nowUs);
           if (result == ReceiveResult::Accepted || result == ReceiveResult::Duplicate) {

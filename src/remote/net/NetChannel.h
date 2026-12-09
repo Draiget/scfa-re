@@ -111,6 +111,16 @@ namespace scfa::remote::net
     std::uint64_t minRtoUs = 50'000;
     std::uint64_t maxRtoUs = 2'000'000;
     /**
+     * Issue #529: run a datagram's resend timeout from the later of its send and the last acknowledgement that acked
+     * something new, as TCP restarts its retransmission timer on progress (RFC 6298 5.3). Without it the timeout runs
+     * from each datagram's own send, so on a slow uplink the datagrams queued behind others that keep being acked are
+     * counted lost one timeout after they were handed over, sent again behind themselves, and forgotten before their
+     * late acknowledgement (a 44,891-byte order on 256 kbit/s: 328 counted lost where the link lost 7). And a timeout
+     * counts only the oldest datagram lost, as TCP resends one segment and doubles its timer (RFC 6298 5.4-5.5); the
+     * others are found by the acknowledgements that follow or by the doubled timeout. Off by default.
+     */
+    bool timeoutFromProgress = false;
+    /**
      * Plan WP10.7: keep a congestion window on the reliable stream (AIMD as TCP Reno, RFC 5681): it starts at
      * initialWindowDatagrams, grows by the bytes acked until the first loss and by about a datagram an RTT after,
      * halves on a loss (once for whatever was sent before the cut), never under minWindowDatagrams or over
@@ -361,6 +371,7 @@ namespace scfa::remote::net
     std::uint32_t mLargestAcked = 0;
     std::uint32_t mLossesSinceSpurious = 0; // issue #529: datagrams counted lost since the last spurious one
     std::uint32_t mBackoff = 0; // retransmission timeouts in a row
+    std::uint64_t mLastProgressUs = 0; // issue #529: when an acknowledgement last acked something new
     // Plan WP10.7 (`ChannelConfig::congestionControl`): the window, the slow-start threshold, and when the last cut
     // was made (a loss of a datagram sent before it makes no second cut).
     double mCongestionBytes = 0.0;

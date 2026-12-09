@@ -517,13 +517,22 @@ namespace scfa::remote
         : uid(uid)
         , link(uid, token, server, LinkChannelConfig())
         , channel(link)
-      {}
+      {
+        // Issue #529, tests only: a lossy downlink on one machine (net_DebugServerLinkLoss, 0 by default).
+        if (moho::net_DebugServerLinkLoss > 0.0f) {
+          link.SetTestLoss(moho::net_DebugServerLinkLoss / 100.0, moho::net_DebugServerLinkLossRun);
+        }
+      }
 
-      /** The player's channel to the server: the congestion window by `net_ServerLinkCongestion` (issue #529). */
+      /**
+       * The player's channel to the server: the congestion window by `net_ServerLinkCongestion`, the resend timeout
+       * restarted by progress by `net_ServerLinkTimeoutFromAck` (issue #529).
+       */
       [[nodiscard]] static net::ChannelConfig LinkChannelConfig()
       {
         net::ChannelConfig config;
         config.congestionControl = moho::net_ServerLinkCongestion != 0;
+        config.timeoutFromProgress = moho::net_ServerLinkTimeoutFromAck != 0;
         return config;
       }
 

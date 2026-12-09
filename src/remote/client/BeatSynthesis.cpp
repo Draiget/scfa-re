@@ -161,7 +161,8 @@ namespace scfa::remote::client
 
   void CBeatSynthesizer::CompareWithReal(
     const std::int32_t beat,
-    const Lookup& lookup
+    const Lookup& lookup,
+    const std::function<bool(std::uint32_t id)>& isAir
   )
   {
     if (const auto found = mMadeUp.find(beat); found != mMadeUp.end()) {
@@ -175,6 +176,11 @@ namespace scfa::remote::client
         ++mStats.compared;
         mStats.errorSum += error;
         mStats.errorMost = std::max(mStats.errorMost, error);
+        if (isAir && isAir(id)) {
+          ++mStats.comparedAir;
+          mStats.errorSumAir += error;
+          mStats.errorMostAir = std::max(mStats.errorMostAir, error);
+        }
       }
     }
     while (!mMadeUp.empty() && mMadeUp.begin()->first <= beat) {
