@@ -71,6 +71,18 @@ if(SCFA_ASAN)
   add_link_options(-fsanitize=address)
 endif()
 
+# ThreadSanitizer (the linux-clang-x64-tsan preset): reports two threads touching the same memory without ordering,
+# among them two flags packed into one byte that sim workers write at once. Like ASan it needs the pool off
+# (FAF_SMALLPOOL=0 / SCFA_SMALLPOOL=0) to see heap blocks of 4 KB or less.
+option(SCFA_TSAN "Build with ThreadSanitizer" OFF)
+if(SCFA_TSAN)
+  if(SCFA_ASAN OR SCFA_PGO_GENERATE OR SCFA_PGO_PROFILE)
+    message(FATAL_ERROR "SCFA_TSAN builds alone, without ASan or a profile: use the linux-clang-x64-tsan preset.")
+  endif()
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
+endif()
+
 if(NOT SCFA_PLATFORM_POSIX)
   message(FATAL_ERROR "cmake/ScfaPosix.cmake needs a Linux, macOS or Android toolchain (cmake/toolchains/linux-clang-x64.cmake, macos-clang-arm64.cmake, android-*.cmake).")
 endif()
