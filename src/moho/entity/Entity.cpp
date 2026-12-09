@@ -2689,7 +2689,7 @@ namespace moho
 
   void Entity::SyncEntityRecord(
     SSyncData* const syncData,
-    const bool mayBeShort
+    [[maybe_unused]] const bool mayBeShort // read by the 64-bit short record only
   )
   {
     constexpr std::uint32_t kInvalidEntityId = ToRaw(EEntityIdSentinel::Invalid);

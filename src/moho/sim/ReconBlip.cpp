@@ -1178,7 +1178,7 @@ void ReconBlip::SetReconFlags(
   if (record == nullptr) {
     return;
   }
-  const bool changed = record->mReconFlags != flags;
+  [[maybe_unused]] const bool changed = record->mReconFlags != flags; // read by the 64-bit build only
   record->mReconFlags = flags;
 #if SCFA_ARCH_64BIT
   if (changed) {
