@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"crypto/md5"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -21,7 +20,7 @@ import (
 
 // TestMain keeps every test off the real FAF and GitHub: a test that needs them starts its own stand-in.
 func TestMain(m *testing.M) {
-	fafOAuth, fafAPI, uidRelease = "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1/"
+	fafOAuth, fafAPI = "http://127.0.0.1:1", "http://127.0.0.1:1"
 	sleep = func(time.Duration) {}
 	openPage = func(string) {}
 	os.Exit(m.Run())
@@ -543,58 +542,12 @@ func TestWriteFaPathKeepsFAFLines(t *testing.T) {
 	}
 }
 
-func TestEnsureUid(t *testing.T) {
-	body := []byte("faf-uid program")
-	sum := sha256.Sum256(body)
-	name := uidName(runtime.GOOS)
-	if name == "" {
-		t.Skip("no faf-uid for this system")
-	}
-	hits := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits++
-		if r.URL.Path != "/"+name {
-			w.WriteHeader(404)
-			return
-		}
-		w.Write(body)
-	}))
-	defer srv.Close()
-	oldRel, oldHash := uidRelease, uidHashes[name]
-	defer func() { uidRelease, uidHashes[name] = oldRel, oldHash }()
-	uidRelease = srv.URL + "/"
-	s := &system{goos: runtime.GOOS, installDir: t.TempDir()}
-
-	uidHashes[name] = strings.Repeat("0", 64)
-	if _, _, err := ensureUid(s); err == nil || fileExists(filepath.Join(s.installDir, name)) {
-		t.Fatalf("a faf-uid with another hash was kept: %v", err)
-	}
-	uidHashes[name] = hex.EncodeToString(sum[:])
-	if got, fetched, err := ensureUid(s); err != nil || got != name || !fetched {
-		t.Fatalf("ensureUid = %q %v %v", got, fetched, err)
-	}
-	if _, fetched, err := ensureUid(s); err != nil || fetched || hits != 2 {
-		t.Errorf("second call: fetched %v, %v, %d requests", fetched, err, hits)
-	}
-}
-
-// An install records the faf-uid it downloaded; an update keeps it, an uninstall removes it.
-func TestInstallKeepsAndRemovesUid(t *testing.T) {
-	body := []byte("faf-uid program")
-	sum := sha256.Sum256(body)
-	name := uidName(runtime.GOOS)
-	if name == "" {
-		t.Skip("no faf-uid for this system")
-	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(body) }))
-	defer srv.Close()
-	oldRel, oldHash := uidRelease, uidHashes[name]
-	defer func() { uidRelease, uidHashes[name] = oldRel, oldHash }()
-	uidRelease, uidHashes[name] = srv.URL+"/", hex.EncodeToString(sum[:])
-
+// A faf-uid an older setup put next to the engine (recorded in Extras) goes with the next install; other extras stay,
+// and an uninstall still removes them.
+func TestInstallRemovesTheOldUid(t *testing.T) {
 	s := fakeSystem(t, "-x64.zip", "main_x64.exe")
 	o := options{noShortcut: true, yes: true}
-	for _, tag := range []string{"2026.12.001", "2026.12.002"} {
+	install1 := func(tag string) *manifest {
 		pkgDir := t.TempDir()
 		zipPath := filepath.Join(pkgDir, "scfa-engine-"+tag+"-x64.zip")
 		makeZip(t, zipPath, []entry{{name: "main_x64.exe", body: "exe " + tag}})
@@ -605,16 +558,35 @@ func TestInstallKeepsAndRemovesUid(t *testing.T) {
 		if err := install(s, o, p); err != nil {
 			t.Fatal(err)
 		}
-		m, _ := readManifest(s.installDir)
-		if !contains(m.Extras, name) || !fileExists(filepath.Join(s.installDir, name)) {
-			t.Fatalf("%s: extras %v", tag, m.Extras)
+		m, err := readManifest(s.installDir)
+		if err != nil {
+			t.Fatal(err)
 		}
+		return m
+	}
+	m := install1("2026.12.001")
+	if len(m.Extras) != 0 || fileExists(filepath.Join(s.installDir, "faf-uid.exe")) {
+		t.Fatalf("a new install added extras %v", m.Extras)
+	}
+	// As an older setup left it: faf-uid next to the engine, recorded, and another extra beside it.
+	for _, f := range []string{"faf-uid.exe", "keep.txt"} {
+		if err := os.WriteFile(filepath.Join(s.installDir, f), []byte(f), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.Extras = []string{"faf-uid.exe", "keep.txt"}
+	if err := writeManifest(s.installDir, m); err != nil {
+		t.Fatal(err)
+	}
+	m = install1("2026.12.002")
+	if fileExists(filepath.Join(s.installDir, "faf-uid.exe")) || !contains(m.Extras, "keep.txt") || contains(m.Extras, "faf-uid.exe") {
+		t.Fatalf("after the update: extras %v", m.Extras)
 	}
 	if err := uninstall(s, o); err != nil {
 		t.Fatal(err)
 	}
-	if fileExists(filepath.Join(s.installDir, name)) {
-		t.Error("uninstall left faf-uid")
+	if fileExists(filepath.Join(s.installDir, "keep.txt")) {
+		t.Error("uninstall left an extra")
 	}
 }
 

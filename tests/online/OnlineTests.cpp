@@ -6,10 +6,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <fstream>
@@ -26,6 +28,11 @@
 #include <random>
 #include <string_view>
 
+#include "mbedtls/aes.h"
+#include "mbedtls/base64.h"
+#include "mbedtls/ctr_drbg.h"
+#include "mbedtls/entropy.h"
+#include "mbedtls/rsa.h"
 #include "mbedtls/sha1.h"
 #include "online/link/LinkSocket.h"
 #include "platform/PlatformDefines.h"
@@ -36,12 +43,20 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
+#if SCFA_PLATFORM_WINDOWS
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#include <objbase.h> // COM security, for OnlineFafUid.ReadsThisComputerAsFafUidDid
+#endif
 
 #include "online/ControlService.h"
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/Zip.h"
 #include "online/FafServerSession.h"
+#include "online/FafUid.h"
 #include "online/FafReplay.h"
 #include "online/FafVault.h"
 #include "online/GameLink.h"
@@ -1346,6 +1361,330 @@ TEST(
     return lobby.GetState() == scfa::online::FafServerSession::State::Failed;
   }));
   EXPECT_EQ(lobby.Message(), "a test unique_id is never sent to FAF's own servers");
+}
+
+// makeUniqueId makes auth's unique_id from the session number, on the session's thread; its error fails the sign-in.
+TEST(
+  OnlineFafLobby,
+  SignsInWithTheUniqueIdMadeForTheSession
+)
+{
+  const std::string session = "4242";
+  EchoServer server(false, [&](const std::string& text) -> std::vector<std::string> {
+    const auto message = scfa::online::ParseJson(text.substr(0, text.find('\n')));
+    if (message && message->String("command") == "ask_session") {
+      return {R"({"command":"session","session":)" + session + "}\n"};
+    }
+    if (message && message->String("command") == "auth") {
+      return {R"({"command":"welcome","me":{"id":1,"login":"Tester"}})"
+              "\n"};
+    }
+    return {};
+  });
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  std::atomic<int> asked{0};
+  settings.makeUniqueId = [&asked](const std::string& digits) -> std::expected<std::string, std::string> {
+    ++asked;
+    return "made-" + digits;
+  };
+  scfa::online::FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(
+    WaitUntil([&] {
+    return lobby.GetState() == scfa::online::FafServerSession::State::SignedIn;
+  })
+  ) << lobby.Message();
+  lobby.Disconnect();
+  EXPECT_EQ(asked.load(), 1);
+  const auto sent = server.Received();
+  ASSERT_GE(sent.size(), 2u);
+  EXPECT_EQ(
+    sent[1],
+    "{\"command\":\"auth\",\"token\":\"ACCESS\",\"unique_id\":\"made-" + session + "\",\"session\":" + session + "}\n"
+  );
+}
+
+TEST(
+  OnlineFafLobby,
+  SaysWhyWhenNoUniqueIdCanBeMade
+)
+{
+  const std::string session = "77";
+  EchoServer server(false, [&](const std::string& text) -> std::vector<std::string> {
+    const auto message = scfa::online::ParseJson(text.substr(0, text.find('\n')));
+    if (message && message->String("command") == "ask_session") {
+      return {R"({"command":"session","session":)" + session + "}\n"};
+    }
+    return {};
+  });
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.makeUniqueId = [](const std::string&) -> std::expected<std::string, std::string> {
+    return std::unexpected(std::string("none here"));
+  };
+  scfa::online::FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.GetState() == scfa::online::FafServerSession::State::Failed;
+  }));
+  EXPECT_EQ(lobby.Message(), "no unique_id: none here");
+  lobby.Disconnect();
+  for (const std::string& message : server.Received()) {
+    EXPECT_FALSE(message.contains("\"auth\"")) << message;
+  }
+}
+
+// --- FafUid: the unique_id faf-uid would print -----------------------------------------------------------------------
+
+namespace
+{
+  scfa::online::FafUidMachine SampleMachine()
+  {
+    scfa::online::FafUidMachine m;
+    m.uuid = "00000000-1111-2222-3333-444444444444";
+    m.model = "MS-7C06";
+    m.manufacturer = "Micro-Star International Co., Ltd.";
+    m.displayWidth = "3840";
+    m.displayHeight = "2160";
+    m.memorySerial0 = "12345678";
+    m.motherboardVendor = "Micro-Star International Co., Ltd.";
+    m.motherboardName = "MEG X299 CREATION (MS-7C06)";
+    m.disksControllerId = "PCI\\VEN_8086&DEV_A282\\3&11583659&0&B8";
+    m.disksVolumeSerial = "96FD124A";
+    m.biosManufacturer = "American Megatrends Inc.";
+    m.biosSmbiosVersion = "1.70";
+    m.biosSerial = "Default string";
+    m.biosDescription = "1.70";
+    m.biosDate = "20200601000000.000000+000";
+    m.biosVersion = "ALASKA - 1072009";
+    m.processorName = "Intel(R) Core(TM) i9-10980XE CPU @ 3.00GHz";
+    m.processorId = "BFEBFBFF00050657";
+    m.osType = "Windows";
+    m.osVersion = "10.0.22000";
+    return m;
+  }
+
+  std::string Base64Decode(
+    const std::string& text
+  )
+  {
+    std::size_t length = 0;
+    (void)mbedtls_base64_decode(nullptr, 0, &length, reinterpret_cast<const unsigned char*>(text.data()), text.size());
+    std::string out(length, '\0');
+    if (
+      mbedtls_base64_decode(
+        reinterpret_cast<unsigned char*>(out.data()),
+        out.size(),
+        &length,
+        reinterpret_cast<const unsigned char*>(text.data()),
+        text.size()
+      ) != 0
+    ) {
+      return {};
+    }
+    out.resize(length);
+    return out;
+  }
+} // namespace
+
+// The layout faf-uid v4.0.7's own output had when decrypted (a copy of it with a test key, on Windows): jsoncpp's
+// styled writer with tabs, keys in byte order, no newline at the end.
+TEST(
+  OnlineFafUid,
+  WritesTheJsonAsFafUidDoes
+)
+{
+  const std::string expected = "2{\n"
+                               "\t\"machine\" : \n"
+                               "\t{\n"
+                               "\t\t\"bios\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"date\" : \"20200601000000.000000+000\",\n"
+                               "\t\t\t\"description\" : \"1.70\",\n"
+                               "\t\t\t\"manufacturer\" : \"American Megatrends Inc.\",\n"
+                               "\t\t\t\"serial\" : \"Default string\",\n"
+                               "\t\t\t\"smbbversion\" : \"1.70\",\n"
+                               "\t\t\t\"version\" : \"ALASKA - 1072009\"\n"
+                               "\t\t},\n"
+                               "\t\t\"disks\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"controller_id\" : \"PCI\\\\VEN_8086&DEV_A282\\\\3&11583659&0&B8\",\n"
+                               "\t\t\t\"vserial\" : \"96FD124A\"\n"
+                               "\t\t},\n"
+                               "\t\t\"display\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"height\" : \"2160\",\n"
+                               "\t\t\t\"width\" : \"3840\"\n"
+                               "\t\t},\n"
+                               "\t\t\"manufacturer\" : \"Micro-Star International Co., Ltd.\",\n"
+                               "\t\t\"memory\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"serial0\" : \"12345678\"\n"
+                               "\t\t},\n"
+                               "\t\t\"model\" : \"MS-7C06\",\n"
+                               "\t\t\"motherboard\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"name\" : \"MEG X299 CREATION (MS-7C06)\",\n"
+                               "\t\t\t\"vendor\" : \"Micro-Star International Co., Ltd.\"\n"
+                               "\t\t},\n"
+                               "\t\t\"os\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"type\" : \"Windows\",\n"
+                               "\t\t\t\"version\" : \"10.0.22000\"\n"
+                               "\t\t},\n"
+                               "\t\t\"processor\" : \n"
+                               "\t\t{\n"
+                               "\t\t\t\"id\" : \"BFEBFBFF00050657\",\n"
+                               "\t\t\t\"name\" : \"Intel(R) Core(TM) i9-10980XE CPU @ 3.00GHz\"\n"
+                               "\t\t},\n"
+                               "\t\t\"uuid\" : \"00000000-1111-2222-3333-444444444444\"\n"
+                               "\t},\n"
+                               "\t\"session\" : \"4242\"\n"
+                               "}";
+  EXPECT_EQ(scfa::online::FafUid_Json("4242", SampleMachine()), expected);
+}
+
+// Escapes as faf-uid's jsoncpp writes them: faf-uid.exe printed "q\"b\\c/d\t\ufffd" for the session q"b\c/d<TAB>
+// followed by a lone 0xE9 byte; text past ASCII is \u with lowercase hex, beyond U+FFFF a surrogate pair.
+TEST(
+  OnlineFafUid,
+  EscapesTextAsFafUidDoes
+)
+{
+  const auto sessionText = [](const std::string& session) {
+    const std::string json = scfa::online::FafUid_Json(session, {});
+    const std::string label = "\"session\" : ";
+    const std::size_t at = json.find(label) + label.size();
+    return json.substr(at, json.size() - at - 2); // without "\n}"
+  };
+  EXPECT_EQ(sessionText("q\"b\\c/d\t\xE9"), "\"q\\\"b\\\\c/d\\t\\ufffd\"");
+  EXPECT_EQ(sessionText("\xC3\xA9"), "\"\\u00e9\"");                // e acute
+  EXPECT_EQ(sessionText("\xE2\x84\xA2"), "\"\\u2122\"");            // trade mark sign
+  EXPECT_EQ(sessionText("\xF0\x9F\x98\x80"), "\"\\ud83d\\ude00\""); // an emoji: a surrogate pair
+  EXPECT_EQ(
+    sessionText(
+      std::string(
+        "a\x01"
+        "b\x7f",
+        4
+      )
+    ),
+    std::string("\"a\\u0001b\x7f\"")
+  );
+  EXPECT_EQ(sessionText("\r\n\b\f"), "\"\\r\\n\\b\\f\"");
+}
+
+// The answer decrypts with the private half of the key it was made for, in faf-uid's layout: the padding's length,
+// the IV (24 base64 characters), the AES-CBC text and the RSA-wrapped AES key (344 characters).
+TEST(
+  OnlineFafUid,
+  EncryptsLikeFafUid
+)
+{
+  mbedtls_entropy_context entropy;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_entropy_init(&entropy);
+  mbedtls_ctr_drbg_init(&drbg);
+  ASSERT_EQ(mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, nullptr, 0), 0);
+  mbedtls_rsa_context rsa;
+  mbedtls_rsa_init(&rsa);
+  ASSERT_EQ(mbedtls_rsa_gen_key(&rsa, mbedtls_ctr_drbg_random, &drbg, 2048, 65537), 0);
+  std::array<std::uint8_t, 256> modulus{};
+  ASSERT_EQ(
+    mbedtls_rsa_export_raw(&rsa, modulus.data(), modulus.size(), nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0), 0
+  );
+
+  for (const std::string& text : {scfa::online::FafUid_Json("4242", SampleMachine()), std::string(32, 'x')}) {
+    const auto made = scfa::online::FafUid_Encrypt(text, modulus);
+    ASSERT_TRUE(made) << made.error();
+    const std::string whole = Base64Decode(*made);
+    ASSERT_GT(whole.size(), 1u + 24u + 344u);
+    const auto padding = static_cast<unsigned char>(whole[0]);
+    EXPECT_EQ(padding, 16u - text.size() % 16u);
+    const std::string iv = Base64Decode(whole.substr(1, 24));
+    const std::string sealed = Base64Decode(whole.substr(25, whole.size() - 25 - 344));
+    const std::string wrapped = Base64Decode(whole.substr(whole.size() - 344));
+    ASSERT_EQ(iv.size(), 16u);
+    ASSERT_EQ(wrapped.size(), 256u);
+    ASSERT_EQ(sealed.size(), text.size() + padding);
+
+    unsigned char key[16];
+    std::size_t keyLength = 0;
+    ASSERT_EQ(
+      mbedtls_rsa_pkcs1_decrypt(
+        &rsa,
+        mbedtls_ctr_drbg_random,
+        &drbg,
+        &keyLength,
+        reinterpret_cast<const unsigned char*>(wrapped.data()),
+        key,
+        sizeof(key)
+      ),
+      0
+    );
+    ASSERT_EQ(keyLength, 16u);
+    mbedtls_aes_context aes;
+    mbedtls_aes_init(&aes);
+    ASSERT_EQ(mbedtls_aes_setkey_dec(&aes, key, 128), 0);
+    unsigned char chain[16];
+    std::memcpy(chain, iv.data(), sizeof(chain));
+    std::string plain(sealed.size(), '\0');
+    ASSERT_EQ(
+      mbedtls_aes_crypt_cbc(
+        &aes,
+        MBEDTLS_AES_DECRYPT,
+        sealed.size(),
+        chain,
+        reinterpret_cast<const unsigned char*>(sealed.data()),
+        reinterpret_cast<unsigned char*>(plain.data())
+      ),
+      0
+    );
+    mbedtls_aes_free(&aes);
+    EXPECT_EQ(plain.substr(0, text.size()), text);
+    EXPECT_EQ(plain.substr(text.size()), std::string(padding, static_cast<char>(padding)));
+  }
+  mbedtls_rsa_free(&rsa);
+  mbedtls_ctr_drbg_free(&drbg);
+  mbedtls_entropy_free(&entropy);
+}
+
+// On a computer where FAF's own faf-uid ran with a test key and its output was decrypted: this computer's text, read
+// the game's way, equals what faf-uid encrypted there. SCFA_FAFUID_GOLDEN names the decrypted file and
+// SCFA_FAFUID_GOLDEN_SESSION the session it ran with; skipped without them.
+TEST(
+  OnlineFafUid,
+  ReadsThisComputerAsFafUidDid
+)
+{
+  const char* const golden = std::getenv("SCFA_FAFUID_GOLDEN");
+  const char* const session = std::getenv("SCFA_FAFUID_GOLDEN_SESSION");
+  if (golden == nullptr || session == nullptr) {
+    GTEST_SKIP() << "SCFA_FAFUID_GOLDEN and SCFA_FAFUID_GOLDEN_SESSION aren't set";
+  }
+  std::ifstream in(golden, std::ios::binary);
+  ASSERT_TRUE(in.good()) << golden;
+  const std::string expected((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+#if SCFA_PLATFORM_WINDOWS
+  // SCFA_FAFUID_GOLDEN_COM_FIRST: as in the game, where something may have set the process's COM security first (at a
+  // lower level than faf-uid asks for), so the reader's own CoInitializeSecurity is refused and WMI must still
+  // answer. It changes the whole test process, so it is a run of its own.
+  if (std::getenv("SCFA_FAFUID_GOLDEN_COM_FIRST") != nullptr) {
+    ASSERT_TRUE(SUCCEEDED(::CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
+    ASSERT_EQ(
+      ::CoInitializeSecurity(
+        nullptr, -1, nullptr, nullptr, RPC_C_AUTHN_LEVEL_CONNECT, RPC_C_IMP_LEVEL_IDENTIFY, nullptr, EOAC_NONE, nullptr
+      ),
+      S_OK
+    );
+  }
+#endif
+  EXPECT_EQ(scfa::online::FafUid_Json(session, scfa::online::FafUid_ReadMachine()), expected);
 }
 
 // --- platform::http::Stream: a response read as it comes -------------------------------------------------------------

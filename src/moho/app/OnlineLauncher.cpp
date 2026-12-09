@@ -48,6 +48,7 @@
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/FafServerSession.h"
+#include "online/FafUid.h"
 #include "online/GameLink.h"
 #include "online/LaunchArgs.h"
 #include "online/ReplayRelay.h"
@@ -98,8 +99,9 @@ namespace
   }
 
   /**
-   * FAF's faf-uid program: SCFA_UID, else in the working folder or next to the exe (where setup puts it), else the
-   * official client's copy (Windows).
+   * FAF's faf-uid program, for a build without FAF's key (the game makes the unique_id itself otherwise, FafUid.h) or
+   * when SCFA_UID names one: SCFA_UID, else in the working folder or next to the exe, else the official client's copy
+   * (Windows).
    */
   std::string UidProgram()
   {
@@ -357,7 +359,15 @@ namespace
     FafServerSessionSettings settings;
     settings.userAgent = "scfa-re-client";
     settings.version = gpg::diag::BuildVersion();
-    settings.uidProgram = UidProgram();
+    // The unique_id is the game's own (FafUid.h) when this build holds FAF's key; SCFA_UID still names a faf-uid
+    // program to run instead, and a build without the key looks for one (UidProgram).
+    if (scfa::online::FafUid_KeyBuiltIn() && moho::PathFromEnv(SCFA_ENV("UID")).empty()) {
+      settings.makeUniqueId = [](const std::string& session) {
+        return scfa::online::FafUid_Make(session);
+      };
+    } else {
+      settings.uidProgram = UidProgram();
+    }
     settings.userServiceUrl = CurrentServer().user;
     if (const std::string service = TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")); !service.empty()) {
       settings.userServiceUrl = service;

@@ -372,7 +372,7 @@ namespace scfa::online
       Fail("a test unique_id is never sent to FAF's own servers");
       return;
     }
-    if (mSettings.testUniqueId.empty() && mSettings.uidProgram.empty()) {
+    if (mSettings.testUniqueId.empty() && mSettings.uidProgram.empty() && !mSettings.makeUniqueId) {
       Fail("no faf-uid program set");
       return;
     }
@@ -464,7 +464,14 @@ namespace scfa::online
         return;
       }
       std::string uniqueId = mSettings.testUniqueId;
-      if (uniqueId.empty()) {
+      if (uniqueId.empty() && mSettings.makeUniqueId) {
+        const auto made = mSettings.makeUniqueId(digits);
+        if (!made) {
+          Fail("no unique_id: " + made.error());
+          return;
+        }
+        uniqueId = *made;
+      } else if (uniqueId.empty()) {
         const auto uid = platform::process::Run(mSettings.uidProgram, {digits}, std::chrono::seconds(60));
         if (!uid || uid->exitCode != 0) {
           Fail("faf-uid failed: " + (uid ? "exit " + std::to_string(uid->exitCode) + " " + uid->err : uid.error()));

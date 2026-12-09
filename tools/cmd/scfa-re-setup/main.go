@@ -2,7 +2,7 @@
 // (FAF's fa_path.lua, Steam, GOG or --fa-dir) and checks that the engine isn't running, downloads the
 // release package for this system, checks it against the release's SHA256SUMS.txt, unpacks it where the
 // engine runs from and adds a shortcut. Without FAF's client it signs in to FAF and downloads FAF's
-// latest game files itself, and it puts FAF's faf-uid next to the engine. Windows (x64, x86) and Linux
+// latest game files itself. Windows (x64, x86) and Linux
 // (x64). Standard library and x/sys only.
 package main
 
@@ -181,14 +181,13 @@ func run(o options) int {
 		return 1
 	}
 	if !engine {
-		// The install stays; faf-uid is still put beside it, and recorded for --uninstall.
-		name, fetched, err := ensureUid(sys)
-		if err != nil {
-			fmt.Printf("  faf-uid could not be downloaded (%v); FAF's lobby needs it to sign in.\n", err)
-		} else if m, merr := readManifest(sys.installDir); fetched && merr == nil && !contains(m.Extras, name) {
-			m.Extras = append(m.Extras, name)
-			if err := writeManifest(sys.installDir, m); err != nil {
-				fmt.Printf("  %s could not be updated: %v\n", manifestName, err)
+		// The install stays; a faf-uid an older setup put beside it goes.
+		if m, err := readManifest(sys.installDir); err == nil {
+			if kept := dropRetiredUid(sys.installDir, m.Extras); len(kept) != len(m.Extras) {
+				m.Extras = kept
+				if err := writeManifest(sys.installDir, m); err != nil {
+					fmt.Printf("  %s could not be updated: %v\n", manifestName, err)
+				}
 			}
 		}
 		return 0
