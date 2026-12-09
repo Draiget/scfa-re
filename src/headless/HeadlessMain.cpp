@@ -460,6 +460,8 @@ int HEADLESS_Main(
   options.seats = moho::CFG_GetArgOption("--seats", 0, nullptr);
   (void)ReadOption("--seats-listen", options.seatsListen);
   (void)ReadIntOption("--pose-budget-kbps", options.poseBudgetKbps, bad);
+#if SCFA_SERVER_MODE
+  // The pose switches live in src/remote, which only a server-mode build compiles.
   {
     int poseTracks = 1;
     if (ReadIntOption("--pose-tracks", poseTracks, bad)) {
@@ -470,6 +472,7 @@ int HEADLESS_Main(
       scfa::remote::SetPoseStillFirstSwitch(poseStillFirst != 0); // plan WP8.5, as the server's
     }
   }
+#endif
   options.poseCheck = moho::CFG_GetArgOption("--pose-check", 0, nullptr);
   options.targetAudit = moho::CFG_GetArgOption("--target-audit", 0, nullptr);
   options.oracleCheck = moho::CFG_GetArgOption("--oracle-check", 0, nullptr);
