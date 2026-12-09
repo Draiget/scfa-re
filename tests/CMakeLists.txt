@@ -852,6 +852,14 @@ set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Te
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
+# Engine addition: a released command issue helper on a unit's command queue (server mode). Linux and macOS build the
+# same file in cmake/ScfaPosixClient.cmake.
+add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL sim/UserCommandQueueTests.cpp)
+target_link_libraries(scfa_user_command_queue_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_user_command_queue_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
+set_tests_properties(user_command_queue PROPERTIES LABELS "Sim")
+
 # Engine addition: the particle.fx source patch of the low-resolution and soft particles (src/moho/particles/ParticleEffectPatch): pure text,
 # no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's particle.fx) switches on the check of the real file.
 add_executable(scfa_particle_tests EXCLUDE_FROM_ALL particles/ParticleEffectPatchTests.cpp
