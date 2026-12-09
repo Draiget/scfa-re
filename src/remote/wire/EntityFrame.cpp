@@ -344,6 +344,14 @@ namespace scfa::remote::wire
       if ((fields & kFieldPosition) != 0u) {
         writer.WriteBool(record.farPosition);
         writer.WriteBool(record.jumped);
+        if (record.jumped && !record.farPosition) {
+          writer.WriteBool(record.jumpStarts);
+          if (record.jumpStarts) {
+            writer.WriteBits(record.jumpStart[0], codec.position.x.bits);
+            writer.WriteBits(record.jumpStart[1], codec.position.y.bits);
+            writer.WriteBits(record.jumpStart[2], codec.position.z.bits);
+          }
+        }
       }
       if ((fields & kFieldPosition) != 0u && record.farPosition) {
         for (const float value : record.farValue) {
@@ -596,8 +604,17 @@ namespace scfa::remote::wire
       if ((fields & kFieldPosition) != 0u) {
         record.farPosition = reader.ReadBool();
         record.jumped = reader.ReadBool();
+        record.jumpStarts = record.jumped && !record.farPosition && reader.ReadBool();
+        record.jumpStart = {};
+        if (record.jumpStarts) {
+          record.jumpStart[0] = reader.ReadBits(codec.position.x.bits);
+          record.jumpStart[1] = reader.ReadBits(codec.position.y.bits);
+          record.jumpStart[2] = reader.ReadBits(codec.position.z.bits);
+        }
       } else {
         record.jumped = false;
+        record.jumpStarts = false;
+        record.jumpStart = {};
       }
       if ((fields & kFieldPosition) != 0u && record.farPosition) {
         for (float& value : record.farValue) {

@@ -405,6 +405,17 @@ namespace scfa::remote::client
     );
     if (mViews) {
       LogEffects(when, mViews->Effects().Total());
+      // Issue #529: entities shown jumping (a warp in the sim, drawn at once) and steps a screen would draw sliding.
+      const SRebuildStats& rebuild = mViews->Rebuilder().Stats();
+      gpg::Logf(
+        "server driver %s: %llu jumps shown at once (%llu on units); %llu steps over 8 units in one beat (longest "
+        "%.1f)",
+        when,
+        static_cast<unsigned long long>(rebuild.jumps),
+        static_cast<unsigned long long>(rebuild.unitJumps),
+        static_cast<unsigned long long>(rebuild.largeSteps),
+        rebuild.largestStep
+      );
     }
   }
 
