@@ -33,6 +33,7 @@
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/ResumableDownload.h"
 #include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -244,6 +245,9 @@ namespace
     std::string message;
     std::string path;     ///< a download's file (a mod's folder)
     bool mounted = false; ///< a mod's folder is in the game's file system
+    std::string name;     ///< a download's name for the player (the map's or mod's, the replay's game)
+    std::string waitWhy;  ///< a download waiting for the network: why, and when it goes again
+    std::chrono::steady_clock::time_point waitUntil;
     VaultPage page;
     std::vector<VaultReplay> replays;
     std::vector<VaultMod> mods;
@@ -262,14 +266,17 @@ namespace
   std::mutex gJobsLock;
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
+  std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends
 
   int StartJob(
     const std::string& kind,
-    std::function<void(Job&)> work
+    std::function<void(Job&)> work,
+    std::string name = {}
   )
   {
     auto job = std::make_shared<Job>();
     job->kind = kind;
+    job->name = std::move(name);
     {
       std::lock_guard<std::mutex> guard(gJobsLock);
       job->id = gNextJob++;
@@ -285,6 +292,82 @@ namespace
       raw->done = true;
     });
     return job->id;
+  }
+
+  /** A link's file name, for a download the launcher gave no name. */
+  std::string LinkFileName(
+    const std::string& url
+  )
+  {
+    std::string path = url.substr(0, url.find_first_of("?#"));
+    const std::size_t slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+  }
+
+  /** A waiting download's why and seconds until it goes again, into the table on top of the stack. */
+  void PushWaiting(
+    lua_State* const L,
+    Job& job
+  )
+  {
+    std::lock_guard<std::mutex> guard(job.lock);
+    SetField(L, "name", job.name);
+    if (job.waitWhy.empty()) {
+      return;
+    }
+    const auto left = std::chrono::duration_cast<std::chrono::seconds>(
+      job.waitUntil - std::chrono::steady_clock::now() + std::chrono::milliseconds(999)
+    );
+    SetField(L, "waiting", job.waitWhy);
+    SetField(L, "retryIn", static_cast<double>(std::max<long long>(0, left.count())));
+  }
+
+  /**
+   * A job's download of `call` into `body`. It goes through a part file in the launcher's data folder that survives
+   * the network (ResumableDownload.h): a dropped connection or a failed name lookup goes on from where it stopped, also
+   * in a later job for the same link once this one gave up.
+   */
+  std::expected<void, std::string> JobDownload(
+    Job& job,
+    const platform::http::Call& call,
+    std::string& body
+  )
+  {
+    std::string file;
+    for (const char c : LinkFileName(call.url)) {
+      file += (std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '-' || c == '_') ? c : '_';
+    }
+    char hash[17]{};
+    std::snprintf(hash, sizeof(hash), "%016llx", static_cast<unsigned long long>(std::hash<std::string>{}(call.url)));
+    const std::filesystem::path part =
+      moho::ONLINE_DataFolder() / "partial" / moho::PathFromUtf8(file.substr(0, 64) + "-" + hash + ".part");
+    moho::DownloadWatch watch;
+    watch.received = &job.received;
+    watch.total = &job.total;
+    watch.stop = &gJobsStop;
+    watch.waiting = [&job](const std::string& why, const std::chrono::steady_clock::time_point next) {
+      {
+        std::lock_guard<std::mutex> guard(job.lock);
+        job.waitWhy = why;
+        job.waitUntil = next;
+      }
+      LogLine(
+        job.kind + " " + job.name + ": " +
+        (why.empty() ? "downloading again"
+                     : why + "; going on with what came (" + std::to_string(job.received.load()) + " bytes)")
+      );
+    };
+    if (const auto got = moho::DOWNLOAD_ToPart(call, part, call.url, watch); !got) {
+      if (got.error().starts_with("the server answered HTTP")) {
+        moho::DOWNLOAD_DropPart(part); // a refusal (no such file): nothing to go on from
+      }
+      return std::unexpected(got.error() == "stopped" ? std::string("the game is closing") : got.error());
+    }
+    std::ifstream in(part, std::ios::binary);
+    body.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    in.close();
+    moho::DOWNLOAD_DropPart(part);
+    return {};
   }
 
   /** An API GET with the player's token: the answer's body, or why there is none. */
@@ -680,20 +763,16 @@ namespace
     }
     const std::string url = ReplayDownloadUrl(ReplayBase(), id);
     const std::filesystem::path target = DownloadsFolder() / (id + ".fafreplay");
+    const std::string name = lua_isstring(L, 2) ? lua_tostring(L, 2) : "the replay of game " + id;
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("replay", [url, target](Job& job) {
       platform::http::Call call;
       call.url = url;
       call.userAgent = UserAgent();
-      long status = 0;
       std::string body;
-      if (const auto sent = platform::http::Request(call, status, body, &job.received, &job.total); !sent) {
-        job.Fail("the replay didn't download: " + sent.error());
-        return;
-      }
-      if (status != 200) {
+      if (const auto got = JobDownload(job, call, body); !got) {
         job.Fail(
-          status == 404 ? std::string("FAF has no replay of this game")
-                        : "the replay host answered HTTP " + std::to_string(status)
+          got.error() == "the server answered HTTP 404" ? std::string("FAF has no replay of this game")
+                                                        : "the replay didn't download: " + got.error()
         );
         return;
       }
@@ -708,7 +787,7 @@ namespace
       LogLine("downloaded " + moho::PathToUtf8(target) + " (" + std::to_string(body.size()) + " bytes)");
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(target);
-    })));
+    }, name)));
     return 1;
   }
 
@@ -1307,18 +1386,14 @@ namespace
       return 2;
     }
     const std::filesystem::path mods = ModsFolder();
+    const std::string name = TableString(L, 1, "name");
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("mod", [url, uid, mods](Job& job) {
       platform::http::Call call;
       call.url = url;
       call.userAgent = UserAgent();
-      long status = 0;
       std::string body;
-      if (const auto sent = platform::http::Request(call, status, body, &job.received, &job.total); !sent) {
-        job.Fail("the mod didn't download: " + sent.error());
-        return;
-      }
-      if (status != 200) {
-        job.Fail("FAF's content server answered HTTP " + std::to_string(status));
+      if (const auto got = JobDownload(job, call, body); !got) {
+        job.Fail("the mod didn't download: " + got.error());
         return;
       }
       const auto installed = InstallModZip(body, uid, mods);
@@ -1330,7 +1405,7 @@ namespace
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(mods / moho::PathFromUtf8(*installed));
       job.message = *installed;
-    })));
+    }, name.empty() ? LinkFileName(url) : name)));
     return 1;
   }
 
@@ -1476,18 +1551,14 @@ namespace
       return 2;
     }
     const std::filesystem::path maps = MapsFolder();
+    const std::string name = TableString(L, 1, "name");
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("map", [url, maps](Job& job) {
       platform::http::Call call;
       call.url = url;
       call.userAgent = UserAgent();
-      long status = 0;
       std::string body;
-      if (const auto sent = platform::http::Request(call, status, body, &job.received, &job.total); !sent) {
-        job.Fail("the map didn't download: " + sent.error());
-        return;
-      }
-      if (status != 200) {
-        job.Fail("FAF's content server answered HTTP " + std::to_string(status));
+      if (const auto got = JobDownload(job, call, body); !got) {
+        job.Fail("the map didn't download: " + got.error());
         return;
       }
       const auto installed = InstallMapZip(body, maps);
@@ -1499,7 +1570,7 @@ namespace
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(maps / moho::PathFromUtf8(*installed));
       job.message = *installed;
-    })));
+    }, name.empty() ? LinkFileName(url) : name)));
     return 1;
   }
 
@@ -2133,6 +2204,7 @@ namespace
     SetField(L, "total", static_cast<double>(job->total.load()));
     if (!done) {
       SetField(L, "state", "working");
+      PushWaiting(L, *job);
       return 1;
     }
     if (job->thread.joinable()) {
@@ -2180,6 +2252,34 @@ namespace
     }
     std::lock_guard<std::mutex> guard(gJobsLock);
     gJobs.erase(id);
+    return 1;
+  }
+
+  /** table FafLibrary_Downloads(): the map, mod and replay downloads under way, oldest first. */
+  int DownloadsBody(
+    lua_State* const L
+  )
+  {
+    std::vector<std::shared_ptr<Job>> list;
+    {
+      std::lock_guard<std::mutex> guard(gJobsLock);
+      for (const auto& [id, job] : gJobs) {
+        if ((job->kind == "map" || job->kind == "mod" || job->kind == "replay") && !job->done.load()) {
+          list.push_back(job);
+        }
+      }
+    }
+    lua_newtable(L);
+    int index = 1;
+    for (const auto& job : list) {
+      lua_newtable(L);
+      SetField(L, "id", static_cast<double>(job->id));
+      SetField(L, "kind", job->kind);
+      SetField(L, "received", static_cast<double>(job->received.load()));
+      SetField(L, "total", static_cast<double>(job->total.load()));
+      PushWaiting(L, *job);
+      lua_rawseti(L, -2, index++);
+    }
     return 1;
   }
 
@@ -2322,7 +2422,7 @@ namespace
       &Binding<&DownloadReplayBody>,
       nullptr,
       "<global>",
-      "number FafLibrary_DownloadReplay(gameId) - downloads that game's replay; FafLibrary_Job(id) follows it."
+      "number FafLibrary_DownloadReplay(gameId, name) - downloads that game's replay; FafLibrary_Job(id) follows it."
     );
     static moho::CScrLuaBinder searchMods(
       moho::SCR_UserLuaInitSet(),
@@ -2338,7 +2438,7 @@ namespace
       &Binding<&InstallModBody>,
       nullptr,
       "<global>",
-      "number FafLibrary_InstallMod{url=, uid=} - downloads a mod from FAF's vault and makes it usable at once."
+      "number FafLibrary_InstallMod{url=, uid=, name=} - downloads a mod from FAF's vault and makes it usable at once."
     );
     static moho::CScrLuaBinder removeMod(
       moho::SCR_UserLuaInitSet(),
@@ -2354,7 +2454,8 @@ namespace
       &Binding<&InstallMapBody>,
       nullptr,
       "<global>",
-      "number FafLibrary_InstallMap{url=} - downloads a map from FAF's vault into the maps folder, mounted at once."
+      "number FafLibrary_InstallMap{url=, name=} - downloads a map from FAF's vault into the maps folder, mounted at "
+      "once."
     );
     static moho::CScrLuaBinder removeMap(
       moho::SCR_UserLuaInitSet(),
@@ -2420,6 +2521,15 @@ namespace
       "<global>",
       "table FafLibrary_Job(id) - a search's or download's state, and its answer once done (then forgotten)."
     );
+    static moho::CScrLuaBinder downloads(
+      moho::SCR_UserLuaInitSet(),
+      "FafLibrary_Downloads",
+      &Binding<&DownloadsBody>,
+      nullptr,
+      "<global>",
+      "table FafLibrary_Downloads() - the map, mod and replay downloads under way: {kind, name, received, total, "
+      "waiting, retryIn}."
+    );
   }
 
   struct LibraryLuaFuncDefBootstrap
@@ -2435,12 +2545,13 @@ namespace
 
 void moho::LIBRARY_Shutdown()
 {
+  gJobsStop = true; // a download waiting for the network ends; its part stays for the next start
   std::map<int, std::shared_ptr<Job>> jobs;
   {
     std::lock_guard<std::mutex> guard(gJobsLock);
     jobs.swap(gJobs);
   }
-  // A search ends with its answer and a download with its file; neither can be stopped halfway, so they're waited for.
+  // A search ends with its answer; a download at its next piece (gJobsStop). Both are waited for.
   for (auto& [id, job] : jobs) {
     if (job->thread.joinable()) {
       job->thread.join();

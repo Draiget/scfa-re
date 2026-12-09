@@ -50,6 +50,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ReleaseSigning.h"
+#include "moho/app/ResumableDownload.h"
 #include "moho/app/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -227,6 +228,26 @@ namespace
     std::vector<int> tested;
     std::vector<int> replayChecked;
     int latest = 0;
+    /// The file downloading now, which of how many, and, while the network is down, why and when it goes again.
+    std::string item;
+    int index = 0;
+    int count = 0;
+    std::string waitWhy;
+    std::chrono::steady_clock::time_point waitUntil;
+
+    /** The file downloading now: its name, which of how many (1-based; 0 of 0 for one file alone). */
+    void Item(
+      const std::string& name,
+      const int index_,
+      const int count_
+    )
+    {
+      std::lock_guard<std::mutex> guard(lock);
+      item = name;
+      index = index_;
+      count = count_;
+      waitWhy.clear();
+    }
 
     void Set(
       const std::string& state_,
@@ -236,6 +257,8 @@ namespace
       std::lock_guard<std::mutex> guard(lock);
       state = state_;
       (state_ == "failed" ? message : step) = text;
+      item.clear(); // a new step: a download names its file again (Item)
+      waitWhy.clear();
     }
   };
 
@@ -263,6 +286,10 @@ namespace
       task.message.clear();
       task.result.clear();
       task.key = key;
+      task.item.clear();
+      task.index = 0;
+      task.count = 0;
+      task.waitWhy.clear();
     }
     task.received = 0;
     task.total = 0;
@@ -275,6 +302,8 @@ namespace
       }
       {
         std::lock_guard<std::mutex> guard(task.lock);
+        task.item.clear();
+        task.waitWhy.clear();
         if (answer) {
           task.state = "ready";
           task.result = *answer;
@@ -304,6 +333,16 @@ namespace
     SetField(L, "received", static_cast<double>(task.received.load()));
     SetField(L, "total", static_cast<double>(task.total.load()));
     SetField(L, "latestGameVersion", static_cast<double>(task.latest));
+    SetField(L, "item", task.item);
+    SetField(L, "index", static_cast<double>(task.index));
+    SetField(L, "count", static_cast<double>(task.count));
+    if (!task.waitWhy.empty()) {
+      const auto left = std::chrono::duration_cast<std::chrono::seconds>(
+        task.waitUntil - std::chrono::steady_clock::now() + std::chrono::milliseconds(999)
+      );
+      SetField(L, "waiting", task.waitWhy);
+      SetField(L, "retryIn", static_cast<double>(std::max<long long>(0, left.count())));
+    }
     const std::pair<const char*, const std::vector<int>*> lists[] = {
       {"testedGameVersions", &task.tested},
       {"replayChecked", &task.replayChecked},
@@ -340,78 +379,6 @@ namespace
     return body;
   }
 
-  /**
-   * Downloads `url` into `target` as it comes, hashing it on the way: `sha256` or `md5` (lowercase hex) must match,
-   * else the file goes. Progress into the task.
-   */
-  std::expected<void, std::string> Download(
-    Task& task,
-    const std::string& url,
-    const std::string& headers,
-    const std::filesystem::path& target,
-    const std::string& sha256,
-    const std::string& md5
-  )
-  {
-    platform::http::Stream stream;
-    platform::http::Call call;
-    call.url = url;
-    call.headers = headers;
-    const auto status = stream.Open(call);
-    if (!status) {
-      return std::unexpected("no answer from " + url + ": " + status.error());
-    }
-    if (*status != 200) {
-      return std::unexpected(
-        moho::PathToUtf8(target.filename()) + ": the server answered HTTP " + std::to_string(*status)
-      );
-    }
-    std::error_code error;
-    std::filesystem::create_directories(target.parent_path(), error);
-    std::filesystem::path part = target;
-    part += ".part";
-    std::ofstream out(part, std::ios::binary | std::ios::trunc);
-    if (!out) {
-      return std::unexpected("can't write " + moho::PathToUtf8(part));
-    }
-    gpg::SHA256 sha;
-    gpg::MD5Context md;
-    md.Reset();
-    for (;;) {
-      const auto piece = stream.Read();
-      if (!piece) {
-        out.close();
-        std::filesystem::remove(part, error);
-        return std::unexpected(moho::PathToUtf8(target.filename()) + " broke off: " + piece.error());
-      }
-      if (piece->empty()) {
-        break;
-      }
-      if (task.stop) {
-        out.close();
-        std::filesystem::remove(part, error);
-        return std::unexpected(std::string("the game is ending"));
-      }
-      out.write(piece->data(), static_cast<std::streamsize>(piece->size()));
-      sha.Update(piece->data(), piece->size());
-      md.Update(piece->data(), piece->size());
-      task.received += piece->size();
-    }
-    out.close();
-    const gpg::SHA256::Digest digest = sha.Snapshot();
-    const std::string gotSha = Hex(digest.data(), digest.size());
-    const std::string gotMd5 = md.Digest().ToString().c_str();
-    if ((!sha256.empty() && Lower(sha256) != gotSha) || (!md5.empty() && Lower(md5) != gotMd5)) {
-      std::filesystem::remove(part, error);
-      return std::unexpected(moho::PathToUtf8(target.filename()) + " didn't match its checksum");
-    }
-    RenameNewFile(part, target, error);
-    if (error) {
-      return std::unexpected("can't put " + moho::PathToUtf8(target) + " in place: " + error.message());
-    }
-    return {};
-  }
-
   std::string FileMd5(
     const std::filesystem::path& path
   )
@@ -446,6 +413,73 @@ namespace
     }
     const gpg::SHA256::Digest digest = sha.Snapshot();
     return Hex(digest.data(), digest.size());
+  }
+
+  /**
+   * Downloads `url` into `target`: `sha256` or `md5` (lowercase hex) must match. The download goes into a part file
+   * beside it and survives the network (ResumableDownload.h): a failed name lookup, a dropped connection or a busy
+   * server is tried again from where it stopped, and a part the download gave up on is where the next check goes on.
+   * A part that doesn't match its checksum is downloaded once more from the start. Progress into the task.
+   */
+  std::expected<void, std::string> Download(
+    Task& task,
+    const std::string& url,
+    const std::string& headers,
+    const std::filesystem::path& target,
+    const std::string& sha256,
+    const std::string& md5
+  )
+  {
+    std::filesystem::path part = target;
+    part += ".part";
+    platform::http::Call call;
+    call.url = url;
+    call.headers = headers;
+    const std::string name = moho::PathToUtf8(target.filename());
+    moho::DownloadWatch watch;
+    watch.received = &task.received;
+    watch.total = &task.total;
+    watch.stop = &task.stop;
+    watch.waiting = [&task, name](const std::string& why, const std::chrono::steady_clock::time_point next) {
+      {
+        std::lock_guard<std::mutex> guard(task.lock);
+        task.waitWhy = why;
+        task.waitUntil = next;
+      }
+      if (!why.empty()) {
+        const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(next - std::chrono::steady_clock::now());
+        LogLine(
+          task.key + ": " + name + ": " + why + "; going on in " + std::to_string(seconds.count() + 1) +
+          " s with what came (" + std::to_string(task.received.load()) + " bytes)"
+        );
+      } else {
+        LogLine(task.key + ": " + name + ": downloading again from " + std::to_string(task.received.load()) + " bytes");
+      }
+    };
+    const std::string identity = !sha256.empty() ? "sha256 " + Lower(sha256) : "md5 " + Lower(md5);
+    for (int fresh = 0;; ++fresh) {
+      if (const auto got = moho::DOWNLOAD_ToPart(call, part, identity, watch); !got) {
+        return std::unexpected(
+          name + ": " + (got.error() == "stopped" ? std::string("the game is ending") : got.error())
+        );
+      }
+      const bool matches = !sha256.empty() ? FileSha256(part) == Lower(sha256) : FileMd5(part) == Lower(md5);
+      if (matches) {
+        break;
+      }
+      moho::DOWNLOAD_DropPart(part);
+      if (fresh == 1) {
+        return std::unexpected(name + " didn't match its checksum");
+      }
+      LogLine(task.key + ": " + name + " didn't match its checksum; downloading it again from the start");
+    }
+    std::error_code error;
+    RenameNewFile(part, target, error);
+    if (error) {
+      return std::unexpected("can't put " + moho::PathToUtf8(target) + " in place: " + error.message());
+    }
+    moho::DOWNLOAD_DropPart(part); // its identity file
+    return {};
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -600,6 +634,7 @@ namespace
         return std::unexpected(tag + " lists " + name + ", but its page has no download for it");
       }
       task.Set("working", "downloading " + name);
+      task.Item(name, 0, 0);
       task.received = 0;
       if (const auto done = Download(task, asset->url, {}, target, sha, {}); !done) {
         return std::unexpected(done.error());
@@ -1038,6 +1073,7 @@ namespace
         "working",
         "downloading " + file.name + " (" + std::to_string(i + 1) + " of " + std::to_string(files.size()) + ")"
       );
+      task.Item(file.name, static_cast<int>(i + 1), static_cast<int>(files.size()));
       task.received = 0;
       const std::string headers =
         file.hmacParameter.empty() ? std::string() : file.hmacParameter + ": " + file.hmacToken + "\r\n";
@@ -1156,6 +1192,7 @@ namespace
         "working",
         "downloading " + file.name + " (" + std::to_string(i + 1) + " of " + std::to_string(files.size()) + ")"
       );
+      task.Item(file.name, static_cast<int>(i + 1), static_cast<int>(files.size()));
       task.received = 0;
       const std::string headers =
         file.hmacParameter.empty() ? std::string() : file.hmacParameter + ": " + file.hmacToken + "\r\n";
@@ -1470,7 +1507,8 @@ namespace
 
 void moho::UPDATES_Shutdown()
 {
-  // A download gives up at its next piece; a file it hadn't finished goes, so the next start fetches it again.
+  // A download gives up at its next piece or wait; the part it hadn't finished stays, and the next check goes on from
+  // it.
   for (Task* const task : {&gUpdate, &gFiles, &gLatest}) {
     task->stop = true;
   }

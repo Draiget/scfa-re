@@ -812,8 +812,9 @@ endif()
 if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
-    online/UpdateRulesTests.cpp online/GameFilesUpdateTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp
-    ${CMAKE_SOURCE_DIR}/src/moho/app/UpdateRules.cpp ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
+    online/UpdateRulesTests.cpp online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/UpdateRules.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
   target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_mbedtls gtest_main zlib123 scfa_zstd)

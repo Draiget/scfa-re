@@ -852,6 +852,7 @@ namespace platform::http
     ChunkDecoder chunks;
     long long left = -1;
     std::string pending; ///< body bytes read with the head, handed out first
+    int idleTimeoutMs = -1;
   };
 
   Stream::Stream()
@@ -868,40 +869,67 @@ namespace platform::http
   )
   {
     Close();
-    Target target;
-    if (!Crack(call.url, target)) {
-      return std::unexpected("not a link: " + call.url);
-    }
-    auto connection = std::make_shared<Connection>();
-    {
+    // Redirects are followed, up to 5, as Request does (a GitHub release's file answers with one to its storage).
+    Call current = call;
+    for (int hop = 0;; ++hop) {
+      Target target;
+      if (!Crack(current.url, target)) {
+        return std::unexpected("not a link: " + current.url);
+      }
+      auto connection = std::make_shared<Connection>();
+      {
+        std::lock_guard<std::mutex> lock(mState->lock);
+        mState->connection = connection; // published first, so Close from another thread can end a slow answer
+        mState->idleTimeoutMs = call.idleTimeoutMs > 0 ? call.idleTimeoutMs : -1;
+      }
+      if (auto opened = connection->Open(target); !opened) {
+        return std::unexpected(opened.error());
+      }
+      const std::string request = RequestText(current, target, {}) + current.body;
+      if (!connection->WriteAll(request.data(), request.size())) {
+        return std::unexpected("sending to " + target.host + " failed");
+      }
+      auto head = ReadHead(*connection, target.host);
+      if (!head) {
+        return std::unexpected(head.error());
+      }
+      const bool redirect =
+        head->status == 301 || head->status == 302 || head->status == 303 || head->status == 307 || head->status == 308;
+      if (redirect && !head->location.empty() && hop < 5) {
+        std::string next = head->location;
+        if (next.rfind("http://", 0) != 0 && next.rfind("https://", 0) != 0) {
+          const std::string host = target.bracketed ? "[" + target.host + "]" : target.host;
+          next = std::string(target.secure ? "https://" : "http://") + host + ":" + target.port +
+            (next.starts_with("/") ? next : "/" + next);
+        }
+        if (target.secure && next.rfind("http://", 0) == 0) {
+          return std::unexpected("refused a redirect from https to plain http: " + next);
+        }
+        connection->Close();
+        current.url = next;
+        if (head->status == 303) {
+          current.method = "GET";
+          current.body.clear();
+        }
+        continue;
+      }
       std::lock_guard<std::mutex> lock(mState->lock);
-      mState->connection = connection; // published first, so Close from another thread can end a slow answer
+      mState->head = *head;
+      mState->chunks = {};
+      mState->left = head->length;
+      mState->pending = std::move(head->extra);
+      return head->status;
     }
-    if (auto opened = connection->Open(target); !opened) {
-      return std::unexpected(opened.error());
-    }
-    const std::string request = RequestText(call, target, {}) + call.body;
-    if (!connection->WriteAll(request.data(), request.size())) {
-      return std::unexpected("sending to " + target.host + " failed");
-    }
-    auto head = ReadHead(*connection, target.host);
-    if (!head) {
-      return std::unexpected(head.error());
-    }
-    std::lock_guard<std::mutex> lock(mState->lock);
-    mState->head = *head;
-    mState->chunks = {};
-    mState->left = head->length;
-    mState->pending = std::move(head->extra);
-    return head->status;
   }
 
   std::expected<std::string, std::string> Stream::Read()
   {
     std::shared_ptr<Connection> connection;
+    int idle = -1;
     {
       std::lock_guard<std::mutex> lock(mState->lock);
       connection = mState->connection;
+      idle = mState->idleTimeoutMs;
     }
     if (!connection) {
       return std::unexpected("not open");
@@ -913,10 +941,15 @@ namespace platform::http
         raw.swap(mState->pending);
       }
       if (raw.empty()) {
-        if (!connection->ReadSome(raw, -1)) {
-          return std::unexpected("the answer broke off");
+        if (!connection->ReadSome(raw, idle)) {
+          return std::unexpected(idle > 0 ? "the answer broke off or stalled" : "the answer broke off");
         }
         if (raw.empty()) {
+          std::lock_guard<std::mutex> lock(mState->lock);
+          // Closed before the length the answer said, or inside a chunked body: cut off, not ended.
+          if (mState->left > 0 || (mState->head.chunked && mState->chunks.step != ChunkDecoder::Step::Done)) {
+            return std::unexpected("the answer broke off");
+          }
           return std::string(); // the server closed: the body ended
         }
       }
@@ -942,6 +975,28 @@ namespace platform::http
       }
       return raw;
     }
+  }
+
+  std::string Stream::Header(
+    const std::string_view name
+  ) const
+  {
+    std::lock_guard<std::mutex> lock(mState->lock);
+    const std::string& top = mState->head.headers;
+    const std::string wanted = Lower(std::string(name));
+    for (std::size_t at = top.find("\r\n"); at != std::string::npos;) {
+      const std::size_t lineEnd = top.find("\r\n", at + 2);
+      const std::string line = top.substr(at + 2, lineEnd == std::string::npos ? std::string::npos : lineEnd - at - 2);
+      const std::size_t colon = line.find(':');
+      if (colon != std::string::npos && Lower(line.substr(0, colon)) == wanted) {
+        std::string value = line.substr(colon + 1);
+        value.erase(0, value.find_first_not_of(' '));
+        value.erase(value.find_last_not_of(" \t") + 1);
+        return value;
+      }
+      at = lineEnd;
+    }
+    return {};
   }
 
   void Stream::Close()
