@@ -109,8 +109,8 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
 {
   const std::vector<std::string> args = platform::process::CurrentArgs();
   OutsideLaunchFacts facts;
-  facts.link = HasArg(args, "/gpgnet");
-  facts.nativeNet = HasArg(args, "/nativenet");
+  facts.handoff = HasArg(args, "/scfahandoff");
+  facts.gpgnet = HasArg(args, "/gpgnet");
   facts.testBuild = CFG_AcceptsExternalLaunchLink();
   for (const platform::process::Ancestor& ancestor : platform::process::Ancestors(kAncestorDepth)) {
     if (IsRefusedLauncher(ancestor.program, ancestor.product)) {
@@ -118,17 +118,17 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
       break;
     }
   }
-  if (facts.link && facts.nativeNet && !facts.testBuild && facts.refusedLauncher.empty()) {
+  if (facts.handoff && !facts.gpgnet && !facts.testBuild && facts.refusedLauncher.empty()) {
     facts.release = OwnRelease();
   }
 
   const std::optional<std::string> refusal = OutsideLaunchRefusal(facts);
-  CFG_SetExternalLaunchLinkAllowed(facts.link && !refusal.has_value());
+  CFG_SetExternalLaunchLinkAllowed(facts.handoff && !refusal.has_value());
   if (refusal) {
     gpg::Warnf("Startup: refused: %s", refusal->c_str());
-  } else if (facts.link) {
-    const std::string how = facts.testBuild ? std::string("test build") : "release " + *facts.release + ", own network";
-    gpg::Logf("Startup: started by another program to run its lobby (%s)", how.c_str());
+  } else if (facts.handoff) {
+    const std::string how = facts.testBuild ? std::string("test build") : "release " + *facts.release;
+    gpg::Logf("Startup: a launcher hands the game its sign-in and game (%s)", how.c_str());
   }
   return refusal;
 }

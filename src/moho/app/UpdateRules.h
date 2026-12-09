@@ -53,17 +53,17 @@ namespace moho
   /** What startup knows about how the game was started (moho/app/OutsideLaunch.cpp). */
   struct OutsideLaunchFacts
   {
-    bool link = false;           ///< `/gpgnet` on the command line: another program runs the game's lobby
-    bool nativeNet = false;      ///< `/nativenet` on the command line: the game plays over its own network
+    bool handoff = false;        ///< `/scfahandoff`: a launcher hands the game its sign-in and the game to play
+    bool gpgnet = false;         ///< `/gpgnet`: retail's link to the FAF client, which this engine doesn't have
     bool testBuild = false;      ///< a build for the multiplayer test rigs (SCFA_EXTERNAL_LAUNCH_LINK)
     std::string refusedLauncher; ///< the refused launcher above this program, empty when there is none
     std::expected<std::string, std::string> release = std::unexpected(std::string()); ///< tag, or why not a release
   };
 
   /**
-   * Why the game won't start as it was started, or nothing. A refused launcher is refused whatever it asks for.
-   * Another program may run the game's lobby (`/gpgnet`) only in a test build, or in an official signed release
-   * started with `/nativenet`.
+   * Why the game won't start as it was started, or nothing. A refused launcher is refused whatever it asks for. The
+   * engine has no GPGNet, so a start with `/gpgnet` is refused. A launcher's handoff (`/scfahandoff`) is taken only
+   * by an official signed release of this engine, or by a test build.
    */
   [[nodiscard]] std::optional<std::string> OutsideLaunchRefusal(const OutsideLaunchFacts& facts);
 } // namespace moho

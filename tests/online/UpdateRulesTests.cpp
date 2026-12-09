@@ -171,28 +171,34 @@ TEST(
 
 TEST(
   UpdateRules,
-  AnotherProgramRunsTheLobbyOnlyOfASignedReleaseOnItsOwnNetwork
+  ALauncherHandsTheGameOverOnlyToASignedReleaseAndNeverOverGpgNet
 )
 {
   moho::OutsideLaunchFacts facts;
   // Started from its own shortcut: nothing to refuse, release or not.
   EXPECT_FALSE(moho::OutsideLaunchRefusal(facts).has_value());
 
-  facts.link = true;
+  facts.handoff = true;
   facts.release = std::unexpected(std::string("there is no signed release.json next to it"));
-  EXPECT_TRUE(moho::OutsideLaunchRefusal(facts).has_value()) << "no /nativenet";
-  facts.nativeNet = true;
   const auto unsigned_ = moho::OutsideLaunchRefusal(facts);
   ASSERT_TRUE(unsigned_.has_value());
   EXPECT_NE(unsigned_->find("there is no signed release.json next to it"), std::string::npos);
   facts.release = std::string("2026.12.003");
   EXPECT_FALSE(moho::OutsideLaunchRefusal(facts).has_value());
 
-  // The test rigs' builds take the link without the release's conditions.
+  // The test rigs' builds take the handoff without the release's conditions.
   moho::OutsideLaunchFacts rig;
-  rig.link = true;
+  rig.handoff = true;
   rig.testBuild = true;
   EXPECT_FALSE(moho::OutsideLaunchRefusal(rig).has_value());
+
+  // No GPGNet: a start that asks for it is refused, signed release and test build alike.
+  for (moho::OutsideLaunchFacts old : {moho::OutsideLaunchFacts{}, facts, rig}) {
+    old.gpgnet = true;
+    const auto refusal = moho::OutsideLaunchRefusal(old);
+    ASSERT_TRUE(refusal.has_value());
+    EXPECT_NE(refusal->find("/gpgnet"), std::string::npos);
+  }
 
   // The refused launcher is refused whatever it asks for, in any build.
   for (moho::OutsideLaunchFacts refused : {moho::OutsideLaunchFacts{}, facts, rig}) {
