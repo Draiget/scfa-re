@@ -268,6 +268,8 @@ namespace
   int gNextJob = 1;
   std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends
   std::set<std::string> gPartsInUse;  ///< the part files jobs download into now (under gJobsLock)
+  std::mutex gInstallLock;            ///< a map or mod being unpacked: two jobs for one never unpack at once
+  std::once_flag gPartsPruned;        ///< parts left more than a week ago go, once a session
 
   int StartJob(
     const std::string& kind,
@@ -342,12 +344,26 @@ namespace
     std::snprintf(hash, sizeof(hash), "%016llx", static_cast<unsigned long long>(std::hash<std::string>{}(call.url)));
     // The part of a link another job downloads now (the map a replay needs, fetched from the maps page as well) is
     // that job's: this one takes a part of its own, so two never write one file.
+    const std::filesystem::path partial = moho::ONLINE_DataFolder() / "partial";
+    std::call_once(gPartsPruned, [&partial] {
+      // A download given up long ago that nobody asked for again: its part isn't kept for ever.
+      std::error_code error;
+      const auto weekAgo = std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 7);
+      for (const auto& entry : std::filesystem::directory_iterator(partial, error)) {
+        std::error_code ignored;
+        if (entry.is_regular_file(ignored) && entry.last_write_time(ignored) < weekAgo) {
+          std::filesystem::remove(entry.path(), ignored);
+        }
+      }
+    });
     std::string name = file.substr(0, 64) + "-" + hash;
+    bool own = false; // a part of this job's own name, which no later job goes on from
     {
       std::lock_guard<std::mutex> guard(gJobsLock);
       if (!gPartsInUse.insert(name).second) {
         name += "-" + std::to_string(job.id);
         gPartsInUse.insert(name);
+        own = true;
       }
     }
     struct Release
@@ -359,7 +375,7 @@ namespace
         gPartsInUse.erase(name);
       }
     } release{name};
-    const std::filesystem::path part = moho::ONLINE_DataFolder() / "partial" / moho::PathFromUtf8(name + ".part");
+    const std::filesystem::path part = partial / moho::PathFromUtf8(name + ".part");
     moho::DownloadWatch watch;
     watch.received = &job.received;
     watch.total = &job.total;
@@ -377,8 +393,8 @@ namespace
       );
     };
     if (const auto got = moho::DOWNLOAD_ToPart(call, part, call.url, watch); !got) {
-      if (got.error().starts_with("the server answered HTTP")) {
-        moho::DOWNLOAD_DropPart(part); // a refusal (no such file): nothing to go on from
+      if (own || got.error().starts_with("the server answered HTTP")) {
+        moho::DOWNLOAD_DropPart(part); // a refusal (no such file), or a part no later job would go on from
       }
       return std::unexpected(got.error() == "stopped" ? std::string("the game is closing") : got.error());
     }
@@ -1415,7 +1431,9 @@ namespace
         job.Fail("the mod didn't download: " + got.error());
         return;
       }
+      std::unique_lock<std::mutex> installing(gInstallLock); // one unpacks at a time (they share <root>.part)
       const auto installed = InstallModZip(body, uid, mods);
+      installing.unlock();
       if (!installed) {
         job.Fail(installed.error());
         return;
@@ -1580,7 +1598,9 @@ namespace
         job.Fail("the map didn't download: " + got.error());
         return;
       }
+      std::unique_lock<std::mutex> installing(gInstallLock); // one unpacks at a time (they share <root>.part)
       const auto installed = InstallMapZip(body, maps);
+      installing.unlock();
       if (!installed) {
         job.Fail(installed.error());
         return;

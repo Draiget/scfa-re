@@ -200,6 +200,15 @@ function Create(launcher, bar)
             return
         end
         local tint = summary.waiting and C.warn or C.accent
+        -- A narrow window leaves the icon and its bar under it only (launcher.lua gives the width); the tip says all.
+        local compact = self.Width() < Scale(120)
+        if compact ~= self.compact then
+            self.compact = compact
+            track.Left:Set(compact and icon.Left or heading.Left)
+            Theme.SetVisible(heading, not compact)
+            Theme.SetVisible(name, not compact)
+            Theme.SetVisible(amount, not compact)
+        end
         Theme.SetText(heading, Fit(heading, summary.heading, self.Width() - Scale(28)))
         Theme.SetColor(heading, summary.waiting and C.warn or C.muted)
         Theme.SetText(amount, summary.amount)
