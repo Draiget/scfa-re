@@ -85,6 +85,33 @@ namespace platform::http
       out.secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
       return true;
     }
+
+    /** Why a request to `host` got no answer, in words, with WinHTTP's error number. */
+    std::string NoAnswer(
+      const std::string& host,
+      const DWORD error
+    )
+    {
+      const char* why = nullptr;
+      switch (error) {
+      case ERROR_WINHTTP_NAME_NOT_RESOLVED:
+        why = "the name didn't resolve (DNS)";
+        break;
+      case ERROR_WINHTTP_CANNOT_CONNECT:
+        why = "can't connect";
+        break;
+      case ERROR_WINHTTP_TIMEOUT:
+        why = "timed out";
+        break;
+      case ERROR_WINHTTP_CONNECTION_ERROR:
+        why = "the connection was reset";
+        break;
+      default:
+        break;
+      }
+      return "no answer from " + host + " (" + (why ? std::string(why) + ", " : std::string()) + "error " +
+        std::to_string(error) + ")";
+    }
   } // namespace
 
   void SetDefaultUserAgent(
@@ -175,8 +202,7 @@ namespace platform::http
       }
     }
     if (!ok) {
-      error = "no answer from " + std::string(call.url.substr(0, call.url.find('/', 8))) + " (error " +
-        std::to_string(::GetLastError()) + ")";
+      error = NoAnswer(call.url.substr(0, call.url.find('/', 8)), ::GetLastError());
     }
     while (ok) {
       DWORD available = 0;
@@ -222,6 +248,7 @@ namespace platform::http
     HINTERNET session = nullptr;
     HINTERNET connection = nullptr;
     HINTERNET request = nullptr;
+    int idleTimeoutMs = 0;
 
     void Drop()
     {
@@ -276,10 +303,11 @@ namespace platform::http
       mState->session = session;
       mState->connection = connection;
       mState->request = request;
+      mState->idleTimeoutMs = call.idleTimeoutMs;
     }
     if (request != nullptr) {
-      // An event stream stays quiet between events: no receive timeout (Close ends a wait).
-      (void)::WinHttpSetTimeouts(request, 0, 60000, 30000, 0);
+      // An event stream stays quiet between events: no receive timeout (Close ends a wait). A download gives one.
+      (void)::WinHttpSetTimeouts(request, 0, 60000, 30000, call.idleTimeoutMs > 0 ? call.idleTimeoutMs : 0);
     }
     const std::wstring headers = Widen(call.headers);
     const bool ok = request != nullptr &&
@@ -296,9 +324,7 @@ namespace platform::http
     if (!ok) {
       const DWORD error = ::GetLastError();
       Close();
-      return std::unexpected(
-        "no answer from " + call.url.substr(0, call.url.find('/', 8)) + " (error " + std::to_string(error) + ")"
-      );
+      return std::unexpected(NoAnswer(call.url.substr(0, call.url.find('/', 8)), error));
     }
     DWORD code = 0;
     DWORD size = sizeof(code);
@@ -327,7 +353,11 @@ namespace platform::http
     // an answer without a length that stays open (an event stream), keeping events that came long ago.
     DWORD available = 0;
     if (!::WinHttpQueryDataAvailable(request, &available)) {
-      return std::unexpected("the answer broke off (error " + std::to_string(::GetLastError()) + ")");
+      const DWORD error = ::GetLastError();
+      return std::unexpected(
+        std::string(error == ERROR_WINHTTP_TIMEOUT ? "the answer stalled" : "the answer broke off") + " (error " +
+        std::to_string(error) + ")"
+      );
     }
     if (available == 0) {
       return std::string(); // the server closed: the body ended
@@ -338,6 +368,29 @@ namespace platform::http
       return std::unexpected("the answer broke off (error " + std::to_string(::GetLastError()) + ")");
     }
     return std::string(buffer, read);
+  }
+
+  std::string Stream::Header(
+    const std::string_view name
+  ) const
+  {
+    std::lock_guard<std::mutex> lock(mState->lock);
+    if (mState->request == nullptr || name.empty()) {
+      return {};
+    }
+    const std::wstring wide = Widen(std::string(name));
+    wchar_t value[512]{};
+    DWORD size = sizeof(value);
+    if (!::WinHttpQueryHeaders(
+          mState->request, WINHTTP_QUERY_CUSTOM, wide.c_str(), value, &size, WINHTTP_NO_HEADER_INDEX
+        )) {
+      return {};
+    }
+    std::string out;
+    for (DWORD i = 0; i < size / sizeof(wchar_t) && value[i] != 0; ++i) {
+      out += value[i] < 128 ? static_cast<char>(value[i]) : '?';
+    }
+    return out;
   }
 
   void Stream::Close()

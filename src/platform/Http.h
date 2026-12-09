@@ -8,7 +8,7 @@
  *
  * - Windows (src/platform/windows/HttpWindows.cpp): WinHTTP, so the system's proxy settings and certificate store
  *   apply. The request code is the map editor's (src/editor/doc/EdHttp.cpp before WP1), unchanged.
- * - POSIX: not written yet; the Linux and macOS clients bring theirs.
+ * - POSIX (src/platform/posix/HttpPosix.cpp): HTTP/1.1 over BSD sockets, TLS by Mbed TLS.
  */
 
 #include <atomic>
@@ -30,6 +30,12 @@ namespace platform::http
     std::string body;
     /** The User-Agent; empty: the process's default (SetDefaultUserAgent). */
     std::string userAgent;
+    /**
+     * Stream only: how long a Read waits for the next bytes before it fails, in milliseconds. 0: no limit, for an
+     * event stream that stays quiet between events. A download sets it, so a link that went dead without a word
+     * (a network that dropped away) fails and can go again instead of waiting for ever.
+     */
+    int idleTimeoutMs = 0;
   };
 
   /**
@@ -65,8 +71,13 @@ namespace platform::http
 
     /** Sends `call`; the HTTP status once the server answered. */
     [[nodiscard]] std::expected<long, std::string> Open(const Call& call);
-    /** The next part of the body (empty: the body ended). */
+    /**
+     * The next part of the body (empty: the body ended). A body that ends before the length its answer said is an
+     * error, not an end: the connection broke off.
+     */
     [[nodiscard]] std::expected<std::string, std::string> Read();
+    /** A header of the answer Open read (`Content-Length`, `Content-Range`; any case), or empty without it. */
+    [[nodiscard]] std::string Header(std::string_view name) const;
     void Close();
 
   private:
