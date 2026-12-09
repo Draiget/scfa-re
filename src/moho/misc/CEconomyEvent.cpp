@@ -785,6 +785,7 @@ int moho::cfunc_CreateEconomyEventL(
   const LuaPlus::LuaObject callbackObject(LuaPlus::LuaStackObject(state, 5));
   auto* const event = new CEconomyEvent(unit, energy, mass, duration, callbackObject);
   unit->mEconomyEventListHead.push_back(event);
+  unit->NoteEconomyEvent(); // sim_EconomyEventHint
 
   event->mLuaObj.PushStack(state);
   return 1;

@@ -676,6 +676,7 @@ void Unit::SerEconomyEvents(
 
   while (economyEvent != nullptr) {
     mEconomyEventListHead.push_back(economyEvent);
+    NoteEconomyEvent(); // sim_EconomyEventHint
     economyEvent = nullptr;
     ownerRef = gpg::RRef{};
     archive.ReadPointerOwned(&economyEvent, &ownerRef);
@@ -1108,7 +1109,7 @@ namespace moho
         AiBuilder->BuilderSetFactoryQueueDirty(factoryDirty);
       }
 #if SCFA_ARCH_64BIT
-      mQueueHint = 7u; // engine addition (sim_QueueHint): a loaded unit starts like a new one
+      mQueueHint = 15u; // engine addition (sim_QueueHint, sim_EconomyEventHint): a loaded unit starts like a new one
 #endif
     }
 
