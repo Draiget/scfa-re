@@ -545,10 +545,12 @@ namespace
   };
 
   // Only found and erased by key, never walked: the map's order reaches nothing (mounting is outside the sim).
+  // Never destroyed: the wait-handle set is made before it, so at exit its destructor (the VFS's mount points let
+  // their archives go, RemoveEntry) runs after a static map here would already be gone (issue #543).
   std::unordered_map<const moho::SFileWaitHandle*, ArchiveStamp>& ArchiveStamps()
   {
-    static std::unordered_map<const moho::SFileWaitHandle*, ArchiveStamp> stamps;
-    return stamps;
+    static auto* const stamps = new std::unordered_map<const moho::SFileWaitHandle*, ArchiveStamp>();
+    return *stamps;
   }
 
   [[nodiscard]]
@@ -585,11 +587,14 @@ namespace
     return now.has_value() && (now->size != known->second.size || now->time != known->second.time);
   }
 
-  /** The mounted paths of entries that differ between archives replaced on disk and their new files (main thread). */
+  /**
+   * The mounted paths of entries that differ between archives replaced on disk and their new files (main thread).
+   * Never destroyed, like ArchiveStamps: a mount during exit must not find it gone.
+   */
   fa::vector<fa::string>& ReplacedEntries()
   {
-    static fa::vector<fa::string> paths;
-    return paths;
+    static auto* const paths = new fa::vector<fa::string>();
+    return *paths;
   }
 
   /**
