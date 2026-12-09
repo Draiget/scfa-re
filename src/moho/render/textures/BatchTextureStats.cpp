@@ -46,8 +46,11 @@ namespace moho::batch_texture_stats
 
     State& Get()
     {
-      static State state;
-      return state;
+      // Never destroyed: the texture caches (CD3DFileBatchTexture.cpp's sTextureMap and sFileTextures) and the
+      // batcher release their images during static destruction at exit, after a function-local State would be gone,
+      // and each release reports here.
+      static State* const state = new State();
+      return *state;
     }
 
     [[nodiscard]] bool IsInterfaceImage(
