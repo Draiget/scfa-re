@@ -119,7 +119,9 @@ namespace moho
   enum EMauiKeyCode : std::int32_t
   {
 #define MOHO_DEFINE_EMAUI_KEYCODE(name, value) name = value,
-    MOHO_EMAUI_KEYCODE_LIST(MOHO_DEFINE_EMAUI_KEYCODE)
+    MOHO_EMAUI_KEYCODE_LIST(
+      MOHO_DEFINE_EMAUI_KEYCODE
+    )
 #undef MOHO_DEFINE_EMAUI_KEYCODE
   };
 

@@ -39,7 +39,6 @@ namespace moho
     LAYER_Air = 16,
 
     LAYER_Orbit = 32,
-
   };
 
   enum EEntityAttribute : std::int32_t
@@ -71,7 +70,6 @@ namespace moho
     ENTATTR_RadarStealth = 11,
 
     ENTATTR_SonarStealth = 12,
-
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EEntityAttribute) == 0x04, "EEntityAttribute size must be 0x04");
