@@ -227,6 +227,7 @@ set(SCFA_ENGINE_SOURCES
   moho/resource/ResourceReflectionHelpers.cpp
   moho/render/d3d/CD3DTextureResourceFactory.cpp
   moho/resource/IResources.cpp
+  moho/render/textures/BatchTextureStats.cpp
   moho/render/textures/CD3DBatchTexture.cpp
   moho/render/textures/CD3DSolidBatchTexture.cpp
   moho/render/textures/CD3DDynamicTextureSheet.cpp
