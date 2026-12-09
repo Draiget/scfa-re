@@ -367,6 +367,16 @@ namespace
       };
     } else {
       settings.uidProgram = UidProgram();
+      if (settings.uidProgram.empty()) {
+        settings.makeUniqueId = [](const std::string&) -> std::expected<std::string, std::string> {
+          return std::unexpected(
+            std::string(
+              "this build has no FAF key (its configure couldn't download FAF's faf-uid) and found no faf-uid program; "
+              "build it again with a network connection, or put FAF's faf-uid next to the game or name it in SCFA_UID"
+            )
+          );
+        };
+      }
     }
     settings.userServiceUrl = CurrentServer().user;
     if (const std::string service = TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")); !service.empty()) {
