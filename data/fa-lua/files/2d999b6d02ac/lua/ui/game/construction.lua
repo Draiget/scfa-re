@@ -69,7 +69,8 @@ local hotkeyLabel_addLabel = import("/lua/keymap/hotkeylabelsui.lua").addLabel
 ---@param control Control
 ---@param key table # { key, textsize, colour }
 local function AddHotkeyLabel(control, key)
-    local look = tostring(key.key) .. '|' .. tostring(key.textsize) .. '|' .. tostring(key.colour)
+    local look = tostring(key.key) .. '|' .. tostring(key.textsize) .. '|' .. tostring(key.colour) .. '|' ..
+        tostring(LayoutHelpers.GetPixelScaleFactor())
     if control.hotbuildKeyBg and control._hotkeyLabelLook == look and not IsDestroyed(control.hotbuildKeyBg) then
         if control._hotkeyLabelParked then
             control.hotbuildKeyBg:SetAlpha(1, true)
@@ -942,11 +943,13 @@ function CommonLogic()
             control.LowFuel:SetNeedsFrameUpdate(false)
         elseif type == 'item' then
             local id = control.Data.id
-            -- What only the unit, the skin and the layout decide (icons, background textures, tooltip, sizes, the
-            -- icon's depth) is set again only when the button last showed something else: a selection change fills
-            -- the reused buttons with mostly the same units, and each of these sets looks files up or lays the
-            -- button out again.
-            local look = id .. '|' .. tostring(UIUtil.GetCurrentSkinName()) .. '|' .. tostring(UIUtil.currentLayout)
+            -- What only the unit, the skin, the layout and the UI scale decide (icons, background textures,
+            -- tooltip, sizes, the icon's depth) is set again only when the button last showed something else: a
+            -- selection change fills the reused buttons with mostly the same units, and each of these sets looks
+            -- files up or lays the button out again. The sizes are set as plain values for the scale in use, so a
+            -- UI scale change has to set them again.
+            local look = id .. '|' .. tostring(UIUtil.GetCurrentSkinName()) .. '|' .. tostring(UIUtil.currentLayout) ..
+                '|' .. tostring(LayoutHelpers.GetPixelScaleFactor())
             if control._itemLook ~= look then
                 SetIconTextures(control)
                 local up, down, over, dis = GetBackgroundTextures(id)
