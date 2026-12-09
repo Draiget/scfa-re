@@ -134,6 +134,11 @@ namespace moho
   // on one machine). 0: none. Read when the session connects.
   float net_DebugServerLinkLoss = 0.0f;
   float net_DebugServerLinkLossRun = 1.0f;
+  // Issue #529, tests only: in a server game, hold each of the server's datagrams this many ms after it arrives, plus
+  // up to net_DebugServerLinkJitterMs more (uniform, so they reorder), as a slow, jittery downlink would. 0: none. Read
+  // when the session connects.
+  int32_t net_DebugServerLinkDelayMs = 0;
+  int32_t net_DebugServerLinkJitterMs = 0;
   // Issue #236, diagnostics: log every beat that became available this many ms
   // or more after the one before it (waiting on a peer's data); 0 logs nothing.
   // Live.
@@ -386,6 +391,20 @@ namespace moho
       "net_DebugServerLinkLossRun",
       "Tests only: the mean run of datagrams net_DebugServerLinkLoss drops together (default 1: one at a time).",
       &net_DebugServerLinkLossRun
+    );
+
+    TConVar<int32_t> gTConVar_net_DebugServerLinkDelayMs(
+      "net_DebugServerLinkDelayMs",
+      "Tests only: in a server game, hold each of the server's datagrams this many ms after it arrives (0, the "
+      "default: "
+      "none). Read when the session connects.",
+      &net_DebugServerLinkDelayMs
+    );
+
+    TConVar<int32_t> gTConVar_net_DebugServerLinkJitterMs(
+      "net_DebugServerLinkJitterMs",
+      "Tests only: up to this many ms more, uniform, on top of net_DebugServerLinkDelayMs (0, the default: none).",
+      &net_DebugServerLinkJitterMs
     );
 
     TConVar<int32_t> gTConVar_net_NativeNetEncrypt(

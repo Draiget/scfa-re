@@ -91,6 +91,8 @@ namespace moho
   extern int32_t net_ServerLinkTimeoutFromAck;
   extern float net_DebugServerLinkLoss;
   extern float net_DebugServerLinkLossRun;
+  extern int32_t net_DebugServerLinkDelayMs;
+  extern int32_t net_DebugServerLinkJitterMs;
   extern int32_t net_FastRetransmit;
   extern float net_FastResendPings;
   extern int32_t net_FastAckDelay;

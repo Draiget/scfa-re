@@ -91,6 +91,8 @@ namespace scfa::server
     std::uint32_t viewRepeats = 0;
     double viewRepeatMaxKb = 16.0;
     double viewRepeatHoldMs = 10000.0;
+    /** Issue #529 (`--view-repeat-min-loss <percent>`): `ChannelConfig::reliableRepeatMinLoss`, in percent. */
+    double viewRepeatMinLossPercent = 0.0;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**

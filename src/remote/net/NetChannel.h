@@ -83,6 +83,12 @@ namespace scfa::remote::net
      */
     std::uint64_t reliableRepeatHoldUs = 0;
     /**
+     * Issue #529: with a hold, repeats also only while the share of the last 256 datagrams counted lost
+     * (`ChannelStats::lossRecent`) is at least this, so a link that loses one datagram now and then sends no copies.
+     * 0: any loss starts the hold.
+     */
+    double reliableRepeatMinLoss = 0.0;
+    /**
      * A datagram after this long without one means the path is back (an outage, a route change): whatever is in
      * flight is resent at once and the timeout backoff starts over, instead of waiting out a timer that doubled
      * through the outage. 0: off.

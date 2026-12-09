@@ -522,6 +522,12 @@ namespace scfa::remote
         if (moho::net_DebugServerLinkLoss > 0.0f) {
           link.SetTestLoss(moho::net_DebugServerLinkLoss / 100.0, moho::net_DebugServerLinkLossRun);
         }
+        if (moho::net_DebugServerLinkDelayMs > 0 || moho::net_DebugServerLinkJitterMs > 0) {
+          link.SetTestDelay(
+            static_cast<std::uint64_t>(std::max(0, moho::net_DebugServerLinkDelayMs)) * 1000u,
+            static_cast<std::uint64_t>(std::max(0, moho::net_DebugServerLinkJitterMs)) * 1000u
+          );
+        }
       }
 
       /**

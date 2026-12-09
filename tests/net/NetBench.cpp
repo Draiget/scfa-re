@@ -38,6 +38,8 @@
 //   acknowledgement that brought progress, net_ServerLinkTimeoutFromAck)
 //   srepeats=0 srepeatmax=16 srepeathold=10000 srepeatgap=30 (carrier=server: the server channel's repeats of the view
 //   stream, --view-repeats, their in-flight cap in KB, how long after a loss they run in ms, the first gap in ms)
+//   srepeatminloss=0 (carrier=server: repeats only while the share of recent datagrams lost is at least this, in %,
+//   --view-repeat-min-loss)
 //   beatmsg=after|before|none (carrier=server: the server's unreliable beat message each tick, in a datagram of its own
 //   after the view as the server sends it; it is acknowledged, so a view lost at a tick's end is found sooner)
 //   table=<file> (netem's delay table, e.g. tc/paretonormal.dist: jitter as netem draws it, reordering on)
@@ -142,6 +144,7 @@ namespace
     double serverRepeatMaxKb = 16;          // srepeatmax: their in-flight cap in KB (--view-repeat-max-kb)
     double serverRepeatHoldMs = 10000;      // srepeathold: repeats only this long after a loss (--view-repeat-hold-ms)
     double serverRepeatGapMs = 30;          // srepeatgap: the first repeat's gap (ChannelConfig::redundantRepeatUs)
+    double serverRepeatMinLossPercent = 0;  // srepeatminloss: repeats only while recent loss is at least this (%)
     double timeoutCopyMs = 20; // the server's default (--timeout-copy-ms)
     double ackDelayMs = 10;
     double minRtoMs = 50;
@@ -645,6 +648,8 @@ namespace
         o.serverRepeatMaxKb = std::stod(v);
       else if (k == "srepeathold")
         o.serverRepeatHoldMs = std::stod(v);
+      else if (k == "srepeatminloss")
+        o.serverRepeatMinLossPercent = std::stod(v);
       else if (k == "srepeatgap")
         o.serverRepeatGapMs = std::stod(v);
       else if (k == "tcopy")
@@ -769,6 +774,7 @@ namespace
     serverConfig.reliableRepeatMaxInFlight = static_cast<std::uint64_t>(o.serverRepeatMaxKb * 1024.0);
     serverConfig.reliableRepeatHoldUs = static_cast<std::uint64_t>(o.serverRepeatHoldMs * 1000.0);
     serverConfig.redundantRepeatUs = static_cast<std::uint64_t>(o.serverRepeatGapMs * 1000.0);
+    serverConfig.reliableRepeatMinLoss = o.serverRepeatMinLossPercent / 100.0;
     rn::NetChannel server(serverConfig);
     rn::NetChannel client(config);
     rn::ChannelKeys serverKeys;
@@ -1046,11 +1052,11 @@ namespace
        << ",\"clientrto\":" << (o.clientTimeoutFromProgress ? 1 : 0)
        << ",\"serverrto\":" << (o.serverTimeoutFromProgress ? 1 : 0) << ",\"srepeats\":" << o.serverRepeats
        << ",\"srepeatmax\":" << o.serverRepeatMaxKb << ",\"srepeathold\":" << o.serverRepeatHoldMs
-       << ",\"srepeatgap\":" << o.serverRepeatGapMs << ",\"tcopy\":" << o.timeoutCopyMs
-       << ",\"beatmsg\":" << o.beatMessage << ",\"ackdelay\":" << o.ackDelayMs << ",\"minrto\":" << o.minRtoMs
-       << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0) << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0)
-       << ",\"floor\":" << o.interp.floorBeats << ",\"max\":" << o.interp.maxBeats
-       << ",\"synth\":" << o.interp.synthBeats << "},\"partitions\":[";
+       << ",\"srepeatgap\":" << o.serverRepeatGapMs << ",\"srepeatminloss\":" << o.serverRepeatMinLossPercent
+       << ",\"tcopy\":" << o.timeoutCopyMs << ",\"beatmsg\":" << o.beatMessage << ",\"ackdelay\":" << o.ackDelayMs
+       << ",\"minrto\":" << o.minRtoMs << ",\"interp\":{\"enabled\":" << (o.interp.enabled ? 1 : 0)
+       << ",\"adaptive\":" << (o.interp.adaptive ? 1 : 0) << ",\"floor\":" << o.interp.floorBeats
+       << ",\"max\":" << o.interp.maxBeats << ",\"synth\":" << o.interp.synthBeats << "},\"partitions\":[";
     for (std::size_t p = 0; p < o.partitions.size(); ++p) {
       js << (p ? "," : "") << "[" << o.partitions[p].first << "," << o.partitions[p].second << "]";
     }

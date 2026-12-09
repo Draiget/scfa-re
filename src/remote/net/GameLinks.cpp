@@ -594,6 +594,16 @@ namespace scfa::remote::net
     mTestLossInRun = false;
   }
 
+  void CClientLink::SetTestDelay(
+    const std::uint64_t delayUs,
+    const std::uint64_t jitterUs
+  )
+  {
+    const std::lock_guard<std::mutex> lock(mLock);
+    mTestDelayUs = delayUs;
+    mTestJitterUs = jitterUs;
+  }
+
   void CClientLink::PumpLocked(
     const std::uint64_t askedUs
   )
@@ -602,6 +612,16 @@ namespace scfa::remote::net
     // the channel's clock never goes back, or a silence would look as long as the clock is big.
     const std::uint64_t nowUs = std::max(askedUs, mLastPumpUs);
     mLastPumpUs = nowUs;
+    // Issue #529, tests only: the held channel datagrams whose delay is over (SetTestDelay).
+    while (!mTestHeld.empty() && mTestHeld.begin()->first <= nowUs) {
+      auto held = mTestHeld.extract(mTestHeld.begin());
+      if (mChannel) {
+        const ReceiveResult result = mChannel->Receive(held.mapped().data(), held.mapped().size(), nowUs);
+        if (result == ReceiveResult::Accepted || result == ReceiveResult::Duplicate) {
+          mLastHeardUs = std::max<std::uint64_t>(nowUs, 1u);
+        }
+      }
+    }
     std::array<std::uint8_t, kReceiveBuffer> buffer{};
     SEndpoint from;
     for (int count = 0; count < kMaxDatagramsPerPump; ++count) {
@@ -626,6 +646,16 @@ namespace scfa::remote::net
           if (mTestLossInRun) {
             continue;
           }
+        }
+        if (mTestDelayUs > 0u || mTestJitterUs > 0u) {
+          mTestLossRng ^= mTestLossRng << 13u;
+          mTestLossRng ^= mTestLossRng >> 7u;
+          mTestLossRng ^= mTestLossRng << 17u;
+          const std::uint64_t extra = mTestJitterUs > 0u ? (mTestLossRng >> 11u) % (mTestJitterUs + 1u) : 0u;
+          mTestHeld.emplace(
+            nowUs + mTestDelayUs + extra, std::vector<std::uint8_t>(buffer.data(), buffer.data() + size)
+          );
+          continue;
         }
         if (mChannel) {
           const ReceiveResult result = mChannel->Receive(buffer.data(), size, nowUs);
