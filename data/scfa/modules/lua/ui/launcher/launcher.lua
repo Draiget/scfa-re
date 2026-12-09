@@ -39,6 +39,7 @@ local kPageOrder = { 'online', 'matchmaking', 'lan', 'training', 'coop', 'chat',
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 -- The battle behind the launcher (battle.lua): what starts a game or a full screen ends it first.
 local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local kRefreshSeconds = 0.5
 
 -- One launcher at a time; a new CreateUI replaces it.
@@ -2576,7 +2577,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
         local url = version and version.attributes and version.attributes.downloadUrl
         local failure = not url and ('FAF\'s map vault has no map ' .. folder) or nil
         if url then
-            local install, err = FafLibrary_InstallMap({ url = url })
+            local install, err = FafLibrary_InstallMap({ url = url, name = folder })
             state = install and Wait(install)
             if not install or not state or state.state ~= 'done' then
                 failure = 'the map ' .. folder .. ' didn\'t download: ' .. tostring(err or (state and state.message))
@@ -3242,7 +3243,17 @@ local function BuildTopBar(launcher, body)
         end)
         item.Left:Set(function() return item.Right() - item.Width() end)
     end
+    -- What downloads, left of the utilities: hidden while nothing does, and then the tabs have its room.
+    local downloads = Downloads.Create(launcher, bar)
+    downloads.Right:Set(function()
+        return (utilities[1] and utilities[1].Left() or math.min(who.Left(), note.Left())) - Scale(16)
+    end)
+    downloads.Left:Set(function() return downloads.Right() - downloads.Width() end)
+    launcher.downloads = downloads
     local function TabsEnd()
+        if not downloads:IsHidden() then
+            return downloads.Left() - Scale(8)
+        end
         return utilities[1] and utilities[1].Left() or math.min(who.Left(), note.Left())
     end
     Theme.HitArea(account, function(self, event)
@@ -3254,6 +3265,7 @@ local function BuildTopBar(launcher, body)
         return false
     end)
     bar.Update = function(self, status)
+        downloads:Update()
         local signedIn = status and status.signIn == 'signedin'
         avatar:SetLogin(signedIn and status.login or '')
         Theme.SetText(who, signedIn and status.login or 'Not signed in')

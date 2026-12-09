@@ -500,7 +500,7 @@ function Build(launcher, page)
         if not item or self.tab ~= 'vault' or self.downloadJob then
             return
         end
-        self.downloadJob = FafLibrary_DownloadReplay(item.id)
+        self.downloadJob = FafLibrary_DownloadReplay(item.id, item.title)
         self.downloadFor = item.id
         self.watchAfter = andWatch
         self.status, self.statusColor = 'Downloading the replay of ' .. item.title .. '...', C.accent

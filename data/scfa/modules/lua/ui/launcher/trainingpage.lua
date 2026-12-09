@@ -217,7 +217,7 @@ function Build(launcher, page)
         local tutorial = self.chosen
         local plan, why = self:Plan(tutorial)
         if plan == 'download' then
-            local id, failure = FafLibrary_InstallMap({ url = tutorial.mapUrl })
+            local id, failure = FafLibrary_InstallMap({ url = tutorial.mapUrl, name = tutorial.title })
             if not id then
                 self.statusText = 'The map didn\'t download: ' .. tostring(failure)
             else
