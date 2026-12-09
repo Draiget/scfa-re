@@ -37,6 +37,15 @@ namespace
   {
     return UserManagerHelperEntry(commandId, EUserQueueEdit::Add, helper, static_cast<CmdId>(0xFF000000u));
   }
+
+  /// A Remove edit for `helper`, as `RecordUnitManagerCommandHelperRemoval` queues it.
+  [[nodiscard]] UserManagerHelperEntry RemoveEdit(
+    const CmdId commandId,
+    UserCommandIssueHelper* const helper
+  )
+  {
+    return UserManagerHelperEntry(commandId, EUserQueueEdit::Remove, helper, -1);
+  }
 } // namespace
 
 TEST(
@@ -168,4 +177,98 @@ TEST(
 
   delete move;
   delete attack;
+}
+
+TEST(
+  UserCommandQueueEdits,
+  ForgottenRemoveMatchesNoLiveLink
+)
+{
+  UserCommandQueue queue(nullptr);
+  UserCommandIssueHelper* const kept = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  UserCommandIssueHelper* const released = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(kept));
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(released));
+  queue.issueQueue.push_back(RemoveEdit(1, released));
+  queue.resolvedLinksDirty = 1u; // what RecordUnitManagerCommandHelperRemoval leaves behind
+
+  // The server releases the command while its Remove is still pending: the edit is cleared, then the helper goes.
+  ForgetHelperInQueueEdits(&queue, *released);
+  ASSERT_EQ(queue.issueQueue[0].mHelper, nullptr);
+  delete released;
+
+  const auto* const links = GetUserUnitManagerQueueLinks(&queue);
+  ASSERT_NE(links, nullptr);
+  ASSERT_EQ(links->size(), 1u);
+  EXPECT_EQ((*links)[0].GetObjectPtr(), kept);
+
+  delete kept;
+}
+
+TEST(
+  UserCommandQueueReaders,
+  SkipLinkReleasedAfterTheViewWasBuilt
+)
+{
+  // A server game can release an acknowledged command before the unit update that drops it from the queue, and
+  // the queue view built earlier then holds a null link until the next rebuild. Every reader must step over it.
+  UserCommandQueue queue(nullptr);
+  UserCommandIssueHelper* const first = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  UserCommandIssueHelper* const released = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  UserCommandIssueHelper* const last = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  UserCommandIssueHelper* const pending = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(first));
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(released));
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(last));
+  queue.issueQueue.push_back(AddEdit(9, pending));
+  queue.resolvedLinksDirty = 1u;
+
+  const auto* const built = GetUserUnitManagerQueueLinks(&queue);
+  ASSERT_NE(built, nullptr);
+  ASSERT_EQ(built->size(), 4u);
+  ASSERT_EQ(queue.resolvedLinksDirty, std::uint8_t{0});
+
+  // No pending edit names it, so nothing marks the view dirty: the cached view keeps a null link.
+  delete released;
+  const auto* const links = GetUserUnitManagerQueueLinks(&queue);
+  ASSERT_EQ(links, built);
+  ASSERT_EQ(links->size(), 4u);
+  ASSERT_EQ((*links)[1].GetObjectPtr(), nullptr);
+
+  EXPECT_EQ(GetUserUnitManagerQueueSize(&queue), 4);
+  EXPECT_EQ(ResolveUserUnitFrontCommandIssueHelper(&queue), first);
+  EXPECT_EQ(GetUserUnitManagerLastQueuedHelper(&queue), pending);
+  EXPECT_EQ(GetUserUnitManagerQueueTailHelperRaw(&queue), pending);
+  EXPECT_TRUE(UserUnitManagerContainsCommandIssueHelper(&queue, last));
+  EXPECT_TRUE(UserUnitManagerQueueHasUniformCommandType(&queue, EUnitCommandType::UNITCOMMAND_Move));
+  EXPECT_FALSE(UserUnitManagerQueueHasUniformCommandType(&queue, EUnitCommandType::UNITCOMMAND_Attack));
+
+  delete first;
+  delete last;
+  delete pending;
+}
+
+TEST(
+  UserCommandQueueReaders,
+  SkipReleasedHeadAndTailOfTheAcknowledgedQueue
+)
+{
+  UserCommandQueue queue(nullptr);
+  UserCommandIssueHelper* const head = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  UserCommandIssueHelper* const middle = NewHelper(EUnitCommandType::UNITCOMMAND_Attack);
+  UserCommandIssueHelper* const tail = NewHelper(EUnitCommandType::UNITCOMMAND_Move);
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(head));
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(middle));
+  queue.primaryLinks.push_back(WeakPtr<UserCommandIssueHelper>(tail));
+
+  delete head;
+  delete tail;
+
+  EXPECT_EQ(ResolveUserUnitFrontCommandIssueHelper(&queue), middle);
+  EXPECT_EQ(GetUserUnitManagerLastQueuedHelper(&queue), middle);
+  EXPECT_EQ(GetUserUnitManagerQueueTailHelperRaw(&queue), nullptr);
+  EXPECT_FALSE(UserUnitManagerContainsCommandIssueHelper(&queue, nullptr));
+  EXPECT_TRUE(UserUnitManagerQueueHasUniformCommandType(&queue, EUnitCommandType::UNITCOMMAND_Attack));
+
+  delete middle;
 }
