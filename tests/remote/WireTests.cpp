@@ -1759,14 +1759,30 @@ namespace
     ASSERT_TRUE(Decode(Encode(jumped, &frame), &frame, decoded));
     EXPECT_EQ(decoded, jumped);
     EXPECT_TRUE(decoded.entities[jumped.entities.size() / 2].jumped);
+    EXPECT_FALSE(decoded.entities[jumped.entities.size() / 2].jumpStarts);
+
+    // A jump whose beat starts elsewhere (a warp, then a step of motion) carries that start.
+    SViewFrame started = jumped;
+    started.frameId += 1;
+    SEntityRecord& drone = started.entities[jumped.entities.size() / 2];
+    drone.position[2] ^= 512u;
+    drone.jumpStarts = true;
+    drone.jumpStart = {drone.position[0], drone.position[1] ^ 3u, drone.position[2] ^ 5u};
+    SViewFrame decodedStarted{};
+    ASSERT_TRUE(Decode(Encode(started, &decoded), &decoded, decodedStarted));
+    const SEntityRecord& got = decodedStarted.entities[jumped.entities.size() / 2];
+    EXPECT_TRUE(got.jumped && got.jumpStarts);
+    EXPECT_EQ(got.jumpStart, drone.jumpStart);
 
     // The same record changing its health only: no position, so no jump, though the sender's copy still says so.
-    SViewFrame healed = jumped;
+    SViewFrame healed = started;
+    healed.entities[jumped.entities.size() / 2].jumped = true;
     healed.frameId += 1;
     healed.entities[jumped.entities.size() / 2].health += 1.0f;
     SViewFrame decodedHealed{};
-    ASSERT_TRUE(Decode(Encode(healed, &decoded), &decoded, decodedHealed));
+    ASSERT_TRUE(Decode(Encode(healed, &decodedStarted), &decodedStarted, decodedHealed));
     EXPECT_FALSE(decodedHealed.entities[jumped.entities.size() / 2].jumped);
+    EXPECT_FALSE(decodedHealed.entities[jumped.entities.size() / 2].jumpStarts);
 
     // A plain move carries false.
     SViewFrame walked = healed;

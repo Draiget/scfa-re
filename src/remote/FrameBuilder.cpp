@@ -163,6 +163,26 @@ namespace scfa::remote
       to.mIntelAttributes = from.mIntelAttributes;
     }
 
+    /** `position` encodes to `record`'s position: the record holds the spot the entity stood at its last update. */
+    [[nodiscard]] bool RecordIsAt(
+      const wire::SEntityRecord& record,
+      const Wm3::Vec3f& position,
+      const wire::SFrameCodec& codec
+    ) noexcept
+    {
+      if (record.farPosition) {
+        return record.farValue == std::array<float, 3>{position.x, position.y, position.z};
+      }
+      return record.position ==
+        wire::QuantizedPosition{
+          codec.position.x.Encode(position.x), codec.position.y.Encode(position.y), codec.position.z.Encode(position.z)
+        };
+    }
+
+    /**
+     * `jumped`: the sim's beat did not start where the entity stood at its last update (`wire::SEntityRecord::jumped`);
+     * the caller knows its last update.
+     */
     void ApplyVariableData(
       wire::SEntityRecord& record,
       const moho::SSTIEntityVariableData& data,
@@ -170,7 +190,8 @@ namespace scfa::remote
       const wire::SContentTables& tables,
       wire::CSessionTableWriters* const session,
       const CUnderlayPathReader& underlays,
-      std::uint64_t& unknownUnderlays
+      std::uint64_t& unknownUnderlays,
+      const bool jumped
     )
     {
       ApplyAppearance(record.appearance, record.id, data, tables, session, underlays, unknownUnderlays);
@@ -185,9 +206,24 @@ namespace scfa::remote
       };
       record.farPosition = off(codec.position.x, record.position[0], pos.x) ||
         off(codec.position.y, record.position[1], pos.y) || off(codec.position.z, record.position[2], pos.z);
-      // Sent only with a changed position, where it means a jump: an entity that stands still has these equal too.
-      record.jumped = data.mLastTransform.pos_ == data.mCurTransform.pos_ &&
-        data.mLastTransform.orient_ == data.mCurTransform.orient_;
+      // Issue #529: a jump, and where the beat started when that is not where it ended (a warp and then a step of
+      // motion in the same tick, as a build drone's).
+      record.jumped = jumped;
+      record.jumpStarts = false;
+      record.jumpStart = {};
+      if (jumped && !record.farPosition) {
+        const auto& from = data.mLastTransform.pos_;
+        const wire::QuantizedPosition start{
+          codec.position.x.Encode(from.x), codec.position.y.Encode(from.y), codec.position.z.Encode(from.z)
+        };
+        if (
+          start != record.position && !off(codec.position.x, start[0], from.x) &&
+          !off(codec.position.y, start[1], from.y) && !off(codec.position.z, start[2], from.z)
+        ) {
+          record.jumpStarts = true;
+          record.jumpStart = start;
+        }
+      }
       if (record.farPosition) {
         record.farValue = {pos.x, pos.y, pos.z};
         record.position = {};
@@ -370,6 +406,8 @@ namespace scfa::remote
       record.farPosition = from.farPosition;
       record.farValue = from.farValue;
       record.jumped = from.jumped;
+      record.jumpStarts = from.jumpStarts;
+      record.jumpStart = from.jumpStart;
       if (from.farPosition) {
         record.velocity = {};
         record.anchorBeat = 0;
@@ -616,7 +654,14 @@ namespace scfa::remote
         entry->blueprint = entity.BluePrint != nullptr
           ? mTables.blueprints.Ordinal(entity.BluePrint->mBlueprintId.c_str())
           : wire::COrdinalTable::kNone;
+        entry->placed = false;
       }
+      // Issue #529: the sim's beat starts at its last transform; anywhere but the spot of the last update is a jump.
+      const Wm3::Vec3f& last = entity.mVarDat.mLastTransform.pos_;
+      const Wm3::Vec3f& cur = entity.mVarDat.mCurTransform.pos_;
+      update.jumped = entry->placed && entry->placedAt != std::array<float, 3>{last.x, last.y, last.z};
+      entry->placedAt = {cur.x, cur.y, cur.z};
+      entry->placed = true;
       for (std::size_t mode = 0; mode < SSharedUpdate::kModes; ++mode) {
         if ((modes & (1u << mode)) == 0u) {
           continue;
@@ -654,7 +699,14 @@ namespace scfa::remote
               block, entity, static_cast<moho::EUserEntityVisibilityMode>(1 << mode), changed[i].requestRefreshUI
             );
             ApplyVariableData(
-              *mUpdates[i].records[mode], block, mCodec, mTables, nullptr, mNoUnderlays, unknownUnderlays
+              *mUpdates[i].records[mode],
+              block,
+              mCodec,
+              mTables,
+              nullptr,
+              mNoUnderlays,
+              unknownUnderlays,
+              mUpdates[i].jumped
             );
           }
         }
@@ -694,7 +746,7 @@ namespace scfa::remote
     WriteReconBlock(block, recon, vision, hasVision);
     out.record.id = static_cast<std::uint32_t>(entity.id_);
     std::uint64_t unknownUnderlays = 0; // none: `Shareable`
-    ApplyVariableData(out.record, block, mCodec, mTables, nullptr, mNoUnderlays, unknownUnderlays);
+    ApplyVariableData(out.record, block, mCodec, mTables, nullptr, mNoUnderlays, unknownUnderlays, false);
     ApplyUnitData(out.record.unit, blip.mUnitVarDat);
     ApplyUnitDetail(out.detail, blip.mUnitVarDat, static_cast<std::int32_t>(recon.mReconFlags), mTables, mSession);
     if (const moho::Unit* const creator = blip.mCreator.GetObjectPtr(); creator != nullptr) {
@@ -1178,7 +1230,11 @@ namespace scfa::remote
       if (
         wire::SEntityRecord* const record = FindRecord(static_cast<std::uint32_t>(update.mEntityId)); record != nullptr
       ) {
-        ApplyVariableData(*record, update.mVariableData, mCodec, mTables, mSession, mUnderlays, mUnknownUnderlays);
+        // The record is the one this builder sent last: a beat that starts elsewhere is a jump.
+        const bool jumped = !RecordIsAt(*record, update.mVariableData.mLastTransform.pos_, mCodec);
+        ApplyVariableData(
+          *record, update.mVariableData, mCodec, mTables, mSession, mUnderlays, mUnknownUnderlays, jumped
+        );
         if (mTrackChanges) {
           mTouchedIds.push_back(record->id);
         }
@@ -1238,7 +1294,9 @@ namespace scfa::remote
         reconFlags = static_cast<std::int32_t>(recon.mReconFlags);
         WriteReconBlock(mBlockScratch, recon, update.vision, update.hasVision);
       }
-      ApplyVariableData(*record, mBlockScratch, mCodec, mTables, mSession, mUnderlays, mUnknownUnderlays);
+      // The view's own record holds what it sent last; a blip's place is the blip's, never a jump.
+      const bool jumped = target.blip == nullptr && !RecordIsAt(*record, entity.mVarDat.mLastTransform.pos_, mCodec);
+      ApplyVariableData(*record, mBlockScratch, mCodec, mTables, mSession, mUnderlays, mUnknownUnderlays, jumped);
       if (unitData != nullptr && record->isUnit) {
         ApplyUnitData(record->unit, *unitData);
         ApplyUnitDetail(mDetailScratch, *unitData, reconFlags, mTables, mSession);

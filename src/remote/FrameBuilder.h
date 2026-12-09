@@ -125,6 +125,7 @@ namespace scfa::remote
 
     std::atomic<std::uint8_t> modes{0};
     wire::SEntityRecord* records[kModes]{}; // valid for the modes used
+    bool jumped = false;                    // `wire::SEntityRecord::jumped`, from the entity's last update
   };
 
   /**
@@ -207,6 +208,9 @@ namespace scfa::remote
       std::uint32_t blueprint = 0;
       std::uint32_t tickCreated = 0;
       std::uint32_t records[SSharedUpdate::kModes]{kNoRecord, kNoRecord, kNoRecord};
+      // Issue #529: where the entity stood at its last update; a beat that starts elsewhere is a jump.
+      std::array<float, 3> placedAt{};
+      bool placed = false;
     };
 
     const wire::SContentTables& mTables;

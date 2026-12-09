@@ -111,6 +111,7 @@ namespace scfa::remote::client
     double largestStep = 0.0;
     // Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
     std::uint64_t jumps = 0;
+    std::uint64_t unitJumps = 0;           // of them on units (a unit is rarely warped: few should be)
     double maxOrientationError = 0.0;      // shown versus packet, degrees between the two rotations
     double decodeSeconds = 0.0;            // DecodeFrame
     double deltaSeconds = 0.0;             // ComputeFrameDelta against the frame shown
