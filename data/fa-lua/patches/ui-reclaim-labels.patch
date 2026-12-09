@@ -1,6 +1,6 @@
 # base: 5cf4b9d6023b5e66bf1a22b03bd3354acd8950ae
 diff --git a/lua/ui/game/reclaim.lua b/lua/ui/game/reclaim.lua
-index d20297efa..2cf5b126e 100644
+index d20297efa..aaee9a61d 100644
 --- a/lua/ui/game/reclaim.lua
 +++ b/lua/ui/game/reclaim.lua
 @@ -12,6 +12,7 @@ local MathLog = math.log
@@ -52,7 +52,7 @@ index d20297efa..2cf5b126e 100644
      end,
  
      --- Returns the color of the reclaim label
-@@ -191,13 +200,34 @@ local WorldLabel = ClassUI(Group) {
+@@ -191,13 +200,37 @@ local WorldLabel = ClassUI(Group) {
          return math.floor(value)
      end,
  
@@ -77,20 +77,23 @@ index d20297efa..2cf5b126e 100644
 -        self.Left:SetValue(proj.x - 0.5 * self.Width())
 -        self.Top:SetValue(proj.y - 0.5 * self.Height() + 1)
 -    end,    
-+        -- Whole pixels, and set only when the pixel changes, or when the text changed size (_partsDirty)
++        -- Whole pixels, and set only when the pixel changes, when the text changed size (_partsDirty) or when the UI
++        -- scale changed (the text's offset from the icon scales with it)
 +        local left = MathFloor(proj.x - 0.5 * self.Width() + 0.5)
 +        local top = MathFloor(proj.y - 0.5 * self.Height() + 1.5)
-+        if self.Left() ~= left or self.Top() ~= top or self._partsDirty then
++        local scale = LayoutHelpers.GetPixelScaleFactor()
++        if self.Left() ~= left or self.Top() ~= top or self._partsDirty or self._partsScale ~= scale then
 +            self.Left:SetValue(left)
 +            self.Top:SetValue(top)
 +            self:PlaceParts(left, top)
 +            self._partsDirty = false
++            self._partsScale = scale
 +        end
 +    end,
      
      --- Updates the reclaim that this label displays
      ---@param self WorldLabel
-@@ -220,14 +250,16 @@ local WorldLabel = ClassUI(Group) {
+@@ -220,14 +253,16 @@ local WorldLabel = ClassUI(Group) {
          end
  
          self.position = r.position
@@ -109,7 +112,7 @@ index d20297efa..2cf5b126e 100644
      ---@param self WorldLabel
      ---@param delta number
      OnFrame = function(self, delta)
-@@ -235,13 +267,6 @@ local WorldLabel = ClassUI(Group) {
+@@ -235,13 +270,6 @@ local WorldLabel = ClassUI(Group) {
              self:ProjectToScreen()
          end
      end,
@@ -123,7 +126,7 @@ index d20297efa..2cf5b126e 100644
  }
  
  ---
-@@ -556,6 +581,7 @@ function UpdateLabels()
+@@ -556,6 +584,7 @@ function UpdateLabels()
              labelIndex = labelIndex + 1
          end
      end
@@ -131,7 +134,7 @@ index d20297efa..2cf5b126e 100644
      -- Hide labels we didn't use
      for index = labelIndex, MaxLabels do
          local label = LabelPool[index]
-@@ -597,6 +623,21 @@ function InitReclaimGroup(view)
+@@ -597,6 +626,28 @@ function InitReclaimGroup(view)
                  curPos[3] ~= self._prevPos[3] or zoom ~= self._prevZoom
              self._prevPos = curPos
              self._prevZoom = zoom
@@ -144,9 +147,16 @@ index d20297efa..2cf5b126e 100644
 +            end
 +            local moving = self.isMoving
 +            local ownFrame = WorldLabel.OnFrame
++            -- a UI scale change moves the text against the icon, also while the camera is still
++            local scale = LayoutHelpers.GetPixelScaleFactor()
++            local rescaled = self._prevScale ~= nil and self._prevScale ~= scale
++            self._prevScale = scale
 +            for index = 1, shown do
 +                local label = LabelPool[index]
-+                if label and (moving or label.OnFrame ~= ownFrame) and label.parent == self and not IsDestroyed(label) then
++                if label and (moving or rescaled or label.OnFrame ~= ownFrame) and label.parent == self and not IsDestroyed(label) then
++                    if rescaled and not moving then
++                        label:ProjectToScreen()
++                    end
 +                    label:OnFrame(delta)
 +                end
 +            end

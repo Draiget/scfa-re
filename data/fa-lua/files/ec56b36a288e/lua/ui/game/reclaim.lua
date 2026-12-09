@@ -219,14 +219,17 @@ local WorldLabel = ClassUI(Group) {
     ProjectToScreen = function(self)
         local view = self.parent.view
         local proj = view:Project(self.position)
-        -- Whole pixels, and set only when the pixel changes, or when the text changed size (_partsDirty)
+        -- Whole pixels, and set only when the pixel changes, when the text changed size (_partsDirty) or when the UI
+        -- scale changed (the text's offset from the icon scales with it)
         local left = MathFloor(proj.x - 0.5 * self.Width() + 0.5)
         local top = MathFloor(proj.y - 0.5 * self.Height() + 1.5)
-        if self.Left() ~= left or self.Top() ~= top or self._partsDirty then
+        local scale = LayoutHelpers.GetPixelScaleFactor()
+        if self.Left() ~= left or self.Top() ~= top or self._partsDirty or self._partsScale ~= scale then
             self.Left:SetValue(left)
             self.Top:SetValue(top)
             self:PlaceParts(left, top)
             self._partsDirty = false
+            self._partsScale = scale
         end
     end,
     
@@ -633,9 +636,16 @@ function InitReclaimGroup(view)
             end
             local moving = self.isMoving
             local ownFrame = WorldLabel.OnFrame
+            -- a UI scale change moves the text against the icon, also while the camera is still
+            local scale = LayoutHelpers.GetPixelScaleFactor()
+            local rescaled = self._prevScale ~= nil and self._prevScale ~= scale
+            self._prevScale = scale
             for index = 1, shown do
                 local label = LabelPool[index]
-                if label and (moving or label.OnFrame ~= ownFrame) and label.parent == self and not IsDestroyed(label) then
+                if label and (moving or rescaled or label.OnFrame ~= ownFrame) and label.parent == self and not IsDestroyed(label) then
+                    if rescaled and not moving then
+                        label:ProjectToScreen()
+                    end
                     label:OnFrame(delta)
                 end
             end
