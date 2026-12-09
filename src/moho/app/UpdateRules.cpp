@@ -158,6 +158,13 @@ namespace moho
         "the game from its own shortcut."
       );
     }
+    if (facts.handoff && facts.rejoin) {
+      return std::string(
+        "A launcher handed the game over to return to a match (/rejoin), which a handed-over game can't do yet: the "
+        "game "
+        "that crashed held the player's connection to FAF.\n\nStart a new game from the FAF client."
+      );
+    }
     if (!facts.handoff || facts.testBuild) {
       return std::nullopt;
     }

@@ -200,6 +200,17 @@ TEST(
     EXPECT_NE(refusal->find("/gpgnet"), std::string::npos);
   }
 
+  // No return to a match by a handoff, in any build; a /rejoin without one (the game's own restart) stays.
+  for (moho::OutsideLaunchFacts back : {facts, rig}) {
+    back.rejoin = true;
+    const auto refusal = moho::OutsideLaunchRefusal(back);
+    ASSERT_TRUE(refusal.has_value());
+    EXPECT_NE(refusal->find("/rejoin"), std::string::npos);
+  }
+  moho::OutsideLaunchFacts restart;
+  restart.rejoin = true;
+  EXPECT_FALSE(moho::OutsideLaunchRefusal(restart).has_value());
+
   // The refused launcher is refused whatever it asks for, in any build.
   for (moho::OutsideLaunchFacts refused : {moho::OutsideLaunchFacts{}, facts, rig}) {
     refused.refusedLauncher = "faforever-rust-client.exe";
