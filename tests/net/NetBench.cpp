@@ -153,6 +153,9 @@ namespace
     std::string arrivals;
     std::string arrivalsOut; // carrier=server: each beat's tick and view arrival, in the arrivals= format
     std::string chanLog;     // carrier=server: the server channel's counters every 10 ms
+    // Issue #529: every datagram each wire carries ("<from> <to> <ms> <type> <sequence> <bytes> <lost>"; type and
+    // sequence from the engine's packet header, so a resend shows as a DATA packet with a sequence seen before).
+    std::string wireLog;
     // carrier=server: the server's beat message each tick (ServerNet's ESeatMessage::Beat, unreliable, a datagram of
     // its own as the lab's link lines count them): 0 none, 1 before the tick's view, 2 after it (the server's order:
     // views are queued in the sim's sync, the beat when the loop takes the beat's packet).
@@ -204,6 +207,20 @@ namespace
     std::atomic<std::uint64_t> bytes{0}; // with IP and UDP headers
     std::atomic<std::uint64_t> dropped{0};
     std::vector<std::uint64_t> bytesPerBeat; // by 100 ms slot from the workload's start (guarded by mMutex)
+    struct SLogged
+    {
+      double ms;
+      std::uint8_t type;
+      std::uint16_t sequence;
+      std::uint32_t bytes;
+      bool lost;
+    };
+    bool logging = false;
+    std::vector<SLogged> log; // wirelog=: every datagram from the workload's start (guarded by mMutex)
+    std::mutex& LogMutex() noexcept
+    {
+      return mMutex;
+    }
     double workloadStartMs = 0;
 
     void Send(
@@ -232,7 +249,19 @@ namespace
         departure = std::max(now, mUplinkFreeAt) + static_cast<double>(wireSize) * 8.0 / mOpt.bandwidthKbps;
         mUplinkFreeAt = departure;
       }
-      if (Lost(now)) {
+      const bool lost = Lost(now);
+      if (logging && workloadStartMs > 0 && now >= workloadStartMs) {
+        const auto* h = static_cast<const std::uint8_t*>(data);
+        const std::uint16_t sequence = size >= 11 ? static_cast<std::uint16_t>(h[9] | (h[10] << 8)) : 0;
+        log.push_back(
+          {now - workloadStartMs,
+           size > 0 ? h[0] : std::uint8_t{0xFF},
+           sequence,
+           static_cast<std::uint32_t>(wireSize),
+           lost}
+        );
+      }
+      if (lost) {
         dropped.fetch_add(1);
         return;
       }
@@ -548,6 +577,8 @@ namespace
       {"net_GameChannelRepeats", &net_GameChannelRepeats},
       {"net_GameChannelRepeatMs", &net_GameChannelRepeatMs},
       {"net_GameChannelRepeatHoldMs", &net_GameChannelRepeatHoldMs},
+      {"net_DuplicateGapMs", &net_DuplicateGapMs},
+      {"net_DuplicateLossySeconds", &net_DuplicateLossySeconds},
     };
     for (const Int& i : ints) {
       if (name == i.name) {
@@ -676,6 +707,8 @@ namespace
         o.arrivalsOut = v;
       else if (k == "chanlog")
         o.chanLog = v;
+      else if (k == "wirelog")
+        o.wireLog = v;
       else if (k == "beatmsg")
         o.beatMessage = v == "none" ? 0 : v == "before" ? 1 : 2;
       else if (k.rfind("net_", 0) == 0) {
@@ -1195,6 +1228,7 @@ int main(
     for (int j = 0; j < n; ++j) {
       if (i != j) {
         wires[i][j] = std::make_unique<Wire>(o, o.seed * 7919u + static_cast<std::uint32_t>(i * 31 + j));
+        wires[i][j]->logging = !o.wireLog.empty();
       }
     }
   }
@@ -1422,6 +1456,23 @@ int main(
   js << "},\"beats\":" << beats << ",\"payloadBytes\":[";
   for (int i = 0; i < n; ++i) {
     js << (i ? "," : "") << beatBytes[i];
+  }
+  if (!o.wireLog.empty()) {
+    if (std::FILE* f = std::fopen(o.wireLog.c_str(), "w")) {
+      for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) {
+          if (i == j) {
+            continue;
+          }
+          Wire& w = *wires[i][j];
+          std::lock_guard lock(w.LogMutex());
+          for (const Wire::SLogged& e : w.log) {
+            std::fprintf(f, "%d %d %.3f %u %u %u %d\n", i, j, e.ms, e.type, e.sequence, e.bytes, e.lost ? 1 : 0);
+          }
+        }
+      }
+      std::fclose(f);
+    }
   }
   js << "],\"links\":[";
   bool firstLink = true;
