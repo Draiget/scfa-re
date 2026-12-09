@@ -46,7 +46,7 @@ Only an official, signed release of this engine takes a handoff (see [Who may st
 
 5. **Signs in to FAF's lobby server again** when the game has quit or the connection has closed.
 
-The game asks for nothing else and sends nothing else. The lobby server needs no change: to it, the game is the player's client.
+The game asks for nothing else and sends nothing else. A matchmaker search the game runs ends when the player quits the game: its lobby connection closes, and with it the search. The client, signed out meanwhile, hears nothing of the search itself. The lobby server needs no change: to it, the game is the player's client.
 
 The game must be started on the featured mod of the game it plays. It checks that the game to join or host is on the featured mod it runs, and fails with `failed` otherwise. It reads that featured mod from the init file's name (`init_<mod>.lua`); a client whose init file doesn't name it (FAF's Java client writes `init.lua`) adds `"files": "<mod>"` to any intent.
 
