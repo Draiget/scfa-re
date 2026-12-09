@@ -488,6 +488,20 @@ The 3-minute cells above can't tell one pause in 10 minutes from none, which is 
 
 ![Client-server after a 3 s outage](images/net-measurements/outage_catchup.svg)
 
+4. **Client-server's views waited for loss detection where native ICE repeats.** Native ICE's game channel sends each new range of its stream up to 5 more times while it is unacked (`net_GameChannelRepeats`), so a lost datagram is nearly always covered by a copy already on its way. The server's channel to each player had the same mechanism off: every lost datagram of a view waited for the channel to find the loss and resend it, and every view behind it waited too, which the client covered with made-up beats or a deeper buffer. The model, given 2 repeats on the server's channel, predicted orders on screen 5-395 ms sooner on the lossy networks (most on the worst one) and the picture frozen far less. Since 9 December the server repeats each new range of a player's view stream up to 2 times while unacked (30 ms after it was sent, then 60 ms later; `--view-repeats`), only while no more than 64 KB is in flight, for 10 s after each datagram counted lost and while at least 1 % of the last 256 datagrams were lost. Bench, 6-8 runs of 60 s a cell, the player's window on:
+
+   | Network, stage | Order on screen, median (ms) | Frozen (ms a minute) | Made-up beats a minute | Server's bytes to the player (KB/s) |
+   |---|---|---|---|---|
+   | `wifi`, early | 232 / 220 | 22 / 0 | 7.7 / 4.5 | 12.0 / 21.0 |
+   | `bad`, early | 436 / 342 | 93 / 20 | 13.3 / 6.8 | 12.1 / 32.0 |
+   | `bad`, late | 563 / 432 | 0 / 25 | 8.0 / 9.3 | 108.1 / 272.7 |
+   | worst, early | 797 / 480 | 120 / 28 | 9.0 / 1.2 | 12.1 / 33.1 |
+   | worst, late | 954 / 640 | 512 / 142 | 28.8 / 10.7 | 109.4 / 301.5 |
+   | 10 % loss in runs of 3, late | 573 / 377 | 82 / 0 | 12.3 / 1.0 | 125.0 / 320.8 |
+   | `typical`, late | 293 / 254 | 0 / 0 | 0.0 / 0.7 | 104.5 / 123.3 |
+
+   (without / with the repeats; the first set of 8 runs a cell gave the same picture, `bad` late 564 against 350 ms with repeats always on.) A cap of 16 KB barely acts late in a game, where 10 KB views keep more than that in flight; repeats for 3 s after each loss gave about the same gains at the most bytes (the typical network late 228 KB/s), and a 2 % threshold more bytes than 1 % on the typical network (196 against 123 KB/s late) but fewer on `wifi` (143 against 173). Native ICE's orders take 551-563 ms on these networks in the model, so with the repeats client-server shows a click sooner everywhere but the worst network late in a game. The cost falls on the server's upload while a player loses packets: about 2.5-3 times that player's bytes.
+
 ## Why replays can't tell the difference
 
 A lockstep game runs the whole simulation on every client, and only orders travel. A replay file holds the game's setup and that stream of orders, and playing it back reads the stream from the file (`CReplayClient`); no connection is opened. Everything here changes when and how the orders' bytes travel between players, never what a beat holds, so a replay recorded with any of these settings plays on any build. The order delay (`net_Lag`) decides how far ahead of its turn a beat is sent; the beat an order runs in is still recorded as it happened.
