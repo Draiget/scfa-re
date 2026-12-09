@@ -185,6 +185,9 @@ namespace scfa::remote
       };
       record.farPosition = off(codec.position.x, record.position[0], pos.x) ||
         off(codec.position.y, record.position[1], pos.y) || off(codec.position.z, record.position[2], pos.z);
+      // Sent only with a changed position, where it means a jump: an entity that stands still has these equal too.
+      record.jumped = data.mLastTransform.pos_ == data.mCurTransform.pos_ &&
+        data.mLastTransform.orient_ == data.mCurTransform.orient_;
       if (record.farPosition) {
         record.farValue = {pos.x, pos.y, pos.z};
         record.position = {};
@@ -366,6 +369,7 @@ namespace scfa::remote
       record.position = from.position;
       record.farPosition = from.farPosition;
       record.farValue = from.farValue;
+      record.jumped = from.jumped;
       if (from.farPosition) {
         record.velocity = {};
         record.anchorBeat = 0;

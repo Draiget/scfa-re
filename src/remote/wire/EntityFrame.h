@@ -185,6 +185,14 @@ namespace scfa::remote::wire
     bool farPosition = false;
     std::array<float, 3> farValue{};
     /**
+     * Issue #529: the sim put the entity where it is this beat without a step of motion: its last transform is its
+     * current while it moved (`Entity::Warp`, 0x00679210, advances its coordinates twice; build effects warp their beam
+     * ends and build drones). Lockstep draws it there at once; the client does the same instead of sliding it from
+     * the old spot. Travels with a changed position only and is not part of the record's state: `operator==`,
+     * `ChangedFields` and the hashes leave it out, and a change without the position reads it as false.
+     */
+    bool jumped = false;
+    /**
      * Dead reckoning (WP7.5, WP7.8): motion since `anchorBeat` in 2^-velocityFractionBits
      * quantiser steps per beat, and on the vertical axis alone an acceleration in the same
      * units per beat squared (gravity on a ballistic projectile); zero without it.

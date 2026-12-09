@@ -53,8 +53,10 @@ namespace scfa::remote::wire
    * orientation whose baseline was full too carries a bit saying it goes as the step of each of its
    * three packed components from the baseline's (same largest component), in exponential-Golomb codes.
    * Entities 14: the pose lane carries each unit's animation playback after its bones (plan WP8.5, PoseLane.h).
+   * Entities 15: a changed position carries a bit saying the sim moved the entity there without a step of motion
+   * (`SEntityRecord::jumped`, issue #529).
    */
-  inline constexpr std::array<std::uint16_t, kLaneCount> kLaneVersions{14, 1, 1, 1, 1, 1};
+  inline constexpr std::array<std::uint16_t, kLaneCount> kLaneVersions{15, 1, 1, 1, 1, 1};
 
   [[nodiscard]] const char* LaneName(ELane lane) noexcept;
 
