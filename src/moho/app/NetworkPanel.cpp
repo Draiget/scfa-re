@@ -338,7 +338,9 @@ namespace moho
         static_cast<double>(total) / 1048576.0
       );
       b.Text(text, kHeading);
-      // Issue #529: the link itself, and a busy line said in plain words with its cure.
+      // Issue #529: the link itself, and a busy line said in plain words with its cure. The server
+      // session (src/remote/client/ServerConnect.cpp) is built only in server mode.
+#if SCFA_SERVER_MODE
       if (const auto link = scfa::remote::ServerSessionLinkView()) {
         b.NewLine();
         std::snprintf(
@@ -364,6 +366,7 @@ namespace moho
           b.Text("  If so, a router with smart queue management (SQM: fq_codel or cake) removes the wait.", kBad);
         }
       }
+#endif
       b.NewLine();
       std::snprintf(text, sizeof(text), "  %-10s %10s %10s %7s", "lane", "KB/s", "MB", "share");
       b.Text(text, kDim);
