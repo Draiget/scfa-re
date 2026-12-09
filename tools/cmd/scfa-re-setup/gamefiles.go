@@ -47,6 +47,10 @@ const tokenDescription = "scfa-re game login"
 // sleep waits between sign-in polls and between download tries; tests make it instant.
 var sleep = time.Sleep
 
+// openPage opens the sign-in page in the default browser; tests open nothing (a browser they started would hold
+// files in their temporary folders).
+var openPage = openBrowser
+
 // gameDataFolder is the game's own data folder (OnlineLauncher.cpp DataFolder): LOCALAPPDATA, else XDG_DATA_HOME,
 // else ~/.local/share, then scfa-re/online. A build before 2026-12-08 kept it in faf-re/online: moved over the
 // first time like the game does, and used where it is when it can't be moved.
@@ -168,7 +172,7 @@ func signIn() (string, error) {
 	}
 	fmt.Printf("\nSign in to FAF to download its game files. Open this page and approve the code %s:\n  %s\n",
 		str(device, "user_code"), page)
-	openBrowser(page)
+	openPage(page)
 	interval := time.Duration(max(1, int(num(device, "interval", 5)))) * time.Second
 	until := time.Now().Add(time.Duration(num(device, "expires_in", 600)) * time.Second)
 	for time.Now().Before(until) {

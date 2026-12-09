@@ -23,6 +23,7 @@ import (
 func TestMain(m *testing.M) {
 	fafOAuth, fafAPI, uidRelease = "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1/"
 	sleep = func(time.Duration) {}
+	openPage = func(string) {}
 	os.Exit(m.Run())
 }
 
