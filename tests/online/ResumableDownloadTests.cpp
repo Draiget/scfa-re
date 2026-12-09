@@ -440,3 +440,29 @@ TEST(
   EXPECT_EQ(got.error(), "stopped");
   EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(30));
 }
+
+TEST(
+  ResumableDownload,
+  AStreamThatEndsBeforeItsLengthIsBrokenOffNotEnded
+)
+{
+  const std::string file = TestFile(300000);
+  FileServer server(file, {{Answer::Kind::CutAfter, 50000}});
+  ASSERT_TRUE(server.Listening());
+  platform::http::Stream stream;
+  platform::http::Call call;
+  call.url = server.Url();
+  const auto status = stream.Open(call);
+  ASSERT_TRUE(status) << status.error();
+  EXPECT_EQ(stream.Header("Content-Length"), "300000");
+  std::size_t got = 0;
+  for (;;) {
+    const auto piece = stream.Read();
+    if (!piece) {
+      break; // what the platform must say: the answer broke off
+    }
+    ASSERT_FALSE(piece->empty()) << "a body cut at " << got << " of 300000 bytes read as complete";
+    got += piece->size();
+  }
+  EXPECT_LE(got, 50000u);
+}

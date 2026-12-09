@@ -3248,11 +3248,13 @@ local function BuildTopBar(launcher, body)
     downloads.Right:Set(function()
         return (utilities[1] and utilities[1].Left() or math.min(who.Left(), note.Left())) - Scale(16)
     end)
-    -- As wide as it may be, down to 120 units in a narrow window: the room right of the tabs as icons (38 units each).
+    -- As wide as the room right of the tabs as icons (38 units each) allows, up to 236 units; with less than 120 the
+    -- icon and its bar alone (downloads.lua compact), its words in the tip.
     downloads.Width:Set(function()
         local items = launcher.navItems or {}
         local tabsEnd = items[1] and (items[1].Left() + table.getn(items) * Scale(38) + Scale(16)) or 0
-        return math.max(Scale(120), math.min(Scale(236), downloads.Right() - tabsEnd))
+        local room = downloads.Right() - tabsEnd
+        return room >= Scale(120) and math.min(Scale(236), room) or Scale(30)
     end)
     downloads.Left:Set(function() return downloads.Right() - downloads.Width() end)
     downloads.onVisibility = function() bar.Update(bar, launcher.lastStatus) end
