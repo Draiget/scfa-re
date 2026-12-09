@@ -304,7 +304,7 @@ function Build(launcher, page)
             if self.installJob then
                 return
             end
-            local job, why = FafLibrary_InstallMod({ url = item.downloadUrl, uid = item.uid })
+            local job, why = FafLibrary_InstallMod({ url = item.downloadUrl, uid = item.uid, name = item.name })
             if not job then
                 self.status, self.statusColor = 'Can\'t install it: ' .. tostring(why), C.bad
             else

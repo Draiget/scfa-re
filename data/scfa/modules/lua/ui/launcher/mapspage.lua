@@ -382,7 +382,7 @@ function Build(launcher, page)
                 self.localMaps = nil
             end
         elseif map.url then
-            local id, why = FafLibrary_InstallMap({ url = map.url })
+            local id, why = FafLibrary_InstallMap({ url = map.url, name = map.name })
             if id then
                 self.jobs.install = { id = id, map = map, done = function()
                     Widgets.ForgetScenario(map.folder)

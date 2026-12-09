@@ -24,6 +24,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrDebugHooksTests.cpp
   LuaCrashDumpTests.cpp
   LuaLauncherUpdatesTests.cpp
+  LuaLauncherDownloadsTests.cpp
   LuaPrefsMoveTests.cpp
   ScrImportTests.cpp
   ScrFromLuaTests.cpp
