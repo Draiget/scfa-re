@@ -111,6 +111,7 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
   OutsideLaunchFacts facts;
   facts.handoff = HasArg(args, "/scfahandoff");
   facts.gpgnet = HasArg(args, "/gpgnet");
+  facts.rejoin = HasArg(args, "/rejoin");
   facts.testBuild = CFG_AcceptsExternalLaunchLink();
   for (const platform::process::Ancestor& ancestor : platform::process::Ancestors(kAncestorDepth)) {
     if (IsRefusedLauncher(ancestor.program, ancestor.product)) {
