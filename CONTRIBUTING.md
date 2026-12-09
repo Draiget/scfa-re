@@ -50,7 +50,7 @@ Every engine function in `src/` was rebuilt from the original binary, and its be
 
 New names use `scfa`, not `faf`: C++ names, files and folders, CMake options and targets, environment variables, console switches, Lua functions and settings keys. `faf` stays only where a name means Forged Alliance Forever's own services, files or Lua API (`faforever.com`, `init_faf.lua`, `GpgNetSend`). Every new C or C++ file starts with the two-line project header the others carry.
 
-C and C++ code under `src/`, `tests/` and `tools/` is formatted with the repository's [.clang-format](.clang-format), using clang-format 22. The `Format` check fails a pull request when a line it adds or changes is not formatted. Lines the PR doesn't touch are not checked, so older code is not a reason to reformat whole files.
+C and C++ code under `src/`, `tests/` and `tools/` is formatted with the repository's [.clang-format](.clang-format), using clang-format 23, which formats C++23 (`Standard: c++23`; clang-format 22 rejects that setting). The `Format` check fails a pull request when a line it adds or changes is not formatted. Lines the PR doesn't touch are not checked, so older code is not a reason to reformat whole files.
 
 Before pushing, format the lines your branch changes and commit the result:
 
@@ -58,7 +58,7 @@ Before pushing, format the lines your branch changes and commit the result:
 git clang-format origin/master
 ```
 
-`git clang-format` comes with LLVM (Windows: `C:\Program Files\LLVM\bin`), or with `pip install clang-format==22.1.8`, which is the version the check uses.
+`git clang-format` comes with LLVM (Windows: `C:\Program Files\LLVM\bin`), or with `pip install clang-format==23.1.5`, which is the version the check uses. An LLVM older than 23 can't read the setting.
 
 ### Language level
 
