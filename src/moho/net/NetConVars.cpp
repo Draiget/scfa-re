@@ -125,9 +125,10 @@ namespace moho
   int32_t net_ServerLinkCongestion = 1;
   // Issue #529: in a server game, 1 runs each resend timeout on the player's channel to the server from the last
   // acknowledgement that brought progress, as TCP does, not from the datagram's own send; on a slow uplink the
-  // datagrams still queued behind an order are then not counted lost and sent again while acknowledgements keep coming.
+  // datagrams still queued behind an order are then not counted lost and sent again while acknowledgements keep coming
+  // (bench, 256 kbit/s uplink, a 44,891-byte order, 29 runs: slowest orders 4.1-6.2 s -> 1.2-1.3 s early in a game).
   // 0: from each datagram's send, as before. Read when the session connects.
-  int32_t net_ServerLinkTimeoutFromAck = 0;
+  int32_t net_ServerLinkTimeoutFromAck = 1;
   // Issue #529, tests only: in a server game, drop this percentage of the server's datagrams as they arrive, in runs of
   // net_DebugServerLinkLossRun on average, as a lossy downlink would (to watch what the display does with late views
   // on one machine). 0: none. Read when the session connects.
@@ -368,9 +369,8 @@ namespace moho
 
     TConVar<int32_t> gTConVar_net_ServerLinkTimeoutFromAck(
       "net_ServerLinkTimeoutFromAck",
-      "In a server game, 1: the resend timeout on this player's channel to the server runs from the last "
-      "acknowledgement "
-      "that brought progress, so datagrams waiting in a slow uplink are not sent again; 0 (default): from each "
+      "In a server game, 1 (default): the resend timeout on this player's channel to the server runs from the last "
+      "acknowledgement that brought progress, so datagrams waiting in a slow uplink are not sent again; 0: from each "
       "datagram's send.",
       &net_ServerLinkTimeoutFromAck
     );
