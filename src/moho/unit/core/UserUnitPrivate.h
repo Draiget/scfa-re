@@ -199,7 +199,10 @@ namespace
 
       case EUserQueueEdit::Remove: {
         // No null test on the helper (0x008B70C5..0x008B70D9): a null one
-        // matches the first retired link.
+        // matches the first retired link. A rebuild only holds live links
+        // (primary links are filtered for null above, Adds push live helpers),
+        // so a null Remove, which the helper destructor now leaves behind,
+        // matches nothing.
         auto found = manager.resolvedLinks.begin();
         while (found != manager.resolvedLinks.end() && found->GetObjectPtr() != pending.mHelper) {
           ++found;
