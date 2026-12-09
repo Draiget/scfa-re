@@ -852,7 +852,8 @@ set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Te
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
-# Engine addition: a released command issue helper on a unit's command queue (server mode).
+# Engine addition: a released command issue helper on a unit's command queue (server mode). Linux and macOS build the
+# same file in cmake/ScfaPosixClient.cmake.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL sim/UserCommandQueueTests.cpp)
 target_link_libraries(scfa_user_command_queue_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_user_command_queue_tests PROPERTIES FOLDER "Tests/Sim")

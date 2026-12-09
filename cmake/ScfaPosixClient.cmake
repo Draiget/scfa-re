@@ -338,6 +338,14 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone.
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+
+# A unit's command queue as the UI reads it while a game server releases commands (tests/sim, as Windows runs it):
+# the client's own objects, so CI's Linux job runs it. The headless sources and their replay entry stay out.
+add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UserCommandQueueTests.cpp")
+target_include_directories(scfa_user_command_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_user_command_queue_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD
