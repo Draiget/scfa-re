@@ -1,15 +1,26 @@
 # Performance
 
-The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit, and simulates a 12-player game **1.8 times as fast** with 4 sim worker threads (1.3 times on one thread), measured 06/12/2026.
+The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit, and simulates a 12-player game **1.96 times as fast** with 4 sim worker threads (1.46 times on one thread), measured 09/12/2026.
 
-*Snapshots: 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (chart and first table); 05/12/2026, master 7dd1131fc (second table); 10/11/2026, master f0e20932b (the rest).*
+*Snapshots: 09/12/2026, master 4de373f22 (chart and first table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (second table); 05/12/2026, master 7dd1131fc (second table); 10/11/2026, master f0e20932b (the rest).*
 
-## Against retail, 06/12/2026
+## Against retail, 09/12/2026
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/speed-vs-retail-dark.svg">
   <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads." src="images/speed-vs-retail-light.svg">
 </picture>
+
+Master 4de373f22, x64, every switch at its default. The same method, replays and machine as the 06/12 run below. Every run matched every recorded checksum.
+
+| Replay | Retail | x64, one sim thread | x64, `/simworkers 4` |
+|---|---|---|---|
+| 26885749, 12 players, 54 min | 1768 s | 1210 s (1.46×) | 904 s (1.96×) |
+| 26943656, 6 players with M28AI, 15 min | 294 s | 236 s (1.25×) | 208 s (1.41×) |
+
+Other work kept the PC busy through this run (13 to 28 of the 36 logical processors busy before each game, against a quieter PC on 06/12), so every game took longer than on 06/12: in the 12-player game retail 22 % longer, x64 7 % and 13 %; in the AI game retail 19 %, x64 20 % and 29 %. The load also differed between runs of one version: retail's first 12-player run started with 28 busy and took 2005 s, its second with 14 busy and 1593 s. The 12-player averages above lean in our favour for that reason; the second pass alone, where all three 12-player runs started with 13 to 18 busy, gives 1.34× and 1.88×. Single runs (first pass, second pass): 12 players retail 2005 s and 1593 s, one sim thread 1261 s and 1189 s, 4 worker threads 984 s and 849 s; AI game retail 341 s and 315 s, 260 s and 255 s, 224 s and 228 s.
+
+## Against retail, 06/12/2026
 
 Master d3df22526, x64, every switch at its default. The same method, replays and machine as the 05/12 run below. Every run matched every recorded checksum.
 
