@@ -331,6 +331,11 @@ namespace moho
     gpg::Die("sim_ParallelPose: aim manipulator updated in a pose job it was not queued with");
   }
 
+  bool POSE_JobsLikely() noexcept
+  {
+    return sim_ParallelPose && !IsSimWorkerThread() && CSimWorkerPool::ParallelEnabled();
+  }
+
   bool POSE_InJob() noexcept
   {
     return tJobInputs != nullptr;

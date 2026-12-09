@@ -67,6 +67,10 @@ namespace moho
   /// Whether the calling thread is running a pose job (where no Lua may be called).
   [[nodiscard]] bool POSE_InJob() noexcept;
 
+  /// Engine addition: whether pose updates asked for on this thread now go to the sim workers as jobs (sim_ParallelPose
+  /// on, workers running, not a worker itself). A unit that cannot be queued still runs here.
+  [[nodiscard]] bool POSE_JobsLikely() noexcept;
+
   /**
    * `Unit::MotionTick`'s pose update: queues it on the sim workers when sim_ParallelPose allows it
    * for this unit, otherwise runs `AniActor->UpdateManipulators(mPendingTransform)` here.

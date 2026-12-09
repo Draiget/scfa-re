@@ -80,6 +80,14 @@ moho::TConVar<bool> gTConVar_sim_BusyAttachHint(
 );
 #endif
 
+bool sim_PoseLoadEarlyQueued = false;
+moho::TConVar<bool> gTConVar_sim_PoseLoadEarlyQueued(
+  "sim_PoseLoadEarlyQueued",
+  "With sim_PoseLoadEarly: a unit also asks for its animation data early when its pose update goes to a sim worker as "
+  "a job (0: it does not, as the load would warm the sim thread's cache, not the worker's). Same results.",
+  &sim_PoseLoadEarlyQueued
+);
+
 bool sim_PoseLoadEarly = true;
 moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
   "sim_PoseLoadEarly",
@@ -93,7 +101,10 @@ int Unit::MotionTick()
 
   // Engine addition (sim_PoseLoadEarly): the manipulator update below reads the actor, its pose and its manipulators;
   // asked for now, a part at a time, they arrive while the unit moves.
-  const bool loadPoseEarly = sim_PoseLoadEarly && AniActor != nullptr;
+  // sim_PoseLoadEarlyQueued: when the update goes to a worker as a job, a load asked for on this core would warm the
+  // wrong cache, so it is skipped unless the switch asks for it.
+  const bool loadPoseEarly =
+    sim_PoseLoadEarly && AniActor != nullptr && (sim_PoseLoadEarlyQueued || !POSE_JobsLikely());
   if (loadPoseEarly) {
     AniActor->LoadForUpdate(0);
   }

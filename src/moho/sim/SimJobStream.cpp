@@ -42,6 +42,15 @@ namespace moho
     &sim_JobStreamFinishAllSteal
   );
 
+  int sim_WorkerSpinBackoff = 32;
+  TConVar<int> gTConVar_sim_WorkerSpinBackoff(
+    "sim_WorkerSpinBackoff",
+    "An idle sim stream worker waits up to this many pause instructions between two looks at the job counters, "
+    "doubling from one while it finds nothing (1 = look after every pause). Fewer looks leave the counters to the sim "
+    "thread that publishes jobs. Same jobs, same results. Read when the stream opens.",
+    &sim_WorkerSpinBackoff
+  );
+
   namespace
   {
     // Jobs the stream holds before it closes and opens again (a beat queues one per moving unit).
@@ -97,6 +106,7 @@ namespace moho
     std::uint32_t publishBatch = 1;    // sim_JobStreamPublishBatch, read when the stream opens
     bool prefetchSlots = false;        // sim_JobStreamPrefetch, read when the stream opens
     bool finishAllSteals = false;      // sim_JobStreamFinishAllSteal, read when the stream opens
+    unsigned int spinBackoffMax = 1u;  // sim_WorkerSpinBackoff, read when the stream opens
 
     // Separate lines: the sim thread writes `published`, the workers fight over `next`.
     alignas(kCacheLine) std::atomic<std::uint32_t> published{0}; // jobs the workers may take
@@ -144,10 +154,12 @@ namespace moho
     void WorkerLoop()
     {
       unsigned int idleRounds = 0;
+      unsigned int pauses = 1u; // sim_WorkerSpinBackoff: pauses before the next look, doubling while idle
       for (;;) {
         std::uint32_t index = next.load(std::memory_order_acquire);
         if (index < published.load(std::memory_order_acquire)) {
           idleRounds = 0;
+          pauses = 1u;
           if (workerDelayTicks > 0) {
             SpinFor(workerDelayTicks);
           }
@@ -160,8 +172,15 @@ namespace moho
         if (closing.load(std::memory_order_acquire)) {
           return;
         }
-        if (++idleRounds < kSpinRounds) {
-          platform::SpinPause();
+        if (idleRounds < kSpinRounds) {
+          // The rounds before sleeping count pauses, as before; only the looks between them thin out.
+          for (unsigned int i = 0; i < pauses; ++i) {
+            platform::SpinPause();
+          }
+          idleRounds += pauses;
+          if (pauses < spinBackoffMax) {
+            pauses *= 2u;
+          }
           continue;
         }
         idleRounds = 0;
@@ -231,6 +250,7 @@ namespace moho
       publishBatch = sim_JobStreamPublishBatch > 1 ? static_cast<std::uint32_t>(sim_JobStreamPublishBatch) : 1u;
       prefetchSlots = sim_JobStreamPrefetch;
       finishAllSteals = sim_JobStreamFinishAllSteal;
+      spinBackoffMax = sim_WorkerSpinBackoff > 1 ? static_cast<unsigned int>(sim_WorkerSpinBackoff) : 1u;
       closing.store(false, std::memory_order_relaxed);
       published.store(0u, std::memory_order_relaxed);
       next.store(0u, std::memory_order_relaxed);
