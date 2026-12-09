@@ -353,9 +353,13 @@ $$D_k^{(C)} = \max\Bigl(\  \max_{A \ne C} w_{AC}(k),\  \  \max_{B \ne C} \bigl[\
 
 Each player is paced on its own $D^{(C)}$ and the frozen time is the players' mean, as the lab counts it. Each leg has its own send delay and resends, so FAF retail's 25 ms wait and 100 ms least resend come twice. The bench exchanges beats without this round, as its own beat message has none; the lab's games have it, and the model applies it there ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)).
 
-**Native ICE links that libjuice ends.** libjuice asks the other end for consent every 4 to 6 s and ends the link after 30 s without an answer, so after 6 checks in a row fail; a check fails when the request or the answer is lost, $f = 1 - (1-p)^2$. A dropped link freezes everyone until it is back (5 to 12 s in the lab, 8.5 s on average):
+**Native ICE links that libjuice ends.** libjuice asks the other end for consent every 4 to 6 s and ends the link after 30 s without an answer, so after 6 checks in a row fail; a check fails when the request or the answer is lost, $f = 1 - (1-p)^2$. A dropped link freezes everyone until it is back (21 drops in three lab games at 16 % loss were down 5.5 s and froze the game 6.2 s each):
 
-$$\text{frozen per minute} = n(n-1)\cdot 12\,(1-f)\,f^6 \cdot 8{,}500 \text{ ms}$$
+$$\text{frozen per minute} = n(n-1)\cdot 12\,(1-f)\,f^6 \cdot 6{,}200 \text{ ms}$$
+
+With the fix that lets the other end's own checks count as an answer (`net_NativeNetConsent`, on by default) a period fails only when both checks fail, so $f$ becomes $f\,p$. Our link's echo check is a second way to drop a link: the side that offered it sends an echo every second and drops the link after 10 s without an answer, that is after 9 failed echo round trips in a row, on each of the $n(n-1)/2$ links. Such a drop costs less, as the link is offered again at once (two timed in the lab froze 0.8 and 2.0 s), and none happens when the game's own datagrams count as answers (`net_NativeNetAlive`, on by default):
+
+$$\text{frozen per minute} = \tfrac{n(n-1)}{2}\cdot 60\,(1-f)\,f^9 \cdot 1{,}400 \text{ ms}$$
 
 The bench's links have no consent checks; the lab's do, and there this term is too high under moderate loss and too low under heavy independent loss ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)).
 
