@@ -82,17 +82,21 @@ namespace scfa::server
      */
     double timeoutCopyMs = 20.0;
     /**
-     * Issue #529 (`--view-repeats <n>`, `--view-repeat-max-kb <kb>`, `--view-repeat-hold-ms <ms>`): each player's
-     * `ChannelConfig::reliableRepeats`, `reliableRepeatMaxInFlight` and `reliableRepeatHoldUs`. Each new range of the
-     * view stream goes again up to n times while unacked (30 ms after it was sent, then 60 ms later, 120 ...), as
-     * native ICE's game channel does, but only while no more than the cap is in flight and only for the hold after the
-     * channel starts and after each datagram counted lost, so a clean link sends no repeats. 0: none.
+     * Issue #529 (`--view-repeats <n>`, `--view-repeat-max-kb <kb>`, `--view-repeat-hold-ms <ms>`,
+     * `--view-repeat-min-loss <percent>`): each player's `ChannelConfig::reliableRepeats`, `reliableRepeatMaxInFlight`,
+     * `reliableRepeatHoldUs` and `reliableRepeatMinLoss`. Each new range of the view stream goes again up to n times
+     * while unacked (30 ms after it was sent, then 60 ms later, 120 ...), as native ICE's game channel does, but only
+     * while no more than the cap is in flight, for the hold after the channel starts and after each datagram counted
+     * lost, and while the recent loss is at least the given share, so a clean link sends no repeats. Defaults 2, 64 KB,
+     * 10 s and 1 %: on the bench's lossy networks orders reached the screen 12-54 ms sooner on wifi and 94-317 ms
+     * sooner on bad and worse (median) and the picture froze less (the worst network late in a game 512 against 142 ms
+     * a minute), at 2.5-3 times the server's bytes to that player while it loses; the typical network late in a game
+     * 123 against 105 KB/s. 0 repeats: none.
      */
-    std::uint32_t viewRepeats = 0;
-    double viewRepeatMaxKb = 16.0;
+    std::uint32_t viewRepeats = 2;
+    double viewRepeatMaxKb = 64.0;
     double viewRepeatHoldMs = 10000.0;
-    /** Issue #529 (`--view-repeat-min-loss <percent>`): `ChannelConfig::reliableRepeatMinLoss`, in percent. */
-    double viewRepeatMinLossPercent = 0.0;
+    double viewRepeatMinLossPercent = 1.0;
     /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**
