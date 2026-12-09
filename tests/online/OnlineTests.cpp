@@ -32,6 +32,7 @@
 #include "mbedtls/base64.h"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
+#include "mbedtls/pk.h"
 #include "mbedtls/rsa.h"
 #include "mbedtls/sha1.h"
 #include "online/link/LinkSocket.h"
@@ -1579,6 +1580,86 @@ TEST(
   EXPECT_EQ(sessionText("\r\n\b\f"), "\"\\r\\n\\b\\f\"");
 }
 
+// FAF's key as PEM text (as the release's secret holds it) gives the modulus the encryption takes; a key faf-uid
+// couldn't have (another size or exponent) or text that isn't a key is refused.
+TEST(
+  OnlineFafUid,
+  ReadsTheKeyFromPem
+)
+{
+  mbedtls_entropy_context entropy;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_entropy_init(&entropy);
+  mbedtls_ctr_drbg_init(&drbg);
+  ASSERT_EQ(mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, nullptr, 0), 0);
+  const auto pemOf = [&drbg](const unsigned bits, const int exponent, std::array<std::uint8_t, 256>* modulus) {
+    mbedtls_pk_context key;
+    mbedtls_pk_init(&key);
+    std::string pem;
+    if (
+      mbedtls_pk_setup(&key, mbedtls_pk_info_from_type(MBEDTLS_PK_RSA)) == 0 &&
+      mbedtls_rsa_gen_key(mbedtls_pk_rsa(key), mbedtls_ctr_drbg_random, &drbg, bits, exponent) == 0
+    ) {
+      if (modulus != nullptr) {
+        (void)mbedtls_rsa_export_raw(
+          mbedtls_pk_rsa(key), modulus->data(), modulus->size(), nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0
+        );
+      }
+      std::string buffer(4096, '\0');
+      if (mbedtls_pk_write_pubkey_pem(&key, reinterpret_cast<unsigned char*>(buffer.data()), buffer.size()) == 0) {
+        pem = buffer.c_str();
+      }
+    }
+    mbedtls_pk_free(&key);
+    return pem;
+  };
+
+  std::array<std::uint8_t, 256> expected{};
+  const std::string pem = pemOf(2048, 65537, &expected);
+  ASSERT_TRUE(pem.starts_with("-----BEGIN PUBLIC KEY-----")) << pem;
+  const auto modulus = scfa::online::FafUid_ModulusFromPem(pem);
+  ASSERT_TRUE(modulus) << modulus.error();
+  EXPECT_EQ(*modulus, expected);
+  // As a secret may come back: Windows line ends and no line end at the end.
+  std::string crlf;
+  for (const char c : pem) {
+    crlf += c == '\n' ? std::string("\r\n") : std::string(1, c);
+  }
+  while (!crlf.empty() && (crlf.back() == '\n' || crlf.back() == '\r')) {
+    crlf.pop_back();
+  }
+  const auto fromCrlf = scfa::online::FafUid_ModulusFromPem(crlf);
+  ASSERT_TRUE(fromCrlf) << fromCrlf.error();
+  EXPECT_EQ(*fromCrlf, expected);
+
+  // The same modulus with exponent 3: a public key put together from its parts, no new key needed.
+  std::string otherExponent;
+  {
+    mbedtls_pk_context key;
+    mbedtls_pk_init(&key);
+    const unsigned char three[1] = {3};
+    std::string buffer(4096, '\0');
+    if (
+      mbedtls_pk_setup(&key, mbedtls_pk_info_from_type(MBEDTLS_PK_RSA)) == 0 &&
+      mbedtls_rsa_import_raw(
+        mbedtls_pk_rsa(key), expected.data(), expected.size(), nullptr, 0, nullptr, 0, nullptr, 0, three, sizeof(three)
+      ) == 0 &&
+      mbedtls_rsa_complete(mbedtls_pk_rsa(key)) == 0 &&
+      mbedtls_pk_write_pubkey_pem(&key, reinterpret_cast<unsigned char*>(buffer.data()), buffer.size()) == 0
+    ) {
+      otherExponent = buffer.c_str();
+    }
+    mbedtls_pk_free(&key);
+  }
+  ASSERT_TRUE(otherExponent.starts_with("-----BEGIN PUBLIC KEY-----"));
+  EXPECT_FALSE(scfa::online::FafUid_ModulusFromPem(otherExponent));
+  EXPECT_FALSE(scfa::online::FafUid_ModulusFromPem(pemOf(1024, 65537, nullptr)));
+  EXPECT_FALSE(scfa::online::FafUid_ModulusFromPem("-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n"));
+  EXPECT_FALSE(scfa::online::FafUid_ModulusFromPem(""));
+  mbedtls_ctr_drbg_free(&drbg);
+  mbedtls_entropy_free(&entropy);
+}
+
 // The answer decrypts with the private half of the key it was made for, in faf-uid's layout: the padding's length,
 // the IV (24 base64 characters), the AES-CBC text and the RSA-wrapped AES key (344 characters).
 TEST(
@@ -1652,6 +1733,29 @@ TEST(
   mbedtls_rsa_free(&rsa);
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&entropy);
+}
+
+// The build's own key (from the release's secret, or from FAF's program) makes a unique_id in faf-uid's layout. A
+// build that has neither skips: it needs a faf-uid program instead.
+TEST(
+  OnlineFafUid,
+  MakesAUniqueIdWithTheBuiltInKey
+)
+{
+  if (!scfa::online::FafUid_KeyBuiltIn()) {
+    GTEST_SKIP() << "this build has no key for the unique_id";
+  }
+  const auto made = scfa::online::FafUid_Make("1234");
+  ASSERT_TRUE(made) << made.error();
+  const std::string whole = Base64Decode(*made);
+  ASSERT_GT(whole.size(), 1u + 24u + 344u);
+  EXPECT_EQ(Base64Decode(whole.substr(1, 24)).size(), 16u);
+  EXPECT_EQ(Base64Decode(whole.substr(whole.size() - 344)).size(), 256u);
+  const std::size_t sealed = Base64Decode(whole.substr(25, whole.size() - 25 - 344)).size();
+  EXPECT_EQ(sealed % 16u, 0u);
+  const auto padding = static_cast<unsigned char>(whole[0]);
+  EXPECT_GE(padding, 1u);
+  EXPECT_LE(padding, 16u);
 }
 
 // On a computer where FAF's own faf-uid ran with a test key and its output was decrypted: this computer's text, read

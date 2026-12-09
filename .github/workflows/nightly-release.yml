@@ -222,6 +222,8 @@ jobs:
       - shell: pwsh
         env:
           TAG: ${{ needs.plan.outputs.tag }}
+          # FAF's public key for the lobby's unique_id (cmake/ScfaFafUidKey.cmake); without it, read from FAF's faf-uid.
+          SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }}
         run: |
           git tag $env:TAG HEAD
           cmake --preset clang-${{ matrix.arch }}-release "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$env:TAG"
@@ -288,6 +290,8 @@ jobs:
       # The tag exists only here until the release creates it: the engine reports it as its version.
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
+          # FAF's public key for the lobby's unique_id (cmake/ScfaFafUidKey.cmake); without it, read from FAF's faf-uid.
+          SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }}
         run: |
           git tag "$TAG" HEAD
           cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$TAG"

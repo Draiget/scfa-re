@@ -10,7 +10,8 @@
  * - The JSON: "2" and then the details as jsoncpp 1.9's styled writer lays them out (tabs, " : ", the keys in byte
  *   order, a nested object on its own line, \uXXXX for anything past ASCII, no newline at the end).
  * - A random AES-128 key and IV; the JSON in AES-CBC with PKCS#7 padding; the AES key in RSA PKCS#1 v1.5 to FAF's
- *   2048-bit modulus (exponent 65537, cmake/ScfaFafUidKey.cmake takes it from FAF's program).
+ *   2048-bit modulus (exponent 65537; cmake/ScfaFafUidKey.cmake builds it in, from the repository secret or FAF's
+ *   released program).
  * - The answer: base64 of one byte (the padding's length), the IV in base64 (24 characters), the encrypted JSON in
  *   base64 and the encrypted key in base64 (344 characters).
  *
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <expected>
 #include <string>
+#include <string_view>
 
 namespace scfa::online
 {
@@ -60,7 +62,16 @@ namespace scfa::online
   [[nodiscard]] std::expected<std::string, std::string>
   FafUid_Encrypt(const std::string& text, const std::array<std::uint8_t, 256>& modulus);
 
-  /** True when this build holds FAF's key (cmake/ScfaFafUidKey.cmake found FAF's program). */
+  /**
+   * The modulus of `pem`, a "-----BEGIN PUBLIC KEY-----" RSA-2048 key with exponent 65537, as FAF keeps its key; why
+   * not otherwise.
+   */
+  [[nodiscard]] std::expected<std::array<std::uint8_t, 256>, std::string> FafUid_ModulusFromPem(std::string_view pem);
+
+  /**
+   * True when this build holds FAF's key (cmake/ScfaFafUidKey.cmake: the repository secret's PEM, else FAF's
+   * released program).
+   */
   [[nodiscard]] bool FafUid_KeyBuiltIn();
 
   /** The unique_id for `session`, made from this computer's details and FAF's key; why not, without the key. */
