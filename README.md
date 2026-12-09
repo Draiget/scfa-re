@@ -24,6 +24,10 @@
 >
 > **What that means.** No license is granted for that copy or any other ([LEGAL.md](LEGAL.md)): it gets no releases, reviews or support from here. FAF's players are still welcome to the official release binaries, unmodified. The engine starts only from its own launcher, which signs in to FAF and joins the same games, so nobody's player base is split.
 >
+> **Testing and reports.** Changes to the simulation are checked against real games from FAF's replay vault, which must match retail's checksum at every recorded beat ([how](docs/RETAIL_REPLAY_PARITY.md)). If something is broken, a report with the replay, the log and what happened lets me fix it: [open an issue](https://github.com/Draiget/scfa-re/issues/new). Testing the engine needs neither FAF's repositories nor a copy of this one.
+>
+> **Releases.** Releases are built in the open by this repository's own GitHub Actions, with a SHA-256 list for every file and a signed release manifest that setup and the updater check, so anyone can match a release to its source. Moving the code to another organisation's repository adds no safety to that; it only moves who decides what goes in.
+>
 > - This repository and its releases are the only official source.
 > - Bug reports go to the GitHub issues here, with a replay or a log.
 
