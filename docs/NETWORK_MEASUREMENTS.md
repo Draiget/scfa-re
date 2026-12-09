@@ -501,6 +501,21 @@ The 3-minute cells above can't tell one pause in 10 minutes from none, which is 
    | `typical`, late | 293 / 254 | 0 / 0 | 0.0 / 0.7 | 104.5 / 123.3 |
 
    (without / with the repeats; the first set of 8 runs a cell gave the same picture, `bad` late 564 against 350 ms with repeats always on.) A cap of 16 KB barely acts late in a game, where 10 KB views keep more than that in flight; repeats for 3 s after each loss gave about the same gains at the most bytes (the typical network late 228 KB/s), and a 2 % threshold more bytes than 1 % on the typical network (196 against 123 KB/s late) but fewer on `wifi` (143 against 173). Native ICE's orders take 551-563 ms on these networks in the model, so with the repeats client-server shows a click sooner everywhere but the worst network late in a game. The cost falls on the server's upload while a player loses packets: about 2.5-3 times that player's bytes.
+
+   In the lab, four players on the dedicated server for 5 minutes, the same network on every home connection, the repeats off (`--view-repeats 0`) against the default, two seeds each (no delay to the server; on the 5 % network a 100 ms round trip to it, since netem's jitter needs a delay under it):
+
+   | Network, seed | Order on screen, median (ms) | 99th percentile (ms) | Frozen (ms a minute) | Server's bytes to each player (KB/s) |
+   |---|---|---|---|---|
+   | `wifi`, 1 | 204 / 195 | 356 / 362 | 20.6 / 0.0 | 11.0 / 15.3 |
+   | `wifi`, 2 | 227 / 204 | 601 / 290 | 72.6 / 4.5 | 10.5 / 14.2 |
+   | `bad`, 1 | 350 / 231 | 467 / 376 | 10.7 / 16.1 | 10.1 / 20.5 |
+   | `bad`, 2 | 354 / 243 | 480 / 385 | 14.3 / 1.8 | 10.3 / 19.6 |
+   | worst, 1 | 526 / 305 | 861 / 586 | 13.4 / 0.9 | 11.0 / 25.1 |
+   | worst, 2 | 537 / 315 | 771 / 590 | 18.8 / 6.3 | 11.2 / 23.2 |
+   | 5 % loss, 1 | 370 / 272 | 535 / 436 | 13.4 / 0.0 | 10.7 / 26.8 |
+   | 5 % loss, 2 | 377 / 271 | 528 / 439 | 0.9 / 0.0 | 10.4 / 26.3 |
+
+   (without / with the repeats.) With them an order reached the screen sooner in all eight pairs, 9 to 23 ms on `wifi`, 111 to 119 on `bad`, 221 to 222 on the worst network and 98 to 106 at 5 % loss, and its 99th percentile was lower in seven. Time frozen fell from 164.7 to 29.6 ms a minute summed over the eight; the one pair that froze more, `bad` seed 1 (10.7 against 16.1), is within what one game to the next does at so few freezes (its second seed 14.3 against 1.8). The server sent each player 1.4 to 2.5 times the bytes.
 5. **Client-server slid teleported build effects across the map.** Lockstep draws each beat from an entity's last transform to its current one. A warp in the sim (`Entity::Warp`, 0x00679210) moves the entity's coordinates on twice, so its last transform is the new spot and nothing slides. The server's views carried only the current position, and the client drew the beat from where it showed the entity before, so every warp slid across the screen over one beat. A late view made it worse: the client's made-up beat carried the jump on as motion. The build effects warp all the time. The end points of engineers' build beams move to random spots on the unit being built. Each UEF engineer keeps one build drone, warps it to the corner of each building it starts, and gives it a speed in the same tick, so the drone's last transform is the warp point, not the spot it left. In a game against the server on a lossy link (3 % of the server's datagrams lost in runs of 2, 80 ± 30 ms of delay, fog of war explored), the window logged 40 one-beat steps longer than 8 units (an aircraft moves about 3) before it stopped logging them, all on build beam end points and build drones, the longest 72.8 units. Since 9 December a changed position in a view carries a jump bit: the server keeps where each entity stood at its last update, and a beat that starts anywhere else is a jump. The record then also carries where the beat started, when that is not where it ended (the drone's warp point). The client draws the beat from there, as lockstep does. The same game again:
 
    | Version | Steps over 8 units in one beat | Jumps drawn at once | Of them on units | Desyncs |
