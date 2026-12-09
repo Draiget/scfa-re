@@ -164,8 +164,13 @@ namespace platform::posix
   std::uint64_t OnlineCpuMask() noexcept
   {
     // Every online CPU, as Windows reports it, so a process given fewer can tell. A process cannot run outside
-    // its set, so that set is what remains when the file can't be read.
-    return ReadCpuListFile("/sys/devices/system/cpu/online") | ProcessMask();
+    // its set, so that set is what remains when the file can't be read. The file is read at the first call only:
+    // the sim's worker pool asks for the masks at every dispatch (SimWorkerPool.cpp, ClampWorkerCount), and each
+    // call opened and parsed it. A CPU that goes offline or comes online later is not seen; the pool counts the
+    // process's set alone, and this mask's readers look at it as the process starts (LockAssignedProcessCpus, and
+    // FAF's init_faf.lua through Lua's GetProcessAffinityMask).
+    static const std::uint64_t online = ReadCpuListFile("/sys/devices/system/cpu/online");
+    return online | ProcessMask();
   }
 
   bool SetProcessCpuMask(
