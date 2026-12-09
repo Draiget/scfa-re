@@ -581,6 +581,8 @@ add_test(NAME net_tcp_stream COMMAND scfa_tcp_stream_tests)
 add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimHandleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFolderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp"
+  # The process and system CPU masks (the online CPU list is read once).
+  "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimAffinityTests.cpp"
   # Mixed-case mod folders listed through the VFS (issue #530).
   "${PROJECT_SOURCE_DIR}/tests/linux/VfsMixedCaseTests.cpp"
   # The launcher's paths (issue #522), which read the engine's own through the shim.
