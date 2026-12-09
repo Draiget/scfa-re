@@ -105,6 +105,10 @@ namespace scfa::remote::client
 
     std::uint64_t positionsOutOfRange = 0; // shown more than a unit from the sim: clamped by the quantiser
     double maxPositionError = 0.0;         // shown versus packet, world units, any axis
+    // Issue #529: steps between two beats longer than any unit moves, on entities not created this beat (what the
+    // screen would draw sliding across), and the longest.
+    std::uint64_t largeSteps = 0;
+    double largestStep = 0.0;
     double maxOrientationError = 0.0;      // shown versus packet, degrees between the two rotations
     double decodeSeconds = 0.0;            // DecodeFrame
     double deltaSeconds = 0.0;             // ComputeFrameDelta against the frame shown
