@@ -1739,6 +1739,45 @@ namespace
     EXPECT_TRUE(Decode(oneBytes, &frame, decoded) && decoded == oneChange);
   }
 
+  void TestFrameJumpBit()
+  {
+    // Issue #529: the jump bit travels with a changed position, and a change without the position reads it as false,
+    // whatever the record held: it describes this beat's move only.
+    CFrameGenerator generator(11u);
+    SViewFrame frame{};
+    for (int i = 0; i < 10; ++i) {
+      frame = generator.Next();
+    }
+    SViewFrame jumped = frame;
+    jumped.frameId += 1;
+    SEntityRecord& mover = jumped.entities[jumped.entities.size() / 2];
+    mover.farPosition = false;
+    mover.farValue = {};
+    mover.position[0] ^= 1024u;
+    mover.jumped = true;
+    SViewFrame decoded{};
+    ASSERT_TRUE(Decode(Encode(jumped, &frame), &frame, decoded));
+    EXPECT_EQ(decoded, jumped);
+    EXPECT_TRUE(decoded.entities[jumped.entities.size() / 2].jumped);
+
+    // The same record changing its health only: no position, so no jump, though the sender's copy still says so.
+    SViewFrame healed = jumped;
+    healed.frameId += 1;
+    healed.entities[jumped.entities.size() / 2].health += 1.0f;
+    SViewFrame decodedHealed{};
+    ASSERT_TRUE(Decode(Encode(healed, &decoded), &decoded, decodedHealed));
+    EXPECT_FALSE(decodedHealed.entities[jumped.entities.size() / 2].jumped);
+
+    // A plain move carries false.
+    SViewFrame walked = healed;
+    walked.frameId += 1;
+    walked.entities[jumped.entities.size() / 2].position[0] ^= 1u;
+    walked.entities[jumped.entities.size() / 2].jumped = false;
+    SViewFrame decodedWalked{};
+    ASSERT_TRUE(Decode(Encode(walked, &decodedHealed), &decodedHealed, decodedWalked));
+    EXPECT_FALSE(decodedWalked.entities[jumped.entities.size() / 2].jumped);
+  }
+
   void TestFrameBaselineChecks()
   {
     CFrameGenerator generator(7u);
@@ -1894,10 +1933,11 @@ namespace
     dup.WriteVarUint(1u);
     dup.WriteVarUint(10u);
     dup.WriteVarUint(kEntityFields | kFieldKind); // a creation's mask: no unit block, default appearance
-    // every field of a non-unit, in the encoder's order: kind, position (far bit first), orientation,
+    // every field of a non-unit, in the encoder's order: kind, position (far bit and jump bit first), orientation,
     // health, fraction, flags, max health, blueprint, army
     dup.WriteBool(false);
     dup.WriteBool(false); // position in the quantiser's range
+    dup.WriteBool(false); // not a jump
     dup.WriteBits(0u, kCodec.position.x.bits);
     dup.WriteBits(0u, kCodec.position.y.bits);
     dup.WriteBits(0u, kCodec.position.z.bits);
@@ -3450,6 +3490,13 @@ TEST(
 )
 {
   TestFrameAppearance();
+}
+TEST(
+  Existing_Wire,
+  FrameJumpBit
+)
+{
+  TestFrameJumpBit();
 }
 TEST(
   Existing_Wire,

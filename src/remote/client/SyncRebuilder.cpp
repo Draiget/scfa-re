@@ -1132,7 +1132,27 @@ namespace scfa::remote::client
       data.mRumbleSound = ResolveSound(record.appearance.rumbleSound);
       data.mUnderlayTexture = ResolveUnderlay(record.appearance.underlay);
       const moho::VTransform shown = ShownTransform(record, beat);
-      data.mLastTransform = created ? shown : held.data.mCurTransform;
+      // Issue #529: a jump (a warp in the sim) has no last transform to slide from, as in lockstep, where the sim's
+      // last transform is its current after `Entity::Warp`. It also gives a made-up beat no motion to carry on.
+      const bool jumped = !created && changed && changeCursor->record.jumped;
+      if (jumped && ++mStats.jumps <= 10u) {
+        const moho::REntityBlueprint* const blueprint =
+          record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
+        const Wm3::Vec3f& from = held.data.mCurTransform.pos_;
+        gpg::Logf(
+          "sync rebuild: beat %u entity 0x%08x (%s) jumped from (%.1f, %.1f, %.1f) to (%.1f, %.1f, %.1f)",
+          static_cast<unsigned>(beat),
+          record.id,
+          blueprint != nullptr ? blueprint->mBlueprintId.c_str() : "no blueprint",
+          from.x,
+          from.y,
+          from.z,
+          shown.pos_.x,
+          shown.pos_.y,
+          shown.pos_.z
+        );
+      }
+      data.mLastTransform = created || jumped ? shown : held.data.mCurTransform;
       data.mCurTransform = shown;
       if (!created) {
         // Issue #529: a step longer than any unit moves in a beat (aircraft cover about 3 units): the screen draws the
