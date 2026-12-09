@@ -1134,6 +1134,38 @@ namespace scfa::remote::client
       const moho::VTransform shown = ShownTransform(record, beat);
       data.mLastTransform = created ? shown : held.data.mCurTransform;
       data.mCurTransform = shown;
+      if (!created) {
+        // Issue #529: a step longer than any unit moves in a beat (aircraft cover about 3 units): the screen draws the
+        // entity sliding across it. The first few are logged with their blueprint, to find what makes them.
+        constexpr double kLargeStep = 8.0;
+        const Wm3::Vec3f& from = data.mLastTransform.pos_;
+        const double step = std::max(
+          {std::fabs(static_cast<double>(shown.pos_.x - from.x)),
+           std::fabs(static_cast<double>(shown.pos_.y - from.y)),
+           std::fabs(static_cast<double>(shown.pos_.z - from.z))}
+        );
+        if (step > kLargeStep) {
+          mStats.largestStep = std::max(mStats.largestStep, step);
+          if (++mStats.largeSteps <= 40u) {
+            const moho::REntityBlueprint* const blueprint =
+              record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
+            gpg::Logf(
+              "sync rebuild: beat %u entity 0x%08x (%s) stepped %.1f in one beat, (%.1f, %.1f, %.1f) to (%.1f, %.1f, "
+              "%.1f)",
+              static_cast<unsigned>(beat),
+              record.id,
+              blueprint != nullptr ? blueprint->mBlueprintId.c_str() : "no blueprint",
+              step,
+              from.x,
+              from.y,
+              from.z,
+              shown.pos_.x,
+              shown.pos_.y,
+              shown.pos_.z
+            );
+          }
+        }
+      }
       data.mHealth = record.health;
       data.mMaxHealth = record.maxHealth;
       data.mFractionComplete = record.fractionComplete;
