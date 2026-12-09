@@ -257,7 +257,8 @@ namespace
       std::lock_guard<std::mutex> guard(lock);
       state = state_;
       (state_ == "failed" ? message : step) = text;
-      item.clear(); // a new step: a download names its file again (Item)
+      // The file named last stays until the next download names its own (Item) or the task ends: between two
+      // downloads (checking the next files) the launcher's indicator keeps showing it instead of going and coming.
       waitWhy.clear();
     }
   };

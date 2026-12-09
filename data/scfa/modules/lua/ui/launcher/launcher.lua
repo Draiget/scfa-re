@@ -3248,7 +3248,14 @@ local function BuildTopBar(launcher, body)
     downloads.Right:Set(function()
         return (utilities[1] and utilities[1].Left() or math.min(who.Left(), note.Left())) - Scale(16)
     end)
+    -- As wide as it may be, down to 120 units in a narrow window: the room right of the tabs as icons (38 units each).
+    downloads.Width:Set(function()
+        local items = launcher.navItems or {}
+        local tabsEnd = items[1] and (items[1].Left() + table.getn(items) * Scale(38) + Scale(16)) or 0
+        return math.max(Scale(120), math.min(Scale(236), downloads.Right() - tabsEnd))
+    end)
     downloads.Left:Set(function() return downloads.Right() - downloads.Width() end)
+    downloads.onVisibility = function() bar.Update(bar, launcher.lastStatus) end
     launcher.downloads = downloads
     local function TabsEnd()
         if not downloads:IsHidden() then
@@ -3265,7 +3272,9 @@ local function BuildTopBar(launcher, body)
         return false
     end)
     bar.Update = function(self, status)
+        downloads.inBar = true
         downloads:Update()
+        downloads.inBar = false
         local signedIn = status and status.signIn == 'signedin'
         avatar:SetLogin(signedIn and status.login or '')
         Theme.SetText(who, signedIn and status.login or 'Not signed in')

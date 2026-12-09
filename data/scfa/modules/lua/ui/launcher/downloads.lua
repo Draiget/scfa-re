@@ -186,6 +186,13 @@ function Create(launcher, bar)
         local summary = Summary(Entries(Read()))
         self.summary = summary
         Theme.SetVisible(self, summary ~= nil)
+        -- Shown or gone: the bar fits its tabs to the room at once (onVisibility), not at its next refresh.
+        if (summary ~= nil) ~= (self.shown or false) then
+            self.shown = summary ~= nil
+            if self.onVisibility and not self.inBar then
+                self.onVisibility()
+            end
+        end
         if not summary then
             if self.hovered then
                 tip:Quiet()

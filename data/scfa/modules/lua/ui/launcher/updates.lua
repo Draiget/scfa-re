@@ -240,6 +240,11 @@ function Updates:PollStaging()
         return
     end
     self.stageState = state
+    -- A download that gave up (the connection stayed down) keeps what came: the release list is read again within
+    -- kFailedRecheckSeconds, not the hour, and the download goes on from there (Offer starts it again).
+    if state.state == 'failed' and self.nextCheck and string.find(tostring(state.message), 'gave up after', 1, true) then
+        self.nextCheck = math.min(self.nextCheck, GetSystemTimeSeconds() + kFailedRecheckSeconds)
+    end
     -- nil until setup was started, false when it didn't start: said once, not tried again on every poll.
     if state.state == 'ready' and self.armed == nil then
         local ok, why = ScfaUpdate_Install(false)
