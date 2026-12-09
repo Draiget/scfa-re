@@ -51,7 +51,7 @@ namespace
     if (slash == std::string::npos || entry.find('/', slash + 1) != std::string::npos) {
       return false;
     }
-    for (const std::string part : {entry.substr(0, slash), entry.substr(slash + 1)}) {
+    for (const std::string& part : {entry.substr(0, slash), entry.substr(slash + 1)}) {
       if (part.empty() || part == "." || part == ".." || part.find_first_of("\\:") != std::string::npos) {
         return false;
       }
@@ -336,7 +336,7 @@ std::string moho::GAMEFILES_ApplyStaged(
   };
   std::vector<Move> moves;
   for (const std::string& entry : stage.files) {
-    Move move{entry, EntryPath(staging, entry), EntryPath(fafData, entry)};
+    Move move{entry, EntryPath(staging, entry), EntryPath(fafData, entry), false, {}};
     if (!std::filesystem::exists(move.from, error)) {
       // Not a file in use: the launcher stages the update again this session, and a restart applies it.
       gLastApply.tried = false;
