@@ -12,6 +12,11 @@
 -- uimain.lua's OnDisplayScaleChanged). It starts on for players whose `ui_scale` is unset or 100 %, and goes off when
 -- the player picks another scale by hand.
 --
+-- The window can be too small for the HUD at the chosen scale (1280x720 at UI Scale 2: the economy panel, the
+-- top-centre tabs and the score panel overlap, and the HUD fills the top third). The layout then uses the largest
+-- step the window fits (`FitScale`), and goes back to the chosen one when the window grows again; `ui_scale` keeps the
+-- player's choice.
+--
 -- Engine functions are looked up with rawget: FAF's Lua errors on reading a global that doesn't exist.
 
 local Prefs = import('/lua/user/prefs.lua')
@@ -48,6 +53,55 @@ end
 
 local function Options()
     return Prefs.GetFromCurrentProfile('options') or {}
+end
+
+--- The room FAF's stock HUD needs at UI Scale 1, in pixels. Width: the top-centre tabs (180 wide) sit in the middle,
+--- the economy panel ends 338 from the left edge and the score panel starts 338 from the right, so the row fits from
+--- 2 x (338 + 90) = 856, plus a margin. Height: the score panel (down to 263) above the construction panel (138 tall)
+--- on the right, plus a margin. Measured on FAF's HUD at 1920x1080 (issue #465); both grow with the scale.
+HudWidth = 860
+HudHeight = 410
+
+--- The size of the first head's root frame, or nil before the UI layer exists.
+local function WindowSize()
+    local getFrame = rawget(_G, 'GetFrame')
+    if not getFrame then
+        return nil
+    end
+    local ok, frame = pcall(getFrame, 0)
+    if not ok or not frame then
+        return nil
+    end
+    local okW, width = pcall(function() return frame.Width() end)
+    local okH, height = pcall(function() return frame.Height() end)
+    if okW and okH and type(width) == 'number' and type(height) == 'number' and width > 0 and height > 0 then
+        return width, height
+    end
+    return nil
+end
+
+--- The scale the layout uses for the `chosen` UI Scale in a window of `width` x `height`: the chosen one when the HUD
+--- fits, else the largest step that fits, else (a window smaller than the smallest step allows) the scale that fits.
+function FitScale(chosen, width, height)
+    if not width or not height then
+        return chosen
+    end
+    local fit = math.min(width / HudWidth, height / HudHeight)
+    if chosen <= fit then
+        return chosen
+    end
+    local best = nil
+    for _, step in Steps do
+        if step <= fit and step <= chosen and (best == nil or step > best) then
+            best = step
+        end
+    end
+    return best or fit
+end
+
+--- The layout scale for the `chosen` UI Scale in the current window.
+function Effective(chosen)
+    return FitScale(chosen, WindowSize())
 end
 
 -- Writes one option of the current profile. Nothing without a profile: FAF's SetToCurrentProfile errors then.
@@ -96,10 +150,10 @@ function StartupScale()
         if display then
             local scale = Nearest(display)
             SetOption('ui_scale', scale)
-            return scale
+            return Effective(scale)
         end
     end
-    return Options().ui_scale or 1
+    return Effective(Options().ui_scale or 1)
 end
 
 local layoutFields = { 'Left', 'Top', 'Right', 'Bottom', 'Width', 'Height' }
@@ -193,8 +247,10 @@ local function RebuildMainMenu()
     return true
 end
 
---- Sets the interface to `scale` now, without a restart.
+--- Sets the interface to the chosen UI Scale `scale` now, without a restart (to a smaller one when the window is too
+--- small for the HUD at `scale`).
 function Apply(scale)
+    scale = Effective(scale)
     local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
     if math.abs(LayoutHelpers.GetPixelScaleFactor() - scale) < 0.0001 then
         return
@@ -257,6 +313,19 @@ function OnFollowChosen(follow)
             end
         end
     end)
+end
+
+--- The window was resized: the layout scale follows the room the HUD has. Returns whether the scale changed (the
+--- interface was then laid out again for it).
+function OnWindowResized()
+    local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
+    local before = LayoutHelpers.GetPixelScaleFactor()
+    local chosen = Options().ui_scale or 1
+    if math.abs(Effective(chosen) - before) < 0.0001 then
+        return false
+    end
+    Apply(chosen)
+    return true
 end
 
 --- The display scale changed (the window went to another display, or the system's scale changed).
