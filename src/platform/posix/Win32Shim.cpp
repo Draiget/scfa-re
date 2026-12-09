@@ -1416,7 +1416,8 @@ void SetLastError(
   tLastError = error;
 }
 
-/// A kernel CPU list such as "0-7,16-23" from a sysfs file; CPUs above 63 are left out, and an unreadable file is 0.
+/// The process's CPU set, and as the system mask every online CPU (Linux reads the list at the first call) plus that
+/// set; CPUs above 63 are left out.
 BOOL GetProcessAffinityMask(
   HANDLE,
   DWORD_PTR* const processMask,
