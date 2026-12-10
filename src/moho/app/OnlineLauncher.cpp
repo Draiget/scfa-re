@@ -31,6 +31,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
+#include "moho/audio/AudioEngine.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -408,6 +409,12 @@ namespace
   /** Its name before 2026-12-08: a game an older build restarts into this one after an update still carries it. */
   constexpr const char* kLegacyReturnInitArg = "/fafre_return_init";
 
+  /**
+   * How long a match found lifts the minimized window's mute (SND_LiftMute): the launcher looks every half second
+   * and plays its short alert (UI_Announcement_Open) then.
+   */
+  constexpr float kMatchFoundSoundSeconds = 4.0f;
+
   /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
   const std::string& ReturnInit()
   {
@@ -506,6 +513,9 @@ namespace
     std::set<std::string> searching;  ///< the queues this player searches in (`search_info`)
     std::string matchmaking = "idle"; ///< idle, searching, found (a match is being made), cancelled
     std::string matchedQueue;
+    /// Every match_found since start: the launcher's notices compare it with the last count they saw, as "found"
+    /// can last less than their half-second poll when game_launch follows at once.
+    int matchesFound = 0;
     bool askedQueues = false; ///< matchmaker_info asked for on this lobby connection
     /// The matchmaker party this player is in (FAF lobby server party_service.py): its owner's FAF id ("" when the
     /// player is in none, which the lobby counts as a party of one) and its members with the factions each may get.
@@ -1742,6 +1752,7 @@ namespace
     lua_newtable(L);
     SetField(L, "state", s.matchmaking);
     SetField(L, "matched", s.matchedQueue);
+    SetField(L, "foundCount", static_cast<double>(s.matchesFound));
     lua_pushstring(L, "queues");
     lua_newtable(L);
     int index = 1;
@@ -3737,6 +3748,11 @@ namespace
   }
 } // namespace
 
+bool moho::ONLINE_Running()
+{
+  return static_cast<bool>(gService);
+}
+
 void moho::ONLINE_Frame()
 {
   // SCFA_ONLINE_AUTOTEST=screens (a test hook): the launcher walks through every screen it opens and back, then quits
@@ -3921,7 +3937,11 @@ void moho::ONLINE_Frame()
     } else if (command == "match_found") {
       s.matchmaking = "found";
       s.matchedQueue = message.String("queue_name");
+      ++s.matchesFound;
       LogLine(("matchmaker: match found in " + s.matchedQueue).c_str());
+      // The launcher's alert (notify.lua) is heard with the window minimized too, as FAF's client plays its own:
+      // the minimized window's mute waits until it has played.
+      moho::SND_LiftMute(kMatchFoundSoundSeconds);
       // Ready at once, as FAF's clients answer; the game_launch that follows starts the match.
       (void)s.lobby.Send(JsonObject({{"command", JsonString("match_ready")}}));
     } else if (command == "match_cancelled") {
