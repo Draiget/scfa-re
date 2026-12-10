@@ -1618,6 +1618,7 @@ namespace gpg::gal
       VK_API_VERSION_PATCH(mProperties.apiVersion)
     );
     out.featureLevel = text;
+    out.integratedGpu = mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
 
     // Device-local heaps count as video memory, the rest as shared system
     // memory; the budget extension adds what the driver allows and uses now.

@@ -1123,6 +1123,100 @@ do
     end
 end
 
+-- Water simulation (ren_WaterSim, docs/WATER_SIMULATION.md): the GPU wave simulation (wakes, splashes, wind and shore
+-- waves, foam), on by default on Direct3D 11, 12 and Vulkan. Off is the shipped water and spares the graphics card the
+-- simulation steps it runs every frame. One of the options the Visual preset sets (issue #553). Shown only by an
+-- engine that has the command, as the ones above.
+do
+    local command = 'ren_WaterSim'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported() and not HasOptionKey(video.items, 'water_sim') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'water_caustics' or item.key == 'water_reflections' or item.key == 'water_quality' then
+                position = index + 1
+            end
+        end
+        local values = { [0] = '0', [1] = '1' }
+        table.insert(video.items, position, {
+            title = 'Water Simulation',
+            key = 'water_sim',
+            type = 'toggle',
+            default = 1,
+            tip = 'Water that moves: ships leave wakes, shells and wrecks splash, wind and shore waves, foam. A wave '
+                .. 'simulation on the graphics card, run every frame. Off is the shipped water and is lighter on laptops '
+                .. 'and integrated graphics. Fully applies at the next map load.',
+            set = function(key, value, startup)
+                ConExecute(command .. ' ' .. (values[value] or values[1]))
+            end,
+            custom = {
+                states = {
+                    { text = '<LOC _On>', key = 1 },
+                    { text = '<LOC _Off>', key = 0 },
+                },
+            },
+        })
+    end
+end
+
+-- Visual preset (issue #553): sets this engine's render additions together, after the Graphics API entry. The values
+-- of each preset and the choice of the default (Balanced on an integrated or low-memory graphics card, Enhanced
+-- elsewhere) are in optionslogic.lua's hook; the entry stores only which preset was picked, each option keeps its own
+-- value, and changing one of them by hand shows Custom.
+do
+    local video = options and options.video
+    if video and video.items and not HasOptionKey(video.items, 'scfa_visual_preset') then
+        local position = table.getn(video.items) + 1
+        for index, item in ipairs(video.items) do
+            if item.key == 'graphics_api' then
+                position = index + 1
+            end
+        end
+        table.insert(video.items, position, {
+            title = 'Visual preset',
+            key = 'scfa_visual_preset',
+            -- the render features are placed after the Graphics API entry too; this moves back in front of them
+            follows = 'graphics_api',
+            type = 'toggle',
+            default = 'enhanced',
+            tip = "Sets this engine's graphics additions together. Original: the shipped look, every addition off. "
+                .. 'Balanced: the cheap ones (anti-aliasing, sharpening, texture filtering, light water reflections); '
+                .. 'for laptops and integrated graphics, and the first-start choice there. Enhanced: all of them at their '
+                .. 'defaults. Custom: changed one by one.',
+            update = function(control, value)
+                if value ~= 'custom' then
+                    import('/lua/options/optionslogic.lua').ScfaApplyVisualPreset(value)
+                end
+            end,
+            custom = {
+                states = {
+                    { text = 'Original (shipped look)', key = 'original' },
+                    { text = 'Balanced', key = 'balanced' },
+                    { text = 'Enhanced', key = 'enhanced' },
+                    { text = 'Custom', key = 'custom' },
+                },
+            },
+        })
+    end
+end
+
 -- Distant 3D sounds (`snd_DistantSounds`): 3D sounds stay audible at any zoom, still only where the
 -- player has explored (`snd_CheckLOS`), fading to the chosen level at a distance; 0 keeps the original.
 -- Local audio only. Older executables must neither show this option nor receive an unknown command
