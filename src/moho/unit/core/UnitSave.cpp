@@ -676,7 +676,9 @@ void Unit::SerEconomyEvents(
 
   while (economyEvent != nullptr) {
     mEconomyEventListHead.push_back(economyEvent);
+#if SCFA_ARCH_64BIT
     NoteEconomyEvent(); // sim_EconomyEventHint
+#endif
     economyEvent = nullptr;
     ownerRef = gpg::RRef{};
     archive.ReadPointerOwned(&economyEvent, &ownerRef);
