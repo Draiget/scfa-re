@@ -24,7 +24,6 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrDebugHooksTests.cpp
   LuaCrashDumpTests.cpp
   LuaLauncherUpdatesTests.cpp
-  LuaVisualPresetTests.cpp
   LuaLauncherDownloadsTests.cpp
   LuaPrefsMoveTests.cpp
   ScrImportTests.cpp
@@ -34,9 +33,7 @@ target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
-  "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
-  "SCFA_OPTIONS_HOOK_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/options/options.lua\""
-  "SCFA_OPTIONSLOGIC_HOOK_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/options/optionslogic.lua\"")
+  "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\"")
 set_target_properties(scfa_lua_tests PROPERTIES FOLDER "Tests/Lua")
 add_test(NAME lua COMMAND scfa_lua_tests)
 set_tests_properties(lua PROPERTIES LABELS "Lua")

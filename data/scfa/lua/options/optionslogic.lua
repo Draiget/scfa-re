@@ -9,6 +9,46 @@
 --
 -- The Lua blocks of options.lua (and FAF's own file) keep working next to the registry: a feature whose key is already an option of the tab
 -- (a block of options.lua, or FAF's file) is left out here, so every option shows once and a profile that stores the key keeps working.
+-- Visual preset glue (issue #553). The engine decides the presets, their keys for each entry and every default
+-- (src/moho/render/VisualPreset.cpp); the screen only has to show them: picking a preset puts its keys on the entries
+-- (they wait for Apply like any change), and changing one of those entries by hand to a key the chosen preset doesn't
+-- give shows Custom. Lua can't do this part in the engine: the values on the screen live in the screen's Lua.
+local scfaPresetKey = nil      -- the Visual preset entry's key ('scfa_visual_preset'), once the engine listed it
+local scfaChosenPreset = nil   -- the preset last picked on the screen (nil: the one the profile holds)
+local scfaApplyingPreset = false
+
+function ScfaApplyVisualPreset(name)
+    scfaChosenPreset = name
+    if name == 'custom' then
+        return
+    end
+    scfaApplyingPreset = true
+    for key, item in optionItemMap or {} do
+        if item.presetKeys and item.presetKeys[name] ~= nil then
+            SetValue(key, item.presetKeys[name], true)
+        end
+    end
+    scfaApplyingPreset = false
+end
+
+local function ScfaPresetWatch(item, value)
+    if scfaApplyingPreset or not scfaPresetKey then
+        return
+    end
+    local chosen = scfaChosenPreset
+    if chosen == nil then
+        chosen = (Prefs.GetFromCurrentProfile('options') or {})[scfaPresetKey]
+        local presetItem = optionItemMap[scfaPresetKey]
+        if chosen == nil and presetItem then
+            chosen = presetItem.default
+        end
+    end
+    if chosen ~= 'custom' and item.presetKeys[chosen] ~= value then
+        scfaChosenPreset = 'custom'
+        SetValue(scfaPresetKey, 'custom', true)
+    end
+end
+
 do
     local baseGetOptionsData = GetOptionsData
     local syncedApi = nil
@@ -16,7 +56,8 @@ do
     function GetOptionsData()
         local data = baseGetOptionsData()
         if GetRenderFeatures then
-            local info = GetRenderFeatures()
+            -- The profile's options as stored (raw): the engine sets the Visual preset entry's default from them.
+            local info = GetRenderFeatures(Prefs.GetFromCurrentProfile('options'))
             -- The options of the ray-traced shadows (options.lua marks them requiresRayTracing) are listed wherever the engine has the
             -- commands; they do something only on a device that traces rays, so the others are left out once the device is known.
             if info.api ~= '' and not info.rayTracing then
@@ -130,6 +171,22 @@ do
                                 end,
                                 custom = { states = states },
                             }
+                            if feature.presets then
+                                item.presetKeys = {}
+                                for name, key in feature.presets do
+                                    item.presetKeys[name] = KeyOf(key)
+                                end
+                                item.update = function(control, value)
+                                    ScfaPresetWatch(item, value)
+                                end
+                            end
+                            if feature.visualPreset then
+                                scfaPresetKey = feature.key
+                                scfaChosenPreset = nil
+                                item.update = function(control, value)
+                                    ScfaApplyVisualPreset(value)
+                                end
+                            end
                             table.insert(video.items, position, item)
                             optionItemMap[feature.key] = item
                         end
@@ -192,234 +249,3 @@ do
     end
 end
 
--- Visual presets and lighter defaults on weak graphics cards (issue #553). Options > Video's Visual preset entry
--- (key 'scfa_visual_preset', options.lua) sets this engine's render additions together: Original turns every one off
--- (the shipped look), Balanced keeps the cheap ones (anti-aliasing, sharpening, grading, texture filtering, light water
--- reflections, shadows that stop at hills) and turns off the costly ones (ambient occlusion, the wave simulation, the
--- water's screen-space reflections and detail, the near shadow cascades, soft particles, the opt-in effects), Enhanced
--- gives every one the default the engine registers for the running graphics API. Changing one of them by hand makes the
--- preset Custom.
---
--- The engine reports a weak graphics card (GetRenderFeatures().lowPowerGpu: an integrated GPU, or one with less than
--- 2.5 GiB of its own memory; ren_LowPowerGpu overrides it). There the defaults of those options are Balanced's, so a
--- profile that holds none of them yet (a first start) starts on Balanced; values a profile holds are never changed.
--- This runs inside GetOptionsData, which GetCurrent calls before it saves the defaults of the options a profile lacks;
--- the engine first applies the options (OPTIONS_Apply) after it has created the device, so the card is known then.
-ScfaVisualPresetOrder = { 'enhanced', 'balanced', 'original' }
-ScfaVisualPresets = {
-    -- every key at the default the engine or options.lua gives it
-    enhanced = {},
-    balanced = {
-        ambient_occlusion = 0,
-        water_sim = 0,
-        water_quality = 1,
-        water_reflections = 0,
-        water_caustics = 1,
-        water_detail = 0,
-        shadow_cascades = 0,
-        shadow_filtering = 'low',
-        fxaa_on = 1,
-        sharpen_level = 1,
-        grade_on = 1,
-        texture_anisotropy = 1,
-        soft_particles = 'off',
-        taa = 0,
-        atmosphere = 0,
-        bloom_wide_level = 0,
-        dynlights_quality = 'off',
-        ray_traced_shadows_optin = 0,
-        ray_traced_ao_optin = 0,
-        ray_water_optin = 0,
-        ray_bounce_optin = 0,
-    },
-    original = {
-        ambient_occlusion = 0,
-        water_sim = 0,
-        water_quality = 0,
-        water_reflections = 0,
-        water_caustics = 0,
-        water_detail = 0,
-        shadow_cascades = 0,
-        shadow_filtering = 'off',
-        fxaa_on = 0,
-        sharpen_level = 0,
-        grade_on = 0,
-        texture_anisotropy = 0,
-        soft_particles = 'off',
-        taa = 0,
-        atmosphere = 0,
-        bloom_wide_level = 0,
-        dynlights_quality = 'off',
-        ray_traced_shadows_optin = 0,
-        ray_traced_ao_optin = 0,
-        ray_water_optin = 0,
-        ray_bounce_optin = 0,
-    },
-}
-
-do
-    local presetKey = 'scfa_visual_preset'
-    local applyingPreset = false
-    -- The preset last picked on the screen (nil: the one the profile holds, or the entry's default).
-    local chosenPreset = nil
-
-    local function HasState(item, value)
-        local states = item.custom and item.custom.states
-        if not states then
-            return false
-        end
-        for _, state in states do
-            if state.key == value then
-                return true
-            end
-        end
-        return false
-    end
-
-    -- The value preset `name` gives `item`, or nil when the item has no such state on this graphics API.
-    local function PresetValue(name, item)
-        local preset = ScfaVisualPresets[name]
-        if not preset then
-            return nil
-        end
-        local value = preset[item.key]
-        if value == nil then
-            value = item.scfaBaseDefault
-            if value == nil then
-                value = item.default
-            end
-        end
-        if HasState(item, value) then
-            return value
-        end
-        return nil
-    end
-
-    local function ManagedItems()
-        local items = {}
-        local seen = {}
-        for _, preset in ScfaVisualPresets do
-            for key in preset do
-                if not seen[key] then
-                    seen[key] = true
-                    local item = optionItemMap and optionItemMap[key]
-                    if item then
-                        table.insert(items, item)
-                    end
-                end
-            end
-        end
-        return items
-    end
-
-    -- Options > Video's Visual preset: show the values of preset `name` on the screen (they wait for Apply there).
-    function ScfaApplyVisualPreset(name)
-        chosenPreset = name
-        if not ScfaVisualPresets[name] then
-            return
-        end
-        applyingPreset = true
-        for _, item in ManagedItems() do
-            local value = PresetValue(name, item)
-            if value ~= nil then
-                SetValue(item.key, value, true)
-            end
-        end
-        applyingPreset = false
-    end
-
-    -- The preset whose values `valueOf(item)` all match, or 'custom'.
-    local function MatchingPreset(valueOf)
-        local items = ManagedItems()
-        for _, name in ScfaVisualPresetOrder do
-            local matches = true
-            for _, item in items do
-                local want = PresetValue(name, item)
-                if want ~= nil and valueOf(item) ~= want then
-                    matches = false
-                    break
-                end
-            end
-            if matches then
-                return name
-            end
-        end
-        return 'custom'
-    end
-
-    local baseGetOptionsData = GetOptionsData
-    local settledApi = nil
-    local loggedLowPower = false
-
-    function GetOptionsData()
-        local data = baseGetOptionsData()
-        local info = GetRenderFeatures and GetRenderFeatures()
-        if not info or info.api == '' or info.api == settledApi or not optionItemMap then
-            return data
-        end
-        settledApi = info.api
-        local saved = Prefs.GetFromCurrentProfile('options') or {}
-
-        if info.lowPowerGpu then
-            if not loggedLowPower then
-                loggedLowPower = true
-                LOG('Options: low-power graphics card (' .. tostring(info.lowPowerReason)
-                    .. '); settings this profile does not hold yet start on the Balanced visual preset')
-            end
-            for key, value in ScfaVisualPresets.balanced do
-                local item = optionItemMap[key]
-                if item and saved[key] == nil and HasState(item, value) then
-                    if item.scfaBaseDefault == nil then
-                        item.scfaBaseDefault = item.default
-                    end
-                    item.default = value
-                end
-            end
-        end
-
-        -- A hand-made change to one of the preset's options makes the preset Custom. The registry's entries are
-        -- made again for each graphics API, so each gets the watch when it is new.
-        for _, item in ManagedItems() do
-            if not item.scfaPresetWatch then
-                item.scfaPresetWatch = true
-                local watched = item
-                local baseUpdate = item.update
-                item.update = function(control, value)
-                    if baseUpdate then
-                        baseUpdate(control, value)
-                    end
-                    -- A value the chosen preset gives keeps it (Defaults sets the preset entry first, then each option).
-                    if not applyingPreset then
-                        local chosen = chosenPreset
-                        if chosen == nil then
-                            local savedNow = Prefs.GetFromCurrentProfile('options') or {}
-                            local presetItem = optionItemMap[presetKey]
-                            chosen = savedNow[presetKey]
-                            if chosen == nil and presetItem then
-                                chosen = presetItem.default
-                            end
-                        end
-                        if chosen ~= 'custom' and PresetValue(chosen, watched) ~= value then
-                            chosenPreset = 'custom'
-                            SetValue(presetKey, 'custom', true)
-                        end
-                    end
-                end
-            end
-        end
-
-        -- The preset entry's default: the preset the profile's values (or the defaults it will get) match. A first
-        -- start gets Enhanced, or Balanced on a weak card; a profile changed by hand before presets existed, Custom.
-        local presetItem = optionItemMap[presetKey]
-        if presetItem then
-            presetItem.default = MatchingPreset(function(item)
-                local value = saved[item.key]
-                if value == nil then
-                    value = item.default
-                end
-                return value
-            end)
-        end
-        return data
-    end
-end

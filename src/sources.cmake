@@ -984,6 +984,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/FrameLimiter.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
+  moho/render/VisualPreset.cpp
+  moho/render/VisualPresetFeatures.cpp
   moho/render/RenderScale.cpp
   moho/render/BoundaryRenderer.cpp
   moho/render/FxaaRenderer.cpp
