@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. No license is granted; see LEGAL.md.
 // The engine's hook of FAF's /lua/ui/game/buildmodedata.lua (data/scfa/lua/ui/game/buildmodedata.lua): build mode
-// keys for the UEF commander's and support commander's engineering drones (issue #555). The engine appends the hook to
-// FAF's file, so each test runs a stand-in for FAF's file with the hook's source after it, in one chunk.
+// keys for the builders and upgrades FAF's table misses (issue #555). The engine appends the hook to FAF's file, so
+// each test runs a stand-in for FAF's file with the hook's source after it, in one chunk.
 
 #include <fstream>
 #include <iterator>
@@ -22,6 +22,8 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       hook_.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+      // The game's blueprints, as far as the hook asks: every upgrade it adds exists, xsb4204 doesn't (FAF's data).
+      Run("__blueprints = { uab4301 = {}, xeb0204 = {}, xrb0204 = {}, xrb0304 = {}, xsb4301 = {}, ueb4301 = {} }");
     }
 
     /** Runs `fafFile` with the hook appended, as the engine mounts it. */
@@ -45,6 +47,9 @@ namespace
       ['uel0001'] = { [1] = UEFT1Eng, [2] = UEFT2Eng, [3] = UEFT3Eng, [4] = UEFT4Eng },
       ['uel0105'] = { [1] = UEFT1Eng },
       ['uel0309'] = { [1] = UEFT1Eng, [2] = UEFT2Eng, [3] = UEFT3Eng, [4] = UEFT4Eng },
+      ['ueb4202'] = { ['U'] = 'ueb4301' },
+      ['xsb4202'] = { ['U'] = 'xsb4204' },
+      ['xsb4204'] = { ['U'] = 'xsb4205' },
     })";
 
   TEST_F(
@@ -78,5 +83,49 @@ namespace
   {
     RunWithHook("buildModeKeys = { ['uel0105'] = { [1] = {} } }");
     EXPECT_TRUE(Bool("return buildModeKeys['uea0001'] == nil and buildModeKeys['uea0003'] == nil"));
+  }
+
+  // buildmode.lua issues bmdata[bpid]['U'] as the upgrade when the selection can build it.
+  TEST_F(
+    LuaBuildModeHook,
+    EveryUpgradeGetsItsKey
+  )
+  {
+    RunWithHook(kFafFile);
+    EXPECT_EQ(Str("return buildModeKeys['uab4202']['U']"), "uab4301");
+    EXPECT_EQ(Str("return buildModeKeys['xeb0104']['U']"), "xeb0204");
+    EXPECT_EQ(Str("return buildModeKeys['xrb0104']['U']"), "xrb0204");
+    EXPECT_EQ(Str("return buildModeKeys['xrb0204']['U']"), "xrb0304");
+    // FAF's key names xsb4204, which has no blueprint: the shield's real upgrade replaces it.
+    EXPECT_EQ(Str("return buildModeKeys['xsb4202']['U']"), "xsb4301");
+  }
+
+  TEST_F(
+    LuaBuildModeHook,
+    AnUpgradeKeyNamingAnExistingUnitIsKept
+  )
+  {
+    Run("__blueprints.own = {}");
+    RunWithHook(std::string(kFafFile) + R"(
+      buildModeKeys['xsb4202'] = { ['U'] = 'own' }
+      buildModeKeys['xeb0104'] = { [1] = { ['E'] = 'xel0105' } })");
+    EXPECT_EQ(Str("return buildModeKeys['xsb4202']['U']"), "own");
+    EXPECT_EQ(Str("return buildModeKeys['ueb4202']['U']"), "ueb4301");
+    // An entry without U keeps its letters and gains U.
+    EXPECT_EQ(
+      Str("return buildModeKeys['xeb0104'][1]['E'] .. ' ' .. buildModeKeys['xeb0104']['U']"), "xel0105 xeb0204"
+    );
+  }
+
+  TEST_F(
+    LuaBuildModeHook,
+    AnUpgradeTheGameDoesntHaveAddsNothing
+  )
+  {
+    Run("__blueprints = { xeb0204 = {} }");
+    RunWithHook(kFafFile);
+    EXPECT_EQ(Str("return buildModeKeys['xeb0104']['U']"), "xeb0204");
+    EXPECT_TRUE(Bool("return buildModeKeys['uab4202'] == nil and buildModeKeys['xrb0104'] == nil"));
+    EXPECT_EQ(Str("return buildModeKeys['xsb4202']['U']"), "xsb4204");
   }
 } // namespace
