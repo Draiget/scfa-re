@@ -715,6 +715,8 @@ function(_scfa_linux_portable_test target test)
   add_test(NAME ${test} COMMAND ${target})
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp)
+_scfa_linux_portable_test(scfa_visual_preset_tests visual_preset
+  tests/render/VisualPresetTests.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
 _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
@@ -804,9 +806,7 @@ target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
-  "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
-  "SCFA_OPTIONS_HOOK_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/options/options.lua\""
-  "SCFA_OPTIONSLOGIC_HOOK_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/options/optionslogic.lua\"")
+  "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\"")
 target_link_options(scfa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND scfa_lua_tests)
 
