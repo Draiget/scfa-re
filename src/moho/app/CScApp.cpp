@@ -1544,6 +1544,10 @@ void CScApp::Main()
           waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
         }
       }
+    } else if (moho::ONLINE_Running()) {
+      // Engine addition (issue #556): the in-game launcher, minimized, keeps running ten times a second (nothing is
+      // drawn) instead of waiting for a window message: a match found is answered and its alert plays.
+      moho::WIN_SetWakeupTimer(100.0f);
     }
   } else if (moho::CD3DDevice* const device = moho::D3D_GetDevice(); device != nullptr) {
     device->Refresh();
