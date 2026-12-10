@@ -75,6 +75,11 @@ namespace moho
   /// or leaving a grid cell, and an entity's position advancing. Sim thread only.
   extern std::uint64_t gUnitPlacesVersion;
 
+  /// Engine addition (64-bit builds): a target search skips grid cells whose units all belong to its army's allies.
+  extern bool sim_TargetSkipAllyCells;
+  /// With sim_TargetSkipAllyCells, also gather in full and log a TARGETSKIP mismatch when the non-ally units differ.
+  extern bool sim_TargetSkipAllyCellsCheck;
+
   struct EntityOccupationManager
   {
     std::int32_t mWidth;                             // +0x00
@@ -102,6 +107,20 @@ namespace moho
 
     /** Sets every bit from the bucket heads as they are now (a keyframe load relinks every bucket at once). */
     void RebuildOccupiedBits();
+
+    /**
+     * Engine addition, 64-bit builds only (`sim_TargetSkipAllyCells`): for each cell, one bit per army with a node in
+     * the cell's unit bucket (bit `army index`, or bit 63 for an index past 62 and for a unit without an army). Kept by
+     * every link and unlink of a unit node, whatever the switch says. A gather for units that leaves out some armies'
+     * units skips the cells holding nothing else.
+     */
+    std::vector<std::uint64_t> mUnitArmyBits;
+
+    /** The army bit of the unit that owns `shape` (see `mUnitArmyBits`). */
+    [[nodiscard]] static std::uint64_t UnitArmyBit(const CollisionShapeBase* shape) noexcept;
+
+    /** `mUnitArmyBits` from the unit buckets as they are now. */
+    void RebuildUnitArmyBits();
 #endif
 
     /**
@@ -176,7 +195,8 @@ namespace moho
     int GatherUnmarkedUnitsInRect(
       gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
       const CollisionDBRect& rect,
-      EEntityType flags
+      EEntityType flags,
+      std::uint64_t skipArmies = 0u
     );
 
     /**
@@ -189,7 +209,8 @@ namespace moho
     int GatherUnmarkedEntities(
       gpg::core::FastVectorInline<Entity*>& outEntities,
       const CollisionDBRect& rect,
-      EEntityType flags
+      EEntityType flags,
+      std::uint64_t skipArmies = 0u
     );
   };
 
@@ -468,7 +489,8 @@ namespace moho
     float radius,
     COGrid& grid,
     EEntityType type,
-    const Wm3::Vector3f& center
+    const Wm3::Vector3f& center,
+    std::uint64_t skipArmies = 0u // engine addition (sim_TargetSkipAllyCells): armies whose units the caller drops
   );
 
   /**

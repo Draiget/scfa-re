@@ -24,6 +24,7 @@
 #include "gpg/core/containers/WriteArchive.h"
 #include "gpg/core/reflection/SerializationError.h"
 #include "moho/entity/Entity.h"
+#include "moho/sim/CArmyImpl.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/math/Vector3f.h"
@@ -512,6 +513,7 @@ namespace moho
     for (std::vector<std::uint64_t>& bits : mOccupiedBits) {
       bits.assign((bucketCount + 63u) / 64u, 0u);
     }
+    mUnitArmyBits.assign(bucketCount, 0u);
 #endif
   }
 
@@ -535,6 +537,30 @@ namespace moho
           bits[bit >> 6u] |= 1ull << (bit & 63u);
         }
       }
+    }
+  }
+
+  std::uint64_t EntityOccupationManager::UnitArmyBit(
+    const CollisionShapeBase* const shape
+  ) noexcept
+  {
+    const Entity* const owner = CollisionShape<Entity>::OwnerOf(const_cast<CollisionShapeBase*>(shape));
+    const CArmyImpl* const army = owner->ArmyRef;
+    if (army == nullptr) {
+      return 1ull << 63u;
+    }
+    const auto index = static_cast<std::uint32_t>(army->mConstDat.mArmyIndex);
+    return index < 63u ? (1ull << index) : (1ull << 63u);
+  }
+
+  void EntityOccupationManager::RebuildUnitArmyBits()
+  {
+    for (int bucket = 0; bucket <= mLastIndex; ++bucket) {
+      std::uint64_t armies = 0u;
+      for (const EntityCollisionCellNode* node = mUnitBuckets[bucket]; node != nullptr; node = node->next) {
+        armies |= UnitArmyBit(node->owner);
+      }
+      mUnitArmyBits[static_cast<std::size_t>(bucket)] = armies;
     }
   }
 #endif
@@ -675,6 +701,9 @@ namespace moho
 #if SCFA_ARCH_64BIT
     const auto bit = static_cast<std::uint32_t>(bucketIndex);
     mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] |= 1ull << (bit & 63u);
+    if (bucketHeads == mUnitBuckets) {
+      mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] |= UnitArmyBit(shape);
+    }
 #endif
 
     --mFreeNodeCount;
@@ -793,6 +822,7 @@ namespace moho
     }
 #if SCFA_ARCH_64BIT
     RebuildOccupiedBits(); // every bucket was cleared and relinked above
+    RebuildUnitArmyBits();
 #endif
     ++gUnitPlacesVersion;
   }
@@ -826,6 +856,14 @@ namespace moho
     if (bucketHeads[bucketIndex] == nullptr) {
       const auto bit = static_cast<std::uint32_t>(bucketIndex);
       mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] &= ~(1ull << (bit & 63u));
+    }
+    if (bucketHeads == mUnitBuckets) {
+      // The removed unit's army may still have another unit here: the mask is the cell's remaining units' armies.
+      std::uint64_t armies = 0u;
+      for (const EntityCollisionCellNode* rest = bucketHeads[bucketIndex]; rest != nullptr; rest = rest->next) {
+        armies |= UnitArmyBit(rest->owner);
+      }
+      mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] = armies;
     }
 #endif
     node->owner = nullptr;
@@ -973,11 +1011,27 @@ namespace moho
     &sim_GatherOccupiedCells
   );
 
+  bool sim_TargetSkipAllyCells = true;
+  TConVar<bool> gTConVar_sim_TargetSkipAllyCells(
+    "sim_TargetSkipAllyCells",
+    "64-bit: a unit's target search skips grid cells whose units all belong to its army's allies (the search drops "
+    "those units anyway; same targets, same order).",
+    &sim_TargetSkipAllyCells
+  );
+  bool sim_TargetSkipAllyCellsCheck = false;
+  TConVar<bool> gTConVar_sim_TargetSkipAllyCellsCheck(
+    "sim_TargetSkipAllyCellsCheck",
+    "With sim_TargetSkipAllyCells, also gather every cell and log a TARGETSKIP mismatch when the non-ally units differ "
+    "(slow; for tests).",
+    &sim_TargetSkipAllyCellsCheck
+  );
+
   int GatherUnmarkedInRect(
     EntityOccupationManager& manager,
     gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
-    const EEntityType flags
+    const EEntityType flags,
+    const std::uint64_t skipArmies = 0u
   )
   {
     outSpans.ResetStorageToInline();
@@ -1063,6 +1117,12 @@ namespace moho
       const std::uint64_t* const unitBits = includeUnits ? manager.mOccupiedBits[0].data() : nullptr;
       const std::uint64_t* const propBits = includeProps ? manager.mOccupiedBits[1].data() : nullptr;
       const std::uint64_t* const entityBits = includeDynamic ? manager.mOccupiedBits[2].data() : nullptr;
+      // Engine addition (sim_TargetSkipAllyCells): a units-only gather that drops `skipArmies`' units skips a cell
+      // whose units are all theirs. Every unit that could come out of the gather and survive the caller sits in a
+      // visited cell, and the visited cells keep their order, so those units come out in the same order.
+      const std::uint64_t* const armyBits =
+        (skipArmies != 0u && includeUnits && !includeProps && !includeDynamic) ? manager.mUnitArmyBits.data() : nullptr;
+      const std::uint64_t keepArmies = ~skipArmies;
       const auto occupiedWord = [&](const int word) {
         return (unitBits != nullptr ? unitBits[word] : 0u) | (propBits != nullptr ? propBits[word] : 0u) |
           (entityBits != nullptr ? entityBits[word] : 0u);
@@ -1083,6 +1143,9 @@ namespace moho
           while (bits != 0u) {
             const int cell = wordStart + std::countr_zero(bits);
             bits &= bits - 1u;
+            if (armyBits != nullptr && (armyBits[cell] & keepArmies) == 0u) {
+              continue;
+            }
             if (pending >= 0) {
               visitCell(pending, cell);
             }
@@ -1129,10 +1192,11 @@ namespace moho
   int EntityOccupationManager::GatherUnmarkedUnitsInRect(
     gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
-    const EEntityType flags
+    const EEntityType flags,
+    const std::uint64_t skipArmies
   )
   {
-    return GatherUnmarkedInRect(*this, outSpans, rect, flags);
+    return GatherUnmarkedInRect(*this, outSpans, rect, flags, skipArmies);
   }
 
   /**
@@ -1141,11 +1205,12 @@ namespace moho
   int EntityOccupationManager::GatherUnmarkedEntities(
     gpg::core::FastVectorInline<Entity*>& outEntities,
     const CollisionDBRect& rect,
-    const EEntityType flags
+    const EEntityType flags,
+    const std::uint64_t skipArmies
   )
   {
     GatheredShapes shapes;
-    (void)GatherUnmarkedUnitsInRect(shapes, rect, flags);
+    (void)GatherUnmarkedUnitsInRect(shapes, rect, flags, skipArmies);
     return CopyGatheredOwners(shapes, outEntities);
   }
 
@@ -2120,7 +2185,8 @@ namespace moho
     const float radius,
     COGrid& grid,
     const EEntityType type,
-    const Wm3::Vector3f& center
+    const Wm3::Vector3f& center,
+    const std::uint64_t skipArmies
   )
   {
     const float radiusSquared = radius * radius;
@@ -2137,7 +2203,7 @@ namespace moho
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
     gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
-    grid.mEntityOccupationManager.GatherUnmarkedEntities(gatheredEntities, gatherRect, type);
+    grid.mEntityOccupationManager.GatherUnmarkedEntities(gatheredEntities, gatherRect, type, skipArmies);
 
     // Release any escaped heap storage and rebind to the inline window before
     // repopulating (binary frees the heap buffer and restores the inline
