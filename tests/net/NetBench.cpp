@@ -27,7 +27,8 @@
 // Usage: scfa_netbench key=value ...
 //   seconds=60 players=2 seed=1 carrier=plain|lane redundancy=2
 //   latency=25 jitter=0 loss=0 burst=1 (mean lost run length) bandwidth=0 (kbit/s uplink, 0 = unlimited) reorder=0
-//   downbandwidth=0 (carrier=server: kbit/s of the player's downlink, 0 = unlimited) downqueue=0 (ms of that link's
+//   downbandwidth=0 (carrier=server: kbit/s of the player's downlink, 0 = unlimited; lockstep carriers: player 0's
+//   downlink, shared by what every peer sends it) downqueue=0 (ms of that link's
 //   queue; a datagram that would wait longer is dropped, as a full router queue drops it; 0 = never)
 //   partition=<start s>:<length s> (may repeat)
 //   apm=120 burstat=-1 burstbytes=0
@@ -219,6 +220,17 @@ namespace
     double ownKbps = 0;
     double ownQueueMs = 0;
     std::atomic<std::uint64_t> queueDropped{0};
+    // Issue #529: a downlink several wires share after their own uplinks (lockstep: player 0's, from every peer);
+    // null when none. A datagram that would wait in its queue longer than queueMs is dropped (drop-tail).
+    struct SDownlink
+    {
+      std::mutex mutex;
+      double freeAt = 0;
+      double kbps = 0;
+      double queueMs = 0;
+      std::atomic<std::uint64_t> dropped{0};
+    };
+    std::shared_ptr<SDownlink> downlink;
     std::atomic<std::uint64_t> datagrams{0};
     std::atomic<std::uint64_t> bytes{0}; // with IP and UDP headers
     std::atomic<std::uint64_t> dropped{0};
@@ -269,6 +281,16 @@ namespace
         } else {
           departure = std::max(now, mUplinkFreeAt) + static_cast<double>(wireSize) * 8.0 / rateKbps;
           mUplinkFreeAt = departure;
+        }
+      }
+      if (!queueFull && downlink && downlink->kbps > 0) {
+        std::lock_guard downLock(downlink->mutex);
+        if (downlink->queueMs > 0 && downlink->freeAt - departure > downlink->queueMs) {
+          queueFull = true;
+          downlink->dropped.fetch_add(1);
+        } else {
+          departure = std::max(departure, downlink->freeAt) + static_cast<double>(wireSize) * 8.0 / downlink->kbps;
+          downlink->freeAt = departure;
         }
       }
       const bool lost = queueFull || Lost(now);
@@ -1280,6 +1302,15 @@ int main(
       }
     }
   }
+  // Issue #529: player 0's downlink (downbandwidth=, downqueue=), shared by every peer's wire into it.
+  auto downlink0 = std::make_shared<Wire::SDownlink>();
+  downlink0->kbps = o.downBandwidthKbps;
+  downlink0->queueMs = o.downQueueMs;
+  if (o.downBandwidthKbps > 0) {
+    for (int i = 1; i < n; ++i) {
+      wires[i][0]->downlink = downlink0;
+    }
+  }
   for (int i = 0; i < n; ++i) {
     for (int j = 0; j < n; ++j) {
       if (i == j) {
@@ -1492,7 +1523,8 @@ int main(
      << ",\"jitter\":" << o.jitterMs << ",\"loss\":" << o.loss << ",\"burst\":" << o.burst
      << ",\"bandwidth\":" << o.bandwidthKbps << ",\"reorder\":" << (o.reorder ? 1 : 0) << ",\"apm\":" << o.apm
      << ",\"burstat\":" << o.burstAtS << ",\"burstbytes\":" << o.burstBytes << ",\"flush\":" << (o.flush ? 1 : 0)
-     << ",\"partitions\":[";
+     << ",\"downbandwidth\":" << o.downBandwidthKbps << ",\"downqueue\":" << o.downQueueMs
+     << ",\"downdropped\":" << downlink0->dropped.load() << ",\"partitions\":[";
   for (std::size_t p = 0; p < o.partitions.size(); ++p) {
     js << (p ? "," : "") << "[" << o.partitions[p].first << "," << o.partitions[p].second << "]";
   }
