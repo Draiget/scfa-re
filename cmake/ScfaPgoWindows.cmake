@@ -9,7 +9,7 @@
 # x64 only: x86 runs its math under the x87 control word, which this hasn't been tried with.
 option(SCFA_PGO_GENERATE "Build headless to record a profile for SCFA_PGO_PROFILE" OFF)
 set(SCFA_PGO_PROFILE "" CACHE FILEPATH "Merged LLVM profile to optimise with")
-option(SCFA_THINLTO_WINDOWS "With SCFA_PGO_PROFILE on Windows x64: ThinLTO as well (lld-link)" OFF)
+option(SCFA_THINLTO_WINDOWS "With SCFA_PGO_PROFILE on Windows x64: ThinLTO as well (lld-link)" ON)
 if(SCFA_PGO_GENERATE AND SCFA_PGO_PROFILE)
   message(FATAL_ERROR "SCFA_PGO_GENERATE and SCFA_PGO_PROFILE exclude each other.")
 endif()
