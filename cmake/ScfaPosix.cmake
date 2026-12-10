@@ -68,7 +68,8 @@ elseif(SCFA_PGO_PROFILE)
     if(SCFA_WHOLE_PROGRAM_VTABLES)
       # Calls through a virtual function with one implementation in the program become direct (and can inline). The
       # headless and server binaries link everything statically, so hidden visibility hides nothing anyone uses.
-      add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fwhole-program-vtables> -fvisibility=hidden)
+      # Every object needs -fsplit-lto-unit, the C ones too, or lld refuses to mix them.
+      add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fwhole-program-vtables> -fsplit-lto-unit -fvisibility=hidden)
       add_link_options(-fwhole-program-vtables)
     endif()
   endif()
