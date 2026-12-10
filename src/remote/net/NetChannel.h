@@ -440,7 +440,7 @@ namespace scfa::remote::net
     std::uint64_t mStopUsBefore = 0;          // mRepeatsStopUs before the last stop (a stop found not theirs undoes it)
     std::uint64_t mStoppedAtUs = 0;           // when the last stop came
     std::uint64_t mResolvedAtSettle = 0;      // datagrams acked + lost 5 s after it (0: not yet)
-    double mLossAtStop = 0.0;                 // lossRecent at the last stop
+    double mLossAtStop = 0.0;                 // lossRecentConfirmed at the last stop
     bool mStopChecked = true;                 // whether the last stop was checked against the loss without repeats
     double mLossBase = 0.0;                   // reliableRepeatMaxLossRise: the recent loss with the repeats on
     bool mLossBaseSet = false;
