@@ -377,23 +377,6 @@ gpg::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
 #if SCFA_ARCH_64BIT
 namespace
 {
-  /// Engine addition (sim_TargetSkipAllyCells): the armies of `allies` below index 63 as one bit each.
-  [[nodiscard]] std::uint64_t AllyArmyBits(
-    const BVIntSet& allies
-  ) noexcept
-  {
-    std::uint64_t bits = 0u;
-    std::uint32_t word = allies.mFirstWordIndex;
-    for (const unsigned int* value = allies.mWords.start_; value != allies.mWords.end_; ++value, ++word) {
-      const std::uint32_t base = word << 5u;
-      if (base >= 63u) {
-        break;
-      }
-      bits |= static_cast<std::uint64_t>(*value) << base;
-    }
-    return bits & ~(1ull << 63u);
-  }
-
   /// Check mode (sim_TargetSkipAllyCellsCheck): the non-ally units of a full gather against those of the skipping one.
   void CheckTargetSkip(
     const Unit& unit,
@@ -477,7 +460,7 @@ void Unit::UpdateBlipsInRange()
 #if SCFA_ARCH_64BIT
     // Engine addition (sim_TargetSkipAllyCells): the loop below drops every unit of an allied army, so the gather
     // skips the grid cells that hold nothing else.
-    const std::uint64_t skipArmies = sim_TargetSkipAllyCells ? AllyArmyBits(army->mVarDat.mAllies) : 0u;
+    const std::uint64_t skipArmies = sim_TargetSkipAllyCells ? COGRID_AllyArmyBits(army->mVarDat.mAllies) : 0u;
 #else
     const std::uint64_t skipArmies = 0u;
 #endif
@@ -488,6 +471,12 @@ void Unit::UpdateBlipsInRange()
     }
 #endif
   }
+#if SCFA_ARCH_64BIT
+  else if (sim_TargetSkipAllyCellsCheck && sim_TargetSkipAllyCells) {
+    // Check mode: a worker's prepared gather skipped the same cells (GATHER_TakeTargets compared the masks).
+    CheckTargetSkip(*this, *prepared, scanRadius, *grid, COGRID_AllyArmyBits(army->mVarDat.mAllies));
+  }
+#endif
   GATHER_NoteTargets(*this, scanRadius, SimulationRef->mCurTick, static_cast<std::uint32_t>(mBlipLastUpdateTick));
 
   // Reset the blip list: unlink every currently-held weak reference from its

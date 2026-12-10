@@ -25,6 +25,7 @@
 #include "gpg/core/reflection/SerializationError.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/CArmyImpl.h"
+#include "moho/containers/BVIntSet.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/math/Vector3f.h"
@@ -1019,6 +1020,22 @@ namespace moho
     &sim_TargetSkipAllyCells
   );
   bool sim_TargetSkipAllyCellsCheck = false;
+
+  std::uint64_t COGRID_AllyArmyBits(
+    const BVIntSet& allies
+  ) noexcept
+  {
+    std::uint64_t bits = 0u;
+    std::uint32_t word = allies.mFirstWordIndex;
+    for (const unsigned int* value = allies.mWords.start_; value != allies.mWords.end_; ++value, ++word) {
+      const std::uint32_t base = word << 5u;
+      if (base >= 63u) {
+        break;
+      }
+      bits |= static_cast<std::uint64_t>(*value) << base;
+    }
+    return bits & ~(1ull << 63u);
+  }
   TConVar<bool> gTConVar_sim_TargetSkipAllyCellsCheck(
     "sim_TargetSkipAllyCellsCheck",
     "With sim_TargetSkipAllyCells, also gather every cell and log a TARGETSKIP mismatch when the non-ally units differ "

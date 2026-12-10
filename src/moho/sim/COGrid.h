@@ -80,6 +80,11 @@ namespace moho
   /// With sim_TargetSkipAllyCells, also gather in full and log a TARGETSKIP mismatch when the non-ally units differ.
   extern bool sim_TargetSkipAllyCellsCheck;
 
+  struct BVIntSet;
+  /// Engine addition (sim_TargetSkipAllyCells): the armies of `allies` below index 63 as one bit each, the mask a
+  /// target gather skips with (bit 63, armies past 62 and units without an army, never skipped).
+  [[nodiscard]] std::uint64_t COGRID_AllyArmyBits(const BVIntSet& allies) noexcept;
+
   struct EntityOccupationManager
   {
     std::int32_t mWidth;                             // +0x00
