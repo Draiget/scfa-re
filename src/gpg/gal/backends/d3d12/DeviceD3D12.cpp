@@ -1112,6 +1112,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       out.featureLevel = featureLevel;
     }
 
+    D3D12_FEATURE_DATA_ARCHITECTURE architecture{};
+    if (SUCCEEDED(mDevice->CheckFeatureSupport(D3D12_FEATURE_ARCHITECTURE, &architecture, sizeof(architecture)))) {
+      out.integratedGpu = architecture.UMA != FALSE;
+    }
+
     ComPtr<IDXGIAdapter3> adapter3;
     if (SUCCEEDED(adapter.adapter.As(&adapter3))) {
       DXGI_QUERY_VIDEO_MEMORY_INFO memory{};

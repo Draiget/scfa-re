@@ -3,6 +3,7 @@
 #include "moho/render/RenderFeatures.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <string>
 
@@ -10,6 +11,7 @@
 #include "gpg/gal/Device.hpp"
 #include "gpg/gal/GpuDriven.h"
 #include "lua/LuaObject.h"
+#include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/StartupHelpers.h"
@@ -48,6 +50,49 @@ namespace moho::render
       return LimitLevel(feature, api, apiDefault >= 0 ? apiDefault : feature.defaultLevel);
     }
 
+    // Issue #553: a profile that holds no Video settings yet starts on the Balanced visual preset when the graphics
+    // card is weak, and on Enhanced otherwise (data/scfa/lua/options/optionslogic.lua). -1 decides from the device,
+    // 0 and 1 force the answer (to test the other defaults, or for a card the rule misjudges).
+    int ren_LowPowerGpu = -1;
+    TConVar<int> gTConVar_ren_LowPowerGpu(
+      "ren_LowPowerGpu",
+      "Whether the options screen treats the graphics card as a low-power one, whose new profiles start on the "
+      "Balanced "
+      "visual preset: -1 (the default) an integrated GPU or one with less than 2.5 GiB of its own memory, 0 never, "
+      "1 always. Read when the options are first built after the device starts.",
+      &ren_LowPowerGpu
+    );
+
+    // Integrated GPUs share the system's memory (and its bandwidth); a discrete card with 2 GB or less is of the
+    // same class for the render additions. 2.5 GiB puts the 2 GB cards (which report a little under 2048 MiB) on
+    // that side and the 3 GB ones on the other.
+    constexpr std::uint64_t kLowPowerDedicatedMemory = 5ULL * 512ULL * 1024ULL * 1024ULL;
+
+    [[nodiscard]] bool LowPowerGpu(
+      gpg::gal::Device* const device,
+      const char** const reason
+    )
+    {
+      *reason = "";
+      if (ren_LowPowerGpu >= 0) {
+        *reason = "ren_LowPowerGpu";
+        return ren_LowPowerGpu != 0;
+      }
+      gpg::gal::DeviceRuntimeInfo info;
+      if (device == nullptr || !device->GetRuntimeInfo(info)) {
+        return false;
+      }
+      if (info.integratedGpu) {
+        *reason = "integrated";
+        return true;
+      }
+      if (info.dedicatedVideoMemory != 0U && info.dedicatedVideoMemory < kLowPowerDedicatedMemory) {
+        *reason = "little video memory";
+        return true;
+      }
+      return false;
+    }
+
   } // namespace
   namespace detail
   {
@@ -80,6 +125,13 @@ namespace moho::render
       const bool rayTracing =
         device != nullptr && (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) != 0U;
       result.SetBoolean("rayTracing", rayTracing);
+      // A weak graphics card (integrated, or little memory of its own): new profiles start on lighter settings.
+      if (ActiveApiKnown()) {
+        const char* reason = "";
+        const bool lowPower = LowPowerGpu(device, &reason);
+        result.SetBoolean("lowPowerGpu", lowPower);
+        result.SetString("lowPowerReason", reason);
+      }
       LuaPlus::LuaObject list;
       list.AssignNewTable(state, 0, 0);
       LuaPlus::LuaObject missing;
