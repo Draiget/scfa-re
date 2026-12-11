@@ -1654,6 +1654,18 @@ namespace moho
     &lua_GcPrefetch
   );
 
+  /**
+   * Engine addition: `lua_GcSweepShadow`, see LuaIncrementalGc.h. Live (next serial sweep).
+   */
+  bool lua_GcSweepShadow = true;
+
+  TConVar<bool> gTConVar_lua_GcSweepShadow(
+    "lua_GcSweepShadow",
+    "A serial Lua sweep asks for objects 16 places ahead from the list of the last sweep's survivors "
+    "(same frees, same order).",
+    &lua_GcSweepShadow
+  );
+
   TConVar<bool> gTConVar_lua_ArenaPrefetch(
     "lua_ArenaPrefetch",
     "Ask for the next free Lua block of a size whenever one is taken (x64; same blocks, same order).",

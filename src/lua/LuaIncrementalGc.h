@@ -21,6 +21,12 @@ namespace moho
   /// the objects a few slots ahead before they reach them. The same marks, frees and order.
   extern bool lua_GcPrefetch;
 
+  /// Engine addition (`lua_GcSweepShadow`): a serial sweep of the main object list keeps the
+  /// addresses of the objects that survive it, in list order, and the next serial sweep asks for
+  /// the object 16 places ahead from that copy instead of only the next one. The walk still
+  /// follows the list's own links, so the frees and their order are the same.
+  extern bool lua_GcSweepShadow;
+
   /**
    * Copies the configured convar value into the live runtime flag.
    *

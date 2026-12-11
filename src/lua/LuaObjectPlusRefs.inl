@@ -1571,6 +1571,93 @@ namespace
   } // namespace parallel_sweep
 
   /**
+   * Engine addition (`lua_GcSweepShadow`): the serial sweep of `rootgc` waits on memory for every
+   * object, because the next object's address is in the one before it. The survivors of the last
+   * serial sweep, kept here in list order, are the same objects in the same order behind whatever
+   * was linked at the head since (see `sweep_boundaries`), so the sweep can ask for the object
+   * `kAhead` places further on before it gets there.
+   *
+   * The copy only feeds prefetches. The walk follows the list's own links and frees exactly what
+   * `sweeplist` frees, in its order; a stale copy (another sweep ran in between, another VM swept
+   * on this thread) only makes the prefetches miss. Per thread, as each thread sweeps its own VM.
+   */
+  namespace sweep_shadow
+  {
+    constexpr std::size_t kAhead = 16u;
+
+    struct Shadow
+    {
+      const global_State* g = nullptr;
+      std::vector<GCObject*> survivors; // the last serial sweep's, in list order
+      std::vector<GCObject*> next;      // filled by the running sweep, then swapped in
+    };
+
+    thread_local Shadow tShadow;
+
+    /// Makes the next sweep of `g` on this thread start from nothing (another sweep freed objects).
+    void Forget(
+      const global_State* const g
+    ) noexcept
+    {
+      if (tShadow.g == g) {
+        tShadow.g = nullptr;
+        tShadow.survivors.clear();
+      }
+    }
+
+    /// `sweeplist(&g->rootgc, nullptr, state, 0)` with prefetches from the last survivors.
+    void SweepRootObjects(
+      lua_State* const state
+    )
+    {
+      global_State* const g = state->l_G;
+      Shadow& shadow = tShadow;
+      if (shadow.g != g) {
+        shadow.survivors.clear();
+        shadow.g = g;
+      }
+
+      const std::vector<GCObject*>& previous = shadow.survivors;
+      const std::size_t count = previous.size();
+      std::vector<GCObject*>& kept = shadow.next;
+      kept.clear();
+      kept.reserve(count + count / 4u + 1024u);
+
+      for (std::size_t k = 0; k < kAhead && k < count; ++k) {
+        __builtin_prefetch(previous[k]);
+      }
+
+      std::size_t position = 0; // the next entry of `previous` the walk should meet
+      GCObject** link = &g->rootgc;
+      GCObject* current = *link;
+      while (current != nullptr) {
+        if (position < count && previous[position] == current) {
+          ++position;
+          if (position + kAhead - 1u < count) {
+            __builtin_prefetch(previous[position + kAhead - 1u]);
+          }
+        } else {
+          __builtin_prefetch(current->gch.next); // linked since the last sweep: no copy to read ahead
+        }
+
+        // sweeplist's rule with limit 0, FAF's weak-mode mask included.
+        const lu_byte markByte = current->gch.marked;
+        if ((markByte & 0xF9u) != 0u) {
+          current->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
+          kept.push_back(current);
+          link = &current->gch.next;
+        } else {
+          *link = current->gch.next;
+          freeobj(current, state);
+        }
+        current = *link;
+      }
+
+      shadow.survivors.swap(kept);
+    }
+  } // namespace sweep_shadow
+
+  /**
    * The four `sweeplist` calls of `luaC_collectgarbage`, on the sim worker pool when
    * `lua_ParallelSweep` allows (see `parallel_sweep`); serially otherwise.
    */
@@ -1579,6 +1666,7 @@ namespace
   )
   {
     if (parallel_sweep::Enabled() && parallel_sweep::Sweep(state)) {
+      sweep_shadow::Forget(state->l_G);
       return;
     }
 
@@ -1586,7 +1674,12 @@ namespace
     (void)sweeplist(&state->l_G->rootudata, nullptr, state, 0);
     sweepstrings(state, 0);
     (void)sweeplist(&state->l_G->rootgc1, nullptr, state, 0);
-    (void)sweeplist(&state->l_G->rootgc, nullptr, state, 0);
+    if (moho::lua_GcSweepShadow) {
+      sweep_shadow::SweepRootObjects(state);
+    } else {
+      sweep_shadow::Forget(state->l_G);
+      (void)sweeplist(&state->l_G->rootgc, nullptr, state, 0);
+    }
   }
 } // namespace
 
