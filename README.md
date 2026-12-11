@@ -5,7 +5,7 @@
 **The *Supreme Commander: Forged Alliance* engine, rebuilt as C++23**
 
 [![Replay parity](https://img.shields.io/badge/replay%20parity-0%20desyncs%20on%203840-brightgreen)](#same-game-as-retail)
-[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.98%C3%97%20in%2012--player%20games-blue)](#performance)
+[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-2.16%C3%97%20in%2012--player%20games-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
@@ -36,19 +36,19 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as r
 
 ### Performance
 
-The x64 build simulates a 12-player game **1.98 times as fast as retail** with 4 sim worker threads, and 1.49 times on one thread.
+The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
-  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.49x and 1.98x retail's speed. 6-player AI game: 1.34x and 1.65x." src="docs/images/speed-vs-retail-light.svg">
+  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.65x and 2.16x retail's speed. 6-player AI game: 1.40x and 1.62x." src="docs/images/speed-vs-retail-light.svg">
 </picture>
 
-Measured on 10/12/2026: two vault replays played flat out in the game client, one game at a time on the same Windows PC, each version twice. Every finished run matched every recorded checksum.
+Measured on 11/12/2026: two vault replays played flat out in the game client, one game at a time on the same Windows PC, our build twice in each mode and retail once. Every finished run matched every recorded checksum.
 
 | Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
 |---|---|---|---|
-| 26885749, 12 players, 54 min | 2186 s | 1467 s (1.49×) | 1102 s (1.98×) |
-| 26943656, 6 players with M28AI, 15 min | 400 s | 298 s (1.34×) | 242 s (1.65×) |
+| 26885749, 12 players, 54 min | 1803 s | 1090 s (1.65×) | 836 s (2.16×) |
+| 26943656, 6 players with M28AI, 15 min | 291 s | 208 s (1.40×) | 180 s (1.62×) |
 
 - **Where the speed comes from:** sim work that can run in parallel without changing the result runs on worker threads (recon, entity updates, sync packets, the Lua garbage collector), work whose result is already known isn't redone, and loading is faster (a 7-AI map from process start to the game UI in about 3.2 s instead of 5.1 s).
 - **Exact:** a step runs in parallel only when the result is provably the same as serial, and every change has a switch that brings back the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
