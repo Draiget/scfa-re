@@ -48,6 +48,8 @@ namespace gc_reference
     return found - snapshot.objects.begin();
   }
 
+  void Compute(lua_State* state);
+
   /// Before the mark of a sim collection.
   void Begin(
     lua_State* const state
@@ -66,6 +68,7 @@ namespace gc_reference
     std::sort(snapshot.objects.begin(), snapshot.objects.end());
     snapshot.objects.erase(std::unique(snapshot.objects.begin(), snapshot.objects.end()), snapshot.objects.end());
     gc_verify::ReadMarks(snapshot.objects, snapshot.before);
+    Compute(state);
   }
 
   struct Walk
@@ -74,8 +77,14 @@ namespace gc_reference
     const global_State* g;
     std::vector<std::uint8_t> reached;
     std::vector<GCObject*> pending;
-    std::vector<Table*> weakTables;
-    std::size_t unknown = 0; // edges to objects on no list (should not happen)
+    struct Weak
+    {
+      Table* h;
+      bool key;
+      bool value;
+    };
+    std::vector<Weak> weakTables; // in the order the walk found them
+    std::size_t unknown = 0;      // edges to objects on no list (should not happen)
 
     void Mark(
       GCObject* const object
@@ -155,7 +164,7 @@ namespace gc_reference
           }
         }
         if (weakkey || weakvalue) {
-          weakTables.push_back(h);
+          weakTables.push_back(Weak{h, weakkey, weakvalue});
         }
         if (!weakvalue) {
           for (int index = 0; index < h->sizearray; ++index) {
@@ -260,23 +269,25 @@ namespace gc_reference
     }
   };
 
+  struct Reference
+  {
+    std::vector<std::uint8_t> keep;   // by snapshot index: what the shipped collector keeps
+    std::vector<GCObject*> separated; // the userdata it sets aside, sorted
+    std::size_t unknown = 0;
+  };
+  Reference sReference;
+
   /**
-   * After the mark (weak tables cleared, finalizable userdata set aside), before the sweep.
-   * `keptBySweep(object)` is the sweep's live test.
+   * The reference, from the heap as it is before the mark: `mark` step by step, the weak-table clears
+   * simulated on a side set of cleared slots (the heap is not touched), in the shipped order:
+   * values of the first pass's weak-value tables, separation, the second pass, then keys and values.
    */
-  template <class KeptBySweep>
-  void Finish(
-    lua_State* const state,
-    KeptBySweep&& keptBySweep
+  void Compute(
+    lua_State* const state
   )
   {
     Snapshot& snapshot = sSnapshot;
-    if (snapshot.g != state->l_G) {
-      return;
-    }
-    snapshot.g = nullptr;
     global_State* const g = state->l_G;
-
     Walk walk{snapshot, g, {}, {}, {}, 0};
     walk.reached.assign(snapshot.objects.size(), 0u);
 
@@ -294,59 +305,147 @@ namespace gc_reference
       walk.MarkLuaPlusObjects(g->mainthread);
     }
     walk.Drain();
+    const std::size_t firstPassWeak = walk.weakTables.size();
 
-    // luaC_separateudata: the userdata it should have set aside, in tmudata now.
-    std::vector<GCObject*> separated;
+    std::unordered_set<const void*> cleared; // array slots and nodes a clear emptied
+    const auto marked = [&walk](const TObject& slot) {
+      const std::int64_t index = IndexOf(walk.snapshot, static_cast<GCObject*>(slot.value.p));
+      return index < 0 || walk.reached[static_cast<std::size_t>(index)] != 0u;
+    };
+    const auto clearValues = [&](Table* const h) {
+      for (int index = 0; index < h->sizearray; ++index) {
+        const TObject& slot = h->array[index];
+        if (cleared.count(&slot) != 0u || slot.tt < LUA_TSTRING || slot.value.p == nullptr) {
+          continue;
+        }
+        if (slot.tt == LUA_TSTRING) {
+          walk.MarkValue(slot);
+        } else if (!marked(slot)) {
+          cleared.insert(&slot);
+        }
+      }
+      for (int index = 0; index < (1 << h->lsizenode); ++index) {
+        const Node& node = h->node[index];
+        const TObject& value = node.i_val;
+        if (cleared.count(&node) != 0u || value.tt < LUA_TSTRING || value.value.p == nullptr) {
+          continue;
+        }
+        if (value.tt == LUA_TSTRING) {
+          walk.MarkValue(value);
+        } else if (!marked(value)) {
+          cleared.insert(&node);
+        }
+      }
+    };
+    const auto clearKeys = [&](Table* const h) {
+      for (int index = 0; index < (1 << h->lsizenode); ++index) {
+        const Node& node = h->node[index];
+        const TObject key = node.Key();
+        if (cleared.count(&node) != 0u || key.tt < LUA_TSTRING || key.value.p == nullptr) {
+          continue;
+        }
+        if (key.tt == LUA_TSTRING) {
+          walk.MarkValue(key);
+        } else if (!marked(key)) {
+          cleared.insert(&node);
+        }
+      }
+    };
+    const auto mode = [](const Walk::Weak& weak) {
+      return (weak.key ? 1 : 0) | (weak.value ? 2 : 0);
+    };
+
+    // cleartablevalues(st.wkv); cleartablevalues(st.wv)
+    for (std::size_t index = 0; index < firstPassWeak; ++index) {
+      if (mode(walk.weakTables[index]) == 3) {
+        clearValues(walk.weakTables[index].h);
+      }
+    }
+    for (std::size_t index = 0; index < firstPassWeak; ++index) {
+      if (mode(walk.weakTables[index]) == 2) {
+        clearValues(walk.weakTables[index].h);
+      }
+    }
+
+    // luaC_separateudata
+    Reference& reference = sReference;
+    reference.separated.clear();
     for (std::size_t index = 0; index < snapshot.objects.size(); ++index) {
       GCObject* const object = snapshot.objects[index];
       const lu_byte before = snapshot.before[index];
       if (
         object->gch.tt == LUA_TUSERDATA && walk.reached[index] == 0u && (before & 0x11u) == 0u && (before & 0x02u) != 0u
       ) {
-        separated.push_back(object);
+        reference.separated.push_back(object);
       }
     }
+    for (GCObject* const udata : reference.separated) {
+      walk.Mark(udata);
+    }
+    walk.Drain();
+
+    // cleartablekeys(first pass wkv); cleartablekeys(st.wk, both passes); cleartablevalues(st.wv);
+    // cleartablekeys(st.wkv); cleartablevalues(st.wkv) - the last three of the second pass.
+    const auto pass = [&](const bool second, const int wanted, const bool keys) {
+      const std::size_t begin = second ? firstPassWeak : 0u;
+      const std::size_t end = second ? walk.weakTables.size() : firstPassWeak;
+      for (std::size_t index = begin; index < end; ++index) {
+        if (mode(walk.weakTables[index]) == wanted) {
+          if (keys) {
+            clearKeys(walk.weakTables[index].h);
+          } else {
+            clearValues(walk.weakTables[index].h);
+          }
+        }
+      }
+    };
+    pass(false, 3, true);
+    pass(false, 1, true);
+    pass(true, 1, true);
+    pass(true, 2, false);
+    pass(true, 3, true);
+    pass(true, 3, false);
+
+    reference.keep.assign(snapshot.objects.size(), 0u);
+    for (std::size_t index = 0; index < snapshot.objects.size(); ++index) {
+      reference.keep[index] = (walk.reached[index] != 0u || (snapshot.before[index] & 0xF9u) != 0u) ? 1u : 0u;
+    }
+    reference.unknown = walk.unknown;
+  }
+
+  /**
+   * After the mark (weak tables cleared, finalizable userdata set aside), before the sweep.
+   * `keptBySweep(object)` is the sweep's live test.
+   */
+  template <class KeptBySweep>
+  void Finish(
+    lua_State* const state,
+    KeptBySweep&& keptBySweep
+  )
+  {
+    Snapshot& snapshot = sSnapshot;
+    if (snapshot.g != state->l_G) {
+      return;
+    }
+    snapshot.g = nullptr;
+    global_State* const g = state->l_G;
+    const Reference& reference = sReference;
+
     std::vector<GCObject*> queued;
     for (GCObject* udata = g->tmudata; udata != nullptr; udata = udata->gch.next) {
       queued.push_back(udata);
     }
     std::sort(queued.begin(), queued.end()); // host order only, compared as a set
     std::size_t mismatches = 0;
-    if (queued != separated) {
+    if (queued != reference.separated) {
       ++mismatches;
       if (++snapshot.reported <= 200) {
         gpg::Warnf(
           "[GCCHECK] collection %ld: %zu userdata set aside for finalizing, the reference sets aside %zu",
           snapshot.collection,
           queued.size(),
-          separated.size()
+          reference.separated.size()
         );
-      }
-    }
-    for (GCObject* const udata : separated) {
-      walk.Mark(udata);
-    }
-    walk.Drain();
-
-    // The weak-table clears mark the strings they keep (cleartablekeys / cleartablevalues).
-    for (Table* const h : walk.weakTables) {
-      const bool weakkey = (h->marked & 2u) != 0u;
-      const bool weakvalue = (h->marked & 4u) != 0u;
-      if (weakvalue) {
-        for (int index = 0; index < h->sizearray; ++index) {
-          if (h->array[index].tt == LUA_TSTRING) {
-            walk.MarkValue(h->array[index]);
-          }
-        }
-      }
-      for (int index = 0; index < (1 << h->lsizenode); ++index) {
-        const Node& node = h->node[index];
-        if (weakkey && node.KeyTag() == LUA_TSTRING) {
-          walk.MarkValue(node.Key());
-        }
-        if (weakvalue && node.i_val.tt == LUA_TSTRING) {
-          walk.MarkValue(node.i_val);
-        }
       }
     }
 
@@ -358,10 +457,10 @@ namespace gc_reference
       if (object == valtogco(g->mainthread) || std::binary_search(queued.begin(), queued.end(), object)) {
         continue; // never swept / set aside
       }
-      const bool reference = walk.reached[index] != 0u || (snapshot.before[index] & 0xF9u) != 0u;
+      const bool expected = reference.keep[index] != 0u;
       const bool real = keptBySweep(object);
-      kept += reference ? 1u : 0u;
-      if (reference == real) {
+      kept += expected ? 1u : 0u;
+      if (expected == real) {
         continue;
       }
       ++objectMismatches;
@@ -373,7 +472,7 @@ namespace gc_reference
           static_cast<void*>(object),
           snapshot.before[index],
           object->gch.marked,
-          reference ? "keeps" : "frees",
+          expected ? "keeps" : "frees",
           real ? "keeps" : "frees"
         );
       }
@@ -385,7 +484,7 @@ namespace gc_reference
         snapshot.collection,
         mismatches,
         objectMismatches,
-        walk.unknown
+        reference.unknown
       );
     }
     if (snapshot.collection % 50 == 1) {
@@ -394,7 +493,7 @@ namespace gc_reference
         snapshot.collection,
         snapshot.objects.size(),
         kept,
-        separated.size(),
+        reference.separated.size(),
         mismatches
       );
     }
