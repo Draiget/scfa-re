@@ -503,10 +503,10 @@ namespace moho
     &task_WalkAheadWide
   );
 
-  bool task_WalkAheadWider = false;
+  bool task_WalkAheadWider = true;
   TConVar<bool> gTConVar_task_WalkAheadWider(
     "task_WalkAheadWider",
-    "With task_WalkAheadWide: three more lines after the task's (experiment).",
+    "With task_WalkAheadWide: the three lines after those as well (same order).",
     &task_WalkAheadWider
   );
 
