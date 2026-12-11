@@ -182,6 +182,37 @@ namespace
     }
   } // namespace sweep_boundaries
 
+  /**
+   * Engine addition (`lua_GcSweepSkipLive`): the objects linked at the head of `rootgc` since the last
+   * sweep, oldest first, kept per thread for the one heap whose sweep armed it. The sweep walks them
+   * newest first by their links (each one's address is in the one before it) and reads this copy
+   * backwards to ask for objects ahead. It only feeds prefetches: a copy that is incomplete or out
+   * of step makes them miss, nothing else.
+   */
+  namespace link_log
+  {
+    constexpr std::size_t kMaxObjects = std::size_t{1} << 22;
+
+    struct Log
+    {
+      const global_State* g = nullptr;
+      std::vector<GCObject*> objects;
+    };
+
+    thread_local Log tLog;
+
+    inline void NoteLinked(
+      const global_State* const g,
+      GCObject* const object
+    ) noexcept
+    {
+      Log& log = tLog;
+      if (log.g == g && log.objects.size() < kMaxObjects) {
+        log.objects.push_back(object);
+      }
+    }
+  } // namespace link_log
+
   /// SCFA_LUAGC_TIMING: charges the time since the previous call to a named sub-phase of the collection.
   class GcDetailLaps
   {

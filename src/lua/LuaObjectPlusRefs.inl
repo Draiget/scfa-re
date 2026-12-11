@@ -1590,9 +1590,22 @@ namespace
       const global_State* g = nullptr;
       std::vector<GCObject*> survivors; // the last serial sweep's, in list order
       std::vector<GCObject*> next;      // filled by the running sweep, then swapped in
+      std::uint64_t epoch = 0;          // sRootListEpoch when `survivors` was taken
     };
 
     thread_local Shadow tShadow;
+
+    /**
+     * Bumped by anything other than a sweep that unlinks objects from a `rootgc` list (a thread's
+     * deserialization reopening an upvalue, `luaC_sweep` closing a state), on whatever thread it runs:
+     * a copy taken before then no longer describes the list (lua_GcSweepSkipLive relies on it).
+     */
+    inline std::atomic<std::uint64_t> sRootListEpoch{0};
+
+    void RootListChanged() noexcept
+    {
+      sRootListEpoch.fetch_add(1u, std::memory_order_relaxed);
+    }
 
     /// Makes the next sweep of `g` on this thread start from nothing (another sweep freed objects).
     void Forget(
@@ -1619,6 +1632,7 @@ namespace
         shadow.survivors.clear();
         shadow.g = g;
       }
+      shadow.epoch = sRootListEpoch.load(std::memory_order_relaxed); // the copy this walk takes is exact
 
       const std::vector<GCObject*>& previous = shadow.survivors;
       const std::size_t count = previous.size();
@@ -1672,6 +1686,121 @@ namespace
 
       shadow.survivors.swap(kept);
     }
+
+    /**
+     * Engine addition (`lua_GcSweepSkipLive`, with lua_GcSideMarks and lua_GcSweepShadow):
+     * `sweeplist(&g->rootgc, nullptr, state, 0)` that never reads a survivor the bitmap marks.
+     *
+     * The list is the objects linked at its head since the last sweep, then that sweep's survivors in
+     * order (sweep_boundaries; nothing else unlinks from it, and what would bumps sRootListEpoch). So
+     * after walking the new objects up to the first old survivor, the walk goes on through the copy:
+     * an object whose bit is set is kept without being read (its header has no mark bit to clear:
+     * only upvalues and objects outside the range carry one, and their bit is never set); any other
+     * is read and kept or freed by sweeplist's rule, after checking that the link the walk holds
+     * really points at it. If one does not, the copy is wrong: the rest of the list is walked by its
+     * links instead, keeping what was already kept, so the frees and their order are sweeplist's.
+     */
+    void SweepRootObjectsSkipLive(
+      lua_State* const state
+    )
+    {
+      global_State* const g = state->l_G;
+      Shadow& shadow = tShadow;
+      const std::uint64_t epoch = sRootListEpoch.load(std::memory_order_relaxed);
+      if (shadow.g != g || shadow.epoch != epoch) {
+        shadow.survivors.clear();
+        shadow.g = g;
+      }
+      const std::vector<GCObject*>& previous = shadow.survivors;
+      const std::size_t count = previous.size();
+      std::vector<GCObject*>& kept = shadow.next;
+      kept.clear();
+      kept.reserve(count + count / 4u + 1024u);
+
+      GCObject** link = &g->rootgc;
+      const auto step = [&](GCObject* const object) {
+        const lu_byte markByte = object->gch.marked;
+        if ((markByte & 0xF9u) != 0u || side_marks::Test(object)) {
+          if ((markByte & 1u) != 0u) {
+            object->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
+          }
+          kept.push_back(object);
+          link = &object->gch.next;
+        } else {
+          *link = object->gch.next;
+          freeobj(object, state);
+        }
+      };
+
+      // The objects linked since the last sweep, newest first; the link log holds them oldest first.
+      link_log::Log& log = link_log::tLog;
+      const std::vector<GCObject*>& linked = log.objects;
+      std::size_t logged = log.g == g ? linked.size() : 0u; // entries of `linked` not met yet
+      for (std::size_t k = 1; k <= kAhead && k <= logged; ++k) {
+        __builtin_prefetch(linked[logged - k]);
+      }
+      GCObject* current = *link;
+      while (current != nullptr && (count == 0u || current != previous[0])) {
+        if (logged != 0u && linked[logged - 1u] == current) {
+          --logged;
+          if (logged >= kAhead) {
+            __builtin_prefetch(linked[logged - kAhead]);
+          }
+        } else {
+          __builtin_prefetch(current->gch.next);
+        }
+        step(current);
+        current = *link;
+      }
+
+      if (current != nullptr) {
+        // The last sweep's survivors.
+        std::size_t index = 0;
+        for (; index < count; ++index) {
+          if (index + kAhead < count && !side_marks::MarkedInRange(previous[index + kAhead])) {
+            __builtin_prefetch(previous[index + kAhead]); // it will be read
+          }
+          GCObject* const object = previous[index];
+          if (side_marks::MarkedInRange(object)) {
+            kept.push_back(object);
+            link = &object->gch.next;
+            continue;
+          }
+          if (*link != object) {
+            break;
+          }
+          step(object);
+        }
+        if (index < count) {
+          // Not the list the copy describes: walk the rest by its links from the head.
+          static long sReported = 0;
+          if (++sReported <= 10) {
+            gpg::Warnf("lua_GcSweepSkipLive: the survivor copy is out of date, sweeping by the links");
+          }
+          std::vector<GCObject*> done(kept);
+          std::sort(done.begin(), done.end()); // host order: searched, never walked
+          kept.clear();
+          link = &g->rootgc;
+          for (current = *link; current != nullptr; current = *link) {
+            if (std::binary_search(done.begin(), done.end(), current)) {
+              kept.push_back(current);
+              link = &current->gch.next;
+            } else {
+              step(current);
+            }
+          }
+        } else {
+          for (current = *link; current != nullptr; current = *link) { // nothing, normally
+            step(current);
+          }
+        }
+      }
+
+      shadow.survivors.swap(kept);
+      shadow.epoch = epoch;
+      log.g = g; // from here on, this thread logs what is linked into this heap
+      log.objects.clear();
+    }
   } // namespace sweep_shadow
 
   /**
@@ -1690,7 +1819,25 @@ namespace
         g->strt.nuse -= side_marks::SweepList(&g->strt.hash[index], state);
       }
       (void)side_marks::SweepList(&g->rootgc1, state);
-      if (moho::lua_GcSweepShadow) {
+      if (moho::lua_GcSweepShadow && moho::lua_GcSweepSkipLive) {
+        sweep_shadow::SweepRootObjectsSkipLive(state);
+        if (moho::lua_GcCheck) { // the survivor copy must be the list, object for object
+          std::size_t index = 0;
+          bool same = true;
+          const std::vector<GCObject*>& survivors = sweep_shadow::tShadow.survivors;
+          for (GCObject* object = g->rootgc; object != nullptr; object = object->gch.next, ++index) {
+            same = same && index < survivors.size() && survivors[index] == object;
+          }
+          if (!same || index != survivors.size()) {
+            gpg::Warnf(
+              "[GCCHECK] lua_GcSweepSkipLive: the list holds %zu objects, the survivor copy %zu, %s",
+              index,
+              survivors.size(),
+              same ? "same prefix" : "different"
+            );
+          }
+        }
+      } else if (moho::lua_GcSweepShadow) {
         sweep_shadow::SweepRootObjects<true>(state);
       } else {
         sweep_shadow::Forget(g);

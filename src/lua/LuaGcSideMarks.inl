@@ -85,6 +85,15 @@ namespace side_marks
     }
   }
 
+  /// A set bit, for an object inside the range (false outside it: the header holds that mark).
+  [[nodiscard]] inline bool MarkedInRange(
+    const GCObject* const object
+  ) noexcept
+  {
+    const std::size_t index = (reinterpret_cast<std::uintptr_t>(object) - sBase) >> 4;
+    return index < sBits && (sWords[index >> 6] & (std::uint64_t{1} << (index & 63u))) != 0u;
+  }
+
   /// The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
   [[nodiscard]] inline bool KeptBySweep(
     const GCObject* const object
@@ -228,17 +237,53 @@ namespace side_marks
     constexpr std::uint32_t kInvalid = 0xFFFFFFu;
     constexpr std::uint32_t kEmpty = 0xFFFFFEu;
     constexpr std::uint32_t kMaxOffset = 0xFFFFFDu;
+    // An entry is a value's 32 pointer bits (8-aligned) with its kind in the low 3 bits: what the
+    // value's tag says, so graying it needs no read of the object.
     constexpr std::uint32_t kString = 0u;
-    constexpr std::uint32_t kObject = 1u;
-    constexpr std::uint32_t kRemoved = 2u;
+    constexpr std::uint32_t kTable = 1u;
+    constexpr std::uint32_t kClosure = 2u; // C or Lua: both keep gclist at cl.c.gclist
+    constexpr std::uint32_t kThread = 3u;
+    constexpr std::uint32_t kOther = 4u; // userdata (its metatable is read) and anything else
+    constexpr std::uint32_t kRemoved = 7u;
+
+    [[nodiscard]] constexpr std::uint32_t KindOf(
+      const int tt
+    ) noexcept
+    {
+      switch (tt) {
+      case LUA_TSTRING:
+        return kString;
+      case LUA_TTABLE:
+        return kTable;
+      case LUA_CFUNCTION:
+      case LUA_TFUNCTION:
+        return kClosure;
+      case LUA_TTHREAD:
+        return kThread;
+      default:
+        return kOther;
+      }
+    }
     constexpr lu_byte kDirty = 1u;
 
     inline bool sActive = false; // this collection replays and records (sim thread, with the side marks)
     inline bool sCheck = false;
+    inline bool sPrefetchGray = true; // lua_GcCleanListsPrefetch, read at Begin
     inline lu_byte sGeneration = 0; // of sCurrent; 0: no buffer yet
     inline lu_byte sNextGeneration = 0;
     inline std::vector<std::uint32_t> sCurrent;
     inline std::vector<std::uint32_t> sNext;
+    // A clean table's list stays where it is, and new lists are appended to sCurrent; only when more
+    // than half of sCurrent is garbage (lists of tables since written or freed) does a collection
+    // copy every list it uses into sNext, in traversal order, under a new generation.
+    inline bool sCompacting = false;
+    inline std::size_t sLive = 0;     // entries the running collection's tables use
+    inline std::size_t sLiveLast = 0; // the same for the last collection
+
+    [[nodiscard]] inline std::vector<std::uint32_t>& Out() noexcept
+    {
+      return sCompacting ? sNext : sCurrent;
+    }
     struct Counts
     {
       std::uint64_t replayed = 0, recorded = 0, empty = 0, entries = 0, mismatches = 0;
@@ -246,6 +291,9 @@ namespace side_marks
     inline Counts sCounts;
     inline long sReported = 0;
     inline long sCollection = 0;
+    /// Check mode: tables replayed with no list, by metatable (for the leaf-skip measurement).
+    inline std::unordered_map<const Table*, std::uint64_t> sLeafMetatables;
+    inline const Table* sDefaultMetatable = nullptr;
     /// Check mode: a hash of everything in a table's slots (numbers included), by table.
     inline std::unordered_map<const Table*, std::uint64_t> sContent;
     inline std::uint64_t sContentChanged = 0;
@@ -285,7 +333,7 @@ namespace side_marks
       for (int index = h->sizearray; index != 0; --index) {
         const TObject& slot = h->array[index - 1];
         if (slot.tt >= LUA_TSTRING && slot.value.p != nullptr) {
-          op(Encode(slot.value.p, slot.tt == LUA_TSTRING ? kString : kObject));
+          op(Encode(slot.value.p, KindOf(slot.tt)));
         }
       }
       for (int index = 1 << h->lsizenode; index != 0; --index) {
@@ -293,10 +341,10 @@ namespace side_marks
         if (node->i_val.tt != LUA_TNIL) {
           const int keyTag = node->KeyTag();
           if (keyTag >= LUA_TSTRING && node->KeyValue().p != nullptr) {
-            op(Encode(node->KeyValue().p, keyTag == LUA_TSTRING ? kString : kObject));
+            op(Encode(node->KeyValue().p, KindOf(keyTag)));
           }
           if (node->i_val.tt >= LUA_TSTRING && node->i_val.value.p != nullptr) {
-            op(Encode(node->i_val.value.p, node->i_val.tt == LUA_TSTRING ? kString : kObject));
+            op(Encode(node->i_val.value.p, KindOf(node->i_val.tt)));
           }
         } else if (node->KeyTag() >= LUA_TSTRING) {
           op(Encode(node, kRemoved));
@@ -311,17 +359,36 @@ namespace side_marks
     )
     {
       void* const pointer = lua::PointerFromBits(entry & ~7u);
+      auto* const object = static_cast<GCObject*>(pointer);
       switch (entry & 7u) {
       case kString:
-        (void)TestAndSet(static_cast<GCObject*>(pointer));
+        (void)TestAndSet(object);
         break;
-      case kObject:
-        if (TestAndSet(static_cast<GCObject*>(pointer))) {
-          Gray(st, static_cast<GCObject*>(pointer));
+      case kTable: // Gray's cases, without reading the type from the object
+        if (TestAndSet(object)) {
+          object->h.gclist = st->tmark;
+          st->tmark = object;
         }
         break;
-      default:
+      case kClosure:
+        if (TestAndSet(object)) {
+          object->cl.c.gclist = st->tmark;
+          st->tmark = object;
+        }
+        break;
+      case kThread:
+        if (TestAndSet(object)) {
+          object->th.gclist = st->tmark;
+          st->tmark = object;
+        }
+        break;
+      case kRemoved:
         tRemovedKeyNodes.push_back(static_cast<Node*>(pointer));
+        break;
+      default:
+        if (TestAndSet(object)) {
+          Gray(st, object);
+        }
         break;
       }
     }
@@ -333,9 +400,16 @@ namespace side_marks
         return;
       }
       sCheck = moho::lua_GcCleanListsCheck;
-      sNextGeneration = static_cast<lu_byte>(sGeneration % 127u + 1u);
-      sNext.clear();
-      sNext.reserve(sCurrent.size() + sCurrent.size() / 8u + 4096u);
+      sPrefetchGray = moho::lua_GcCleanListsPrefetch;
+      sCompacting = sGeneration == 0u || sCurrent.size() > 2u * sLiveLast + 65536u;
+      if (sCompacting) {
+        sNextGeneration = static_cast<lu_byte>(sGeneration % 127u + 1u);
+        sNext.clear();
+        sNext.reserve(sLiveLast + sLiveLast / 8u + 4096u);
+      } else {
+        sNextGeneration = sGeneration;
+      }
+      sLive = 0;
       sCounts = Counts{};
       ++sCollection;
     }
@@ -346,9 +420,34 @@ namespace side_marks
       if (!sActive) {
         return;
       }
-      sCurrent.swap(sNext);
-      sGeneration = sNextGeneration;
+      if (sCompacting) {
+        sCurrent.swap(sNext);
+        sGeneration = sNextGeneration;
+      }
+      sLiveLast = sLive;
       sActive = false;
+      if (sCheck && sCollection % 25 == 1 && !sLeafMetatables.empty()) {
+        std::vector<std::pair<std::uint64_t, const Table*>> byCount;
+        for (const auto& [metatable, tables] : sLeafMetatables) {
+          byCount.emplace_back(tables, metatable);
+        }
+        std::sort(byCount.rbegin(), byCount.rend()); // host order only: a log line
+        char line[512];
+        int used =
+          std::snprintf(line, sizeof(line), "[GCLISTS] collection %ld: no-list tables by metatable:", sCollection);
+        for (std::size_t index = 0; index < byCount.size() && index < 6u && used > 0 && used < 400; ++index) {
+          used += std::snprintf(
+            line + used,
+            sizeof(line) - static_cast<std::size_t>(used),
+            " %p=%llu%s",
+            static_cast<const void*>(byCount[index].second),
+            static_cast<unsigned long long>(byCount[index].first),
+            byCount[index].second == sDefaultMetatable ? "(default)" : ""
+          );
+        }
+        gpg::Logf("%s (of %zu metatables)", line, byCount.size());
+      }
+      sLeafMetatables.clear();
       if (sCheck && (sCounts.mismatches != 0u || sCollection % 25 == 1)) {
         gpg::Logf(
           "[GCLISTS] collection %ld: replayed %llu, recorded %llu, empty %llu, entries %llu, mismatches %llu, "
@@ -479,37 +578,61 @@ namespace side_marks
           ++sCounts.empty;
           if (sCheck) {
             CheckReplay(h, nullptr, 0u);
+            ++sLeafMetatables[static_cast<const Table*>(h->metatable)];
           }
           SetList(h, kEmpty);
           return;
         }
         const std::uint32_t count = offset < sCurrent.size() ? sCurrent[offset] : 0u;
         if (offset + std::size_t{1} + count <= sCurrent.size()) {
-          const std::uint32_t* const entries = sCurrent.data() + offset + 1u;
+          std::uint32_t* const entries = sCurrent.data() + offset + 1u;
           ++sCounts.replayed;
           if (sCheck) {
             CheckReplay(h, entries, count);
           }
-          const std::size_t newOffset = sNext.size();
-          sNext.push_back(0u);
+          // Compacting: copied into the new buffer. Otherwise in place, rewritten only if a removed
+          // key was found dead since (kept <= index, so the rewrite never passes the read).
+          std::vector<std::uint32_t>& out = sNext;
+          const std::size_t newOffset = sCompacting ? out.size() : offset;
+          if (sCompacting) {
+            out.push_back(0u);
+          }
+          std::uint32_t kept = 0;
           constexpr std::uint32_t kAhead = 8u;
           for (std::uint32_t index = 0; index < count; ++index) {
-            if (index + kAhead < count && (entries[index + kAhead] & 7u) != kRemoved) {
-              PrefetchBit(lua::PointerFromBits(entries[index + kAhead] & ~7u));
+            if (index + kAhead < count) {
+              // The bit of the entry kAhead further on, and, for a child this replay will gray, its
+              // header (the gray link is stored there and the pop reads it soon after).
+              const std::uint32_t ahead = entries[index + kAhead];
+              const std::uint32_t kind = ahead & 7u;
+              if (kind != kRemoved) {
+                const auto* const object = static_cast<const GCObject*>(lua::PointerFromBits(ahead & ~7u));
+                PrefetchBit(object);
+                if (sPrefetchGray && kind >= kTable && kind <= kThread && !MarkedInRange(object)) {
+                  __builtin_prefetch(object, 1);
+                }
+              }
             }
             const std::uint32_t entry = entries[index];
             if ((entry & 7u) == kRemoved && !StillRemoved(entry)) {
               continue;
             }
             Run(st, entry);
-            sNext.push_back(entry);
+            if (sCompacting) {
+              out.push_back(entry);
+            } else if (kept != index) {
+              entries[kept] = entry;
+            }
+            ++kept;
           }
-          const std::size_t kept = sNext.size() - newOffset - 1u;
           if (kept == 0u) {
-            sNext.pop_back();
+            if (sCompacting) {
+              out.pop_back();
+            }
             SetList(h, kEmpty);
           } else if (newOffset <= kMaxOffset) {
-            sNext[newOffset] = static_cast<std::uint32_t>(kept);
+            (sCompacting ? out[newOffset] : sCurrent[offset]) = kept;
+            sLive += kept + 1u;
             SetList(h, static_cast<std::uint32_t>(newOffset));
           } else {
             h->gcFlags |= kDirty; // buffer full: from the slots next time
@@ -519,22 +642,24 @@ namespace side_marks
         // An offset past the buffer cannot happen; walk the slots.
       }
 
-      const std::size_t newOffset = sNext.size();
+      std::vector<std::uint32_t>& out = Out();
+      const std::size_t newOffset = out.size();
       ++sCounts.recorded;
       if (sCheck) {
         CheckContent(h, false);
       }
-      sNext.push_back(0u);
-      ForEachOp(h, [st](const std::uint32_t entry) {
+      out.push_back(0u);
+      ForEachOp(h, [st, &out](const std::uint32_t entry) {
         Run(st, entry);
-        sNext.push_back(entry);
+        out.push_back(entry);
       });
-      const std::size_t count = sNext.size() - newOffset - 1u;
+      const std::size_t count = out.size() - newOffset - 1u;
       if (count == 0u) {
-        sNext.pop_back();
+        out.pop_back();
         SetList(h, kEmpty);
       } else if (newOffset <= kMaxOffset) {
-        sNext[newOffset] = static_cast<std::uint32_t>(count);
+        out[newOffset] = static_cast<std::uint32_t>(count);
+        sLive += count + 1u;
         SetList(h, static_cast<std::uint32_t>(newOffset));
       } else {
         h->gcFlags |= kDirty;

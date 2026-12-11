@@ -1790,10 +1790,30 @@ namespace moho
     &lua_GcCleanLists
   );
 
+  bool lua_GcCleanListsPrefetch = true;
+
+  TConVar<bool> gTConVar_lua_GcCleanListsPrefetch(
+    "lua_GcCleanListsPrefetch",
+    "With lua_GcCleanLists: a list replay asks eight entries ahead for the header of each child it will gray.",
+    &lua_GcCleanListsPrefetch
+  );
+
   TConVar<bool> gTConVar_lua_GcCleanListsCheck(
     "lua_GcCleanListsCheck",
     "Debug: compare every list lua_GcCleanLists replays with the table's slots, logging [GCLISTS] lines.",
     &lua_GcCleanListsCheck
+  );
+
+  /**
+   * Engine addition: `lua_GcSweepSkipLive`, see LuaIncrementalGc.h. Live (next collection).
+   */
+  bool lua_GcSweepSkipLive = true;
+
+  TConVar<bool> gTConVar_lua_GcSweepSkipLive(
+    "lua_GcSweepSkipLive",
+    "x64, with lua_GcSideMarks and lua_GcSweepShadow: the sweep walks the last sweep's survivor list and never "
+    "reads a survivor the mark bitmap keeps (same frees, same order).",
+    &lua_GcSweepSkipLive
   );
 
   TConVar<bool> gTConVar_lua_GcVerify(

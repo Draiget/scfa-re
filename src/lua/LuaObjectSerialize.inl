@@ -900,6 +900,7 @@ namespace
     }
     *link = upvalue->gch.next;
     upvalue->gch.next = nullptr;
+    sweep_shadow::RootListChanged(); // engine addition: lua_GcSweepSkipLive's copy no longer matches
   }
 } // namespace
 

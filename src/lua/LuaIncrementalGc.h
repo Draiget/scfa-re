@@ -40,6 +40,12 @@ namespace moho
   /// `lua_GcCleanListsCheck` compares every list with the table's slots.
   extern bool lua_GcCleanLists;
   extern bool lua_GcCleanListsCheck;
+  /// With lua_GcCleanLists: a replay asks ahead for the header of each child it will gray.
+  extern bool lua_GcCleanListsPrefetch;
+
+  /// Engine addition (`lua_GcSweepSkipLive`, with lua_GcSideMarks and lua_GcSweepShadow): the sweep of
+  /// the main object list never reads a survivor the bitmap marks (LuaObjectPlusRefs.inl).
+  extern bool lua_GcSweepSkipLive;
 
   /**
    * Copies the configured convar value into the live runtime flag.

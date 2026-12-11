@@ -2771,6 +2771,7 @@ static size_t MarkWithSideMarks(
   st.L = state;
   GcDetailLaps lap; // SCFA_LUAGC_TIMING only
   lists::Begin();   // lua_GcCleanLists
+  lists::sDefaultMetatable = static_cast<const Table*>(state->l_G->_defaultmeta.value.p); // check-mode log
 
   MarkRoot(&st, state);
   lap("root");
@@ -3370,6 +3371,7 @@ void luaC_link(
   sweep_boundaries::NoteLinked(
     globalState, sweep_boundaries::kListObjects, object
   ); // engine addition: lua_ParallelSweep
+  link_log::NoteLinked(globalState, object); // engine addition: lua_GcSweepSkipLive
 }
 
 /**
@@ -3598,6 +3600,7 @@ int luaC_sweep(
   const int limit = all != 0 ? kSweepEverythingLimit : 0;
 
   sweep_boundaries::Forget(state->l_G); // engine addition: this frees lua_ParallelSweep boundaries
+  sweep_shadow::RootListChanged();      // engine addition: and lua_GcSweepSkipLive's copy
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
   (void)sweeplist(&state->l_G->rootgc1, nullptr, state, limit);
