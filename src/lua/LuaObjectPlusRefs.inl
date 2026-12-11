@@ -1688,6 +1688,59 @@ namespace
       shadow.survivors.swap(kept);
     }
 
+    thread_local Shadow tUdataShadow;
+
+    /**
+     * With lua_GcSideMarks: `sweeplist(&g->rootudata, nullptr, state, 0)` with prefetches from the last
+     * survivors of this list, as SweepRootObjects does for the main list. The copy only feeds
+     * prefetches (separation and finalizing move userdata between lists): the walk follows the links.
+     */
+    void SweepUserdata(
+      lua_State* const state
+    )
+    {
+      global_State* const g = state->l_G;
+      Shadow& shadow = tUdataShadow;
+      if (shadow.g != g) {
+        shadow.survivors.clear();
+        shadow.g = g;
+      }
+      const std::vector<GCObject*>& previous = shadow.survivors;
+      const std::size_t count = previous.size();
+      std::vector<GCObject*>& kept = shadow.next;
+      kept.clear();
+      kept.reserve(count + count / 4u + 256u);
+      for (std::size_t k = 0; k < kAhead && k < count; ++k) {
+        __builtin_prefetch(previous[k]);
+      }
+      std::size_t position = 0;
+      GCObject** link = &g->rootudata;
+      GCObject* current = *link;
+      while (current != nullptr) {
+        if (position < count && previous[position] == current) {
+          ++position;
+          if (position + kAhead - 1u < count) {
+            __builtin_prefetch(previous[position + kAhead - 1u]);
+          }
+        } else {
+          __builtin_prefetch(current->gch.next);
+        }
+        const lu_byte markByte = current->gch.marked;
+        if ((markByte & 0xF9u) != 0u || side_marks::Test(current)) {
+          if ((markByte & 1u) != 0u) {
+            current->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
+          }
+          kept.push_back(current);
+          link = &current->gch.next;
+        } else {
+          *link = current->gch.next;
+          freeobj(current, state);
+        }
+        current = *link;
+      }
+      shadow.survivors.swap(kept);
+    }
+
     /**
      * Engine addition (`lua_GcSweepSkipLive`, with lua_GcSideMarks and lua_GcSweepShadow):
      * `sweeplist(&g->rootgc, nullptr, state, 0)` that never reads a survivor the bitmap marks.
@@ -1815,9 +1868,13 @@ namespace
   {
     if (side_marks::sActive) { // engine addition: lua_GcSideMarks (a serial collection)
       sweep_boundaries::Forget(state->l_G);
-      (void)side_marks::SweepList(&state->l_G->rootudata, state);
+      sweep_shadow::SweepUserdata(state); // the userdata list, with prefetches from its last survivors
       global_State* const g = state->l_G;
       for (int index = 0; index < g->strt.size; ++index) {
+        // Each bucket's first string is the walk's first wait: ask for the one 16 buckets on now.
+        if (index + 16 < g->strt.size && g->strt.hash[index + 16] != nullptr) {
+          __builtin_prefetch(g->strt.hash[index + 16]);
+        }
         g->strt.nuse -= side_marks::SweepList(&g->strt.hash[index], state);
       }
       (void)side_marks::SweepList(&g->rootgc1, state);
