@@ -1617,7 +1617,7 @@ namespace moho
    * collection check, an error, a hook) instead of after every instruction. What any reader sees is
    * the same: the address of the instruction being run.
    */
-  bool lua_LeanInterpreter = false;
+  bool lua_LeanInterpreter = true;
 
   TConVar<bool> gTConVar_lua_LeanInterpreter(
     "lua_LeanInterpreter",
