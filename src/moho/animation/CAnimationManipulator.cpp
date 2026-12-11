@@ -36,6 +36,26 @@
 
 #include "gpg/core/reflection/StaticInitPhase.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/console/CConCommand.h"
+
+namespace moho
+{
+  bool sim_AnimRestCache = true;
+  TConVar<bool> gTConVar_sim_AnimRestCache(
+    "sim_AnimRestCache",
+    "64-bit: an animation's bone update takes each bone's inverted rest transform from its skeleton's table, made "
+    "once, instead of copying the skeleton handle and inverting the transform for every bone on every tick (same "
+    "values).",
+    &sim_AnimRestCache
+  );
+  bool sim_AnimRestCacheCheck = false;
+  TConVar<bool> gTConVar_sim_AnimRestCacheCheck(
+    "sim_AnimRestCacheCheck",
+    "With sim_AnimRestCache: also invert the rest transform as before and log ANIMRESTCACHE mismatch lines when the "
+    "two differ.",
+    &sim_AnimRestCacheCheck
+  );
+} // namespace moho
 
 namespace
 {
@@ -1392,6 +1412,11 @@ namespace moho
     const std::uint32_t poseBoneCount = static_cast<std::uint32_t>(pose->mBones.end() - poseBones);
     const float frac = framePosition - static_cast<float>(frameIndex);
     const float invFrac = 1.0f - frac;
+#if SCFA_ARCH_64BIT
+    // Engine addition (sim_AnimRestCache): the pose's skeleton is read once, not copied per bone, and a bone's rest
+    // inverse comes from the skeleton's table (the same value). A bone owned by another pose takes the old path.
+    const CAniSkel* const restSkeleton = (sim_AnimRestCache && !mOverwriteMode) ? pose->mSkeleton.get() : nullptr;
+#endif
 
     for (std::uint32_t track = 0u; track < boneTrackCount; ++track) {
       const std::uint32_t boneIndex = static_cast<std::uint32_t>(mWatchBones[track].mBoneIndex);
@@ -1432,8 +1457,30 @@ namespace moho
         // Relative mode: the key is expressed against the skeleton's rest
         // transform, so strip that first and layer the result over the bone's
         // current local transform (0x0054BD80).
+#if SCFA_ARCH_64BIT
+        const VTransform* const cachedInverse = (restSkeleton != nullptr && bone.mPose == pose)
+          ? restSkeleton->RestInverse(static_cast<std::uint32_t>(bone.mIdx))
+          : nullptr;
+        VTransform restInverse{};
+        if (cachedInverse != nullptr) {
+          restInverse = *cachedInverse;
+          if (sim_AnimRestCacheCheck) {
+            const VTransform fresh = SkeletonBoneForPoseBone(bone)->mLocalTransform.Inverse();
+            if (std::memcmp(&fresh, cachedInverse, sizeof(VTransform)) != 0) {
+              static std::uint32_t sMismatches = 0u;
+              if (++sMismatches <= 50u) {
+                gpg::Warnf("ANIMRESTCACHE mismatch: bone %d", static_cast<int>(bone.mIdx));
+              }
+              restInverse = fresh;
+            }
+          }
+        } else {
+          restInverse = SkeletonBoneForPoseBone(bone)->mLocalTransform.Inverse();
+        }
+#else
         const SAniSkelBone* const skeletonBone = SkeletonBoneForPoseBone(bone);
         const VTransform restInverse = skeletonBone->mLocalTransform.Inverse();
+#endif
         VTransform relative = VTransform::Compose(keyTransform, restInverse);
         relative.pos_.x *= poseScale;
         relative.pos_.y *= poseScale;
