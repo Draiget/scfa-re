@@ -495,7 +495,7 @@ namespace moho
     &task_WalkAhead
   );
 
-  bool task_WalkAheadWide = false;
+  bool task_WalkAheadWide = true;
   TConVar<bool> gTConVar_task_WalkAheadWide(
     "task_WalkAheadWide",
     "With task_WalkAhead: the walk also asks for the three lines after each task's first one (an entity's task is "

@@ -46,6 +46,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `sim_ReconFlatWalk` | 1 | `/con` | live | Recon refresh walks the blip list with prefetches instead of the blip tree (same blips, same order) |
 | `sim_ReconRefreshByBlip` | 1 | `/con` | live | Recon refresh reads each blip and its unit once for all armies instead of once per army (4 armies or more; same records) |
 | `task_WalkAhead` | 1 | `/con` | live | 64-bit: a task stage's walk loads the threads and tasks a few places ahead, noted in the last walk (same order) |
+| `task_WalkAheadWide` | 1 | `/con` | live | 64-bit, with `task_WalkAhead`: the walk also loads the three lines after each task's first one; an entity's task sits inside the entity, so these are the identity, transform and hint fields its tick reads first (same order) |
 | `sim_TaskThreadPool` | 1 | `/con` | first thread | 64-bit: task threads come from one dense pool of cache-line blocks instead of the general heap, so the stage walk reads packed pages; latched when the first thread is made |
 | `sim_EntityFlatLists` | 1 | `/con` | live | Per-tick walks over all units and recon blips read flat lists instead of the entity-id tree (same order) |
 | `sim_SyncBuildOnce` | 1 | `/con` | live | Unit and entity records of a sync packet are written once, not as defaults first (same packet) |
