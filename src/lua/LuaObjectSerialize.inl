@@ -708,6 +708,7 @@ void Table::MemberDeserialize(
   Table* loadedMetatable = metatable;
   (void)archive->ReadPointer(&loadedMetatable, &ownerRef);
   metatable = loadedMetatable;
+  LuaTableWritten(this); // engine addition (lua_GcCleanLists): the exact restore below bypasses luaH_set
 
   gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
 

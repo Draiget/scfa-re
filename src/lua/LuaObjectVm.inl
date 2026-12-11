@@ -2757,6 +2757,88 @@ static void ForgetDeadRemovedKeys(
 }
 
 /**
+ * Engine addition (`lua_GcSideMarks`): `mark` (serial) with the marks in the side bitmap, step for
+ * step: roots, propagation, weak values, separated userdata re-marked, propagation, weak keys and
+ * values, dead removed keys.
+ */
+static size_t MarkWithSideMarks(
+  lua_State* const state
+)
+{
+  using namespace side_marks;
+  GCState st{};
+  st.g = state->l_G;
+  st.L = state;
+  GcDetailLaps lap; // SCFA_LUAGC_TIMING only
+  lists::Begin();   // lua_GcCleanLists
+
+  MarkRoot(&st, state);
+  lap("root");
+  Propagate(&st);
+  lap("propagate");
+
+  ClearTableValues(st.wkv);
+  ClearTableValues(st.wv);
+  GCObject* const weakKeyValueTables = st.wkv;
+  st.wkv = nullptr;
+  st.wv = nullptr;
+  lap("weak");
+
+  // luaC_separateudata with the bitmap's mark.
+  constexpr lu_byte kReachableMask = 0x11;
+  constexpr lu_byte kWantsFinaliserMask = 0x02;
+  global_State* const globalState = state->l_G;
+  GCObject** survivor = &globalState->rootudata;
+  GCObject* collected = nullptr;
+  GCObject** lastCollected = &collected;
+  size_t deadmem = 0;
+  for (GCObject* current = *survivor; current != nullptr; current = *survivor) {
+    const lu_byte marked = current->gch.marked;
+    if ((marked & kReachableMask) != 0 || (marked & kWantsFinaliserMask) == 0 || Test(current)) {
+      survivor = &current->gch.next;
+      continue;
+    }
+    deadmem += static_cast<size_t>(LuaX86PayloadSize(current->u.type));
+    *survivor = current->gch.next;
+    current->gch.next = nullptr;
+    *lastCollected = current;
+    lastCollected = &current->gch.next;
+  }
+  *lastCollected = globalState->tmudata;
+  globalState->tmudata = collected;
+  lap("separate");
+
+  for (GCObject* udata = st.g->tmudata; udata != nullptr; udata = udata->gch.next) {
+    udata->gch.marked &= static_cast<lu_byte>(~0x01u);
+    (void)TestAndSet(udata); // reallymarkobject marks without asking
+    Gray(&st, udata);
+  }
+  Propagate(&st);
+  lap("propagate");
+
+  ClearTableKeys(weakKeyValueTables);
+  ClearTableKeys(st.wk);
+  ClearTableValues(st.wv);
+  ClearTableKeys(st.wkv);
+  ClearTableValues(st.wkv);
+  lap("weak");
+
+  // ForgetDeadRemovedKeys with the bitmap's mark (a fixed string counts as marked).
+  for (Node* const node : tRemovedKeyNodes) {
+    const LuaPlus::TObject key = node->Key();
+    if (key.tt >= LUA_TSTRING) {
+      auto* const keyObject = static_cast<GCObject*>(key.value.p);
+      if ((keyObject->gch.marked & 0x11u) == 0u && !Test(keyObject)) {
+        node->SetKeyTag(LUA_TNONE);
+      }
+    }
+  }
+  tRemovedKeyNodes.clear();
+  lists::End();
+  return deadmem;
+}
+
+/**
  * Address: 0x00915CC0 (FUN_00915CC0, mark)
  *
  * IDA signature:
@@ -2783,6 +2865,10 @@ static size_t mark(
   // Engine change (lua_ParallelMark): decided once, so a switch flipped mid-collection
   // cannot mix the paths.
   const bool parallel = parallel_mark::Enabled();
+  side_marks::sActive = false;                 // a collection that threw before its sweep left it set
+  if (!parallel && side_marks::Begin(state)) { // engine addition: lua_GcSideMarks
+    return MarkWithSideMarks(state);
+  }
   // This collection's weak tables, local to it: the user VM collects on the main thread while
   // the sim VM marks, so the two cannot share one set (see parallel_mark::WeakSets).
   parallel_mark::WeakSets weakSets;
@@ -2916,6 +3002,8 @@ static size_t mark(
   return deadmem;
 }
 
+#include "LuaGcReference.inl" // engine addition: lua_GcCheck
+
 /**
  * Address: 0x00915D90 (FUN_00915D90, luaC_collectgarbage)
  *
@@ -2946,10 +3034,18 @@ void luaC_collectgarbage(
   lua::GcEventLogCollection(state->l_G, state->l_G->nblocks, state->l_G->GCthreshold);
 
   lua::GcTimer timer(state->l_G, state->l_G->nblocks); // engine addition: SCFA_LUAGC_TIMING
+  gc_reference::Begin(state);                          // engine addition: lua_GcCheck
   const size_t deadmem = mark(state);
   timer.Lap(lua::GcTimer::kMark);
+  gc_reference::Finish(state, [](const GCObject* const object) {
+    if (side_marks::sActive) {
+      return side_marks::KeptBySweep(object);
+    }
+    return (object->gch.marked & 0xF9u) != 0u; // sweeplist's rule (weakgcmarkerFix mask)
+  });
 
   SweepForCollection(state); // engine change: lua_ParallelSweep, see there
+  side_marks::End();         // engine addition: lua_GcSideMarks
   timer.Lap(lua::GcTimer::kSweep);
 
   checkSizes(state, deadmem);

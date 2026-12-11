@@ -93,6 +93,13 @@ namespace lua
     std::uint32_t classFreeBlocks[kClasses]{};
   };
   [[nodiscard]] ArenaUsage ArenaReadUsage() noexcept;
+
+  /**
+   * The range's first address and the bytes of it handed out so far (its high-water mark): every Lua
+   * object lies in [base, base + bytes). The bytes only grow. For `lua_GcSideMarks`, which keeps one
+   * mark bit per 16 bytes of it (no two objects start in the same 16 bytes: the smallest block is 16).
+   */
+  void ArenaUsedRange(std::uintptr_t& base, std::size_t& bytes) noexcept;
 } // namespace lua
 #endif
 

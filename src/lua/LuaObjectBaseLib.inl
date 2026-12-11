@@ -1752,6 +1752,50 @@ namespace moho
    */
   bool lua_GcVerify = false;
 
+  /**
+   * Engine addition, debugging aid: `lua_GcCheck`, see LuaIncrementalGc.h and LuaGcReference.inl.
+   * Live (next collection).
+   */
+  bool lua_GcCheck = false;
+
+  TConVar<bool> gTConVar_lua_GcCheck(
+    "lua_GcCheck",
+    "Debug: compare what each sim Lua collection keeps with a separate reference walk, logging [GCCHECK] lines.",
+    &lua_GcCheck
+  );
+
+  /**
+   * Engine addition: `lua_GcSideMarks`, see LuaIncrementalGc.h and LuaGcSideMarks.inl. Live (next
+   * collection).
+   */
+  bool lua_GcSideMarks = true;
+
+  TConVar<bool> gTConVar_lua_GcSideMarks(
+    "lua_GcSideMarks",
+    "x64: a serial sim Lua collection keeps its mark bits in a bitmap beside the heap instead of in each object "
+    "(same marks, frees and order).",
+    &lua_GcSideMarks
+  );
+
+  /**
+   * Engine addition: `lua_GcCleanLists` and its check, see LuaIncrementalGc.h. Live (next collection).
+   */
+  bool lua_GcCleanLists = true;
+  bool lua_GcCleanListsCheck = false;
+
+  TConVar<bool> gTConVar_lua_GcCleanLists(
+    "lua_GcCleanLists",
+    "x64, with lua_GcSideMarks: a sim Lua table not written since the last collection is traversed from a list of "
+    "what that traversal did, not from its slots (same marks, same order).",
+    &lua_GcCleanLists
+  );
+
+  TConVar<bool> gTConVar_lua_GcCleanListsCheck(
+    "lua_GcCleanListsCheck",
+    "Debug: compare every list lua_GcCleanLists replays with the table's slots, logging [GCLISTS] lines.",
+    &lua_GcCleanListsCheck
+  );
+
   TConVar<bool> gTConVar_lua_GcVerify(
     "lua_GcVerify",
     "Debug: check each parallel sim Lua collection against a serial mark and sweep, logging [GCVERIFY] lines.",

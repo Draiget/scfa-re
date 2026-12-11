@@ -1605,7 +1605,10 @@ namespace
       }
     }
 
-    /// `sweeplist(&g->rootgc, nullptr, state, 0)` with prefetches from the last survivors.
+    /// `sweeplist(&g->rootgc, nullptr, state, 0)` with prefetches from the last survivors. `kSideMarks`:
+    /// the mark is the bitmap's or the header's (lua_GcSideMarks), and a survivor's header is written
+    /// only if it carries bit 0.
+    template <bool kSideMarks = false>
     void SweepRootObjects(
       lua_State* const state
     )
@@ -1642,6 +1645,20 @@ namespace
 
         // sweeplist's rule with limit 0, FAF's weak-mode mask included.
         const lu_byte markByte = current->gch.marked;
+        if constexpr (kSideMarks) {
+          if ((markByte & 0xF9u) != 0u || side_marks::Test(current)) {
+            if ((markByte & 1u) != 0u) {
+              current->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
+            }
+            kept.push_back(current);
+            link = &current->gch.next;
+          } else {
+            *link = current->gch.next;
+            freeobj(current, state);
+          }
+          current = *link;
+          continue;
+        }
         if ((markByte & 0xF9u) != 0u) {
           current->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
           kept.push_back(current);
@@ -1665,6 +1682,22 @@ namespace
     lua_State* const state
   )
   {
+    if (side_marks::sActive) { // engine addition: lua_GcSideMarks (a serial collection)
+      sweep_boundaries::Forget(state->l_G);
+      (void)side_marks::SweepList(&state->l_G->rootudata, state);
+      global_State* const g = state->l_G;
+      for (int index = 0; index < g->strt.size; ++index) {
+        g->strt.nuse -= side_marks::SweepList(&g->strt.hash[index], state);
+      }
+      (void)side_marks::SweepList(&g->rootgc1, state);
+      if (moho::lua_GcSweepShadow) {
+        sweep_shadow::SweepRootObjects<true>(state);
+      } else {
+        sweep_shadow::Forget(g);
+        (void)side_marks::SweepList(&g->rootgc, state);
+      }
+      return;
+    }
     if (parallel_sweep::Enabled() && parallel_sweep::Sweep(state)) {
       sweep_shadow::Forget(state->l_G);
       return;

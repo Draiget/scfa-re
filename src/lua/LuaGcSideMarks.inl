@@ -1,0 +1,901 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Part of LuaObject.cpp, included at the end of LuaObjectLoadGc.inl: `lua_GcSideMarks`.
+
+/**
+ * Engine addition (`lua_GcSideMarks`, x64): a serial sim collection keeps its mark bits in a bitmap
+ * beside the heap, one bit per 16 bytes of the Lua range (LuaArena.h), instead of bit 0 of each
+ * object's `marked` byte.
+ *
+ * What the shipped collector computes stays the same: the same objects are marked, through the same
+ * traversal (the same gray order, weak lists, stack trims and removed-key nodes), the same objects
+ * are freed in the same order, and nothing allocates from Lua. What changes is where a mark lives:
+ * - testing whether a child is marked reads the bitmap, not the child: a string is never touched at
+ *   all (it has nothing to traverse), and an object reached again is not read again;
+ * - the sweep keeps an object whose bit is set without writing its header, so the live heap is no
+ *   longer dirtied by every collection; the bitmap is cleared in one pass afterwards.
+ *
+ * Header bits that are not the mark keep their meaning: weak modes (2, 4), a userdata's pending
+ * finalizer (2) and the fixed strings (0x10). Upvalues keep their header mark, because
+ * `traverselclosure` reads it to know an open or freshly closed upvalue. An object outside the range
+ * (none is expected) falls back to its header bit, which the sweep reads as before.
+ *
+ * Between collections every bit is clear, and no object other than an upvalue has header bit 0 set
+ * (each sweep clears it), which is what makes the bitmap alone the mark.
+ */
+extern "C++" {
+namespace side_marks
+{
+  // During a collection that marks in the bitmap. Per thread: the user VM collects on another thread
+  // with the shipped marks meanwhile.
+  inline thread_local bool sActive = false;
+  inline bool sDirty = false; // bits may be set (a collection did not reach End)
+  inline std::uintptr_t sBase = 0;
+  inline std::size_t sBits = 0;
+  inline std::vector<std::uint64_t> sWords;
+
+  [[nodiscard]] inline bool HeaderTestAndSet(
+    GCObject* const object
+  ) noexcept
+  {
+    if ((object->gch.marked & 0x11u) != 0u) {
+      return false;
+    }
+    object->gch.marked |= 1u;
+    return true;
+  }
+
+  /// Marks `object`; true when it was not marked before.
+  [[nodiscard]] inline bool TestAndSet(
+    GCObject* const object
+  ) noexcept
+  {
+    const std::size_t index = (reinterpret_cast<std::uintptr_t>(object) - sBase) >> 4;
+    if (index >= sBits) [[unlikely]] {
+      return HeaderTestAndSet(object);
+    }
+    std::uint64_t& word = sWords[index >> 6];
+    const std::uint64_t bit = std::uint64_t{1} << (index & 63u);
+    if ((word & bit) != 0u) {
+      return false;
+    }
+    word |= bit;
+    return true;
+  }
+
+  /// The mark of `object` in this collection (bit 0 for objects outside the range).
+  [[nodiscard]] inline bool Test(
+    const GCObject* const object
+  ) noexcept
+  {
+    const std::size_t index = (reinterpret_cast<std::uintptr_t>(object) - sBase) >> 4;
+    if (index >= sBits) [[unlikely]] {
+      return (object->gch.marked & 0x11u) != 0u;
+    }
+    return (sWords[index >> 6] & (std::uint64_t{1} << (index & 63u))) != 0u;
+  }
+
+  inline void PrefetchBit(
+    const void* const object
+  ) noexcept
+  {
+    const std::size_t index = (reinterpret_cast<std::uintptr_t>(object) - sBase) >> 4;
+    if (index < sBits) {
+      __builtin_prefetch(&sWords[index >> 6]);
+    }
+  }
+
+  /// The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
+  [[nodiscard]] inline bool KeptBySweep(
+    const GCObject* const object
+  ) noexcept
+  {
+    return (object->gch.marked & 0xF9u) != 0u || Test(object);
+  }
+
+  /// Starts a collection that marks in the bitmap; false when this one cannot (then nothing changed).
+  [[nodiscard]] bool Begin(
+    lua_State* const state
+  )
+  {
+#if INTPTR_MAX == INT32_MAX
+    (void)state;
+    return false;
+#else
+    if (!moho::lua_GcSideMarks || !moho::IsSimThread()) {
+      return false;
+    }
+    global_State* const g = state->l_G;
+    // A hook other than LuaPlus's would mark through the header.
+    if (g->userGCFunction != nullptr && g->userGCFunction != &LuaPlusGCFunction) {
+      return false;
+    }
+    std::uintptr_t base = 0;
+    std::size_t bytes = 0;
+    lua::ArenaUsedRange(base, bytes);
+    const std::size_t bits = bytes >> 4;
+    const std::size_t words = (bits + 63u) / 64u;
+    if (sDirty) {
+      std::fill(sWords.begin(), sWords.end(), std::uint64_t{0});
+    }
+    if (sWords.size() < words) {
+      sWords.resize(words, 0u);
+    }
+    sBase = base;
+    sBits = bits;
+    sActive = true;
+    sDirty = true;
+    return true;
+#endif
+  }
+
+  /// After the sweep: clears the bits for the next collection.
+  void End() noexcept
+  {
+    if (!sActive) {
+      return;
+    }
+    const std::size_t words = (sBits + 63u) / 64u;
+    std::fill(sWords.begin(), sWords.begin() + static_cast<std::ptrdiff_t>(words), std::uint64_t{0});
+    sActive = false;
+    sDirty = false;
+  }
+
+  /// `reallymarkobject` after the mark is set: links what has something to traverse into the gray list.
+  inline void Gray(
+    GCState* const st,
+    GCObject* const object
+  ) noexcept
+  {
+    switch (object->gch.tt) {
+    case LUA_TTABLE:
+      object->h.gclist = st->tmark;
+      st->tmark = object;
+      return;
+    case LUA_CFUNCTION:
+    case LUA_TFUNCTION:
+      object->cl.c.gclist = st->tmark;
+      st->tmark = object;
+      return;
+    case LUA_TUSERDATA: {
+      // reallymarkobject's userdata case: the metatable is marked and traversed, if any.
+      Table* const metatable = object->u.metatable;
+      if (metatable != nullptr && TestAndSet(valtogco(metatable))) {
+        Gray(st, valtogco(metatable));
+      }
+      return;
+    }
+    case LUA_TTHREAD:
+      object->th.gclist = st->tmark;
+      st->tmark = object;
+      return;
+    case LUA_TPROTO:
+      object->p.gclist = st->tmark;
+      st->tmark = object;
+      return;
+    default:
+      return;
+    }
+  }
+
+  /// `if (!ismarked(o)) reallymarkobject(st, o)` for an object of unknown type.
+  inline void MarkObject(
+    GCState* const st,
+    GCObject* const object
+  ) noexcept
+  {
+    if (object != nullptr && TestAndSet(object)) {
+      Gray(st, object);
+    }
+  }
+
+  /// The same for a value: a string's own tag says it has nothing to traverse, so it is not read.
+  inline void MarkValue(
+    GCState* const st,
+    const TObject& slot
+  ) noexcept
+  {
+    if (slot.tt >= LUA_TSTRING) {
+      auto* const object = static_cast<GCObject*>(slot.value.p);
+      if (object != nullptr && TestAndSet(object) && slot.tt != LUA_TSTRING) {
+        Gray(st, object);
+      }
+    }
+  }
+
+  /**
+   * Engine addition (`lua_GcCleanLists`, with the side marks): what a table's traversal does with its
+   * slots, kept as a list beside the heap, so that a table nobody wrote since its last traversal is
+   * traversed from the list instead of from its array and hash nodes.
+   *
+   * The list holds, in the order the slot walk performs them, every operation of that walk: mark a
+   * string, mark (and maybe gray) another object, note a node whose key was removed. Replaying it
+   * performs exactly those operations in exactly that order, so the gray list, and with it the order
+   * in which threads are traversed (and their stacks trimmed, which allocates), is unchanged. A
+   * table's own metatable and its weak mode are still read every time; a weak table is never listed.
+   *
+   * `Table::gcFlags` bit 0 is set by every store into a table's slots or metatable
+   * (`LuaTableWritten`), and by `luaH_new`; bits 1..7 name the list buffer the table's offset
+   * (`gcListLow`/`gcListHigh`, 24 bits) points into. Each listed collection writes a new buffer
+   * (the replayed lists are copied, the others recorded from their slots) in traversal order, so
+   * the next collection reads it nearly front to back. A table without collectable slots gets no
+   * buffer space at all (kEmpty). `lua_GcCleanListsCheck` compares each replayed list with a walk
+   * of the table's slots.
+   */
+  namespace lists
+  {
+#if INTPTR_MAX != INT32_MAX
+    constexpr std::uint32_t kInvalid = 0xFFFFFFu;
+    constexpr std::uint32_t kEmpty = 0xFFFFFEu;
+    constexpr std::uint32_t kMaxOffset = 0xFFFFFDu;
+    constexpr std::uint32_t kString = 0u;
+    constexpr std::uint32_t kObject = 1u;
+    constexpr std::uint32_t kRemoved = 2u;
+    constexpr lu_byte kDirty = 1u;
+
+    inline bool sActive = false; // this collection replays and records (sim thread, with the side marks)
+    inline bool sCheck = false;
+    inline lu_byte sGeneration = 0; // of sCurrent; 0: no buffer yet
+    inline lu_byte sNextGeneration = 0;
+    inline std::vector<std::uint32_t> sCurrent;
+    inline std::vector<std::uint32_t> sNext;
+    struct Counts
+    {
+      std::uint64_t replayed = 0, recorded = 0, empty = 0, entries = 0, mismatches = 0;
+    };
+    inline Counts sCounts;
+    inline long sReported = 0;
+    inline long sCollection = 0;
+    /// Check mode: a hash of everything in a table's slots (numbers included), by table.
+    inline std::unordered_map<const Table*, std::uint64_t> sContent;
+    inline std::uint64_t sContentChanged = 0;
+
+    [[nodiscard]] inline std::uint32_t Offset(
+      const Table* const h
+    ) noexcept
+    {
+      return static_cast<std::uint32_t>(h->gcListLow) | (static_cast<std::uint32_t>(h->gcListHigh) << 8);
+    }
+
+    inline void SetList(
+      Table* const h,
+      const std::uint32_t offset
+    ) noexcept
+    {
+      h->gcListLow = static_cast<lu_byte>(offset & 0xFFu);
+      h->gcListHigh = static_cast<std::uint16_t>(offset >> 8);
+      h->gcFlags = static_cast<lu_byte>(sNextGeneration << 1); // clean, listed in the new buffer
+    }
+
+    [[nodiscard]] inline std::uint32_t Encode(
+      const void* const pointer,
+      const std::uint32_t tag
+    ) noexcept
+    {
+      return lua::PointerBits(pointer) | tag;
+    }
+
+    /// The slot walk's operations on a table that is not weak, in its order.
+    template <class Op>
+    inline void ForEachOp(
+      Table* const h,
+      Op&& op
+    )
+    {
+      for (int index = h->sizearray; index != 0; --index) {
+        const TObject& slot = h->array[index - 1];
+        if (slot.tt >= LUA_TSTRING && slot.value.p != nullptr) {
+          op(Encode(slot.value.p, slot.tt == LUA_TSTRING ? kString : kObject));
+        }
+      }
+      for (int index = 1 << h->lsizenode; index != 0; --index) {
+        Node* const node = &h->node[index - 1];
+        if (node->i_val.tt != LUA_TNIL) {
+          const int keyTag = node->KeyTag();
+          if (keyTag >= LUA_TSTRING && node->KeyValue().p != nullptr) {
+            op(Encode(node->KeyValue().p, keyTag == LUA_TSTRING ? kString : kObject));
+          }
+          if (node->i_val.tt >= LUA_TSTRING && node->i_val.value.p != nullptr) {
+            op(Encode(node->i_val.value.p, node->i_val.tt == LUA_TSTRING ? kString : kObject));
+          }
+        } else if (node->KeyTag() >= LUA_TSTRING) {
+          op(Encode(node, kRemoved));
+        }
+      }
+    }
+
+    /// One operation, as the slot walk performs it (MarkValue / the removed-key note).
+    inline void Run(
+      GCState* const st,
+      const std::uint32_t entry
+    )
+    {
+      void* const pointer = lua::PointerFromBits(entry & ~7u);
+      switch (entry & 7u) {
+      case kString:
+        (void)TestAndSet(static_cast<GCObject*>(pointer));
+        break;
+      case kObject:
+        if (TestAndSet(static_cast<GCObject*>(pointer))) {
+          Gray(st, static_cast<GCObject*>(pointer));
+        }
+        break;
+      default:
+        tRemovedKeyNodes.push_back(static_cast<Node*>(pointer));
+        break;
+      }
+    }
+
+    void Begin() noexcept
+    {
+      sActive = moho::lua_GcCleanLists;
+      if (!sActive) {
+        return;
+      }
+      sCheck = moho::lua_GcCleanListsCheck;
+      sNextGeneration = static_cast<lu_byte>(sGeneration % 127u + 1u);
+      sNext.clear();
+      sNext.reserve(sCurrent.size() + sCurrent.size() / 8u + 4096u);
+      sCounts = Counts{};
+      ++sCollection;
+    }
+
+    /// After the mark: the new buffer becomes the current one.
+    void End() noexcept
+    {
+      if (!sActive) {
+        return;
+      }
+      sCurrent.swap(sNext);
+      sGeneration = sNextGeneration;
+      sActive = false;
+      if (sCheck && (sCounts.mismatches != 0u || sCollection % 25 == 1)) {
+        gpg::Logf(
+          "[GCLISTS] collection %ld: replayed %llu, recorded %llu, empty %llu, entries %llu, mismatches %llu, "
+          "changed unmarked %llu",
+          sCollection,
+          static_cast<unsigned long long>(sCounts.replayed),
+          static_cast<unsigned long long>(sCounts.recorded),
+          static_cast<unsigned long long>(sCounts.empty),
+          static_cast<unsigned long long>(sCurrent.size()),
+          static_cast<unsigned long long>(sCounts.mismatches),
+          static_cast<unsigned long long>(sContentChanged)
+        );
+      }
+    }
+
+    /// A removed-key node whose key the last collection found dead (ForgetDeadRemovedKeys) is no
+    /// longer one: the slot walk skips it, and so does the replay. Nothing else changes a listed table.
+    [[nodiscard]] inline bool StillRemoved(
+      const std::uint32_t entry
+    ) noexcept
+    {
+      return static_cast<const Node*>(lua::PointerFromBits(entry & ~7u))->KeyTag() >= LUA_TSTRING;
+    }
+
+    [[nodiscard]] inline std::uint64_t ContentHash(
+      const Table* const h
+    ) noexcept
+    {
+      std::uint64_t hash = 0x12345u;
+      const auto mix = [&hash](const void* const data, const std::size_t bytes) {
+        const auto* const p = static_cast<const unsigned char*>(data);
+        for (std::size_t i = 0; i < bytes; ++i) {
+          hash = (hash ^ p[i]) * 0x100000001B3ull;
+        }
+      };
+      const Table* const metatable = h->metatable;
+      mix(&metatable, sizeof(metatable));
+      mix(&h->sizearray, sizeof(h->sizearray));
+      mix(&h->lsizenode, sizeof(h->lsizenode));
+      // A nil slot's payload bits mean nothing; the shared empty node (`g->dummynode`) of every table
+      // without a hash part even has its key bits rewritten by `newkey` before a rehash.
+      for (int index = 0; index < h->sizearray; ++index) {
+        const TObject& slot = h->array[index];
+        if (slot.tt == LUA_TNIL) {
+          mix(&slot.tt, sizeof(slot.tt));
+        } else {
+          mix(&slot, sizeof(slot));
+        }
+      }
+      for (int index = 0; index < (1 << h->lsizenode); ++index) {
+        const Node& node = h->node[index];
+        const int keyTag = node.KeyTag();
+        if (node.i_val.tt == LUA_TNIL) {
+          continue; // free, dead, or a removed key (whose key the collector may kill: ForgetDeadRemovedKeys)
+        }
+        mix(&keyTag, sizeof(keyTag));
+        mix(&node.KeyValue(), sizeof(node.KeyValue()));
+        mix(&node.i_val, sizeof(node.i_val));
+      }
+      return hash;
+    }
+
+    /// Check mode: a table taken as unwritten whose slots changed anyway (numbers too).
+    void CheckContent(
+      const Table* const h,
+      const bool clean
+    )
+    {
+      const std::uint64_t hash = ContentHash(h);
+      const auto found = sContent.find(h);
+      if (clean && found != sContent.end() && found->second != hash) {
+        ++sContentChanged;
+        if (++sReported <= 100) {
+          gpg::Warnf(
+            "[GCLISTS] collection %ld: table %p (array %d, nodes %d) changed without LuaTableWritten",
+            sCollection,
+            static_cast<const void*>(h),
+            h->sizearray,
+            1 << h->lsizenode
+          );
+        }
+      }
+      sContent[h] = hash;
+    }
+
+    void CheckReplay(
+      Table* const h,
+      const std::uint32_t* const entries,
+      const std::uint32_t count
+    )
+    {
+      CheckContent(h, true);
+      std::vector<std::uint32_t> listed;
+      for (std::uint32_t index = 0; index < count; ++index) {
+        if ((entries[index] & 7u) != kRemoved || StillRemoved(entries[index])) {
+          listed.push_back(entries[index]);
+        }
+      }
+      std::vector<std::uint32_t> slots;
+      ForEachOp(h, [&](const std::uint32_t entry) {
+        slots.push_back(entry);
+      });
+      if (listed == slots) {
+        return;
+      }
+      ++sCounts.mismatches;
+      if (++sReported <= 100) {
+        gpg::Warnf(
+          "[GCLISTS] collection %ld: table %p written without LuaTableWritten: list %zu operations, slots %zu",
+          sCollection,
+          static_cast<void*>(h),
+          listed.size(),
+          slots.size()
+        );
+      }
+    }
+
+    /// Traverses a table that is not weak from its list, or from its slots while recording one.
+    void Traverse(
+      GCState* const st,
+      Table* const h
+    )
+    {
+      const lu_byte flags = h->gcFlags;
+      const std::uint32_t offset = Offset(h);
+      if ((flags & kDirty) == 0u && (flags >> 1) == sGeneration && sGeneration != 0u && offset != kInvalid) {
+        if (offset == kEmpty) {
+          ++sCounts.empty;
+          if (sCheck) {
+            CheckReplay(h, nullptr, 0u);
+          }
+          SetList(h, kEmpty);
+          return;
+        }
+        const std::uint32_t count = offset < sCurrent.size() ? sCurrent[offset] : 0u;
+        if (offset + std::size_t{1} + count <= sCurrent.size()) {
+          const std::uint32_t* const entries = sCurrent.data() + offset + 1u;
+          ++sCounts.replayed;
+          if (sCheck) {
+            CheckReplay(h, entries, count);
+          }
+          const std::size_t newOffset = sNext.size();
+          sNext.push_back(0u);
+          constexpr std::uint32_t kAhead = 8u;
+          for (std::uint32_t index = 0; index < count; ++index) {
+            if (index + kAhead < count && (entries[index + kAhead] & 7u) != kRemoved) {
+              PrefetchBit(lua::PointerFromBits(entries[index + kAhead] & ~7u));
+            }
+            const std::uint32_t entry = entries[index];
+            if ((entry & 7u) == kRemoved && !StillRemoved(entry)) {
+              continue;
+            }
+            Run(st, entry);
+            sNext.push_back(entry);
+          }
+          const std::size_t kept = sNext.size() - newOffset - 1u;
+          if (kept == 0u) {
+            sNext.pop_back();
+            SetList(h, kEmpty);
+          } else if (newOffset <= kMaxOffset) {
+            sNext[newOffset] = static_cast<std::uint32_t>(kept);
+            SetList(h, static_cast<std::uint32_t>(newOffset));
+          } else {
+            h->gcFlags |= kDirty; // buffer full: from the slots next time
+          }
+          return;
+        }
+        // An offset past the buffer cannot happen; walk the slots.
+      }
+
+      const std::size_t newOffset = sNext.size();
+      ++sCounts.recorded;
+      if (sCheck) {
+        CheckContent(h, false);
+      }
+      sNext.push_back(0u);
+      ForEachOp(h, [st](const std::uint32_t entry) {
+        Run(st, entry);
+        sNext.push_back(entry);
+      });
+      const std::size_t count = sNext.size() - newOffset - 1u;
+      if (count == 0u) {
+        sNext.pop_back();
+        SetList(h, kEmpty);
+      } else if (newOffset <= kMaxOffset) {
+        sNext[newOffset] = static_cast<std::uint32_t>(count);
+        SetList(h, static_cast<std::uint32_t>(newOffset));
+      } else {
+        h->gcFlags |= kDirty;
+      }
+    }
+#else
+    inline bool sActive = false;
+    inline void Begin() noexcept {}
+    inline void End() noexcept {}
+    inline void Traverse(
+      GCState* const,
+      Table* const
+    )
+    {}
+#endif
+  } // namespace lists
+
+  /// `traversetable`.
+  void TraverseTable(
+    GCState* const st,
+    Table* const h
+  )
+  {
+    constexpr int kLuaTagMethodMode = 2; // see traversetable
+
+    Table* const metatable = h->metatable;
+    bool weakkey = false;
+    bool weakvalue = false;
+    if (TestAndSet(valtogco(metatable))) {
+      Gray(st, valtogco(metatable));
+    }
+
+    if ((metatable->flags & 4) == 0 && sKeepWeakTablesOf.load(std::memory_order_relaxed) != st->g) {
+      const TObject* const mode = luaT_gettm(metatable, kLuaTagMethodMode, st->g->tmname[kLuaTagMethodMode]);
+      if (mode != nullptr && mode->tt == LUA_TSTRING) {
+        const char* const modeText = static_cast<TString*>(mode->value.p)->str;
+        weakkey = std::strchr(modeText, 'k') != nullptr;
+        weakvalue = std::strchr(modeText, 'v') != nullptr;
+      }
+    }
+
+    if (weakkey || weakvalue) {
+      h->marked &= static_cast<lu_byte>(~0x6u);
+      if (weakkey) {
+        h->marked |= 0x2u;
+      }
+      if (weakvalue) {
+        h->marked |= 0x4u;
+      }
+
+      GCObject** const weaklist = weakkey ? (weakvalue ? &st->wkv : &st->wk) : &st->wv;
+      h->gclist = *weaklist;
+      *weaklist = valtogco(h);
+      h->gcFlags |= 1u;          // lua_GcCleanLists: never listed while weak
+    } else if (lists::sActive) { // lua_GcCleanLists
+      lists::Traverse(st, h);
+      return;
+    }
+
+    // As lua_GcPrefetch in traversetable, except that what a child needs is its bit, not its header.
+    constexpr int kPrefetchAhead = 8;
+    const bool prefetch = moho::lua_GcPrefetch;
+
+    if (!weakvalue) {
+      for (int index = h->sizearray; index != 0; --index) {
+        if (prefetch && index > kPrefetchAhead) {
+          const TObject& ahead = h->array[index - 1 - kPrefetchAhead];
+          if (ahead.tt >= LUA_TSTRING) {
+            PrefetchBit(static_cast<const GCObject*>(ahead.value.p));
+          }
+        }
+        MarkValue(st, h->array[index - 1]);
+      }
+    }
+
+    for (int index = 1 << h->lsizenode; index != 0; --index) {
+      if (prefetch && index > kPrefetchAhead) {
+        const Node& ahead = h->node[index - 1 - kPrefetchAhead];
+        if (ahead.i_val.tt != LUA_TNIL) {
+          if (!weakkey && ahead.KeyTag() >= LUA_TSTRING) {
+            PrefetchBit(static_cast<const GCObject*>(ahead.KeyValue().p));
+          }
+          if (!weakvalue && ahead.i_val.tt >= LUA_TSTRING) {
+            PrefetchBit(static_cast<const GCObject*>(ahead.i_val.value.p));
+          }
+        }
+      }
+      Node* const node = &h->node[index - 1];
+      if (node->i_val.tt != LUA_TNIL) {
+        if (!weakkey) {
+          MarkValue(st, node->Key());
+        }
+        if (!weakvalue) {
+          MarkValue(st, node->i_val);
+        }
+      } else if (node->KeyTag() >= LUA_TSTRING) {
+        tRemovedKeyNodes.push_back(node);
+      }
+    }
+  }
+
+  /// `traverseproto`.
+  void TraverseProto(
+    GCState* const st,
+    Proto* const f
+  )
+  {
+    (void)TestAndSet(valtogco(f->source));
+    for (int index = 0; index < f->sizek; ++index) {
+      const TObject& constant = f->k[index];
+      if (constant.tt == LUA_TSTRING) {
+        (void)TestAndSet(static_cast<GCObject*>(constant.value.p));
+      }
+    }
+    for (int index = 0; index < f->sizeupvalues; ++index) {
+      (void)TestAndSet(valtogco(f->upvalues[index]));
+    }
+    for (int index = 0; index < f->sizep; ++index) {
+      Proto* const nested = f->p[index];
+      if (TestAndSet(valtogco(nested))) {
+        Gray(st, valtogco(nested));
+      }
+    }
+    for (int index = 0; index < f->sizelocvars; ++index) {
+      TString* const varname = f->locvars[index].varname;
+      const auto nameBits = reinterpret_cast<std::uintptr_t>(varname);
+      if (nameBits < 0x00100000u || (nameBits & 3u) != 0u) {
+        continue; // as traverseproto (its [LOCVARBAD] probe stays there)
+      }
+      (void)TestAndSet(valtogco(varname));
+    }
+  }
+
+  /// `traversecclosure`.
+  void TraverseCClosure(
+    GCState* const st,
+    CClosure* const cl
+  )
+  {
+    for (int index = 0; index < cl->nupvalues; ++index) {
+      MarkValue(st, cl->upvalue[index]);
+    }
+  }
+
+  /// `traverselclosure`; upvalues keep their header mark (see above).
+  void TraverseLClosure(
+    GCState* const st,
+    LClosure* const cl
+  )
+  {
+    MarkValue(st, cl->g);
+    if (cl->p != nullptr && TestAndSet(valtogco(cl->p))) {
+      Gray(st, valtogco(cl->p));
+    }
+    for (int index = 0; index < cl->nupvalues; ++index) {
+      UpVal* const upvalue = cl->upvals[index];
+      if (upvalue != nullptr && upvalue->marked == 0) {
+        MarkValue(st, upvalue->value);
+        upvalue->marked = 1u;
+      }
+    }
+  }
+
+  /// `traversestack`, stack trim included.
+  void TraverseStack(
+    lua_State* const L1,
+    GCState* const st
+  )
+  {
+    MarkValue(st, L1->_gt);
+
+    CallInfo* const baseCi = L1->base_ci;
+    CallInfo* const currentCi = L1->ci;
+    TObject* lim = L1->top;
+    for (CallInfo* ci = baseCi; ci <= currentCi; ++ci) {
+      if (lim < ci->top) {
+        lim = ci->top;
+      }
+    }
+    for (TObject* object = L1->stack; object < L1->top; ++object) {
+      MarkValue(st, *object);
+    }
+    for (TObject* object = L1->top; object <= lim; ++object) {
+      object->tt = LUA_TNIL;
+      object->value.p = nullptr;
+    }
+    ShrinkThreadStacksIfSparse(lim, L1);
+  }
+
+  /// `LuaPlusGCFunction`: the root LuaState's LuaObjects.
+  void MarkLuaPlusObjects(
+    GCState* const st
+  )
+  {
+    if (st == nullptr || st->L == nullptr) {
+      return;
+    }
+    auto* const state = static_cast<LuaState*>(st->L->stateUserData);
+    if (state == nullptr || state != state->m_rootState) {
+      return;
+    }
+    LuaObject* node = state->m_headObject.m_next;
+    LuaObject* const tail = reinterpret_cast<LuaObject*>(&state->m_tailObject);
+    while (node != tail) {
+      MarkValue(st, node->m_object);
+      node = node->m_next;
+    }
+  }
+
+  /// `propagatemarks`.
+  void Propagate(
+    GCState* const st
+  )
+  {
+    while (st->tmark != nullptr) {
+      GCObject* const current = st->tmark;
+      switch (current->gch.tt) {
+      case LUA_TTABLE:
+        st->tmark = current->h.gclist;
+        TraverseTable(st, &current->h);
+        break;
+      case LUA_CFUNCTION:
+        st->tmark = current->cl.c.gclist;
+        TraverseCClosure(st, &current->cl.c);
+        break;
+      case LUA_TFUNCTION:
+        st->tmark = current->cl.c.gclist;
+        TraverseLClosure(st, &current->cl.l);
+        break;
+      case LUA_TTHREAD:
+        st->tmark = current->th.gclist;
+        TraverseStack(&current->th, st);
+        if (current->th.l_G->userGCFunction != nullptr) { // LuaPlusGCFunction (Begin checked)
+          st->L = &current->th;
+          MarkLuaPlusObjects(st);
+        }
+        break;
+      case LUA_TPROTO:
+        st->tmark = current->p.gclist;
+        TraverseProto(st, &current->p);
+        break;
+      default:
+        break;
+      }
+    }
+  }
+
+  /// `markroot`.
+  void MarkRoot(
+    GCState* const st,
+    lua_State* const state
+  )
+  {
+    global_State* const globalState = state->l_G;
+    global_State* const gcGlobals = st->g;
+    MarkValue(st, globalState->_defaultmeta);
+    for (const TObject& slot : globalState->_defaultmetatypes) {
+      MarkValue(st, slot);
+    }
+    MarkValue(st, globalState->_registry);
+    TraverseStack(gcGlobals->mainthread, st);
+    if (state != gcGlobals->mainthread) {
+      MarkObject(st, valtogco(state));
+    }
+    if (globalState->userGCFunction != nullptr) {
+      st->L = gcGlobals->mainthread;
+      MarkLuaPlusObjects(st);
+    }
+  }
+
+  /// `cleartablekeys`: a string key is marked (kept), any other unmarked key goes.
+  void ClearTableKeys(
+    GCObject* tableList
+  )
+  {
+    for (; tableList != nullptr; tableList = static_cast<GCObject*>(tableList->h.gclist)) {
+      Table* const table = &tableList->h;
+      for (int nodeIndex = 1 << table->lsizenode; nodeIndex != 0; --nodeIndex) {
+        Node& node = table->node[nodeIndex - 1];
+        const LuaPlus::TObject keySlot = node.Key();
+        if (keySlot.tt < LUA_TSTRING || keySlot.value.p == nullptr) {
+          continue;
+        }
+        auto* const keyObject = static_cast<GCObject*>(keySlot.value.p);
+        if (keySlot.tt == LUA_TSTRING) {
+          (void)TestAndSet(keyObject);
+        } else if (!Test(keyObject)) {
+          node.i_val.tt = LUA_TNIL;
+          node.SetKeyTag(LUA_TNONE);
+        }
+      }
+    }
+  }
+
+  /// `cleartablevalues`: a string value is marked (kept), any other unmarked value goes.
+  void ClearTableValues(
+    GCObject* tableList
+  )
+  {
+    for (; tableList != nullptr; tableList = static_cast<GCObject*>(tableList->h.gclist)) {
+      Table* const table = &tableList->h;
+      for (int arrayIndex = table->sizearray; arrayIndex != 0; --arrayIndex) {
+        LuaPlus::TObject& valueSlot = table->array[arrayIndex - 1];
+        if (valueSlot.tt < LUA_TSTRING || valueSlot.value.p == nullptr) {
+          continue;
+        }
+        auto* const valueObject = static_cast<GCObject*>(valueSlot.value.p);
+        if (valueSlot.tt == LUA_TSTRING) {
+          (void)TestAndSet(valueObject);
+        } else if (!Test(valueObject)) {
+          valueSlot.tt = LUA_TNIL;
+        }
+      }
+      for (int nodeIndex = 1 << table->lsizenode; nodeIndex != 0; --nodeIndex) {
+        Node& node = table->node[nodeIndex - 1];
+        LuaPlus::TObject& valueSlot = node.i_val;
+        if (valueSlot.tt < LUA_TSTRING || valueSlot.value.p == nullptr) {
+          continue;
+        }
+        auto* const valueObject = static_cast<GCObject*>(valueSlot.value.p);
+        if (valueSlot.tt == LUA_TSTRING) {
+          (void)TestAndSet(valueObject);
+        } else if (!Test(valueObject)) {
+          const bool hasCollectableKey = node.KeyTag() >= LUA_TSTRING;
+          valueSlot.tt = LUA_TNIL;
+          if (hasCollectableKey) {
+            node.SetKeyTag(LUA_TNONE);
+          }
+        }
+      }
+    }
+  }
+
+  /// `sweeplist(list, nullptr, state, 0)`: a survivor's header is written only if it carries bit 0.
+  int SweepList(
+    GCObject** const listHeadLink,
+    lua_State* const state
+  )
+  {
+    GCObject** currentLink = listHeadLink;
+    GCObject* current = *currentLink;
+    int reclaimedCount = 0;
+    const bool prefetch = moho::lua_GcPrefetch;
+    while (current != nullptr) {
+      if (prefetch) {
+        __builtin_prefetch(current->gch.next);
+      }
+      const lu_byte markByte = current->gch.marked;
+      if ((markByte & 0xF9u) != 0u || Test(current)) {
+        if ((markByte & 1u) != 0u) {
+          current->gch.marked = static_cast<lu_byte>(markByte & 0xFEu);
+        }
+        currentLink = &current->gch.next;
+      } else {
+        *currentLink = current->gch.next;
+        ++reclaimedCount;
+        freeobj(current, state);
+      }
+      current = *currentLink;
+    }
+    return reclaimedCount;
+  }
+} // namespace side_marks
+} // extern "C++"

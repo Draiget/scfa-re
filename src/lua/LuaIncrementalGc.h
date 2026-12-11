@@ -27,6 +27,20 @@ namespace moho
   /// follows the list's own links, so the frees and their order are the same.
   extern bool lua_GcSweepShadow;
 
+  /// Engine addition, debugging aid (`lua_GcCheck`, default off): every sim collection is compared
+  /// with a separate reference walk of the heap, object by object (LuaGcReference.inl).
+  extern bool lua_GcCheck;
+
+  /// Engine addition (`lua_GcSideMarks`, x64): a serial sim collection keeps its marks in a bitmap
+  /// beside the heap rather than in the objects (LuaGcSideMarks.inl). The same marks and frees.
+  extern bool lua_GcSideMarks;
+
+  /// Engine addition (`lua_GcCleanLists`, with `lua_GcSideMarks`): a table not written since its
+  /// last traversal is traversed from a list of what that traversal did (LuaGcSideMarks.inl).
+  /// `lua_GcCleanListsCheck` compares every list with the table's slots.
+  extern bool lua_GcCleanLists;
+  extern bool lua_GcCleanListsCheck;
+
   /**
    * Copies the configured convar value into the live runtime flag.
    *

@@ -659,6 +659,17 @@ namespace lua
     return cell;
   }
 
+  void ArenaUsedRange(
+    std::uintptr_t& base,
+    std::size_t& bytes
+  ) noexcept
+  {
+    ArenaReserve();
+    std::lock_guard<std::mutex> guard(gSpanLock);
+    base = gBase;
+    bytes = gNextSpan * kSpanBytes;
+  }
+
   ArenaUsage ArenaReadUsage() noexcept
   {
     ArenaUsage usage;
