@@ -503,6 +503,13 @@ namespace moho
     &task_WalkAheadWide
   );
 
+  bool task_WalkAheadWider = false;
+  TConVar<bool> gTConVar_task_WalkAheadWider(
+    "task_WalkAheadWider",
+    "With task_WalkAheadWide: three more lines after the task's (experiment).",
+    &task_WalkAheadWider
+  );
+
   bool sim_TaskThreadPool = true;
   TConVar<bool> gTConVar_sim_TaskThreadPool(
     "sim_TaskThreadPool",
@@ -645,6 +652,11 @@ namespace
         __builtin_prefetch(task + 64);
         __builtin_prefetch(task + 128);
         __builtin_prefetch(task + 192);
+        if (task_WalkAheadWider) {
+          __builtin_prefetch(task + 256);
+          __builtin_prefetch(task + 320);
+          __builtin_prefetch(task + 384);
+        }
       }
       CTaskThread*& slot = mThreads[mNext];
       mNext = (mNext + 1u) % mThreads.size();
