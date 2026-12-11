@@ -1096,11 +1096,17 @@ namespace side_marks
     GCState* const st
   )
   {
+    const bool prefetchNext = moho::lua_GcGrayPrefetch;
     while (st->tmark != nullptr) {
       GCObject* const current = st->tmark;
       switch (current->gch.tt) {
       case LUA_TTABLE:
         st->tmark = current->h.gclist;
+        if (prefetchNext && st->tmark != nullptr) {
+          // lua_GcGrayPrefetch: the object below on the gray stack is popped next unless this
+          // traversal pushes; its header is on its way meanwhile.
+          __builtin_prefetch(st->tmark);
+        }
         TraverseTable(st, &current->h);
         break;
       case LUA_CFUNCTION:

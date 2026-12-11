@@ -1828,6 +1828,18 @@ namespace moho
     &lua_GcLeafSkip
   );
 
+  /**
+   * Engine addition: `lua_GcGrayPrefetch`, see LuaIncrementalGc.h. Live (next collection).
+   */
+  bool lua_GcGrayPrefetch = true;
+
+  TConVar<bool> gTConVar_lua_GcGrayPrefetch(
+    "lua_GcGrayPrefetch",
+    "With lua_GcSideMarks: popping a table from the collector's gray stack asks for the header of the object below "
+    "it (same marks, same order).",
+    &lua_GcGrayPrefetch
+  );
+
   TConVar<bool> gTConVar_lua_GcVerify(
     "lua_GcVerify",
     "Debug: check each parallel sim Lua collection against a serial mark and sweep, logging [GCVERIFY] lines.",

@@ -51,6 +51,10 @@ namespace moho
   /// with nothing to traverse without graying or reading it (LuaGcSideMarks.inl).
   extern bool lua_GcLeafSkip;
 
+  /// Engine addition (`lua_GcGrayPrefetch`, with lua_GcSideMarks): popping a table from the gray
+  /// stack asks for the header of the object below it.
+  extern bool lua_GcGrayPrefetch;
+
   /**
    * Copies the configured convar value into the live runtime flag.
    *
