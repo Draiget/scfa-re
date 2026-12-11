@@ -1544,6 +1544,14 @@ void CScApp::Main()
           waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
         }
       }
+    } else if (
+      const moho::EWldFrameAction action = moho::WLD_GetFrameAction(); action != moho::EWldFrameAction::Inactive &&
+      action != moho::EWldFrameAction::Playing && action != moho::EWldFrameAction::Exit
+    ) {
+      // Engine fix: a game being loaded while minimized has no active session yet, so nothing above woke the loop
+      // and each loading step waited for the next window message (an 8,000-unit replay took 362.7 s to its first
+      // tick minimized, 3.7 s shown; the original exe 25.7 s minimized). Keep stepping the load every 10 ms.
+      moho::WIN_SetWakeupTimer(10.0f);
     } else if (moho::ONLINE_Running()) {
       // Engine addition (issue #556): the in-game launcher, minimized, keeps running ten times a second (nothing is
       // drawn) instead of waiting for a window message: a match found is answered and its alert plays.
