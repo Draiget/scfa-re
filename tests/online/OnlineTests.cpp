@@ -1969,6 +1969,84 @@ TEST(
   EXPECT_TRUE(server.RequestHead().contains("Authorization: Bearer ACCESS"));
 }
 
+// The status bar's game hosts: the snapshot's hosts, then a host that changed and one taken out of the configuration.
+TEST(
+  OnlineControlService,
+  FollowsTheHostsFromTheEventStream
+)
+{
+  PlainHttpServer server(
+    "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n",
+    {
+      "event: snapshot\ndata: {\"hosts\":["
+      "{\"name\":\"eu-1\",\"region\":\"eu\",\"reachable\":true,\"lobbies\":2,\"player_hosting\":true,"
+      "\"rtt_echo\":\"203.0.113.5:27182\"},"
+      "{\"name\":\"eu-2\",\"region\":\"eu\",\"reachable\":true,\"lobbies\":0,\"player_hosting\":false}],"
+      "\"lobbies\":[]}\n\n",
+      "event: host\ndata: {\"name\":\"eu-1\",\"region\":\"eu\",\"reachable\":false,\"lobbies\":0,"
+      "\"player_hosting\":true}\n\n",
+      "event: host_removed\ndata: {\"name\":\"eu-2\"}\n\n",
+    },
+    std::chrono::milliseconds(100),
+    std::chrono::milliseconds(2000)
+  );
+  const std::string base = server.Url().substr(0, server.Url().find("/api/"));
+  scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
+  client.SetTokens([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  EXPECT_TRUE(client.Hosts().empty());
+  client.Start();
+  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  for (;;) {
+    const auto hosts = client.Hosts();
+    if ((hosts.size() == 1 && !hosts[0].reachable) || std::chrono::steady_clock::now() > until) {
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  const auto hosts = client.Hosts();
+  client.Stop();
+  ASSERT_EQ(hosts.size(), 1u) << client.Message();
+  EXPECT_EQ(hosts[0].name, "eu-1");
+  EXPECT_EQ(hosts[0].region, "eu");
+  EXPECT_FALSE(hosts[0].reachable);
+  EXPECT_EQ(hosts[0].lobbies, 0);
+  EXPECT_TRUE(hosts[0].playerHosting);
+}
+
+// A host object as the service sends it; missing fields read as empty, false and 0.
+TEST(
+  OnlineControlService,
+  ReadsAHost
+)
+{
+  const auto full = scfa::online::ParseJson(
+    "{\"name\":\"ru-1\",\"region\":\"ru\",\"reachable\":true,\"lobbies\":3,\"player_hosting\":true}"
+  );
+  ASSERT_TRUE(full.has_value());
+  const scfa::online::ServerHost host = scfa::online::ReadServerHost(*full);
+  EXPECT_EQ(host.name, "ru-1");
+  EXPECT_EQ(host.region, "ru");
+  EXPECT_TRUE(host.reachable);
+  EXPECT_EQ(host.lobbies, 3);
+  EXPECT_TRUE(host.playerHosting);
+  const auto bare = scfa::online::ParseJson("{\"name\":\"x\"}");
+  ASSERT_TRUE(bare.has_value());
+  const scfa::online::ServerHost empty = scfa::online::ReadServerHost(*bare);
+  EXPECT_EQ(empty.region, "");
+  EXPECT_FALSE(empty.reachable);
+  EXPECT_EQ(empty.lobbies, 0);
+  EXPECT_FALSE(empty.playerHosting);
+  // A count out of int's range is clamped, not cast as it came.
+  const auto huge = scfa::online::ParseJson("{\"name\":\"x\",\"lobbies\":1e300}");
+  ASSERT_TRUE(huge.has_value());
+  EXPECT_EQ(scfa::online::ReadServerHost(*huge).lobbies, 1000000);
+  const auto negative = scfa::online::ParseJson("{\"name\":\"x\",\"lobbies\":-5}");
+  ASSERT_TRUE(negative.has_value());
+  EXPECT_EQ(scfa::online::ReadServerHost(*negative).lobbies, 0);
+}
+
 // A real service keeps the event stream open: the snapshot has to arrive while it stays open, not when it closes.
 TEST(
   OnlineControlService,

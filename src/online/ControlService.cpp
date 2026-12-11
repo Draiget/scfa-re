@@ -4,6 +4,7 @@
 
 #include "online/ControlService.h"
 
+#include <algorithm>
 #include <chrono>
 
 namespace scfa::online
@@ -46,6 +47,20 @@ namespace scfa::online
       lobby.watch = you->String("watch");
     }
     return lobby;
+  }
+
+  ServerHost ReadServerHost(
+    const JsonNode& node
+  )
+  {
+    ServerHost host;
+    host.name = node.String("name");
+    host.region = node.String("region");
+    host.reachable = node.Bool("reachable");
+    // A count from the network: clamped before the cast, which a huge or negative number would make undefined.
+    host.lobbies = static_cast<int>(std::clamp(node.Number("lobbies"), 0.0, 1000000.0));
+    host.playerHosting = node.Bool("player_hosting");
+    return host;
   }
 
   ControlServiceClient::ControlServiceClient(
@@ -103,6 +118,17 @@ namespace scfa::online
     return lobbies;
   }
 
+  std::vector<ServerHost> ControlServiceClient::Hosts() const
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    std::vector<ServerHost> hosts;
+    hosts.reserve(mHosts.size());
+    for (const auto& [name, host] : mHosts) {
+      hosts.push_back(host);
+    }
+    return hosts;
+  }
+
   void ControlServiceClient::SetTokens(
     TokenSource tokens
   )
@@ -143,6 +169,17 @@ namespace scfa::online
     std::lock_guard<std::mutex> lock(mLock);
     if (name == "snapshot") {
       mLobbies.clear();
+      mHosts.clear();
+      if (
+        const JsonNode* const hosts = parsed->Get("hosts"); hosts != nullptr && hosts->kind == JsonNode::Kind::Array
+      ) {
+        for (const JsonNode& item : hosts->items) {
+          ServerHost host = ReadServerHost(item);
+          if (!host.name.empty()) {
+            mHosts[host.name] = std::move(host);
+          }
+        }
+      }
       if (
         const JsonNode* const lobbies = parsed->Get("lobbies");
         lobbies != nullptr && lobbies->kind == JsonNode::Kind::Array
@@ -161,6 +198,13 @@ namespace scfa::online
       }
     } else if (name == "lobby_removed") {
       mLobbies.erase(parsed->String("key"));
+    } else if (name == "host") {
+      ServerHost host = ReadServerHost(*parsed);
+      if (!host.name.empty()) {
+        mHosts[host.name] = std::move(host);
+      }
+    } else if (name == "host_removed") {
+      mHosts.erase(parsed->String("name"));
     }
   }
 

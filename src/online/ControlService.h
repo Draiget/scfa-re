@@ -53,6 +53,19 @@ namespace scfa::online
     std::string watch;
   };
 
+  /**
+   * Engine addition: one of the service's game hosts, as a player sees it (`hosts` of the stream's snapshot, then each
+   * `host` event; docs/CONTROL_SERVICE.md, GET /api/v1/hosts).
+   */
+  struct ServerHost
+  {
+    std::string name;
+    std::string region;
+    bool reachable = false;     ///< the service reached it on its last check
+    int lobbies = 0;            ///< running
+    bool playerHosting = false; ///< takes games players ask for
+  };
+
   /** A game the signed-in player hosts on one of our servers (POST /api/v1/requests). */
   struct ServerGameRequest
   {
@@ -116,6 +129,8 @@ namespace scfa::online
     }
     [[nodiscard]] std::string Message() const;
     [[nodiscard]] std::vector<ServerRoom> Lobbies() const;
+    /** Engine addition: the service's game hosts by name, as its stream last told them; empty before it opened. */
+    [[nodiscard]] std::vector<ServerHost> Hosts() const;
     /** Asks for a game the player hosts; the service's answer (`request`, `ref`, `placement`) or why not. */
     [[nodiscard]] std::expected<JsonNode, std::string> RequestGame(const ServerGameRequest& request);
     /**
@@ -150,8 +165,11 @@ namespace scfa::online
     mutable std::mutex mLock;
     std::string mMessage;
     std::map<std::string, ServerRoom> mLobbies;
+    std::map<std::string, ServerHost> mHosts;
   };
 
   /** One lobby object as the service sends it. */
   [[nodiscard]] ServerRoom ReadServerLobby(const JsonNode& node);
+  /** Engine addition: one host object as the service sends it. */
+  [[nodiscard]] ServerHost ReadServerHost(const JsonNode& node);
 } // namespace scfa::online

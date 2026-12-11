@@ -3587,6 +3587,61 @@ local function BuildRail(launcher, body)
     return rail
 end
 
+local kServiceStateText = { live = 'connected', connecting = 'connecting', failed = 'failed', off = 'off' }
+
+--- Our servers for the status bar, from FafOnline_Status: the text and the dot's colour, or nil before sign-in (no
+--- control service followed). The best state among the services counts; once connected, how many game hosts are up.
+local function OurServersSummary(s)
+    local list = s and s.serviceList or {}
+    if table.getn(list) == 0 then
+        return nil
+    end
+    local rank = { failed = 0, off = 1, connecting = 2, live = 3 }
+    local state = 'failed'
+    for _, service in list do
+        if (rank[service.state] or 0) > rank[state] then
+            state = service.state
+        end
+    end
+    if state == 'live' then
+        local hosts, up = s.serverHosts or 0, s.serverHostsReachable or 0
+        if up == 0 then
+            return 'Our servers connected - ' .. (hosts == 0 and 'no game host' or 'no game host up'), C.warn
+        elseif up == hosts then
+            return 'Our servers connected - ' .. (hosts == 1 and '1 game host' or (hosts .. ' game hosts')), C.good
+        end
+        return 'Our servers connected - ' .. up .. ' of ' .. hosts .. ' game hosts up', C.good
+    elseif state == 'failed' then
+        return 'Our servers failed', C.bad
+    end
+    return 'Our servers connecting', C.warn
+end
+
+--- The list a click on our servers opens: each control service with its state, then its game hosts.
+local function OurServersList(s)
+    local items = {}
+    for _, service in (s and s.serviceList) or {} do
+        local line = string.gsub(service.address or '', '^https?://', '') .. '  -  ' ..
+            (kServiceStateText[service.state] or service.state or '')
+        if service.state ~= 'live' and (service.message or '') ~= '' then
+            line = line .. ': ' .. service.message
+        end
+        table.insert(items, { line, key = 'service', color = service.state == 'live' and C.text or C.muted })
+        local hosts = service.hosts or {}
+        if service.state == 'live' and table.getn(hosts) == 0 then
+            table.insert(items, { '      no game host listed', key = 'none', color = C.subtle })
+        end
+        for _, host in hosts do
+            local games = (host.lobbies or 0) == 1 and '1 game running' or ((host.lobbies or 0) .. ' games running')
+            local where = host.name .. (((host.region or '') ~= '') and (' (' .. host.region .. ')') or '')
+            local how = host.reachable and ('up, ' .. games .. (host.playerHosting and '' or ', organised games only'))
+                or 'not reachable'
+            table.insert(items, { '      ' .. where .. '  -  ' .. how, key = 'host', color = host.reachable and C.good or C.bad })
+        end
+    end
+    return items
+end
+
 --- The line along the bottom: what this game is, and whether FAF and our servers are reached.
 local function BuildStatusBar(launcher, body)
     local bar = Theme.Rect(body, C.rail)
@@ -3637,6 +3692,36 @@ local function BuildStatusBar(launcher, body)
     local servers = Indicator(nil)
     local faf = Indicator(servers.dot)
     local status = {}
+    -- Our servers: shown once signed in (FafOnline_Status' serviceList), each control service with the game hosts it
+    -- told of; a click lists them.
+    do
+        local area = Group(bar)
+        area.Left:Set(function() return servers.dot.Left() - Scale(8) end)
+        area.Right:Set(function() return servers.text.Right() + Scale(6) end)
+        area.Top:Set(bar.Top)
+        area.Bottom:Set(bar.Bottom)
+        Theme.SizeFromEdges(area)
+        status.OpenOurServers = function(self)
+            local s = launcher.lastStatus
+            local items = OurServersList(s)
+            if table.getn(items) == 0 then
+                return nil
+            end
+            return Widgets.Dropdown(area, items, function() end, { width = 560 })
+        end
+        Theme.HitArea(area, function(control, event)
+            if event.Type == 'MouseEnter' then
+                Theme.SetColor(servers.text, C.text)
+            elseif event.Type == 'MouseExit' then
+                Theme.SetColor(servers.text, C.muted)
+            elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+                Theme.ClickSound()
+                status:OpenOurServers()
+                return true
+            end
+            return false
+        end)
+    end
     -- The FAF status picks the FAF server: a click lists the main and the test server (FafOnline_SetServer).
     if rawget(_G, 'FafOnline_Server') then
         faf.arrow = Theme.Icon(bar, 'chevronUp', 12, C.subtle)
@@ -3696,10 +3781,12 @@ local function BuildStatusBar(launcher, body)
         Theme.SetText(faf.text, (s.server == 'test' and 'FAF test server ' or 'FAF ') .. fafState)
         faf.dot:SetDotColor(s.lobby == 'signedin' and C.good or (s.lobby == 'failed' and C.bad or
             (s.lobby == 'connecting' and C.warn or C.subtle)))
-        local count = s.serverCount or 0
-        Theme.SetVisible(servers.dot, count > 0)
-        Theme.SetText(servers.text, count > 0 and ('Our servers ' .. (s.servers == 'live' and 'live' or s.servers)) or '')
-        servers.dot:SetDotColor(s.servers == 'live' and C.good or (s.servers == 'failed' and C.bad or C.warn))
+        local text, color = OurServersSummary(s)
+        Theme.SetVisible(servers.dot, text ~= nil)
+        Theme.SetText(servers.text, text or '')
+        if color then
+            servers.dot:SetDotColor(color)
+        end
     end
     return status
 end

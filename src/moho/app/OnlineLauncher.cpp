@@ -1222,7 +1222,8 @@ namespace
   }
 
   /** table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice;
-   * match, matchMessage; loadedMod; servers, serversMessage, serverCount (our control services). */
+   * match, matchMessage; loadedMod; servers, serversMessage, serverCount (our control services); serviceList,
+   * serverHosts, serverHostsReachable (each service with its game hosts, for the status bar). */
   int StatusBody(
     lua_State* const L
   )
@@ -1271,6 +1272,40 @@ namespace
     SetField(L, "servers", servers);
     SetField(L, "serversMessage", serversMessage);
     SetField(L, "serverCount", static_cast<double>(shown.size()));
+    // For the status bar: every control service followed, a quiet one not reached yet too (as "connecting", so the
+    // player sees our servers are being reached), each with the game hosts its stream told of: serviceList = {
+    // {address, state, message, hosts = {{name, region, reachable, lobbies, playerHosting}, ...}}, ...}.
+    int reachableHosts = 0;
+    int knownHosts = 0;
+    lua_pushstring(L, "serviceList");
+    lua_newtable(L);
+    int serviceIndex = 0;
+    for (const auto& control : s.controls) {
+      lua_newtable(L);
+      SetField(L, "address", control->Address());
+      const auto state = control->GetState();
+      SetField(L, "state", state == ControlServiceClient::State::Unavailable ? "connecting" : ControlStateName(state));
+      SetField(L, "message", control->Message());
+      lua_pushstring(L, "hosts");
+      lua_newtable(L);
+      int hostIndex = 0;
+      for (const scfa::online::ServerHost& host : control->Hosts()) {
+        lua_newtable(L);
+        SetField(L, "name", host.name);
+        SetField(L, "region", host.region);
+        SetBool(L, "reachable", host.reachable);
+        SetField(L, "lobbies", static_cast<double>(host.lobbies));
+        SetBool(L, "playerHosting", host.playerHosting);
+        lua_rawseti(L, -2, ++hostIndex);
+        ++knownHosts;
+        reachableHosts += host.reachable ? 1 : 0;
+      }
+      lua_rawset(L, -3);
+      lua_rawseti(L, -2, ++serviceIndex);
+    }
+    lua_rawset(L, -3);
+    SetField(L, "serverHosts", static_cast<double>(knownHosts));
+    SetField(L, "serverHostsReachable", static_cast<double>(reachableHosts));
     return 1;
   }
 
