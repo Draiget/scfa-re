@@ -4,15 +4,19 @@
 // Engine addition (lua_LeanInterpreter): the lean form of luaV_execute, included by LuaObjectVm.inl
 // after LuaExecute<kThreaded>, whose handlers it repeats. Off, nothing here runs.
 
+// luaD_precall's numbers for a C function's frame: the stack slots it guarantees and its CallInfo::state.
+constexpr int kLeanMinCStackSlots = 20;
+constexpr int kLeanFrameCFunction = 3;
+
 extern "C++" {
 /**
  * Engine addition (lua_LeanInterpreter): the first step of luaV_index(L, t, key, 0) for a string key
  * that table `t` itself does not hold, taken without the calls when the metatable's `__index` is a
  * table: the metatable's "no __index" flag answers nil; a missing `__index` sets that flag as
  * luaT_gettm does and answers nil; a table handler answers its own slot for the key when that holds
- * a value, which is luaV_gettable(handler, key, 1)'s answer. Null otherwise: with `*next` null the
+ * a value, which is luaV_gettable(handler, key, 0)'s answer. Null otherwise: with `*next` null the
  * caller makes the whole call (a callable or other handler), with `*next` set the caller goes on as
- * luaV_gettable would, with luaV_index(L, *next, key, 2).
+ * luaV_gettable would, with luaV_index(L, *next, key, 1).
  */
 [[nodiscard]] static inline const TObject* LuaLeanIndexString(
   lua_State* const L,
@@ -58,10 +62,31 @@ template <typename SavePc>
   if (moho::lua_LeanIndex) {
     const TObject* next = nullptr;
     if (const TObject* const value = LuaLeanIndexString(L, t, key, &next); value != nullptr) {
+      if (moho::lua_LeanInterpreterCheck) {
+        // An answer here came from table lookups only, so the full call repeats them without running
+        // any Lua, and must find the same slot.
+        const TObject* const reference = luaV_index(L, t, key, 0);
+        static std::uint64_t sLeanIndexChecks = 0;
+        if ((++sLeanIndexChecks & ((1u << 20) - 1u)) == 0u) {
+          gpg::Logf("LEANIDX checks=%llu", static_cast<unsigned long long>(sLeanIndexChecks));
+        }
+        if (reference != value) {
+          static int sLeanIndexBudget = 0;
+          if (sLeanIndexBudget < 50) {
+            ++sLeanIndexBudget;
+            gpg::Logf(
+              "LEANIDX mismatch: key %s lean %p full %p",
+              static_cast<const TString*>(key->value.p)->str,
+              static_cast<const void*>(value),
+              static_cast<const void*>(reference)
+            );
+          }
+        }
+      }
       return value;
     }
     savePc();
-    return (next != nullptr) ? luaV_index(L, next, key, 2) : luaV_index(L, t, key, 0);
+    return (next != nullptr) ? luaV_index(L, next, key, 1) : luaV_index(L, t, key, 0);
   }
   savePc();
   return luaV_index(L, t, key, 0);
@@ -680,7 +705,48 @@ op_TailCall:
       }
       L->top = ci->top;
       reinterpret_cast<std::uint32_t&>(leanProto->reserved8) += 1u;
-    } else {
+    }
+#if !defined(TRACY_ENABLE)
+    else if (
+      ra->tt == LUA_CFUNCTION && moho::lua_LeanCCall && &L->ci[1] != L->end_ci &&
+      L->stack_last - L->top > kLeanMinCStackSlots
+    ) {
+      // luaD_precall's C branch when it needs no larger call-info array or stack: the same frame,
+      // call hook, invocation count, call gate and C-function hook, then the call.
+      SCFA_LEAN_SAVEPC();
+      if (moho::lua_LeanInterpreterCheck) {
+        LuaLeanCheckFrame(L->ci, "call");
+      }
+      CallInfo* const ci = ++L->ci;
+      ci->base = ra + 1;
+      L->base = ci->base;
+      ci->top = L->top + kLeanMinCStackSlots;
+      ci->state = kLeanFrameCFunction;
+      ci->savedpc = nullptr;
+      ci->tailcalls = 0;
+      ci->pc = nullptr;
+      ci->reserved0 = 0;
+      ci->reserved1 = 0;
+      ci->reserved2 = 0;
+      if ((G->hookmask & kHookMaskCall) != 0) {
+        luaD_callhook(L, LUA_HOOKCALL, -1);
+      }
+      Closure* const closure = static_cast<Closure*>(L->base[-1].value.p);
+      std::uint32_t& invocationsLow = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].tt);
+      std::uint32_t& invocationsHigh = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].value.b);
+      const std::uint32_t previousLow = invocationsLow++;
+      if (invocationsLow < previousLow) {
+        ++invocationsHigh;
+      }
+      RunLuaCallGate(closure->c.f);
+      if (const LuaCFunctionCallHook hook = gLuaCFunctionCallHook; hook != nullptr) {
+        hook(closure->c.f);
+      }
+      const int produced = closure->c.f(L);
+      firstResult = L->top - produced;
+    }
+#endif
+    else {
       SCFA_LEAN_SAVEPC();
       firstResult = luaD_precall(L, ra);
     }

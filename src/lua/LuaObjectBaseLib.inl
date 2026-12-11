@@ -1643,6 +1643,20 @@ namespace moho
   );
 
   /**
+   * Engine addition: `lua_LeanCCall`, with `lua_LeanInterpreter`. A call of a C function that needs
+   * no larger call-info array or stack opens its frame in the interpreter (luaD_precall's steps: the
+   * frame, the call hook, the invocation count, the call gate and the C-function hook) and calls it.
+   */
+  bool lua_LeanCCall = true;
+
+  TConVar<bool> gTConVar_lua_LeanCCall(
+    "lua_LeanCCall",
+    "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "
+    "(the same frame and steps).",
+    &lua_LeanCCall
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
