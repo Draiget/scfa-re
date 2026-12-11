@@ -391,6 +391,7 @@ op_SetTable:
       if (slot != nullptr && slot->tt != LUA_TNIL) {
         h->flags = 0;
         *slot = *SCFA_LEAN_RKC();
+        LuaTableWritten(h); // lua_GcCleanLists: the barrier below, which also marks it, is skipped without it
         // The barrier does nothing without the incremental collector.
         if (moho::lua_IncrementalGC) {
           scfa_lua51_gc_barrier_back(L, h);
@@ -929,6 +930,7 @@ op_SetListO:
     const int batchBase = bc & ~static_cast<int>(kLuaFieldsPerFlushM1);
     for (; n > 0; --n) {
       *luaH_setnum(L, table, batchBase + n) = ra[n];
+      LuaTableWritten(table); // lua_GcCleanLists: the barrier below, which also marks it, is skipped without it
       // The barrier does nothing without the incremental collector.
       if (moho::lua_IncrementalGC) {
         scfa_lua51_gc_barrier_back(L, table); // Lua 5.1.5 lvm.c: OP_SETLIST
