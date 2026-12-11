@@ -19,6 +19,14 @@ namespace moho
     "handled (same walks, same sim, same packet).",
     &sim_DirtyWalkPrefetch
   );
+
+  bool sim_LogfGate = true;
+  TConVar<bool> gTConVar_sim_LogfGate(
+    "sim_LogfGate",
+    "Sim::Logf skips its variadic call when neither the /synclog file nor a recording desync recorder wants the "
+    "text (same log, same sim).",
+    &sim_LogfGate
+  );
 } // namespace moho
 
 namespace
