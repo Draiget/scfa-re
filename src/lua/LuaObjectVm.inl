@@ -2771,6 +2771,9 @@ static size_t MarkWithSideMarks(
   st.L = state;
   GcDetailLaps lap; // SCFA_LUAGC_TIMING only
   lists::Begin();   // lua_GcCleanLists
+  if (lists::sActive) {
+    leaf::Begin(); // lua_GcLeafSkip
+  }
   lists::sDefaultMetatable = static_cast<const Table*>(state->l_G->_defaultmeta.value.p); // check-mode log
 
   MarkRoot(&st, state);
@@ -2835,6 +2838,7 @@ static size_t MarkWithSideMarks(
     }
   }
   tRemovedKeyNodes.clear();
+  leaf::End();
   lists::End();
   return deadmem;
 }
@@ -3375,6 +3379,19 @@ void luaC_link(
 }
 
 /**
+ * Engine addition (lua_GcCleanLists, lua_GcLeafSkip): a table's first store since a collection
+ * traversed it. Marks it written and drops its leaf bit. Any thread (a store into the user state's
+ * tables never comes here: only a sim collection marks a table unwritten).
+ */
+extern "C" void LuaTableFirstWrite(
+  Table* const table
+) noexcept
+{
+  table->gcFlags |= 1u;
+  side_marks::leaf::Clear(table);
+}
+
+/**
  * Address: 0x00914E90 (FUN_00914E90, luaF_newCclosure)
  *
  * IDA signature:
@@ -3601,6 +3618,7 @@ int luaC_sweep(
 
   sweep_boundaries::Forget(state->l_G); // engine addition: this frees lua_ParallelSweep boundaries
   sweep_shadow::RootListChanged();      // engine addition: and lua_GcSweepSkipLive's copy
+  side_marks::leaf::Invalidate();       // engine addition: and lua_GcLeafSkip's bits
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
   (void)sweeplist(&state->l_G->rootgc1, nullptr, state, limit);

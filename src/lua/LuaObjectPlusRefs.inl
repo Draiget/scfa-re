@@ -1668,6 +1668,7 @@ namespace
             link = &current->gch.next;
           } else {
             *link = current->gch.next;
+            side_marks::leaf::Clear(current);
             freeobj(current, state);
           }
           current = *link;
@@ -1728,6 +1729,7 @@ namespace
           link = &object->gch.next;
         } else {
           *link = object->gch.next;
+          side_marks::leaf::Clear(object);
           freeobj(object, state);
         }
       };
@@ -1844,6 +1846,9 @@ namespace
         (void)side_marks::SweepList(&g->rootgc, state);
       }
       return;
+    }
+    if (moho::IsSimThread()) {
+      side_marks::leaf::Invalidate(); // engine addition: a sweep that does not drop lua_GcLeafSkip's bits
     }
     if (parallel_sweep::Enabled() && parallel_sweep::Sweep(state)) {
       sweep_shadow::Forget(state->l_G);

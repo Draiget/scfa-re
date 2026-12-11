@@ -47,6 +47,10 @@ namespace moho
   /// the main object list never reads a survivor the bitmap marks (LuaObjectPlusRefs.inl).
   extern bool lua_GcSweepSkipLive;
 
+  /// Engine addition (`lua_GcLeafSkip`, with lua_GcCleanLists): a replay marks a clean child table
+  /// with nothing to traverse without graying or reading it (LuaGcSideMarks.inl).
+  extern bool lua_GcLeafSkip;
+
   /**
    * Copies the configured convar value into the live runtime flag.
    *

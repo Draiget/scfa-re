@@ -1816,6 +1816,18 @@ namespace moho
     &lua_GcSweepSkipLive
   );
 
+  /**
+   * Engine addition: `lua_GcLeafSkip`, see LuaIncrementalGc.h. Live (next collection).
+   */
+  bool lua_GcLeafSkip = true;
+
+  TConVar<bool> gTConVar_lua_GcLeafSkip(
+    "lua_GcLeafSkip",
+    "With lua_GcCleanLists: a replay marks a clean child table whose traversal has nothing to do (no list, the "
+    "common leaf metatable already marked) without graying or reading it (same marks, same order).",
+    &lua_GcLeafSkip
+  );
+
   TConVar<bool> gTConVar_lua_GcVerify(
     "lua_GcVerify",
     "Debug: check each parallel sim Lua collection against a serial mark and sweep, logging [GCVERIFY] lines.",

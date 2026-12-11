@@ -323,11 +323,15 @@ SCFA_LAYOUT_ASSERT(sizeof(Table) == 0x24, "Table size must be 0x24 (luaH_new all
  * replaying the list of its last traversal. A store that skips it makes that list stale:
  * `lua_GcCleanListsCheck` finds it.
  */
+extern "C" void LuaTableFirstWrite(Table* table) noexcept;
+
 inline void LuaTableWritten(
   Table* const table
 ) noexcept
 {
-  table->gcFlags |= 1u;
+  if ((table->gcFlags & 1u) == 0u) { // the first store since a collection traversed it
+    LuaTableFirstWrite(table);
+  }
 }
 
 /// luaH_new: a new table is written and has no list (LuaGcSideMarks.inl).

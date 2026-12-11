@@ -213,6 +213,190 @@ namespace side_marks
   }
 
   /**
+   * Engine addition (`lua_GcLeafSkip`, with lua_GcCleanLists): tables whose traversal does nothing
+   * but test their metatable's mark. A table nobody wrote since its last traversal, whose list was
+   * empty (no collectable slot, no removed key) and whose metatable is the one most such tables share
+   * (the vector metatable in a game), gets a bit in this bitmap beside the heap. When a list replay
+   * reaches such a child for the first time and that metatable is already marked, the child's own
+   * traversal would only find the metatable marked: so its bit is set and it is not grayed at all,
+   * which spares reading it. The gray order is the same as without the skip, as the skipped
+   * traversal pushes nothing.
+   *
+   * A table's first store after a collection clears its bit (LuaTableFirstWrite), a side-marks sweep
+   * clears the bit of every table it frees, and anything else that frees tables (a sweep without the
+   * side marks, closing a state) invalidates the whole bitmap. The bitmap covers the largest Lua range
+   * (16 MB, zero pages until used) and is never moved, so a store on any thread can clear its bit.
+   */
+  namespace leaf
+  {
+#if INTPTR_MAX != INT32_MAX
+    constexpr std::size_t kBits = (std::size_t{2} << 30) >> 4;
+    inline std::uint64_t* sWords = nullptr; // kBits / 64 words
+    inline std::uintptr_t sBase = 0;
+    inline std::atomic<bool> sValid{false};
+    inline bool sActive = false;              // this collection sets and uses bits (sim thread)
+    inline const Table* sMetatable = nullptr; // the metatable a bit stands for
+    struct Candidate
+    {
+      const Table* metatable;
+      std::uint64_t tables;
+    };
+    inline std::array<Candidate, 8> sCandidates{}; // empty-list tables by metatable, this collection
+    inline std::uint64_t sSkipped = 0;
+    inline std::uint64_t sSet = 0;
+
+    [[nodiscard]] inline std::size_t Index(
+      const void* const object
+    ) noexcept
+    {
+      return (reinterpret_cast<std::uintptr_t>(object) - sBase) >> 4;
+    }
+
+    [[nodiscard]] inline bool Test(
+      const void* const object
+    ) noexcept
+    {
+      const std::size_t index = Index(object);
+      return sWords != nullptr && index < kBits &&
+        (std::atomic_ref<std::uint64_t>(sWords[index >> 6]).load(std::memory_order_relaxed) &
+         (std::uint64_t{1} << (index & 63u))) != 0u;
+    }
+
+    inline void Set(
+      const void* const object
+    ) noexcept
+    {
+      const std::size_t index = Index(object);
+      if (sWords != nullptr && index < kBits) {
+        (void)std::atomic_ref<std::uint64_t>(sWords[index >> 6])
+          .fetch_or(std::uint64_t{1} << (index & 63u), std::memory_order_relaxed);
+      }
+    }
+
+    inline void Clear(
+      const void* const object
+    ) noexcept
+    {
+      if (Test(object)) {
+        const std::size_t index = Index(object);
+        (void)std::atomic_ref<std::uint64_t>(sWords[index >> 6])
+          .fetch_and(~(std::uint64_t{1} << (index & 63u)), std::memory_order_relaxed);
+      }
+    }
+
+    /// Any thread: the bits may name freed tables.
+    inline void Invalidate() noexcept
+    {
+      sValid.store(false, std::memory_order_relaxed);
+    }
+
+    /// At the start of a sim collection with the side marks and lists.
+    void Begin() noexcept
+    {
+      sActive = moho::lua_GcLeafSkip;
+      if (!sActive) {
+        return;
+      }
+      if (sWords == nullptr) {
+        std::size_t bytes = 0;
+        lua::ArenaUsedRange(sBase, bytes);
+        sWords = static_cast<std::uint64_t*>(std::calloc(kBits / 64u, sizeof(std::uint64_t)));
+        if (sWords == nullptr) {
+          sActive = false;
+          return;
+        }
+      }
+      if (!sValid.exchange(true, std::memory_order_relaxed)) {
+        std::memset(sWords, 0, kBits / 8u);
+        sMetatable = nullptr;
+      }
+      sCandidates = {};
+      sSkipped = 0;
+      sSet = 0;
+    }
+
+    /// A non-weak table whose traversal found nothing to list.
+    inline void NoteEmpty(
+      const Table* const h
+    ) noexcept
+    {
+      if (!sActive) {
+        return;
+      }
+      const Table* const metatable = h->metatable;
+      if (metatable == sMetatable) {
+        Set(h);
+        ++sSet;
+      }
+      Candidate* smallest = &sCandidates[0];
+      for (Candidate& candidate : sCandidates) {
+        if (candidate.metatable == metatable || candidate.metatable == nullptr) {
+          candidate.metatable = metatable;
+          ++candidate.tables;
+          return;
+        }
+        if (candidate.tables < smallest->tables) {
+          smallest = &candidate;
+        }
+      }
+      smallest->metatable = metatable; // space-saving count: a frequent one cannot be crowded out
+      ++smallest->tables;
+    }
+
+    /// At the end of the mark: the metatable for the next collection is the one most such tables
+    /// share; if it changes, every bit is dropped.
+    void End() noexcept
+    {
+      if (!sActive) {
+        return;
+      }
+      sActive = false;
+      // The tables skipped this collection count for the current metatable: they were not traversed.
+      std::uint64_t currentTables = sSkipped;
+      for (const Candidate& candidate : sCandidates) {
+        if (candidate.metatable == sMetatable) {
+          currentTables += candidate.tables;
+        }
+      }
+      const Candidate* best = nullptr;
+      for (const Candidate& candidate : sCandidates) {
+        if (
+          candidate.metatable != nullptr && candidate.metatable != sMetatable && candidate.tables > currentTables &&
+          (best == nullptr || candidate.tables > best->tables)
+        ) {
+          best = &candidate;
+        }
+      }
+      if (best != nullptr && (sMetatable == nullptr || best->tables > currentTables + 4096u)) {
+        std::memset(sWords, 0, kBits / 8u);
+        sMetatable = best->metatable;
+      }
+    }
+#else
+    inline bool sActive = false;
+    inline const Table* sMetatable = nullptr;
+    inline std::uint64_t sSkipped = 0;
+    [[nodiscard]] inline bool Test(
+      const void* const
+    ) noexcept
+    {
+      return false;
+    }
+    inline void Clear(
+      const void* const
+    ) noexcept
+    {}
+    inline void Invalidate() noexcept {}
+    inline void Begin() noexcept {}
+    inline void NoteEmpty(
+      const Table* const
+    ) noexcept
+    {}
+    inline void End() noexcept {}
+#endif
+  } // namespace leaf
+
+  /**
    * Engine addition (`lua_GcCleanLists`, with the side marks): what a table's traversal does with its
    * slots, kept as a list beside the heap, so that a table nobody wrote since its last traversal is
    * traversed from the list instead of from its array and hash nodes.
@@ -352,6 +536,31 @@ namespace side_marks
       }
     }
 
+    /// Check mode: a child lua_GcLeafSkip did not traverse must have had nothing to do.
+    void CheckLeaf(
+      Table* const h
+    )
+    {
+      std::size_t ops = 0;
+      ForEachOp(h, [&ops](const std::uint32_t) {
+        ++ops;
+      });
+      if ((h->gcFlags & 1u) == 0u && static_cast<const Table*>(h->metatable) == leaf::sMetatable && ops == 0u) {
+        return;
+      }
+      ++sCounts.mismatches;
+      if (++sReported <= 100) {
+        gpg::Warnf(
+          "[GCLISTS] collection %ld: table %p skipped as a leaf but written %d, metatable %s, %zu operations",
+          sCollection,
+          static_cast<void*>(h),
+          h->gcFlags & 1,
+          static_cast<const Table*>(h->metatable) == leaf::sMetatable ? "the leaf one" : "another",
+          ops
+        );
+      }
+    }
+
     /// One operation, as the slot walk performs it (MarkValue / the removed-key note).
     inline void Run(
       GCState* const st,
@@ -366,6 +575,13 @@ namespace side_marks
         break;
       case kTable: // Gray's cases, without reading the type from the object
         if (TestAndSet(object)) {
+          if (leaf::sActive && leaf::Test(object) && MarkedInRange(valtogco(const_cast<Table*>(leaf::sMetatable)))) {
+            ++leaf::sSkipped; // lua_GcLeafSkip: its traversal would push and change nothing
+            if (sCheck) {
+              CheckLeaf(&object->h);
+            }
+            break;
+          }
           object->h.gclist = st->tmark;
           st->tmark = object;
         }
@@ -451,14 +667,15 @@ namespace side_marks
       if (sCheck && (sCounts.mismatches != 0u || sCollection % 25 == 1)) {
         gpg::Logf(
           "[GCLISTS] collection %ld: replayed %llu, recorded %llu, empty %llu, entries %llu, mismatches %llu, "
-          "changed unmarked %llu",
+          "changed unmarked %llu, leaf skipped %llu",
           sCollection,
           static_cast<unsigned long long>(sCounts.replayed),
           static_cast<unsigned long long>(sCounts.recorded),
           static_cast<unsigned long long>(sCounts.empty),
           static_cast<unsigned long long>(sCurrent.size()),
           static_cast<unsigned long long>(sCounts.mismatches),
-          static_cast<unsigned long long>(sContentChanged)
+          static_cast<unsigned long long>(sContentChanged),
+          static_cast<unsigned long long>(leaf::sSkipped)
         );
       }
     }
@@ -581,6 +798,7 @@ namespace side_marks
             ++sLeafMetatables[static_cast<const Table*>(h->metatable)];
           }
           SetList(h, kEmpty);
+          leaf::NoteEmpty(h);
           return;
         }
         const std::uint32_t count = offset < sCurrent.size() ? sCurrent[offset] : 0u;
@@ -630,6 +848,7 @@ namespace side_marks
               out.pop_back();
             }
             SetList(h, kEmpty);
+            leaf::NoteEmpty(h);
           } else if (newOffset <= kMaxOffset) {
             (sCompacting ? out[newOffset] : sCurrent[offset]) = kept;
             sLive += kept + 1u;
@@ -657,6 +876,7 @@ namespace side_marks
       if (count == 0u) {
         out.pop_back();
         SetList(h, kEmpty);
+        leaf::NoteEmpty(h);
       } else if (newOffset <= kMaxOffset) {
         out[newOffset] = static_cast<std::uint32_t>(count);
         sLive += count + 1u;
@@ -667,6 +887,7 @@ namespace side_marks
     }
 #else
     inline bool sActive = false;
+    inline const Table* sDefaultMetatable = nullptr;
     inline void Begin() noexcept {}
     inline void End() noexcept {}
     inline void Traverse(
@@ -714,6 +935,7 @@ namespace side_marks
       h->gclist = *weaklist;
       *weaklist = valtogco(h);
       h->gcFlags |= 1u;          // lua_GcCleanLists: never listed while weak
+      leaf::Clear(h);            // lua_GcLeafSkip: nor skipped
     } else if (lists::sActive) { // lua_GcCleanLists
       lists::Traverse(st, h);
       return;
@@ -1016,6 +1238,7 @@ namespace side_marks
       } else {
         *currentLink = current->gch.next;
         ++reclaimedCount;
+        leaf::Clear(current);
         freeobj(current, state);
       }
       current = *currentLink;
