@@ -2882,14 +2882,19 @@ function Launcher:WatchBattle(on, unit)
                     self:PickBattleUnit(event.MouseX, event.MouseY)
                 end
                 return true
-            elseif event.Type == 'ButtonPress' or (event.Type == 'KeyDown' and event.KeyCode ~= UIUtil.VK_ESCAPE) then
-                -- Esc is left to the escape handler (set below): the same press reaches it too, and with both the
-                -- launcher came back and asked to exit.
+            elseif event.Type == 'ButtonPress' or event.Type == 'KeyDown' then
+                -- Every key comes here, Esc too: the layer has the keyboard (below), so no key binding runs, the
+                -- escape handler's included, and the same press can't also ask to exit.
                 self:WatchBattle(false)
                 return true
             end
             return false
         end
+        -- The keyboard: a text field the player typed in before (a search box) kept it, and took the Esc that
+        -- should come back (with the keyboard on a control, the game runs none of its key bindings). Held keys
+        -- don't reach the world either (MAUI_KeyIsDown answers no while a control blocks them).
+        Theme.ReleaseTextFields()
+        back:AcquireKeyboardFocus(true)
         local hint = Theme.Text(back, unit and
             'Click a unit to follow it  -  drag to turn  -  wheel to zoom  -  Esc or Back to come back' or
             'Watching the battle  -  click or press Esc to come back', 13, C.muted)
@@ -2952,6 +2957,7 @@ function Launcher:WatchBattle(on, unit)
         import('/lua/ui/uimain.lua').SetEscapeHandler(function() self:WatchBattle(false) end)
     else
         if self.watchLayer then
+            self.watchLayer:AbandonKeyboardFocus()
             self.watchLayer:Destroy()
             self.watchLayer = nil
             self.watchStatus = nil

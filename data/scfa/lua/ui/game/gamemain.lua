@@ -159,9 +159,12 @@ function ScfaBattleHideHud()
         HideGameUI('on')
         return true
     end
-    -- Hidden by the flag, yet an opening animation may have shown a cluster again.
+    -- Hidden by the flag, yet an opening animation may have shown a cluster again. The score panel is made after the
+    -- flag is set (CreateGameInterface hides the HUD before OnFirstUpdate makes it) with its tab shown, outside both
+    -- clusters: the tab stood at the top right of the battle once the launcher faded away to watch it.
     local shown = false
-    for _, group in { controlClusterGroup, statusClusterGroup } do
+    local score = import('/lua/ui/game/score.lua').controls or {}
+    for _, group in { controlClusterGroup, statusClusterGroup, score.collapseArrow, score.bg } do
         if group and not group:IsHidden() then
             group:Hide()
             shown = true
