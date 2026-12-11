@@ -835,16 +835,32 @@ function FollowFrame(delta)
     captured.at = position
 end
 
--- The game's HUD stays hidden (its opening animations show parts again in the first seconds).
+-- The player doesn't move the battle's camera: the cursor at a window edge and the arrow keys panned it away from the
+-- shots behind the launcher. FAF gives every world view these camera commands when it makes one, so this runs again
+-- while the battle lasts. The director's moves (MoveTo) don't go through them.
+local function NoPlayerCamera()
+    local WorldView = import('/lua/ui/game/worldview.lua')
+    for _, view in { WorldView.viewLeft, WorldView.viewRight } do
+        if view then
+            view:GetsGlobalCameraCommands(false)
+        end
+    end
+end
+
+-- The game's HUD stays hidden (its opening animations show parts again in the first seconds), and the camera the
+-- player's.
 local function HideHud()
     local GameMain = import('/lua/ui/game/gamemain.lua')
     local hideHud = rawget(GameMain, 'ScfaBattleHideHud')
-    for tick = 1, 20 do
+    local tick = 0
+    while InBattle() do
         WaitSeconds(1)
+        tick = tick + 1
         if not InBattle() then
             return
         end
-        if hideHud and hideHud() then
+        NoPlayerCamera()
+        if tick <= 20 and hideHud and hideHud() then
             LOG('MENU BATTLE: the HUD showed again; hidden')
         end
     end
@@ -883,6 +899,7 @@ function OnGameUI()
     ConExecute('UI_RenderUnitBars false')
     ConExecute('ren_SelectBoxes false')
     ConExecute('UI_NisRenderIcons false')
+    NoPlayerCamera()
     -- Sound only: an error here must not cost the battle its camera or the HUD hiding.
     local silentOk, silentWhy = pcall(SilenceBattle)
     if not silentOk then
