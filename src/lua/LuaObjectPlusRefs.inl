@@ -1717,6 +1717,13 @@ namespace
       GCObject** link = &g->rootudata;
       GCObject* current = *link;
       while (current != nullptr) {
+        // Userdata set aside for finalizing since the copy was taken are missing from the list: look a
+        // few entries on to find the walk's place again.
+        for (std::size_t skip = 1; skip <= 8u && position + skip < count && previous[position] != current; ++skip) {
+          if (previous[position + skip] == current) {
+            position += skip;
+          }
+        }
         if (position < count && previous[position] == current) {
           ++position;
           if (position + kAhead - 1u < count) {

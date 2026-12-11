@@ -2796,7 +2796,20 @@ static size_t MarkWithSideMarks(
   GCObject* collected = nullptr;
   GCObject** lastCollected = &collected;
   size_t deadmem = 0;
+  // The walk follows the links; the userdata sweep's copy of the list (sweep_shadow) only says what
+  // to ask for ahead, as in that sweep.
+  const sweep_shadow::Shadow& udataShadow = sweep_shadow::tUdataShadow;
+  const std::vector<GCObject*>* const udataCopy = udataShadow.g == globalState ? &udataShadow.survivors : nullptr;
+  std::size_t udataPosition = 0;
   for (GCObject* current = *survivor; current != nullptr; current = *survivor) {
+    if (udataCopy != nullptr && udataPosition < udataCopy->size() && (*udataCopy)[udataPosition] == current) {
+      ++udataPosition;
+      if (udataPosition + sweep_shadow::kAhead - 1u < udataCopy->size()) {
+        __builtin_prefetch((*udataCopy)[udataPosition + sweep_shadow::kAhead - 1u]);
+      }
+    } else {
+      __builtin_prefetch(current->gch.next);
+    }
     const lu_byte marked = current->gch.marked;
     if ((marked & kReachableMask) != 0 || (marked & kWantsFinaliserMask) == 0 || Test(current)) {
       survivor = &current->gch.next;

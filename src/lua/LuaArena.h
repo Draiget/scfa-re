@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 /**
  * Where a Lua state's memory lives on 64-bit builds (not in the binary).
@@ -115,4 +116,51 @@ namespace lua
    */
   extern bool gArenaPrefetch;
   extern bool gArenaHugePages;
+
+  /**
+   * Zeroed host memory for the collector's large side tables (mark and leaf bitmaps, list buffers),
+   * which it reads at random. On Linux a block of 1 MB or more is mapped on its own and advised for
+   * transparent huge pages, as the Lua range is (lua_ArenaHugePages): without the advice a host whose
+   * memory is fragmented backs it with 4 KB pages and every bitmap test can miss the TLB. Elsewhere,
+   * and for small blocks, the C heap. `LargeBufferFree` takes the size `LargeBufferAllocate` got.
+   */
+  [[nodiscard]] void* LargeBufferAllocate(std::size_t bytes) noexcept;
+  void LargeBufferFree(void* block, std::size_t bytes) noexcept;
+
+  /// A std::vector allocator over LargeBufferAllocate.
+  template <class T>
+  struct LargeBufferAllocator
+  {
+    using value_type = T;
+    LargeBufferAllocator() noexcept = default;
+    template <class U>
+    LargeBufferAllocator(
+      const LargeBufferAllocator<U>&
+    ) noexcept
+    {}
+    [[nodiscard]] T* allocate(
+      const std::size_t count
+    )
+    {
+      void* const block = LargeBufferAllocate(count * sizeof(T));
+      if (block == nullptr) {
+        throw std::bad_alloc();
+      }
+      return static_cast<T*>(block);
+    }
+    void deallocate(
+      T* const block,
+      const std::size_t count
+    ) noexcept
+    {
+      LargeBufferFree(block, count * sizeof(T));
+    }
+    template <class U>
+    [[nodiscard]] bool operator==(
+      const LargeBufferAllocator<U>&
+    ) const noexcept
+    {
+      return true;
+    }
+  };
 } // namespace lua

@@ -32,7 +32,7 @@ namespace side_marks
   inline bool sDirty = false; // bits may be set (a collection did not reach End)
   inline std::uintptr_t sBase = 0;
   inline std::size_t sBits = 0;
-  inline std::vector<std::uint64_t> sWords;
+  inline std::vector<std::uint64_t, lua::LargeBufferAllocator<std::uint64_t>> sWords;
 
   [[nodiscard]] inline bool HeaderTestAndSet(
     GCObject* const object
@@ -300,7 +300,7 @@ namespace side_marks
       if (sWords == nullptr) {
         std::size_t bytes = 0;
         lua::ArenaUsedRange(sBase, bytes);
-        sWords = static_cast<std::uint64_t*>(std::calloc(kBits / 64u, sizeof(std::uint64_t)));
+        sWords = static_cast<std::uint64_t*>(lua::LargeBufferAllocate(kBits / 8u)); // zeroed, never freed
         if (sWords == nullptr) {
           sActive = false;
           return;
@@ -455,8 +455,9 @@ namespace side_marks
     inline bool sPrefetchGray = true; // lua_GcCleanListsPrefetch, read at Begin
     inline lu_byte sGeneration = 0; // of sCurrent; 0: no buffer yet
     inline lu_byte sNextGeneration = 0;
-    inline std::vector<std::uint32_t> sCurrent;
-    inline std::vector<std::uint32_t> sNext;
+    using Buffer = std::vector<std::uint32_t, lua::LargeBufferAllocator<std::uint32_t>>;
+    inline Buffer sCurrent;
+    inline Buffer sNext;
     // A clean table's list stays where it is, and new lists are appended to sCurrent; only when more
     // than half of sCurrent is garbage (lists of tables since written or freed) does a collection
     // copy every list it uses into sNext, in traversal order, under a new generation.
@@ -464,7 +465,7 @@ namespace side_marks
     inline std::size_t sLive = 0;     // entries the running collection's tables use
     inline std::size_t sLiveLast = 0; // the same for the last collection
 
-    [[nodiscard]] inline std::vector<std::uint32_t>& Out() noexcept
+    [[nodiscard]] inline Buffer& Out() noexcept
     {
       return sCompacting ? sNext : sCurrent;
     }
@@ -810,7 +811,7 @@ namespace side_marks
           }
           // Compacting: copied into the new buffer. Otherwise in place, rewritten only if a removed
           // key was found dead since (kept <= index, so the rewrite never passes the read).
-          std::vector<std::uint32_t>& out = sNext;
+          Buffer& out = sNext;
           const std::size_t newOffset = sCompacting ? out.size() : offset;
           if (sCompacting) {
             out.push_back(0u);
@@ -861,7 +862,7 @@ namespace side_marks
         // An offset past the buffer cannot happen; walk the slots.
       }
 
-      std::vector<std::uint32_t>& out = Out();
+      Buffer& out = Out();
       const std::size_t newOffset = out.size();
       ++sCounts.recorded;
       if (sCheck) {
