@@ -6,6 +6,68 @@
 
 extern "C++" {
 /**
+ * Engine addition (lua_LeanInterpreter): the first step of luaV_index(L, t, key, 0) for a string key
+ * that table `t` itself does not hold, taken without the calls when the metatable's `__index` is a
+ * table: the metatable's "no __index" flag answers nil; a missing `__index` sets that flag as
+ * luaT_gettm does and answers nil; a table handler answers its own slot for the key when that holds
+ * a value, which is luaV_gettable(handler, key, 1)'s answer. Null otherwise: with `*next` null the
+ * caller makes the whole call (a callable or other handler), with `*next` set the caller goes on as
+ * luaV_gettable would, with luaV_index(L, *next, key, 2).
+ */
+[[nodiscard]] static inline const TObject* LuaLeanIndexString(
+  lua_State* const L,
+  const TObject* const t,
+  const TObject* const key,
+  const TObject** const next
+)
+{
+  constexpr int kNoIndexTagMethodFlag = 1 << kTmIndex;
+  *next = nullptr;
+  Table* const metatable = static_cast<Table*>(t->value.p)->metatable;
+  if ((metatable->flags & kNoIndexTagMethodFlag) != 0) {
+    return &luaO_nilobject;
+  }
+  const TObject* const handler = luaH_getstr(metatable, L->l_G->tmname[kTmIndex]);
+  if (handler->tt == LUA_TNIL) {
+    metatable->flags |= static_cast<int8_t>(kNoIndexTagMethodFlag);
+    return &luaO_nilobject;
+  }
+  if (handler->tt != LUA_TTABLE) {
+    return nullptr;
+  }
+  const TObject* const value = luaH_getstr(static_cast<Table*>(handler->value.p), static_cast<TString*>(key->value.p));
+  if (value->tt != LUA_TNIL) {
+    return value;
+  }
+  *next = handler;
+  return nullptr;
+}
+
+/**
+ * Engine addition (lua_LeanInterpreter): luaV_index(L, t, key, 0) for a string key, through
+ * LuaLeanIndexString first. `savePc` runs before any call.
+ */
+template <typename SavePc>
+[[nodiscard]] static inline const TObject* LuaLeanIndex(
+  lua_State* const L,
+  const TObject* const t,
+  const TObject* const key,
+  SavePc&& savePc
+)
+{
+  if (moho::lua_LeanIndex) {
+    const TObject* next = nullptr;
+    if (const TObject* const value = LuaLeanIndexString(L, t, key, &next); value != nullptr) {
+      return value;
+    }
+    savePc();
+    return (next != nullptr) ? luaV_index(L, next, key, 2) : luaV_index(L, t, key, 0);
+  }
+  savePc();
+  return luaV_index(L, t, key, 0);
+}
+
+/**
  * Engine addition (lua_LeanInterpreter): luaV_execute's body with the handlers of
  * LuaExecute<true> (lua_ThreadedDispatch), arranged so the work around each instruction is smaller:
  *
@@ -198,8 +260,9 @@ op_GetGlobal:
     const TObject* const key = &k[LuaGetArgBx(i)];
     const TObject* value = luaH_getstr(static_cast<Table*>(cl->g.value.p), static_cast<TString*>(key->value.p));
     if (value->tt == LUA_TNIL) {
-      SCFA_LEAN_SAVEPC();
-      value = luaV_index(L, &cl->g, key, 0);
+      value = LuaLeanIndex(L, &cl->g, key, [&] {
+        SCFA_LEAN_SAVEPC();
+      });
       base = L->base;
     }
     base[LuaGetArgA(i)] = *value;
@@ -220,6 +283,12 @@ op_GetTable:
           *ra = *value;
           SCFA_LEAN_NEXT();
         }
+        value = LuaLeanIndex(L, table, key, [&] {
+          SCFA_LEAN_SAVEPC();
+        });
+        base = L->base;
+        base[LuaGetArgA(i)] = *value;
+        SCFA_LEAN_NEXT();
       } else {
         const TObject* const found = LuaArraySlot(h, key);
         if (found != nullptr && found->tt != LUA_TNIL) {
@@ -342,8 +411,9 @@ op_Self:
         *ra = *value;
         SCFA_LEAN_NEXT();
       }
-      SCFA_LEAN_SAVEPC();
-      value = luaV_index(L, object, key, 0);
+      value = LuaLeanIndex(L, object, key, [&] {
+        SCFA_LEAN_SAVEPC();
+      });
     } else {
       SCFA_LEAN_SAVEPC();
       value = luaV_getnotable(L, object, key, 0);

@@ -1628,6 +1628,21 @@ namespace moho
   );
 
   /**
+   * Engine addition: `lua_LeanIndex`, with `lua_LeanInterpreter`. A string-key read that misses
+   * its table (GETTABLE, SELF, GETGLOBAL) takes luaV_index's first step itself when the metatable's
+   * `__index` is a table: the same flag, the same lookups and the same value, without the calls to
+   * luaV_index, luaT_gettm and luaV_gettable for that step.
+   */
+  bool lua_LeanIndex = true;
+
+  TConVar<bool> gTConVar_lua_LeanIndex(
+    "lua_LeanIndex",
+    "With lua_LeanInterpreter, a string-key read that misses its table looks in the metatable's __index table "
+    "itself (the same lookups and value, fewer calls).",
+    &lua_LeanIndex
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
