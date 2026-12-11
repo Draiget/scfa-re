@@ -208,6 +208,11 @@ namespace
   };
 }
 
+namespace moho
+{
+  extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
+} // namespace moho
+
 namespace
 {
   /**
@@ -278,6 +283,48 @@ namespace
   )
   {
     return LuaHashMask(table) | 1u;
+  }
+
+#if defined(__SIZEOF_INT128__)
+  // Engine addition (lua_LeanInterpreter): one 64-bit magic number per hash size for LuaHashModOdd,
+  // ceil(2^64 / d) for d = LuaHashOddModulus (0 for d = 1, which wraps to the right answer).
+  struct LuaOddModulusMagic
+  {
+    std::uint64_t magic[32];
+  };
+
+  [[nodiscard]] constexpr LuaOddModulusMagic MakeLuaOddModulusMagic()
+  {
+    LuaOddModulusMagic result{};
+    for (int lsizenode = 0; lsizenode < 32; ++lsizenode) {
+      const std::uint64_t divisor = ((std::uint64_t{1} << lsizenode) - 1u) | 1u;
+      result.magic[lsizenode] = (~std::uint64_t{0}) / divisor + 1u;
+    }
+    return result;
+  }
+
+  constexpr LuaOddModulusMagic kLuaOddModulusMagic = MakeLuaOddModulusMagic();
+#endif
+
+  /**
+   * `value % LuaHashOddModulus(table)`, the bucket of a number, light userdata or other pointer key.
+   * Engine addition (lua_LeanInterpreter): the same remainder by two multiplications instead of a
+   * division (Lemire, Kaser and Kurz, "Faster remainder by direct computation", exact for every
+   * 32-bit dividend and divisor).
+   */
+  [[nodiscard]] inline std::uint32_t LuaHashModOdd(
+    const std::uint32_t value,
+    const Table* const table
+  )
+  {
+    const std::uint32_t divisor = LuaHashOddModulus(table);
+#if defined(__SIZEOF_INT128__)
+    if (moho::lua_LeanInterpreter) {
+      const std::uint64_t low = kLuaOddModulusMagic.magic[table->lsizenode & 31u] * value;
+      return static_cast<std::uint32_t>((static_cast<unsigned __int128>(low) * divisor) >> 64);
+    }
+#endif
+    return value % divisor;
   }
 
   [[nodiscard]] std::uint32_t LuaFloatBitPattern(
@@ -615,6 +662,12 @@ lua_State* lua_newthread(
   ++state->top;
   return newThread;
 }
+
+extern "C++" {
+// lua_LeanInterpreterCheck (LuaObjectBaseLib.inl): checks a Lua frame's savedpc against the
+// instruction the lean interpreter noted for it; does nothing unless the check mode is on.
+void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
+} // extern "C++"
 
 #include "LuaObjectApi.inl"
 

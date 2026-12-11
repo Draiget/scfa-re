@@ -1610,6 +1610,38 @@ namespace moho
   );
 
   /**
+   * Engine addition: `lua_LeanInterpreter`. On, luaV_execute runs LuaExecuteLean: the same handlers
+   * as `lua_ThreadedDispatch`, with the program counter, stack base and constants kept in registers,
+   * each handler fetching and dispatching the next instruction itself, and the frame's `savedpc`
+   * written only before something that can read it (a call out of the interpreter, an allocation, a
+   * collection check, an error, a hook) instead of after every instruction. What any reader sees is
+   * the same: the address of the instruction being run.
+   */
+  bool lua_LeanInterpreter = false;
+
+  TConVar<bool> gTConVar_lua_LeanInterpreter(
+    "lua_LeanInterpreter",
+    "Run Lua through the lean interpreter: registers for the program counter and stack base, a dispatch "
+    "at the end of each handler, and the saved program counter written only where something can read it. "
+    "The same results either way.",
+    &lua_LeanInterpreter
+  );
+
+  /**
+   * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
+   * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
+   * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
+   */
+  bool lua_LeanInterpreterCheck = false;
+
+  TConVar<bool> gTConVar_lua_LeanInterpreterCheck(
+    "lua_LeanInterpreterCheck",
+    "With lua_LeanInterpreter, check every read of a running Lua frame's saved program counter against "
+    "the instruction being run and log LEANPC mismatch lines (slow; for tests).",
+    &lua_LeanInterpreterCheck
+  );
+
+  /**
    * Engine addition: `lua_ParallelMark`, a user-side switch. When set, the mark phase of a sim
    * Lua collection runs on the sim worker pool: propagation (`PropagateMarksForCollection`), the
    * LuaPlus root objects (`MarkRootForCollection`), weak-table clearing (`parallel_weak`) and the
@@ -1697,6 +1729,58 @@ namespace moho
     &lua_GcVerify
   );
 } // namespace moho
+
+extern "C++" {
+/**
+ * Engine addition, test mode of `lua_LeanInterpreter` (`lua_LeanInterpreterCheck`): the lean
+ * interpreter notes in each Lua frame (CallInfo::reserved3, otherwise unused) one more than the index
+ * of the instruction it is running, and 0 where it has not run one yet. Every place that can read a
+ * running frame's `savedpc` (a call, a hook, the debug library's line, local and name readers) calls
+ * this first; a frame whose `savedpc` is not the noted instruction is a place the lean interpreter
+ * failed to write it, logged as `LEANPC mismatch` (at most 50 lines), with a count every 2^20 checks.
+ */
+void LuaLeanCheckFrame(
+  const CallInfo* const ci,
+  const char* const where
+)
+{
+  if (!moho::lua_LeanInterpreterCheck || !moho::lua_LeanInterpreter || ci == nullptr) {
+    return;
+  }
+  constexpr int kFirstNonLuaFrameState = 3;
+  if (ci->state >= kFirstNonLuaFrameState || ci->reserved3 == 0) {
+    return;
+  }
+  static std::atomic<std::uint64_t> sChecks{0};
+  static std::atomic<std::uint64_t> sMismatches{0};
+  const Proto* const proto = static_cast<const GCObject*>(ci->base[-1].value.p)->cl.l.p;
+  const std::ptrdiff_t saved = ci->savedpc - proto->code;
+  const std::uint64_t checks = sChecks.fetch_add(1, std::memory_order_relaxed) + 1;
+  if (saved + 1 != static_cast<std::ptrdiff_t>(ci->reserved3)) {
+    const std::uint64_t mismatches = sMismatches.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (mismatches <= 50) {
+      const int expected = ci->reserved3 - 1;
+      gpg::Logf(
+        "LEANPC mismatch: %s %s:%d instruction %d (op %d) savedpc %d",
+        where,
+        (proto->source != nullptr) ? proto->source->str : "?",
+        (proto->lineinfo != nullptr && expected >= 0 && expected < proto->sizelineinfo) ? proto->lineinfo[expected]
+                                                                                        : -1,
+        expected,
+        (expected >= 0 && expected < proto->sizecode) ? static_cast<int>(proto->code[expected] & 0x3Fu) : -1,
+        static_cast<int>(saved)
+      );
+    }
+  }
+  if ((checks & ((1u << 20) - 1u)) == 0u) {
+    gpg::Logf(
+      "LEANPC checks=%llu mismatches=%llu",
+      static_cast<unsigned long long>(checks),
+      static_cast<unsigned long long>(sMismatches.load(std::memory_order_relaxed))
+    );
+  }
+}
+} // extern "C++"
 
 /**
  * Engine addition, debugging aid: `lua_GcVerify` (default off). At every sim collection that runs

@@ -1973,6 +1973,8 @@ retentry: // resuming: the frame is already set up
 }
 } // extern "C++"
 
+#include "LuaExecuteLean.inl"
+
 /**
  * Address: 0x00929C60 (FUN_00929C60, luaV_execute)
  *
@@ -1994,6 +1996,9 @@ TObject* luaV_execute(
   lua_State* L
 )
 {
+  if (moho::lua_LeanInterpreter) {
+    return moho::lua_LeanInterpreterCheck ? LuaExecuteLean<true>(L) : LuaExecuteLean<false>(L);
+  }
   return moho::lua_ThreadedDispatch ? LuaExecute<true>(L) : LuaExecute<false>(L);
 }
 
@@ -2444,6 +2449,9 @@ StkId luaD_precall(
   constexpr int kFrameCFunction = 3;
 
   const ptrdiff_t funcOffset = func - state->stack;
+  if (moho::lua_LeanInterpreterCheck) {
+    LuaLeanCheckFrame(state->ci, "call"); // the caller's savedpc
+  }
 
   if (!IsCallableTag(func->tt)) {
     func = tryFuncTM(func, state);
@@ -2478,8 +2486,16 @@ StkId luaD_precall(
     ci->reserved1 = 0;
     ci->reserved2 = 0;
 
-    for (; state->top < ci->top; ++state->top) {
-      state->top->tt = LUA_TNIL;
+    if (moho::lua_LeanInterpreter) {
+      // The same stores through a local pointer: the loop above writes `state->top` back on every
+      // slot, as the compiler cannot tell the tag store from it.
+      for (StkId slot = state->top; slot < ci->top; ++slot) {
+        slot->tt = LUA_TNIL;
+      }
+    } else {
+      for (; state->top < ci->top; ++state->top) {
+        state->top->tt = LUA_TNIL;
+      }
     }
 
     state->top = ci->top;
