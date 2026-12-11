@@ -866,8 +866,9 @@ int moho::cfunc_GetAntiAliasingOptionsL(
     if (begin != nullptr && end != nullptr) {
       std::int32_t tableIndex = 2;
       for (const gpg::gal::HeadSampleOption* it = begin; it != end; ++it) {
+        // Sample count above the quality (0x008C97DB-0x008C97E3: [+0] << 5 | [+4]), the order CScApp unpacks.
         const std::uint32_t packedMode =
-          static_cast<std::uint32_t>(it->sampleType) | (static_cast<std::uint32_t>(it->sampleQuality) << 5u);
+          (static_cast<std::uint32_t>(it->sampleType) << 5u) | static_cast<std::uint32_t>(it->sampleQuality);
         optionsTable.SetInteger(tableIndex++, static_cast<std::int32_t>(packedMode));
       }
     }
@@ -1529,7 +1530,9 @@ void moho::SetupAntiAliasingSettings()
     if (begin != nullptr && end != nullptr) {
       std::int32_t nextStateIndex = 2;
       for (const gpg::gal::HeadSampleOption* it = begin; it != end; ++it) {
-        const std::uint32_t packedMode = it->sampleType | (it->sampleQuality << 5);
+        // Sample count above the quality (0x008D33F5-0x008D33FB: [+0] << 5 | [+4]): 2 samples are 64, as retail
+        // saved them and as ApplyPackedAntiAliasing reads them back.
+        const std::uint32_t packedMode = (it->sampleType << 5) | it->sampleQuality;
         AddOptionStateInteger(
           state, &statesTable, nextStateIndex, it->label.c_str(), static_cast<std::int32_t>(packedMode)
         );
