@@ -495,6 +495,14 @@ namespace moho
     &task_WalkAhead
   );
 
+  bool task_WalkAheadWide = false;
+  TConVar<bool> gTConVar_task_WalkAheadWide(
+    "task_WalkAheadWide",
+    "With task_WalkAhead: the walk also asks for the three lines after each task's first one (an entity's task is "
+    "inside the entity, so these are its first fields) (same order).",
+    &task_WalkAheadWide
+  );
+
   bool sim_TaskThreadPool = true;
   TConVar<bool> gTConVar_sim_TaskThreadPool(
     "sim_TaskThreadPool",
@@ -630,6 +638,14 @@ namespace
       }
       __builtin_prefetch(thread->mAheadThread);
       __builtin_prefetch(thread->mAheadTask);
+      if (task_WalkAheadWide && thread->mAheadTask != nullptr) {
+        // The lines after the task's: an entity's task sits in the entity's first lines, so these hold the
+        // identity, transforms and hint bytes its tick reads first.
+        const char* const task = static_cast<const char*>(thread->mAheadTask);
+        __builtin_prefetch(task + 64);
+        __builtin_prefetch(task + 128);
+        __builtin_prefetch(task + 192);
+      }
       CTaskThread*& slot = mThreads[mNext];
       mNext = (mNext + 1u) % mThreads.size();
       if (slot != nullptr) {
