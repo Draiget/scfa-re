@@ -140,7 +140,7 @@ namespace
     "[--pose-tracks <0|1>] [--pose-still-first <0|1>] "
     "[--nftables-out <file> "
     "[--nftables-only] "
-    "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] "
+    "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] [--allow-sim-mods] "
     "[--control <ip:port> --control-key <file>] [--rest <ip:port> --rest-token-file <file> [--rest-cors-origin "
     "<origin>]] "
     "[--checksum-period <beats>] [--digests <file>] [--state-digests <file>]\n";
@@ -539,6 +539,8 @@ namespace
       }
     }
     facts.gameMods = CountSimMods(config);
+    // A server started with --allow-sim-mods takes a launch with sim mods (the match's facts carry it).
+    facts.allowSimMods = moho::CFG_GetArgOption("--allow-sim-mods", 0, nullptr);
     return facts;
   }
 
@@ -1507,11 +1509,17 @@ namespace
         Say("Match rules: %s", said.c_str());
       }
     }
-    // A sim mod's Lua would run unchecked inside the server's sim; UI mods stay on the players' machines.
+    // A sim mod's Lua would run unchecked inside the server's sim; UI mods stay on the players' machines. A server
+    // whose operator trusts the mods (a player hosting on their own PC, with the mods they play with anyway) is
+    // started with --allow-sim-mods and runs them; its game data must hold them, and so must the players' games.
     if (const int simMods = CountSimMods(config); simMods > 0) {
-      end.error = "the match names " + std::to_string(simMods) + " sim mods, and a dedicated server runs none";
-      Say("Can't host: %s", end.error.c_str());
-      return kExitBadInput;
+      if (!moho::CFG_GetArgOption("--allow-sim-mods", 0, nullptr)) {
+        end.error = "the match names " + std::to_string(simMods) +
+          " sim mods, and a dedicated server runs none (--allow-sim-mods runs them)";
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      Say("Running the match's %d sim mods (--allow-sim-mods)", simMods);
     }
     std::vector<scfa::remote::net::IpAddress> allowedAddresses;
     if (auto read = ReadAddresses(state, allowedAddresses); !read) {
