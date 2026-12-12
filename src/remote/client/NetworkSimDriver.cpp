@@ -11,11 +11,15 @@
 #include <cstdio>
 #include <cstring>
 #include <optional>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 #include "gpg/core/streams/MemBufferStream.h"
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/ai/EAiTargetType.h"
+#include "moho/command/SSTICommandIssueData.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/lua/SCR_String.h"
@@ -29,11 +33,13 @@
 #include "moho/sim/SSTIArmyConstantData.h"
 #include "moho/sim/SSTIArmyVariableData.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/STIMap.h"
 #include "moho/sim/SimDriver.h"
 #include "remote/ArmyRecords.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/ui/IUIManager.h"
 #include "remote/SeatRoster.h"
+#include "remote/client/PredictMotion.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
@@ -83,6 +89,30 @@ namespace scfa::remote::client
       "Server-mode games: beats past the last view the display may make up while the next is late, carrying moving "
       "entities on (default 2; 0 waits instead).",
       &net_ClientExtrapolateBeats
+    );
+
+    // docs/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
+    // (docs/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
+    std::int32_t net_ClientPredict = 1;
+    std::int32_t net_ClientPredictMaxLead = 8;
+    std::int32_t net_ClientPredictSmoothMs = 150;
+
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredict(
+      "net_ClientPredict",
+      "Server-mode games: 1 (default) shows your own units where the server will have them when an order given now "
+      "goes in, so they answer a click at once; 0 shows them with everything else.",
+      &net_ClientPredict
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMaxLead(
+      "net_ClientPredictMaxLead",
+      "Server-mode games: the most beats your own units are shown ahead of the rest (default 8).",
+      &net_ClientPredictMaxLead
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictSmoothMs(
+      "net_ClientPredictSmoothMs",
+      "Server-mode games: how long a correction of your own units' predicted place takes to fade, in milliseconds "
+      "(default 150; 0 applies it at once).",
+      &net_ClientPredictSmoothMs
     );
 
     [[nodiscard]] double NowSeconds() noexcept
@@ -205,6 +235,12 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
+  /** docs/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
+  struct CNetworkSimDriver::SOwnDelivered
+  {
+    std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData> units;
+  };
+
   CNetworkSimDriver::CNetworkSimDriver(
     moho::RRuleGameRules& rules,
     const moho::LaunchInfoBase& launch,
@@ -226,6 +262,13 @@ namespace scfa::remote::client
     , mCarried(std::make_unique<SCarried>())
   {
     ConfigureBuffer();
+    mOwnDelivered = std::make_unique<SOwnDelivered>();
+    ConfigurePredictor();
+    // Land units stand on the terrain the client holds now: the server's edits (the last packet's), else the map's.
+    mPredict.SetHeights([this](const float x, const float z) {
+      const moho::CHeightField* const field = mCarried && mCarried->terrain ? mCarried->terrain.get() : mSeedHeights;
+      return field != nullptr ? field->GetElevation(x, z) : 0.0f;
+    });
     mEmptySync = EmptyTableBytes(*mEmptySyncLua);
     mResources.reset(new moho::CSimResources());
     mSeedHeights = heights;
@@ -441,6 +484,156 @@ namespace scfa::remote::client
       static_cast<int>(used.adaptive ? used.maxBeats : used.floorBeats),
       static_cast<int>(used.enabled ? used.synthBeats : 0)
     );
+  }
+
+  void CNetworkSimDriver::ConfigurePredictor()
+  {
+    SPredictConfig config;
+    config.enabled = net_ClientPredict != 0;
+    config.maxLeadBeats = std::clamp<std::int32_t>(net_ClientPredictMaxLead, 0, 30);
+    config.smoothSeconds = static_cast<float>(std::clamp<std::int32_t>(net_ClientPredictSmoothMs, 0, 2000)) / 1000.0f;
+    if (config == mPredict.Config() && mPredictLogged != 0u) {
+      return;
+    }
+    mPredict.SetConfig(config);
+    mPredictLogged = std::max<std::uint64_t>(mPredictLogged, 1u);
+    gpg::Logf(
+      "server driver: own units %s, up to %d beats ahead, corrections fade over %d ms",
+      config.enabled ? "predicted" : "not predicted",
+      static_cast<int>(config.maxLeadBeats),
+      static_cast<int>(config.smoothSeconds * 1000.0f)
+    );
+  }
+
+  std::int32_t CNetworkSimDriver::PredictLead() const
+  {
+    // Until answers come: a round trip of about a beat and the beat the server takes (the median of a quiet link).
+    constexpr std::int32_t kFirstLead = 3;
+    if (mRecentLeads.empty()) {
+      return kFirstLead;
+    }
+    std::vector<std::int32_t> leads(mRecentLeads.begin(), mRecentLeads.end());
+    std::nth_element(leads.begin(), leads.begin() + static_cast<std::ptrdiff_t>(leads.size() / 2u), leads.end());
+    return std::max<std::int32_t>(1, leads[leads.size() / 2u]);
+  }
+
+  void CNetworkSimDriver::FeedPredictor(
+    const moho::SSyncData& packet
+  )
+  {
+    const std::int32_t army = packet.mFocusArmy;
+    if (army != mPredictArmy) {
+      // Another army in focus (an observer's switch, a defeat): none of the old one's units are led any more.
+      std::vector<std::uint32_t> all;
+      mPredict.ForEachUnit([&all](const std::uint32_t id) {
+        all.push_back(id);
+      });
+      for (const std::uint32_t id : all) {
+        mPredict.Forget(id);
+      }
+      mOwnDelivered->units.clear();
+      mPredictArmy = army;
+    }
+    if (army < 0) {
+      return;
+    }
+    const CSyncRebuilder& rebuilder = mViews->Rebuilder();
+    for (const moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
+      const auto id = static_cast<std::uint32_t>(entry.mEntityId);
+      if (!IsArmyUnitId(id, army)) {
+        continue;
+      }
+      CSyncRebuilder::SHeldView held;
+      const bool found = rebuilder.FindHeld(id, false, held);
+      const SPredictMotion motion =
+        PredictMotionOf(found ? held.blueprint : nullptr, found && held.isUnit, entry.mVariableData);
+      mPredict.OnServerTransform(packet.mCurBeat, id, ToSynth(entry.mVariableData.mCurTransform), motion);
+    }
+    mPredict.EndServerBeat(packet.mCurBeat);
+    // Units the view no longer holds (dead, given away, out of the game).
+    std::vector<std::uint32_t> gone;
+    mPredict.ForEachUnit([&](const std::uint32_t id) {
+      CSyncRebuilder::SHeldView held;
+      if (!rebuilder.FindHeld(id, false, held) || held.data == nullptr || held.data->mIsDead != 0u) {
+        gone.push_back(id);
+      }
+    });
+    for (const std::uint32_t id : gone) {
+      mPredict.Forget(id);
+      mOwnDelivered->units.erase(id);
+    }
+  }
+
+  void CNetworkSimDriver::PredictOwnUnits(
+    moho::SSyncData& packet,
+    const SBeatStamp& stamp
+  )
+  {
+    ConfigurePredictor();
+    if (mPredictArmy < 0) {
+      return;
+    }
+    const std::int32_t displayBeat = stamp.kind == EBeatKind::Synthesized ? stamp.beat + stamp.ahead : stamp.beat;
+    // The display stands the buffer's depth behind the newest view; an order sent now goes in its lead past that.
+    const std::int32_t lead = mInterp.TargetDepth() + PredictLead();
+    mPredict.BeginDisplay(displayBeat, lead, stamp.advanced);
+    std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData>& delivered = mOwnDelivered->units;
+    std::unordered_set<std::uint32_t> inPacket;
+    for (moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
+      const auto id = static_cast<std::uint32_t>(entry.mEntityId);
+      if (!mPredict.Knows(id)) {
+        continue;
+      }
+      inPacket.insert(id);
+      SSynthTransform last;
+      SSynthTransform cur;
+      if (mPredict.Display(id, last, cur)) {
+        FromSynth(last, entry.mVariableData.mLastTransform);
+        FromSynth(cur, entry.mVariableData.mCurTransform);
+      }
+      delivered.insert_or_assign(id, entry.mVariableData);
+    }
+    // Led units this packet doesn't update still move on the screen: an update from the data the session holds.
+    mPredict.ForEachUnit([&](const std::uint32_t id) {
+      if (inPacket.contains(id)) {
+        return;
+      }
+      const auto held = delivered.find(id);
+      SSynthTransform last;
+      SSynthTransform cur;
+      if (held == delivered.end() || !mPredict.Display(id, last, cur)) {
+        return;
+      }
+      if (ToSynth(held->second.mLastTransform) == last && ToSynth(held->second.mCurTransform) == cur) {
+        return; // the session holds this already
+      }
+      FromSynth(last, held->second.mLastTransform);
+      FromSynth(cur, held->second.mCurTransform);
+      moho::SEntityVariableUpdateEntry& entry = packet.mEntityUpdates.emplace_back();
+      entry.mEntityId = static_cast<moho::EntId>(id);
+      entry.mVariableData = held->second;
+    });
+    if (mViewsTaken >= mPredictLogged + kSummaryEveryViews) {
+      mPredictLogged = mViewsTaken;
+      const SPredictStats& stats = mPredict.Stats();
+      gpg::Logf(
+        "server driver: own units: %llu moves predicted of %llu commands (%llu refused), lead %d beats, %llu of "
+        "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
+        "%llu answers unpaired",
+        static_cast<unsigned long long>(stats.moveCommands),
+        static_cast<unsigned long long>(stats.commands),
+        static_cast<unsigned long long>(stats.refused),
+        static_cast<int>(lead),
+        static_cast<unsigned long long>(stats.ledDisplayed),
+        static_cast<unsigned long long>(stats.displayed),
+        static_cast<unsigned long long>(stats.predictedDisplayed),
+        static_cast<unsigned long long>(stats.corrections),
+        stats.corrections != 0u ? stats.correctionSum / static_cast<double>(stats.corrections) : 0.0,
+        stats.correctionMost,
+        static_cast<unsigned long long>(stats.snaps),
+        static_cast<unsigned long long>(stats.answerOrderLost)
+      );
+    }
   }
 
   void CNetworkSimDriver::RecordBuffer(
@@ -812,6 +1005,7 @@ namespace scfa::remote::client
       }
       const std::int32_t shownAtSending = mSentAtShown.front();
       mSentAtShown.pop_front();
+      mPredict.OnCommandAnswered(answer == 0u ? std::optional<std::int32_t>(beat) : std::nullopt);
       if (!mSentAtSend.empty()) {
         mSentAtSend.pop_front();
       }
@@ -1011,6 +1205,7 @@ namespace scfa::remote::client
     auto* const stream = new gpg::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
+    FeedPredictor(*packet);   // before the buffer eases its transforms: the server's own
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
@@ -1033,6 +1228,8 @@ namespace scfa::remote::client
     if (SendServerGameMessage(frame)) {
       ++mCommandsSent;
       mSentAtShown.push_back(mLastBeat < 0 ? 0 : mLastBeat); // answered in this order (CommandAnswer)
+      // Every command goes to the predictor in the same order, so its answers pair up; a move carries its order.
+      mPredict.OnCommandSent(std::exchange(mNextCommand, std::nullopt).value_or(COwnUnitPredictor::SSentCommand{}));
       mSentAtSend.push_back(ServerSessionReliableSends());
     }
   }
@@ -1154,6 +1351,7 @@ namespace scfa::remote::client
         const SBeatStamp stamp = mStamps.front();
         mStamps.pop_front();
         const double now = NowSeconds();
+        PredictOwnUnits(*outSyncData, stamp);
         mInterp.OnTaken(stamp, now);
         mRealTaken += stamp.kind != EBeatKind::Synthesized ? 1u : 0u;
         RecordBuffer(now);
@@ -1318,7 +1516,27 @@ namespace scfa::remote::client
     const bool clear
   )
   {
+    // docs/CLIENT_SERVER.md "Own units on the client": a move to a ground point that replaces the units' orders is
+    // the one the client predicts; `SendCommandFrame` hands it over with the frame the marshaller sends now.
+    using moho::EUnitCommandType;
+    const bool moves = data.mCommandType == EUnitCommandType::UNITCOMMAND_Move ||
+      data.mCommandType == EUnitCommandType::UNITCOMMAND_FormMove ||
+      data.mCommandType == EUnitCommandType::UNITCOMMAND_AggressiveMove ||
+      data.mCommandType == EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
+    if (clear && moves && data.mTarget.mType == moho::EAiTargetType::AITARGET_Ground) {
+      COwnUnitPredictor::SSentCommand move;
+      move.move = true;
+      for (const moho::EntId id : entities) {
+        move.ids.push_back(static_cast<std::uint32_t>(id));
+      }
+      move.x = data.mTarget.mPos.x;
+      move.y = data.mTarget.mPos.y;
+      move.z = data.mTarget.mPos.z;
+      move.expectedBeat = (mLastBeat < 0 ? 0 : mLastBeat) + PredictLead();
+      mNextCommand = std::move(move);
+    }
     mMarshaller.IssueCommand(entities, data, clear);
+    mNextCommand.reset();
     return IssueBeat();
   }
 

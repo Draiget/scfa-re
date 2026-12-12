@@ -1,0 +1,70 @@
+# Client-server games
+
+In a server game one machine runs the only simulation and every player's game shows what that server sends ([the dedicated server plan](../README.md), `src/server`, `src/remote`). A lockstep game runs the whole simulation on every player's machine and waits for the slowest. This page covers three parts of server games: where the games are listed (the master server), who may host them, and how a player's own units feel responsive although the simulation runs elsewhere.
+
+## The master server
+
+The control service (`tools/cmd/control-service`, [CONTROL_SERVICE.md](CONTROL_SERVICE.md)) is the master server. It runs on our Kubernetes cluster at `scfare-master.draiget.dev` (the older name `c2s-scfa.draiget.dev` stays for games already released). It is never in a game's path: it lists hosts and games, signs players in with their FAF account, places lobbies and passes requests on.
+
+Two kinds of host appear in its list:
+
+| Kind | What runs the game | How it gets listed |
+|---|---|---|
+| Dedicated host | `server-host` on a server machine, one `server` process per lobby | in the service's configuration, or registered by its operator with an operator key and renewed every heartbeat ([CONTROL_SERVICE.md](CONTROL_SERVICE.md) "Registration") |
+| Player-hosted game | a player's own game starts the `server` program next to itself and joins it like any other player | listed by that player's game under `/api/v1/games` with the player's FAF sign-in, renewed every heartbeat |
+
+An entry that misses three heartbeats is dropped, so a host that crashed or lost its network leaves the list within 45 seconds at the default heartbeat of 15 seconds.
+
+A player-hosted game runs the whole simulation on the host player's machine, so that player could in principle read what the fog of war hides. Tournaments and rated games therefore stay on dedicated hosts; player-hosted games are for ordinary lobbies, where they replace lockstep's wait for the slowest player with one machine's pace.
+
+## Own units on the client
+
+A server-mode client runs no simulation. A view of beat `B` leaves the server, crosses the network, and waits in the view buffer (`src/remote/client/InterpBuffer.h`), which keeps the display a few beats behind the newest view so a late view doesn't freeze the picture. An order goes to the server and is applied at a later beat. Without prediction, a click moves a unit only after the round trip, the server's beat, the unit's own start (a commander turns on the spot first) and the buffer's depth (measured below: 0.7 s on a LAN, 1 s at 100 ms each way).
+
+`net_ClientPredict` (on by default) shows the player's own units where the server will have them when an order given now takes effect, as Source-engine games do with the local player. Everything else, enemies and allies included, stays on the display's beat.
+
+### The model
+
+- The **lead** `K` is the view buffer's depth plus how far past the newest view a command sent now goes in. The server answers every command with the beat it applied it at (`CommandAnswer`); the client keeps the last 32 answers and uses their median. Before any answer it assumes 3 beats.
+- Each own unit is shown at beat `D + K`, where `D` is the display's beat:
+  - up to the newest view `N`, from the server's data, which is exact;
+  - past `N`, carried on from the unit's state at `N`. A move order the data doesn't hold yet steers the unit towards its target with its blueprint's `MaxSpeed`, `MaxAcceleration`, `MaxBrake` and `TurnRate`; a unit moves while it turns, slowing when the target lies behind it, and brakes to stop at the target. Without such an order the unit keeps the last beat's motion and stops at the target of its last order.
+- Moves are the orders a click gives: `Move`, `FormMove`, `AggressiveMove` and `FormAggressiveMove` to a ground point, replacing the queue. Queued orders (shift-click), attacks, builds and the rest are not predicted; their units still lead and show the server's motion as it comes.
+- A group keeps its shape around the click: each unit's goal is the target plus its offset from the group's middle, pulled in to a radius of 2.5 units times the square root of the group's size. The server's formation then corrects the details.
+- Land units stand on the terrain the client holds; other units keep the height in the data.
+
+### Corrections
+
+New knowledge changes where a unit should stand: a view showing the order went in a beat later than guessed, a path around a cliff, a unit blocked by another. Each display tick the client works out again where the unit should have been on the previous tick; the difference from what it showed becomes an offset that fades with a time constant of `net_ClientPredictSmoothMs` (150 ms by default). The unit therefore never jumps; it slows down or catches up for a moment. A change of the lead is handled the same way. A correction longer than 12 world units (a teleport, a unit dropped from a transport) is applied at once.
+
+A refused or dropped order removes its prediction, and the unit eases back to where the server keeps it.
+
+### What isn't led
+
+Air units (their turns don't follow the ground model), structures, units without speed, units attached to something (loaded in a transport) and units being built are shown on the display's beat with everything else. A unit at rest looks the same at `D` and at `D + K`, so leading it costs nothing.
+
+A moving own unit is shown up to `K` beats ahead of the projectiles and effects the server sends for it, which are on the display's beat. At 3 world units per second and a lead of 5 beats, that is 1.5 units.
+
+### Switches and counters
+
+| Switch | Default | Does |
+|---|---|---|
+| `net_ClientPredict` | 1 | 0 shows own units with everything else |
+| `net_ClientPredictMaxLead` | 8 | the most beats own units are shown ahead |
+| `net_ClientPredictSmoothMs` | 150 | how long a correction takes to fade; 0 applies it at once |
+
+Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, how many places were shown ahead and past the newest view, the corrections (count, mean and largest length) and how many snapped.
+
+### Measured
+
+`tools/server-probe --predict <csv>` runs the same predictor on what a probe player receives, under a display that stands two beats behind the newest view (three on the lossy link) and ticks once a beat, and writes the ordered unit's places. A server played a one-player match against an AI; the probe ordered its commander 8 world units east, then west, every 8 seconds, 18 orders per run, through the probe's own bad network (`--latency-ms` each way, `--jitter-ms`, `--loss`):
+
+| Network | Order to visible motion, without | with prediction | Shown place against the server's at its beat (median, worst) | Largest step a tick, without / with |
+|---|---|---|---|---|
+| LAN | 687 ms | 186 ms | 0.015, 0.080 units | 0.18 / 0.20 units |
+| 50 ms each way, 10 ms jitter | 815 ms | 115 ms | 0.021, 0.167 units | 0.18 / 0.23 units |
+| 100 ms each way, 20 ms jitter, 2 % loss | 1045 ms | 146 ms | 0.025, 0.721 units | 0.51 / 0.81 units |
+
+Medians of the 17 orders each run could time. "With" is bounded by the display's tick: the first tick after the click already shows the unit setting off. No correction snapped; the largest, 1.04 units, came on the lossy link. The commander moves about 0.16 units a beat (the median step without prediction), so a median error of 0.02 units is an eighth of a beat's motion.
+
+The model and its corrections are tested without the engine in `tests/remote/OwnUnitPredictorTests.cpp` (`scfa_own_unit_predictor_tests`): a click moves the unit on its own tick and the server's data takes over without a jump; an order applied later and slower than guessed eases onto the server's track; a refused order puts the unit back; a change of lead doesn't jump; a teleport snaps; a catch-up tick holds; air units are left alone; turn rate, stopping at the target and the pairing of answers with commands.

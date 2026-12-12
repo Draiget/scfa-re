@@ -22,6 +22,7 @@
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/InterpBuffer.h"
+#include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
 #include "remote/client/ServerLaneMeter.h"
 #include "remote/client/ServerViewClient.h"
@@ -167,6 +168,17 @@ namespace scfa::remote::client
     void StampView(const SViewMessage& view, moho::SSyncData& packet);
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
     void QueueSynthesized(const SBeatStamp& stamp);
+    /**
+     * docs/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor (OwnUnitPredictor.h);
+     * units gone from the view are forgotten.
+     */
+    void FeedPredictor(const moho::SSyncData& packet);
+    /** The packet the session takes now: the player's own units at the predictor's places. */
+    void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
+    /** The predictor's switches (`net_ClientPredict*`), read live. */
+    void ConfigurePredictor();
+    /** How far past the newest view a command sent now goes in: the median of the last answers' leads. */
+    [[nodiscard]] std::int32_t PredictLead() const;
     /** Plan WP10.9: the view buffer's state to the network panel. */
     void RecordBuffer(double now) const;
     void LogSummary(const char* when) const;
@@ -213,6 +225,15 @@ namespace scfa::remote::client
     // beats show (BeatSynthesis.h), and the fields of the last real packet a made-up one repeats.
     CInterpBuffer mInterp;
     CBeatSynthesizer mSynth;
+    // docs/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead (OwnUnitPredictor.h), the
+    // move the next command frame carries (set while `IssueCommand` marshals it), the army whose units it leads, and
+    // each led unit's data as the session last got it (a unit a packet doesn't update still gets its led place).
+    COwnUnitPredictor mPredict;
+    std::optional<COwnUnitPredictor::SSentCommand> mNextCommand;
+    std::int32_t mPredictArmy = -1;
+    struct SOwnDelivered;
+    std::unique_ptr<SOwnDelivered> mOwnDelivered;
+    std::uint64_t mPredictLogged = 0; // views when the predictor's counts last went to the log
     std::deque<SBeatStamp> mStamps;
     struct SCarried;
     std::unique_ptr<SCarried> mCarried;

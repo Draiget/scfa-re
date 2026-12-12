@@ -54,6 +54,7 @@
 #include "remote/net/GameLinks.h"
 #include "moho/effects/rendering/EffectOps.h"
 #include "remote/client/BeatSynthesis.h"
+#include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/DisplayModel.h"
 #include "remote/client/EffectLaneApplier.h"
 #include "remote/client/ServerViewClient.h"
@@ -279,6 +280,10 @@ namespace
     // Issue #529: orders from a schedule shared with the lockstep players (tools/netcompare/schedule.py), each line
     // "<seconds after the first view> <orders>"; per order and per beat what each design is measured by.
     std::string ordersPath;
+    // docs/CLIENT_SERVER.md (`--predict`): the client's prediction of its own units on what this probe receives; the
+    // CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
+    std::string predictPath;
+    std::int32_t predictDepth = 2;
     std::string orderLogPath; // one line per scheduled order
     std::string beatLogPath;  // one line per beat: when its view came and when the game client's display showed it
     bool luaKeys =
@@ -523,6 +528,10 @@ namespace
         out.displayModel = value;
       } else if (name == "--orders") {
         out.ordersPath = value;
+      } else if (name == "--predict") {
+        out.predictPath = value;
+      } else if (name == "--predict-depth") {
+        out.predictDepth = std::max(0, std::atoi(value));
       } else if (name == "--order-log") {
         out.orderLogPath = value;
       } else if (name == "--beat-log") {
@@ -1457,7 +1466,8 @@ int main(
       "<x,z,half-width>]] [--content-report rules|wrong] [--ui-mods <uid,...>|none] [--beat-ms <ms>] [--display-model "
       "<arrivals file>] [--loss <percent>] [--latency-ms <ms>] [--jitter-ms <ms>] [--partition-at <s> --partition-for "
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
-      "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]]"
+      "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
+      "[--predict-depth <beats>]]"
     );
     return 3;
   }
@@ -1552,6 +1562,33 @@ int main(
   scfa::remote::wire::SRoster lastRoster{};
   std::uint32_t nextCommand = 1u;
   SOrderWatch watch;
+  // docs/CLIENT_SERVER.md (`--predict`, with `--rebuild` for the blueprints and `--order-every` for the orders): the
+  // game client's prediction of its own units (remote/client/OwnUnitPredictor.h) on the views this probe gets, under a
+  // display that stands `--predict-depth` beats behind the newest view and ticks once a beat. The CSV has a row per
+  // order sent (O), answer (A), view of the ordered unit (S: the server's place) and display tick (D: the place shown
+  // with prediction, and the server's place at the display's beat, which is what a client without it shows).
+  scfa::remote::client::COwnUnitPredictor predictor;
+  std::FILE* predictLog = nullptr;
+  std::int32_t predictNewest = -1;
+  std::int32_t predictShown = -1;
+  double predictTickAt = -1.0;
+  std::deque<std::int32_t> predictLeads; // the last answers' beat minus the newest view's at sending
+  const auto predictLead = [&predictLeads]() -> std::int32_t {
+    if (predictLeads.empty()) {
+      return 3; // the game driver's first guess (NetworkSimDriver::PredictLead)
+    }
+    std::vector<std::int32_t> leads(predictLeads.begin(), predictLeads.end());
+    std::nth_element(leads.begin(), leads.begin() + static_cast<std::ptrdiff_t>(leads.size() / 2u), leads.end());
+    return std::max<std::int32_t>(1, leads[leads.size() / 2u]);
+  };
+  if (!options.predictPath.empty()) {
+    predictLog = std::fopen(options.predictPath.c_str(), "w");
+    if (predictLog == nullptr) {
+      std::println("probe {}: --predict: can't write {}", options.uid, options.predictPath);
+      return 3;
+    }
+    std::fprintf(predictLog, "kind,seconds,beat,a,b,c,d,e,f\n");
+  }
   bool orderWanted = false;
   bool blipWanted = false;
   bool forgedWanted = false;
@@ -2110,6 +2147,21 @@ int main(
               AnswerText(answer),
               static_cast<unsigned long long>(beat)
             );
+            if (std::strcmp(what, "order") == 0 && predictLog != nullptr) {
+              const bool applied = static_cast<ECommandAnswer>(answer) == ECommandAnswer::Applied;
+              predictor.OnCommandAnswered(
+                applied ? std::optional<std::int32_t>(static_cast<std::int32_t>(beat)) : std::nullopt
+              );
+              if (applied) {
+                predictLeads.push_back(static_cast<std::int32_t>(beat) - static_cast<std::int32_t>(watch.sentBeat));
+                if (predictLeads.size() > 32u) {
+                  predictLeads.pop_front();
+                }
+              }
+              std::fprintf(
+                predictLog, "A,%.3f,%llu,%u,,,,,,\n", elapsed, static_cast<unsigned long long>(beat), answer
+              );
+            }
             if (std::strcmp(what, "order") == 0) {
               orderAnswered = true;
               watch.answeredAt = elapsed;
@@ -2257,6 +2309,59 @@ int main(
           std::println(
             "probe {}: {:.1f} s: unit 0x{:08x} has moved at beat {}", options.uid, elapsed, watch.unit, views.frame.beat
           );
+        }
+      }
+    }
+    if (predictLog != nullptr && views.haveFrame && views.haveInfo) {
+      const auto beat = static_cast<std::int32_t>(views.frame.beat);
+      if (beat > predictNewest) {
+        predictNewest = beat;
+        rebuild.ForEachUnitOf(
+          views.army,
+          [&](
+            const std::uint32_t id,
+            const scfa::remote::client::SSynthTransform& at,
+            const scfa::remote::client::SPredictMotion& motion
+          ) {
+          predictor.OnServerTransform(beat, id, at, motion);
+          if (id == watch.unit) {
+            std::fprintf(predictLog, "S,%.3f,%d,%.4f,%.4f,%d,,,,\n", elapsed, beat, at.px, at.pz, motion.leads ? 1 : 0);
+          }
+        }
+        );
+        predictor.EndServerBeat(beat);
+      }
+      if (predictNewest >= 0 && elapsed >= predictTickAt) {
+        // One display tick a beat; the display never passes the newest view (it waits), and jumps when far behind.
+        predictTickAt = (predictTickAt < 0.0 ? elapsed : predictTickAt) + 0.1;
+        const std::int32_t target = predictNewest - options.predictDepth;
+        if (predictShown < 0 || target - predictShown > 4) {
+          predictShown = target;
+        } else if (predictShown < predictNewest) {
+          ++predictShown;
+        }
+        const std::int32_t lead = options.predictDepth + predictLead();
+        predictor.BeginDisplay(predictShown, lead, true);
+        if (watch.unit != 0u && predictor.Knows(watch.unit)) {
+          scfa::remote::client::SSynthTransform last;
+          scfa::remote::client::SSynthTransform shown;
+          scfa::remote::client::SSynthTransform data;
+          const bool led = predictor.Display(watch.unit, last, shown);
+          if (predictor.RawAt(watch.unit, predictShown, data)) {
+            std::fprintf(
+              predictLog,
+              "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d\n",
+              elapsed,
+              predictShown,
+              lead,
+              predictNewest,
+              led ? shown.px : data.px,
+              led ? shown.pz : data.pz,
+              data.px,
+              data.pz,
+              led ? 1 : 0
+            );
+          }
         }
       }
     }
@@ -2418,6 +2523,16 @@ int main(
             watch.unit, watch.commandId, moho::EUnitCommandType::UNITCOMMAND_Move, kGroundTarget, targetX, targetZ
           )
         );
+        if (predictLog != nullptr) {
+          scfa::remote::client::COwnUnitPredictor::SSentCommand move;
+          move.move = true;
+          move.ids = {watch.unit};
+          move.x = targetX;
+          move.z = targetZ;
+          move.expectedBeat = static_cast<std::int32_t>(views.frame.beat) + predictLead();
+          predictor.OnCommandSent(std::move(move));
+          std::fprintf(predictLog, "O,%.3f,%u,%.4f,%.4f,,,,,\n", elapsed, views.frame.beat, targetX, targetZ);
+        }
         asked.push_back("order");
         askedAt.push_back(link.ReliableSends());
         ++ordersSent;
@@ -2908,6 +3023,28 @@ int main(
       static_cast<unsigned long long>(path.Lost()),
       static_cast<unsigned long long>(path.Seen())
     );
+  }
+  if (predictLog != nullptr) {
+    const scfa::remote::client::SPredictStats& stats = predictor.Stats();
+    std::println(
+      "probe {}: predict: {} moves of {} commands, {} answers ({} refused, {} unpaired), {} places shown ({} ahead, {} "
+      "past the newest view), {} corrections (mean {:.3f}, most {:.3f}), {} snapped, lead {} beats",
+      options.uid,
+      static_cast<unsigned long long>(stats.moveCommands),
+      static_cast<unsigned long long>(stats.commands),
+      static_cast<unsigned long long>(stats.answered),
+      static_cast<unsigned long long>(stats.refused),
+      static_cast<unsigned long long>(stats.answerOrderLost),
+      static_cast<unsigned long long>(stats.displayed),
+      static_cast<unsigned long long>(stats.ledDisplayed),
+      static_cast<unsigned long long>(stats.predictedDisplayed),
+      static_cast<unsigned long long>(stats.corrections),
+      stats.corrections != 0u ? stats.correctionSum / static_cast<double>(stats.corrections) : 0.0,
+      stats.correctionMost,
+      static_cast<unsigned long long>(stats.snaps),
+      options.predictDepth + predictLead()
+    );
+    std::fclose(predictLog);
   }
   if (options.orderEvery > 0.0) {
     const auto describe = [](std::vector<double>& values) {

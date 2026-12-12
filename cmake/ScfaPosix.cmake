@@ -745,6 +745,8 @@ _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
 _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
   tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
+_scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
+  tests/remote/OwnUnitPredictorTests.cpp src/remote/client/OwnUnitPredictor.cpp src/remote/client/BeatSynthesis.cpp)
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect

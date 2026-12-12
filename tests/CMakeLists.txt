@@ -858,6 +858,37 @@ if(SCFA_SERVER_MODE)
   set_tests_properties(server_seat PROPERTIES LABELS "Server")
 endif()
 
+# Engine addition (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's prediction of its own
+# units against a scripted server; no engine needed.
+add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
+target_include_directories(scfa_own_unit_predictor_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_own_unit_predictor_tests PRIVATE gtest_main)
+set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Headless")
+add_test(NAME own_unit_predictor COMMAND scfa_own_unit_predictor_tests)
+set_tests_properties(own_unit_predictor PROPERTIES LABELS "Headless")
+
+# docs/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
+# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
+if(SCFA_SERVER_MODE)
+  add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
+    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp
+    # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
+    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
+  target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
+  target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
+  set_target_properties(scfa_seat_tests PROPERTIES FOLDER "Tests/Server")
+  add_test(NAME server_seat COMMAND scfa_seat_tests)
+  set_tests_properties(server_seat PROPERTIES LABELS "Server")
+endif()
+
 # scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket echo on
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
 # cmake/ScfaPosixClient.cmake.
