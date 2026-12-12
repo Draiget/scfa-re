@@ -11,8 +11,15 @@
 // The console is for whoever runs the server: state changes, a status line every so often, and the
 // sim's speed when it changes or comes close to -1. Everything else the engine says goes to the log.
 
+#include "platform/PlatformDefines.h"
+
 #include <Windows.h>
+#if SCFA_PLATFORM_WINDOWS
+#include <io.h>
+#include <psapi.h>
+#else
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -203,7 +210,11 @@ namespace
 
     const std::time_t now = std::time(nullptr);
     std::tm local{};
+#if SCFA_PLATFORM_WINDOWS
+    (void)localtime_s(&local, &now);
+#else
     (void)localtime_r(&now, &local);
+#endif
     char stamp[32];
     (void)std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
     // As C strings: std::format prints a char array whole, its NULs and the bytes past the text included.
@@ -241,11 +252,21 @@ namespace
 
   [[nodiscard]] long ResidentMegabytes()
   {
+#if SCFA_PLATFORM_WINDOWS
+    // A player's game runs this server too (docs/CLIENT_SERVER.md): the working set is Windows' resident memory.
+    PROCESS_MEMORY_COUNTERS counters{};
+    counters.cb = sizeof(counters);
+    if (::GetProcessMemoryInfo(::GetCurrentProcess(), &counters, sizeof(counters)) == 0) {
+      return 0;
+    }
+    return static_cast<long>(counters.WorkingSetSize / (1024u * 1024u));
+#else
     std::ifstream file("/proc/self/statm");
     long totalPages = 0;
     long residentPages = 0;
     file >> totalPages >> residentPages;
     return residentPages * ::sysconf(_SC_PAGESIZE) / (1024 * 1024);
+#endif
   }
 
   void CrashSignal(
@@ -254,7 +275,11 @@ namespace
   {
     char text[64];
     const int length = std::snprintf(text, sizeof(text), "server: crash, signal %d\n", signalNumber);
+#if SCFA_PLATFORM_WINDOWS
+    (void)::_write(1, text, static_cast<unsigned int>(length));
+#else
     (void)!::write(STDOUT_FILENO, text, static_cast<std::size_t>(length));
+#endif
     std::_Exit(kExitCrash);
   }
 
@@ -3613,15 +3638,28 @@ namespace
   }
 } // namespace
 
-// The command line as the engine reads it (src/platform/posix/Win32Shim.cpp sets them before main).
+#if SCFA_PLATFORM_POSIX
+// The command line as the engine reads it (src/platform/posix/Win32Shim.cpp sets them before main). The Windows C
+// runtime declares and sets its own.
 extern int __argc;
 extern char** __argv;
+#endif
 
 int main(
   int,
   char**
 )
 {
+#if SCFA_PLATFORM_WINDOWS
+  for (const int signalNumber : {SIGSEGV, SIGFPE, SIGILL, SIGABRT}) {
+    (void)std::signal(signalNumber, &CrashSignal);
+  }
+  for (const int signalNumber : {SIGINT, SIGTERM, SIGBREAK}) {
+    (void)std::signal(signalNumber, &StopSignal);
+  }
+  // No SIGUSR1 or SIGUSR2 here: the operator pauses and starts through the control channel and the REST API.
+  std::setvbuf(stdout, nullptr, _IONBF, 0); // Windows' C runtime has no line buffering
+#else
   for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) {
     (void)std::signal(signalNumber, &CrashSignal);
   }
@@ -3631,6 +3669,7 @@ int main(
   (void)std::signal(SIGUSR1, &PauseSignal);
   (void)std::signal(SIGUSR2, &ForceStartSignal);
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
 
   // `WinMain` / `CScApp::CScApp`, and `CScApp::Init` without the splash, fonts, UI manager and device.
   moho::APP_InitializeIdentity();
