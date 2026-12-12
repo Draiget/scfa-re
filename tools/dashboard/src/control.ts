@@ -559,6 +559,22 @@ export class ControlHostApi extends HostApi {
     throw notHere("Player hosting's settings");
   }
 
+  async mapCache(): Promise<never> {
+    throw notHere("The map cache");
+  }
+
+  async setMapCache(): Promise<never> {
+    throw notHere("The map cache");
+  }
+
+  async fetchVaultMap(): Promise<never> {
+    throw notHere("The map cache");
+  }
+
+  async removeCachedMap(): Promise<never> {
+    throw notHere("The map cache");
+  }
+
   async queue(): Promise<never> {
     throw notHere("The host's queue");
   }
