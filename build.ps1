@@ -261,6 +261,20 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
     catch { Write-Warning "$destHeadless not replaced (in use?): $($_.Exception.Message)" }
   }
 
+  # The server program a hosted game starts from the game's own folder (docs/CLIENT_SERVER.md, "On my PC"): x64 builds
+  # it by default. Its name is fixed, as the game looks for server_x64.exe beside itself.
+  $server = Join-Path $src 'server_x64.exe'
+  if ($t.Exe -eq 'main_x64' -and (Test-Path $server)) {
+    $destServer = Join-Path $destDir 'server_x64.exe'
+    try {
+      Copy-Item $server $destServer -Force
+      $serverPdb = Join-Path $src 'server_x64.pdb'
+      if (Test-Path $serverPdb) { Copy-Item $serverPdb (Join-Path $destDir 'server_x64.pdb') -Force }
+      Write-Host "   -> $destServer" -ForegroundColor Green
+    }
+    catch { Write-Warning "$destServer not replaced (in use?): $($_.Exception.Message)" }
+  }
+
   # The DXC runtime the build staged next to the exe (named, so leftovers of older
   # builds in the same folder are not copied along).
   foreach ($dll in @('dxcompiler.dll', 'dxil.dll' | ForEach-Object { Get-Item (Join-Path $src $_) -ErrorAction SilentlyContinue })) {

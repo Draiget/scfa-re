@@ -442,8 +442,9 @@ if(SCFA_SERVER_MODE)
   target_compile_definitions(scfa_main PRIVATE SCFA_SERVER_MODE=1)
 endif()
 # --- server (docs/CLIENT_SERVER.md "The master server") --------------------------------------
-# server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts. The
-# same sources as the Linux server (cmake/ScfaPosix.cmake), on scfa_sim; built only when asked for by name.
+# server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts ("On my
+# PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/ScfaPosix.cmake), on
+# scfa_sim. Built by default on x64 (build.ps1 copies it beside the game); on x86 only when asked for by name.
 if(SCFA_SERVER_MODE)
   add_executable(server EXCLUDE_FROM_ALL
     server/ServerMain.cpp
@@ -469,7 +470,7 @@ if(SCFA_SERVER_MODE)
   target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher psapi)
   target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
   if(SCFA_TARGET_ARCH STREQUAL "x64")
-    set_target_properties(server PROPERTIES OUTPUT_NAME server_x64)
+    set_target_properties(server PROPERTIES OUTPUT_NAME server_x64 EXCLUDE_FROM_ALL OFF)
   endif()
 endif()
 
