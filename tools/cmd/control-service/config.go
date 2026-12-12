@@ -31,6 +31,9 @@ type Config struct {
 	Tournaments   []Tournament `yaml:"tournaments"`
 	Hosts         []HostConfig `yaml:"hosts"`
 	PlayerHosting bool         `yaml:"player_hosting"` // signed-in players may ask a host for a game of their own
+	// Registration: hosts that register themselves with an operator key, and games players' own games host
+	// (registration.go).
+	Registration RegistrationConfig `yaml:"registration"`
 	SessionHours  float64      `yaml:"session_hours"`
 	PollSeconds   float64      `yaml:"poll_seconds"`
 	KeyPrefix     string       `yaml:"key_prefix"` // Redis key prefix
@@ -73,8 +76,30 @@ type HostConfig struct {
 	// RTTEcho is where players probe this host's ping (host:port); empty takes what the host reports (its
 	// --rtt-echo on its --public-host). Plan WPR.16.
 	RTTEcho string `yaml:"rtt_echo"`
+	// Operator is who registered the host (registration.go); empty for a configured one.
+	Operator string `yaml:"-"`
 
 	token string
+}
+
+// RegistrationConfig: who may register server hosts, how often entries are renewed, and players' own games.
+type RegistrationConfig struct {
+	Operators []OperatorConfig `yaml:"operators"`
+	// HeartbeatSeconds is how often a host or a listed game registers again; an entry three heartbeats old is
+	// dropped. Default 15.
+	HeartbeatSeconds float64 `yaml:"heartbeat_seconds"`
+	PlayerGames      bool    `yaml:"player_games"`     // signed-in players may list games their own game hosts
+	MaxPlayerGames   int     `yaml:"max_player_games"` // per player; default 1
+}
+
+// OperatorConfig is someone who runs server hosts: their key, how many hosts they may register, and where.
+type OperatorConfig struct {
+	Name     string   `yaml:"name"`
+	KeyFile  string   `yaml:"key_file"`  // at least 16 characters
+	MaxHosts int      `yaml:"max_hosts"` // default 4
+	Regions  []string `yaml:"regions"`   // empty: any region
+
+	key string
 }
 
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
@@ -179,6 +204,34 @@ func (c *Config) check() error {
 		if t.Name == "" {
 			t.Name = t.ID
 		}
+	}
+	if c.Registration.HeartbeatSeconds <= 0 {
+		c.Registration.HeartbeatSeconds = 15
+	}
+	if c.Registration.MaxPlayerGames <= 0 {
+		c.Registration.MaxPlayerGames = 1
+	}
+	keys := map[string]bool{}
+	for i := range c.Registration.Operators {
+		op := &c.Registration.Operators[i]
+		if !nameRe.MatchString(op.Name) || seen["o"+op.Name] {
+			return fmt.Errorf("operator name %q: lowercase letters, digits and dashes, unique", op.Name)
+		}
+		seen["o"+op.Name] = true
+		if op.MaxHosts <= 0 {
+			op.MaxHosts = 4
+		}
+		if op.KeyFile == "" {
+			return fmt.Errorf("operator %s needs key_file", op.Name)
+		}
+		var err error
+		if op.key, err = readSecret(c.file(op.KeyFile), 16); err != nil {
+			return fmt.Errorf("operator %s: %w", op.Name, err)
+		}
+		if keys[op.key] || op.key == c.adminToken {
+			return fmt.Errorf("operator %s: its key is another's", op.Name)
+		}
+		keys[op.key] = true
 	}
 	for i := range c.Hosts {
 		h := &c.Hosts[i]

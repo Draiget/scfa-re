@@ -72,6 +72,33 @@ hosts:
 
 Relative file names are read from the configuration file's folder. Token files hold at least 16 characters; spaces and line ends at their end are dropped. Unknown keys are refused.
 
+## Registration
+
+Hosts don't have to be in the configuration. An operator the `registration` section names runs `server-host` with `--control <service URL>` and the operator key, and the host registers itself; the service then follows it exactly as a configured host (polls, lobbies, requests, placement). The host registers again every heartbeat, and the service drops a host it hasn't heard from for three heartbeats. A stopping host takes itself off. Players list the games their own game hosts (player-hosted server games, [CLIENT_SERVER.md](CLIENT_SERVER.md)) the same way, with their FAF sign-in instead of a key.
+
+```yaml
+registration:
+  heartbeat_seconds: 15      # default 15
+  player_games: true         # signed-in players may list games their own game hosts
+  max_player_games: 1        # per player, default 1
+  operators:
+    - name: alice            # lowercase letters, digits and dashes
+      key_file: alice.key    # at least 16 characters; give it to the operator
+      max_hosts: 4           # default 4
+      regions: [eu]          # leave out for any region
+```
+
+`server-host` registers with `--control <service URL> --control-key-file <operator key file> --control-name <name> --control-url <where the service reaches its REST API> --control-region <region>`. It sends its admin token with the registration: the service needs it to read the host, as for a configured host's `token_file`. A configured host's name can't be registered, and a name stays its operator's until that host is dropped. Registrations are kept in memory: after a restart of the service the hosts are back within a heartbeat, and players' games likewise.
+
+| Request | Does |
+|---|---|
+| `POST /api/v1/register/host` | with `Authorization: Bearer <operator key>`: `{"name": "ext-1", "url": "https://ext-1.example.org", "token": "<host admin token>", "region": "eu", "rtt_echo": "203.0.113.5:27180"}` registers or renews; answers `name` and `heartbeat_seconds`. `400` for a bad field or a region the operator may not use, `401` without a known key, `409` for a configured host's name, another operator's or the operator's `max_hosts` reached |
+| `DELETE /api/v1/register/host/<name>` | the operator takes its host off |
+| `GET /api/v1/games` | every listed player-hosted game: `id`, `name`, `map`, `address` (host:port to join), `region`, `version`, `players`, `max_players`, `password`, `state` (`lobby`, `playing`), `host_uid`, `host_name`, `created`, `seen`; every signed-in user |
+| `POST /api/v1/games` | a signed-in player lists a game their own game hosts: `{"name": "...", "map": "scmp_009", "address": "203.0.113.7:27240", "region": "eu", "version": "3841", "players": 1, "max_players": 4, "password": false, "state": "lobby"}`; answers `game` and `heartbeat_seconds`. `403` with `player_games` off or for the admin token, `409` past `max_player_games` |
+| `PUT /api/v1/games/<id>` | the same body: renews the listing (its heartbeat) and updates it; the host only, `404` for a game already dropped |
+| `DELETE /api/v1/games/<id>` | takes it off; the host or an admin |
+
 ## Sign-in
 
 The service is an OpenID Connect client of FAF's provider (Hydra) and signs users in with the authorization-code flow and PKCE (S256):
@@ -140,13 +167,13 @@ Lobbies are named `<host>/<id>` (`key`), for example `eu-1/l3`.
 
 | Request | Does |
 |---|---|
-| `GET /api/v1/health` | `store` (`redis` or `memory`), `hosts`, `hosts_reachable`; no sign-in |
+| `GET /api/v1/health` | `store` (`redis` or `memory`), `hosts` (configured and registered), `hosts_reachable`, `games` (player-hosted); no sign-in |
 | `GET /auth/login?return=<where>` | starts the sign-in (above) |
 | `GET /auth/callback` | the provider's redirect back |
 | `POST /auth/logout` | ends the session |
 | `GET /api/v1/me` | `user` (`uid`, `name`, `via`: `session`, `access_token` or `admin_token`), `roles`, `tournaments` (as below), `player_hosting` |
 | `GET /api/v1/tournaments` | admins and global organisers: every tournament with its lists; others: the ones they are in, with `you` (`organiser`, `player`, `observer`), and the lists where they organise |
-| `GET /api/v1/hosts` | each host. Organisers and admins: `name`, `region`, `reachable`, `error`, `machine`, `cpu_model`, `cpus`, `nodes`, `load` (mean CPU % over 10 s), `memory_total_mb`, `memory_available_mb`, `lobbies` (running), `player_hosting`, `pool_games`, `pool_queued`, `pool_max_games`, `rtt_echo`, `checked`. Players: `name`, `region`, `reachable`, `lobbies`, `player_hosting`, `rtt_echo` |
+| `GET /api/v1/hosts` | each host. Organisers and admins: `name`, `region`, `reachable`, `error`, `machine`, `cpu_model`, `cpus`, `nodes`, `load` (mean CPU % over 10 s), `memory_total_mb`, `memory_available_mb`, `lobbies` (running), `player_hosting`, `pool_games`, `pool_queued`, `pool_max_games`, `rtt_echo`, `operator` (a registered host's), `checked`. Players: `name`, `region`, `reachable`, `lobbies`, `player_hosting`, `rtt_echo`, `operator` |
 | `GET /api/v1/hosts/<name>` | one host (organisers, admins) |
 | `GET /api/v1/hosts/<name>/maps`, `/settings[?map=<id>]`, `/hint?players=<n>&km=<km>`, `POST /api/v1/hosts/<name>/plan`, `GET /api/v1/hosts/<name>/maps/<id>/preview.png` | the host's own answers ([SERVER_DASHBOARD.md](SERVER_DASHBOARD.md)), for a lobby form (organisers, admins) |
 | `GET /api/v1/lobbies[?host=<name>&tournament=<id>&running=1]` | every lobby, as its viewer may see it (below) |
@@ -202,9 +229,11 @@ Those who run the lobby, and the player whose request made it, also get every se
 
 | Event | Data |
 |---|---|
-| `snapshot` | first, once: `hosts` and `lobbies` now, as the GETs give them |
+| `snapshot` | first, once: `hosts`, `lobbies` and `games` now, as the GETs give them |
 | `host` | a host whose state changed (reachability, lobbies, player hosting, load by 5 points or more) |
-| `host_removed` | `name`: a host taken out of the configuration |
+| `host_removed` | `name`: a host taken out of the configuration, or a registered one that left or missed its heartbeats |
+| `game` | a player-hosted game listed or renewed, whole |
+| `game_removed` | `id`: a player-hosted game taken off or dropped |
 | `lobby` | a lobby that changed, whole, as its viewer may see it |
 | `lobby_removed` | `key`: a lobby the host no longer lists |
 | `lobby_event` | to those who run the lobby (and the requesting player of a hosted one): `key`, `event` (the lobby server's: `joined`, `left`, `ready`, `countdown`, `launched`, `game_started`, `result`, `game_ended`, `observer_request`, `log`, ...) and its `data` |
@@ -227,4 +256,4 @@ The channel `events` carries the changes. Roles, tournaments and hosts aren't in
 
 ## Tests
 
-`go test ./cmd/control-service` runs the sign-in against the mock provider (`tools/oidcmock`: public and confidential clients, a reused state, a wrong PKCE verifier, a wrong nonce, access tokens with a missing scope, another key, another issuer, expired), roles and allowlists, the host registry against fake hosts (polling, least loaded placement, a host that doesn't fit, a host that stops answering, views per viewer, ops, stopping, players' requests), ping reports and placement by ping (validation, the order with ties, unreachable and unmeasured hosts, open seats, the preview, a request) and the event stream. With `CONTROL_TEST_REDIS=<host:port>` the same tests run on that Redis (each under its own key prefix, removed afterwards).
+`go test ./cmd/control-service` runs the sign-in against the mock provider (`tools/oidcmock`: public and confidential clients, a reused state, a wrong PKCE verifier, a wrong nonce, access tokens with a missing scope, another key, another issuer, expired), roles and allowlists, the host registry against fake hosts (polling, least loaded placement, a host that doesn't fit, a host that stops answering, views per viewer, ops, stopping, players' requests), ping reports and placement by ping (validation, the order with ties, unreachable and unmeasured hosts, open seats, the preview, a request), registration (a registered host followed and taken off, every refusal, a host dropped after its heartbeats; players' games listed, renewed only by their host, dropped) and the event stream. `go test ./cmd/server-host -run Registration` checks the host's side: it renews every heartbeat, leaves on stop and never sends its key in the body. With `CONTROL_TEST_REDIS=<host:port>` the same tests run on that Redis (each under its own key prefix, removed afterwards).

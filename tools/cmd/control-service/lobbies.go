@@ -317,7 +317,7 @@ func (s *server) decodeCreate(w http.ResponseWriter, r *http.Request, cfg *Confi
 		fail(w, http.StatusBadRequest, err)
 		return nil, false
 	}
-	if b.Host != "" && cfg.host(b.Host) == nil {
+	if b.Host != "" && !s.knownHost(cfg, b.Host) {
 		fail(w, http.StatusNotFound, fmt.Errorf("no host %q", b.Host))
 		return nil, false
 	}

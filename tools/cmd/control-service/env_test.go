@@ -289,6 +289,7 @@ type envOpts struct {
 	nameInIDToken bool
 	secret        string
 	extraYAML     string
+	files         map[string]string // more files in the configuration's folder (keys the extra YAML names)
 }
 
 func newEnv(t *testing.T, hosts map[string]*fakeHost, o envOpts) *env {
@@ -319,6 +320,9 @@ func newEnv(t *testing.T, hosts map[string]*fakeHost, o envOpts) *env {
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, "admin.token"), []byte(e.admin+"\n"), 0o600))
+	for name, text := range o.files {
+		must(os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600))
+	}
 	secretLine := ""
 	if o.secret != "" {
 		must(os.WriteFile(filepath.Join(dir, "oidc.secret"), []byte(o.secret), 0o600))

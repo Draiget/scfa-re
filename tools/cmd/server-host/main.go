@@ -54,6 +54,11 @@ func main() {
 	ports := flag.String("ports", "27200-27299", "game ports the lobbies take, first-last")
 	maxLobbies := flag.Int("max-lobbies", 32, "most lobbies running at once")
 	rttEchoFlag := flag.String("rtt-echo", "", "UDP address answering players' RTT probes: empty for the --listen port number on --game-ip, a port, host:port, or off")
+	control := flag.String("control", "", "a control service to register with (its root URL); needs --control-key-file, --control-name, --control-url and --control-region")
+	controlKeyFile := flag.String("control-key-file", "", "file holding the operator key the control service gave")
+	controlName := flag.String("control-name", "", "the name this host registers under (lowercase letters, digits, dashes)")
+	controlURL := flag.String("control-url", "", "where the control service reaches this host's REST API, e.g. https://host.example.org")
+	controlRegion := flag.String("control-region", "", "the region this host registers in, e.g. eu")
 	var maps mapFlags
 	flag.Var(&maps, "maps", "<label>=<folder> holding map folders; repeat for several (e.g. fa=... vault=...)")
 	flag.Parse()
@@ -164,6 +169,23 @@ func main() {
 	}
 	srv := &http.Server{Addr: *listen, Handler: a, ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 16 << 10}
 
+	// docs/CONTROL_SERVICE.md "Registration": registered with a control service while running, taken off on stop.
+	registered := make(chan struct{})
+	if *control != "" {
+		if *controlKeyFile == "" || *controlName == "" || *controlURL == "" || *controlRegion == "" {
+			log.Fatalf("--control needs --control-key-file, --control-name, --control-url and --control-region")
+		}
+		key, err := readKeyFile(*controlKeyFile)
+		if err != nil {
+			log.Fatalf("--control-key-file: %v", err)
+		}
+		reg := &registration{Control: *control, Key: key, Name: *controlName, URL: strings.TrimRight(*controlURL, "/"),
+			Token: token, Region: *controlRegion, RTTEcho: a.rttEcho}
+		go reg.run(stop, registered)
+	} else {
+		close(registered)
+	}
+
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
@@ -171,6 +193,7 @@ func main() {
 		log.Printf("stopping: every lobby's server first")
 		m.stopAll()
 		close(stop)
+		<-registered // off the control service's list before the API goes
 		if a.echo != nil {
 			_ = a.echo.close()
 		}

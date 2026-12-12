@@ -196,7 +196,7 @@ func hostView(cfg *Config, who Principal, h HostState) any {
 		return h
 	}
 	return map[string]any{"name": h.Name, "region": h.Region, "reachable": h.Reachable, "lobbies": h.Lobbies,
-		"player_hosting": h.PlayerHosting && cfg.PlayerHosting, "rtt_echo": h.RTTEcho}
+		"player_hosting": h.PlayerHosting && cfg.PlayerHosting, "rtt_echo": h.RTTEcho, "operator": h.Operator}
 }
 
 // canOrganiseAny: an admin, a global organiser, or an organiser of some tournament.

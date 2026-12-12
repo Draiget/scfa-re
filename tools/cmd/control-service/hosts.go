@@ -96,6 +96,7 @@ type HostState struct {
 	PoolGames     int     `json:"pool_games"`
 	PoolMaxGames  int     `json:"pool_max_games"`
 	RTTEcho       string  `json:"rtt_echo,omitempty"` // where players probe its ping (plan WPR.16)
+	Operator      string  `json:"operator,omitempty"` // who registered it; empty for a configured host
 	Checked       string  `json:"checked"`
 }
 
@@ -177,13 +178,14 @@ func runningState(state string) bool {
 
 // event is one message on the store's channel, and (redacted per viewer) one SSE event to web clients.
 type event struct {
-	Type  string          `json:"type"` // host, lobby, lobby_removed, lobby_event, host_removed
+	Type  string          `json:"type"` // host, lobby, lobby_removed, lobby_event, host_removed, game, game_removed
 	Key   string          `json:"key,omitempty"`
 	Host  *HostState      `json:"host,omitempty"`
 	Lobby *LobbyState     `json:"lobby,omitempty"`
 	Event string          `json:"event,omitempty"` // a lobby_event's name, as the lobby server sends it
 	Data  json.RawMessage `json:"data,omitempty"`
 	Meta  *lobbyMeta      `json:"meta,omitempty"` // a lobby_event's lobby's record, for who may see it
+	Game  *PlayerGame     `json:"game,omitempty"` // a player-hosted game (registration.go)
 }
 
 const eventsChannel = "events"
@@ -220,7 +222,7 @@ type hostMap struct {
 
 func newPoller(h *hostClient, store Store, interval time.Duration) *poller {
 	return &poller{h: h, store: store, interval: interval, kick: make(chan struct{}, 1),
-		host: HostState{Name: h.cfg.Name, Region: h.cfg.Region}, lobbies: map[string]*LobbyState{}, sigs: map[string]string{},
+		host: HostState{Name: h.cfg.Name, Region: h.cfg.Region, Operator: h.cfg.Operator}, lobbies: map[string]*LobbyState{}, sigs: map[string]string{},
 		streams: map[string]context.CancelFunc{}, meta: map[string]*lobbyMeta{}}
 }
 
@@ -332,7 +334,7 @@ func (p *poller) poll(ctx context.Context) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	hs := HostState{Name: p.h.cfg.Name, Region: p.h.cfg.Region, Checked: now}
+	hs := HostState{Name: p.h.cfg.Name, Region: p.h.cfg.Region, Operator: p.h.cfg.Operator, Checked: now}
 	var hostDoc struct {
 		Host struct {
 			Name     string `json:"name"`
