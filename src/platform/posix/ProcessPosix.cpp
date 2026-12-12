@@ -14,6 +14,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <string_view>
 #include <thread>
 
 #include <fcntl.h>
@@ -45,10 +46,31 @@ namespace platform::process
     if (url.rfind("https://", 0) != 0 && url.rfind("http://", 0) != 0) {
       return std::unexpected("not a web address: " + url);
     }
+    // Run starts a path with posix_spawn, which searches no PATH: a bare name is a file in the working folder.
 #if SCFA_PLATFORM_MACOS
-    const std::string program = "open"; // macOS's opener (LaunchServices)
+    const std::string program = "/usr/bin/open"; // macOS's opener (LaunchServices), part of the system volume
 #else
-    const std::string program = "xdg-open";
+    // xdg-open where a shell would find it: the first absolute PATH folder that holds it. A relative or empty entry
+    // names the working folder, which isn't searched.
+    std::string program;
+    const char* const path = std::getenv("PATH");
+    for (std::string_view rest = path != nullptr ? path : "/usr/bin:/bin"; program.empty();) {
+      const std::size_t colon = rest.find(':');
+      const std::string_view folder = rest.substr(0, colon);
+      if (folder.starts_with('/')) {
+        const std::string candidate = std::string(folder) + "/xdg-open";
+        if (::access(candidate.c_str(), X_OK) == 0) {
+          program = candidate;
+        }
+      }
+      if (colon == std::string_view::npos) {
+        break;
+      }
+      rest.remove_prefix(colon + 1);
+    }
+    if (program.empty()) {
+      return std::unexpected(std::string("no xdg-open on PATH"));
+    }
 #endif
     // The opener hands the page to the browser and ends; a browser that was already running keeps its own process.
     auto result = Run(program, {url}, std::chrono::seconds(20));

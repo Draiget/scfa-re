@@ -39,7 +39,7 @@ namespace platform::process
    * Opens `url` (http or https only; anything else is refused) in the system's browser and returns once the system
    * took it or refused it. Windows: the shell, with COM set up on the calling thread for the call, as the shell's
    * handlers need, or on an account with no default browser the command a browser registered for https links; run it
-   * off the game's thread, as it can take a moment. Linux: xdg-open; macOS: open.
+   * off the game's thread, as it can take a moment. Linux: xdg-open from PATH; macOS: /usr/bin/open.
    */
   [[nodiscard]] std::expected<void, std::string> OpenInBrowser(const std::string& url);
 
