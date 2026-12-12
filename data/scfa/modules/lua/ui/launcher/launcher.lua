@@ -1279,6 +1279,19 @@ function OpenWaitingBox(launcher, summary)
             local why = kWaitingFor[request.waitingFor or ''] or
                 (position == 1 and 'It starts as soon as the server has room.' or '')
             Say(detail, 'detail', ahead .. why, C.muted)
+        elseif request.state == 'downloading' then
+            -- The server doesn't have the map: it fetches it from FAF's map vault, then the game starts as usual.
+            local done, total = request.downloadDone or 0, request.downloadTotal or 0
+            local got = string.format('%.1f MB so far', done / 1048576)
+            if done <= 0 then
+                got = 'starting the download'
+            elseif total > 0 then
+                got = string.format('%.1f of %.1f MB (%d%%)', done / 1048576, total / 1048576,
+                    math.floor(100 * done / total))
+            end
+            Say(big, 'big', 'Getting the map', C.accent)
+            Say(detail, 'detail', "Our server doesn't have this map yet and is downloading it from FAF's map vault: " ..
+                got .. '. It keeps the map for later games.', C.muted)
         elseif request.state == 'starting' then
             Say(big, 'big', 'Starting your game', C.accent)
             Say(detail, 'detail', 'The server is starting the game; its lobby opens in a few seconds.', C.muted)
@@ -2046,6 +2059,7 @@ end
 
 local kRequestStates = {
     sending = 'Asking our server for the game',
+    downloading = 'Our server is downloading the map',
     queued = 'Waiting for a free game server',
     starting = 'Our server is starting the game',
     lobby = 'The game is ready on our server',
@@ -2107,6 +2121,8 @@ function Launcher:FollowServerRequest(status)
     end
     if request.state == 'queued' and request.position > 0 then
         text = text .. ' (' .. request.position .. (request.position == 1 and ', next)' or ' in line)')
+    elseif request.state == 'downloading' and (request.downloadTotal or 0) > 0 then
+        text = text .. string.format(' (%d%%)', math.floor(100 * (request.downloadDone or 0) / request.downloadTotal))
     end
     if request.cancelling then
         text = 'Cancelling the request'

@@ -480,13 +480,17 @@ namespace
   struct ServerRequestJob
   {
     std::mutex lock;
-    std::string state = "sending"; ///< sending, queued, starting, lobby, game, ended, refused, cancelled, failed
-    std::string message;           ///< the service's or host's reason, or why the job failed
-    int position = 0;              ///< in the host's queue, 1 is next
-    std::string waitingFor;        ///< while queued: games, cores, memory, network or ports; empty: it starts next
-    std::string ref;               ///< <host>/<id>
-    std::string lobbyKey;          ///< <host>/<lobby id> once it has one
-    std::string join;              ///< the player's join line
+    /// sending, downloading, queued, starting, lobby, game, ended, refused, cancelled, failed
+    std::string state = "sending";
+    std::string message;    ///< the service's or host's reason, or why the job failed
+    int position = 0;       ///< in the host's queue, 1 is next
+    std::string waitingFor; ///< while queued: games, cores, memory, network or ports; empty: it starts next
+    /// While downloading: the host fetches the map from FAF's vault, this many bytes of the archive's (0: not known).
+    double downloadDone = 0.0;
+    double downloadTotal = 0.0;
+    std::string ref;      ///< <host>/<id>
+    std::string lobbyKey; ///< <host>/<lobby id> once it has one
+    std::string join;     ///< the player's join line
     std::string service;
     std::atomic<bool> stop{false};
     std::atomic<bool> cancel{false};
@@ -3089,6 +3093,10 @@ namespace
       position != nullptr && position->kind == JsonNode::Kind::Number ? static_cast<int>(position->number) : 0;
     job.message = record.String("reason");
     job.waitingFor = record.String("waiting_for");
+    const JsonNode* const download = record.Get("download");
+    const bool downloading = download != nullptr && download->kind == JsonNode::Kind::Object;
+    job.downloadDone = downloading ? download->Number("done") : 0.0;
+    job.downloadTotal = downloading ? download->Number("total") : 0.0;
     const JsonNode* const lobby = record.Get("lobby");
     if (lobby == nullptr || lobby->kind != JsonNode::Kind::Object) {
       return;
@@ -3296,8 +3304,9 @@ namespace
   }
 
   /**
-   * table FafOnline_ServerRequest(): the player's request (state, message, position, waitingFor, ref, lobbyKey, ready:
-   * its lobby has the player's seat to join, service), or nil without one.
+   * table FafOnline_ServerRequest(): the player's request (state, message, position, waitingFor, downloadDone and
+   * downloadTotal in bytes while the host downloads its map, ref, lobbyKey, ready: its lobby has the player's seat to
+   * join, service), or nil without one.
    */
   int ServerRequestBody(
     lua_State* const L
@@ -3314,6 +3323,8 @@ namespace
     SetField(L, "message", job.message);
     SetField(L, "position", static_cast<double>(job.position));
     SetField(L, "waitingFor", job.waitingFor);
+    SetField(L, "downloadDone", job.downloadDone);
+    SetField(L, "downloadTotal", job.downloadTotal);
     SetField(L, "ref", job.ref);
     SetField(L, "lobbyKey", job.lobbyKey);
     SetField(L, "service", job.service);
