@@ -67,6 +67,9 @@ namespace moho
     /// Finishes every queued job and releases the workers and the pool's async dispatch.
     void Close();
 
+    /// Shows the workers every queued job now, whatever `sim_JobStreamPublishBatch` holds back (sim thread).
+    void Publish();
+
     /// True while jobs may be pending (between the first Enqueue that used the workers and Close).
     [[nodiscard]] bool IsOpen() const noexcept;
 

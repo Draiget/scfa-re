@@ -415,6 +415,13 @@ namespace moho
     mImpl->Close();
   }
 
+  void CSimJobStream::Publish()
+  {
+    if (mImpl->open) {
+      mImpl->PublishWritten();
+    }
+  }
+
   bool CSimJobStream::IsOpen() const noexcept
   {
     return mImpl->open;
