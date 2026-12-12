@@ -272,9 +272,15 @@ namespace
     // Engine change (issue #566): the first head's modes are the window system's for the display the game goes
     // full screen on (the Display option, else the one the window is on), on every renderer. Vulkan lists no
     // modes of its own, so its Primary Adapter list held only Windowed and full screen could not be chosen again;
-    // DXGI's list joined every output of the card. The device's own list stays for the second head, and for the
-    // first when the window system knows no modes.
-    if (adapterIndex == 0) {
+    // DXGI's list joined every output of the card. The device's own list stays for the second head, for Direct3D 9
+    // and 10, whose exclusive full screen takes only a mode (refresh rate included) its adapter lists, and for the
+    // first head when the window system knows no modes.
+    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+    const bool exclusiveFullscreen = context != nullptr &&
+      (context->mDeviceType == gpg::gal::DeviceApi::Direct3D9 ||
+       context->mDeviceType == gpg::gal::DeviceApi::Direct3D10);
+    if (adapterIndex == 0 && !exclusiveFullscreen) {
       int display = moho::APP_ChosenDisplay();
       if (display == 0 && moho::sMainWindow != nullptr) {
         display = platform::window::DisplayOfWindow(moho::sMainWindow->GetPlatformWindow());
@@ -289,8 +295,8 @@ namespace
         );
       }
     }
-    if (adapterModes.empty()) {
-      gpg::gal::Device::GetInstance()->GetModesForAdapter(adapterModes, adapterIndex);
+    if (adapterModes.empty() && device != nullptr) {
+      device->GetModesForAdapter(adapterModes, adapterIndex);
     }
 
     fa::vector<gpg::gal::HeadAdapterMode> modes;
@@ -1437,6 +1443,17 @@ void moho::SetupDisplayAndCardSettings()
     const std::vector<platform::window::DisplayInfo> displays = platform::window::ListDisplays();
     for (std::size_t index = 0; index < displays.size(); ++index) {
       const platform::window::DisplayInfo& display = displays[index];
+      // What a bug report needs: the displays the game sees, and how many full-screen modes each lists.
+      gpg::Logf(
+        "display %u: %s, %dx%d at %d Hz, %u full-screen modes%s",
+        static_cast<unsigned>(index + 1U),
+        display.name.c_str(),
+        display.pixelWidth,
+        display.pixelHeight,
+        display.refreshHz,
+        static_cast<unsigned>(platform::window::ListDisplayModes(static_cast<int>(index + 1U)).size()),
+        display.primary ? ", primary" : ""
+      );
       const fa::string text = gpg::STR_Printf(
         "%u: %s (%dx%d)%s",
         static_cast<unsigned>(index + 1U),
