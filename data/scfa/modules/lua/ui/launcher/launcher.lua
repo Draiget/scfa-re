@@ -4215,7 +4215,21 @@ end
 --- Builds the launcher. `buildFafMenu` builds FAF's own main menu (the hook passes it); the launcher no longer opens
 --- it, and main.lua falls back to it only when the launcher fails to load.
 function CreateUI(buildFafMenu)
-    UIUtil.SetCurrentSkin('uef')
+    if Battle.InBattle() then
+        -- Over the battle's game UI: the skin's fonts and colours, without the layout pass SetCurrentSkin ends with.
+        -- That pass lays out the hidden HUD again through every UI mod's SetLayout hook, and a mod that expects its
+        -- own HUD controls stopped the launcher there, leaving the battle on screen with no launcher (issue #565).
+        -- False, as uiutil.lua starts it: nil is an undeclared global to FAF's strict globals.
+        local changeLayout = UIUtil.changeLayoutFunction
+        UIUtil.changeLayoutFunction = false
+        local ok, why = pcall(UIUtil.SetCurrentSkin, 'uef')
+        UIUtil.changeLayoutFunction = changeLayout
+        if not ok then
+            WARN('LAUNCHER: the skin over the battle: ' .. tostring(why))
+        end
+    else
+        UIUtil.SetCurrentSkin('uef')
+    end
     import('/lua/ui/game/gamemain.lua').supressExitDialog = false
     -- No profile yet: one made at once (FAF's main menu asked for a name first), named after the FAF login later.
     EnsureProfile()

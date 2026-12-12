@@ -31,6 +31,25 @@ namespace moho
 
       return dynamic_cast<IWldUIProvider*>(sWldUIProvider);
     }
+
+    /**
+     * Engine addition: moves the session to its next step unless the UI's Lua, run inside this
+     * step (the game interface's build), ended it with `ExitGame` (`Exit`). The binary stored the
+     * next step regardless (0x0088C682 in DoInitializing), so that exit was lost and the game went
+     * on: the menu battle whose launcher failed over the game kept playing with no launcher and no
+     * HUD (issue #565). DoPreload needs none: its WLD_Teardown leaves the action Inactive while the
+     * loading screen's Lua runs, and ExitGame does nothing then.
+     */
+    void SetNextFrameActionUnlessExit(
+      const EWldFrameAction next
+    ) noexcept
+    {
+      if (gWldFrameAction == EWldFrameAction::Exit) {
+        gpg::Logf("World session: the interface ended the session while it was built; leaving it");
+        return;
+      }
+      gWldFrameAction = next;
+    }
   } // namespace
 
   // gActiveWldSession: moho/sim/WldSessionState.cpp (WldSessionState.h).
@@ -948,8 +967,11 @@ namespace moho
       // `mEveryoneIsReady` - so without this the session sits in Waiting
       // forever showing "waiting for other players", local game or not.
       // Engine addition (wld_ReadyAfterFirstFrame): not until the first frame of the interface just
-      // built has been drawn (WLD_DoPostInitializing); the binary declared it here.
-      if (wld_ReadyAfterFirstFrame != 0) {
+      // built has been drawn (WLD_DoPostInitializing); the binary declared it here. Not at all when
+      // the interface ended the session as it was built (SetNextFrameActionUnlessExit).
+      if (gWldFrameAction == EWldFrameAction::Exit) {
+        gReadyAfterFirstFrame = false;
+      } else if (wld_ReadyAfterFirstFrame != 0) {
         gReadyAfterFirstFrame = true;
       } else if (CClientManagerImpl* const clientManager = simDriver->GetClientManager(); clientManager != nullptr) {
         clientManager->Cleanup();
@@ -958,7 +980,7 @@ namespace moho
       if (outContinue != nullptr) {
         *outContinue = false;
       }
-      gWldFrameAction = EWldFrameAction::PostInitialize;
+      SetNextFrameActionUnlessExit(EWldFrameAction::PostInitialize);
     }
 
     /**
