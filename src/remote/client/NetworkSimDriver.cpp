@@ -98,6 +98,7 @@ namespace scfa::remote::client
     std::int32_t net_ClientPredict = 1;
     std::int32_t net_ClientPredictMaxLead = 8;
     std::int32_t net_ClientPredictSmoothMs = 150;
+    std::int32_t net_ClientPredictPoses = 1;
 
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredict(
       "net_ClientPredict",
@@ -115,6 +116,12 @@ namespace scfa::remote::client
       "Server-mode games: how long a correction of your own units' predicted place takes to fade, in milliseconds "
       "(default 150; 0 applies it at once).",
       &net_ClientPredictSmoothMs
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictPoses(
+      "net_ClientPredictPoses",
+      "Server-mode games: 1 (default) draws your own units' bodies and animation where they are predicted; 0 moves "
+      "only their position (selection ring, bars) and leaves the body on the display's beat.",
+      &net_ClientPredictPoses
     );
 
     [[nodiscard]] double NowSeconds() noexcept
@@ -670,6 +677,10 @@ namespace scfa::remote::client
     // selection ring and bars. The bones are those of the beat it is shown at when the view buffer already holds that
     // beat, else of the newest view holding the unit, so its animation runs on the led beat as far as the data goes.
     // The prior pose is the one shown last tick, so the session blends on from what the screen showed.
+    if (net_ClientPredictPoses == 0) {
+      mOwnDelivered->shownPose.clear(); // switched back on, each unit starts again from the data's pose
+      return;
+    }
     std::unordered_map<std::uint32_t, std::size_t> inPacket;
     for (std::size_t i = 0; i < packet.mUnitUpdates.size(); ++i) {
       inPacket.emplace(static_cast<std::uint32_t>(packet.mUnitUpdates[i].mEntityId), i);

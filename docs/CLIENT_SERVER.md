@@ -66,6 +66,7 @@ Effects are made when their view arrives, which is about the buffer's depth befo
 | `net_ClientPredict` | 1 | 0 shows own units with everything else |
 | `net_ClientPredictMaxLead` | 8 | the most beats own units are shown ahead |
 | `net_ClientPredictSmoothMs` | 150 | how long a correction takes to fade; 0 applies it at once |
+| `net_ClientPredictPoses` | 1 | 0 leaves own units' bodies and animation on the display's beat (only their position leads) |
 
 Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, how many places were shown ahead and past the newest view, the corrections (count, mean and largest length), how many snapped, and how many poses were placed with the led units (and of them, with the bones of a view ahead of the display).
 
