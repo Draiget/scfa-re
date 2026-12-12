@@ -2349,6 +2349,7 @@ namespace moho
       std::uint64_t mNotRecordedCapCutExp = 0;
       std::uint64_t mNotRecordedOtherExp = 0;
       std::uint64_t mEvicted = 0;
+      std::uint64_t mFirstSeen = 0;
       std::uint64_t mProbesAsked = 0;
       std::uint64_t mChecked = 0;
       std::uint64_t mCheckedExpansions = 0;
@@ -2360,7 +2361,10 @@ namespace moho
       std::vector<SReplayRecord> mSlots;
       std::unordered_map<std::uint64_t, std::uint32_t> mByHash;
       std::uint32_t mNext = 0;
-      std::size_t mBytes = 0;                                      // the records' list storage
+      std::size_t mBytes = 0; // the records' list storage
+      // Input hashes of recent searches that found no record: a search is recorded only when its inputs were seen
+      // before (most searches never repeat, and recording costs about what a hand-over saves on the 12-player game).
+      std::vector<std::uint64_t> mSeen = std::vector<std::uint64_t>(std::size_t{1} << 15, 0u);
       std::unordered_map<const void*, SReplayRecorder> mRecorders; // by PathQueue::Impl
       SReplayStats mStats;
       std::uint64_t mNextReport = 1024;
@@ -2444,7 +2448,7 @@ namespace moho
         "taken=%llu takenExp=%llu refusedEpoch=%llu refusedCluster=%llu refusedProbe=%llu refusedBudget=%llu "
         "probesAsked=%llu checked=%llu checkedExp=%llu mismatches=%llu refusedBudgetExp=%llu refusedClusterExp=%llu "
         "refusedProbeExp=%llu noRecordExp=%llu notRecordedCapCutExp=%llu notRecordedOtherExp=%llu evicted=%llu "
-        "bytes=%llu",
+        "bytes=%llu firstSeen=%llu",
         when,
         static_cast<unsigned long long>(s.mFinished),
         static_cast<unsigned long long>(s.mFinishedExpansions),
@@ -2469,7 +2473,8 @@ namespace moho
         static_cast<unsigned long long>(s.mNotRecordedCapCutExp),
         static_cast<unsigned long long>(s.mNotRecordedOtherExp),
         static_cast<unsigned long long>(s.mEvicted),
-        static_cast<unsigned long long>(ReplayTable().mBytes)
+        static_cast<unsigned long long>(ReplayTable().mBytes),
+        static_cast<unsigned long long>(s.mFirstSeen)
       );
     }
 
@@ -2582,6 +2587,8 @@ namespace moho
     /// Before `Work` begins the front traveler's search with nothing in flight: hands over a record when one holds.
     /// Whether the last TryTake found a record (for the counts of the search that begins next).
     static inline thread_local bool tReplayLookupFound = false;
+    /// Whether the search that begins next is worth recording: a record was found, or its inputs were seen before.
+    static inline thread_local bool tReplayRecordIt = false;
 
     [[nodiscard]] static bool TryTake(
       PathQueue::Impl& impl,
@@ -2591,6 +2598,7 @@ namespace moho
     {
       expected = nullptr;
       tReplayLookupFound = false;
+      tReplayRecordIt = false;
       IPathTraveler* const traveler = impl.mPendingTravelers.front();
       const auto* const finder = dynamic_cast<const CAiPathFinder*>(traveler);
       if (finder == nullptr) {
@@ -2603,11 +2611,19 @@ namespace moho
         return false;
       }
       ++stats.mLookups;
-      const SReplayRecord* const record = FindReplayRecord(inputs, HashReplayInputs(inputs));
+      const std::uint64_t hash = HashReplayInputs(inputs);
+      const SReplayRecord* const record = FindReplayRecord(inputs, hash);
       tReplayLookupFound = record != nullptr;
       if (record == nullptr) {
+        std::uint64_t& seen = table.mSeen[static_cast<std::size_t>(hash >> 49)];
+        tReplayRecordIt = seen == hash;
+        if (!tReplayRecordIt) {
+          ++stats.mFirstSeen;
+          seen = hash;
+        }
         return false;
       }
+      tReplayRecordIt = true;
       ++stats.mHits;
       if (budget <= record->mExpansions) {
         ++stats.mRefusedBudget;
@@ -2652,11 +2668,13 @@ namespace moho
       recorder.mValid = false;
       recorder.mFound = tReplayLookupFound;
       tReplayLookupFound = false;
+      const bool recordIt = tReplayRecordIt;
+      tReplayRecordIt = false;
       recorder.mProbes.clear();
       recorder.mClusters.clear();
       recorder.mCuts = 0;
       const auto* const finder = dynamic_cast<const CAiPathFinder*>(impl.mBase.CurrentTraveler());
-      if (finder == nullptr || !CaptureReplayInputs(*finder, *impl.mOwner, recorder.mInputs)) {
+      if (!recordIt || finder == nullptr || !CaptureReplayInputs(*finder, *impl.mOwner, recorder.mInputs)) {
         return;
       }
       (void)gpg::HaStar::ClusterDirtyStampsFor(
