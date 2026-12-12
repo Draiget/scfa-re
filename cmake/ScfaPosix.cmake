@@ -579,6 +579,10 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/CommandLaneTests.cpp"
   # The decals and sounds lanes: their framing, the server's per-army decal routes, the client's receiver.
   "${PROJECT_SOURCE_DIR}/tests/remote/DecalSoundLaneTests.cpp"
+  # The client's walk lead: a looping track moved on a pose's bones.
+  "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
+  # Own shots made while their unit is shown ahead.
+  "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
@@ -747,7 +751,8 @@ _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
   tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
-  tests/remote/OwnUnitPredictorTests.cpp src/remote/client/OwnUnitPredictor.cpp src/remote/client/BeatSynthesis.cpp)
+  tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp src/remote/client/OwnUnitPredictor.cpp
+  src/remote/client/BeatSynthesis.cpp)
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
