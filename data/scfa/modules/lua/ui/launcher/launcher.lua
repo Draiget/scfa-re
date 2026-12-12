@@ -4707,11 +4707,13 @@ end
 local testJoinDone = false
 local testJoinSeen = false
 local testFriendDone = false
--- SCFA_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp calls this every 2 s until a
--- match starts): Create game, Our server, AI seats, <map>, Create, as a player does. The launcher joins the lobby itself.
+-- SCFA_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] or pc:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp
+-- calls this every 2 s until a match starts): Create game, the place (place 'server': Client-Server, AI seats; 'own':
+-- On my PC, open seats), <map>, Create, as a player does. The launcher joins the lobby itself.
 local testServerAsked = false
 local testServerRejoined = false
-function TestServerHost(map)
+function TestServerHost(map, place)
+    place = place or 'server'
     if not current or current.page ~= 'online' then
         return
     end
@@ -4731,12 +4733,18 @@ function TestServerHost(map)
         return -- the next call picks, so the dialog can be seen first
     end
     local cover = current.hostDialog
-    if table.getn(cover.whereChoices or {}) < 2 then
-        LOG('LAUNCHER TEST: no Our server choice (no control service live?)')
+    local choice
+    for _, entry in cover.whereChoices or {} do
+        if entry.value == place then
+            choice = entry
+        end
+    end
+    if not choice then
+        LOG('LAUNCHER TEST: no ' .. place .. ' choice in the dialog (no control service live?)')
         return
     end
     if not cover.testFilled then
-        cover.whereChoices[2].onPick(cover.whereChoices[2])
+        choice.onPick(choice)
         cover.SetPlayers(kMinServerPlayers)
         if not cover.PickMap(map) then
             LOG('LAUNCHER TEST: no map ' .. tostring(map) .. ' in the dialog')
@@ -4748,7 +4756,7 @@ function TestServerHost(map)
         return
     end
     testServerAsked = true
-    LOG('LAUNCHER TEST: Create game on our server, ' .. map .. ', ' .. kMinServerPlayers .. ' players, AI seats')
+    LOG('LAUNCHER TEST: Create game (' .. place .. '), ' .. map .. ', ' .. kMinServerPlayers .. ' players')
     cover.createButton.onClick(cover.createButton)
 end
 

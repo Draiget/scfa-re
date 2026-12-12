@@ -242,7 +242,9 @@ namespace
    * of a sign-in; SCFA_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafServerSession refuses it for faforever.com);
    * SCFA_ONLINE_AUTOTEST=host:<map>:<seconds> hosts a game once in the lobby and presses Exit after that long in FAF's
    * lobby; with :game after it, presses Launch there and leaves the game after that long as the score screen does.
-   * Either way it quits for real once back in the launcher.
+   * server:<map>:<seconds> and pc:<map>:<seconds> create the game through the Create game window instead, on our
+   * server or On my PC; join:<seconds> joins the first open game listed. Either way it quits for real once back in the
+   * launcher.
    */
   std::string TestSetting(
     const char* const name
@@ -648,6 +650,8 @@ namespace
     std::string autotestMap; ///< the map to host; "join" for the join test
     bool autotestJoin = false;
     bool autotestServer = false;      ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
+    /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
+    std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
     int autotestSeconds = 0;
     bool autotestGame = false; ///< launch the game from FAF's lobby, leave that
@@ -694,17 +698,19 @@ namespace
       }
       if (
         const std::string test = TestSetting(SCFA_ENV("ONLINE_AUTOTEST"));
-        test.starts_with("host:") || test.starts_with("server:")
+        test.starts_with("host:") || test.starts_with("server:") || test.starts_with("pc:")
       ) {
-        autotestServer = test.starts_with("server:");
-        const std::size_t from = autotestServer ? 7 : 5;
+        autotestServer = !test.starts_with("host:");
+        autotestPlace = test.starts_with("pc:") ? "own" : "server";
+        const std::size_t from = test.find(':') + 1;
         const std::size_t colon = test.find(':', from);
         autotestMap = test.substr(from, colon == std::string::npos ? std::string::npos : colon - from);
         autotestSeconds = colon == std::string::npos ? 30 : std::atoi(test.c_str() + colon + 1);
         autotestThenPreview = test.ends_with(":then-preview");
         autotestGame = test.ends_with(":game") || test.contains(":game:");
-        LogLine(("autotest: host on " + autotestMap + ", leave the " + (autotestGame ? "game" : "lobby") + " after " +
-                 std::to_string(autotestSeconds) + " s")
+        LogLine(("autotest: host on " + autotestMap + (autotestServer ? " (" + autotestPlace + ")" : std::string()) +
+                 ", leave the " + (autotestGame ? "game" : "lobby") + " after " + std::to_string(autotestSeconds) +
+                 " s")
                   .c_str());
       } else if (test.starts_with("join:")) {
         autotestMap = "join";
@@ -4650,7 +4656,7 @@ void moho::ONLINE_Frame()
         }
       }
     } else if (s.autotestStep == 0 && s.autotestServer) {
-      // Our server: the launcher's Create game dialog, Our server, AI seats, the map, Create (launcher.lua
+      // Our server or On my PC: the launcher's Create game dialog, that place, the seats, the map, Create (launcher.lua
       // TestServerHost), tried every 2 s until the control service's lobbies are live; the launcher joins by itself.
       if (s.match != MatchState::Idle) {
         s.autotestStep = 1;
@@ -4662,7 +4668,7 @@ void moho::ONLINE_Frame()
           (void)moho::SCR_LuaDoString(
             ("local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
              "if launcher and launcher.TestServerHost then launcher.TestServerHost('" +
-             s.autotestMap + "') end")
+             s.autotestMap + "', '" + s.autotestPlace + "') end")
               .c_str(),
             state
           );
