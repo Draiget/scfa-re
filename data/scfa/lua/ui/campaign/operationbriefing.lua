@@ -5,11 +5,18 @@
 -- * /lua/ui/campaign/selectcampaign.lua opens operation 1 after the first-time timeline movie as
 --   CreateUI('X1CA_001', operationData), the old call shape; FAF's CreateUI takes (parent, scenarioPath) and stopped
 --   there with a gsub error. That call is turned into the one the operation list makes, CreateUI(nil, opMap).
+--   /lua/ui/campaign/campaignmanager.lua's LaunchBriefing (the next briefing after an operation) makes the same old
+--   call with the campaign's faction after it; the briefing starts from the profile's last faction, so that is set to
+--   it first. (The difficulty it also passes can't be preset: FAF's briefing reads 'campaign.difficulty' as a path
+--   into the campaign table, while SetToCurrentProfile stores that name as one key, so the briefing starts at Normal.)
 do
     local scfaBriefingCreateUI = CreateUI
 
-    function CreateUI(parent, scenarioPath)
+    function CreateUI(parent, scenarioPath, campaignID)
         if type(parent) == 'string' and type(scenarioPath) == 'table' and scenarioPath.opMap then
+            if type(campaignID) == 'string' then
+                Prefs.SetToCurrentProfile('last_faction', campaignID)
+            end
             parent, scenarioPath = nil, scenarioPath.opMap
         end
 
