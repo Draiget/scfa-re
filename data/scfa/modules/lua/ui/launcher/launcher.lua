@@ -1586,8 +1586,8 @@ local function OpenHostDialog(launcher)
             choice:Paint(false)
         end
         local notes = {
-            faf = 'Hosted on FAF: players on FAF's own client see it and can join.',
-            server = 'Client-server: our server runs the game and shows each player what their army sees. FAF's game list doesn't show it.',
+            faf = "Hosted on FAF: players on FAF's own client see it and can join.",
+            server = "Client-server: our server runs the game and shows each player what their army sees. FAF's game list doesn't show it.",
             own = 'Client-server on this PC: players join it from our games list. Others need UDP port 27300 open to this PC.',
         }
         Theme.SetText(note, notes[where])
