@@ -11,7 +11,7 @@ Where the game window goes, how it fills the screen, and which graphics card dra
 | **Graphics card** (`graphics_adapter`) | Automatic, or a card by name | after a restart |
 
 - **Alt+Enter** switches between a window and full screen on every renderer. Leaving full screen remembers its mode; going back takes it, or Borderless window the first time. The choice is saved in the profile.
-- A new profile starts in a **borderless window** at the display's own resolution. FAF's and the original game's default, 1024x768 full screen, changed the display's mode; profiles that already hold a mode keep it.
+- A new profile starts in a **borderless window** at the display's own resolution. FAF's and the original game's default, 1024x768 full screen, changed the display's mode; profiles that already hold a mode keep it. The original game's exe, started with a profile that holds Borderless window, does not know the value and falls back to its own full-screen default.
 - The resolution list is the chosen display's (or the one the window is on), from the window system, on every renderer. On Vulkan the list used to hold only Windowed, so once a player chose Windowed, full screen could not be chosen again.
 - **Graphics card, Automatic:** on Vulkan a discrete card is taken before an integrated one. Before this change Vulkan took the first card the system listed whenever it could draw, which on a laptop with two GPUs is often the integrated one. On Direct3D (Windows) Automatic is the card Windows gives the game, which follows Windows' own graphics setting for the program. A card chosen by name holds for every renderer; when it is missing the renderer chooses as for Automatic. The game's log names the card in use (`Vulkan: device created on '...'`).
 
