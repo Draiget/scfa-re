@@ -13,7 +13,7 @@ Two kinds of host appear in its list:
 | Dedicated host | `server-host` on a server machine, one `server` process per lobby | in the service's configuration, or registered by its operator with an operator key and renewed every heartbeat ([CONTROL_SERVICE.md](CONTROL_SERVICE.md) "Registration") |
 | Player-hosted game | a player's own game starts the `server` program next to itself and joins it like any other player | listed by that player's game under `/api/v1/games` with the player's FAF sign-in, renewed every heartbeat |
 
-An entry that misses three heartbeats is dropped, so a host that crashed or lost its network leaves the list within 45 seconds at the default heartbeat of 15 seconds.
+An entry that misses three heartbeats is dropped, so a host that crashed or lost its network leaves the list 45 to 53 seconds after its last heartbeat at the default heartbeat of 15 seconds (the service checks every half heartbeat).
 
 A player-hosted game runs the whole simulation on the host player's machine, so that player could in principle read what the fog of war hides. Tournaments and rated games therefore stay on dedicated hosts; player-hosted games are for ordinary lobbies, where they replace lockstep's wait for the slowest player with one machine's pace.
 

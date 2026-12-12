@@ -141,10 +141,11 @@ namespace
   }
 
   /**
-   * Our own control service, the one this build lists when control-services.txt doesn't exist: its public name,
-   * reachable from anywhere. Until it answers once it stays out of sight (ControlServiceClient::SetQuietUntilLive).
+   * Our master server (docs/CLIENT_SERVER.md), the one this build lists when control-services.txt doesn't exist: its
+   * public name, reachable from anywhere (builds before it followed c2s-scfa.draiget.dev, which stays). Until it
+   * answers once it stays out of sight (ControlServiceClient::SetQuietUntilLive).
    */
-  constexpr const char* kBuiltInControlService = "https://c2s-scfa.draiget.dev";
+  constexpr const char* kBuiltInControlService = "https://scfare-master.draiget.dev";
 
   /**
    * Our control services (docs/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games: one address
