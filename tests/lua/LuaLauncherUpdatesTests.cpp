@@ -255,6 +255,38 @@ namespace
     EXPECT_EQ(Str("return updates.staging"), "2026.11.017");
   }
 
+  // FAF's GetVersion writes a log line on every call, and the launcher's status bar asks for the version on every
+  // refresh (twice a second): the launcher reads it through GetVersionData, which writes nothing.
+  TEST_F(
+    LuaLauncherUpdates,
+    TheGameVersionIsReadWithoutALogLine
+  )
+  {
+    Run(R"(
+      logged = 0
+      versionModule = { GetVersion = function() logged = logged + 1 return '3841' end,
+                        GetVersionData = function() return '3841', 'FAF', 'f643861' end }
+      local plainImport = import
+      function import(path)
+        if path == '/lua/version.lua' then return versionModule end
+        return plainImport(path)
+      end
+      for i = 1, 10 do FafGameVersion() FafGameVersionText() end)");
+    EXPECT_EQ(Num("return logged"), 0.0);
+    EXPECT_EQ(Num("return FafGameVersion()"), 3841.0);
+    EXPECT_EQ(Str("return FafGameVersionText()"), "3841");
+    // FAF's files from before GetVersionData still give the version.
+    Run("versionModule.GetVersionData = nil");
+    EXPECT_EQ(Num("return FafGameVersion()"), 3841.0);
+    // Game files without version.lua: nil, and no import that would warn on every refresh.
+    Run(R"(
+      imported = 0
+      function DiskGetFileInfo() return false end
+      versionModule.GetVersion = function() imported = imported + 1 return '1' end)");
+    EXPECT_TRUE(Bool("return FafGameVersionText() == nil and FafGameVersion() == nil"));
+    EXPECT_EQ(Num("return imported"), 0.0);
+  }
+
   // FAF's game files (updates.lua PollGameFiles): checked once signed in; staged ones are offered as a restart, and
   // a start whose apply was refused doesn't send the player round again.
   class LuaLauncherGameFiles : public LuaLauncherUpdates

@@ -3340,8 +3340,8 @@ local function BuildTopBar(launcher, body)
     local name = Theme.Title(bar, 'Forged Alliance', 13, C.text)
     name.Left:Set(function() return brand.Right() + Scale(12) end)
     name.Top:Set(function() return bar.Top() + Scale(16) end)
-    local versionOk, version = pcall(function() return import('/lua/version.lua').GetVersion() end)
-    local subtitle = Theme.Text(bar, 'Reconstructed Engine  -  ' .. (versionOk and tostring(version) or '?'), 11, C.subtle)
+    local version = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
+    local subtitle = Theme.Text(bar, 'Reconstructed Engine  -  ' .. (version or '?'), 11, C.subtle)
     subtitle.Left:Set(name.Left)
     subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
 
@@ -3682,11 +3682,11 @@ local function BuildRail(launcher, body)
     local name = Theme.Title(rail, 'Forged Alliance', 14, C.text)
     name.Left:Set(nameTop.Left)
     name.Top:Set(function() return nameTop.Bottom() + Scale(2) end)
-    local versionOk, version = pcall(function() return import('/lua/version.lua').GetVersion() end)
+    local version = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
     local subtitle = Theme.Text(rail, 'Reconstructed Engine', 12, C.accent)
     subtitle.Left:Set(nameTop.Left)
     subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
-    local versionText = Theme.Text(rail, 'Game version ' .. (versionOk and tostring(version) or '?'), 11, C.subtle)
+    local versionText = Theme.Text(rail, 'Game version ' .. (version or '?'), 11, C.subtle)
     versionText.Left:Set(nameTop.Left)
     versionText.Top:Set(function() return subtitle.Bottom() + Scale(2) end)
 
@@ -3843,13 +3843,13 @@ local function BuildStatusBar(launcher, body)
     local function FooterText()
         local okInfo, info = pcall(function() return GetEngineInfo() end)
         local engine = okInfo and type(info) == 'table' and info.Version or nil
-        local okFaf, fafVersion = pcall(function() return import('/lua/version.lua').GetVersion() end)
+        local fafVersion = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
         local text = 'Reconstructed engine by Draiget & Contributors'
         if engine and engine ~= '' then
             text = text .. ' | ' .. engine
         end
-        if okFaf and fafVersion and tostring(fafVersion) ~= '' then
-            text = text .. ' - fa/' .. tostring(fafVersion)
+        if fafVersion then
+            text = text .. ' - fa/' .. fafVersion
         end
         return text
     end
