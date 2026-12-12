@@ -3,6 +3,7 @@
 #pragma once
 
 #include <atomic>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 #include <vector>

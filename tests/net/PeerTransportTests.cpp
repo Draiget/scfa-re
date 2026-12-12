@@ -210,7 +210,7 @@ int main(
         std::println(stderr, "--host {} is not an IPv4 address", argv[i + 1]);
         return 2;
       }
-      gSocketHost = ::ntohl(address.s_addr);
+      gSocketHost = ntohl(address.s_addr); // no ::, as ntohl is a macro on macOS
     }
   }
   return RUN_ALL_TESTS();
