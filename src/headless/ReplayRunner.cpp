@@ -976,12 +976,7 @@ namespace scfa::headless
         out.launch = sLiveSaveWorld.launch.get();
         out.map = sLiveSaveWorld.map;
         out.header = [](moho::SSavedGameHeader& header) {
-          header.mVersion = 20;
-          header.mMapName = sLiveSaveWorld.map.c_str();
-          header.mFocusArmy = -1;
-          header.mScenarioInfoText =
-            sLiveSaveWorld.launch != nullptr ? sLiveSaveWorld.launch->mScenarioInfo : fa::string{};
-          header.mLaunchInfo = sLiveSaveWorld.launch;
+          header = moho::SESSIONSAVE_LaunchHeader(sLiveSaveWorld.launch, sLiveSaveWorld.map);
           return true;
         };
         return out.manager != nullptr;

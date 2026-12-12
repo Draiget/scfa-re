@@ -2111,6 +2111,45 @@ namespace moho
     return out;
   }
 
+  SSavedGameHeader SESSIONSAVE_LaunchHeader(
+    const std::shared_ptr<LaunchInfoBase>& launch,
+    const std::string& map
+  )
+  {
+    SSavedGameHeader header{};
+    header.mVersion = 20;
+    header.mMapName = map.c_str();
+    header.mFocusArmy = -1;
+    header.mScenarioInfoText = launch != nullptr ? launch->mScenarioInfo : fa::string{};
+    header.mLaunchInfo = launch;
+    return header;
+  }
+
+  bool SESSIONSAVE_Arm(
+    const std::string& path,
+    std::vector<std::pair<std::string, std::string>> replacements,
+    std::string& why
+  )
+  {
+    SMultiplayerSaveInfo info;
+    if (!SESSIONSAVE_ReadInfo(path, info)) {
+      why = "This isn't a multiplayer save.";
+      return false;
+    }
+    if (info.build != BuildId()) {
+      why = "The save was written by another build (" + info.build + ").";
+      return false;
+    }
+    SArmedRestore armed;
+    armed.armed = true;
+    armed.path = path;
+    armed.saveId = info.saveId;
+    armed.replacements = std::move(replacements);
+    sArmed = std::move(armed);
+    gpg::Logf("SAVE: the next game starts from multiplayer save %s (%s)", HexId(info.saveId).c_str(), path.c_str());
+    return true;
+  }
+
   void SESSIONSAVE_LobbyClosed()
   {
     sServed = SServedSave{};
@@ -2390,37 +2429,22 @@ namespace
   )
   {
     const char* const path = lua_tostring(L, 1);
-    SMultiplayerSaveInfo info;
-    std::string why;
-    if (path == nullptr || !SESSIONSAVE_ReadInfo(path, info)) {
-      why = "This isn't a multiplayer save.";
-    } else if (info.build != BuildId()) {
-      why = "The save was written by another build (" + info.build + ").";
-    }
-    if (!why.empty()) {
-      lua_pushboolean(L, 0);
-      lua_pushstring(L, why.c_str());
-      return 2;
-    }
-    SArmedRestore armed;
-    armed.armed = true;
-    armed.path = path;
-    armed.saveId = info.saveId;
+    std::vector<std::pair<std::string, std::string>> replacements;
     if (lua_istable(L, 2)) {
       lua_pushnil(L);
       while (lua_next(L, 2) != 0) {
         const char* const saved = lua_tostring(L, -2);
         const char* const now = lua_tostring(L, -1);
         if (saved != nullptr && now != nullptr) {
-          armed.replacements.emplace_back(saved, now);
+          replacements.emplace_back(saved, now);
         }
         lua_pop(L, 1);
       }
     }
-    sArmed = armed;
-    gpg::Logf("SAVE: the next game starts from multiplayer save %s (%s)", HexId(info.saveId).c_str(), path);
-    lua_pushboolean(L, 1);
-    lua_pushstring(L, "");
+    std::string why = "This isn't a multiplayer save.";
+    const bool ok = path != nullptr && SESSIONSAVE_Arm(path, std::move(replacements), why);
+    lua_pushboolean(L, ok ? 1 : 0);
+    lua_pushstring(L, ok ? "" : why.c_str());
     return 2;
   }
 

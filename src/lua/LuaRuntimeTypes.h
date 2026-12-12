@@ -421,6 +421,13 @@ struct CClosure
   LuaPlus::TObject upvalue[1];
 };
 
+/**
+ * Engine addition (multiplayer saves on the server, issue #577): a C closure a save writes as another value instead of
+ * by name. The server's sync routing wraps sim functions in C closures (remote/SyncRouting.cpp) and has a save write
+ * each as the function it wraps; a restored game wraps them again. Null: C functions are saved by name only.
+ */
+inline bool (*gLuaSaveCClosureAs)(const CClosure* closure, LuaPlus::TObject& out) = nullptr;
+
 struct LocVar
 {
   TString* varname;

@@ -32,6 +32,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <random>
 #include <charconv>
 #include <exception>
 #include <expected>
@@ -82,6 +83,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/LaunchInfoBuilder.h"
+#include "moho/net/SessionSave.h"
 #include "moho/sim/CWldMap.h"
 #include "remote/ServerClient.h"
 #include "remote/ViewAudit.h"
@@ -2701,6 +2703,20 @@ namespace
     }
     moho::VCR_WriteReplayHeader(*replay, *sessionInfo);
 
+    // Issue #577: `--restore <file.scfamp>` starts the sim from a multiplayer save instead of a new game. Every saved
+    // player has to sit in their saved seat, as the match file names them (SESSIONSAVE_PrepareRestore stops otherwise).
+    std::string restorePath;
+    if (ReadOption("--restore", restorePath)) {
+      std::string why;
+      if (!moho::SESSIONSAVE_Arm(restorePath, {}, why)) {
+        end.error = "--restore: " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
+      Say("Restoring the multiplayer save %s", restorePath.c_str());
+    }
+
     // The issue thread only keeps `net_Lag` of beats ready past the last one taken, so what sets the
     // game's pace is when beats are taken: a client's frames, or this program's loop below.
     moho::sim_LocalLead = 0;
@@ -2731,6 +2747,56 @@ namespace
       }
     } const stopNet{net.get()};
     Say("Map loaded in %.1f s", SecondsSince(loadStart));
+
+    // Issue #577: the server saves its own game (a multiplayer save, .scfamp) into --out, at a beat: `--save-at-beat N`
+    // or the control API's `save`. Each saved player is a seat of the match, connected or not.
+    const std::shared_ptr<moho::LaunchInfoBase> saveLaunch = moho::SESSIONSAVE_LaunchToKeep(sessionInfo->mLaunchInfo);
+    const std::string saveMap = sessionInfo->mMapName.c_str();
+    const auto serverSave = [&](const std::int32_t beat, std::string& why) {
+      moho::SMultiplayerSaveInfo info;
+      std::random_device random;
+      for (std::uint8_t& byte : info.saveId) {
+        byte = static_cast<std::uint8_t>(random());
+      }
+      info.unixTime = static_cast<std::int64_t>(std::time(nullptr));
+      info.map = saveMap;
+      info.sessionName = saveMap;
+      info.localPlayer = "server";
+      const auto& sources = saveLaunch->mCommandSources.mSrcs;
+      for (std::size_t source = 0; source < sources.size(); ++source) {
+        moho::SMultiplayerSavePlayer player;
+        player.name = sources[source].mName.c_str();
+        player.sourceIndex = static_cast<std::int32_t>(source);
+        player.connected = true;
+        player.army = -1;
+        for (std::size_t army = 0; army < end.players.size(); ++army) {
+          if (end.players[army].human && end.players[army].name == player.name) {
+            player.ownerId = end.players[army].uid;
+            player.army = static_cast<std::int32_t>(army);
+          }
+        }
+        info.players.push_back(std::move(player));
+      }
+      return moho::SESSIONSAVE_RequestSave(
+        *simDriver,
+        moho::SESSIONSAVE_LaunchHeader(saveLaunch, saveMap),
+        std::move(info),
+        beat,
+        outDir,
+        [](const bool ok, const std::string& pathOrWhy) {
+        if (ok) {
+          Say("Game saved: %s", pathOrWhy.c_str());
+        } else {
+          Say("The save failed: %s", pathOrWhy.c_str());
+        }
+      },
+        &why
+      );
+    };
+    std::int32_t saveAtBeat = -1;
+    if (std::string text; ReadOption("--save-at-beat", text)) {
+      saveAtBeat = std::atoi(text.c_str());
+    }
 
     const Clock::time_point playStart = Clock::now();
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
@@ -2964,6 +3030,15 @@ namespace
         break;
       }
       sayNetNews();
+      if (saveAtBeat > 0 && started) {
+        std::string why;
+        if (!serverSave(saveAtBeat, why)) {
+          Say("The save at beat %d failed: %s", saveAtBeat, why.c_str());
+        } else {
+          Say("Saving the game at beat %d", saveAtBeat);
+        }
+        saveAtBeat = -1;
+      }
       // Plan WP17.2: the control service's requests in the game. Pause and resume take the operator's path (SIGUSR1).
       if (control) {
         std::vector<scfa::server::SControlRequest> requests;
@@ -2989,6 +3064,18 @@ namespace
                 ",\"beat\":" + std::to_string(end.lastBeat) +
                 ",\"paused\":" + std::string(pausedBy != -1 ? "true" : "false") + waiting + "," + controlSeats()
             );
+          } else if (request.op == "save") {
+            // Issue #577: the game as it is a few beats from now, into --out.
+            const std::int32_t beat = simDriver->DiagDispatchBeat() + 10;
+            std::string why;
+            if (!started) {
+              control->Refuse(request.id, "the game hasn't started");
+            } else if (!serverSave(beat, why)) {
+              control->Refuse(request.id, why);
+            } else {
+              Say("The operator saves the game at beat %d", beat);
+              control->Reply(request.id, "\"beat\":" + std::to_string(beat));
+            }
           } else if (request.op == "armies") {
             control->Reply(request.id, armyBoard.Json(end.lastBeat, boardPlayers()));
           } else if (request.op == "pause" || request.op == "resume") {

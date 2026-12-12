@@ -46,6 +46,14 @@ While a player has dropped out (not heard from for 5 seconds, not yet ejected) a
 
 The save marks each player as connected or not when it was taken. In the restore lobby the seats of players who weren't connected are open: the same player can take theirs back, or anyone else can sit there (the engine then gets the new name for that seat, `ScfaSave_Arm`'s replacements). Someone has to sit there: an empty seat would give every later player another command source than the saved game has, so the launch waits for it. The saved army still has its command source, because the save was taken before the game left the dropped player, so whoever sits in the seat plays that army. The host then opens a new lobby, picks the save with Load save and everyone joins it as an ordinary game.
 
+## Server games
+
+In a client-server game the server runs the only sim, so the server saves it (issue #577). `server --save-at-beat <n>` saves once that many beats have run, and the control API's `save` request saves a few beats from now; either writes a multiplayer save into `--out`, with every seat of the match as a saved player. `server --restore <file>.scfamp` starts the server's sim from a save instead of a new game; the match file has to seat the saved players as the save has them, or the server stops with the reason.
+
+The server's sync routing wraps some of the sim's Lua functions in C closures (`remote/SyncRouting.cpp`), and a save stores Lua C functions only by name. A save writes each wrapper as the function it wraps (`gLuaSaveCClosureAs`), and a restored server wraps them again when its first beat's `Sync` arrives, as a new game does.
+
+The vote in a server game, and restoring a game hosted on a player's PC, come later.
+
 ## The file
 
 Each player writes their own copy into their save folder, as `MP_<date>_<time>_<map>_<id>_<player>.scfamp`. The player's name is in the file name because several games on one machine share one save folder. Every copy of one save has the same save id, beat and checksum.

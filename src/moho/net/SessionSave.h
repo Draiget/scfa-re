@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace moho
@@ -191,6 +192,23 @@ namespace moho
    * players restore.
    */
   void SESSIONSAVE_PrepareRestore(SWldSessionInfo& sessionInfo);
+
+  /**
+   * The launch settings a save keeps for a game run without a world session (headless, the server): the launch, the
+   * map and the scenario text, no focus army.
+   */
+  [[nodiscard]] SSavedGameHeader
+  SESSIONSAVE_LaunchHeader(const std::shared_ptr<LaunchInfoBase>& launch, const std::string& map);
+
+  /**
+   * Chooses `path` for the next game's start, as `ScfaSave_Arm` does: `replacements` maps a saved player's name to the
+   * name now in that seat. False with `why` for a file that isn't a multiplayer save of this build.
+   */
+  [[nodiscard]] bool SESSIONSAVE_Arm(
+    const std::string& path,
+    std::vector<std::pair<std::string, std::string>> replacements,
+    std::string& why
+  );
 
   /// Kinds of `LOBMSG_PeerFeatures` (first payload byte) that pass a save file to a lobby player who hasn't got it.
   /// SaveWant {id[16], u64 offset}; SaveChunk {id[16], u64 offset, u64 total, bytes}; SaveNone {id[16]}.
