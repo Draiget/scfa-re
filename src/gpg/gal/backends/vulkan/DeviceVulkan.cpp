@@ -641,6 +641,17 @@ namespace gpg::gal
     if (pick.index >= 0) {
       mPhysical = mPhysicalDevices[static_cast<std::size_t>(pick.index)];
       mQueueFamily = families[static_cast<std::size_t>(pick.index)];
+      // A discrete card that can't present to the game's window (a hybrid laptop's display driven by the other
+      // card, without the driver's offload support) is passed over: the log says so, as the frame rate will.
+      for (const AdapterCandidate& candidate : candidates) {
+        if (candidate.discrete && !candidate.usable && !candidates[static_cast<std::size_t>(pick.index)].discrete) {
+          gpg::Warnf(
+            "Vulkan: '%s' can't present to the game's window; drawing on '%s'",
+            candidate.name.c_str(),
+            candidates[static_cast<std::size_t>(pick.index)].name.c_str()
+          );
+        }
+      }
     }
     if (mPhysical == VK_NULL_HANDLE) {
       ThrowError("DeviceVulkan.cpp", __LINE__, "no Vulkan 1.3 device can draw to the window");
