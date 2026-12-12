@@ -290,4 +290,11 @@ func TestPlayerGameAddressFromTheListing(t *testing.T) {
 	if code != 200 || out["game"].(map[string]any)["address"] != "[2001:db8::7]:27240" {
 		t.Fatalf("forwarded: %d %v", code, out)
 	}
+	// Behind Cloudflare: its client header wins over the X-Forwarded-For the ingress makes of Cloudflare's address.
+	game["name"] = "Through Cloudflare"
+	code, out = e.do(e.browser(uidPlayerB), http.MethodPost, "/api/v1/games", game,
+		map[string]string{"CF-Connecting-IP": "203.0.113.50", "X-Forwarded-For": "198.51.100.9"})
+	if code != 200 || out["game"].(map[string]any)["address"] != "203.0.113.50:27240" {
+		t.Fatalf("through Cloudflare: %d %v", code, out)
+	}
 }
