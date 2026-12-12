@@ -850,6 +850,14 @@ set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
 
+# The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.
+add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL shell/MouseButtonStateTests.cpp)
+target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
+set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
 add_executable(scfa_slab_tests EXCLUDE_FROM_ALL entity/FixedSlabPoolTests.cpp)
 target_link_libraries(scfa_slab_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_slab_tests PROPERTIES FOLDER "Tests/Sim")
