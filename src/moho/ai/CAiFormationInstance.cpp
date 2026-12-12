@@ -2837,6 +2837,15 @@ namespace moho
     /// Smaller formations keep the walks: a few entries cost less to walk than to index.
     constexpr std::size_t kFormationIndexMinUnits = 16u;
 
+    /// Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
+    void CountFormationIndexCheck()
+    {
+      static std::uint64_t sChecked = 0u;
+      if ((++sChecked & 0xFFFFu) == 0u) {
+        gpg::Logf("FORMATIONINDEX checked %llu indexed answers", static_cast<unsigned long long>(sChecked));
+      }
+    }
+
     void ReportFormationIndexMismatch(
       const char* const what,
       const EntId id,
@@ -2926,6 +2935,7 @@ namespace moho
       return info->mUnitOffsets.try_get(id);
     }
     if (sim_FormationIndexCheck) {
+      CountFormationIndexCheck();
       SUnitOffsetInfo* const walked = info->mUnitOffsets.try_get(id);
       if (walked != found) {
         ReportFormationIndexMismatch("slot", id, found, walked);
@@ -3004,6 +3014,7 @@ namespace moho
       }
     }
     if (sim_FormationIndexCheck && answer >= 0) {
+      CountFormationIndexCheck();
       bool walked = false;
       for (const WeakPtr<IUnit>& link : mUnits) {
         if (link.GetObjectPtr() == unit) {
@@ -3041,6 +3052,7 @@ namespace moho
     if (const SMemberSlot* const slot = FindMemberSlot(unit->GetEntityId())) {
       SOffsetInfo* const indexed = slot->mGroup[layer];
       if (sim_FormationIndexCheck) {
+        CountFormationIndexCheck();
         SOffsetInfo* walked = nullptr;
         for (SOffsetInfo& info : mOffsetInfo[layer]) {
           if (info.mUnitOffsets.contains(unit->GetEntityId())) {
@@ -3766,6 +3778,7 @@ namespace moho
     if (const SMemberSlot* const slot = FindMemberSlot(unit->GetEntityId())) {
       const bool member = slot->mGroup[layer] != nullptr;
       if (sim_FormationIndexCheck) {
+        CountFormationIndexCheck();
         bool walked = false;
         for (const SOffsetInfo& info : mOffsetInfo[layer]) {
           if (info.mUnitOffsets.contains(unit->GetEntityId())) {
