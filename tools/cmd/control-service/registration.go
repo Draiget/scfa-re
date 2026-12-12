@@ -146,6 +146,7 @@ func (s *server) registerRoute(w http.ResponseWriter, r *http.Request, cfg *Conf
 			return
 		}
 		log.Printf("registration: host %s (operator %s) left", name, op.Name)
+		s.stats.count("hosts_left")
 		s.applyHosts()
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
@@ -199,6 +200,9 @@ func (s *server) registerHost(w http.ResponseWriter, r *http.Request, cfg *Confi
 		}
 	}
 	changed := !exists || old.cfg != hc
+	if !exists {
+		s.stats.count("hosts_registered")
+	}
 	s.regs.hosts[hc.Name] = &registeredHost{cfg: hc, operator: op.Name, seen: now}
 	s.regs.mu.Unlock()
 	if changed {
@@ -258,6 +262,7 @@ func (s *server) gamesRoute(w http.ResponseWriter, r *http.Request, cfg *Config,
 			fail(w, http.StatusNotFound, fmt.Errorf("no game %s of yours", rest))
 			return
 		}
+		s.stats.count("games_ended")
 		s.publishGame(event{Type: "game_removed", Key: rest})
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
@@ -354,6 +359,7 @@ func (s *server) listGame(w http.ResponseWriter, r *http.Request, cfg *Config, w
 	s.regs.mu.Unlock()
 	if id == "" {
 		log.Printf("registration: game %s by %s (%d) at %s", out.ID, out.HostName, out.HostUID, out.Address)
+		s.stats.count("games_listed")
 	}
 	s.publishGame(event{Type: "game", Key: out.ID, Game: &out})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "game": out, "claims": claims,
@@ -394,11 +400,13 @@ func (s *server) claimSeat(w http.ResponseWriter, r *http.Request, who Principal
 	}
 	if g.code != "" && subtle.ConstantTimeCompare([]byte(g.code), []byte(b.Code)) != 1 {
 		s.regs.mu.Unlock()
+		s.stats.count("claims_refused")
 		fail(w, http.StatusForbidden, errors.New("wrong join code"))
 		return
 	}
 	if len(g.seats) == 0 {
 		s.regs.mu.Unlock()
+		s.stats.count("claims_refused")
 		fail(w, http.StatusConflict, errors.New("no free seat"))
 		return
 	}
@@ -412,6 +420,7 @@ func (s *server) claimSeat(w http.ResponseWriter, r *http.Request, who Principal
 	out := *g
 	s.regs.mu.Unlock()
 	log.Printf("registration: game %s: %s (%d) claimed a seat", id, who.Name, who.UID)
+	s.stats.count("seats_claimed")
 	s.publishGame(event{Type: "game", Key: id, Game: &out})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "join": line})
 }
@@ -535,12 +544,14 @@ func (s *server) expireOnce(cutoff time.Time) {
 	s.regs.mu.Unlock()
 	for _, name := range hostsGone {
 		log.Printf("registration: host %s missed its heartbeats, dropped", name)
+		s.stats.count("hosts_expired")
 	}
 	if len(hostsGone) > 0 {
 		s.applyHosts()
 	}
 	for _, id := range gamesGone {
 		log.Printf("registration: game %s missed its heartbeats, dropped", id)
+		s.stats.count("games_expired")
 		s.publishGame(event{Type: "game_removed", Key: id})
 	}
 }

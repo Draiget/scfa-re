@@ -24,6 +24,7 @@ type server struct {
 	store   Store
 	reg     *registry
 	regs    *registrations // self-registered hosts and players' games (registration.go)
+	stats   *overviewStats // counts and sampled totals for the control panel (overview.go)
 	hub     *hub
 	ctx     context.Context // the service's lifetime
 	// httpClient is used for the OpenID provider (tests swap it).
@@ -68,12 +69,13 @@ func (s *server) accessName(ctx context.Context, uid int, token string) string {
 }
 
 func newServer(ctx context.Context, cfg *Config, cfgPath string, store Store) *server {
-	s := &server{cfgPath: cfgPath, store: store, reg: newRegistry(store), regs: newRegistrations(), ctx: ctx,
+	s := &server{cfgPath: cfgPath, store: store, reg: newRegistry(store), regs: newRegistrations(), stats: newOverviewStats(), ctx: ctx,
 		httpClient: &http.Client{Timeout: 15 * time.Second}}
 	s.hub = newHub(s)
 	s.hub.start() // subscribed before the pollers publish anything
 	s.apply(cfg)
 	go s.expireRegistrations(ctx)
+	go s.sampleOverviews()
 	return s
 }
 
@@ -193,6 +195,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "store": s.store.Kind(), "hosts": s.hostCount(cfg),
 			"hosts_reachable": up, "games": len(s.playerGames())})
+		return
+	case p == "/api/v1/overview" && r.Method == http.MethodGet:
+		s.overviewRoute(w, r, cfg)
 		return
 	case strings.HasPrefix(p, "/api/v1/register/"):
 		s.registerRoute(w, r, cfg, strings.TrimPrefix(p, "/api/v1/register/"))

@@ -36,6 +36,7 @@ listen: 127.0.0.1:27190
 public_url: https://control.example.org   # where browsers reach the service
 cors_origin: http://localhost:5173        # a web UI on another origin (e.g. Vite's dev server); optional
 admin_token_file: control-admin.token     # a bearer token with the admin role, for scripts; optional
+monitor_token_file: monitor.token         # a bearer token that reads GET /api/v1/overview only (the control panel); optional
 session_hours: 12
 poll_seconds: 2                           # how often each host is read
 player_hosting: true                      # signed-in players may ask for a game they host
@@ -100,6 +101,20 @@ registration:
 | `POST /api/v1/games/<id>/claim` | `{"code": "..."}` (only when the game has a code): one free seat's join line for the signed-in player, `join`; the same line again when that player asks twice. `403` for a wrong code, `409` for the host itself or when no seat is free |
 | `DELETE /api/v1/games/<id>` | takes it off; the host or an admin |
 
+## Control panel
+
+`tools/dashboard/master.html` is the master server's control panel: the servers the service follows (configured and registered, with their machine, load, running lobbies and players), the lobbies running on them, the games players host on their own PCs, the counts since the service started and the last day of totals. It reads `GET /api/v1/overview` every 5 seconds and changes nothing.
+
+`GET /api/v1/overview` answers admins and the monitor token (`monitor_token_file`), which opens this one request and nothing else; it may not be the admin token or an operator key. The page sends no token: the web server it is served from passes `/master-api/overview` to the service with the monitor token added, so put that page where only operators reach it. For a dev build, `VITE_MASTER_OVERVIEW_URL` names another address.
+
+The answer: `now`, `started`, `uptime_seconds`, `public_url`, `heartbeat_seconds`, `player_games_on`, `history_every_seconds` (30), and
+
+- `totals`: `hosts`, `hosts_reachable`, `hosts_registered`, `server_lobbies` (running on the hosts), `server_games` (of those, in game), `server_players` (their human seats), `server_connected` (of those, joined and neither lost nor gone), `pool_games`, `pool_queued`, `cpus`, `player_games`, `player_games_playing`, `player_players`, `player_open_seats`;
+- `hosts`: each host as `GET /api/v1/hosts` gives it to an admin, with `kind` (`configured`, `registered`), `url`, `seen_seconds` (a registered host's last heartbeat), `players`, `connected`, `ais`, `lobby_states` (running lobbies by state), `stale`, and `lobby_list`: each running lobby's `id`, `name`, `state`, `phase`, `beat`, `kind`, `origin`, `map`, `players`, `ais`, `connected`, `observers`, `created`, `started_at`, `stale` (no join lines);
+- `player_games`: each listed game as `GET /api/v1/games` gives it, with `claimed` (seats players took), `age_seconds` and `seen_seconds`;
+- `counts` since the service started: `hosts_registered`, `hosts_left`, `hosts_expired`, `games_listed`, `games_ended`, `games_expired`, `seats_claimed`, `claims_refused`;
+- `peaks` of the sampled totals, and `history`: a sample every 30 s for the last day (`t`, `hosts`, `hosts_reachable`, `server_lobbies`, `server_players`, `server_connected`, `player_games`, `player_players`). Counts, peaks and history are kept in memory and start again with the service.
+
 ## Sign-in
 
 The service is an OpenID Connect client of FAF's provider (Hydra) and signs users in with the authorization-code flow and PKCE (S256):
@@ -162,13 +177,14 @@ The server dashboard (`tools/dashboard`, [SERVER_DASHBOARD.md](SERVER_DASHBOARD.
 
 ## API
 
-Every request under `/api/v1/` needs a session cookie or a bearer token (above), except `GET /api/v1/health`; otherwise the answer is `401`. Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with `400` (refused, with the reason), `401` (not signed in), `403` (the roles don't allow it, or a cookie change from another origin), `404` (no such path, host, lobby or request), `409` (no host can take it now), `502` (a host didn't answer) or `503` (the cache didn't answer). A host's own refusal is passed on with its status and reason.
+Every request under `/api/v1/` needs a session cookie or a bearer token (above), except `GET /api/v1/health` (and `GET /api/v1/overview`, which takes the monitor token as well); otherwise the answer is `401`. Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with `400` (refused, with the reason), `401` (not signed in), `403` (the roles don't allow it, or a cookie change from another origin), `404` (no such path, host, lobby or request), `409` (no host can take it now), `502` (a host didn't answer) or `503` (the cache didn't answer). A host's own refusal is passed on with its status and reason.
 
 Lobbies are named `<host>/<id>` (`key`), for example `eu-1/l3`.
 
 | Request | Does |
 |---|---|
 | `GET /api/v1/health` | `store` (`redis` or `memory`), `hosts` (configured and registered), `hosts_reachable`, `games` (player-hosted); no sign-in |
+| `GET /api/v1/overview` | the control panel's document ("Control panel" above); admins and the monitor token |
 | `GET /auth/login?return=<where>` | starts the sign-in (above) |
 | `GET /auth/callback` | the provider's redirect back |
 | `POST /auth/logout` | ends the session |

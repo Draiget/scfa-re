@@ -22,9 +22,12 @@ type Config struct {
 	PublicURL  string `yaml:"public_url"`  // where browsers reach this service; the cookie is Secure when it is https
 	CORSOrigin string `yaml:"cors_origin"` // a web UI served from another origin (e.g. Vite's dev server)
 	// AdminTokenFile holds a bearer token with the admin role, for scripts (at least 16 characters).
-	AdminTokenFile string     `yaml:"admin_token_file"`
-	OIDC           OIDCConfig `yaml:"oidc"`
-	Roles          struct {
+	AdminTokenFile string `yaml:"admin_token_file"`
+	// MonitorTokenFile holds a bearer token that reads GET /api/v1/overview and nothing else (the control panel's
+	// proxy sends it; at least 16 characters).
+	MonitorTokenFile string     `yaml:"monitor_token_file"`
+	OIDC             OIDCConfig `yaml:"oidc"`
+	Roles            struct {
 		Admins     []int `yaml:"admins"`     // FAF user ids
 		Organisers []int `yaml:"organisers"` // may run organised lobbies of any tournament
 	} `yaml:"roles"`
@@ -34,14 +37,15 @@ type Config struct {
 	// Registration: hosts that register themselves with an operator key, and games players' own games host
 	// (registration.go).
 	Registration RegistrationConfig `yaml:"registration"`
-	SessionHours  float64      `yaml:"session_hours"`
-	PollSeconds   float64      `yaml:"poll_seconds"`
-	KeyPrefix     string       `yaml:"key_prefix"` // Redis key prefix
+	SessionHours float64            `yaml:"session_hours"`
+	PollSeconds  float64            `yaml:"poll_seconds"`
+	KeyPrefix    string             `yaml:"key_prefix"` // Redis key prefix
 	// FafAPI is FAF's API root for players' profiles (profiles.go); empty: https://api.faforever.com.
 	FafAPI string `yaml:"faf_api"`
 
 	dir          string // the config file's folder: relative file names are read from there
 	adminToken   string
+	monitorToken string
 	clientSecret string
 }
 
@@ -188,6 +192,15 @@ func (c *Config) check() error {
 			return fmt.Errorf("admin_token_file: %w", err)
 		}
 	}
+	if c.MonitorTokenFile != "" {
+		var err error
+		if c.monitorToken, err = readSecret(c.file(c.MonitorTokenFile), 16); err != nil {
+			return fmt.Errorf("monitor_token_file: %w", err)
+		}
+		if c.monitorToken == c.adminToken {
+			return errors.New("monitor_token_file: the monitor token must not be the admin token")
+		}
+	}
 	if len(o.Scopes) == 0 {
 		o.Scopes = []string{"openid", "public_profile"}
 	}
@@ -228,7 +241,7 @@ func (c *Config) check() error {
 		if op.key, err = readSecret(c.file(op.KeyFile), 16); err != nil {
 			return fmt.Errorf("operator %s: %w", op.Name, err)
 		}
-		if keys[op.key] || op.key == c.adminToken {
+		if keys[op.key] || op.key == c.adminToken || (c.monitorToken != "" && op.key == c.monitorToken) {
 			return fmt.Errorf("operator %s: its key is another's", op.Name)
 		}
 		keys[op.key] = true
