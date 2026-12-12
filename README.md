@@ -103,7 +103,7 @@ Method, per-replay results, earlier runs and the causes of past divergences: [do
 
 ### Renderers and graphics
 
-Direct3D 9 and 10 as the original shipped, plus Direct3D 11, Direct3D 12 and Vulkan 1.3; by default the game takes the newest one that starts ([docs/RENDERER_BACKENDS.md](docs/RENDERER_BACKENDS.md)). On top of the original look, each with its own setting:
+Direct3D 9 and 10 as the original shipped, plus Direct3D 11, Direct3D 12 and Vulkan 1.3; by default the game takes the newest one that starts ([docs/RENDERER_BACKENDS.md](docs/RENDERER_BACKENDS.md)). The display, borderless or exclusive full screen (Alt+Enter switches) and the graphics card are options and command-line switches ([docs/DISPLAY.md](docs/DISPLAY.md)). On top of the original look, each with its own setting:
 
 - **Shadow filtering:** softer, filtered shadows, a larger shadow map and optional contact hardening ([docs/SHADOW_FILTERING.md](docs/SHADOW_FILTERING.md)).
 - **Ambient occlusion:** darkens the feet of buildings, the gaps between units and the creases of their parts ([docs/AMBIENT_OCCLUSION.md](docs/AMBIENT_OCCLUSION.md)).

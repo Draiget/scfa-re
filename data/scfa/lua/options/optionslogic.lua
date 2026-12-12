@@ -299,3 +299,27 @@ do
     end
 end
 
+-- Issue #566: Alt+Enter (moho::APP_ToggleFullscreen) goes between a window and full screen. Leaving full screen
+-- remembers its mode (a resolution or 'borderless'); going back takes it, or Borderless window the first time. With
+-- `save` the choice is the profile's Primary Adapter, as the options screen would store it; a mode the command line
+-- set (/windowed, /fullscreen, /borderless) is switched for this session only.
+function ScfaToggleFullscreen(fullscreen, save)
+    local current = Prefs.GetFromCurrentProfile('options') or {}
+    local target
+    if fullscreen then
+        local mode = current.primary_adapter
+        if save and type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden' then
+            SetPreference('scfa_fullscreen_mode', mode)
+        end
+        target = 'windowed'
+    else
+        target = GetPreference('scfa_fullscreen_mode') or 'borderless'
+    end
+    ConExecute('SC_PrimaryAdapter ' .. target)
+    ConExecute('SC_SecondaryAdapter ' .. tostring(target == 'windowed'))
+    if save then
+        current.primary_adapter = target
+        Prefs.SetToCurrentProfile('options', current)
+        SavePreferences()
+    end
+end

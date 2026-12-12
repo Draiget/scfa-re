@@ -24,6 +24,7 @@
 
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/Logging.h"
+#include "gpg/gal/backends/common/AdapterPick.h"
 #include "gpg/gal/backends/common/BackendErrors.h"
 #include "gpg/gal/backends/common/BlockCompression.h"
 #include "gpg/gal/backends/common/CopyRegion.h"
@@ -616,29 +617,30 @@ namespace gpg::gal
       return false;
     };
 
-    std::uint32_t family = 0U;
-    if (
-      adapter >= 0 && static_cast<std::uint32_t>(adapter) < count &&
-      usable(mPhysicalDevices[static_cast<std::size_t>(adapter)], family)
-    ) {
-      mPhysical = mPhysicalDevices[static_cast<std::size_t>(adapter)];
-      mQueueFamily = family;
-    } else {
-      // Prefer a discrete GPU.
-      for (int pass = 0; pass < 2 && mPhysical == VK_NULL_HANDLE; ++pass) {
-        for (const VkPhysicalDevice device : mPhysicalDevices) {
-          VkPhysicalDeviceProperties properties{};
-          Vk().vkGetPhysicalDeviceProperties(device, &properties);
-          if (pass == 0 && properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
-            continue;
-          }
-          if (usable(device, family)) {
-            mPhysical = device;
-            mQueueFamily = family;
-            break;
-          }
-        }
-      }
+    // Issue #566: DeviceContext::mAdapter is 0 unless `/adapter` set it, so it names a device only then
+    // (AdapterChoice::byIndex). Taking device 0 whenever it could draw put hybrid laptops on the integrated GPU,
+    // which the loader often lists first. The Graphics card option names one by name; otherwise a discrete GPU
+    // comes before the others.
+    std::vector<AdapterCandidate> candidates;
+    std::vector<std::uint32_t> families;
+    for (const VkPhysicalDevice device : mPhysicalDevices) {
+      VkPhysicalDeviceProperties properties{};
+      Vk().vkGetPhysicalDeviceProperties(device, &properties);
+      std::uint32_t family = 0U;
+      const bool canDraw = usable(device, family);
+      candidates.push_back(
+        AdapterCandidate{properties.deviceName, properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, canDraw}
+      );
+      families.push_back(family);
+    }
+    const AdapterChoice& choice = GetAdapterChoice();
+    const AdapterPick pick = PickAdapter(candidates, choice.byIndex, adapter, choice.name, true);
+    if (pick.nameMissing) {
+      gpg::Warnf("Vulkan: the chosen graphics card '%s' is not here or can't draw; choosing one", choice.name.c_str());
+    }
+    if (pick.index >= 0) {
+      mPhysical = mPhysicalDevices[static_cast<std::size_t>(pick.index)];
+      mQueueFamily = families[static_cast<std::size_t>(pick.index)];
     }
     if (mPhysical == VK_NULL_HANDLE) {
       ThrowError("DeviceVulkan.cpp", __LINE__, "no Vulkan 1.3 device can draw to the window");
@@ -2460,6 +2462,21 @@ namespace gpg::gal
   }
 
   void DeviceVulkan::Func1() const {}
+
+  void DeviceVulkan::GetAdapterNames(
+    std::vector<std::string>& outNames
+  ) const
+  {
+    outNames.clear();
+    for (const VkPhysicalDevice device : mPhysicalDevices) {
+      VkPhysicalDeviceProperties properties{};
+      Vk().vkGetPhysicalDeviceProperties(device, &properties);
+      // The CPU's software renderer (llvmpipe, lavapipe) is never a card to choose.
+      if (properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU) {
+        outNames.emplace_back(properties.deviceName);
+      }
+    }
+  }
 
   void DeviceVulkan::GetModesForAdapter(
     fa::vector<HeadAdapterMode>& outModes,

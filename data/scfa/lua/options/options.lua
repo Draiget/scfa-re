@@ -56,6 +56,85 @@ do
     end
 end
 
+-- Issue #566: where and on which card the game draws. Display (key display_monitor): the display full screen and
+-- Borderless window go on, applied at once (SC_Display); Automatic keeps the display the window is on. Graphics card
+-- (key graphics_adapter): the card the renderer draws on, by name, after a restart; Automatic takes the fastest (a
+-- discrete card before an integrated one on Vulkan; on Windows' Direct3D the card Windows gives the game). The engine
+-- fills both lists when the renderer has started (moho::SetupDisplayAndCardSettings); the states here are what an
+-- options screen shows before that.
+do
+    local video = options and options.video
+    if video and video.items then
+        local display = {
+            title = "Display",
+            key = 'display_monitor',
+            type = 'toggle',
+            default = 0,
+            verify = true,
+            set = function(key, value, startup)
+                if not startup then
+                    ConExecute("SC_Display " .. tostring(value or 0))
+                end
+            end,
+            custom = {
+                states = {
+                    { text = "Automatic (where the window is)", key = 0 },
+                },
+            },
+        }
+        local card = {
+            title = "Graphics card",
+            key = 'graphics_adapter',
+            type = 'toggle',
+            default = 'auto',
+            restart = true,
+            custom = {
+                states = {
+                    { text = "Automatic (the fastest)", key = 'auto' },
+                },
+            },
+        }
+        -- A new profile starts in a borderless window at the display's own resolution, not in FAF's (and retail's)
+        -- 1024x768 full screen, which changes the display's mode. The engine sets the same default with the list.
+        for _, item in video.items do
+            if item.key == 'primary_adapter' then
+                item.default = 'borderless'
+                local states = item.custom and item.custom.states
+                local listed = false
+                for _, state in states or {} do
+                    listed = listed or state.key == 'borderless'
+                end
+                if states and not listed then
+                    table.insert(states, 1, { text = "Borderless window (desktop resolution)", key = 'borderless' })
+                end
+                break
+            end
+        end
+        -- Display before Primary Adapter: a change of both moves the game first, then sets the mode there.
+        if not HasOptionKey(video.items, display.key) then
+            local position = 1
+            for index, item in video.items do
+                if item.key == 'primary_adapter' then
+                    position = index
+                    break
+                end
+            end
+            table.insert(video.items, position, display)
+        end
+        -- The card next to the Graphics API, which also takes a restart.
+        if not HasOptionKey(video.items, card.key) then
+            local position = table.getn(video.items) + 1
+            for index, item in video.items do
+                if item.key == 'graphics_api' then
+                    position = index + 1
+                    break
+                end
+            end
+            table.insert(video.items, position, card)
+        end
+    end
+end
+
 -- The replay viewer's keyframes: saved game states it moves back to. Compressed, in replay_keyframes next to the exe
 -- (scfa_replay_keyframes in the temporary folder when the exe's folder can't be written).
 do

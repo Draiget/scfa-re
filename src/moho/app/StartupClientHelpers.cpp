@@ -10,8 +10,10 @@
 
 #include "moho/lua/CScrLuaInitForm.h"
 #include "platform/EnvNames.h"
+#include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/app/CScApp.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Set.h"
 #include <algorithm>
@@ -267,7 +269,29 @@ namespace
   )
   {
     fa::vector<gpg::gal::HeadAdapterMode> adapterModes;
-    gpg::gal::Device::GetInstance()->GetModesForAdapter(adapterModes, adapterIndex);
+    // Engine change (issue #566): the first head's modes are the window system's for the display the game goes
+    // full screen on (the Display option, else the one the window is on), on every renderer. Vulkan lists no
+    // modes of its own, so its Primary Adapter list held only Windowed and full screen could not be chosen again;
+    // DXGI's list joined every output of the card. The device's own list stays for the second head, and for the
+    // first when the window system knows no modes.
+    if (adapterIndex == 0) {
+      int display = moho::APP_ChosenDisplay();
+      if (display == 0 && moho::sMainWindow != nullptr) {
+        display = platform::window::DisplayOfWindow(moho::sMainWindow->GetPlatformWindow());
+      }
+      for (const platform::window::DisplayMode& mode : platform::window::ListDisplayModes(display)) {
+        adapterModes.push_back(
+          gpg::gal::HeadAdapterMode{
+            static_cast<std::uint32_t>(mode.width),
+            static_cast<std::uint32_t>(mode.height),
+            static_cast<std::uint32_t>(std::max(0, mode.refreshHz))
+          }
+        );
+      }
+    }
+    if (adapterModes.empty()) {
+      gpg::gal::Device::GetInstance()->GetModesForAdapter(adapterModes, adapterIndex);
+    }
 
     fa::vector<gpg::gal::HeadAdapterMode> modes;
     AdapterModeDedup published;
@@ -364,6 +388,7 @@ namespace
   constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
   constexpr char kWindowedModeKey[] = "windowed";
+  constexpr char kBorderlessModeKey[] = "borderless";
   void RefreshFidelitySupportLanes(
     const gpg::gal::DeviceContext* const context
   )
@@ -1362,9 +1387,11 @@ void moho::SetupPrimaryAdapterSettings()
 
   if (sAdapterNotCLOverridden != 0) {
     AddOptionStateString(state, &statesTable, 1, "<LOC OPTIONS_0070>Windowed", kWindowedModeKey);
+    // Engine addition (issue #566): full screen at the display's own mode, without a mode change.
+    AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", kBorderlessModeKey);
 
     fa::vector<gpg::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
-    std::int32_t nextStateIndex = 2;
+    std::int32_t nextStateIndex = 3;
     const gpg::gal::HeadAdapterMode* const begin = modes.begin();
     const gpg::gal::HeadAdapterMode* const end = modes.end();
     if (begin != nullptr && end != nullptr) {
@@ -1376,8 +1403,10 @@ void moho::SetupPrimaryAdapterSettings()
       }
     }
 
+    // Engine change (issue #566): a new profile starts borderless at the display's own resolution; retail's
+    // default, 1024x768 full screen, changes the display's mode.
     LuaPlus::LuaObject defaultValue(state);
-    defaultValue.AssignString(state, "1024,768,60");
+    defaultValue.AssignString(state, kBorderlessModeKey);
     OPTIONS_SetCustomData(kPrimaryAdapterKey, optionRoot, defaultValue);
     return;
   }
@@ -1387,6 +1416,66 @@ void moho::SetupPrimaryAdapterSettings()
   LuaPlus::LuaObject defaultValue(state);
   defaultValue.AssignString(state, kCommandLineOverrideModeKey);
   OPTIONS_SetCustomData(kPrimaryAdapterKey, optionRoot, defaultValue);
+}
+
+/**
+ * Engine addition (issue #566): the Display option's states (key `display_monitor`): Automatic (0, the display
+ * the window is on) and each display by its number, name and size; and the Graphics card option's (key
+ * `graphics_adapter`): Automatic and each card the running renderer can draw on, by name.
+ */
+void moho::SetupDisplayAndCardSettings()
+{
+  LuaPlus::LuaState* const state = ResolveStartupLuaState();
+  if (state == nullptr) {
+    return;
+  }
+
+  {
+    LuaPlus::LuaObject optionRoot = BuildOptionRoot(state);
+    LuaPlus::LuaObject statesTable = optionRoot.GetByName("states");
+    AddOptionStateInteger(state, &statesTable, 1, "Automatic (where the window is)", 0);
+    const std::vector<platform::window::DisplayInfo> displays = platform::window::ListDisplays();
+    for (std::size_t index = 0; index < displays.size(); ++index) {
+      const platform::window::DisplayInfo& display = displays[index];
+      const fa::string text = gpg::STR_Printf(
+        "%u: %s (%dx%d)%s",
+        static_cast<unsigned>(index + 1U),
+        display.name.empty() ? "Display" : display.name.c_str(),
+        display.pixelWidth,
+        display.pixelHeight,
+        display.primary ? ", primary" : ""
+      );
+      AddOptionStateInteger(
+        state, &statesTable, static_cast<std::int32_t>(index + 2U), text.c_str(), static_cast<std::int32_t>(index + 1U)
+      );
+    }
+    LuaPlus::LuaObject defaultValue(state);
+    defaultValue.AssignNumber(state, 0.0);
+    OPTIONS_SetCustomData("display_monitor", optionRoot, defaultValue);
+  }
+
+  {
+    LuaPlus::LuaObject optionRoot = BuildOptionRoot(state);
+    LuaPlus::LuaObject statesTable = optionRoot.GetByName("states");
+    AddOptionStateString(state, &statesTable, 1, "Automatic (the fastest)", "auto");
+    std::vector<std::string> cards;
+    if (gpg::gal::Device* const device = gpg::gal::Device::GetInstance()) {
+      device->GetAdapterNames(cards);
+    }
+    std::vector<std::string> listed; // two cards of one model are one choice: the first of them
+    for (const std::string& card : cards) {
+      if (std::find(listed.begin(), listed.end(), card) != listed.end()) {
+        continue;
+      }
+      listed.push_back(card);
+      AddOptionStateString(
+        state, &statesTable, static_cast<std::int32_t>(listed.size() + 1U), card.c_str(), card.c_str()
+      );
+    }
+    LuaPlus::LuaObject defaultValue(state);
+    defaultValue.AssignString(state, "auto");
+    OPTIONS_SetCustomData("graphics_adapter", optionRoot, defaultValue);
+  }
 }
 
 /**

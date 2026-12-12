@@ -134,6 +134,14 @@ set_target_properties(scfa_renderscale_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME render_scale COMMAND scfa_renderscale_tests)
 set_tests_properties(render_scale PROPERTIES LABELS "Render")
 
+# Engine addition (issue #566): which graphics card a renderer draws on (src/gpg/gal/backends/common/AdapterPick.h).
+add_executable(scfa_adapter_pick_tests EXCLUDE_FROM_ALL gal/AdapterPickTests.cpp)
+target_include_directories(scfa_adapter_pick_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_adapter_pick_tests PRIVATE gtest_main)
+set_target_properties(scfa_adapter_pick_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME adapter_pick COMMAND scfa_adapter_pick_tests)
+set_tests_properties(adapter_pick PROPERTIES LABELS "Render")
+
 # Engine addition: the stable shadow box (ren_ShadowStable), pure maths with no device.
 add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp)
 target_include_directories(scfa_shadow_fit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
