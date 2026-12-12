@@ -19,7 +19,7 @@ namespace scfa::online
   namespace
   {
     constexpr std::int32_t kFirstOpenUid = 1001; // as tools/cmd/server-host numbers open seats
-    constexpr int kFactionRandom = 5;
+    constexpr std::uint32_t kFactions = 4;       // UEF, Aeon, Cybran, Seraphim: Faction 1..4
 
     [[nodiscard]] std::string RandomHex(
       const std::size_t bytes
@@ -111,13 +111,17 @@ namespace scfa::online
     b += "    ScenarioFile = " + LuaString(spec.scenarioFile) +
       ",\n    TeamLock = 'locked',\n    AllowObservers = true,\n";
     b += "  },\n  PlayerOptions = {\n";
+    // Each seat's faction is drawn here, as tools/cmd/server-host draws a random one: a player-hosted lobby takes the
+    // host's game options at launch but keeps the seats as written (ServerMain's TakeHostOptions), and the sim can't
+    // create a commander for Faction 5 ("random"), so every army was defeated at the first beat.
+    std::mt19937 factions(seed);
     for (const HostedSeat& seat : seats) {
       // An open seat is named as tools/cmd/server-host names one ("Player <seat>"): FAF's lobby.lua ejects a player
       // whose name is shorter than 2 characters (AddPlayer's Accept), and the joining player's lobby takes this name.
       const std::string name = seat.seat == 1 ? spec.hostName : "Player " + std::to_string(seat.seat);
       b += "    [" + std::to_string(seat.seat) + "] = {\n      PlayerName = " + LuaString(name) +
         ", Human = true, OwnerID = '" + std::to_string(seat.uid) + "', Ready = false, Civilian = false,\n";
-      b += "      Faction = " + std::to_string(kFactionRandom) +
+      b += "      Faction = " + std::to_string(1u + factions() % kFactions) +
         ", Team = 1, StartSpot = " + std::to_string(seat.seat) + ", MEAN = 1500, DEV = 500, PL = 1000,\n";
       b +=
         "      NG = 0, DIV = '', Country = '', Clan = '', BadMap = false, PlayerColor = " + std::to_string(seat.seat) +

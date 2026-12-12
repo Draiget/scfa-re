@@ -7,7 +7,9 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -91,6 +93,15 @@ TEST(
   // FAF's lobby.lua ejects a joining player whose name is shorter than 2 characters: an open seat has a name.
   EXPECT_EQ(match.find("PlayerName = ''"), std::string::npos);
   EXPECT_NE(match.find("PlayerName = 'Player 2'"), std::string::npos);
+  // The seats keep their faction through a player-hosted launch, and the sim has no commander for 5 ("random").
+  EXPECT_EQ(match.find("Faction = 5"), std::string::npos);
+  for (std::uint32_t seed = 0; seed < 64; ++seed) {
+    const std::string drawn = scfa::online::HostedMatchFile(spec, seats, seed);
+    for (std::size_t at = drawn.find("Faction = "); at != std::string::npos; at = drawn.find("Faction = ", at + 1)) {
+      const char faction = drawn[at + std::strlen("Faction = ")];
+      EXPECT_TRUE(faction >= '1' && faction <= '4') << "seed " << seed << ": Faction = " << faction;
+    }
+  }
 }
 
 TEST(
