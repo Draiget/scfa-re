@@ -2986,6 +2986,15 @@ namespace moho
     &sim_ParallelPathCancel
   );
 
+  bool sim_ParallelPathBarrierCancel = true;
+  TConVar<bool> gTConVar_sim_ParallelPathBarrierCancel(
+    "sim_ParallelPathBarrierCancel",
+    "With sim_ParallelPath and sim_ParallelPathCancel: before the sim thread writes what a search running ahead may "
+    "read (a cluster map, the unit grid, an engine call from Lua), the running searches stop at their next expansion "
+    "and are never taken, instead of the sim thread waiting for them to end; the queues serve them (same paths).",
+    &sim_ParallelPathBarrierCancel
+  );
+
   bool sim_ParallelPathWarm = true;
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
     "sim_ParallelPathWarm",
@@ -3169,6 +3178,10 @@ namespace moho
     )
     {
       SJob& job = *static_cast<SJob*>(context);
+      if (job.mCancel.load(std::memory_order_relaxed)) {
+        job.mStopped = true; // sim_ParallelPathCancel: cancelled before it started (a barrier or the phase end ran it)
+        return;
+      }
       thread_local std::unique_ptr<PathQueue::ImplBase> tScratch;
       if (!tScratch) {
         tScratch = std::make_unique<PathQueue::ImplBase>();
@@ -3347,6 +3360,16 @@ namespace moho
         return;
       }
       CSimJobStream& stream = CSimJobStream::Get();
+      if (sim_ParallelPathBarrierCancel && sim_ParallelPathCancel) {
+        // Not waited for: every job not yet ended is dropped or stopped, and none is taken afterwards.
+        for (std::size_t i = 0; i < phase.mUsed; ++i) {
+          SJob& job = *phase.mJobs[i];
+          if (!stream.IsDone(job.mTicket)) {
+            job.mStale = true;
+            job.mCancel.store(true, std::memory_order_relaxed);
+          }
+        }
+      }
       CancelStale(phase, false);
       const std::uint64_t before = stream.Stats().mStolen + stream.Stats().mWaited;
       try {

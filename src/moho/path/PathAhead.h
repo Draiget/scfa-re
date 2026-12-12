@@ -42,6 +42,7 @@ namespace moho
   extern bool sim_ParallelPathNoWait;
   extern bool sim_ParallelPathWarm;
   extern bool sim_ParallelPathCancel;
+  extern bool sim_ParallelPathBarrierCancel;
 
   /// Before the armies tick (sim thread).
   void PATH_BeginArmiesPhase(Sim& sim);
