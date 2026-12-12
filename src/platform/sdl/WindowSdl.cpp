@@ -20,6 +20,7 @@
 #include <Windows.h>
 
 #include "gpg/core/utils/Logging.h"
+#include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/WindowSdlPlatform.h"
 
@@ -33,6 +34,7 @@ namespace
   std::deque<platform::window::Event> gQueued;
   platform::window::EventFilter gEventFilter = nullptr;
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
+  platform::window::sdl::CMouseButtonState gMouseButtons; // the buttons held as each queued event saw them
   platform::window::CursorRequestHandler gCursorRequestHandler = nullptr;
 
   struct RelativeMouse
@@ -432,7 +434,7 @@ namespace
       // second press of a run is a double click (SDL counts on: 3 for a triple click).
       out.clicks = source.button.clicks >= 2 && source.button.clicks % 2 == 0 ? 2 : (source.button.clicks > 0 ? 1 : 0);
       ToPixels(window, source.button.x, source.button.y, out.x, out.y);
-      out.buttonsDown = ButtonsDownOf(SDL_GetMouseState(nullptr, nullptr));
+      out.buttonsDown = ButtonsDownOf(gMouseButtons.Held());
       out.modifiers = ModifiersOf(SDL_GetModState());
       static constexpr int kButtonKeys[] = {0, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON};
       system::OnKey(kButtonKeys[button], down);
@@ -444,7 +446,7 @@ namespace
       out.window = window;
       out.wheel = source.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -source.wheel.y : source.wheel.y;
       ToPixels(window, source.wheel.mouse_x, source.wheel.mouse_y, out.x, out.y);
-      out.buttonsDown = ButtonsDownOf(SDL_GetMouseState(nullptr, nullptr));
+      out.buttonsDown = ButtonsDownOf(gMouseButtons.Held());
       out.modifiers = ModifiersOf(SDL_GetModState());
       return true;
     }
@@ -523,6 +525,7 @@ namespace
     }
     SDL_Event source{};
     while (SDL_PollEvent(&source)) {
+      gMouseButtons.Observe(source);
       if (gToolEventHook != nullptr && gToolEventHook(&source)) {
         continue;
       }
