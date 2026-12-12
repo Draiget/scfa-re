@@ -38,10 +38,11 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
 
 ### The model
 
-- The **lead** `K` is the view buffer's depth plus how far past the newest view a command sent now goes in. The server answers every command with the beat it applied it at (`CommandAnswer`); the client keeps the last 32 answers and uses their median. Before any answer it assumes 3 beats.
+- The **lead** `K` is the view buffer's depth, plus how far past the newest view a command sent now goes in, plus how many beats the unit takes to act on it. The server answers every command with the beat it applied it at (`CommandAnswer`); the client keeps the last 32 answers and uses their median. Before any answer it assumes 3 beats.
+- The sim starts a move a few beats after the order goes in (a path search, the steering's first turn). The client measures that **reaction** for every predicted order, from the beat the order went in to the first view where the unit's step or facing changes (by a fifth of a full-speed step or 10 degrees), and uses the median of the last 9; before any is measured it assumes 2 beats. A predicted move starts that many beats after its order's beat, so the move shows at the click and the server's own start matches it.
 - Each own unit is shown at beat `D + K`, where `D` is the display's beat:
   - up to the newest view `N`, from the server's data, which is exact;
-  - past `N`, carried on from the unit's state at `N`. A move order the data doesn't hold yet steers the unit towards its target with its blueprint's `MaxSpeed`, `MaxAcceleration`, `MaxBrake` and `TurnRate`; a unit moves while it turns, slowing when the target lies behind it, and brakes to stop at the target. Without such an order the unit keeps the last beat's motion and stops at the target of its last order.
+  - past `N`, carried on from the unit's state at `N`. While the data holds an order but doesn't show the unit acting on it yet (at most 10 beats), the prediction runs from the unit's state just before the order's beat instead, so a unit that was already walking turns at once and isn't carried straight on until the server's turn arrives. A move order the data doesn't hold yet steers the unit towards its target with its blueprint's `MaxSpeed`, `MaxAcceleration`, `MaxBrake` and `TurnRate`; a unit moves while it turns, slowing when the target lies behind it, and brakes to stop at the target. Without such an order the unit keeps the last beat's motion and stops at the target of its last order.
 - Moves are the orders a click gives: `Move`, `FormMove`, `AggressiveMove` and `FormAggressiveMove` to a ground point, replacing the queue. Queued orders (shift-click), attacks, builds and the rest are not predicted; their units still lead and show the server's motion as it comes.
 - A group keeps its shape around the click: each unit's goal is the target plus its offset from the group's middle, pulled in to a radius of 2.5 units times the square root of the group's size. The server's formation then corrects the details.
 - Land units stand on the terrain the client holds; other units keep the height in the data.
@@ -71,7 +72,7 @@ Effects are made when their view arrives, which is about the buffer's depth befo
 | `net_ClientPredictWalk` | 1 | 0 leaves led units' legs as the data's bones have them (needs `net_ClientPredictPoses` 1) |
 | `net_ClientPredictShotsMs` | 300 | how long an own shot's start at its led unit fades; 0 shows shots where the server has them |
 
-Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, how many places were shown ahead and past the newest view, the corrections (count, mean and largest length), how many snapped, and how many poses were placed with the led units (and of them, with the bones of a view ahead of the display), how many of those had their walk clip moved (and of those, while the data's bones still stood), and how many own shots started at a led unit.
+Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, the reaction (beats, and how many orders measured it), how many places were shown ahead and past the newest view, the corrections (count, mean and largest length), how many snapped, and how many poses were placed with the led units (and of them, with the bones of a view ahead of the display), how many of those had their walk clip moved (and of those, while the data's bones still stood), and how many own shots started at a led unit.
 
 ### Measured
 

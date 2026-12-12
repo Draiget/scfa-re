@@ -643,8 +643,11 @@ namespace scfa::remote::client
       return;
     }
     const std::int32_t displayBeat = stamp.kind == EBeatKind::Synthesized ? stamp.beat + stamp.ahead : stamp.beat;
-    // The display stands the buffer's depth behind the newest view; an order sent now goes in its lead past that.
-    const std::int32_t lead = mInterp.TargetDepth() + PredictLead();
+    // Own units are shown at the beat an order sent now takes effect: an order goes in its lead past the newest view,
+    // and the unit acts on it the predictor's reaction later. Measured from the newest view, not from the buffer's
+    // target depth: the display can stand further behind than that (slow frames), and orders then showed late.
+    const std::int32_t behind = mPredict.NewestBeat() >= displayBeat ? mPredict.NewestBeat() - displayBeat : 0;
+    const std::int32_t lead = behind + PredictLead() + mPredict.ReactionBeats();
     mPredict.BeginDisplay(displayBeat, lead, stamp.advanced);
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData>& delivered = mOwnDelivered->units;
     std::unordered_set<std::uint32_t> inPacket;
@@ -705,14 +708,17 @@ namespace scfa::remote::client
       mPredictLogged = mViewsTaken;
       const SPredictStats& stats = mPredict.Stats();
       gpg::Logf(
-        "server driver: own units: %llu moves predicted of %llu commands (%llu refused), lead %d beats, %llu of "
+        "server driver: own units: %llu moves predicted of %llu commands (%llu refused), lead %d beats (orders start "
+        "%d beats after they go in, %llu measured), %llu of "
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
         "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
-        static_cast<int>(lead),
+        static_cast<int>(mPredict.LedBeat() - displayBeat), // as shown: held to net_ClientPredictMaxLead
+        static_cast<int>(mPredict.ReactionBeats()),
+        static_cast<unsigned long long>(stats.reactionsMeasured),
         static_cast<unsigned long long>(stats.ledDisplayed),
         static_cast<unsigned long long>(stats.displayed),
         static_cast<unsigned long long>(stats.predictedDisplayed),

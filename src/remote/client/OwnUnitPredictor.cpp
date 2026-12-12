@@ -11,8 +11,22 @@ namespace scfa::remote::client
   namespace
   {
     constexpr float kPi = std::numbers::pi_v<float>;
-    /** Beats a goal in the data may still steer a unit that hasn't got going yet (path search, turning on the spot). */
+    /**
+     * Beats a goal in the data may still steer a unit whose data doesn't show it acting on the order yet (a path
+     * search, a turn starting): the prediction runs from the beat the order went in, not from the newest view.
+     */
     constexpr std::int32_t kStartGraceBeats = 10;
+    /**
+     * The change in a unit's step per beat, as a part of its full-speed step, or in its facing, that shows the server
+     * acting on an order.
+     */
+    constexpr float kReactedStep = 0.2f;
+    constexpr float kReactedTurnRadians = 10.0f * (std::numbers::pi_v<float> / 180.0f);
+    /** The same, for the first beat the change began at (FirstChangedStep). */
+    constexpr float kChangedStep = 0.05f;
+    constexpr float kChangedTurnRadians = 2.0f * (std::numbers::pi_v<float> / 180.0f);
+    /** How many of the last orders ReactionBeats takes the median of. */
+    constexpr std::size_t kReactionWindow = 9;
     /** A goal is dropped this long after it went in, or once the unit stands this close to it. */
     constexpr std::int32_t kGoalLifeBeats = 300;
     constexpr float kArrived = 1.0f;
@@ -189,6 +203,29 @@ namespace scfa::remote::client
           newestHeldCommand = goal.command;
           newestHeld = goal.beat;
         }
+      }
+      // The newest order in the data: once the unit acts on it there, how long that took (ReactionBeats).
+      SGoal* held = nullptr;
+      for (SGoal& goal : unit.goals) {
+        if (goal.answered && goal.beat <= mNewest && (held == nullptr || goal.command > held->command)) {
+          held = &goal;
+        }
+      }
+      if (
+        held != nullptr && !held->reactionSeen && unit.motion.maxSpeed > 0.0f &&
+        mNewest - held->beat < kStartGraceBeats && ReactedSince(unit, held->beat)
+      ) {
+        held->reactionSeen = true;
+        ++mStats.reactionsMeasured;
+        mReactions.push_back(std::max(0, FirstChangedStep(unit, held->beat) - held->beat));
+        if (mReactions.size() > kReactionWindow) {
+          mReactions.pop_front();
+        }
+        std::vector<std::int32_t> sorted(mReactions.begin(), mReactions.end());
+        std::nth_element(
+          sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t>(sorted.size() / 2u), sorted.end()
+        );
+        mReactionBeats = sorted[sorted.size() / 2u];
       }
       SSynthTransform now;
       const bool known = AuthAt(unit, mNewest, now);
@@ -451,14 +488,71 @@ namespace scfa::remote::client
   ) const
   {
     const SGoal* best = nullptr;
+    const std::int32_t reaction = mReactionBeats;
     for (const SGoal& goal : unit.goals) {
-      // A goal the server hasn't answered isn't in the data at any beat the client holds.
-      const std::int32_t from = goal.answered ? goal.beat : std::max(goal.beat, mNewest + 1);
+      // The unit acts on an order `reaction` beats after it goes in, as the server's data shows it does; a goal the
+      // server hasn't answered isn't in the data at any beat the client holds.
+      const std::int32_t from = goal.answered ? goal.beat + reaction : std::max(goal.beat + reaction, mNewest + 1);
       if (from <= beat && (best == nullptr || goal.command > best->command)) {
         best = &goal;
       }
     }
     return best;
+  }
+
+  bool COwnUnitPredictor::ReactedSince(
+    const SUnit& unit,
+    const std::int32_t beat
+  ) const
+  {
+    SSynthTransform a0;
+    SSynthTransform a1;
+    SSynthTransform n0;
+    SSynthTransform n1;
+    if (
+      !AuthAt(unit, beat - 2, a0) || !AuthAt(unit, beat - 1, a1) || !AuthAt(unit, mNewest - 1, n0) ||
+      !AuthAt(unit, mNewest, n1)
+    ) {
+      return true;
+    }
+    const float dx = (n1.px - n0.px) - (a1.px - a0.px);
+    const float dz = (n1.pz - n0.pz) - (a1.pz - a0.pz);
+    const float fullStep = unit.motion.maxSpeed * mConfig.beatSeconds;
+    if (PlaneLength(dx, dz) > kReactedStep * fullStep) {
+      return true;
+    }
+    return std::abs(WrapAngle(YawOf(QuatOf(n1)) - YawOf(QuatOf(a1)))) > kReactedTurnRadians;
+  }
+
+  std::int32_t COwnUnitPredictor::FirstChangedStep(
+    const SUnit& unit,
+    const std::int32_t beat
+  ) const
+  {
+    SSynthTransform a0;
+    SSynthTransform a1;
+    if (!AuthAt(unit, beat - 2, a0) || !AuthAt(unit, beat - 1, a1)) {
+      return mNewest;
+    }
+    const float fullStep = unit.motion.maxSpeed * mConfig.beatSeconds;
+    const float yaw = YawOf(QuatOf(a1));
+    SSynthTransform previous = a1;
+    for (std::int32_t at = beat; at <= mNewest; ++at) {
+      SSynthTransform here;
+      if (!AuthAt(unit, at, here)) {
+        return mNewest;
+      }
+      const float dx = (here.px - previous.px) - (a1.px - a0.px);
+      const float dz = (here.pz - previous.pz) - (a1.pz - a0.pz);
+      if (
+        PlaneLength(dx, dz) > kChangedStep * fullStep ||
+        std::abs(WrapAngle(YawOf(QuatOf(here)) - yaw)) > kChangedTurnRadians
+      ) {
+        return at;
+      }
+      previous = here;
+    }
+    return mNewest;
   }
 
   bool COwnUnitPredictor::Raw(
@@ -467,15 +561,35 @@ namespace scfa::remote::client
     SSynthTransform& out
   ) const
   {
-    if (beat <= mNewest || mNewest < 0) {
+    if (mNewest < 0) {
+      return AuthAt(unit, beat, out);
+    }
+    // The destination the data's last order goes to: carrying on stops there.
+    const SGoal* destination = nullptr;
+    for (const SGoal& goal : unit.goals) {
+      if (goal.answered && goal.beat <= mNewest && (destination == nullptr || goal.command > destination->command)) {
+        destination = &goal;
+      }
+    }
+    // The server took the order, but its data doesn't show the unit acting on it yet (the sim starts a move a few
+    // beats after the order goes in): the prediction runs on from the beat before it, as the unit stood then, instead
+    // of carrying the unit straight on from the newest view. Carried on, a unit already walking showed its turn only
+    // once the server's came, as late as with no prediction at all.
+    std::int32_t from = mNewest;
+    const bool sinceOrder = destination != nullptr && unit.motion.maxSpeed > 0.0f &&
+      mNewest - destination->beat < kStartGraceBeats && !ReactedSince(unit, destination->beat);
+    if (sinceOrder) {
+      from = destination->beat - 1;
+    }
+    if (beat <= from) {
       return AuthAt(unit, beat, out);
     }
     SSynthTransform now;
-    if (!AuthAt(unit, mNewest, now)) {
+    if (!AuthAt(unit, from, now)) {
       return false;
     }
     SSynthTransform before = now;
-    (void)AuthAt(unit, mNewest - 1, before);
+    (void)AuthAt(unit, from - 1, before);
     if (Distance(before, now) > kMaxSynthStep) {
       before = now; // a teleport: no motion to carry on
     }
@@ -493,31 +607,63 @@ namespace scfa::remote::client
     const float vy = now.py - before.py;
     const float vz = now.pz - before.pz;
     float speed = PlaneLength(vx, vz) / dt; // per second
-    const float dataSpeed = speed;         // the newest view's: whether the unit got going on an order it holds
     const float baseYaw = YawOf(QuatOf(now));
     const float turnPerBeat = WrapAngle(baseYaw - YawOf(QuatOf(before)));
     float heading = speed > 0.05f ? std::atan2(vx, vz) : baseYaw;
     float facing = baseYaw; // where the model points (moving backwards it differs from the heading)
-
-    // The destination the data's last order goes to: carrying on stops there.
-    const SGoal* destination = nullptr;
-    for (const SGoal& goal : unit.goals) {
-      if (goal.answered && goal.beat <= mNewest && (destination == nullptr || goal.command > destination->command)) {
-        destination = &goal;
+    // Carrying on keeps the last beat's turn of the step and change of its length too (constant turn rate and
+    // acceleration), held to the blueprint's turn rate and speed: a unit turning round on an order the data holds
+    // keeps turning instead of going straight on until the next view.
+    float stepTurn = 0.0f;
+    float stepGain = 0.0f;
+    {
+      SSynthTransform before2 = before;
+      (void)AuthAt(unit, from - 2, before2);
+      const float ux = before.px - before2.px;
+      const float uz = before.pz - before2.pz;
+      const float stepLength = PlaneLength(vx, vz);
+      const float lastLength = PlaneLength(ux, uz);
+      if (Distance(before2, before) <= kMaxSynthStep && stepLength > 1e-3f && lastLength > 1e-3f) {
+        const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : kPi;
+        stepTurn = std::clamp(WrapAngle(std::atan2(vx, vz) - std::atan2(ux, uz)), -most, most);
+        stepGain = stepLength - lastLength;
+      }
+    }
+    float carryX = vx;
+    float carryZ = vz;
+    // Whether the data shows the unit going for its order's target: slow (getting going, for a while after the order),
+    // heading within 45 degrees of it, or turning towards it. Then the model steers it there, as the sim's steering
+    // does; a unit the data shows going elsewhere (a path around something) is carried on instead.
+    bool forDestination = false;
+    // Heading at it at a steady speed: what holds it below its blueprint's speed (a slope, a crowd) goes on.
+    bool cruising = false;
+    if (destination != nullptr) {
+      const float stepLength = PlaneLength(vx, vz);
+      if (stepLength > 1e-3f) {
+        const float off = WrapAngle(std::atan2(destination->x - now.px, destination->z - now.pz) - std::atan2(vx, vz));
+        forDestination = std::abs(off) < kPi * 0.25f || off * stepTurn > 0.0f;
+        cruising = stepLength >= 0.3f * motion.maxSpeed * dt && std::abs(off) < kPi * 0.25f &&
+          stepGain <= 0.01f * motion.maxSpeed * dt;
+      }
+      if (stepLength < 0.3f * motion.maxSpeed * dt && mNewest - destination->beat < kStartGraceBeats) {
+        forDestination = true; // getting going: a path search, a turn on the spot
       }
     }
 
-    const std::int32_t steps = std::min(beat - mNewest, kMostPredictedBeats);
+    const std::int32_t steps = std::min(beat - from, kMostPredictedBeats);
     for (std::int32_t step = 1; step <= steps; ++step) {
-      const std::int32_t at = mNewest + step;
+      const std::int32_t at = from + step;
       const SGoal* goal = GoalAt(unit, at);
       bool steer = false;
+      bool following = false; // an order the data holds, and shows the unit acting on
       if (goal != nullptr && motion.maxSpeed > 0.0f) {
         const bool inData = goal->answered && goal->beat <= mNewest;
         const float distance = GroundDistance(x, z, goal->x, goal->z);
-        // An order the data doesn't hold yet, or one it holds that the unit hasn't got going on.
-        steer = !inData ||
-          (mNewest - goal->beat < kStartGraceBeats && dataSpeed < 0.3f * motion.maxSpeed && distance > kArrived);
+        // An order the data doesn't hold yet, one it holds that the unit doesn't act on in it yet, or one it holds
+        // that the data shows the unit going for.
+        following = inData && !(sinceOrder && goal == destination) && goal == destination && forDestination &&
+          distance > kArrived;
+        steer = !inData || (sinceOrder && goal == destination) || following;
       }
       if (steer) {
         const float dx = goal->x - x;
@@ -530,8 +676,13 @@ namespace scfa::remote::client
             motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
           facing = WrapAngle(facing + std::clamp(turn, -most, most));
           heading = facing;
-          // Slow enough to stop at the target; barely moving while facing away from it.
+          // Slow enough to stop at the target; barely moving while facing away from it. Following an order the data
+          // holds, no faster than the data shows unless it shows the unit speeding up (a slope or a crowd holds a unit
+          // below its blueprint's speed).
           float target = motion.maxSpeed;
+          if (following && cruising) {
+            target = std::min(target, PlaneLength(vx, vz) / dt);
+          }
           if (brake > 0.0f) {
             target = std::min(target, std::sqrt(2.0f * brake * distance));
           }
@@ -551,8 +702,23 @@ namespace scfa::remote::client
         }
       } else {
         // Carried on by the last beat's motion, stopping at the data's destination.
-        float sx = vx;
-        float sz = vz;
+        const float carried = PlaneLength(carryX, carryZ);
+        if (carried > 1e-6f) {
+          const float current = std::atan2(carryX, carryZ);
+          float turned = current + stepTurn;
+          if (destination != nullptr) {
+            // A turn towards the destination ends once the step points at it (the end of a turn on an order).
+            const float toward = WrapAngle(std::atan2(destination->x - x, destination->z - z) - current);
+            if (toward * stepTurn > 0.0f && std::abs(stepTurn) > std::abs(toward)) {
+              turned = current + toward;
+            }
+          }
+          const float length = std::clamp(carried + stepGain, 0.0f, std::max(motion.maxSpeed * dt, carried));
+          carryX = std::sin(turned) * length;
+          carryZ = std::cos(turned) * length;
+        }
+        float sx = carryX;
+        float sz = carryZ;
         if (destination != nullptr) {
           const float distance = GroundDistance(x, z, destination->x, destination->z);
           const float stepLength = PlaneLength(sx, sz);
@@ -584,8 +750,9 @@ namespace scfa::remote::client
     SUnit& unit
   ) const
   {
-    // Keep what the display may still ask for: from just before the lowest display beat on, and at least two.
-    const std::int32_t keepFrom = std::min(mLowestDisplay, mNewest) - 2;
+    // Keep what the display may still ask for: from just before the lowest display beat on, and at least two; and
+    // what an order may still be predicted from (ReactedSince, Raw: the two beats before it went in).
+    const std::int32_t keepFrom = std::min(mLowestDisplay, mNewest - kStartGraceBeats) - 3;
     while (unit.history.size() > 2u && unit.history[1].beat <= keepFrom) {
       unit.history.pop_front();
     }
