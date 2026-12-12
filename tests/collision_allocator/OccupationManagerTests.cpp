@@ -490,7 +490,7 @@ namespace
       const std::uint32_t before = moho::gPropPlaceSerial;
       const std::uint32_t stampBefore = blockStamp(shape);
       const moho::CollisionDBRect same = shape;
-      shape.RelinkTo(same); // a shape change that keeps the cells
+      moho::CollisionShapeBase::ApplyDeferredRelink({&shape, same}); // a shape change that keeps the cells
       if (isProp) {
         EXPECT_GT(blockStamp(shape), before);
       } else {
