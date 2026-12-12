@@ -535,6 +535,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/ReplayLogTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ArmyBoardTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ListenerLimitTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ControlChannel.cpp"

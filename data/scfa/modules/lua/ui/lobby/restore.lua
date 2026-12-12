@@ -15,6 +15,13 @@ local function Has(name)
     return kind == 'function' or kind == 'cfunction'
 end
 
+-- A lobby on a game server (issue #577): the server runs the only sim, so the server restores the save, not the
+-- players' games. The host's lobby names the save in the game options (ScfaRestoreSave); the server reads it from the
+-- host's save folder (it runs beside the host's game), so nobody else needs a copy.
+local function ServerGame()
+    return rawget(_G, 'ServerLobbySession') == true
+end
+
 function Available()
     return Has('ScfaSave_List') and Has('ScfaSave_Arm')
 end
@@ -33,12 +40,17 @@ function Describe()
         math.floor((launch.gameSeconds or 0) / 60), math.mod(math.floor(launch.gameSeconds or 0), 60))
 end
 
--- The saved army in each slot: StartSpot is the lobby slot the army had.
+-- The saved army in each slot: StartSpot is the lobby slot the army had. Armies that never had a lobby slot are left
+-- out: civilians, and a campaign's scripted armies (not human, no AI personality), which FAF's co-op lobby makes again
+-- at every launch from the scenario (issue #578).
 local function SlotsOf(launch)
     local slots = {}
     for army, options in launch.armies or {} do
-        local slot = tonumber(options.StartSpot) or army
-        slots[slot] = options
+        local scripted = not options.Human and (options.AIPersonality or '') == ''
+        if not options.Civilian and not scripted then
+            local slot = tonumber(options.StartSpot) or army
+            slots[slot] = options
+        end
     end
     return slots
 end
@@ -63,7 +75,7 @@ local function Message(L)
             Open = SeatOpen(state.launch, options),
         }
     end
-    return { Type = 'ScfaRestore', Id = state.id, Map = state.launch.map, Slots = slots }
+    return { Type = 'ScfaRestore', Id = state.id, Map = state.launch.map, Slots = slots, Server = ServerGame() }
 end
 
 --- Replacements for the engine: saved player name -> the name now in that seat, for open seats someone else took.
@@ -133,13 +145,18 @@ function Start(L, path)
     if not options.ScenarioFile and launch.scenario then
         options.ScenarioFile = launch.scenario.file
     end
+    if ServerGame() then
+        options.ScfaRestoreSave = launch.id
+    end
     state = { path = path, id = launch.id, launch = launch, slots = SlotsOf(launch), have = {} }
     L.SetGameOptions(options)
     Apply(L)
-    local ok, armWhy = ScfaSave_Arm(path, Replacements(L, Message(L).Slots))
-    if not ok then
-        state = false
-        return false, armWhy
+    if not ServerGame() then
+        local ok, armWhy = ScfaSave_Arm(path, Replacements(L, Message(L).Slots))
+        if not ok then
+            state = false
+            return false, armWhy
+        end
     end
     L.Comm():BroadcastData(Message(L))
     L.AddChatText(Describe())
@@ -154,6 +171,9 @@ function Stop(L)
     end
     state = false
     ScfaSave_Disarm()
+    if ServerGame() then
+        L.SetGameOptions({ ScfaRestoreSave = false })
+    end
     L.Comm():BroadcastData({ Type = 'ScfaRestore', Id = false })
     L.AddChatText('Back to a new game.')
 end
@@ -183,7 +203,7 @@ function Check(L)
             if now.OwnerID ~= saved.OwnerID and not saved.Open then
                 return now.PlayerName .. ' sits in ' .. saved.Name .. "'s seat; only " .. saved.Name .. ' can have it.'
             end
-            if now.OwnerID ~= L.LocalPlayerID() and not state.have[now.OwnerID] then
+            if not ServerGame() and now.OwnerID ~= L.LocalPlayerID() and not state.have[now.OwnerID] then
                 return now.PlayerName .. " hasn't got the save yet."
             end
         end
@@ -202,7 +222,10 @@ function Check(L)
                 tostring(value) .. '.'
         end
     end
-    -- The host's own choice, with the seats as they are now.
+    -- The host's own choice, with the seats as they are now (on a game server, the server restores it).
+    if ServerGame() then
+        return nil
+    end
     local ok, why = ScfaSave_Arm(state.path, Replacements(L, message.Slots))
     if not ok then
         return why
@@ -267,6 +290,15 @@ function Install(L, handlers)
                 joined = false
                 fetching = false
                 ScfaSave_Disarm()
+                return
+            end
+            if data.Server then
+                -- The game server restores it; this game only plays on (issue #577).
+                if not joined or joined.id ~= data.Id then
+                    L.AddChatText('Restoring a saved game on ' .. tostring(data.Map) .. '.')
+                end
+                joined = { id = data.Id, ok = true, slots = data.Slots or {} }
+                L.Comm():SendData(L.HostID(), { Type = 'ScfaRestoreHave', Id = data.Id, Have = true })
                 return
             end
             local path = ScfaSave_Find(data.Id)

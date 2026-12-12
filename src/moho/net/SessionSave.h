@@ -194,6 +194,13 @@ namespace moho
   void SESSIONSAVE_PrepareRestore(SWldSessionInfo& sessionInfo);
 
   /**
+   * True when `SESSIONSAVE_PrepareRestore` will start this session from a save (one chosen, or `/restoresave`). Such a
+   * session isn't recorded: its replay would start a new game from the lobby's launch and play the restored game's
+   * orders into it.
+   */
+  [[nodiscard]] bool SESSIONSAVE_WillRestore(const SWldSessionInfo& sessionInfo);
+
+  /**
    * The launch settings a save keeps for a game run without a world session (headless, the server): the launch, the
    * map and the scenario text, no focus army.
    */
@@ -209,6 +216,44 @@ namespace moho
     std::vector<std::pair<std::string, std::string>> replacements,
     std::string& why
   );
+
+  /// Issue #577: in a game on a server, the server holds the only sim, runs the vote and saves. A player's game sends
+  /// its ask and answer through these (set by the server-mode driver while it runs) and shows the vote the server
+  /// reports with `SESSIONSAVE_SetRemoteVote`, through the same `ScfaSave_*` calls a lockstep game's panel uses.
+  inline bool (*gSessionSaveRemoteAsk)() = nullptr;
+  inline bool (*gSessionSaveRemoteAnswer)(bool yes) = nullptr;
+
+  struct SRemoteSaveVoter
+  {
+    std::string name;
+    std::string answer; ///< waiting, yes, no
+    bool isLocal{false};
+  };
+
+  /// The server's vote, as the save panel reads it (`ScfaSave_State`).
+  struct SRemoteSaveVote
+  {
+    std::uint32_t id{0};
+    std::string phase{"idle"}; ///< idle, voting, saving, saved, failed
+    std::string text;
+    std::string path; ///< the save's file name on the server, once saved
+    std::string asker;
+    bool askerIsLocal{false};
+    double secondsLeft{0.0};
+    std::vector<SRemoteSaveVoter> voters;
+  };
+
+  /// The server's newest word on the vote. Any thread.
+  void SESSIONSAVE_SetRemoteVote(SRemoteSaveVote vote);
+  /// The server-mode game ended: the next game starts with no vote.
+  void SESSIONSAVE_ClearRemoteVote();
+
+  /// The multiplayer save with id `idHex` (32 hex digits) in `folder`, or empty when there is none there.
+  [[nodiscard]] std::string SESSIONSAVE_FindSave(const std::string& folder, const std::string& idHex);
+
+  /// Issue #577: as `SESSIONSAVE_Arm`, for a game server starting its host's save from the host's lobby: every saved
+  /// seat goes to whoever the lobby put in it (the host's lobby checked who may take which seat).
+  [[nodiscard]] bool SESSIONSAVE_ArmAsSeated(const std::string& path, std::string& why);
 
   /// Kinds of `LOBMSG_PeerFeatures` (first payload byte) that pass a save file to a lobby player who hasn't got it.
   /// SaveWant {id[16], u64 offset}; SaveChunk {id[16], u64 offset, u64 total, bytes}; SaveNone {id[16]}.

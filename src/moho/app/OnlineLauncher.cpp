@@ -34,6 +34,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/console/CConCommand.h"
+#include "moho/net/SessionSave.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -3445,6 +3446,9 @@ namespace
       spec.engineArgs = {"/init", s.realInit};
     }
     spec.folder = (DataFolder() / "hosted").string();
+    if (moho::gSessionSaveFolder != nullptr) {
+      spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
+    }
     spec.version = gpg::diag::BuildVersion();
     // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
     spec.publicHost.clear();

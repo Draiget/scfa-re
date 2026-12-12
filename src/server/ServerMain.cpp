@@ -107,6 +107,7 @@
 #include "server/RoomSignaller.h"
 #include "server/Nftables.h"
 #include "server/ServerNet.h"
+#include "server/ServerSaveVote.h"
 #include "server/ServerViews.h"
 #include "remote/SpeedLimit.h"
 #include "remote/SyncRouting.h"
@@ -145,7 +146,8 @@ namespace
     "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] [--allow-sim-mods] "
     "[--control <ip:port> --control-key <file>] [--rest <ip:port> --rest-token-file <file> [--rest-cors-origin "
     "<origin>]] "
-    "[--checksum-period <beats>] [--digests <file>] [--state-digests <file>]\n";
+    "[--checksum-period <beats>] [--digests <file>] [--state-digests <file>] "
+    "[--save-at-beat <n>] [--restore <file.scfamp> | --restore-folder <dir>]\n";
 
   constexpr double kDefaultStatusMinutes = 10.0;
   // Plan WP13.7: how long a defeated player keeps their view with `DefeatedPlayerView = "disconnect"`: the defeat
@@ -2617,12 +2619,25 @@ namespace
     }
     sessionInfo->mLaunchInfo->mCommandSources.mOriginalSource = -1;
 
-    const std::string replayPath = outDir + "/game.scfareplay";
-    std::unique_ptr<gpg::Stream> replay = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
-    if (replay == nullptr) {
-      end.error = "cannot write " + replayPath;
-      Say("Can't host: %s", end.error.c_str());
-      return kExitBadInput;
+    // Issue #577: a game restored from a multiplayer save (`--restore`, or the host's lobby naming a save with
+    // `--restore-folder`) isn't recorded. Its replay would start a new game from the lobby's launch and play the
+    // restored game's orders into it; observers and a live replay, served from the replay, would watch that new game
+    // too.
+    std::string restoreGiven;
+    std::string restoreFolder;
+    const bool restoring = ReadOption("--restore", restoreGiven) ||
+      (ReadOption("--restore-folder", restoreFolder) && config["GameOptions"].IsTable() &&
+       config["GameOptions"]["ScfaRestoreSave"].IsString());
+    const std::string replayPath =
+      restoring ? std::string("(none: a restored game isn't recorded)") : outDir + "/game.scfareplay";
+    std::unique_ptr<gpg::Stream> replay;
+    if (!restoring) {
+      replay = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
+      if (replay == nullptr) {
+        end.error = "cannot write " + replayPath;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
     }
     // Plan WP13.1, WP15.3: with observers or a live replay, the replay goes through a tee into a log they're both
     // served from, header included, each byte `ObserverDelaySeconds` late.
@@ -2630,6 +2645,13 @@ namespace
     std::string liveText;
     const bool observeGiven = ReadOption("--observe", observeText);
     const bool liveGiven = ReadOption("--live-replay", liveText);
+    if (restoring && (observeGiven || liveGiven)) {
+      end.error =
+        "a game restored from a save has no observers or live replay: they watch the replay, which a restored "
+        "game doesn't have";
+      Say("Can't host: %s", end.error.c_str());
+      return kExitBadInput;
+    }
     std::shared_ptr<scfa::server::CReplayLog> replayLog;
     if (observeGiven || liveGiven) {
       replayLog = std::make_shared<scfa::server::CReplayLog>();
@@ -2701,7 +2723,11 @@ namespace
         return kExitBadInput;
       }
     }
-    moho::VCR_WriteReplayHeader(*replay, *sessionInfo);
+    if (replay) {
+      moho::VCR_WriteReplayHeader(*replay, *sessionInfo);
+    } else {
+      Say("No replay: a restored game's replay would start a new game, not the saved one");
+    }
 
     // Issue #577: `--restore <file.scfamp>` starts the sim from a multiplayer save instead of a new game. Every saved
     // player has to sit in their saved seat, as the match file names them (SESSIONSAVE_PrepareRestore stops otherwise).
@@ -2715,6 +2741,22 @@ namespace
       }
       moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
       Say("Restoring the multiplayer save %s", restorePath.c_str());
+    } else if (
+      std::string folder; ReadOption("--restore-folder", folder) && config["GameOptions"].IsTable() &&
+      config["GameOptions"]["ScfaRestoreSave"].IsString()
+    ) {
+      // A game hosted on a player's PC: the host's lobby restores one of the host's saves (restore.lua puts its id in
+      // the game options), and this server runs beside the host's game, so it reads the save from the host's folder.
+      const std::string id = config["GameOptions"]["ScfaRestoreSave"].GetString();
+      restorePath = moho::SESSIONSAVE_FindSave(folder, id);
+      std::string why = "it isn't in " + folder;
+      if (restorePath.empty() || !moho::SESSIONSAVE_ArmAsSeated(restorePath, why)) {
+        end.error = "the host's multiplayer save " + id + ": " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
+      Say("Restoring the host's multiplayer save %s", restorePath.c_str());
     }
 
     // The issue thread only keeps `net_Lag` of beats ready past the last one taken, so what sets the
@@ -2752,7 +2794,10 @@ namespace
     // or the control API's `save`. Each saved player is a seat of the match, connected or not.
     const std::shared_ptr<moho::LaunchInfoBase> saveLaunch = moho::SESSIONSAVE_LaunchToKeep(sessionInfo->mLaunchInfo);
     const std::string saveMap = sessionInfo->mMapName.c_str();
-    const auto serverSave = [&](const std::int32_t beat, std::string& why) {
+    // The players' save vote (`ESeatMessage::SaveVote`); shared with a save's callback, which the driver may still run
+    // while it stops.
+    const auto saveVote = std::make_shared<scfa::server::CServerSaveVote>();
+    const auto serverSave = [&](const std::int32_t beat, std::string& why, const bool voted) {
       moho::SMultiplayerSaveInfo info;
       std::random_device random;
       for (std::uint8_t& byte : info.saveId) {
@@ -2783,11 +2828,14 @@ namespace
         std::move(info),
         beat,
         outDir,
-        [](const bool ok, const std::string& pathOrWhy) {
+        [saveVote, voted](const bool ok, const std::string& pathOrWhy) {
         if (ok) {
           Say("Game saved: %s", pathOrWhy.c_str());
         } else {
           Say("The save failed: %s", pathOrWhy.c_str());
+        }
+        if (voted) {
+          saveVote->Saved(ok, ok ? std::filesystem::path(pathOrWhy).filename().string() : pathOrWhy);
         }
       },
         &why
@@ -3032,12 +3080,82 @@ namespace
       sayNetNews();
       if (saveAtBeat > 0 && started) {
         std::string why;
-        if (!serverSave(saveAtBeat, why)) {
+        if (!serverSave(saveAtBeat, why, false)) {
           Say("The save at beat %d failed: %s", saveAtBeat, why.c_str());
         } else {
           Say("Saving the game at beat %d", saveAtBeat);
         }
         saveAtBeat = -1;
+      }
+      // Issue #577: the players' save vote. Voters are the humans whose seat is connected and whose army is still in
+      // the game; when all agree, the server saves a few beats ahead, as the control API's `save` does.
+      if (net) {
+        const double voteNow = SecondsSince(playStart);
+        for (const scfa::server::CServerNet::SMatchLobbyMessage& in : net->TakeSaveVotes()) {
+          const std::optional<scfa::remote::ESaveVoteKind> kind = scfa::remote::SaveVoteKind(in.message);
+          if (kind == scfa::remote::ESaveVoteKind::Answer) {
+            saveVote->Answer(in.from, scfa::remote::DecodeSaveVoteAnswer(in.message).value_or(false));
+            continue;
+          }
+          std::vector<scfa::server::CServerSaveVote::SVoter> voters;
+          const std::vector<scfa::server::CServerNet::SSeatState> seats = net->Seats();
+          for (std::size_t army = 0; army < end.players.size(); ++army) {
+            const SMatchPlayer& player = end.players[army];
+            if (!player.human || player.uid == 0 || armyBoard.IsOut(army)) {
+              continue;
+            }
+            for (const scfa::server::CServerNet::SSeatState& seat : seats) {
+              if (seat.uid == player.uid && seat.joined && !seat.lost && !seat.gone) {
+                voters.push_back(scfa::server::CServerSaveVote::SVoter{player.uid, player.name});
+              }
+            }
+          }
+          const std::size_t voterCount = voters.size();
+          std::optional<std::string> refused;
+          if (!started) {
+            refused = "The game hasn't started.";
+          } else {
+            refused = saveVote->Ask(in.from, std::move(voters), voteNow);
+          }
+          if (!refused) {
+            Say(
+              "Player %d asks to save the game (vote %u, %zu voters)",
+              static_cast<int>(in.from),
+              saveVote->State().id,
+              voterCount
+            );
+          } else if (
+            saveVote->State().phase == scfa::remote::ESaveVotePhase::Voting ||
+            saveVote->State().phase == scfa::remote::ESaveVotePhase::Saving
+          ) {
+            net->QueueView(in.from, scfa::remote::EncodeSaveVoteState(saveVote->State())); // the running vote
+          } else {
+            scfa::remote::SSaveVoteState refusal;
+            refusal.phase = scfa::remote::ESaveVotePhase::Failed;
+            refusal.text = "No save: " + *refused;
+            net->QueueView(in.from, scfa::remote::EncodeSaveVoteState(refusal));
+          }
+        }
+        if (saveVote->Tick(voteNow)) {
+          const std::int32_t beat = simDriver->DiagDispatchBeat() + 10;
+          std::string why;
+          if (!serverSave(beat, why, true)) {
+            saveVote->Saved(false, why);
+          } else {
+            Say("The players agreed to save; saving the game at beat %d", beat);
+          }
+        }
+        if (const std::optional<scfa::remote::SSaveVoteState> change = saveVote->TakeChange()) {
+          if (change->phase == scfa::remote::ESaveVotePhase::Failed) {
+            Say("Save vote %u: %s", change->id, change->text.c_str());
+          }
+          const std::vector<std::uint8_t> message = scfa::remote::EncodeSaveVoteState(*change);
+          for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
+            if (seat.joined && !seat.gone) {
+              net->QueueView(seat.uid, message);
+            }
+          }
+        }
       }
       // Plan WP17.2: the control service's requests in the game. Pause and resume take the operator's path (SIGUSR1).
       if (control) {
@@ -3070,7 +3188,7 @@ namespace
             std::string why;
             if (!started) {
               control->Refuse(request.id, "the game hasn't started");
-            } else if (!serverSave(beat, why)) {
+            } else if (!serverSave(beat, why, false)) {
               control->Refuse(request.id, why);
             } else {
               Say("The operator saves the game at beat %d", beat);
@@ -3330,6 +3448,9 @@ namespace
         // Plan WP3.5, WP14.2. The reconnect window runs on meanwhile. A pause someone else ends or takes over isn't
         // renewed.
         for (const scfa::server::CServerNet::SPresence& change : net->TakePresence()) {
+          if (change.gone || change.away) {
+            saveVote->Left(change.uid); // issue #577: a vote they're in can't be unanimous
+          }
           if (change.gone) {
             controlLeft(change.uid);
           } else {

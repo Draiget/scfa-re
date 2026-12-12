@@ -1621,14 +1621,19 @@ namespace moho
       std::string path;
       std::array<std::uint8_t, 16> saveId{};
       std::vector<std::pair<std::string, std::string>> replacements; // saved player name, name now in that seat
+      // Issue #577: a server restoring its host's save takes each saved seat as the host's lobby filled it; the lobby
+      // checked who may sit where (restore.lua's Check).
+      bool anySeats{false};
     };
     SArmedRestore sArmed;
 
-    [[nodiscard]] std::vector<std::string> SaveFiles()
+    [[nodiscard]] std::vector<std::string> SaveFiles(
+      const std::string& in = {}
+    )
     {
       std::vector<std::string> files;
       std::error_code error;
-      const std::filesystem::path folder = PathFromUtf8(DefaultFolder());
+      const std::filesystem::path folder = PathFromUtf8(in.empty() ? DefaultFolder() : in);
       for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
         if (it->is_regular_file(error) && it->path().extension() == kMultiplayerSaveExtension) {
           files.push_back(Utf8FromPath(it->path()));
@@ -1658,7 +1663,17 @@ namespace moho
   namespace
   {
     void PrepareRestoreOrThrow(SWldSessionInfo& sessionInfo);
+    // `/restoresave` is taken by the first multiplayer game of the process only.
+    bool sRestoreArgTaken = false;
   } // namespace
+
+  bool SESSIONSAVE_WillRestore(
+    const SWldSessionInfo& sessionInfo
+  )
+  {
+    return sArmed.armed ||
+      (!sRestoreArgTaken && sessionInfo.mIsMultiplayer && CFG_GetArgOption("/restoresave", 1u, nullptr));
+  }
 
   void SESSIONSAVE_PrepareRestore(
     SWldSessionInfo& sessionInfo
@@ -1682,9 +1697,8 @@ namespace moho
     {
       // `/restoresave latest|<id>`: a game launched by a lobby that has no restore screen (FAF's automatic lobby,
       // tests) starts from a save in the save folder, once per process. Every player has to pass it.
-      static bool sArgTaken = false;
-      if (!sArmed.armed && !sArgTaken && sessionInfo.mIsMultiplayer) {
-        sArgTaken = true;
+      if (!sArmed.armed && !sRestoreArgTaken && sessionInfo.mIsMultiplayer) {
+        sRestoreArgTaken = true;
         fa::vector<fa::string> args;
         if (CFG_GetArgOption("/restoresave", 1u, &args) && !args.empty()) {
           const std::string wanted = args[0].c_str();
@@ -1740,6 +1754,11 @@ namespace moho
       const fa::vector<SSTICommandSource>& sources = launchInfo->mCommandSources.mSrcs;
       for (const SMultiplayerSavePlayer& player : save.info.players) {
         std::string expected = player.name;
+        if (
+          armed.anySeats && player.sourceIndex >= 0 && static_cast<std::size_t>(player.sourceIndex) < sources.size()
+        ) {
+          expected = sources[static_cast<std::size_t>(player.sourceIndex)].mName.c_str();
+        }
         for (const auto& [saved, now] : armed.replacements) {
           if (saved == player.name) {
             expected = now;
@@ -2150,12 +2169,69 @@ namespace moho
     return true;
   }
 
+  std::string SESSIONSAVE_FindSave(
+    const std::string& folder,
+    const std::string& idHex
+  )
+  {
+    for (const std::string& path : SaveFiles(folder)) {
+      SMultiplayerSaveInfo info;
+      if (SESSIONSAVE_ReadInfo(path, info) && HexId(info.saveId) == idHex) {
+        return path;
+      }
+    }
+    return {};
+  }
+
+  bool SESSIONSAVE_ArmAsSeated(
+    const std::string& path,
+    std::string& why
+  )
+  {
+    if (!SESSIONSAVE_Arm(path, {}, why)) {
+      return false;
+    }
+    sArmed.anySeats = true;
+    return true;
+  }
+
   void SESSIONSAVE_LobbyClosed()
   {
     sServed = SServedSave{};
     if (sFetch.phase == EFetch::Fetching) {
       FailFetch("the lobby closed");
     }
+  }
+
+  // ---- A game on a server (issue #577) ----
+
+  namespace
+  {
+    /// A server that doesn't answer an ask in this long doesn't run save votes (an older server).
+    constexpr double kRemoteAskSeconds = 10.0;
+
+    std::mutex sRemoteLock;
+    SRemoteSaveVote sRemoteVote;
+    Clock::time_point sRemoteVoteAt{};
+    Clock::time_point sRemoteAskedAt{};
+    bool sRemoteAsked{false};
+  } // namespace
+
+  void SESSIONSAVE_SetRemoteVote(
+    SRemoteSaveVote vote
+  )
+  {
+    std::scoped_lock lock(sRemoteLock);
+    sRemoteVote = std::move(vote);
+    sRemoteVoteAt = Clock::now();
+    sRemoteAsked = false;
+  }
+
+  void SESSIONSAVE_ClearRemoteVote()
+  {
+    std::scoped_lock lock(sRemoteLock);
+    sRemoteVote = SRemoteSaveVote{};
+    sRemoteAsked = false;
   }
 } // namespace moho
 
@@ -2204,7 +2280,9 @@ namespace
     SSessionSaveWorld world;
     std::string why = "No multiplayer game is running.";
     bool ok = false;
-    if (CurrentWorld(world) && world.manager->mClients.size() > 1u) {
+    if (gSessionSaveRemoteAsk != nullptr) {
+      ok = true; // a game on a server: the server decides who votes (issue #577)
+    } else if (CurrentWorld(world) && world.manager->mClients.size() > 1u) {
       std::scoped_lock managerLock(world.manager->mLock);
       ok = SaveAvailable(*world.manager, &why);
     }
@@ -2220,7 +2298,22 @@ namespace
   )
   {
     std::string why;
-    const bool ok = RequestVote(why, lua_toboolean(L, 1) != 0);
+    bool ok = false;
+    if (gSessionSaveRemoteAsk != nullptr) {
+      // Issue #577: the server runs the vote; "Save and rehost" is a lockstep game's (its dropped players' seats).
+      if (lua_toboolean(L, 1) != 0) {
+        why = "A game on a server keeps the seats of players who dropped out; save it with a normal vote.";
+      } else if (!gSessionSaveRemoteAsk()) {
+        why = "The server can't be reached.";
+      } else {
+        std::scoped_lock lock(sRemoteLock);
+        sRemoteAsked = true;
+        sRemoteAskedAt = Clock::now();
+        ok = true;
+      }
+    } else {
+      ok = RequestVote(why, lua_toboolean(L, 1) != 0);
+    }
     lua_pushboolean(L, ok ? 1 : 0);
     lua_pushstring(L, why.c_str());
     return 2;
@@ -2231,8 +2324,58 @@ namespace
     lua_State* const L
   )
   {
+    if (gSessionSaveRemoteAnswer != nullptr) {
+      (void)gSessionSaveRemoteAnswer(lua_toboolean(L, 1) != 0); // issue #577: the server counts it
+      return 0;
+    }
     AnswerVote(lua_toboolean(L, 1) != 0);
     return 0;
+  }
+
+  /// ScfaSave_State() for a game on a server (issue #577): the vote the server last reported.
+  int RemoteStateBody(
+    lua_State* const L
+  )
+  {
+    lua_newtable(L);
+    lua_pushstring(L, "dropped");
+    lua_newtable(L);
+    lua_settable(L, -3);
+    std::scoped_lock lock(sRemoteLock);
+    SRemoteSaveVote vote = sRemoteVote;
+    const double sinceAsk = std::chrono::duration<double>(Clock::now() - sRemoteAskedAt).count();
+    if (sRemoteAsked && sinceAsk > kRemoteAskSeconds) {
+      vote = SRemoteSaveVote{};
+      vote.phase = "failed";
+      vote.text = "No save: the server didn't answer. It may not save games.";
+    }
+    double left = vote.secondsLeft;
+    if (vote.phase == "voting") {
+      left = std::max(0.0, left - std::chrono::duration<double>(Clock::now() - sRemoteVoteAt).count());
+    }
+    SetBool(L, "rehost", false);
+    SetString(L, "phase", vote.phase);
+    SetString(L, "text", vote.text);
+    SetString(L, "path", vote.path);
+    SetString(L, "asker", vote.asker);
+    SetBool(L, "askerIsLocal", vote.askerIsLocal);
+    SetNumber(L, "secondsLeft", left);
+    bool canAnswer = false;
+    lua_pushstring(L, "voters");
+    lua_newtable(L);
+    int row = 1;
+    for (const SRemoteSaveVoter& voter : vote.voters) {
+      lua_pushnumber(L, static_cast<lua_Number>(row++));
+      lua_newtable(L);
+      SetString(L, "name", voter.name);
+      SetString(L, "answer", voter.answer);
+      SetBool(L, "isLocal", voter.isLocal);
+      lua_settable(L, -3);
+      canAnswer = canAnswer || (voter.isLocal && voter.answer == "waiting");
+    }
+    lua_settable(L, -3);
+    SetBool(L, "canAnswer", vote.phase == "voting" && canAnswer);
+    return 1;
   }
 
   /// table = ScfaSave_State(): phase, text, path, asker, secondsLeft, canAnswer, rehost, voters = { {name, answer,
@@ -2241,6 +2384,9 @@ namespace
     lua_State* const L
   )
   {
+    if (gSessionSaveRemoteAsk != nullptr) {
+      return RemoteStateBody(L);
+    }
     lua_newtable(L);
     SSessionSaveWorld world;
     if (!CurrentWorld(world)) {

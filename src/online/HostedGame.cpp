@@ -155,6 +155,10 @@ namespace scfa::online
       "--lobby-seconds",
       std::to_string(std::max(1, spec.lobbyMinutes) * 60),
     };
+    if (!spec.saveFolder.empty()) {
+      args.push_back("--restore-folder");
+      args.push_back(spec.saveFolder);
+    }
     args.insert(args.end(), spec.engineArgs.begin(), spec.engineArgs.end());
     return args;
   }
