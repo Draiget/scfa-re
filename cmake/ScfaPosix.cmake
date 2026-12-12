@@ -847,6 +847,18 @@ target_link_libraries(scfa_startup_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_startup_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND scfa_startup_tests)
 
+# scfa-lua.nx2 and the mounted archives (tests/zip), as Windows runs them: scfa_sim compiles the zip
+# reader and the file system, among them the launcher's game-file update without a restart, which
+# swaps archives under a running game.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/zip/ScfaLuaOverridesTests.cpp")
+target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_fa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
+target_compile_definitions(scfa_fa_lua_tests PRIVATE
+  "SCFA_FA_LUA_ARCHIVE=\"${SCFA_FA_LUA_ARCHIVE}\"" "SCFA_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
+add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
+
 # Formation instances given units that are not Unit (the UI's own), as Windows runs them.
 add_executable(scfa_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")
 target_link_libraries(scfa_formation_iunit_tests PRIVATE scfa_sim gtest_main)

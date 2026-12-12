@@ -11,9 +11,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -540,8 +540,8 @@ namespace
   // instead of handing back the old archive. Read and written under the wait-handle set's exclusive lock.
   struct ArchiveStamp
   {
-    std::uintmax_t size = 0;
-    std::filesystem::file_time_type time{};
+    std::uint64_t size = 0;
+    std::uint64_t time = 0; // FILETIME of the last write, 100 ns ticks
   };
 
   // Only found and erased by key, never walked: the map's order reaches nothing (mounting is outside the sim).
@@ -558,17 +558,19 @@ namespace
     const fa::string& canonicalPath
   )
   {
-    const std::filesystem::path path(gpg::STR_Utf8ToWide(canonicalPath.c_str()));
-    std::error_code error;
+    // Through the Win32 query, as CZipFile opens the archive (gpg::FileStream, CreateFileW): the canonical path is the
+    // engine's form (`\users\...\lua.nx2`), which std::filesystem does not resolve on Linux or macOS. There no stamp
+    // was taken, so a replaced archive read as unchanged: a remount kept the old directory, and its reads, which
+    // reopen the archive by path, met the new file's bytes at the old offsets.
+    const std::wstring path = gpg::STR_Utf8ToWide(canonicalPath.c_str());
+    WIN32_FILE_ATTRIBUTE_DATA info{};
+    if (::GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info) == FALSE) {
+      return std::nullopt;
+    }
     ArchiveStamp stamp;
-    stamp.size = std::filesystem::file_size(path, error);
-    if (error) {
-      return std::nullopt;
-    }
-    stamp.time = std::filesystem::last_write_time(path, error);
-    if (error) {
-      return std::nullopt;
-    }
+    stamp.size = (static_cast<std::uint64_t>(info.nFileSizeHigh) << 32U) | info.nFileSizeLow;
+    stamp.time =
+      (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32U) | info.ftLastWriteTime.dwLowDateTime;
     return stamp;
   }
 
