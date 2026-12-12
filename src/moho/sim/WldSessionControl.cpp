@@ -11,6 +11,7 @@
 
 #include <chrono>
 
+#include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
 #include "moho/resource/ResourceManager.h"
@@ -526,6 +527,10 @@ namespace moho
       // Engine addition (wld_StartSimEarly): a sim started early (StartSimEarly) has had everything
       // up to its driver below; the session is built as before and takes that driver.
       const bool simStartedEarly = sEarlySim.driver != nullptr;
+
+      // Engine addition (ren_Backdrop): every session starts drawn in full; the launcher's battle asks for backdrop
+      // mode once its launcher covers it, and nothing else ever does.
+      REN_ResetBackdrop();
 
       // Engine addition: fix the FAF game version - and with it the engine
       // patches the sim applies - before the replay sink records it and before

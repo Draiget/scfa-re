@@ -3026,6 +3026,8 @@ function Launcher:WatchBattle(on, unit)
         return
     end
     self.watching = on
+    -- Watched: the battle drawn in full; behind the launcher again: backdrop mode (battle.lua Backdrop).
+    import('/scfa/modules/lua/ui/launcher/battle.lua').Backdrop(not on)
     local body, root = self.body, self.root
     -- Faded, not hidden: a Show would show the pieces each page keeps hidden; the layer below takes the clicks.
     Anim.Run(body, 0.3, function(t)

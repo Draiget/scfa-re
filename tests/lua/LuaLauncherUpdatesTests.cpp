@@ -611,7 +611,15 @@ namespace
         inBattle = true
         function SessionIsActive() return inBattle end
         function SessionGetScenarioInfo() return { Options = { ScfaMenuBattle = true } } end
-        function ExitGame() end)");
+        function ExitGame() end
+        commands = {}
+        function ConExecute(command) table.insert(commands, command) end
+        function LastCommand(prefix)
+          for i = table.getn(commands), 1, -1 do
+            if string.find(commands[i], prefix, 1, true) == 1 then return commands[i] end
+          end
+          return nil
+        end)");
       Run(source);
     }
   };
@@ -705,6 +713,23 @@ namespace
     Run("FrontEnd()");
     EXPECT_EQ(Num("return volumes.World"), 0.0);
     EXPECT_NEAR(Num("return volumes.VO"), 0.4, 1e-6);
+  }
+
+  // Backdrop mode (ren_Backdrop: fewer frames, a smaller render scale while the launcher covers the battle) ends with
+  // the battle, whichever way it ends, so the front end and the next game are drawn in full.
+  TEST_F(
+    LuaLauncherBattleSound,
+    LeavingTheBattleEndsBackdropMode
+  )
+  {
+    Run("Backdrop(true)");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 1");
+    Run("Leave('Join')");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
+    Run("Backdrop(true) loading = true EndForMatch()");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
+    Run("Backdrop(true) FrontEnd()");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
   }
 
   TEST_F(
