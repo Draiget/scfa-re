@@ -423,3 +423,42 @@ do
         WARN('scfa-re lobby: not installed: ' .. tostring(problem))
     end
 end
+
+--- A game the in-game launcher joined on a game server: FAF's "Trying to connect" dialog (CreateLobby) becomes the
+--- launcher's waiting window, same size and place as the one since Create game (launcher.lua's ShowServerJoinScreen),
+--- so the whole join reads as one window. FAF's lobby closes it as it closes its own (`GUI.connectdialog:Close()`, when
+--- the lobby has its state); its Leave does what FAF's Abort did. Elsewhere (FAF's games, a game started without the
+--- in-game launcher) nothing changes.
+do
+    local wrapped, problem = pcall(function()
+        local createLobby = CreateLobby
+        local returnToMenu = ReturnToMenu
+        if type(createLobby) ~= 'function' then
+            error('CreateLobby is not a function here')
+        end
+        CreateLobby = function(protocol, localPort, desiredPlayerName, localPlayerUID, natTraversalProvider, over,
+                               exitBehavior, playerHasSupcom)
+            createLobby(protocol, localPort, desiredPlayerName, localPlayerUID, natTraversalProvider, over, exitBehavior,
+                playerHasSupcom)
+            local launcher = rawget(_G, '__modules') and __modules['/scfa/modules/lua/ui/launcher/launcher.lua']
+            if not rawget(_G, 'ServerLobbySession') or not launcher or not GUI or not GUI.connectdialog then
+                return
+            end
+            local shown, why = pcall(function()
+                local box = launcher.ShowServerJoinScreen(GUI,
+                    'Opening the lobby', 'Connected to the game server; the lobby screen loads.',
+                    function()
+                        returnToMenu(false)
+                    end)
+                GUI.connectdialog:Close()
+                GUI.connectdialog = box
+            end)
+            if not shown then
+                WARN('scfa-re lobby: FAF\'s connect dialog stays: ' .. tostring(why))
+            end
+        end
+    end)
+    if not wrapped then
+        WARN('scfa-re lobby: no join window: ' .. tostring(problem))
+    end
+end

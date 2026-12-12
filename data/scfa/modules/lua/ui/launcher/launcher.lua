@@ -1129,26 +1129,20 @@ local kWaitingFor = {
     ports = 'The server waits for a free network port.',
 }
 
---- The window that follows a request for a game on our servers after Create game: its place in the host's queue and
---- what it waits for, the time waited, Cancel request and Hide (the online page's footer follows it on). It closes by
---- itself once the game's lobby opens (the launcher joins it) and when the request is gone.
-function OpenWaitingBox(launcher, summary)
-    if launcher.waitingBox then
-        launcher.waitingBox:Destroy()
-        launcher.waitingBox = false
-    end
-    local cover = Modal(launcher.root, 540, 268)
-    local panel = cover.panel
-    launcher.waitingBox = cover
-    local asked = GetSystemTimeSeconds()
+-- The waiting window's game (map and players), kept for its later form, ShowServerJoinScreen.
+local serverJoinSummary = ''
+local kJoinBoxWidth = 540
+local kJoinBoxHeight = 268
 
+-- The waiting window's text, in both its forms: title, the game, the big line with the loader beside it, the detail.
+local function JoinBoxContents(panel, summary, bigText, bigColor)
     local head = Theme.Title(panel, 'Your game on our server', 18)
     LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
     local what = Theme.Cell(panel, 12, C.muted)
     LayoutHelpers.AtLeftTopIn(what, panel, 26, 52)
     LayoutHelpers.AtRightIn(what, panel, 26)
     what:SetText(summary or '')
-    local big = Theme.Text(panel, 'Asking our server', 24, C.text, true)
+    local big = Theme.Text(panel, bigText, 24, bigColor, true)
     LayoutHelpers.AtLeftTopIn(big, panel, 26, 86)
     local loader = Theme.Loader(panel)
     loader.Left:Set(function() return big.Right() + Scale(16) end)
@@ -1156,6 +1150,26 @@ function OpenWaitingBox(launcher, summary)
     local detail = Theme.Paragraph(panel, 12, C.muted)
     LayoutHelpers.AtLeftTopIn(detail, panel, 26, 132)
     LayoutHelpers.AtRightIn(detail, panel, 26)
+    return big, loader, detail
+end
+
+--- The window that follows a request for a game on our servers after Create game: its place in the host's queue and
+--- what it waits for, the time waited, Cancel request and Hide (the online page's footer follows it on). Once the
+--- launcher joins the game's lobby it says how the join goes (connecting to the game server, or why it failed); the
+--- game server's answer replaces the launcher's screen, and ShowServerJoinScreen draws the window again in the same
+--- place until the lobby has its state. It closes by itself when the request is gone, and back on the launcher.
+function OpenWaitingBox(launcher, summary)
+    if launcher.waitingBox then
+        launcher.waitingBox:Destroy()
+        launcher.waitingBox = false
+    end
+    local cover = Modal(launcher.root, kJoinBoxWidth, kJoinBoxHeight)
+    local panel = cover.panel
+    launcher.waitingBox = cover
+    local asked = GetSystemTimeSeconds()
+    serverJoinSummary = summary or ''
+
+    local big, loader, detail = JoinBoxContents(panel, summary, 'Asking our server', C.text)
     local elapsed = Theme.Cell(panel, 12, C.subtle)
     LayoutHelpers.AtLeftIn(elapsed, panel, 26)
     elapsed.Right:Set(function() return panel.Left() + Scale(220) end) -- a cell's width comes from both its edges
@@ -1201,8 +1215,33 @@ function OpenWaitingBox(launcher, summary)
     local function Update()
         local request = rawget(_G, 'FafOnline_ServerRequest') and FafOnline_ServerRequest() or nil
         local status = FafOnline_Status()
-        if not request or request.joined or status.match == 'preparing' or status.match == 'running' then
-            Close() -- gone, or its lobby opens: the launcher joins it
+        if not request then
+            Close()
+            return
+        end
+        -- The join (FollowServerRequest presses it once the request has the player's seat): this window says how it
+        -- goes until the game server answers and its screen replaces the launcher's.
+        local joining = status.match == 'preparing' or status.match == 'running'
+        local tried = launcher.requestJoined == request.ref
+        if joining or (tried and (status.match == 'failed' or launcher.lastError)) then
+            Theme.SetVisible(cancel, false)
+            Say(elapsed, 'elapsed', '')
+            if joining then
+                Theme.SetVisible(loader, true)
+                Say(big, 'big', 'Joining your game', C.accent)
+                Say(detail, 'detail', (status.matchMessage ~= '' and status.matchMessage or
+                    'Connecting to the game server') .. '.', C.muted)
+            else
+                Theme.SetVisible(loader, false)
+                Say(big, 'big', 'Couldn\'t join your game', C.bad)
+                Say(detail, 'detail', status.match == 'failed' and status.matchMessage or tostring(launcher.lastError),
+                    C.muted)
+                hide:SetLabel('Close')
+            end
+            return
+        end
+        if request.joined then
+            Close() -- back on the launcher from its lobby or game
             return
         end
         local over = request.state == 'ended' or request.state == 'refused' or request.state == 'cancelled' or
@@ -1271,6 +1310,41 @@ function OpenWaitingBox(launcher, summary)
     end
     Update()
     import('/lua/ui/uimain.lua').SetEscapeHandler(Close)
+    return cover
+end
+
+--- The waiting window once the launcher's screen is gone, same size and place, so a join reads as one window from
+--- Create game to the lobby: SERVERROOM_StartForLauncher (ServerRoomUi.cpp) shows it on the bare frame when the game
+--- server answers, in place of FAF's empty gpgnet screen, and the lobby hook (/scfa/lua/ui/lobby/lobby.lua) in place of
+--- FAF's "Trying to connect" dialog, which the lobby closes (`:Close()`) once it has its state. `onLeave`: a Leave
+--- button. Returns the window.
+function ShowServerJoinScreen(parent, bigText, detailText, onLeave)
+    parent = parent or GetFrame(0)
+    local cover = Theme.Rect(parent, 'e0020508')
+    LayoutHelpers.FillParent(cover, parent)
+    Theme.SizeFromEdges(cover)
+    cover.Depth:Set(function() return parent.Depth() + 500 end)
+    cover.HandleEvent = function(self, event)
+        return true
+    end
+    local panel = Theme.Panel(cover, 'ff0b161e', C.lineStrong)
+    LayoutHelpers.SetDimensions(panel, kJoinBoxWidth, kJoinBoxHeight)
+    LayoutHelpers.AtCenterIn(panel, parent)
+    panel.Depth:Set(function() return cover.Depth() + 1 end)
+    Theme.Brackets(panel, C.accent, true)
+    local _, _, detail = JoinBoxContents(panel, serverJoinSummary, bigText, C.accent)
+    detail:SetText(detailText or '', C.muted)
+    if onLeave then
+        local leave = Theme.Button(panel, 'Leave', function()
+            onLeave()
+        end, 'secondary', { width = 110 })
+        LayoutHelpers.AtRightIn(leave, panel, 26)
+        LayoutHelpers.AtBottomIn(leave, panel, 22)
+    end
+    LOG('LAUNCHER: waiting window: ' .. tostring(bigText))
+    cover.Close = function(self)
+        self:Destroy()
+    end
     return cover
 end
 
