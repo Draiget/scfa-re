@@ -150,6 +150,10 @@ namespace moho
     void DebugMouseOverControl(CD3DPrimBatcher* primBatcher) override;
 
   private:
+    /**
+     * Engine addition (lua_IncrementalGC), not in the binary: Init, SetNewLuaState and ClearFrames store
+     * `mLuaState` directly there. The outgoing state stops being frame-driven, so its allocations pace it again.
+     */
     void SetFrameLuaState(LuaPlus::LuaState* state);
 
   public:
