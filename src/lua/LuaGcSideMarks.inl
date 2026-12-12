@@ -244,6 +244,16 @@ namespace side_marks
     inline std::array<Candidate, 8> sCandidates{}; // empty-list tables by metatable, this collection
     inline std::uint64_t sSkipped = 0;
     inline std::uint64_t sSet = 0;
+    // One past the highest word a bit was ever set in since the last clear (sim thread): a clear zeroes only the
+    // words below it, so the 16 MB reserve is committed only as far as the Lua range reaches.
+    inline std::size_t sWordsUsed = 0;
+
+    /// Zeroes every word that can hold a set bit (sim thread; stores on other threads only clear bits).
+    inline void ZeroUsed() noexcept
+    {
+      std::memset(sWords, 0, sWordsUsed * sizeof(std::uint64_t));
+      sWordsUsed = 0;
+    }
 
     [[nodiscard]] inline std::size_t Index(
       const void* const object
@@ -270,6 +280,9 @@ namespace side_marks
       if (sWords != nullptr && index < kBits) {
         (void)std::atomic_ref<std::uint64_t>(sWords[index >> 6])
           .fetch_or(std::uint64_t{1} << (index & 63u), std::memory_order_relaxed);
+        if ((index >> 6) >= sWordsUsed) {
+          sWordsUsed = (index >> 6) + 1u;
+        }
       }
     }
 
@@ -307,7 +320,7 @@ namespace side_marks
         }
       }
       if (!sValid.exchange(true, std::memory_order_relaxed)) {
-        std::memset(sWords, 0, kBits / 8u);
+        ZeroUsed();
         sMetatable = nullptr;
       }
       sCandidates = {};
@@ -368,7 +381,7 @@ namespace side_marks
         }
       }
       if (best != nullptr && (sMetatable == nullptr || best->tables > currentTables + 4096u)) {
-        std::memset(sWords, 0, kBits / 8u);
+        ZeroUsed();
         sMetatable = best->metatable;
       }
     }
@@ -639,6 +652,7 @@ namespace side_marks
       }
       if (sCompacting) {
         sCurrent.swap(sNext);
+        Buffer().swap(sNext); // the old buffer is not needed until the next compaction: give its memory back
         sGeneration = sNextGeneration;
       }
       sLiveLast = sLive;

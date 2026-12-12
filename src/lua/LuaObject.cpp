@@ -191,7 +191,7 @@ namespace
    */
   namespace link_log
   {
-    constexpr std::size_t kMaxObjects = std::size_t{1} << 22;
+    constexpr std::size_t kMaxObjects = std::size_t{1} << 19; // 4 MB; past it the sweep follows links unprefetched
 
     struct Log
     {
