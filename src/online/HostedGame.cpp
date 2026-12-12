@@ -224,7 +224,10 @@ namespace scfa::online
 
   bool HostedGame::LobbyOpen()
   {
-    if (!mLobbyOpen) {
+    // Read at most 4 times a second: the launcher asks every frame while the server loads.
+    const auto now = std::chrono::steady_clock::now();
+    if (!mLobbyOpen && now - mLogReadAt >= std::chrono::milliseconds(250)) {
+      mLogReadAt = now;
       // The server says "Lobby open for <n> s, hosted by uid <uid>" once its port takes players (ServerMain.cpp).
       std::ifstream log(LogFile(), std::ios::binary);
       for (std::string line; !mLobbyOpen && std::getline(log, line);) {

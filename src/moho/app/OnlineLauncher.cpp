@@ -504,18 +504,33 @@ namespace
    * (FafOnline_HostServerGame), its server a child of this process; and whether the host still waits to join it (the
    * server loads the game's files first).
    */
+#if SCFA_SERVER_MODE
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
   std::chrono::steady_clock::time_point gHostedJoinSince;
+
+  /**
+   * Takes the hosted game off the list and ends its server. Before its control service goes (sign-out, the end of
+   * the launcher): its heartbeat thread calls that service.
+   */
+  void StopHostedGame()
+  {
+    if (gHostedGame) {
+      gHostedGame->Stop();
+      gHostedGame.reset();
+    }
+    gHostedJoinPending = false;
+  }
+#endif
   /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
-  constexpr const char* kPlayerGameKey = "player/";
+  [[maybe_unused]] constexpr const char* kPlayerGameKey = "player/";
   /// The server program beside the game's own.
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-  constexpr const char* kServerProgram = "server_x64.exe";
+  [[maybe_unused]] constexpr const char* kServerProgram = "server_x64.exe";
 #elif SCFA_PLATFORM_WINDOWS
-  constexpr const char* kServerProgram = "server.exe";
+  [[maybe_unused]] constexpr const char* kServerProgram = "server.exe";
 #else
-  constexpr const char* kServerProgram = "server";
+  [[maybe_unused]] constexpr const char* kServerProgram = "server";
 #endif
 
   struct Service
@@ -754,6 +769,9 @@ namespace
 
     ~Service()
     {
+#if SCFA_SERVER_MODE
+      StopHostedGame();
+#endif
       if (gServerRequest) {
         gServerRequest->stop = true;
         if (gServerRequest->worker.joinable()) {
@@ -3472,9 +3490,7 @@ namespace
     (void)L;
 #if SCFA_SERVER_MODE
     if (gHostedGame) {
-      gHostedGame->Stop();
-      gHostedGame.reset();
-      gHostedJoinPending = false;
+      StopHostedGame();
       LogLine("the hosted server game stopped");
     }
 #endif
@@ -4388,6 +4404,9 @@ void moho::ONLINE_Frame()
     s.lobbyStarted = false;
     s.lobbyRetryAt = {};
     s.lobbyFailures = 0;
+#if SCFA_SERVER_MODE
+    StopHostedGame(); // listed through one of the services that go now
+#endif
     for (const auto& control : s.controls) {
       control->Stop();
     }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -123,6 +124,7 @@ namespace scfa::online
     std::string mStatus;
     int mClaimed = 0;
     bool mLobbyOpen = false;
+    std::chrono::steady_clock::time_point mLogReadAt;
     std::atomic<bool> mPlaying{false};
     std::atomic<bool> mStop{false};
     std::thread mThread;

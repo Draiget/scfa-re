@@ -30,8 +30,8 @@
 #include <mach-o/dyld.h> // _NSGetExecutablePath: macOS only
 #include <sys/sysctl.h>  // KERN_PROC_PID: macOS only
 #endif
-#if SCFA_PLATFORM_LINUX
-#include <sys/prctl.h> // PR_SET_PDEATHSIG: Linux only
+#if SCFA_PLATFORM_LINUX // sys/prctl.h (PR_SET_PDEATHSIG) is Linux's alone
+#include <sys/prctl.h>
 #endif
 
 extern char** environ;
