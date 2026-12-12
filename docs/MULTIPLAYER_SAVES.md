@@ -52,7 +52,9 @@ In a client-server game the server runs the only sim, so the server saves it (is
 
 The server's sync routing wraps some of the sim's Lua functions in C closures (`remote/SyncRouting.cpp`), and a save stores Lua C functions only by name. A save writes each wrapper as the function it wraps (`gLuaSaveCClosureAs`), and a restored server wraps them again when its first beat's `Sync` arrives, as a new game does.
 
-The vote in a server game, and restoring a game hosted on a player's PC, come later.
+The players vote in a server game too: the game menu's Save asks the server (`ESeatMessage::SaveVote`, `remote/SaveVoteMessages.h`), which runs the vote (`server/ServerSaveVote.h`). The voters are the humans whose seat is connected and whose army is still in the game; every one of them has to agree within 30 seconds, and one no, a voter losing the connection or the time running out ends it. Then the server saves a few beats ahead, as the control API's `save` does, and tells every player how it went, with the save's file name. Each player's game shows the server's vote in the same panel a lockstep game's vote uses: `ScfaSave_State` reports what the server last sent. A server that doesn't answer an ask within 10 seconds doesn't run votes (an older one), and the panel says so. "Save and rehost" stays a lockstep game's: a server keeps the seats of players who dropped out.
+
+A game hosted on a player's PC ("On my PC") restores from the host's lobby, as an ordinary lobby does: the host picks Load save. The server runs beside the host's game and holds the only sim, so the server restores the save, not the players' games: restore.lua puts the save's id in the game options (`ScfaRestoreSave`) instead of choosing it on each player's game, and the game starts the server with `--restore-folder <the host's save folder>`. At the launch the server finds the save there and starts from it, each saved seat going to whoever the host's lobby put in it (the lobby checked who may take which seat, as in any restore). The other players need no copy of the save.
 
 ## The file
 
@@ -87,6 +89,19 @@ FAF's lobby server and client see an ordinary custom game on the save's map. Not
 A lobby without our screen (FAF's automatic lobby, tests) can restore with `/restoresave latest` or `/restoresave <save id>` on every player's command line.
 
 Headless can play a game's replay on from a multiplayer save: `headless --resume-from <file>.scfamp` checks every checksum the replay recorded after the saved beat.
+
+## Co-op operations
+
+FAF's co-op games run through the same lobby (`lobby.lua` with the co-op mod's hooks, `lobby_coop.cop`), so the vote, the save and Load save work as in any lobby game. Two things differ:
+
+- A campaign refuses to save while a cinematic plays: entering one sets `ScenarioInfo.OpEnded` until it ends (`/lua/cinematics.lua`), and `Sim::SaveState` checks it. A save the players agreed on then waits for the first beat after its own that the sim will save (`CSimDriver::PreparePendingSaveRequestLocked`, at most ten minutes of game time). Every player's sim is the same, so every player saves that same beat. A save at a drop's cut ("Save and rehost") can't move past the cut, so it fails during a cinematic instead.
+- FAF's co-op lobby launches every army of the scenario: the players at their `Player` armies, the operation's scripted armies as armies with no AI personality (the co-op mod's `lobbyComm.lua`). Those armies never had a lobby slot, so the lobby restore leaves them out (and civilians too); the co-op lobby makes them again at the launch.
+
+## Replays of a restored game
+
+A game started from a save isn't recorded, by the players' games or by a server. Its replay would start a new game from the lobby's launch and play the restored game's orders into it, which shows nothing of the real game. So a restored game leaves no replay, and a server refuses to restore a game it is asked to show to observers or send as a live replay, as both are served from the replay. The game played before the save keeps its own replay.
+
+For the same reason a player can't rejoin a restored game (`net_RejoinAccept`, off by default): a rejoining player catches up from the game's recording, which a restored game doesn't have. When a player drops out of a restored game, "Save and rehost" saves it again for a new lobby.
 
 ## Switches
 

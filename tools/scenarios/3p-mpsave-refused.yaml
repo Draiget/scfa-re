@@ -5,7 +5,7 @@ description: >
   folder in GAME_EXE (a build of this branch, laid out like the FAF bin folder). Do not click into the game windows.
 timeout: 15m
 
-mode: relay
+mode: direct
 lobby: auto
 map: faf_re_lockstep
 gameOptions:

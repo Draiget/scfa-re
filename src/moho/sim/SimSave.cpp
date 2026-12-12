@@ -755,6 +755,17 @@ void Sim::Load(
  * Checks NIS-state save gate through `/lua/cinematics.lua::IsOpEnded`,
  * then writes this `Sim` object to the supplied archive.
  */
+bool Sim::SaveRefusedNow()
+{
+  try {
+    const LuaPlus::LuaObject cinematics = SCR_Import(mLuaState, "/lua/cinematics.lua");
+    const LuaPlus::LuaFunction<bool> isOpEnded{cinematics["IsOpEnded"]};
+    return isOpEnded.Call_x_Bool();
+  } catch (...) {
+    return false;
+  }
+}
+
 void Sim::SaveState(
   gpg::WriteArchive* const archive
 )

@@ -6,7 +6,7 @@ description: >
   data from the test folder in GAME_EXE. Do not click into the game windows.
 timeout: 15m
 
-mode: relay
+mode: direct
 lobby: auto
 map: faf_re_lockstep
 gameOptions:

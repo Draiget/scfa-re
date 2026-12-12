@@ -561,6 +561,8 @@ namespace
   SBeatSave sBeatSave;
   // The beat the queued request was promoted for, or -1 for an ordinary save. Under the same lock.
   std::int32_t sPromotedBeat = -1;
+  // Whether it was promoted by its `when` (a save at a cut, issue #580), which can't wait for a cinematic to end.
+  bool sPromotedByWhen = false;
 
   /// Ends a held request that will never be saved: its `Save` frees it.
   void FailBeatSave(
@@ -1131,6 +1133,41 @@ void CSimDriver::PreparePendingSaveRequestLocked(
       SetEvent(mConnectionEvent);
     }
     return;
+  }
+
+  // Engine addition (issue #578): a campaign refuses saves while a cinematic plays. A save for a beat (a multiplayer
+  // save) then waits for the first beat after it that the sim will save; every player's sim is the same, so every
+  // player's game saves that same beat. It gives up after kMaxCinematicWaitBeats.
+  if (promotedBeat >= 0 && !std::exchange(sPromotedByWhen, false)) {
+    lock.unlock();
+    const bool refused = mSim->SaveRefusedNow();
+    lock.lock();
+    constexpr std::int32_t kMaxCinematicWaitBeats = 6000; // ten minutes of game time
+    static std::int32_t sCinematicWaitFrom = -1;
+    if (refused && (sCinematicWaitFrom < 0 || mDispatchBeat - sCinematicWaitFrom < kMaxCinematicWaitBeats)) {
+      if (sCinematicWaitFrom < 0) {
+        sCinematicWaitFrom = mDispatchBeat;
+        gpg::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat);
+      }
+      if (sBeatSave.driver != this) {
+        sBeatSave = {};
+        sBeatSave.driver = this;
+        sBeatSave.request = mSaveGameRequest;
+        sBeatSave.beat = mDispatchBeat + 1;
+        mSaveGameRequest = nullptr;
+        if (--mOutstandingRequests == 0) {
+          mLastSyncCycleTime = mTimer.ElapsedCycles();
+        }
+        if (mConnectionEvent) {
+          SetEvent(mConnectionEvent);
+        }
+        return;
+      }
+    }
+    if (sCinematicWaitFrom >= 0 && !refused) {
+      gpg::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat);
+    }
+    sCinematicWaitFrom = -1;
   }
 
   lock.unlock();
@@ -2426,11 +2463,13 @@ void CSimDriver::PromoteBeatSaveLocked()
       return;
     }
     sPromotedBeat = mDispatchBeat;
+    sPromotedByWhen = true;
   } else {
     if (mDispatchBeat < sBeatSave.beat) {
       return;
     }
     sPromotedBeat = sBeatSave.beat;
+    sPromotedByWhen = false;
   }
   // Between beats, before the next one runs: the sim thread checks this at the top of its loop, under `mLock`, and
   // saves the queued request before it dispatches again.

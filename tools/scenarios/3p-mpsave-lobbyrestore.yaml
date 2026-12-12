@@ -3,12 +3,13 @@ description: >
   Restoring a multiplayer save through FAF's own custom-game lobby (issue #576). Run after 3p-mpsave-vote: the same
   three players. The host picks the newest save with /restoresavelobby latest, as Load save does; the lobby takes the
   save's map and options, puts each saved player back in their seat and tells the others which save it is, and each
-  of them answers that it has it. /restoresavelobbylaunch launches once the lobby's own check passes. Every game has
+  of them answers that it has it. The others tick Ready (/scfatestlaunch) and /restoresavelobbylaunch launches once
+  every player is ready and the lobby's own check passes. Every game has
   to start from the save at the same beat and play on without a desync. Exe and data from the test folder in
   GAME_EXE. Do not click into the game windows.
 timeout: 15m
 
-mode: relay
+mode: direct
 lobby: normal
 map: faf_re_lockstep
 gameOptions:
@@ -24,8 +25,8 @@ game:
 
 players:
   - { uid: 1, name: Asker, faction: uef, args: ['/title', 'mplobby-1', '/restoresavelobby', 'latest', '/restoresavelobbylaunch', '/con', 'net_PeerFeatures=1'] }
-  - { uid: 2, name: Agrees, faction: cybran, args: ['/title', 'mplobby-2', '/con', 'net_PeerFeatures=1'] }
-  - { uid: 3, name: AlsoAgrees, faction: aeon, args: ['/title', 'mplobby-3', '/con', 'net_PeerFeatures=1'] }
+  - { uid: 2, name: Agrees, faction: cybran, args: ['/title', 'mplobby-2', '/scfatestlaunch', '3', '/con', 'net_PeerFeatures=1'] }
+  - { uid: 3, name: AlsoAgrees, faction: aeon, args: ['/title', 'mplobby-3', '/scfatestlaunch', '3', '/con', 'net_PeerFeatures=1'] }
 
 steps:
   - start: all

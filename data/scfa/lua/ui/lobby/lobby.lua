@@ -538,7 +538,8 @@ do
                         path = newest and newest.path or ''
                     end
                     local started, startWhy = Restore.Start(L, path)
-                    -- Test switch: /restoresavelobbylaunch also launches once the lobby matches the save.
+                    -- Test switch: /restoresavelobbylaunch ticks the host's Ready and launches once the lobby matches the save and
+                    -- every human is ready (the others tick theirs with /scfatestlaunch).
                     if started and HasCommandLineArg('/restoresavelobbylaunch') then
                         ForkThread(function()
                             for _ = 1, 240 do
@@ -546,8 +547,15 @@ do
                                 if not Restore.Active() then
                                     return
                                 end
+                                pcall(ScfaTestReady)
+                                local everyoneReady = true
+                                for _, player in gameInfo.PlayerOptions:pairs() do
+                                    if player.Human and not player.Ready then
+                                        everyoneReady = false
+                                    end
+                                end
                                 local wrong = Restore.Check(L)
-                                if not wrong then
+                                if not wrong and everyoneReady then
                                     LOG('SAVE LOBBY: the lobby matches the save, launching')
                                     TryLaunch(true)
                                     return
@@ -580,4 +588,50 @@ do
     if not installed then
         WARN('scfa-re lobby restore not installed: ' .. tostring(problem))
     end
+end
+
+--- Engine addition, test switch: /scfatestlaunch <players> makes an automated game in the normal lobby launch without
+--- clicks. Each player ticks their Ready box once they have a slot; the host presses Launch (the button's own handler,
+--- so a mod's launch rules still run) once that many humans hold slots and all are ready. Nothing else sets it.
+if HasCommandLineArg('/scfatestlaunch') then
+    local wanted = tonumber((GetCommandLineArg('/scfatestlaunch', 1) or {})[1] or '') or 2
+    ForkThread(function()
+        local presses = 0
+        for _ = 1, 600 do
+            WaitSeconds(1)
+            local button = GUI and GUI.launchGameButton
+            if (SessionIsActive and SessionIsActive()) or (button and IsDestroyed(button)) then
+                return
+            end
+            local ok, why = pcall(function()
+                if not (gameInfo and GUI and GUI.slots) then
+                    return
+                end
+                ScfaTestReady()
+                if not (lobbyComm and lobbyComm:IsHost()) or presses >= 6 then
+                    return
+                end
+                local humans, ready = 0, 0
+                for _, player in gameInfo.PlayerOptions:pairs() do
+                    if player.Human then
+                        humans = humans + 1
+                        if player.Ready then
+                            ready = ready + 1
+                        end
+                    end
+                end
+                if humans >= wanted and ready == humans then
+                    presses = presses + 1
+                    LOG('LOBBY TEST: ' .. humans .. ' players ready, pressing Launch')
+                    ScfaTestPressLaunch()
+                    return 'pressed'
+                end
+            end)
+            if not ok then
+                WARN('LOBBY TEST: ' .. tostring(why))
+            elseif why == 'pressed' then
+                WaitSeconds(9)
+            end
+        end
+    end)
 end
