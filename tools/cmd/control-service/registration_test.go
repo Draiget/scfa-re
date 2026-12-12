@@ -263,3 +263,31 @@ func TestPlayerGameJoinCode(t *testing.T) {
 		t.Errorf("a seat that isn't a join line: %d, want 400", code)
 	}
 }
+
+func TestPlayerGameAddressFromTheListing(t *testing.T) {
+	e := registrationEnv(t, nil)
+	line := "/connectserver :27240 /servertoken seat-two-token /serveruid 2"
+	game := map[string]any{"name": "Behind a router", "map": "scmp_009", "address": ":27240", "players": 1,
+		"max_players": 2, "state": "lobby", "seats": []string{line}}
+	code, out := e.do(e.browser(uidPlayerA), http.MethodPost, "/api/v1/games", game, nil)
+	if code != 200 || out["game"].(map[string]any)["address"] != "127.0.0.1:27240" {
+		t.Fatalf("list from the connection's address: %d %v", code, out)
+	}
+	id := out["game"].(map[string]any)["id"].(string)
+	want := "/connectserver 127.0.0.1:27240 /servertoken seat-two-token /serveruid 2"
+	if code, out := e.do(e.browser(uidPlayerB), http.MethodPost, "/api/v1/games/"+id+"/claim", nil, nil); code != 200 || out["join"] != want {
+		t.Fatalf("claim: %d %v", code, out)
+	}
+	// The heartbeat sends the same ":port" lines: the claimed one stays claimed.
+	code, out = e.do(e.browser(uidPlayerA), http.MethodPut, "/api/v1/games/"+id, game, nil)
+	if code != 200 || out["game"].(map[string]any)["open_seats"] != 0.0 {
+		t.Fatalf("heartbeat: %d %v", code, out)
+	}
+	// Behind the ingress: the forwarded address.
+	game["name"] = "Forwarded"
+	code, out = e.do(e.browser(uidCaster), http.MethodPost, "/api/v1/games", game,
+		map[string]string{"X-Forwarded-For": "2001:db8::7, 198.51.100.4"})
+	if code != 200 || out["game"].(map[string]any)["address"] != "[2001:db8::7]:27240" {
+		t.Fatalf("forwarded: %d %v", code, out)
+	}
+}

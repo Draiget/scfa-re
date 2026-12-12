@@ -42,9 +42,9 @@ type PlayerGame struct {
 	Version    string `json:"version,omitempty"` // the game's version: players need the same
 	Players    int    `json:"players"`
 	MaxPlayers int    `json:"max_players"`
-	Password   bool   `json:"password"` // joining needs the code the host gives out
+	Password   bool   `json:"password"`   // joining needs the code the host gives out
 	OpenSeats  int    `json:"open_seats"` // join lines left to claim
-	State      string `json:"state"`    // lobby or playing
+	State      string `json:"state"`      // lobby or playing
 	HostUID    int    `json:"host_uid"`
 	HostName   string `json:"host_name"`
 	Created    string `json:"created"`
@@ -296,6 +296,7 @@ func (s *server) listGame(w http.ResponseWriter, r *http.Request, cfg *Config, w
 		fail(w, http.StatusBadRequest, fmt.Errorf("body: %w", err))
 		return
 	}
+	fillAddress(&b, r)
 	if err := checkGame(b); err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
@@ -413,6 +414,32 @@ func (s *server) claimSeat(w http.ResponseWriter, r *http.Request, who Principal
 	log.Printf("registration: game %s: %s (%d) claimed a seat", id, who.Name, who.UID)
 	s.publishGame(event{Type: "game", Key: id, Game: &out})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "join": line})
+}
+
+// fillAddress gives a game listed at ":<port>" (a player's game that doesn't know the address others reach it at) the
+// address its listing came from: the first X-Forwarded-For entry (the ingress in front of the service), else the
+// connection's. Its join lines' "/connectserver :<port>" get the same address. A host could list any address anyway,
+// so a forwarded one claims nothing more.
+func fillAddress(b *gameBody, r *http.Request) {
+	if !strings.HasPrefix(b.Address, ":") {
+		return
+	}
+	host := ""
+	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+		host = strings.TrimSpace(strings.Split(forwarded, ",")[0])
+	}
+	if net.ParseIP(host) == nil {
+		host, _, _ = net.SplitHostPort(r.RemoteAddr)
+	}
+	if net.ParseIP(host) == nil {
+		return
+	}
+	port := b.Address[1:]
+	full := net.JoinHostPort(host, port)
+	for i, line := range b.Seats {
+		b.Seats[i] = strings.Replace(line, "/connectserver "+b.Address+" ", "/connectserver "+full+" ", 1)
+	}
+	b.Address = full
 }
 
 func checkGame(b gameBody) error {
