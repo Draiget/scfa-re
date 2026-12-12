@@ -251,10 +251,13 @@ namespace platform::http
             }
           }
           if (step != MBEDTLS_ERR_SSL_WANT_READ && step != MBEDTLS_ERR_SSL_WANT_WRITE) {
-            const std::uint32_t flags = mbedtls_ssl_get_verify_result(&mSsl);
+            // The verify result reads all flags set (0xFFFFFFFF) until the certificate is checked, so only these errors
+            // (Mbed TLS's primary and secondary certificate checks) say it was refused; any other ended the handshake
+            // for its own reason.
             return std::unexpected(
-              flags != 0 ? "the server's certificate for " + target.host + " isn't trusted"
-                         : "TLS with " + target.host + " failed (" + std::to_string(step) + ")"
+              step == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED || step == MBEDTLS_ERR_SSL_BAD_CERTIFICATE
+                ? "the server's certificate for " + target.host + " isn't trusted"
+                : "TLS with " + target.host + " failed (" + std::to_string(step) + ")"
             );
           }
           if (!Wait(step == MBEDTLS_ERR_SSL_WANT_READ ? POLLIN : POLLOUT, 30000)) {

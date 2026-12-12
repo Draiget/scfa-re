@@ -71,7 +71,10 @@ namespace scfa::online
     void SetTokenFile(std::filesystem::path file);
     /** Signs in with the kept refresh token, if there is one; else stays signed out. */
     void Resume();
-    /** Starts the device flow; the page should be opened (TakeOpenPage) and the code approved there. */
+    /**
+     * Signs in with the kept refresh token, if there is one and FAF takes it; else starts the device flow, whose page
+     * should be opened (TakeOpenPage) and the code approved there.
+     */
     void StartLogin();
     void Logout();
     /** Stops waiting for the browser's approval. */

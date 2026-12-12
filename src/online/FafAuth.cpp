@@ -382,8 +382,35 @@ namespace scfa::online
     }
     mState = State::Working;
     mCancel = false;
-    SetMessage("Asking FAF for a login code...");
-    Run([this] {
+    bool kept = false;
+    {
+      std::lock_guard<std::mutex> lock(mLock);
+      kept = !mRefreshToken.empty();
+    }
+    SetMessage(kept ? "Logging in to FAF..." : "Asking FAF for a login code...");
+    Run([this, kept] {
+      // A kept login that a failed start left (FAF not reached, a server error) signs in without the browser; one FAF
+      // refuses is spent, and RefreshAccess has already taken it away.
+      if (kept) {
+        const auto refreshed = RefreshAccess();
+        if (refreshed) {
+          FetchUserName();
+          mState = State::LoggedIn;
+          SetMessage("Logged in to FAF");
+          return;
+        }
+        if (mStop.load()) {
+          return;
+        }
+        if (mCancel.load()) {
+          mState = State::LoggedOut;
+          SetMessage("Sign-in cancelled");
+          return;
+        }
+        Log("FAF: the kept login didn't sign in (" + refreshed.error() + "), asking for a new approval");
+        mState = State::Working;
+        SetMessage("Asking FAF for a login code...");
+      }
       long status = 0;
       JsonNode device;
       const auto posted = PostForm(

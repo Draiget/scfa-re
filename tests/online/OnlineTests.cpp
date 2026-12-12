@@ -742,6 +742,81 @@ TEST(
 
 TEST(
   OnlineFafAuth,
+  LogInWithAKeptLoginAStartCouldNotUseSignsInWithoutTheBrowser
+)
+{
+  const auto tokenFile = TempFile("kept-login.token");
+  {
+    const auto sealed = platform::secret::Seal("R-kept", "scfa_online test");
+    ASSERT_TRUE(sealed);
+    std::ofstream(tokenFile, std::ios::binary) << *sealed;
+  }
+  FakeFaf faf;
+  faf.refreshStatus = 503;
+  FafAuth auth(TestEndpoints());
+  auth.SetTransport(std::ref(faf));
+  auth.SetTokenFile(tokenFile);
+  auth.Resume();
+  auth.Wait();
+  ASSERT_EQ(auth.GetState(), FafAuth::State::LoggedOut) << auth.Message();
+  {
+    std::lock_guard<std::mutex> guard(faf.lock);
+    faf.refreshStatus = 0; // FAF answers again
+  }
+  auth.StartLogin();
+  ASSERT_TRUE(WaitFor(auth, FafAuth::State::LoggedIn)) << auth.Message();
+  auth.Wait();
+  EXPECT_EQ(auth.AccessToken(), "A2");
+  EXPECT_FALSE(auth.TakeOpenPage());
+  {
+    std::lock_guard<std::mutex> guard(faf.lock);
+    for (const auto& call : faf.calls) {
+      EXPECT_EQ(call.url.find("/oauth2/device/auth"), std::string::npos) << call.url;
+    }
+  }
+  const auto reopened = platform::secret::Open(ReadAll(tokenFile));
+  ASSERT_TRUE(reopened);
+  EXPECT_EQ(*reopened, "R2");
+  std::error_code ignored;
+  std::filesystem::remove(tokenFile, ignored);
+}
+
+TEST(
+  OnlineFafAuth,
+  LogInWithAKeptLoginFafRefusesAsksForTheBrowserApproval
+)
+{
+  const auto tokenFile = TempFile("refused-login.token");
+  {
+    const auto sealed = platform::secret::Seal("R-dead", "scfa_online test");
+    ASSERT_TRUE(sealed);
+    std::ofstream(tokenFile, std::ios::binary) << *sealed;
+  }
+  FakeFaf faf;
+  faf.refuseRefresh = true;
+  FafAuth auth(TestEndpoints());
+  auth.SetTransport(std::ref(faf));
+  auth.SetTokenFile(tokenFile);
+  auth.StartLogin();
+  ASSERT_TRUE(WaitFor(auth, FafAuth::State::LoggedIn)) << auth.Message();
+  auth.Wait();
+  EXPECT_TRUE(auth.TakeOpenPage());
+  EXPECT_EQ(auth.AccessToken(), "A1");
+  {
+    std::lock_guard<std::mutex> guard(faf.lock);
+    ASSERT_GE(faf.calls.size(), 2u);
+    EXPECT_EQ(faf.calls[0].body, "grant_type=refresh_token&refresh_token=R-dead&client_id=test-client");
+    EXPECT_EQ(faf.calls[1].url, "https://hydra.faf.test/oauth2/device/auth");
+  }
+  const auto reopened = platform::secret::Open(ReadAll(tokenFile));
+  ASSERT_TRUE(reopened);
+  EXPECT_EQ(*reopened, "R1");
+  std::error_code ignored;
+  std::filesystem::remove(tokenFile, ignored);
+}
+
+TEST(
+  OnlineFafAuth,
   AFreshTokenIsRefreshedOnceNearItsEnd
 )
 {
