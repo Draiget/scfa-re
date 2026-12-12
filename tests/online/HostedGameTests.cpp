@@ -88,6 +88,9 @@ TEST(
     EXPECT_NE(match.find("OwnerID = '" + std::to_string(seat.uid) + "'"), std::string::npos);
   }
   EXPECT_NE(match.find("PlayerName = 'Host\\'Name'"), std::string::npos) << "a quote in a name can't end the string";
+  // FAF's lobby.lua ejects a joining player whose name is shorter than 2 characters: an open seat has a name.
+  EXPECT_EQ(match.find("PlayerName = ''"), std::string::npos);
+  EXPECT_NE(match.find("PlayerName = 'Player 2'"), std::string::npos);
 }
 
 TEST(

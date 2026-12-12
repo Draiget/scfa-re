@@ -112,7 +112,9 @@ namespace scfa::online
       ",\n    TeamLock = 'locked',\n    AllowObservers = true,\n";
     b += "  },\n  PlayerOptions = {\n";
     for (const HostedSeat& seat : seats) {
-      const std::string name = seat.seat == 1 ? spec.hostName : std::string();
+      // An open seat is named as tools/cmd/server-host names one ("Player <seat>"): FAF's lobby.lua ejects a player
+      // whose name is shorter than 2 characters (AddPlayer's Accept), and the joining player's lobby takes this name.
+      const std::string name = seat.seat == 1 ? spec.hostName : "Player " + std::to_string(seat.seat);
       b += "    [" + std::to_string(seat.seat) + "] = {\n      PlayerName = " + LuaString(name) +
         ", Human = true, OwnerID = '" + std::to_string(seat.uid) + "', Ready = false, Civilian = false,\n";
       b += "      Faction = " + std::to_string(kFactionRandom) +
