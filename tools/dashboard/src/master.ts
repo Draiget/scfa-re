@@ -237,7 +237,7 @@ function setState(tone: "ok" | "bad" | "idle", text: string): void {
 function render(o: Overview): void {
   const now = Date.parse(o.now) || Date.now();
   const t = o.totals;
-  const hist = o.history;
+  const hist = o.history ?? [];
   masterLine.textContent = `${o.public_url || "control service"} · up ${duration(o.uptime_seconds)}`;
   const series = (key: keyof Point): number[] => hist.map((p) => p[key] as number);
 

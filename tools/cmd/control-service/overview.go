@@ -148,7 +148,8 @@ func (s *server) overview(cfg *Config, now time.Time) map[string]any {
 	for k, v := range o.peaks {
 		peaks[k] = v
 	}
-	history := append([]overviewPoint(nil), o.history...)
+	history := make([]overviewPoint, len(o.history)) // [] before the first sample, never null
+	copy(history, o.history)
 	started := o.started
 	o.mu.Unlock()
 	return map[string]any{

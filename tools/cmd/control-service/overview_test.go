@@ -56,6 +56,9 @@ func TestOverview(t *testing.T) {
 		totals, _ := doc["totals"].(map[string]any)
 		return totals != nil && totals["hosts_reachable"] == 2.0 && totals["server_lobbies"] == 1.0
 	})
+	if h, ok := doc["history"].([]any); !ok || len(h) != 0 {
+		t.Errorf("history before the first sample: %#v, want []", doc["history"])
+	}
 	totals := doc["totals"].(map[string]any)
 	for k, want := range map[string]float64{"hosts": 2, "hosts_registered": 1, "server_games": 1, "server_players": 2,
 		"server_connected": 1, "player_games": 1, "player_players": 1, "player_open_seats": 0} {
