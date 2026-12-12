@@ -628,6 +628,37 @@ namespace gpg::gal
       Vk().vkGetPhysicalDeviceProperties(device, &properties);
       std::uint32_t family = 0U;
       const bool canDraw = usable(device, family);
+      // Every card the loader lists, so a log without the dedicated card says the driver didn't offer it (no
+      // Vulkan driver for it, or an offload layer that hides it) rather than that the game passed it over.
+      const char* type = "other";
+      switch (properties.deviceType) {
+      case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:
+        type = "discrete";
+        break;
+      case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:
+        type = "integrated";
+        break;
+      case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU:
+        type = "virtual";
+        break;
+      case VK_PHYSICAL_DEVICE_TYPE_CPU:
+        type = "cpu";
+        break;
+      default:
+        break;
+      }
+      gpg::Logf(
+        "Vulkan: graphics card %u: '%s' (%s, vendor 0x%04X device 0x%04X, API %u.%u), %s",
+        static_cast<unsigned>(candidates.size()),
+        properties.deviceName,
+        type,
+        properties.vendorID,
+        properties.deviceID,
+        VK_API_VERSION_MAJOR(properties.apiVersion),
+        VK_API_VERSION_MINOR(properties.apiVersion),
+        canDraw ? "can draw to the game's window"
+                : "can't draw to the game's window (needs Vulkan 1.3 and present support)"
+      );
       candidates.push_back(
         AdapterCandidate{properties.deviceName, properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, canDraw}
       );
