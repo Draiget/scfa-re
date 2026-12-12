@@ -250,7 +250,7 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 # that moves one result of the simulation's parity-sensitive arithmetic fails
 # the build. `scfa_sim_math_tests --generate <file>` rewrites the golden file
 # (only on Windows x64, see the source).
-add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp)
+add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp)
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")

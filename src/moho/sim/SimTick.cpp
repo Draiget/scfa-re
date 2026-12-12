@@ -3,6 +3,7 @@
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimBeatTimes.h"
 #include <vector>
 #include <mutex>
@@ -26,6 +27,12 @@ namespace moho
     "Sim::Logf skips its variadic call when neither the /synclog file nor a recording desync recorder wants the "
     "text (same log, same sim).",
     &sim_LogfGate
+  );
+  TConVar<bool> gTConVar_sim_SseIntRounding(
+    "sim_SseIntRounding",
+    "x86/x64: float-to-int rounding, floor and ceil (map cells, grid positions, tick counts) convert with SSE instead "
+    "of an x87 routine and a libm call (the same value for every float).",
+    &fa::gSseIntRounding
   );
 } // namespace moho
 
