@@ -545,7 +545,8 @@ func (s *server) passThrough(w http.ResponseWriter, r *http.Request, p *poller, 
 }
 
 // /api/v1/hosts/<name>/{maps, settings, hint, plan, maps/<id>/preview.png}: what a lobby form needs, read from the
-// host. Organisers and admins.
+// host. Organisers and admins. /api/v1/hosts/<name>/maps/cache[/<folder>]: the host's maps from FAF's vault (list,
+// limits, download ahead, remove), admins only.
 func (s *server) hostRead(w http.ResponseWriter, r *http.Request, cfg *Config, who Principal, rest string) {
 	name, sub, _ := strings.Cut(rest, "/")
 	p := s.reg.get(name)
@@ -558,6 +559,28 @@ func (s *server) hostRead(w http.ResponseWriter, r *http.Request, cfg *Config, w
 		return
 	}
 	switch {
+	case sub == "maps/cache" || strings.HasPrefix(sub, "maps/cache/"):
+		if !who.Admin {
+			fail(w, http.StatusForbidden, errForbidden)
+			return
+		}
+		folder := strings.TrimPrefix(strings.TrimPrefix(sub, "maps/cache"), "/")
+		switch {
+		case folder == "" && r.Method == http.MethodGet:
+			s.passThrough(w, r, p, name, http.MethodGet, "/api/v1/maps/cache", nil)
+		case folder == "" && r.Method == http.MethodPut:
+			body, err := io.ReadAll(io.LimitReader(r.Body, 4<<10))
+			if err != nil || !json.Valid(body) {
+				fail(w, http.StatusBadRequest, errors.New("the map cache's limits are a JSON object"))
+				return
+			}
+			s.passThrough(w, r, p, name, http.MethodPut, "/api/v1/maps/cache", body)
+		case folder != "" && !strings.Contains(folder, "/") && (r.Method == http.MethodPost || r.Method == http.MethodDelete):
+			log.Printf("map cache on %s: %s %s by %s", name, r.Method, folder, who.Name)
+			s.passThrough(w, r, p, name, r.Method, "/api/v1/maps/cache/"+url.PathEscape(folder), nil)
+		default:
+			fail(w, http.StatusNotFound, fmt.Errorf("no %s %s", r.Method, r.URL.Path))
+		}
 	case sub == "" && r.Method == http.MethodGet:
 		h, _ := p.state()
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "host": h})

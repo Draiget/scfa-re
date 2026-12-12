@@ -656,7 +656,7 @@ function queueFrom(raw: unknown): QueueItem[] {
   return Array.isArray(raw) ? (raw as QueueItem[]) : [];
 }
 
-function mapCacheFrom(answer: Answer): MapCacheView {
+export function mapCacheFrom(answer: Answer): MapCacheView {
   const cache = (answer.cache ?? {}) as Partial<MapCacheView>;
   return {
     dir: cache.dir ?? "",

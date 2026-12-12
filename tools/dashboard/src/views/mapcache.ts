@@ -1,10 +1,11 @@
-// Maps from FAF's vault, on the Player hosting page: what the host downloaded for players' games, how much room it takes
+// Maps from FAF's vault, on the Player hosting page (one host) and, for admins, the control service's overview (one card
+// per host): what the host downloaded for players' games, how much room it takes
 // and its limits (size; days a map no game used stays), the downloads in progress, a map fetched ahead of a game, and
 // a map removed by hand. A map a lobby, a queued game or a downloading request uses can't be removed.
 
-import type { MapCacheView } from "../api.ts";
+import type { HostApi, MapCacheView } from "../api.ts";
 import { h } from "../dom.ts";
-import { ageSeconds, duration, store } from "../plane/store.ts";
+import { ageSeconds, duration } from "../plane/store.ts";
 import { confirmAction, toast } from "../ui.ts";
 
 const REFRESH_MS = 3000;
@@ -20,13 +21,15 @@ function ago(time: string): string {
   return seconds === null ? "–" : `${duration(seconds)} ago`;
 }
 
-export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void } {
+/** The card for the host `api()` gives (null: not connected); `host` names it in the title and keeps its field ids apart. */
+export function mapCacheCard(api: () => HostApi | null, host = ""): { root: HTMLElement; show(): void; hide(): void } {
   const meta = h("span", { class: "card-meta" });
+  const idp = host === "" ? "cache" : `cache-${host.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
   const body = h("div", { class: "stack" });
   const root = h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Maps from FAF's vault"), meta),
+    h("div", { class: "card-head" }, h("h2", {}, host === "" ? "Maps from FAF's vault" : `Maps from FAF's vault on ${host}`), meta),
     h("p", { class: "dim small section-help" }, "A player may ask for a vault map this host doesn't have: the host downloads it, keeps it here for later games, and removes the least recently used when the cache is full or a map wasn't played for the age limit."),
     body,
   );
@@ -35,12 +38,12 @@ export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void 
   let missing = false;
   let editing = false;
 
-  const maxGb = h("input", { id: "cache-max-gb", type: "number", min: 1, max: 10000, step: 1, inputmode: "numeric" });
-  const maxDays = h("input", { id: "cache-max-days", type: "number", min: 0, max: 3650, step: 1, inputmode: "numeric" });
+  const maxGb = h("input", { id: `${idp}-max-gb`, type: "number", min: 1, max: 10000, step: 1, inputmode: "numeric" });
+  const maxDays = h("input", { id: `${idp}-max-days`, type: "number", min: 0, max: 3650, step: 1, inputmode: "numeric" });
   const saveLimits = h("button", { type: "button", class: "btn primary small" }, "Save limits");
   for (const input of [maxGb, maxDays]) input.addEventListener("input", () => (editing = true));
   saveLimits.addEventListener("click", () => void setLimits());
-  const folder = h("input", { id: "cache-fetch", type: "text", style: "max-width: 22rem", placeholder: "e.g. loki.v0002", spellcheck: "false", "aria-label": "Vault map folder" });
+  const folder = h("input", { id: `${idp}-fetch`, type: "text", style: "max-width: 22rem", placeholder: "e.g. loki.v0002", spellcheck: "false", "aria-label": "Vault map folder" });
   folder.addEventListener("keydown", (event) => {
     if (event.key === "Enter") void fetchMap();
   });
@@ -52,19 +55,19 @@ export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void 
     h(
       "div",
       { class: "form-grid" },
-      h("div", { class: "field" }, h("label", { for: "cache-max-gb" }, "Cache size (GB)"), maxGb, h("span", { class: "dim small" }, "Past it, the least recently used maps go.")),
-      h("div", { class: "field" }, h("label", { for: "cache-max-days" }, "Remove after (days unused)"), maxDays, h("span", { class: "dim small" }, "0 keeps maps until the room is needed.")),
+      h("div", { class: "field" }, h("label", { for: `${idp}-max-gb` }, "Cache size (GB)"), maxGb, h("span", { class: "dim small" }, "Past it, the least recently used maps go.")),
+      h("div", { class: "field" }, h("label", { for: `${idp}-max-days` }, "Remove after (days unused)"), maxDays, h("span", { class: "dim small" }, "0 keeps maps until the room is needed.")),
     ),
     h("div", { class: "cores-row" }, saveLimits),
-    h("div", { class: "field" }, h("label", { for: "cache-fetch" }, "Download ahead of a game"), h("div", { class: "cores-row" }, folder, fetchButton), h("span", { class: "dim small" }, "A vault map's folder, <name>.v<NNNN>.")),
+    h("div", { class: "field" }, h("label", { for: `${idp}-fetch` }, "Download ahead of a game"), h("div", { class: "cores-row" }, folder, fetchButton), h("span", { class: "dim small" }, "A vault map's folder, <name>.v<NNNN>.")),
   );
   const list = h("div", {});
 
   async function load(): Promise<void> {
-    const api = store.api;
-    if (api === null) return;
+    const target = api();
+    if (target === null) return;
     try {
-      view = await api.mapCache(AbortSignal.timeout(8000));
+      view = await target.mapCache(AbortSignal.timeout(8000));
       missing = false;
     } catch (error) {
       const status = (error as { status?: number }).status;
@@ -125,16 +128,16 @@ export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void 
   }
 
   async function setLimits(): Promise<void> {
-    const api = store.api;
+    const target = api();
     const gb = Math.round(Number(maxGb.value));
     const days = Math.round(Number(maxDays.value));
-    if (api === null || !Number.isFinite(gb) || gb < 1 || !Number.isFinite(days) || days < 0) {
+    if (target === null || !Number.isFinite(gb) || gb < 1 || !Number.isFinite(days) || days < 0) {
       toast("warn", "Check the limits", "The cache takes 1 GB or more, and 0 or more days.");
       return;
     }
     saveLimits.disabled = true;
     try {
-      view = await api.setMapCache({ max_bytes: gb * GB, max_days: days });
+      view = await target.setMapCache({ max_bytes: gb * GB, max_days: days });
       editing = false;
       toast("ok", "Map cache limits saved", `Up to ${gb} GB; ${days === 0 ? "no age limit" : `maps unused for ${days} days are removed`}.`);
     } catch (error) {
@@ -145,12 +148,12 @@ export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void 
   }
 
   async function fetchMap(): Promise<void> {
-    const api = store.api;
+    const target = api();
     const name = folder.value.trim().toLowerCase();
-    if (api === null || name === "") return;
+    if (target === null || name === "") return;
     fetchButton.disabled = true;
     try {
-      view = await api.fetchVaultMap(name);
+      view = await target.fetchVaultMap(name);
       folder.value = "";
       toast("ok", `Downloading ${name}`, "It shows in the list when it's in.");
     } catch (error) {
@@ -161,11 +164,11 @@ export function mapCacheCard(): { root: HTMLElement; show(): void; hide(): void 
   }
 
   async function removeMap(name: string, button: HTMLButtonElement): Promise<void> {
-    const api = store.api;
-    if (api === null || !(await confirmAction(`Remove ${name}?`, "The next game on it downloads it again.", "Remove"))) return;
+    const target = api();
+    if (target === null || !(await confirmAction(`Remove ${name}?`, "The next game on it downloads it again.", "Remove"))) return;
     button.disabled = true;
     try {
-      view = await api.removeCachedMap(name);
+      view = await target.removeCachedMap(name);
       toast("ok", `${name} removed`);
     } catch (error) {
       button.disabled = false;

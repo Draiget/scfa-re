@@ -10,6 +10,7 @@
 import {
   ApiError,
   HostApi,
+  mapCacheFrom,
   readSse,
   ServerApi,
   type Answer,
@@ -21,6 +22,8 @@ import {
   type Lobby,
   type LobbyMapRef,
   type LobbySeat,
+  type MapCacheSettings,
+  type MapCacheView,
   type MapInfo,
   type NewLobby,
   type NewSeat,
@@ -559,20 +562,21 @@ export class ControlHostApi extends HostApi {
     throw notHere("Player hosting's settings");
   }
 
-  async mapCache(): Promise<never> {
-    throw notHere("The map cache");
+  /** The host's map cache through the service (admins): `/api/v1/hosts/<name>/maps/cache`. */
+  async mapCache(signal?: AbortSignal): Promise<MapCacheView> {
+    return mapCacheFrom(await this.control.request("GET", this.path("/maps/cache"), undefined, signal));
   }
 
-  async setMapCache(): Promise<never> {
-    throw notHere("The map cache");
+  async setMapCache(settings: MapCacheSettings): Promise<MapCacheView> {
+    return mapCacheFrom(await this.control.request("PUT", this.path("/maps/cache"), settings));
   }
 
-  async fetchVaultMap(): Promise<never> {
-    throw notHere("The map cache");
+  async fetchVaultMap(folder: string): Promise<MapCacheView> {
+    return mapCacheFrom(await this.control.request("POST", this.path(`/maps/cache/${encodeURIComponent(folder)}`)));
   }
 
-  async removeCachedMap(): Promise<never> {
-    throw notHere("The map cache");
+  async removeCachedMap(folder: string): Promise<MapCacheView> {
+    return mapCacheFrom(await this.control.request("DELETE", this.path(`/maps/cache/${encodeURIComponent(folder)}`)));
   }
 
   async queue(): Promise<never> {

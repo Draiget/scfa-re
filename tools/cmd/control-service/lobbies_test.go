@@ -406,3 +406,36 @@ func mustJSON(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
 }
+
+// The host's map cache through the service: admins read and change it on the named host; organisers and players don't.
+func TestHostMapCacheIsForAdmins(t *testing.T) {
+	h := newFakeHost(t, 10)
+	e := newEnv(t, map[string]*fakeHost{"h": h}, envOpts{store: testStore(t)})
+	eventually(t, "host polled", func() bool { s, _ := e.s.reg.get("h").state(); return s.Reachable })
+	for _, c := range []struct {
+		method, path string
+		body         any
+		seen         string
+	}{
+		{http.MethodGet, "/api/v1/hosts/h/maps/cache", nil, "GET /api/v1/maps/cache "},
+		{http.MethodPut, "/api/v1/hosts/h/maps/cache", map[string]int{"max_bytes": 1 << 30, "max_days": 7}, `PUT /api/v1/maps/cache {"max_bytes":1073741824,"max_days":7}`},
+		{http.MethodPost, "/api/v1/hosts/h/maps/cache/survival%20run%20v8.v0001", nil, "POST /api/v1/maps/cache/survival%20run%20v8.v0001 "},
+		{http.MethodDelete, "/api/v1/hosts/h/maps/cache/loki.v0002", nil, "DELETE /api/v1/maps/cache/loki.v0002 "},
+	} {
+		code, out := e.do(nil, c.method, c.path, c.body, e.adminHdr())
+		if code != 200 || out["seen"] != c.seen {
+			t.Fatalf("admin %s %s: %d %v", c.method, c.path, code, out)
+		}
+	}
+	if code, _ := e.do(nil, http.MethodPost, "/api/v1/hosts/h/maps/cache/a/b", nil, e.adminHdr()); code != http.StatusNotFound {
+		t.Fatalf("a nested path: %d", code)
+	}
+	for _, uid := range []int{uidOrganiser, uidPlayerA} {
+		if code, _ := e.do(e.browser(uid), http.MethodGet, "/api/v1/hosts/h/maps/cache", nil, nil); code != http.StatusForbidden {
+			t.Fatalf("uid %d reads the cache: %d", uid, code)
+		}
+		if code, _ := e.do(e.browser(uid), http.MethodDelete, "/api/v1/hosts/h/maps/cache/loki.v0002", nil, nil); code != http.StatusForbidden {
+			t.Fatalf("uid %d removes a map: %d", uid, code)
+		}
+	}
+}
