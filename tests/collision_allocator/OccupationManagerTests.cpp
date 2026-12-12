@@ -402,6 +402,110 @@ namespace
     }
   }
 
+#if SCFA_ARCH_64BIT
+  /**
+   * sim_PatrolCandidates: a gather of units and props gives each cell's units, then its props, and takes a shape at
+   * the first cell of its rect it reaches, row by row. So the units-only gather and the props-only gather, merged by
+   * each shape's first-cell walk position with units first, are the full gather, element for element; and a prop node
+   * linked, unlinked or relinked in place stamps its 8 x 8-cell block, while a unit does not.
+   */
+  TEST(
+    OccupationManagerGather,
+    UnitsAndPropsMergeByFirstCellIntoTheFullGather
+  )
+  {
+    moho::EntityOccupationManager manager(1024, 1024);
+    const int cellsX = manager.mWidth;
+    const int cellsZ = manager.mHeight;
+    std::mt19937 random(777u);
+    const auto pick = [&random](const int low, const int high) {
+      return std::uniform_int_distribution<int>(low, high)(random);
+    };
+    const auto place = [&](moho::CollisionShapeBase& shape) {
+      shape.mWidth = static_cast<std::uint16_t>(pick(1, 5));
+      shape.mHeight = static_cast<std::uint16_t>(pick(1, 5));
+      shape.mStartX = static_cast<std::uint16_t>(pick(0, cellsX - shape.mWidth));
+      shape.mStartZ = static_cast<std::uint16_t>(pick(0, cellsZ - shape.mHeight));
+    };
+    std::vector<GridShapePtr> shapes;
+    for (int i = 0; i < 4000; ++i) {
+      GridShapePtr entity = MakeGridShape(manager, pick(0, 2) == 0 ? moho::ENTITYTYPE_Unit : moho::ENTITYTYPE_Prop);
+      moho::CollisionShapeBase& shape = *entity;
+      place(shape);
+      shape.Add();
+      shapes.push_back(std::move(entity));
+    }
+    int compared = 0;
+    for (int q = 0; q < 600; ++q) {
+      moho::CollisionDBRect rect{};
+      rect.mStartX = static_cast<std::uint16_t>(pick(0, cellsX - 1));
+      rect.mStartZ = static_cast<std::uint16_t>(pick(0, cellsZ - 1));
+      rect.mWidth = static_cast<std::uint16_t>(pick(1, 60));
+      rect.mHeight = static_cast<std::uint16_t>(pick(1, 60));
+      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> full;
+      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> units;
+      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> props;
+      const int fullCount = manager.GatherUnmarkedUnitsInRect(
+        full, rect, static_cast<moho::EEntityType>(moho::ENTITYTYPE_Unit | moho::ENTITYTYPE_Prop)
+      );
+      const int unitCount = manager.GatherUnmarkedUnitsInRect(units, rect, moho::ENTITYTYPE_Unit);
+      const int propCount = manager.GatherUnmarkedUnitsInRect(props, rect, moho::ENTITYTYPE_Prop);
+      std::vector<moho::CollisionShapeBase*> merged;
+      int prop = 0;
+      bool walks = true;
+      std::uint32_t propWalk = 0u;
+      const auto walkOf = [&](const moho::CollisionShapeBase& shape, std::uint32_t& walk) {
+        return moho::COGRID_FirstCellWalkIndex(manager, rect, shape, walk);
+      };
+      for (int u = 0; u < unitCount && walks; ++u) {
+        std::uint32_t unitWalk = 0u;
+        walks = walkOf(*units.start_[u], unitWalk);
+        while (walks && prop < propCount && (walks = walkOf(*props.start_[prop], propWalk)) && propWalk < unitWalk) {
+          merged.push_back(props.start_[prop++]);
+        }
+        merged.push_back(units.start_[u]);
+      }
+      for (; walks && prop < propCount; ++prop) {
+        merged.push_back(props.start_[prop]);
+      }
+      if (!walks) {
+        continue; // a walk past the grid's edge: the search takes the full gather there
+      }
+      ++compared;
+      ASSERT_EQ(static_cast<int>(merged.size()), fullCount) << "query " << q;
+      for (int i = 0; i < fullCount; ++i) {
+        ASSERT_EQ(merged[static_cast<std::size_t>(i)], full.start_[i]) << "query " << q << ", shape " << i;
+      }
+    }
+    EXPECT_GT(compared, 400);
+
+    manager.EnsurePropBlockStamps();
+    const auto blockStamp = [&manager, cellsX](const moho::CollisionShapeBase& shape) {
+      const int blocksX = (cellsX + 7) / 8;
+      return manager.mPropBlockStamps[static_cast<std::size_t>(shape.mStartZ / 8) * blocksX + shape.mStartX / 8];
+    };
+    for (const GridShapePtr& entity : shapes) {
+      moho::CollisionShapeBase& shape = *entity;
+      const bool isProp = (shape.mBucketFlags & 0x200u) != 0u && (shape.mBucketFlags & 0x100u) == 0u;
+      const std::uint32_t before = moho::gPropPlaceSerial;
+      const std::uint32_t stampBefore = blockStamp(shape);
+      const moho::CollisionDBRect same = shape;
+      shape.RelinkTo(same); // a shape change that keeps the cells
+      if (isProp) {
+        EXPECT_GT(blockStamp(shape), before);
+      } else {
+        EXPECT_EQ(blockStamp(shape), stampBefore);
+      }
+      shape.Remove();
+      place(shape);
+      shape.Add();
+      if (isProp) {
+        EXPECT_GT(blockStamp(shape), before);
+      }
+    }
+  }
+#endif
+
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)
   // Retail allocates the three bucket arrays (0x004FCD60/82/A4) and every node
   // block (0x004FCEA5) with operator new[] (0x00A82130) and frees all four in
