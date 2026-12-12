@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <random>
 #include <vector>
 
+#include "moho/entity/Entity.h"
 #include "moho/sim/COGrid.h"
 #include "platform/PlatformDefines.h"
 
@@ -229,6 +231,37 @@ namespace
     }
   }
 
+  /// Destroys a test entity in place and frees the storage `MakeGridShape` gave it.
+  struct DestroyTestEntity
+  {
+    void operator()(
+      moho::Entity* const entity
+    ) const noexcept
+    {
+      entity->~Entity();
+      ::operator delete(static_cast<void*>(entity), std::align_val_t{alignof(moho::Entity)});
+    }
+  };
+  using GridShapePtr = std::unique_ptr<moho::Entity, DestroyTestEntity>;
+
+  /**
+   * A grid shape as the game has it: the `CollisionShape<Entity>` base of an entity. The grid reads the army of a shape
+   * in the unit buckets through its owner (`EntityOccupationManager::UnitArmyBit`), so a bare `CollisionShapeBase`
+   * there reads past its own allocation. The entity has no sim, so no army, which the grid treats as an army of its
+   * own. Its storage is plain memory: `Entity::operator new` takes the entity slab or pool, which only a running sim
+   * sets up.
+   */
+  GridShapePtr MakeGridShape(
+    moho::EntityOccupationManager& manager,
+    const std::uint32_t family
+  )
+  {
+    void* const storage = ::operator new(sizeof(moho::Entity), std::align_val_t{alignof(moho::Entity)});
+    GridShapePtr entity(::new (storage) moho::Entity(nullptr, family));
+    static_cast<moho::CollisionShapeBase&>(*entity).mSpatialGrid = &manager;
+    return entity;
+  }
+
   /**
    * sim_GatherOccupiedCells (64-bit builds): a gather that visits only the occupied cells returns the same shapes in
    * the same order as the walk over every cell, for every family mix, with rects that cross the map's edge, after
@@ -258,12 +291,16 @@ namespace
       shape.mHeight = static_cast<std::uint16_t>(std::min(pick(1, 6), cellsZ - shape.mStartZ));
     };
 
-    std::vector<std::unique_ptr<moho::CollisionShapeBase>> shapes;
+    std::vector<GridShapePtr> shapes;
+    const auto addShape = [&] {
+      GridShapePtr entity = MakeGridShape(manager, kFamilies[pick(0, 3)]);
+      moho::CollisionShapeBase& shape = *entity;
+      place(shape);
+      shape.Add();
+      shapes.push_back(std::move(entity));
+    };
     for (int i = 0; i < shapeCount; ++i) {
-      auto shape = std::make_unique<moho::CollisionShapeBase>(&manager, kFamilies[pick(0, 3)]);
-      place(*shape);
-      shape->Add();
-      shapes.push_back(std::move(shape));
+      addShape();
     }
 
     const auto checkBits = [&manager] {
@@ -332,10 +369,7 @@ namespace
         shapes.erase(shapes.begin() + pick(0, static_cast<int>(shapes.size()) - 1));
       }
       for (int i = 0; i < shapeCount / 16; ++i) {
-        auto shape = std::make_unique<moho::CollisionShapeBase>(&manager, kFamilies[pick(0, 3)]);
-        place(*shape);
-        shape->Add();
-        shapes.push_back(std::move(shape));
+        addShape();
       }
       checkBits();
       compareGathers(200);
