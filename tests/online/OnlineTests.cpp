@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -997,6 +998,124 @@ TEST(
   EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
   EXPECT_FALSE(platform::process::Run(missing, {}, std::chrono::seconds(5)));
 }
+
+#if SCFA_PLATFORM_LINUX // macOS runs /usr/bin/open, which would open a real browser
+// FAF's sign-in page on Linux: xdg-open from the first absolute PATH folder that holds it as a program, never from the
+// working folder or a folder of that name; its exit code is the answer, and one still running (it runs the browser
+// itself) has taken the page and is left running.
+TEST(
+  OnlinePlatformProcess,
+  OpensAPageWithTheXdgOpenAShellWouldFind
+)
+{
+  namespace fs = std::filesystem;
+  std::string made = (fs::temp_directory_path() / "scfa-online-opener-XXXXXX").string();
+  ASSERT_NE(::mkdtemp(made.data()), nullptr);
+  const fs::path root = fs::absolute(made); // before the test changes the working folder
+  // PATH, the working folder and the folder come back however the test ends.
+  struct Restore
+  {
+    std::optional<std::string> path;
+    fs::path folder;
+    fs::path root;
+    ~Restore()
+    {
+      std::error_code ignored;
+      fs::current_path(folder, ignored);
+      if (path) {
+        ::setenv("PATH", path->c_str(), 1);
+      } else {
+        ::unsetenv("PATH");
+      }
+      fs::remove_all(root, ignored);
+    }
+  };
+  const char* const path = std::getenv("PATH");
+  const Restore restore{path != nullptr ? std::optional<std::string>(path) : std::nullopt, fs::current_path(), root};
+  std::error_code ignored;
+  const auto opener = [&](const std::string& folder, const std::string& body) {
+    fs::create_directories(root / folder);
+    std::ofstream(root / folder / "xdg-open") << "#!/bin/sh\n" << body << "\n";
+    fs::permissions(root / folder / "xdg-open", fs::perms::owner_all);
+  };
+  const auto firstLine = [](const fs::path& file) {
+    std::ifstream in(file);
+    std::string line;
+    std::getline(in, line);
+    return line;
+  };
+  const fs::path opened = root / "opened.txt";
+  const fs::path local = root / "local.txt";
+  opener("found", "echo \"$1\" > ../opened.txt");
+  opener("cwd", "echo cwd > ../local.txt");
+  opener("fails", "exit 4");
+  opener("browser", "/bin/sleep 9; echo \"$1\" > ../opened.txt");
+  // Read before the redirect: the shell runs its last command in its own process, redirect and all.
+  opener(
+    "streams",
+    "a=$(/bin/readlink /proc/$$/fd/0); b=$(/bin/readlink /proc/$$/fd/1); c=$(/bin/readlink /proc/$$/fd/2); "
+    "printf '%s\\n' \"$a\" \"$b\" \"$c\" > ../streams.txt"
+  );
+  fs::create_directories(root / "decoy" / "xdg-open");
+  fs::current_path(root / "cwd");
+  const auto open = [](const std::string& searched) {
+    ::setenv("PATH", searched.c_str(), 1);
+    return platform::process::OpenInBrowser("https://faf.test/device");
+  };
+
+  const auto found = open((root / "decoy").string() + "::.:" + (root / "found").string());
+  EXPECT_TRUE(found) << (found ? "" : found.error());
+  EXPECT_EQ(firstLine(opened), "https://faf.test/device");
+  EXPECT_FALSE(fs::exists(local)); // the working folder's, through "" or "."
+
+  // The opener gets /dev/null on all three streams, also when the game was started without standard input.
+  {
+    struct ClosedInput
+    {
+      int saved = ::dup(0);
+      ClosedInput()
+      {
+        (void)::close(0);
+      }
+      ~ClosedInput()
+      {
+        if (saved >= 0) {
+          (void)::dup2(saved, 0);
+          (void)::close(saved);
+        }
+      }
+    };
+    const ClosedInput closed;
+    const auto quiet = open((root / "streams").string());
+    EXPECT_TRUE(quiet) << (quiet ? "" : quiet.error());
+  }
+  std::vector<std::string> streams;
+  std::ifstream recorded(root / "streams.txt");
+  for (std::string line; std::getline(recorded, line);) {
+    streams.push_back(line);
+  }
+  EXPECT_EQ(streams, (std::vector<std::string>{"/dev/null", "/dev/null", "/dev/null"}));
+
+  const auto failed = open((root / "fails").string());
+  ASSERT_FALSE(failed);
+  EXPECT_EQ(failed.error(), (root / "fails" / "xdg-open").string() + " ended with 4");
+  const auto none = open(".");
+  ASSERT_FALSE(none);
+  EXPECT_EQ(none.error(), "no xdg-open on PATH");
+
+  fs::remove(opened, ignored);
+  const auto began = std::chrono::steady_clock::now();
+  const auto running = open((root / "browser").string());
+  EXPECT_TRUE(running) << (running ? "" : running.error());
+  EXPECT_LT(std::chrono::steady_clock::now() - began, std::chrono::seconds(9)); // its 5 s, with room for a slow runner
+  bool written = false;
+  for (int i = 0; i < 100 && !written; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    written = firstLine(opened) == "https://faf.test/device";
+  }
+  EXPECT_TRUE(written) << "the opener was ended before it handed the page on";
+}
+#endif
 
 // FAF's .fafreplay: a JSON header line, then the replay stream as zstd or as base64 of a big-endian length and zlib.
 TEST(

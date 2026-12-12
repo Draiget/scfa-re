@@ -391,7 +391,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/UpdateRules.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp")
+    "${PROJECT_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_mbedtls gtest_main zlib123 scfa_zstd)
   add_test(NAME online COMMAND scfa_online_tests)
