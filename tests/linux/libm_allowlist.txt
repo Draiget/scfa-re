@@ -50,9 +50,6 @@ acos scfa::remote::client::CSyncRebuilder::ApplyFrame(scfa::remote::wire::SViewF
 atan2f scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
 cosf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
 sinf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
-hypotf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
-hypotf scfa::remote::client::COwnUnitPredictor::EndServerBeat(int)
-hypotf scfa::remote::client::COwnUnitPredictor::OnCommandSent(scfa::remote::client::COwnUnitPredictor::SSentCommand)
 expf scfa::remote::client::COwnUnitPredictor::Display(unsigned int, scfa::remote::client::SSynthTransform&, scfa::remote::client::SSynthTransform&)
 # The client's beat clock: the beat rate the server's sim rate implies, for pacing and skew stats.
 pow scfa::remote::client::CBeatClock::ExpectedBeatsPerSecond() const

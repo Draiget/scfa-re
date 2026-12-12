@@ -133,6 +133,18 @@ namespace scfa::remote::client
       return std::sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    /**
+     * The length of (x, z). Not std::hypot: glibc 2.35 gave hypotf a new symbol version, which the Linux client may
+     * not need (tools/release/linux/elf_glibc_versions.py --max 2.34); the square root is one instruction.
+     */
+    [[nodiscard]] float PlaneLength(
+      const float x,
+      const float z
+    ) noexcept
+    {
+      return std::sqrt(x * x + z * z);
+    }
+
     [[nodiscard]] float GroundDistance(
       const float ax,
       const float az,
@@ -140,7 +152,7 @@ namespace scfa::remote::client
       const float bz
     ) noexcept
     {
-      return std::hypot(ax - bx, az - bz);
+      return PlaneLength(ax - bx, az - bz);
     }
   } // namespace
 
@@ -234,7 +246,7 @@ namespace scfa::remote::client
       for (auto& [unit, at] : group) {
         float ox = group.size() > 1u ? at.px - cx : 0.0f;
         float oz = group.size() > 1u ? at.pz - cz : 0.0f;
-        const float length = std::hypot(ox, oz);
+        const float length = PlaneLength(ox, oz);
         if (length > radius && length > 1e-6f) {
           ox *= radius / length;
           oz *= radius / length;
@@ -476,7 +488,7 @@ namespace scfa::remote::client
     const float vx = now.px - before.px; // per beat
     const float vy = now.py - before.py;
     const float vz = now.pz - before.pz;
-    float speed = std::hypot(vx, vz) / dt; // per second
+    float speed = PlaneLength(vx, vz) / dt; // per second
     const float dataSpeed = speed;         // the newest view's: whether the unit got going on an order it holds
     const float baseYaw = YawOf(QuatOf(now));
     const float turnPerBeat = WrapAngle(baseYaw - YawOf(QuatOf(before)));
@@ -506,7 +518,7 @@ namespace scfa::remote::client
       if (steer) {
         const float dx = goal->x - x;
         const float dz = goal->z - z;
-        const float distance = std::hypot(dx, dz);
+        const float distance = PlaneLength(dx, dz);
         if (distance > 0.05f) {
           const float wanted = std::atan2(dx, dz);
           const float turn = WrapAngle(wanted - facing);
@@ -539,7 +551,7 @@ namespace scfa::remote::client
         float sz = vz;
         if (destination != nullptr) {
           const float distance = GroundDistance(x, z, destination->x, destination->z);
-          const float stepLength = std::hypot(sx, sz);
+          const float stepLength = PlaneLength(sx, sz);
           if (stepLength > distance && stepLength > 1e-6f) {
             sx *= distance / stepLength;
             sz *= distance / stepLength;
