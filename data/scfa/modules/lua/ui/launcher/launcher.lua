@@ -846,7 +846,7 @@ function ServerGameItem(lobby)
     local state = nil
     if lobby.state == 'starting' or lobby.state == 'lobby' then
         state = 'open'
-    elseif lobby.state == 'game' then
+    elseif lobby.state == 'game' or lobby.state == 'playing' then
         state = 'playing'
     end
     if not state then
@@ -855,7 +855,7 @@ function ServerGameItem(lobby)
     return {
         source = 'server', uid = lobby.key, title = lobby.name ~= '' and lobby.name or lobby.key,
         map = lobby.map, players = lobby.humans, maxPlayers = lobby.humanSeats, featuredMod = '',
-        host = lobby.host, state = state, password = false, joinable = lobby.joinable, why = lobby.why,
+        host = lobby.host, state = state, password = lobby.password or false, joinable = lobby.joinable, why = lobby.why,
         seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
     }
 end
@@ -1370,8 +1370,14 @@ local function OpenHostDialog(launcher)
     local whereChoices = {}
     local ApplyWhere -- below
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
+    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/CLIENT_SERVER.md).
+    local places = { { 'faf', 'On FAF P2P' }, { 'server', 'Client-Server' } }
+    if canServer and rawget(_G, 'FafOnline_HostServerGame') then
+        table.insert(places, { 'own', 'On my PC' })
+    end
     if canServer then
-        for i, entry in { { 'faf', 'On FAF P2P' }, { 'server', 'Client-Server' } } do
+        local count = table.getn(places)
+        for i, entry in places do
             local value = entry[1]
             local choice = Theme.Choice(panel, entry[2], 150, function(self)
                 where = value
@@ -1385,7 +1391,7 @@ local function OpenHostDialog(launcher)
             choice.selected = value == where
             choice:Paint(false)
             -- Above the description's line (it starts at 52), so a long one never runs under them.
-            LayoutHelpers.AtRightTopIn(choice, panel, 26 + (2 - i) * 158, 14)
+            LayoutHelpers.AtRightTopIn(choice, panel, 26 + (count - i) * 158, 14)
             whereChoices[i] = choice
         end
     end
@@ -1507,8 +1513,12 @@ local function OpenHostDialog(launcher)
         end
         local players = PlayersOn(shownSpots)
         playersButton:SetLabel(players .. ' players')
-        Theme.SetText(playersNote, players < shownSpots and ('AI (Rush) takes the other ' .. (shownSpots - players)) or
-            'No AI')
+        if where == 'own' then
+            Theme.SetText(playersNote, players < shownSpots and ((shownSpots - players) .. ' spots stay empty') or '')
+        else
+            Theme.SetText(playersNote, players < shownSpots and ('AI (Rush) takes the other ' .. (shownSpots - players)) or
+                'No AI')
+        end
         Theme.SetColor(playersNote, C.subtle)
     end
     local function SetPlayers(players)
@@ -1544,14 +1554,23 @@ local function OpenHostDialog(launcher)
         table.insert(fafOnly, choice)
     end
     local serverOnly = { seatsLabel, playersButton, playersNote }
+    -- On the player's own computer: the join code others need (the master server hands out seats only with it).
+    local codeLabel = Label('Join code', 322)
+    local codeField = Theme.TextField(panel, 340, 'None: anyone signed in can join', 'lock', 40)
+    LayoutHelpers.AtLeftTopIn(codeField, panel, 26, 338)
+    local ownOnly = { codeLabel, codeField }
     ApplyWhere = function()
-        local onServer = where == 'server'
+        local onServer = where == 'server' or where == 'own'
         for _, control in fafOnly do
             Theme.SetVisible(control, not onServer)
         end
         for _, control in serverOnly do
             Theme.SetVisible(control, onServer)
         end
+        for _, control in ownOnly do
+            Theme.SetVisible(control, where == 'own')
+        end
+        RefreshPlayers()
         for _, choice in modChoices do
             if onServer then
                 choice.enabledBefore = choice.enabledBefore == nil and choice.enabled or choice.enabledBefore
@@ -1566,9 +1585,12 @@ local function OpenHostDialog(launcher)
             end
             choice:Paint(false)
         end
-        Theme.SetText(note, onServer and
-            'Client-server: our server runs the game and shows each player what their army sees. FAF\'s game list doesn\'t show it.' or
-            'Hosted on FAF: players on FAF\'s own client see it and can join.')
+        local notes = {
+            faf = 'Hosted on FAF: players on FAF's own client see it and can join.',
+            server = 'Client-server: our server runs the game and shows each player what their army sees. FAF's game list doesn't show it.',
+            own = 'Client-server on this PC: players join it from our games list. Others need UDP port 27300 open to this PC.',
+        }
+        Theme.SetText(note, notes[where])
         modNoteRefresh()
     end
     ApplyWhere()
@@ -1786,6 +1808,24 @@ local function OpenHostDialog(launcher)
         end
         Prefs.SetToCurrentProfile('scfa_host_title', request.title)
         Prefs.SetToCurrentProfile('scfa_host_map', map.path)
+        if where == 'own' then
+            local spots = Facts(map.path).players
+            if spots < kMinServerPlayers then
+                errorText:SetText('Pick a map with ' .. kMinServerPlayers .. ' or more start spots.')
+                return
+            end
+            local players = PlayersOn(spots)
+            local ok, why = FafOnline_HostServerGame({ name = request.title, map = map.folder, scenario = map.path,
+                seats = players, code = codeField.edit:GetText() })
+            if not ok then
+                errorText:SetText('Could not start the server: ' .. tostring(why))
+                return
+            end
+            LOG('LAUNCHER: hosting ' .. map.folder .. ' on this PC for ' .. players .. ' players')
+            Close()
+            launcher:Refresh()
+            return
+        end
         if where == 'server' then
             local spots = Facts(map.path).players
             if spots < kMinServerPlayers then
@@ -2020,6 +2060,11 @@ function Launcher:FollowServerRequest(status)
     end
     local request = FafOnline_ServerRequest()
     if not request then
+        -- A game hosted on this PC (FafOnline_HostServerGame): its server loads, then the game joins it by itself.
+        local hosted = rawget(_G, 'FafOnline_HostedGame') and FafOnline_HostedGame()
+        if hosted and hosted.joining then
+            return { text = 'Starting the game server on this PC', color = C.muted, active = true }
+        end
         return nil
     end
     local over = request.state == 'ended' or request.state == 'refused' or request.state == 'cancelled' or

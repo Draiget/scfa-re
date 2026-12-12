@@ -206,6 +206,16 @@ set_target_properties(scfa_interp_buffer_tests PROPERTIES FOLDER "Tests/Headless
 add_test(NAME interp_buffer COMMAND scfa_interp_buffer_tests)
 set_tests_properties(interp_buffer PROPERTIES LABELS "Headless")
 
+# Engine addition (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's prediction of its own
+# units against a scripted server; no engine needed.
+add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
+target_include_directories(scfa_own_unit_predictor_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_own_unit_predictor_tests PRIVATE gtest_main)
+set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Headless")
+add_test(NAME own_unit_predictor COMMAND scfa_own_unit_predictor_tests)
+set_tests_properties(own_unit_predictor PROPERTIES LABELS "Headless")
+
 # Engine addition: where UserDecal:SetOrientation puts a decal's corner so it stays centred.
 add_executable(scfa_scripted_decal_tests EXCLUDE_FROM_ALL scripted_decal/PlacementTests.cpp)
 target_include_directories(scfa_scripted_decal_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -292,6 +302,27 @@ add_dependencies(scfa_replay_playback_tests headless)
 set_target_properties(scfa_replay_playback_tests PROPERTIES FOLDER "Tests/Replay")
 add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
 set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
+
+# docs/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
+# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
+if(SCFA_SERVER_MODE)
+  add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
+    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp
+    # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
+    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
+  target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
+  target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
+  set_target_properties(scfa_seat_tests PROPERTIES FOLDER "Tests/Server")
+  add_test(NAME server_seat COMMAND scfa_seat_tests)
+  set_tests_properties(server_seat PROPERTIES LABELS "Server")
+endif()
 
 # CZipFile reads entries whose data starts at or past 2 GiB, as the binary does (tests/zip, PR #291).
 add_executable(scfa_zip_offset_tests EXCLUDE_FROM_ALL zip/ZipOffsetTests.cpp)
@@ -837,65 +868,14 @@ if(SCFA_PLATFORM_WINDOWS)
   set_tests_properties(dxgi_swap_chain_policy PROPERTIES LABELS "Existing")
 endif()
 
-# docs/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
-# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
-if(SCFA_SERVER_MODE)
-  add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
-    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp
-    # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
-    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
-  target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
-  target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
-  set_target_properties(scfa_seat_tests PROPERTIES FOLDER "Tests/Server")
-  add_test(NAME server_seat COMMAND scfa_seat_tests)
-  set_tests_properties(server_seat PROPERTIES LABELS "Server")
-endif()
-
-# Engine addition (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's prediction of its own
-# units against a scripted server; no engine needed.
-add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp
-  ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
-target_include_directories(scfa_own_unit_predictor_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(scfa_own_unit_predictor_tests PRIVATE gtest_main)
-set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Headless")
-add_test(NAME own_unit_predictor COMMAND scfa_own_unit_predictor_tests)
-set_tests_properties(own_unit_predictor PROPERTIES LABELS "Headless")
-
-# docs/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
-# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
-if(SCFA_SERVER_MODE)
-  add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
-    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp
-    # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
-    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
-  target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
-  target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
-  set_target_properties(scfa_seat_tests PROPERTIES FOLDER "Tests/Server")
-  add_test(NAME server_seat COMMAND scfa_seat_tests)
-  set_tests_properties(server_seat PROPERTIES LABELS "Server")
-endif()
-
 # scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket echo on
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
 # cmake/ScfaPosixClient.cmake.
 if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
-    online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/UpdateRulesTests.cpp online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp
+    online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
+    online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/UpdateRules.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)

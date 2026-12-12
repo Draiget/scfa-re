@@ -78,6 +78,30 @@ namespace scfa::online
     bool byPing = false;
   };
 
+  /**
+   * Engine addition (docs/CLIENT_SERVER.md "The master server"): a server game a player's own game hosts, as the
+   * service lists it (GET /api/v1/games), and as the hosting game lists it (POST, PUT /api/v1/games).
+   */
+  struct PlayerGame
+  {
+    std::string id; ///< the service's; empty in a listing not made yet
+    std::string name;
+    std::string map;
+    std::string address; ///< host:port the players' games connect to
+    std::string region;
+    std::string version;
+    int players = 0;
+    int maxPlayers = 0;
+    bool password = false;
+    int openSeats = 0;
+    std::string state; ///< "lobby" or "playing"
+    int hostUid = 0;
+    std::string hostName;
+    /** Listing only: the free seats' join lines and the join code (never in what the service lists). */
+    std::vector<std::string> seats;
+    std::string code;
+  };
+
   class ControlServiceClient
   {
   public:
@@ -143,6 +167,18 @@ namespace scfa::online
     /** Engine addition: cancels one (DELETE /api/v1/requests/<ref>): out of the queue, or its lobby stopped. */
     [[nodiscard]] std::expected<JsonNode, std::string> CancelRequest(const std::string& ref);
 
+    /** Engine addition: the player-hosted games, as the stream last told them; empty before it opened. */
+    [[nodiscard]] std::vector<PlayerGame> PlayerGames() const;
+    /**
+     * Engine addition: lists the game this player's game hosts (`game.id` empty: a new listing, else its heartbeat);
+     * the service's answer (`game` with its `id`, `claims`, `heartbeat_seconds`) or why not.
+     */
+    [[nodiscard]] std::expected<JsonNode, std::string> ListPlayerGame(const PlayerGame& game);
+    /** Engine addition: takes the listing off (DELETE /api/v1/games/<id>). */
+    [[nodiscard]] std::expected<JsonNode, std::string> UnlistPlayerGame(const std::string& id);
+    /** Engine addition: one free seat of a listed game for this player: the answer's `join` line, or why not. */
+    [[nodiscard]] std::expected<std::string, std::string> ClaimSeat(const std::string& id, const std::string& code);
+
   private:
     /** One call of the API with the player's token: the answer when it says `ok`, else why not. */
     [[nodiscard]] std::expected<JsonNode, std::string>
@@ -166,10 +202,13 @@ namespace scfa::online
     std::string mMessage;
     std::map<std::string, ServerRoom> mLobbies;
     std::map<std::string, ServerHost> mHosts;
+    std::map<std::string, PlayerGame> mGames;
   };
 
   /** One lobby object as the service sends it. */
   [[nodiscard]] ServerRoom ReadServerLobby(const JsonNode& node);
   /** Engine addition: one host object as the service sends it. */
   [[nodiscard]] ServerHost ReadServerHost(const JsonNode& node);
+  /** Engine addition: one player-hosted game object as the service sends it. */
+  [[nodiscard]] PlayerGame ReadPlayerGame(const JsonNode& node);
 } // namespace scfa::online

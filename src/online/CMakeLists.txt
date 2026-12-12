@@ -13,6 +13,7 @@ add_library(scfa_online STATIC
   FafReplay.cpp
   FafVault.cpp
   GameLink.cpp
+  HostedGame.cpp
   Json.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp

@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <expected>
 #include <filesystem>
@@ -52,6 +53,7 @@
 #include "online/FafServerSession.h"
 #include "online/FafUid.h"
 #include "online/GameLink.h"
+#include "online/HostedGame.h"
 #include "online/LaunchArgs.h"
 #include "online/LauncherHandoff.h"
 #include "online/ReplayRelay.h"
@@ -496,6 +498,25 @@ namespace
     std::thread worker;
   };
   std::shared_ptr<ServerRequestJob> gServerRequest;
+
+  /**
+   * Engine addition (docs/CLIENT_SERVER.md "The master server"): the server game this player's game hosts
+   * (FafOnline_HostServerGame), its server a child of this process; and whether the host still waits to join it (the
+   * server loads the game's files first).
+   */
+  std::unique_ptr<scfa::online::HostedGame> gHostedGame;
+  bool gHostedJoinPending = false;
+  std::chrono::steady_clock::time_point gHostedJoinSince;
+  /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
+  constexpr const char* kPlayerGameKey = "player/";
+  /// The server program beside the game's own.
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
+  constexpr const char* kServerProgram = "server_x64.exe";
+#elif SCFA_PLATFORM_WINDOWS
+  constexpr const char* kServerProgram = "server.exe";
+#else
+  constexpr const char* kServerProgram = "server";
+#endif
 
   struct Service
   {
@@ -2694,25 +2715,115 @@ namespace
   }
 #endif
 
+#if SCFA_SERVER_MODE
+  /** Why no server game can start now (one runs or is on its way), or empty. */
+  std::string ServerGameBusy(
+    const Service& s
+  )
+  {
+    if (s.match == MatchState::Preparing || s.match == MatchState::Running || s.match == MatchState::Ending) {
+      return "a game is already running";
+    }
+    if (moho::WLD_GetActiveSession() != nullptr) {
+      return "a game is already running";
+    }
+    return {};
+  }
+
   /**
-   * Starts the game on our server whose lobby is `key`, with the player's own join line from its control service:
-   * the channel opens here, the server's answer comes in ONLINE_Frame (PollServerGame). The join line (the player's
-   * credential) never reaches Lua.
+   * Connects to a server game with the player's join line (`/connectserver <address> /servertoken <token> /serveruid
+   * <uid>`), as lobby `key`: the channel opens here, the server's answer comes in ONLINE_Frame (PollServerGame).
+   */
+  std::expected<void, std::string> BeginServerJoin(
+    Service& s,
+    const std::string& key,
+    const std::string& joinLine
+  )
+  {
+    std::string address;
+    std::string token;
+    long long uid = 0;
+    if (!ReadJoinLine(joinLine, address, token, uid) || uid > 0x7FFFFFFFll) {
+      return std::unexpected(std::string("the server's join line for this seat doesn't read"));
+    }
+    scfa::remote::SServerConnectRequest request;
+    if (
+      auto made = scfa::remote::MakeServerConnectRequest(address, token, static_cast<std::int32_t>(uid), request); !made
+    ) {
+      return std::unexpected(made.error());
+    }
+    std::string error;
+    if (!scfa::remote::BeginServerSession(request, error)) {
+      return std::unexpected(error);
+    }
+    if (gServerRequest) {
+      const std::lock_guard<std::mutex> lock(gServerRequest->lock);
+      if (gServerRequest->lobbyKey == key) {
+        gServerRequest->joined = true;
+      }
+    }
+    s.serverGame = true;
+    s.serverGameKey = key;
+    // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
+    // rating into the player's slot, which every other player's lobby shows and the server reads.
+    moho::CFG_SetLaunchArgs(scfa::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
+    s.endedFromLobby = false;
+    s.match = MatchState::Preparing;
+    s.matchMessage = "Connecting to the game server";
+    LogLine(("server game " + key + ": connecting to " + address).c_str());
+    return {};
+  }
+
+  /** The listing of player-hosted game `id` and the control service that lists it, or nulls. */
+  std::pair<ControlServiceClient*, std::optional<PlayerGame>> FindPlayerGame(
+    Service& s,
+    const std::string& id
+  )
+  {
+    for (const auto& control : s.controls) {
+      for (PlayerGame& game : control->PlayerGames()) {
+        if (game.id == id) {
+          return {control.get(), std::move(game)};
+        }
+      }
+    }
+    return {nullptr, std::nullopt};
+  }
+#endif
+
+  /**
+   * Starts the game on our server whose lobby is `key`, with the player's own join line from its control service. A
+   * player-hosted game's key is `player/<id>`: its seat is claimed from the master server first (with `code`, the join
+   * code its host gave out). The join line (the player's credential) never reaches Lua.
    */
   std::expected<void, std::string> JoinServerGame(
     Service& s,
-    const std::string& key
+    const std::string& key,
+    const std::string& code
   )
   {
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
       return std::unexpected(why);
     }
 #if SCFA_SERVER_MODE
-    if (s.match == MatchState::Preparing || s.match == MatchState::Running || s.match == MatchState::Ending) {
-      return std::unexpected(std::string("a game is already running"));
+    if (std::string why = ServerGameBusy(s); !why.empty()) {
+      return std::unexpected(why);
     }
-    if (moho::WLD_GetActiveSession() != nullptr) {
-      return std::unexpected(std::string("a game is already running"));
+    if (key.starts_with(kPlayerGameKey)) {
+      const std::string id = key.substr(std::strlen(kPlayerGameKey));
+      auto [control, game] = FindPlayerGame(s, id);
+      if (control == nullptr) {
+        return std::unexpected(std::string("that game isn't listed any more"));
+      }
+      if (game->state != "lobby") {
+        return std::unexpected(std::string("that game has started"));
+      }
+      // One request to the master; its own time limit bounds the wait (the launcher shows "joining" meanwhile).
+      auto join = control->ClaimSeat(id, code);
+      if (!join) {
+        return std::unexpected(join.error());
+      }
+      return BeginServerJoin(s, key, *join);
     }
     const ServerRoom* found = nullptr;
     std::vector<ServerRoom> lobbies;
@@ -2743,41 +2854,11 @@ namespace
     if (std::string why = WhyNotJoinable(*found); !why.empty()) {
       return std::unexpected(why);
     }
-    std::string address;
-    std::string token;
-    long long uid = 0;
-    if (!ReadJoinLine(found->join, address, token, uid) || uid > 0x7FFFFFFFll) {
-      return std::unexpected(std::string("the server's join line for this seat doesn't read"));
-    }
-    scfa::remote::SServerConnectRequest request;
-    if (
-      auto made = scfa::remote::MakeServerConnectRequest(address, token, static_cast<std::int32_t>(uid), request); !made
-    ) {
-      return std::unexpected(made.error());
-    }
-    std::string error;
-    if (!scfa::remote::BeginServerSession(request, error)) {
-      return std::unexpected(error);
-    }
-    if (gServerRequest) {
-      const std::lock_guard<std::mutex> lock(gServerRequest->lock);
-      if (gServerRequest->lobbyKey == key) {
-        gServerRequest->joined = true;
-      }
-    }
-    s.serverGame = true;
-    s.serverGameKey = key;
-    // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
-    // rating into the player's slot, which every other player's lobby shows and the server reads.
-    moho::CFG_SetLaunchArgs(scfa::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
-    s.endedFromLobby = false;
-    s.match = MatchState::Preparing;
-    s.matchMessage = "Connecting to the game server";
-    LogLine(("server game " + key + ": connecting to " + address).c_str());
-    return {};
+    return BeginServerJoin(s, key, found->join);
 #else
     (void)s;
     (void)key;
+    (void)code;
     return std::unexpected(std::string("no server mode"));
 #endif
   }
@@ -2798,6 +2879,43 @@ namespace
 #endif
 
   /** Each frame while a server game starts or runs: the server's answer, and a channel lost outside the game. */
+#if SCFA_SERVER_MODE
+  /**
+   * The hosted game (FafOnline_HostServerGame), once a frame: the host joins its own server once the server's lobby is
+   * open (its log says "Lobby open"), and the listing says "playing" once the game runs. A server that ends or doesn't
+   * open its lobby in 2 minutes fails the start.
+   */
+  void PollHostedGame(
+    Service& s
+  )
+  {
+    if (!gHostedGame) {
+      return;
+    }
+    if (!gHostedJoinPending) {
+      gHostedGame->SetPlaying(s.serverGame && moho::WLD_GetActiveSession() != nullptr);
+      return;
+    }
+    if (!gHostedGame->Running()) {
+      gHostedJoinPending = false;
+      Fail(s, "the game server didn't start: " + gHostedGame->Status() + " (its log: " + gHostedGame->LogFile() + ")");
+      return;
+    }
+    if (!gHostedGame->LobbyOpen()) {
+      if (std::chrono::steady_clock::now() - gHostedJoinSince > std::chrono::minutes(2)) {
+        gHostedJoinPending = false;
+        gHostedGame->Stop();
+        Fail(s, "the game server didn't open its lobby in 2 minutes (its log: " + gHostedGame->LogFile() + ")");
+      }
+      return;
+    }
+    gHostedJoinPending = false;
+    if (auto joined = BeginServerJoin(s, std::string(kPlayerGameKey) + "own", gHostedGame->HostJoinLine()); !joined) {
+      Fail(s, joined.error());
+    }
+  }
+#endif
+
   void PollServerGame(
     Service& s
   )
@@ -2889,6 +3007,46 @@ namespace
         SetField(L, "why", why);
         lua_rawseti(L, -2, index++);
       }
+#if SCFA_SERVER_MODE
+      // Player-hosted games the master server lists (docs/CLIENT_SERVER.md): their seats are claimed when joined.
+      const Service& s = TheService();
+      const std::string myUid = s.haveMe ? s.me.id : std::string();
+      for (const PlayerGame& game : control->PlayerGames()) {
+        lua_newtable(L);
+        SetField(L, "key", std::string(kPlayerGameKey) + game.id);
+        SetField(L, "host", game.hostName);
+        SetField(L, "name", game.name);
+        SetField(L, "state", game.state);
+        SetField(L, "kind", "player");
+        SetField(L, "origin", "player");
+        SetField(L, "tournament", "");
+        SetField(L, "map", game.map);
+        SetField(L, "service", control->Address());
+        SetField(L, "region", game.region);
+        SetField(L, "version", game.version);
+        SetField(L, "humans", static_cast<double>(game.players));
+        SetField(L, "humanSeats", static_cast<double>(game.maxPlayers));
+        SetField(L, "aiSeats", 0.0);
+        SetField(L, "openSeats", static_cast<double>(game.openSeats));
+        SetField(L, "minConnectionKBps", 0.0);
+        SetBool(L, "password", game.password);
+        SetBool(L, "seated", false);
+        SetBool(L, "stale", false);
+        std::string why = ServerJoinUnavailable();
+        if (why.empty() && !myUid.empty() && std::to_string(game.hostUid) == myUid) {
+          why = "This is your own game.";
+        } else if (why.empty() && game.state != "lobby") {
+          why = "This game has started.";
+        } else if (why.empty() && game.openSeats <= 0) {
+          why = "This game is full.";
+        } else if (why.empty() && !game.version.empty() && game.version != gpg::diag::BuildVersion()) {
+          why = "Its host plays build " + game.version + "; you need the same build.";
+        }
+        SetBool(L, "joinable", why.empty());
+        SetField(L, "why", why);
+        lua_rawseti(L, -2, index++);
+      }
+#endif
     }
     return 1;
   }
@@ -3176,14 +3334,151 @@ namespace
     return 0;
   }
 
-  /** ok, why = FafOnline_JoinServer(key): joins the game on our server whose lobby is `key` (<host>/<id>). */
+  /**
+   * ok, why = FafOnline_JoinServer(key[, code]): joins the game on our server whose lobby is `key` (<host>/<id>), or
+   * the player-hosted game `player/<id>` (with its join code, when it has one).
+   */
   int JoinServerBody(
     lua_State* const L
   )
   {
     const char* const key = lua_tostring(L, 1);
-    PushResult(L, JoinServerGame(TheService(), key != nullptr ? key : ""));
+    const char* const code = lua_gettop(L) >= 2 && lua_isstring(L, 2) ? lua_tostring(L, 2) : nullptr;
+    PushResult(L, JoinServerGame(TheService(), key != nullptr ? key : "", code != nullptr ? code : ""));
     return 2;
+  }
+
+  /**
+   * ok, why = FafOnline_HostServerGame{name, map, scenario, seats, code, port}: starts the server program beside the
+   * game with a game this player hosts (seat 1, a host's powers in the lobby), lists it on the master server with its
+   * open seats and joins it. `map` is the map's folder name (the list shows it), `scenario` its _scenario.lua path,
+   * `seats` the human seats with the host's (2 to 16), `code` the join code others need (empty: anyone), `port` the
+   * port others connect to (default 27300; forward it on a router). FafOnline_HostedGame says how it goes.
+   */
+  int HostServerGameBody(
+    lua_State* const L
+  )
+  {
+#if SCFA_SERVER_MODE
+    Service& s = TheService();
+    if (!lua_istable(L, 1)) {
+      PushResult(L, std::unexpected(std::string("FafOnline_HostServerGame needs a table")));
+      return 2;
+    }
+    if (std::string why = ServerJoinUnavailable(); !why.empty()) {
+      PushResult(L, std::unexpected(why));
+      return 2;
+    }
+    if (std::string why = ServerGameBusy(s); !why.empty()) {
+      PushResult(L, std::unexpected(why));
+      return 2;
+    }
+    if (!s.haveMe) {
+      PushResult(L, std::unexpected(std::string("sign in to FAF first: the master server lists games in your name")));
+      return 2;
+    }
+    if (gHostedGame && gHostedGame->Running()) {
+      PushResult(L, std::unexpected(std::string("you host a game already")));
+      return 2;
+    }
+    gHostedGame.reset();
+    scfa::online::HostedGameSpec spec;
+    spec.name = TableString(L, 1, "name");
+    spec.mapId = TableString(L, 1, "map");
+    spec.scenarioFile = TableString(L, 1, "scenario");
+    spec.code = TableString(L, 1, "code");
+    spec.seats = static_cast<int>(TableNumber(L, 1, "seats").value_or(2.0));
+    const double port = TableNumber(L, 1, "port").value_or(27300.0);
+    if (port < 1024.0 || port > 65535.0) {
+      PushResult(L, std::unexpected(std::string("the port is 1024 to 65535")));
+      return 2;
+    }
+    spec.port = static_cast<std::uint16_t>(port);
+    if (spec.name.empty()) {
+      spec.name = s.me.login + "'s game";
+    }
+    spec.hostUid = std::atoi(s.me.id.c_str());
+    spec.hostName = s.me.login;
+    const auto program = platform::process::CurrentProgram();
+    if (!program) {
+      PushResult(L, std::unexpected(program.error()));
+      return 2;
+    }
+    spec.serverProgram = (std::filesystem::path(*program).parent_path() / kServerProgram).string();
+    if (!s.realInit.empty()) {
+      spec.engineArgs = {"/init", s.realInit};
+    }
+    spec.folder = (DataFolder() / "hosted").string();
+    spec.version = gpg::diag::BuildVersion();
+    // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
+    spec.publicHost.clear();
+    ControlServiceClient* control = nullptr;
+    for (const auto& candidate : s.controls) {
+      if (candidate->GetState() == ControlServiceClient::State::Live) {
+        control = candidate.get();
+        break;
+      }
+    }
+    if (control == nullptr) {
+      PushResult(L, std::unexpected(std::string("no master server answers: others couldn't find the game")));
+      return 2;
+    }
+    auto hosted = scfa::online::HostedGame::Start(spec, control);
+    if (!hosted) {
+      PushResult(L, std::unexpected(hosted.error()));
+      return 2;
+    }
+    gHostedGame = std::move(*hosted);
+    LogLine(("hosting a server game on port " + std::to_string(spec.port) + " (" + spec.scenarioFile + ")").c_str());
+    // The server takes a moment to load the game's files and open its port: the join waits in ONLINE_Frame
+    // (PollHostedGame) until it answers.
+    gHostedJoinPending = true;
+    gHostedJoinSince = std::chrono::steady_clock::now();
+    PushResult(L, {});
+#else
+    PushResult(L, std::unexpected(std::string("no server mode")));
+#endif
+    return 2;
+  }
+
+  /**
+   * table FafOnline_HostedGame(): the game this player hosts (running, status, listed, port), or nil without one.
+   */
+  int HostedGameBody(
+    lua_State* const L
+  )
+  {
+#if SCFA_SERVER_MODE
+    if (!gHostedGame) {
+      lua_pushnil(L);
+      return 1;
+    }
+    lua_newtable(L);
+    SetBool(L, "running", gHostedGame->Running());
+    SetField(L, "status", gHostedGame->Status());
+    SetBool(L, "listed", !gHostedGame->ListingId().empty());
+    SetBool(L, "joining", gHostedJoinPending);
+#else
+    lua_pushnil(L);
+#endif
+    return 1;
+  }
+
+  /** FafOnline_StopHostedGame(): takes the hosted game off the list and ends its server. */
+  int StopHostedGameBody(
+    lua_State* const L
+  )
+  {
+    (void)L;
+#if SCFA_SERVER_MODE
+    if (gHostedGame) {
+      gHostedGame->Stop();
+      gHostedGame.reset();
+      gHostedJoinPending = false;
+      LogLine("the hosted server game stopped");
+    }
+#endif
+    return 0;
   }
 
   void PushResult(
@@ -3620,7 +3915,32 @@ namespace
       &Binding<&JoinServerBody>,
       nullptr,
       "<global>",
-      "bool, string FafOnline_JoinServer(key) - joins a game on our servers, or says why not."
+      "bool, string FafOnline_JoinServer(key, [code]) - joins a game on our servers or a player's, or says why not."
+    );
+    static CScrLuaBinder hostServerGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_HostServerGame",
+      &Binding<&HostServerGameBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_HostServerGame{name, map, scenario, seats, code, port} - hosts a game on a server this "
+      "game starts, listed on the master server."
+    );
+    static CScrLuaBinder hostedGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_HostedGame",
+      &Binding<&HostedGameBody>,
+      nullptr,
+      "<global>",
+      "table FafOnline_HostedGame() - the game this player hosts (running, status, listed, joining), or nil."
+    );
+    static CScrLuaBinder stopHostedGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_StopHostedGame",
+      &Binding<&StopHostedGameBody>,
+      nullptr,
+      "<global>",
+      "FafOnline_StopHostedGame() - takes the hosted game off the list and ends its server."
     );
     static CScrLuaBinder requestServerGame(
       moho::SCR_UserLuaInitSet(),
@@ -4251,6 +4571,9 @@ void moho::ONLINE_Frame()
       BeginLaunch(s, message);
     }
   }
+#if SCFA_SERVER_MODE
+  PollHostedGame(s);
+#endif
   PollServerGame(s);
   if (s.match == MatchState::Preparing && !s.serverGame && s.iceReady.load()) {
     if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {

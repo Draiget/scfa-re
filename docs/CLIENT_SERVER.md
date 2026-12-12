@@ -17,6 +17,19 @@ An entry that misses three heartbeats is dropped, so a host that crashed or lost
 
 A player-hosted game runs the whole simulation on the host player's machine, so that player could in principle read what the fog of war hides. Tournaments and rated games therefore stay on dedicated hosts; player-hosted games are for ordinary lobbies, where they replace lockstep's wait for the slowest player with one machine's pace.
 
+### Hosting on your own PC
+
+In the launcher's Create game window, "On my PC" (shown when a master server answers and the game was built with server mode) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
+
+1. The game writes a match file into its data folder (`hosted/match.lua`): the host in seat 1 with a host's powers in the lobby (`MatchLobbyControl = 'player'`), one open seat per other player, each with its own random token.
+2. It starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, listening on UDP port 27300. The server's output goes to `hosted/server.out`. Closing the game ends the server.
+3. It lists the game on the master server with the open seats' join lines and the join code, if one was given. The address is sent as `:27300`: the master fills in the address the listing came from, so a game behind a router needn't know its public address.
+4. Once the server's log says its lobby is open, the game joins it over `127.0.0.1` like any other player.
+
+Other players see the game in the launcher's games list and join it there: their game claims a seat from the master (with the code, if the game has one) and connects with the join line it gets. The listing is renewed every 5 seconds while the lobby waits and every heartbeat once the game runs, and is taken off when the server ends.
+
+The host's router has to let UDP port 27300 through to the host's PC (a port forward). Without one, players outside the host's network can't reach the game.
+
 ## Own units on the client
 
 A server-mode client runs no simulation. A view of beat `B` leaves the server, crosses the network, and waits in the view buffer (`src/remote/client/InterpBuffer.h`), which keeps the display a few beats behind the newest view so a late view doesn't freeze the picture. An order goes to the server and is applied at a later beat. Without prediction, a click moves a unit only after the round trip, the server's beat, the unit's own start (a commander turns on the spot first) and the buffer's depth (measured below: 0.7 s on a LAN, 1 s at 100 ms each way).
