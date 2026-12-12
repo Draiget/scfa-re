@@ -153,6 +153,11 @@ namespace scfa::remote::client
     {
       return mNewest;
     }
+    /** The beat own units are shown at this tick (the display's beat and the lead). */
+    [[nodiscard]] std::int32_t LedBeat() const noexcept
+    {
+      return mDisplayBeat;
+    }
 
   private:
     struct SSample

@@ -45,6 +45,7 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
 - Moves are the orders a click gives: `Move`, `FormMove`, `AggressiveMove` and `FormAggressiveMove` to a ground point, replacing the queue. Queued orders (shift-click), attacks, builds and the rest are not predicted; their units still lead and show the server's motion as it comes.
 - A group keeps its shape around the click: each unit's goal is the target plus its offset from the group's middle, pulled in to a radius of 2.5 units times the square root of the group's size. The server's formation then corrects the details.
 - Land units stand on the terrain the client holds; other units keep the height in the data.
+- The body goes with them. A unit's mesh is drawn from its pose's bones, placed by the pose's own world transform, so each led unit gets copies of its poses placed where it is shown, and the bones of the beat it is shown at when the view buffer already holds that view (else of the newest view that has the unit). Its walk animation runs on the led beat as far as the data goes, and whatever sits on its bones (build and weapon beams, muzzles) starts from where it is drawn. In a game through 100 ms of lag each way, 98 % of the poses shown came from a view ahead of the display.
 
 ### Corrections
 
@@ -56,7 +57,7 @@ A refused or dropped order removes its prediction, and the unit eases back to wh
 
 Air units (their turns don't follow the ground model), structures, units without speed, units attached to something (loaded in a transport) and units being built are shown on the display's beat with everything else. A unit at rest looks the same at `D` and at `D + K`, so leading it costs nothing.
 
-A moving own unit is shown up to `K` beats ahead of the projectiles and effects the server sends for it, which are on the display's beat. At 3 world units per second and a lead of 5 beats, that is 1.5 units.
+Effects are made when their view arrives, which is about the buffer's depth before that view's beat is displayed, so an effect of a led unit starts near the beat the unit is shown at. Projectiles are shown on the display's beat: a moving own unit is up to `K` beats ahead of the shots it fires. At 3 world units per second and a lead of 5 beats, that is 1.5 units.
 
 ### Switches and counters
 
@@ -66,7 +67,7 @@ A moving own unit is shown up to `K` beats ahead of the projectiles and effects 
 | `net_ClientPredictMaxLead` | 8 | the most beats own units are shown ahead |
 | `net_ClientPredictSmoothMs` | 150 | how long a correction takes to fade; 0 applies it at once |
 
-Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, how many places were shown ahead and past the newest view, the corrections (count, mean and largest length) and how many snapped.
+Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, how many places were shown ahead and past the newest view, the corrections (count, mean and largest length), how many snapped, and how many poses were placed with the led units (and of them, with the bones of a view ahead of the display).
 
 ### Measured
 

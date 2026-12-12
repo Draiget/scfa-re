@@ -34,7 +34,9 @@
 #include "moho/sim/SSTIArmyVariableData.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
+#include "moho/animation/CAniPose.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/unit/core/Unit.h"
 #include "remote/ArmyRecords.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/ui/IUIManager.h"
@@ -239,6 +241,10 @@ namespace scfa::remote::client
   struct CNetworkSimDriver::SOwnDelivered
   {
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData> units;
+    // Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
+    // transform where the predictor put it): the next tick blends from there.
+    std::unordered_map<std::uint32_t, moho::SSTIUnitVariableData> unitData;
+    std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
   };
 
   CNetworkSimDriver::CNetworkSimDriver(
@@ -532,6 +538,8 @@ namespace scfa::remote::client
         mPredict.Forget(id);
       }
       mOwnDelivered->units.clear();
+      mOwnDelivered->unitData.clear();
+      mOwnDelivered->shownPose.clear();
       mPredictArmy = army;
     }
     if (army < 0) {
@@ -561,6 +569,8 @@ namespace scfa::remote::client
     for (const std::uint32_t id : gone) {
       mPredict.Forget(id);
       mOwnDelivered->units.erase(id);
+      mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->shownPose.erase(id);
     }
   }
 
@@ -579,6 +589,13 @@ namespace scfa::remote::client
     mPredict.BeginDisplay(displayBeat, lead, stamp.advanced);
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData>& delivered = mOwnDelivered->units;
     std::unordered_set<std::uint32_t> inPacket;
+    // The led units this tick, with the transforms they are shown at.
+    std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>> led;
+    for (const moho::SUnitVariableUpdateEntry& entry : packet.mUnitUpdates) {
+      if (mPredict.Knows(static_cast<std::uint32_t>(entry.mEntityId))) {
+        mOwnDelivered->unitData.insert_or_assign(static_cast<std::uint32_t>(entry.mEntityId), entry.mVariableData);
+      }
+    }
     for (moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
       const auto id = static_cast<std::uint32_t>(entry.mEntityId);
       if (!mPredict.Knows(id)) {
@@ -590,6 +607,7 @@ namespace scfa::remote::client
       if (mPredict.Display(id, last, cur)) {
         FromSynth(last, entry.mVariableData.mLastTransform);
         FromSynth(cur, entry.mVariableData.mCurTransform);
+        led.insert_or_assign(id, std::pair{entry.mVariableData.mLastTransform, entry.mVariableData.mCurTransform});
       }
       delivered.insert_or_assign(id, entry.mVariableData);
     }
@@ -612,14 +630,16 @@ namespace scfa::remote::client
       moho::SEntityVariableUpdateEntry& entry = packet.mEntityUpdates.emplace_back();
       entry.mEntityId = static_cast<moho::EntId>(id);
       entry.mVariableData = held->second;
+      led.insert_or_assign(id, std::pair{held->second.mLastTransform, held->second.mCurTransform});
     });
+    LeadOwnPoses(packet, led, stamp.advanced);
     if (mViewsTaken >= mPredictLogged + kSummaryEveryViews) {
       mPredictLogged = mViewsTaken;
       const SPredictStats& stats = mPredict.Stats();
       gpg::Logf(
         "server driver: own units: %llu moves predicted of %llu commands (%llu refused), lead %d beats, %llu of "
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
-        "%llu answers unpaired",
+        "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display)",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
@@ -631,8 +651,87 @@ namespace scfa::remote::client
         stats.corrections != 0u ? stats.correctionSum / static_cast<double>(stats.corrections) : 0.0,
         stats.correctionMost,
         static_cast<unsigned long long>(stats.snaps),
-        static_cast<unsigned long long>(stats.answerOrderLost)
+        static_cast<unsigned long long>(stats.answerOrderLost),
+        static_cast<unsigned long long>(mPosesLed),
+        static_cast<unsigned long long>(mPosesAhead)
       );
+    }
+  }
+
+  void CNetworkSimDriver::LeadOwnPoses(
+    moho::SSyncData& packet,
+    const std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>>& led,
+    const bool advanced
+  )
+  {
+    // A unit's body is drawn from its pose's bones in world space, placed by the pose's own world transform (the
+    // root bones compose with it), not by the entity's transform. So a led unit gets copies of its poses placed where
+    // the predictor shows it: the body and everything on its bones (beams, muzzles) move with it, not only its
+    // selection ring and bars. The bones are those of the beat it is shown at when the view buffer already holds that
+    // beat, else of the newest view holding the unit, so its animation runs on the led beat as far as the data goes.
+    // The prior pose is the one shown last tick, so the session blends on from what the screen showed.
+    std::unordered_map<std::uint32_t, std::size_t> inPacket;
+    for (std::size_t i = 0; i < packet.mUnitUpdates.size(); ++i) {
+      inPacket.emplace(static_cast<std::uint32_t>(packet.mUnitUpdates[i].mEntityId), i);
+    }
+    // Units shown with everything else again drop their led pose; the next lead starts from the data's.
+    for (auto it = mOwnDelivered->shownPose.begin(); it != mOwnDelivered->shownPose.end();) {
+      it = led.contains(it->first) ? std::next(it) : mOwnDelivered->shownPose.erase(it);
+    }
+    const std::int32_t ledBeat = mPredict.LedBeat();
+    for (const auto& [id, at] : led) {
+      std::shared_ptr<moho::CAniPose>& shown = mOwnDelivered->shownPose[id];
+      std::shared_ptr<moho::CAniPose> pose;
+      if (!advanced && shown) {
+        pose = shown; // a held tick: the screen keeps what it shows
+      } else {
+        const moho::SSTIUnitVariableData* bones = nullptr;
+        bool ahead = false; // the bones are of a view the display hasn't reached
+        if (const auto own = inPacket.find(id); own != inPacket.end()) {
+          bones = &packet.mUnitUpdates[own->second].mVariableData;
+        } else if (const auto data = mOwnDelivered->unitData.find(id); data != mOwnDelivered->unitData.end()) {
+          bones = &data->second;
+        }
+        for (const std::unique_ptr<moho::SSyncData>& queued : mPackets) {
+          if (queued->mCurBeat > ledBeat) {
+            break;
+          }
+          for (const moho::SUnitVariableUpdateEntry& entry : queued->mUnitUpdates) {
+            if (static_cast<std::uint32_t>(entry.mEntityId) == id && entry.mVariableData.mSharedPose) {
+              bones = &entry.mVariableData;
+              ahead = true;
+              break;
+            }
+          }
+        }
+        if (bones == nullptr || !bones->mSharedPose) {
+          shown.reset();
+          continue;
+        }
+        pose = std::make_shared<moho::CAniPose>(*bones->mSharedPose);
+        pose->SetWorldTransform(at.second);
+        ++mPosesLed;
+        mPosesAhead += ahead ? 1u : 0u;
+      }
+      std::shared_ptr<moho::CAniPose> prior = shown;
+      if (!prior) {
+        prior = std::make_shared<moho::CAniPose>(*pose);
+        prior->SetWorldTransform(at.first);
+      }
+      shown = pose;
+      moho::SSTIUnitVariableData* target = nullptr;
+      if (const auto own = inPacket.find(id); own != inPacket.end()) {
+        target = &packet.mUnitUpdates[own->second].mVariableData;
+      } else if (const auto data = mOwnDelivered->unitData.find(id); data != mOwnDelivered->unitData.end()) {
+        moho::SUnitVariableUpdateEntry& entry = packet.mUnitUpdates.emplace_back();
+        entry.mEntityId = static_cast<moho::EntId>(id);
+        entry.mVariableData = data->second;
+        target = &entry.mVariableData;
+      }
+      if (target != nullptr) {
+        target->mPriorSharedPose = std::move(prior);
+        target->mSharedPose = std::move(pose);
+      }
     }
   }
 

@@ -13,10 +13,13 @@
 #include <mutex>
 #include <span>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <memory>
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/render/camera/VTransform.h"
 #include "moho/sim/ISTIDriver.h"
 #include "remote/SpeedLimit.h"
 #include "remote/client/BeatClock.h"
@@ -175,6 +178,15 @@ namespace scfa::remote::client
     void FeedPredictor(const moho::SSyncData& packet);
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
+    /**
+     * Led own units' poses placed where the predictor shows them, with the bones of the led beat when the view buffer
+     * holds it (`led`: each unit's last and current shown transforms).
+     */
+    void LeadOwnPoses(
+      moho::SSyncData& packet,
+      const std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>>& led,
+      bool advanced
+    );
     /** The predictor's switches (`net_ClientPredict*`), read live. */
     void ConfigurePredictor();
     /** How far past the newest view a command sent now goes in: the median of the last answers' leads. */
@@ -233,6 +245,8 @@ namespace scfa::remote::client
     std::int32_t mPredictArmy = -1;
     struct SOwnDelivered;
     std::unique_ptr<SOwnDelivered> mOwnDelivered;
+    std::uint64_t mPosesLed = 0;      // led own units' poses placed where they are shown
+    std::uint64_t mPosesAhead = 0;    // of them, with the bones of a view the display hasn't reached
     std::uint64_t mPredictLogged = 0; // views when the predictor's counts last went to the log
     std::deque<SBeatStamp> mStamps;
     struct SCarried;
