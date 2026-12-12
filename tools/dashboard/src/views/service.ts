@@ -138,7 +138,7 @@ export function serviceView(): View {
     }
     for (const name of names) {
       if (caches.has(name)) continue;
-      const c = mapCacheCard(() => service.api?.hostApi(name) ?? null, name);
+      const c = mapCacheCard(() => service.api?.hostApi(name) ?? null, name, "service");
       caches.set(name, c);
       if (shown) c.show();
     }

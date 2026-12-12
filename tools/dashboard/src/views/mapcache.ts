@@ -1,5 +1,5 @@
-// Maps from FAF's vault, on the Player hosting page (one host) and, for admins, the control service's overview (one card
-// per host): what the host downloaded for players' games, how much room it takes
+// Maps from FAF's vault, on the Overview and Player hosting pages (one host) and, for admins, the control service's
+// overview (one card per host): what the host downloaded for players' games, how much room it takes
 // and its limits (size; days a map no game used stays), the downloads in progress, a map fetched ahead of a game, and
 // a map removed by hand. A map a lobby, a queued game or a downloading request uses can't be removed.
 
@@ -21,10 +21,13 @@ function ago(time: string): string {
   return seconds === null ? "–" : `${duration(seconds)} ago`;
 }
 
-/** The card for the host `api()` gives (null: not connected); `host` names it in the title and keeps its field ids apart. */
-export function mapCacheCard(api: () => HostApi | null, host = ""): { root: HTMLElement; show(): void; hide(): void } {
+/**
+ * The card for the host `api()` gives (null: not connected); `host` names it in the title. `page` keeps its field ids
+ * apart from the same card on another page.
+ */
+export function mapCacheCard(api: () => HostApi | null, host = "", page = ""): { root: HTMLElement; show(): void; hide(): void } {
   const meta = h("span", { class: "card-meta" });
-  const idp = host === "" ? "cache" : `cache-${host.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+  const idp = `cache-${page}-${host.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
   const body = h("div", { class: "stack" });
   const root = h(
     "section",

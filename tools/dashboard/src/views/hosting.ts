@@ -74,7 +74,7 @@ export function hostingView(): View {
   settingsFilter.addEventListener("input", () => filterOptions(settingsBox, settingsFilter.value));
   const saveBar = h("div", { class: "save-bar", hidden: true });
   const body = h("div", { class: "hosting-body" });
-  const cache = mapCacheCard(() => store.api);
+  const cache = mapCacheCard(() => store.api, "", "hosting");
 
   root.replaceChildren(
     pageHead("Player hosting", sub, h("label", { class: "switch big-switch", for: "pool-enabled" }, switchInput, h("span", { class: "switch-track", "aria-hidden": "true" }), switchText)),
