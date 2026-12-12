@@ -871,6 +871,50 @@ do
     end
 end
 
+-- Discord (issue #561, the engine's Discord status, moho/app/OnlineLauncher.cpp UpdateDiscord): the FAF game the
+-- player hosts, waits in or plays shows on their Discord profile, and friends may join an open one from there. Both
+-- on unless turned off; after the update toggle.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_discord_status') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_auto_update' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Show my game in Discord",
+                    key = 'scfa_discord_status',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                table.insert(items, at + 2, {
+                    title = "Friends may join from Discord",
+                    key = 'scfa_discord_join',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Distant 3D sounds (`snd_DistantSounds`): 3D sounds stay audible at any zoom, still only where the
 -- player has explored (`snd_CheckLOS`), fading to the chosen level at a distance; 0 keeps the original.
 -- Local audio only. Older executables must neither show this option nor receive an unknown command

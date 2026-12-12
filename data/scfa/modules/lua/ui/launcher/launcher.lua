@@ -1890,6 +1890,7 @@ function Launcher:Refresh()
     -- on, and the top bar, the status bar and every page read them from here.
     if Online() then
         self.lastStatus = FafOnline_Status()
+        self:TakeDiscordJoin()
     end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
@@ -2251,6 +2252,50 @@ function Launcher:JoinSelected()
     if view and view.selected then
         self:JoinGame(view.selected)
     end
+end
+
+--- A friend's Join click in Discord (issue #561; the engine's Discord status gives the game's uid): that FAF game
+--- joined through the list's own Join, which asks for its password, puts newer game files in place and restarts on
+--- another featured mod. Taken only once FAF's lobby is up, so the game list is there to find it in.
+function Launcher:TakeDiscordJoin()
+    local status = self.lastStatus
+    if self.takingDiscordJoin or not status or status.lobby ~= 'signedin' or
+        not rawget(_G, 'FafOnline_TakeDiscordJoin') then
+        return
+    end
+    local uid = FafOnline_TakeDiscordJoin()
+    if not uid then
+        return
+    end
+    self.takingDiscordJoin = true
+    local found = false
+    for _, game in FafOnline_Games() do
+        if game.uid == uid then
+            found = game
+            break
+        end
+    end
+    local why = false
+    if not found then
+        why = 'The game is no longer open.'
+    else
+        found.source = 'faf'
+        found.key = 'faf:' .. found.uid
+        why = WhyNotJoinable(found, status)
+        if not why and status.match ~= 'idle' and status.match ~= 'failed' then
+            why = 'You are in a game already.'
+        end
+    end
+    if why then
+        LOG('LAUNCHER: a Join from Discord for game ' .. uid .. ' refused: ' .. why)
+        if self.notify then
+            self.notify:Add('discord', 'Could not join from Discord', why)
+        end
+    else
+        LOG('LAUNCHER: joining game ' .. uid .. ' from Discord')
+        self:JoinGame(found)
+    end
+    self.takingDiscordJoin = false
 end
 
 --- Joins a game of the list, asking for its password first; nothing for one that can't be joined now.

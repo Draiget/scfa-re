@@ -46,6 +46,7 @@
 #include "remote/client/ServerConnect.h"
 #endif
 #include "online/ControlService.h"
+#include "online/DiscordPresence.h"
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/FafServerSession.h"
@@ -588,6 +589,18 @@ namespace
     std::string accountWritten; ///< the name last written to this server's account file
     /// Our control services (ControlServiceAddresses), followed while the player is signed in to FAF.
     std::vector<std::unique_ptr<ControlServiceClient>> controls;
+    /// The player's Discord status (issue #561, UpdateDiscord): null while the player turned it off.
+    std::unique_ptr<DiscordPresence> discord;
+    std::chrono::steady_clock::time_point discordCheckAt{};
+    bool discordShow = true;  ///< options key scfa_discord_status
+    bool discordJoins = true; ///< options key scfa_discord_join
+    /// The game the player plays (FAF's uid) and since when, in seconds since 1970: Discord counts the time from it.
+    std::string discordPlayingUid;
+    std::int64_t discordPlayingSince = 0;
+    /// FAF games a friend's Join click in Discord asked for, with when, for the launcher's Lua to join through its own
+    /// Join (FafOnline_TakeDiscordJoin): it asks for a password, puts newer game files in place, restarts on another
+    /// featured mod.
+    std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> discordJoinGames;
 
     // SCFA_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
     // launcher lists through its Join (join:<seconds>); leave after <seconds> in the lobby or the game, quit after.
@@ -1223,7 +1236,7 @@ namespace
 
   /** table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice;
    * match, matchMessage; loadedMod; servers, serversMessage, serverCount (our control services); serviceList,
-   * serverHosts, serverHostsReachable (each service with its game hosts, for the status bar). */
+   * serverHosts, serverHostsReachable (each service with its game hosts, for the status bar); discord, discordUser. */
   int StatusBody(
     lua_State* const L
   )
@@ -1306,6 +1319,17 @@ namespace
     lua_rawset(L, -3);
     SetField(L, "serverHosts", static_cast<double>(knownHosts));
     SetField(L, "serverHostsReachable", static_cast<double>(reachableHosts));
+    // The Discord status (issue #561): off (turned off, or not signed in yet), looking (no Discord app answered),
+    // connected; and the Discord user it shows the game for.
+    const DiscordPresence::State discord = s.discord ? s.discord->GetState() : DiscordPresence::State::Off;
+    SetField(
+      L,
+      "discord",
+      discord == DiscordPresence::State::Connected   ? "connected"
+        : discord == DiscordPresence::State::Looking ? "looking"
+                                                     : "off"
+    );
+    SetField(L, "discordUser", s.discord ? s.discord->UserName() : std::string());
     return 1;
   }
 
@@ -3251,6 +3275,8 @@ namespace
     return state != nullptr && state->m_state != nullptr ? Body(state->m_state) : 0;
   }
 
+  int TakeDiscordJoinBody(lua_State* L); // with the Discord status, after ONLINE_Frame's helpers
+
   void RegisterOnlineBindings()
   {
     using moho::CScrLuaBinder;
@@ -3637,6 +3663,14 @@ namespace
       "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating} - hosts "
       "a P2P game on FAF."
     );
+    static CScrLuaBinder takeDiscordJoin(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_TakeDiscordJoin",
+      &Binding<&TakeDiscordJoinBody>,
+      nullptr,
+      "<global>",
+      "string|nil FafOnline_TakeDiscordJoin() - the FAF game (uid) a friend's Join click in Discord asked for, once."
+    );
   }
 
   struct OnlineLuaFuncDefBootstrap
@@ -3781,6 +3815,187 @@ namespace
       EndHandoff(s, s.match == MatchState::Failed ? "failed" : "ended", s.matchMessage);
     }
   }
+  /**
+   * An on/off launcher option (Options, /lua/user/prefs.lua GetOption), `fallback` when the profile never set it: a
+   * toggle the player never touched reads nil, and these default to on.
+   */
+  bool OptionOn(
+    const char* const key,
+    const bool fallback
+  )
+  {
+    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
+    if (state == nullptr) {
+      return fallback;
+    }
+    try {
+      LuaPlus::LuaObject prefs = moho::SCR_Import(state, "/lua/user/prefs.lua");
+      LuaPlus::LuaObject getOption = prefs["GetOption"];
+      if (getOption.IsNil()) {
+        return fallback;
+      }
+      LuaPlus::LuaFunction<LuaPlus::LuaObject> call(getOption);
+      const LuaPlus::LuaObject value = call(key);
+      if (value.IsBoolean()) {
+        return value.GetBoolean();
+      }
+      if (value.IsNumber()) {
+        return value.GetNumber() != 0.0;
+      }
+    } catch (const std::exception& exception) {
+      LogLine((std::string("reading option ") + key + " failed: " + exception.what()).c_str());
+    }
+    return fallback;
+  }
+
+  /**
+   * What Discord shows for the player now (issue #561), as FAF's Java client shows it under the same Discord
+   * application (DiscordRichPresenceService): "Hosting" or "Waiting" in a game's lobby, "Playing" once it runs; the
+   * featured mod and title; the players and seats; the time since the game started. A Join button while the lobby is
+   * open, not for a matchmaker game. Nothing outside a match.
+   */
+  std::optional<DiscordActivity> DiscordActivityNow(
+    Service& s
+  )
+  {
+    if (s.match == MatchState::Idle || s.match == MatchState::Failed) {
+      s.discordPlayingUid.clear();
+      return std::nullopt;
+    }
+    DiscordActivity activity;
+    activity.largeImage = "faf_logo_big";
+    activity.smallImage = "faf_logo_small";
+    const auto now =
+      std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    const auto startedAt = [&](const std::string& uid) {
+      if (s.discordPlayingUid != uid) {
+        s.discordPlayingUid = uid;
+        s.discordPlayingSince = now;
+      }
+      return s.discordPlayingSince;
+    };
+    if (s.serverGame) {
+      // A game on one of our servers: FAF doesn't list it, so there is no title, seat count or join to show.
+      activity.state = "Playing";
+      activity.startTime = moho::WLD_GetActiveSession() != nullptr ? startedAt(s.serverGameKey) : 0;
+      return activity;
+    }
+    std::optional<FafGame> game;
+    for (FafGame& listed : s.lobby.Games()) {
+      if (listed.uid == s.launch.uid) {
+        game = std::move(listed);
+        break;
+      }
+    }
+    // FAF's game list says "playing" a moment after the game started here: the session decides first.
+    const bool playing = moho::WLD_GetActiveSession() != nullptr || (game && game->state == "playing");
+    // A lobby FAF doesn't list (not yet, or no longer: its host left) has nothing to show but the featured mod.
+    if (!game && !playing) {
+      s.discordPlayingUid.clear();
+      return std::nullopt;
+    }
+    if (playing) {
+      activity.state = "Playing";
+      activity.startTime = startedAt(s.launch.uid);
+    } else {
+      s.discordPlayingUid.clear();
+      activity.state = game && s.haveMe && game->host == s.me.login ? "Hosting" : "Waiting";
+    }
+    const std::string mod = game && !game->featuredMod.empty() ? game->featuredMod : s.launch.featuredMod;
+    activity.details = game && !game->title.empty() ? mod + " | " + game->title : mod;
+    activity.partyId = s.launch.uid;
+    if (game) {
+      // Players without observers (team -1), as the Java client counts them; FAF's num_players when teams are missing.
+      int players = 0;
+      for (const auto& [team, logins] : game->teams) {
+        if (team != "-1") {
+          players += static_cast<int>(logins.size());
+        }
+      }
+      activity.partySize = game->teams.empty() ? game->numPlayers : players;
+      activity.partyMax = game->maxPlayers;
+    }
+    // A Join button while the lobby is open, as the Java client offers it: joining asks for a password the lobby has,
+    // and the server turns down a friend a friends-only lobby doesn't let in. Never for a matchmaker game.
+    const bool matchmaker = s.launch.gameType == "matchmaker" || (game && game->gameType == "matchmaker");
+    if (!playing && s.discordJoins && game && game->state == "open" && !matchmaker) {
+      activity.joinSecret = DiscordJoinSecret(s.launch.uid);
+    }
+    return activity;
+  }
+
+  /**
+   * The Discord status's step, once a second from ONLINE_Frame: the player's options (scfa_discord_status,
+   * scfa_discord_join, both on unless turned off), the activity, and friends' Join clicks into discordJoinGames.
+   * Test runs (an autotest or a fixed token) leave Discord alone, unless SCFA_ONLINE_DISCORD_ADDRESS points it at a
+   * stand-in; SCFA_ONLINE_DISCORD_APP names another Discord application (test hooks).
+   */
+  void UpdateDiscord(
+    Service& s
+  )
+  {
+    const auto now = std::chrono::steady_clock::now();
+    if (now < s.discordCheckAt) {
+      return;
+    }
+    s.discordCheckAt = now + std::chrono::seconds(1);
+    static const std::string testAddress = TestSetting(SCFA_ENV("ONLINE_DISCORD_ADDRESS"));
+    static const bool testRun = !TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).empty() || !s.fixedToken.empty();
+    s.discordShow = OptionOn("scfa_discord_status", true) && (testAddress.empty() ? !testRun : true);
+    s.discordJoins = s.discordShow && OptionOn("scfa_discord_join", true);
+    // Also in a game FAF's Java client handed over (/scfahandoff): that client signs out of the lobby server for the
+    // game, so it can't show the game in Discord, and this is the only status there is.
+    const bool wanted = s.discordShow && (s.SignedIn() || s.match != MatchState::Idle);
+    if (!wanted) {
+      if (s.discord) {
+        LogLine("discord: status off");
+        s.discord.reset(); // clears what the player shows
+        s.discordJoinGames.clear();
+      }
+      return;
+    }
+    if (!s.discord) {
+      static const std::string app = TestSetting(SCFA_ENV("ONLINE_DISCORD_APP"));
+      s.discord = std::make_unique<DiscordPresence>(
+        app.empty() ? std::string(kFafDiscordApplicationId) : app,
+        testAddress.empty() ? std::vector<std::string>{} : std::vector<std::string>{testAddress}
+      );
+      s.discord->SetLog(LogLine);
+      s.discord->Start();
+    }
+    s.discord->SetAcceptJoins(s.discordJoins);
+    s.discord->SetActivity(DiscordActivityNow(s));
+    for (const std::string& secret : s.discord->TakeJoinSecrets()) {
+      if (const auto uid = DiscordJoinGame(secret)) {
+        LogLine(("discord: a Join click for FAF game " + *uid).c_str());
+        if (s.discordJoinGames.size() < 8) {
+          s.discordJoinGames.emplace_back(*uid, now);
+        }
+      } else {
+        LogLine(("discord: a Join click with a secret of another form: " + secret).c_str());
+      }
+    }
+    // A click the launcher hasn't taken within a minute (no launcher screen, or a match running) is dropped.
+    std::erase_if(s.discordJoinGames, [&](const auto& entry) {
+      return now - entry.second > std::chrono::seconds(60);
+    });
+  }
+
+  /** string|nil FafOnline_TakeDiscordJoin(): the FAF game a friend's Join click in Discord asked for, oldest first. */
+  int TakeDiscordJoinBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (s.discordJoinGames.empty()) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, s.discordJoinGames.front().first.c_str());
+      s.discordJoinGames.erase(s.discordJoinGames.begin());
+    }
+    return 1;
+  }
+
 } // namespace
 
 bool moho::ONLINE_Running()
@@ -4192,6 +4407,7 @@ void moho::ONLINE_Frame()
       s.autotestMap.clear();
     }
   }
+  UpdateDiscord(s);
   if (
     s.finishingRelay &&
     (s.finishingRelay->Finish(std::chrono::milliseconds(0)) ||

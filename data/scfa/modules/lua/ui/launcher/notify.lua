@@ -19,7 +19,7 @@ local kKeep = 30
 local Notifier = {}
 Notifier.__index = Notifier
 
---- One notice: kind ('friend', 'message', 'mention', 'match'), title, text, and what a click does.
+--- One notice: kind ('friend', 'message', 'mention', 'match', 'discord'), title, text, and what a click does.
 function Notifier:Add(kind, title, text, action)
     local notice = { kind = kind, title = title, text = text or '', action = action, at = GetSystemTimeSeconds() }
     table.insert(self.notices, 1, notice)
@@ -54,7 +54,7 @@ function Notifier:Toast(notice)
     toast.Depth:Set(function() return root.Depth() + 300 end)
     LayoutHelpers.SetDimensions(toast, 360, 74)
     toast.Right:Set(function() return root.Right() - Scale(24) end)
-    local icon = Theme.Icon(toast, ({ friend = 'users', message = 'chat', mention = 'chat', match = 'play' })[notice.kind] or
+    local icon = Theme.Icon(toast, ({ friend = 'users', message = 'chat', mention = 'chat', match = 'play', discord = 'chat' })[notice.kind] or
         'bell', 20, C.accent)
     LayoutHelpers.AtLeftTopIn(icon, toast, 14, 14)
     local title = Theme.Cell(toast, 14, C.text, true)
