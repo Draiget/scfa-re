@@ -415,6 +415,14 @@ namespace moho
     mImpl->Close();
   }
 
+  void CSimJobStream::Warm()
+  {
+    Impl& impl = *mImpl;
+    if (!impl.open && !IsSimWorkerThread() && CSimWorkerPool::ParallelEnabled()) {
+      (void)impl.Open();
+    }
+  }
+
   void CSimJobStream::Publish()
   {
     if (mImpl->open) {

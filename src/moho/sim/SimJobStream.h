@@ -70,6 +70,10 @@ namespace moho
     /// Shows the workers every queued job now, whatever `sim_JobStreamPublishBatch` holds back (sim thread).
     void Publish();
 
+    /// Opens the stream now (the workers wake and wait for jobs), so the first job queued later is taken at once.
+    /// Nothing when it is open already or cannot use workers (sim thread).
+    void Warm();
+
     /// True while jobs may be pending (between the first Enqueue that used the workers and Close).
     [[nodiscard]] bool IsOpen() const noexcept;
 

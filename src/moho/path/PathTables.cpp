@@ -2960,6 +2960,14 @@ namespace moho
 
   std::atomic<bool> gPathAheadActive{false};
 
+  bool sim_ParallelPathWarm = true;
+  TConVar<bool> gTConVar_sim_ParallelPathWarm(
+    "sim_ParallelPathWarm",
+    "With sim_ParallelPath: the sim job stream opens when the armies start to tick, so its workers wait for the first "
+    "search instead of being woken by it (same paths).",
+    &sim_ParallelPathWarm
+  );
+
   /**
    * Engine addition (sim_ParallelPath, PathAhead.h): the searches of the armies' path queues run ahead on the sim
    * workers, kept beside the queues, and taken on each army's turn when nothing they read has changed.
@@ -3213,6 +3221,9 @@ namespace moho
       LUA_SetCallGate(&LuaGate);
       phase.mActive = true;
       ++phase.mPhases;
+      if (sim_ParallelPathWarm) {
+        CSimJobStream::Get().Warm(); // the workers are awake before the first navigator queues its finder
+      }
     }
 
     /// `finder` was just queued (CAiPathFinder::QueueSearch): its search goes to the workers.
