@@ -519,6 +519,22 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(rebuild.largeSteps),
         rebuild.largestStep
       );
+      // The pose lane as this client took it: poses made, beats with new bones, bones from the lane and from its own
+      // playback, the animation lists taken and those it couldn't load or play.
+      gpg::Logf(
+        "server driver %s: poses: %llu made, %llu new from the lane (%llu bones), %llu bones from own playback, %llu "
+        "track lists (%llu animations unplayable), %llu bones bad, %llu without a mesh, %llu unknown names",
+        when,
+        static_cast<unsigned long long>(rebuild.posesMade),
+        static_cast<unsigned long long>(rebuild.poseBeats),
+        static_cast<unsigned long long>(rebuild.poseBonesApplied),
+        static_cast<unsigned long long>(rebuild.poseBonesPlayed),
+        static_cast<unsigned long long>(rebuild.poseTrackLists),
+        static_cast<unsigned long long>(rebuild.poseTracksUnplayable),
+        static_cast<unsigned long long>(rebuild.poseBonesBad),
+        static_cast<unsigned long long>(rebuild.posesWithoutMesh),
+        static_cast<unsigned long long>(rebuild.unknownTableIds)
+      );
     }
   }
 
@@ -712,7 +728,8 @@ namespace scfa::remote::client
         "%d beats after they go in, %llu measured), %llu of "
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
         "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
-        "with their walk led (%llu while the data still stood); %llu own shots started at a led unit",
+        "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
+        "a step on, %llu of them with the bones unchanged",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
@@ -731,7 +748,9 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(mPosesAhead),
         static_cast<unsigned long long>(mWalksLed),
         static_cast<unsigned long long>(mWalksStarted),
-        static_cast<unsigned long long>(mShotsLed)
+        static_cast<unsigned long long>(mShotsLed),
+        static_cast<unsigned long long>(mLedMoved),
+        static_cast<unsigned long long>(mLedBonesStill)
       );
     }
   }
@@ -802,6 +821,18 @@ namespace scfa::remote::client
         ++mPosesLed;
         mPosesAhead += ahead ? 1u : 0u;
         LeadWalk(id, bones->mSharedPose->mLocalTransform.pos_, bonesBeat, at, *pose);
+      }
+      if (shown && pose != shown && std::memcmp(&at.first.pos_, &at.second.pos_, sizeof(at.second.pos_)) != 0) {
+        ++mLedMoved;
+        bool same = pose->mBones.size() == shown->mBones.size();
+        for (std::size_t b = 0; same && b < pose->mBones.size(); ++b) {
+          same = std::memcmp(
+                   &pose->mBones.begin()[b].mLocalTransform,
+                   &shown->mBones.begin()[b].mLocalTransform,
+                   sizeof(moho::VTransform)
+                 ) == 0;
+        }
+        mLedBonesStill += same ? 1u : 0u;
       }
       std::shared_ptr<moho::CAniPose> prior = shown;
       if (!prior) {
