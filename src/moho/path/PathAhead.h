@@ -51,7 +51,9 @@ namespace moho
   void PATH_AheadQueued(CAiPathFinder& finder);
 
   /// The sim thread is about to write `finder`: a search of it running ahead finishes first and is not taken.
-  void PATH_AheadFinderWrite(const CAiPathFinder& finder);
+  /// `structural`: a list or unit the search walks changes, so a running search finishes first; otherwise (plain
+  /// fields) the search is only marked not to be taken.
+  void PATH_AheadFinderWrite(const CAiPathFinder& finder, bool structural = false);
 
   /// True while jobs may be running (sim thread writes it, any thread reads it).
   extern std::atomic<bool> gPathAheadActive;

@@ -2960,6 +2960,15 @@ namespace moho
 
   std::atomic<bool> gPathAheadActive{false};
 
+  bool sim_ParallelPathNoWait = true;
+  TConVar<bool> gTConVar_sim_ParallelPathNoWait(
+    "sim_ParallelPathNoWait",
+    "With sim_ParallelPath: a search not finished by its queue's turn is served by the queue itself, as with the "
+    "switch "
+    "off, instead of the sim thread waiting for it (same paths).",
+    &sim_ParallelPathNoWait
+  );
+
   bool sim_ParallelPathWarm = true;
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
     "sim_ParallelPathWarm",
@@ -3105,6 +3114,8 @@ namespace moho
       std::uint64_t mBarriers[3] = {}; // that found searches to finish: cluster write, Lua call, unit grid
       std::uint64_t mTaken = 0;
       std::uint64_t mTakenExpansions = 0;
+      std::uint64_t mDroppedAtTurn = 0; // sim_ParallelPathNoWait: not started when its turn came
+      std::uint64_t mRunningAtTurn = 0; // sim_ParallelPathNoWait: still running when its turn came
       std::uint64_t mRefusedInputs = 0;
       std::uint64_t mRefusedProbes = 0;
       std::uint64_t mRefusedDirty = 0;
@@ -3261,16 +3272,24 @@ namespace moho
 
     /// The sim thread is about to write `finder`: its job (if any) finishes first and is not taken.
     static void FinderWrite(
-      const CAiPathFinder& finder
+      const CAiPathFinder& finder,
+      const bool structural
     )
     {
       SPhase& phase = Phase();
       if (!phase.mActive || IsSimWorkerThread()) {
         return;
       }
-      if (SJob* const job = FindJob(&finder); job != nullptr && !job->mStale) {
+      SJob* const job = FindJob(&finder);
+      if (job == nullptr) {
+        return;
+      }
+      if (structural) {
+        // A list a running search walks (the rect history) or the unit it reads is about to change: it finishes first.
         CSimJobStream::Get().Finish(job->mTicket);
-        job->mStale = true;
+      }
+      if (!job->mStale) {
+        job->mStale = true; // plain fields: the search may go on reading; it is never taken
         ++phase.mStale;
       }
     }
@@ -3317,7 +3336,8 @@ namespace moho
         gpg::Logf(
           "sim_ParallelPath: %llu phases, %llu searches run ahead (%llu stopped at a dirty cluster, %llu finders "
           "written "
-          "after), barriers that waited: cluster %llu, Lua %llu, unit grid %llu; %llu taken (%llu expansions); "
+          "after), barriers that waited: cluster %llu, Lua %llu, unit grid %llu; %llu taken (%llu expansions), at the "
+          "turn not started %llu, still running %llu; "
           "refused: inputs %llu, answers %llu, dirty %llu, budget "
           "%llu; checked %llu, mismatches %llu",
           static_cast<unsigned long long>(phase.mPhases),
@@ -3329,6 +3349,8 @@ namespace moho
           static_cast<unsigned long long>(phase.mBarriers[2]),
           static_cast<unsigned long long>(phase.mTaken),
           static_cast<unsigned long long>(phase.mTakenExpansions),
+          static_cast<unsigned long long>(phase.mDroppedAtTurn),
+          static_cast<unsigned long long>(phase.mRunningAtTurn),
           static_cast<unsigned long long>(phase.mRefusedInputs),
           static_cast<unsigned long long>(phase.mRefusedProbes),
           static_cast<unsigned long long>(phase.mRefusedDirty),
@@ -3389,8 +3411,20 @@ namespace moho
         if (job == nullptr || job->mQueue != &queue || job->mStale) {
           break;
         }
-        CSimJobStream::Get().Finish(job->mTicket); // runs here if no worker has taken it yet
-        job->mStale = true;                        // taken or refused once
+        // sim_ParallelPathNoWait: a search no worker started is dropped and one still running is left to finish
+        // unused; the loop below runs it, as with the switch off, instead of this thread waiting for it.
+        CSimJobStream& stream = CSimJobStream::Get();
+        if (sim_ParallelPathNoWait && !stream.IsDone(job->mTicket)) {
+          if (stream.TryDrop(job->mTicket)) {
+            ++phase.mDroppedAtTurn;
+          } else {
+            ++phase.mRunningAtTurn;
+          }
+          job->mStale = true;
+          break;
+        }
+        stream.Finish(job->mTicket); // runs here if no worker has taken it yet
+        job->mStale = true;          // taken or refused once
         const SQuery& query = job->mQuery;
         if (job->mStopped) {
           break;
@@ -3487,10 +3521,11 @@ namespace moho
   }
 
   void PATH_AheadFinderWrite(
-    const CAiPathFinder& finder
+    const CAiPathFinder& finder,
+    const bool structural
   )
   {
-    PathQueueAhead::FinderWrite(finder);
+    PathQueueAhead::FinderWrite(finder, structural);
   }
 #else
   bool sim_ParallelPath = false;
@@ -3522,7 +3557,8 @@ namespace moho
   {}
 
   void PATH_AheadFinderWrite(
-    const CAiPathFinder&
+    const CAiPathFinder&,
+    bool
   )
   {}
 #endif

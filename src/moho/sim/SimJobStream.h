@@ -70,6 +70,15 @@ namespace moho
     /// Shows the workers every queued job now, whatever `sim_JobStreamPublishBatch` holds back (sim thread).
     void Publish();
 
+    /**
+     * Drops job `ticket` if no thread has started it (it never runs) and returns true; returns false when it is
+     * running or done. A ticket from before the last Close counts as done (sim thread).
+     */
+    bool TryDrop(std::int32_t ticket);
+
+    /// True when job `ticket` has finished (or was dropped, or is from before the last Close); never waits.
+    [[nodiscard]] bool IsDone(std::int32_t ticket) const;
+
     /// Opens the stream now (the workers wake and wait for jobs), so the first job queued later is taken at once.
     /// Nothing when it is open already or cannot use workers (sim thread).
     void Warm();

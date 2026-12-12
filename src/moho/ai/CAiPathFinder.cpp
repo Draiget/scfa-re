@@ -540,7 +540,7 @@ void CAiPathFinder::SetUnit(
   Unit* const unit
 )
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
   mUnit = unit;
   mFootprint = nullptr;
   mAltFootprint = nullptr;
@@ -1131,7 +1131,7 @@ void CAiPathFinder::MemberSerialize(
  */
 void CAiPathFinder::ClearRectHistory()
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
   mRecentSearchRects.clear();
 }
 
@@ -1142,7 +1142,7 @@ void CAiPathFinder::PushRectHistory(
   const gpg::Rect2i& rect
 )
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
   // Original +0x70 test removes the oldest entry before pushing at the front;
   // 0x005AA4E0..0x005AA531 push the window unconditionally, empty or not
   // (`RectHistoryIntersects` rejects empty entries when they are read).
