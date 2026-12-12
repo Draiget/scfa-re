@@ -1,7 +1,9 @@
 package main
 
 import (
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -182,5 +184,82 @@ func TestPlayerGamesOff(t *testing.T) {
 		"max_players": 4, "state": "lobby"}
 	if code, _ := e.do(e.browser(uidPlayerA), http.MethodPost, "/api/v1/games", game, nil); code != 403 {
 		t.Errorf("listing with player_games off: %d, want 403", code)
+	}
+}
+
+func TestPlayerGameSeatClaims(t *testing.T) {
+	e := registrationEnv(t, nil)
+	host := e.browser(uidPlayerA)
+	line2 := "/connectserver 203.0.113.7:27240 /servertoken seat-two-token /serveruid 2"
+	line3 := "/connectserver 203.0.113.7:27240 /servertoken seat-three-token /serveruid 3"
+	game := map[string]any{"name": "A's game", "map": "scmp_009", "address": "203.0.113.7:27240", "players": 1,
+		"max_players": 3, "state": "lobby", "seats": []string{line2, line3}}
+	code, out := e.do(host, http.MethodPost, "/api/v1/games", game, nil)
+	if code != 200 {
+		t.Fatalf("list: %d %v", code, out)
+	}
+	id := out["game"].(map[string]any)["id"].(string)
+	if out["game"].(map[string]any)["open_seats"] != 2.0 {
+		t.Fatalf("open seats: %v", out)
+	}
+	claim := func(c *http.Client, body map[string]any) (int, map[string]any) {
+		return e.do(c, http.MethodPost, "/api/v1/games/"+id+"/claim", body, nil)
+	}
+	b := e.browser(uidPlayerB)
+	if code, out := claim(b, nil); code != 200 || out["join"] != line2 {
+		t.Fatalf("B's claim: %d %v", code, out)
+	}
+	if code, out := claim(b, nil); code != 200 || out["join"] != line2 {
+		t.Fatalf("B's claim again: %d %v", code, out)
+	}
+	if code, out := claim(e.browser(uidCaster), map[string]any{}); code != 200 || out["join"] != line3 {
+		t.Fatalf("the caster's claim: %d %v", code, out)
+	}
+	if code, _ := claim(e.browser(uidOutsider), nil); code != 409 {
+		t.Errorf("a claim with no seat left: %d, want 409", code)
+	}
+	if code, _ := claim(host, nil); code != 409 {
+		t.Errorf("the host's claim on its own game: %d, want 409", code)
+	}
+	// The list never shows a join line.
+	req, _ := http.NewRequest(http.MethodGet, e.ts.URL+"/api/v1/games", nil)
+	resp, err := b.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if strings.Contains(string(raw), "servertoken") || !strings.Contains(string(raw), `"open_seats":0`) {
+		t.Fatalf("the list: %s", raw)
+	}
+	// The host's heartbeat learns who took which seat; offering the claimed lines again opens nothing.
+	code, out = e.do(host, http.MethodPut, "/api/v1/games/"+id, game, nil)
+	claims, _ := out["claims"].(map[string]any)
+	if code != 200 || claims["11"] != line2 || claims["20"] != line3 || out["game"].(map[string]any)["open_seats"] != 0.0 {
+		t.Fatalf("heartbeat: %d %v", code, out)
+	}
+}
+
+func TestPlayerGameJoinCode(t *testing.T) {
+	e := registrationEnv(t, nil)
+	line := "/connectserver 203.0.113.9:27240 /servertoken seat-two-token /serveruid 2"
+	game := map[string]any{"name": "Friends only", "map": "scmp_009", "address": "203.0.113.9:27240", "players": 1,
+		"max_players": 2, "state": "lobby", "seats": []string{line}, "code": "tea-and-biscuits"}
+	code, out := e.do(e.browser(uidPlayerA), http.MethodPost, "/api/v1/games", game, nil)
+	if code != 200 || out["game"].(map[string]any)["password"] != true {
+		t.Fatalf("list: %d %v", code, out)
+	}
+	id := out["game"].(map[string]any)["id"].(string)
+	b := e.browser(uidPlayerB)
+	if code, _ := e.do(b, http.MethodPost, "/api/v1/games/"+id+"/claim", map[string]any{"code": "coffee"}, nil); code != 403 {
+		t.Errorf("a wrong code: %d, want 403", code)
+	}
+	if code, out := e.do(b, http.MethodPost, "/api/v1/games/"+id+"/claim", map[string]any{"code": "tea-and-biscuits"}, nil); code != 200 || out["join"] != line {
+		t.Errorf("the right code: %d %v", code, out)
+	}
+	bad := map[string]any{"name": "x", "map": "scmp_009", "address": "203.0.113.9:27240", "players": 1, "max_players": 2,
+		"state": "lobby", "seats": []string{"rm -rf /"}}
+	if code, _ := e.do(e.browser(uidCaster), http.MethodPost, "/api/v1/games", bad, nil); code != 400 {
+		t.Errorf("a seat that isn't a join line: %d, want 400", code)
 	}
 }

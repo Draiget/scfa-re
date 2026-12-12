@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -41,14 +42,18 @@ type PlayerGame struct {
 	Version    string `json:"version,omitempty"` // the game's version: players need the same
 	Players    int    `json:"players"`
 	MaxPlayers int    `json:"max_players"`
-	Password   bool   `json:"password"` // joining needs a password the host gives out
+	Password   bool   `json:"password"` // joining needs the code the host gives out
+	OpenSeats  int    `json:"open_seats"` // join lines left to claim
 	State      string `json:"state"`    // lobby or playing
 	HostUID    int    `json:"host_uid"`
 	HostName   string `json:"host_name"`
 	Created    string `json:"created"`
 	Seen       string `json:"seen"`
 
-	seen time.Time
+	seen   time.Time
+	code   string         // the join code a claim must carry, when the host set one
+	seats  []string       // the free seats' join lines the host offered, not claimed yet
+	claims map[int]string // FAF id -> the join line it claimed
 }
 
 type registrations struct {
@@ -237,6 +242,8 @@ func (s *server) gamesRoute(w http.ResponseWriter, r *http.Request, cfg *Config,
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "games": s.playerGames()})
 	case rest == "" && r.Method == http.MethodPost:
 		s.listGame(w, r, cfg, who, "")
+	case strings.HasSuffix(rest, "/claim") && r.Method == http.MethodPost:
+		s.claimSeat(w, r, who, strings.TrimSuffix(rest, "/claim"))
 	case rest != "" && r.Method == http.MethodPut:
 		s.listGame(w, r, cfg, who, rest)
 	case rest != "" && r.Method == http.MethodDelete:
@@ -268,6 +275,11 @@ type gameBody struct {
 	MaxPlayers int    `json:"max_players"`
 	Password   bool   `json:"password"`
 	State      string `json:"state"`
+	// Seats: the free seats' join lines (the server's `/connectserver ... /servertoken ... /serveruid ...`), handed one
+	// to each player who claims; kept by the service, never listed. Code: the join code a claim must carry (empty:
+	// anyone signed in may claim).
+	Seats []string `json:"seats"`
+	Code  string   `json:"code"`
 }
 
 func (s *server) listGame(w http.ResponseWriter, r *http.Request, cfg *Config, who Principal, id string) {
@@ -314,7 +326,27 @@ func (s *server) listGame(w http.ResponseWriter, r *http.Request, cfg *Config, w
 		}
 	}
 	g.Name, g.Map, g.Address, g.Region, g.Version = b.Name, b.Map, b.Address, b.Region, b.Version
-	g.Players, g.MaxPlayers, g.Password, g.State = b.Players, b.MaxPlayers, b.Password, b.State
+	g.Players, g.MaxPlayers, g.State = b.Players, b.MaxPlayers, b.State
+	g.code = b.Code
+	g.Password = b.Password || b.Code != ""
+	if g.claims == nil {
+		g.claims = map[int]string{}
+	}
+	claimed := map[string]bool{}
+	for _, line := range g.claims {
+		claimed[line] = true
+	}
+	g.seats = g.seats[:0]
+	for _, line := range b.Seats {
+		if !claimed[line] {
+			g.seats = append(g.seats, line)
+		}
+	}
+	g.OpenSeats = len(g.seats)
+	claims := map[string]string{}
+	for uid, line := range g.claims {
+		claims[strconv.Itoa(uid)] = line
+	}
 	g.seen = now
 	g.Seen = now.UTC().Format(time.RFC3339)
 	out := *g
@@ -323,8 +355,64 @@ func (s *server) listGame(w http.ResponseWriter, r *http.Request, cfg *Config, w
 		log.Printf("registration: game %s by %s (%d) at %s", out.ID, out.HostName, out.HostUID, out.Address)
 	}
 	s.publishGame(event{Type: "game", Key: out.ID, Game: &out})
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "game": out,
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "game": out, "claims": claims,
 		"heartbeat_seconds": cfg.Registration.HeartbeatSeconds})
+}
+
+// claimSeat gives the signed-in player one of the game's free seats' join lines, the same one again when asked twice.
+func (s *server) claimSeat(w http.ResponseWriter, r *http.Request, who Principal, id string) {
+	var b struct {
+		Code string `json:"code"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&b); err != nil {
+			fail(w, http.StatusBadRequest, fmt.Errorf("body: %w", err))
+			return
+		}
+	}
+	if who.UID == 0 {
+		fail(w, http.StatusForbidden, errors.New("a seat is claimed in a signed-in player's name"))
+		return
+	}
+	s.regs.mu.Lock()
+	g, ok := s.regs.games[id]
+	if !ok {
+		s.regs.mu.Unlock()
+		fail(w, http.StatusNotFound, fmt.Errorf("no game %s", id))
+		return
+	}
+	if line, again := g.claims[who.UID]; again {
+		s.regs.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "join": line})
+		return
+	}
+	if g.HostUID == who.UID {
+		s.regs.mu.Unlock()
+		fail(w, http.StatusConflict, errors.New("the host is in its own game already"))
+		return
+	}
+	if g.code != "" && subtle.ConstantTimeCompare([]byte(g.code), []byte(b.Code)) != 1 {
+		s.regs.mu.Unlock()
+		fail(w, http.StatusForbidden, errors.New("wrong join code"))
+		return
+	}
+	if len(g.seats) == 0 {
+		s.regs.mu.Unlock()
+		fail(w, http.StatusConflict, errors.New("no free seat"))
+		return
+	}
+	line := g.seats[0]
+	g.seats = g.seats[1:]
+	g.OpenSeats = len(g.seats)
+	if g.claims == nil {
+		g.claims = map[int]string{}
+	}
+	g.claims[who.UID] = line
+	out := *g
+	s.regs.mu.Unlock()
+	log.Printf("registration: game %s: %s (%d) claimed a seat", id, who.Name, who.UID)
+	s.publishGame(event{Type: "game", Key: id, Game: &out})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "join": line})
 }
 
 func checkGame(b gameBody) error {
@@ -344,8 +432,16 @@ func checkGame(b gameBody) error {
 	if b.State != "lobby" && b.State != "playing" {
 		return errors.New(`state: "lobby" or "playing"`)
 	}
-	if len(b.Region) > 16 || len(b.Version) > 32 {
-		return errors.New("region at most 16 characters, version at most 32")
+	if len(b.Region) > 16 || len(b.Version) > 32 || len(b.Code) > 64 {
+		return errors.New("region at most 16 characters, version at most 32, code at most 64")
+	}
+	if len(b.Seats) > 15 {
+		return errors.New("seats: at most 15 join lines")
+	}
+	for _, line := range b.Seats {
+		if !strings.HasPrefix(line, "/connectserver ") || len(line) > 256 {
+			return errors.New("seats: join lines start with /connectserver and hold at most 256 characters")
+		}
 	}
 	return nil
 }
