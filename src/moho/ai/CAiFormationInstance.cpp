@@ -2832,6 +2832,81 @@ namespace moho
     &sim_FormationIndexCheck
   );
 
+  bool sim_FormationAhead = true;
+  TConVar<bool> gTConVar_sim_FormationAhead(
+    "sim_FormationAhead",
+    "64-bit: while a formation update walks a group's units, it asks for the units eight places ahead, the line "
+    "holding their navigator pointer four ahead and their navigator two ahead, so the loads overlap (loads only; "
+    "same sim).",
+    &sim_FormationAhead
+  );
+
+  /// Engine addition (sim_FormationAhead): the units a few places ahead of a walk over a group's slot map, asked
+  /// for early. It only loads: every value it reads decides nothing but which address to ask for next.
+  class CFormationWalkAhead
+  {
+  public:
+    using Map = fa::map<EntId, SUnitOffsetInfo>;
+
+    explicit CFormationWalkAhead(
+      Map& map
+    ) noexcept
+      : mEnd(map.end())
+      , mFar(map.end())
+      , mMid(map.end())
+      , mNear(map.end())
+    {
+      if (!sim_FormationAhead) {
+        return;
+      }
+      mFar = mMid = mNear = map.begin();
+      for (int i = 0; i < 8 && mFar != mEnd; ++i) {
+        if (i < 4) {
+          ++mMid;
+        }
+        if (i < 2) {
+          ++mNear;
+        }
+        ++mFar;
+      }
+    }
+
+    void Step() noexcept
+    {
+      if (mFar != mEnd) {
+        if (const IUnit* const unit = mFar->second.mUnit.GetObjectPtr()) {
+          __builtin_prefetch(unit);
+        }
+        ++mFar;
+      }
+      if (mMid != mEnd) {
+        if (IUnit* const unit = mMid->second.mUnit.GetObjectPtr()) {
+          if (const Unit* const runtime = unit->IsUnit()) {
+            __builtin_prefetch(&runtime->AiNavigator);
+          }
+        }
+        ++mMid;
+      }
+      if (mNear != mEnd) {
+        if (IUnit* const unit = mNear->second.mUnit.GetObjectPtr()) {
+          if (const Unit* const runtime = unit->IsUnit(); runtime != nullptr && runtime->AiNavigator != nullptr) {
+            const char* const navigator = reinterpret_cast<const char*>(runtime->AiNavigator);
+            __builtin_prefetch(navigator);
+            __builtin_prefetch(navigator + 64);
+            __builtin_prefetch(navigator + 128);
+          }
+        }
+        ++mNear;
+      }
+    }
+
+  private:
+    Map::iterator mEnd;
+    Map::iterator mFar;
+    Map::iterator mMid;
+    Map::iterator mNear;
+  };
+
   namespace
   {
     /// Smaller formations keep the walks: a few entries cost less to walk than to index.
@@ -4233,7 +4308,13 @@ namespace moho
         // Mean formation cell and the largest leader-to-unit distance.
         float maxLeaderDistance = 0.001f;
         SCoordsVec2 cellSum{0.0f, 0.0f};
+#if SCFA_ARCH_64BIT
+        CFormationWalkAhead aheadCells(group.mUnitOffsets);
+#endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
+#if SCFA_ARCH_64BIT
+          aheadCells.Step();
+#endif
           Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
@@ -4272,7 +4353,13 @@ namespace moho
 #endif
 
         // Per-unit targets and distances (0x0059B1DE-0x0059B5A3).
+#if SCFA_ARCH_64BIT
+        CFormationWalkAhead aheadTargets(group.mUnitOffsets);
+#endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
+#if SCFA_ARCH_64BIT
+          aheadTargets.Step();
+#endif
           Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
@@ -4392,7 +4479,13 @@ namespace moho
         }
 
         bool inFormation = true;
+#if SCFA_ARCH_64BIT
+        CFormationWalkAhead aheadArrival(group.mUnitOffsets);
+#endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
+#if SCFA_ARCH_64BIT
+          aheadArrival.Step();
+#endif
           Unit* const unit = AsUnit(unitInfo.mUnit);
           if (unit == nullptr) {
             continue;
