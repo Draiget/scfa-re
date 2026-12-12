@@ -136,6 +136,41 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().predictedDisplayed, 0u);
 }
 
+// A commander (no MaxBrake in its blueprint) walking at full speed and sent the other way slows down at its
+// acceleration, as the engine's steering brakes it, and doesn't stop dead on the click's tick.
+TEST(
+  OwnUnitPredictor,
+  AUnitWithoutMaxBrakeSlowsAtItsAccelerationWhenSentBack
+)
+{
+  constexpr float kCommanderSpeed = 1.7f;
+  SRig rig;
+  rig.motion.maxSpeed = kCommanderSpeed;
+  rig.motion.acceleration = 1.7f;
+  rig.motion.brake = 0.0f;
+  rig.motion.turnRateDegrees = 90.0f;
+  rig.place = MovesFrom(0, kCommanderSpeed); // the server keeps it going: only the prediction turns it
+  constexpr std::int32_t kClick = 40;
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    rig.Tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = -100.0f; // behind it
+  command.expectedBeat = kClick + 2;
+  rig.predictor.OnCommandSent(command);
+  for (std::int32_t now = kClick; now < kClick + 4; ++now) {
+    rig.Tick(now);
+  }
+  const float fullStep = kCommanderSpeed * 0.1f;
+  // Braking at 1.7 per second squared takes 0.017 off a beat's step each beat.
+  for (std::size_t i = rig.shown.size() - 4; i < rig.shown.size(); ++i) {
+    const float step = Gap(rig.shown[i - 1], rig.shown[i]);
+    EXPECT_GT(step, fullStep * 0.6f) << "tick " << i;
+  }
+}
+
 TEST(
   OwnUnitPredictor,
   AClickMovesTheUnitAtOnceAndTheServerTakesOverWithoutAJump

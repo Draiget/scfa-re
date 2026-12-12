@@ -482,6 +482,10 @@ namespace scfa::remote::client
 
     const float dt = mConfig.beatSeconds;
     const SPredictMotion& motion = unit.motion;
+    // A blueprint without MaxBrake brakes at MaxAcceleration, as the engine's steering does (SteeringParams,
+    // 0x006990E0: MaxBrake at 0x0069923D is used only when not 0, else the acceleration stays, 0x00699256). Without
+    // this the commanders, which have none, stopped dead in the prediction when sent the other way.
+    const float brake = motion.brake > 0.0f ? motion.brake : motion.acceleration;
     float x = now.px;
     float y = now.py;
     float z = now.pz;
@@ -528,15 +532,15 @@ namespace scfa::remote::client
           heading = facing;
           // Slow enough to stop at the target; barely moving while facing away from it.
           float target = motion.maxSpeed;
-          if (motion.brake > 0.0f) {
-            target = std::min(target, std::sqrt(2.0f * motion.brake * distance));
+          if (brake > 0.0f) {
+            target = std::min(target, std::sqrt(2.0f * brake * distance));
           }
           const float off = std::abs(WrapAngle(wanted - facing));
           if (off > kPi * 0.5f) {
             target = std::min(target, motion.maxSpeed * 0.1f);
           }
           const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
-          const float down = motion.brake > 0.0f ? motion.brake * dt : speed;
+          const float down = brake > 0.0f ? brake * dt : speed;
           speed = std::clamp(target, speed - down, speed + up);
           speed = std::max(speed, 0.0f);
           const float move = std::min(speed * dt, distance);

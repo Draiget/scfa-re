@@ -50,7 +50,7 @@ namespace scfa::remote::client
   {
     float maxSpeed = 0.0f;
     float acceleration = 0.0f;
-    float brake = 0.0f;
+    float brake = 0.0f; // 0: the blueprint has no MaxBrake, and the unit brakes at `acceleration` (as the engine does)
     float turnRateDegrees = 0.0f;
     bool groundFollow = false; // stands on the terrain (land units): heights from `SetHeights`
     bool leads = false;        // may be shown ahead at all (mobile, not air, not attached)
