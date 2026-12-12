@@ -54,6 +54,13 @@ Measured on 11/12/2026: two vault replays played flat out in the game client, on
 - **Exact:** a step runs in parallel only when the result is provably the same as serial, and every change has a switch that brings back the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
 - **Scale:** x86 runs out of address space at about 60,000 units; x64 was still running at 90,000.
 
+**8,000 units at once:** a synthetic replay spawns 8,000 land units in one tick, then they march across the map on attack-move for 400 ticks. Our x64 finishes in 31 s with 4 sim worker threads and 33 s on one thread, retail in 71 s: about 2.2 times as fast, and the game is running after 3.5 s instead of 23 s.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/spawn-fight-8k-dark.svg">
+  <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
+</picture>
+
 Method and details: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ### Client-server games
