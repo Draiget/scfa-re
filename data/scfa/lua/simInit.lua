@@ -20,7 +20,14 @@ end
 -- * FAF's /lua/scenariotriggers.lua (AreaTriggerThread) calls ScenarioUtils.GetUnitsInArea and FindUnitInArea, which
 --   FAF's /lua/sim/scenarioutilities.lua no longer has (now GetUnitsInMultiRect, FindUnitInMultiRect); co-op replaces
 --   that thread. Operation 1's area triggers stopped with "access to nonexistent global variable".
--- Both only in a single-player campaign game: not a skirmish, no HumanPlayers from co-op, one human army. Co-op,
+-- * FAF's ScenarioFramework.EndOperation finds the operation file from ScenarioInfo.Options.ScenarioFile, which FAF's
+--   lobby sets and the single-player launch (/lua/singleplayerlaunch.lua) doesn't. A won or lost operation stopped with
+--   a gsub error, so no result screen came and the next operation never unlocked. The scenario's own path fills it.
+-- * The 2007 EndOperation told the front end which campaign, operation and difficulty ended; FAF's sends neither, so
+--   nothing saved the result. ScenarioInfo.campaignInfo (from the single-player launch; the faction picked in
+--   operation 1 is written there by OnFactionSelect) goes with it again, and /lua/ui/campaign/campaignmanager.lua
+--   saves it.
+-- All only in a single-player campaign game: not a skirmish, no HumanPlayers from co-op, one human army. Co-op,
 -- skirmish and every multiplayer game stay as they were.
 do
     local fillHumanPlayers = false
@@ -53,7 +60,24 @@ do
             if not rawget(ScenarioUtils, 'FindUnitInArea') and ScenarioUtils.FindUnitInMultiRect then
                 rawset(ScenarioUtils, 'FindUnitInArea', ScenarioUtils.FindUnitInMultiRect)
             end
-            LOG('Campaign: single-player campaign game, co-op pieces filled in')
+            local options = ScenarioInfo.Options
+            if options and not options.ScenarioFile then
+                options.ScenarioFile = ScenarioInfo.file or
+                    (ScenarioInfo.script and string.gsub(ScenarioInfo.script, '_script%.lua$', '_scenario.lua'))
+            end
+            local ScenarioFramework = import('/lua/ScenarioFramework.lua')
+            local endOperationT = ScenarioFramework.EndOperationT
+            rawset(ScenarioFramework, 'EndOperationT', function(opData)
+                local info = ScenarioInfo.campaignInfo
+                if opData and info then
+                    opData.opKey = opData.opKey or info.opKey
+                    opData.campaignID = opData.campaignID or info.campaignID or (options and options.FACampaignFaction)
+                    opData.difficulty = opData.difficulty or info.difficulty
+                end
+                return endOperationT(opData)
+            end)
+            LOG('Campaign: single-player campaign game, co-op pieces filled in (scenario file ' ..
+                tostring(options and options.ScenarioFile) .. ')')
         end
     end
 
