@@ -232,3 +232,19 @@ function CreateUI(isReplay)
         end
     end
 end
+
+-- ============================================================================
+-- Multiplayer saves (issue #575): the vote panel watches the engine's save vote during a multiplayer game.
+-- ============================================================================
+local saveVoteCreateUI = CreateUI
+function CreateUI(isReplay)
+    saveVoteCreateUI(isReplay)
+    if not isReplay then
+        local ok, why = pcall(function()
+            import('/scfa/modules/lua/ui/game/savevote.lua').Start()
+        end)
+        if not ok then
+            WARN('SAVE VOTE: ' .. tostring(why))
+        end
+    end
+end

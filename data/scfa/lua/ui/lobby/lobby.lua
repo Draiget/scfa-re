@@ -462,3 +462,122 @@ do
         WARN('scfa-re lobby: no join window: ' .. tostring(problem))
     end
 end
+
+--- Engine addition (multiplayer saves, issue #576): a host can restore a multiplayer save in this lobby
+--- (/scfa/modules/lua/ui/lobby/restore.lua). Two message types join FAF's own (MessageHandlers), the launch waits until
+--- the lobby matches the save, and the save's layout comes back whenever players join or move. ScfaLobbyApi.Restore is
+--- what our lobby screen calls (Start, Stop, Describe, List). Names defined in this file live in the lobby module, not
+--- in _G, so restore.lua gets the lobby's functions through L.
+do
+    local installed, problem = pcall(function()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        if not Restore.Available() then
+            return
+        end
+        local L = {
+            GameInfo = function() return gameInfo end,
+            HostUtils = function() return HostUtils end,
+            Comm = function() return lobbyComm end,
+            HostID = function() return hostID end,
+            LocalPlayerID = function() return localPlayerID end,
+            IsHost = function() return lobbyComm and lobbyComm.IsHost and lobbyComm:IsHost() or false end,
+            FindSlotForID = function(id) return FindSlotForID(id) end,
+            SetPlayerOptions = function(slot, options) return SetPlayerOptions(slot, options) end,
+            SetGameOptions = function(options) return SetGameOptions(options) end,
+            AddChatText = function(text) return AddChatText(text) end,
+        }
+        Restore.Install(L, MessageHandlers)
+        local restoreApi = {
+            List = function() return ScfaSave_List() end,
+            Start = function(path) return Restore.Start(L, path) end,
+            Stop = function() Restore.Stop(L) end,
+            Active = function() return Restore.Active() end,
+            Describe = function() return Restore.Describe() end,
+            Usable = function() return L.IsHost() and not singlePlayer end,
+        }
+        if ScfaLobbyApi then
+            ScfaLobbyApi.Restore = restoreApi
+        end
+
+        local tryLaunch = TryLaunch
+        TryLaunch = function(skipNoObserversCheck)
+            if Restore.Active() then
+                local wrong = Restore.Check(L)
+                if wrong then
+                    AddChatText(wrong)
+                    return
+                end
+            end
+            tryLaunch(skipNoObserversCheck)
+        end
+
+        -- The host keeps the save's layout as players join and move; FAF's UpdateGame runs after every change.
+        local updateGame = UpdateGame
+        local busy = false
+        local seen = ''
+        local startedFromArg = false
+        UpdateGame = function(...)
+            local result = updateGame(unpack(arg))
+            if busy or not L.IsHost() then
+                return result
+            end
+            busy = true
+            local ok, why = pcall(function()
+                -- Test switch: /restoresavelobby <path> starts the restore as soon as this host's lobby is up.
+                if not startedFromArg and HasCommandLineArg('/restoresavelobby') then
+                    startedFromArg = true
+                    local args = GetCommandLineArg('/restoresavelobby', 1)
+                    local path = args and args[1] or ''
+                    if path == 'latest' then
+                        local newest = false
+                        for _, save in ScfaSave_List() or {} do
+                            if not newest or save.time >= newest.time then
+                                newest = save
+                            end
+                        end
+                        path = newest and newest.path or ''
+                    end
+                    local started, startWhy = Restore.Start(L, path)
+                    -- Test switch: /restoresavelobbylaunch also launches once the lobby matches the save.
+                    if started and HasCommandLineArg('/restoresavelobbylaunch') then
+                        ForkThread(function()
+                            for _ = 1, 240 do
+                                WaitSeconds(1)
+                                if not Restore.Active() then
+                                    return
+                                end
+                                local wrong = Restore.Check(L)
+                                if not wrong then
+                                    LOG('SAVE LOBBY: the lobby matches the save, launching')
+                                    TryLaunch(true)
+                                    return
+                                end
+                            end
+                        end)
+                    end
+                    if not started then
+                        AddChatText('The save can\'t be restored: ' .. tostring(startWhy))
+                    end
+                end
+                if Restore.Active() then
+                    local key = ''
+                    for slot, player in gameInfo.PlayerOptions:pairs() do
+                        key = key .. slot .. '=' .. tostring(player.OwnerID) .. ';'
+                    end
+                    if key ~= seen then
+                        seen = key
+                        Restore.Refresh(L)
+                    end
+                end
+            end)
+            busy = false
+            if not ok then
+                WARN('scfa-re lobby restore: ' .. tostring(why))
+            end
+            return result
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby restore not installed: ' .. tostring(problem))
+    end
+end

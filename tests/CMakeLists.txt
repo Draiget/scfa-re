@@ -37,6 +37,14 @@ set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
+# A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
+# host and player in one process.
+add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)
+target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_session_save_transfer_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
+set_tests_properties(session_save_transfer PROPERTIES LABELS "Net")
+
 # The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
 # a read takes straight from the socket counts; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)

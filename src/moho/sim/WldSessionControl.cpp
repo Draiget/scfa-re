@@ -4,6 +4,7 @@
 
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
+#include "moho/net/SessionSave.h"
 #include "moho/sim/CWldSessionPrivate.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
@@ -409,6 +410,7 @@ namespace moho
       // Engine addition (issue #275), as WLD_DoLoading: does nothing unless a save came with this
       // client's seat (a rejoin is a network session, which never starts early).
       REJOIN_PrepareRestore(*sessionInfo);
+      SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
       REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
       SIM_SetSessionPacing(SelectSessionPacing(sessionInfo->mIsReplay, sessionInfo->mIsMultiplayer, clientManager));
       ISTIDriver* driver = SIM_CreateDriver(
@@ -653,6 +655,7 @@ namespace moho
         } else {
           // Engine addition (issue #275): does nothing unless a save came with this client's seat.
           REJOIN_PrepareRestore(*sessionInfo);
+          SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
           REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
           // Engine addition: replays and single-player sessions get a beat lead (`sim_ReplayLead`,
           // `sim_LocalLead`); a session with any network connector keeps the original pacing.
@@ -1064,6 +1067,7 @@ namespace moho
       }
 
       REJOIN_MainFrame(*simDriver);
+      SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
       simDriver->Dispatch();
       CClientManagerImpl* const clientManager = simDriver->GetClientManager();
       if (clientManager != nullptr && clientManager->IsEveryoneReady()) {
@@ -1105,6 +1109,7 @@ namespace moho
 
       if (ISTIDriver* const simDriver = sSimDriver.get(); simDriver != nullptr && !simSwapping) {
         REJOIN_MainFrame(*simDriver);
+        SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
         simDriver->Dispatch();
 
         if (replaySession != nullptr) {

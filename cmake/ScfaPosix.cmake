@@ -609,6 +609,11 @@ add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
+# A multiplayer save passed over the lobby link (moho/net/SessionSave.cpp, issue #576).
+add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/SessionSaveTransferTests.cpp")
+target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_session_save_transfer_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
