@@ -193,6 +193,8 @@ namespace
   // (the queue's in-flight list is not touched) and where every traversability answer the search asks for is kept.
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
+  // sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
+  thread_local const std::atomic<bool>* tAheadCancel = nullptr;
 } // namespace
 
 namespace moho
@@ -757,6 +759,13 @@ namespace moho
     neighbour_list& outNeighbours
   )
   {
+    // Engine addition (sim_ParallelPathCancel): a search run ahead whose result will never be taken stops here,
+    // before anything is charged (only on a sim worker; the sim thread's searches never see a flag).
+    if (const std::atomic<bool>* const cancel = tAheadCancel; cancel != nullptr) [[unlikely]] {
+      if (cancel->load(std::memory_order_relaxed)) {
+        return Step::BudgetExhausted;
+      }
+    }
     --mBudget;
     ++mExpandCount;
     if (tPathStatsOn) {
@@ -2969,6 +2978,14 @@ namespace moho
     &sim_ParallelPathNoWait
   );
 
+  bool sim_ParallelPathCancel = true;
+  TConVar<bool> gTConVar_sim_ParallelPathCancel(
+    "sim_ParallelPathCancel",
+    "With sim_ParallelPath: a search running ahead whose result will never be taken (its turn passed, its finder was "
+    "written, its phase ended) stops at its next expansion instead of running to its end (same paths).",
+    &sim_ParallelPathCancel
+  );
+
   bool sim_ParallelPathWarm = true;
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
     "sim_ParallelPathWarm",
@@ -3099,6 +3116,7 @@ namespace moho
       bool mStopped = false; // a dirty cluster (or an error) stopped it: nothing kept
       bool mStale = false;   // its finder was written after it was queued: refused
       std::int32_t mTicket = CSimJobStream::kRanInline;
+      std::atomic<bool> mCancel{false}; // sim_ParallelPathCancel: set by the sim thread, read by the worker's search
     };
 
     struct SPhase
@@ -3161,6 +3179,7 @@ namespace moho
         query.mInputs = SFinderInputs::Capture(*job.mFinder);
         tAheadTraveler = job.mFinder;
         tAheadProbes = &query.mProbes;
+        tAheadCancel = IsSimWorkerThread() ? &job.mCancel : nullptr;
         gpg::HaStar::tClusterAhead = true;
         gpg::HaStar::tClusterAheadStopped = false;
         PathQueue::ImplBase::Step step = PathQueue::ImplBase::Step::Continue;
@@ -3188,9 +3207,11 @@ namespace moho
           query.mCells.assign(cells.begin(), cells.end());
         }
         tAheadTraveler = nullptr;
+        tAheadCancel = nullptr;
       } catch (...) {
         tAheadTraveler = nullptr;
         tAheadProbes = nullptr;
+        tAheadCancel = nullptr;
         gpg::HaStar::tClusterAhead = false;
         gpg::HaStar::tClusterAheadStopped = false;
         job.mStopped = true;
@@ -3265,6 +3286,7 @@ namespace moho
       job.mTraverseCache = sim_PathTraverseCache;
       job.mStopped = false;
       job.mStale = false;
+      job.mCancel.store(false, std::memory_order_relaxed);
       job.mTicket = CSimJobStream::Get().Enqueue(&RunJob, &job);
       CSimJobStream::Get().Publish(); // one search is a large job: a worker takes it now
       ++phase.mQueued;
@@ -3285,12 +3307,34 @@ namespace moho
         return;
       }
       if (structural) {
-        // A list a running search walks (the rect history) or the unit it reads is about to change: it finishes first.
+        // A list a running search walks (the rect history) or the unit it reads is about to change: it finishes first
+        // (sim_ParallelPathCancel: at its next expansion; it is never taken now).
+        if (sim_ParallelPathCancel) {
+          job->mCancel.store(true, std::memory_order_relaxed);
+        }
         CSimJobStream::Get().Finish(job->mTicket);
       }
       if (!job->mStale) {
         job->mStale = true; // plain fields: the search may go on reading; it is never taken
         ++phase.mStale;
+      }
+    }
+
+    /// sim_ParallelPathCancel: jobs whose result will never be taken stop at their next expansion (`all`: the phase
+    /// ends, so every job).
+    static void CancelStale(
+      SPhase& phase,
+      const bool all
+    )
+    {
+      if (!sim_ParallelPathCancel) {
+        return;
+      }
+      for (std::size_t i = 0; i < phase.mUsed; ++i) {
+        SJob& job = *phase.mJobs[i];
+        if (all || job.mStale) {
+          job.mCancel.store(true, std::memory_order_relaxed);
+        }
       }
     }
 
@@ -3303,6 +3347,7 @@ namespace moho
         return;
       }
       CSimJobStream& stream = CSimJobStream::Get();
+      CancelStale(phase, false);
       const std::uint64_t before = stream.Stats().mStolen + stream.Stats().mWaited;
       try {
         stream.FinishAll();
@@ -3318,6 +3363,7 @@ namespace moho
       if (!phase.mActive) {
         return;
       }
+      CancelStale(phase, true);
       CSimJobStream::Get().Close();
       for (std::size_t i = 0; i < phase.mUsed; ++i) {
         SJob& job = *phase.mJobs[i];
@@ -3419,6 +3465,9 @@ namespace moho
             ++phase.mDroppedAtTurn;
           } else {
             ++phase.mRunningAtTurn;
+            if (sim_ParallelPathCancel) {
+              job->mCancel.store(true, std::memory_order_relaxed); // left unused: it stops at its next expansion
+            }
           }
           job->mStale = true;
           break;
