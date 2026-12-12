@@ -861,6 +861,14 @@ set_target_properties(scfa_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_cursor COMMAND scfa_ui_cursor_tests)
 set_tests_properties(ui_cursor PROPERTIES LABELS "UI")
 
+# The window's mouse capture goes with the Maui event mapper that took it (moho/ui/CMauiEventMapper.cpp): a frame
+# replaced while the mouse is captured no longer leaves the window holding every mouse event.
+add_executable(scfa_ui_capture_tests EXCLUDE_FROM_ALL ui/MouseCaptureTests.cpp)
+target_link_libraries(scfa_ui_capture_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_ui_capture_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME ui_capture COMMAND scfa_ui_capture_tests)
+set_tests_properties(ui_capture PROPERTIES LABELS "UI")
+
 # Planned factory ghost selection and pre-orders switch and state tests
 add_executable(scfa_planned_factory_preorders_tests EXCLUDE_FROM_ALL sim/PlannedFactoryPreOrdersTests.cpp)
 target_link_libraries(scfa_planned_factory_preorders_tests PRIVATE scfa_engine gtest_main)
