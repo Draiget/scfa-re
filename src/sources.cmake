@@ -1213,5 +1213,6 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
+  platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
 )

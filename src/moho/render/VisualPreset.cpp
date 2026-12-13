@@ -93,6 +93,11 @@ namespace moho::render
       verdict.reason = "integrated";
       return verdict;
     }
+    if (facts.battery) {
+      verdict.lowPower = true;
+      verdict.reason = "battery";
+      return verdict;
+    }
     if (facts.dedicatedVideoMemory != 0U && facts.dedicatedVideoMemory < kLowPowerDedicatedMemory) {
       char text[64]{};
       std::snprintf(

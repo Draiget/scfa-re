@@ -72,6 +72,21 @@ namespace
 
   TEST(
     VisualPreset,
+    ALaptopIsWeakWhateverItsCard
+  )
+  {
+    GpuFacts laptop = Card(false, 8192); // a laptop's discrete card with 8 GiB of its own memory
+    laptop.battery = true;
+    EXPECT_TRUE(ClassifyGpu(laptop, -1).lowPower);
+    EXPECT_EQ(ClassifyGpu(laptop, -1).reason, "battery");
+    EXPECT_FALSE(ClassifyGpu(laptop, 0).lowPower); // ren_LowPowerGpu 0: a strong laptop starts on Enhanced
+    GpuFacts unknown;                              // no device answered yet: the battery alone doesn't decide
+    unknown.battery = true;
+    EXPECT_FALSE(ClassifyGpu(unknown, -1).lowPower);
+  }
+
+  TEST(
+    VisualPreset,
     TheSwitchForcesEitherAnswer
   )
   {
