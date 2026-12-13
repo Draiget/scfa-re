@@ -13,6 +13,7 @@
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <limits>
 #include <mutex>
 #include <random>
 #include <stdexcept>
@@ -1738,8 +1739,170 @@ namespace moho
     }
   }
 
+  std::vector<std::uint32_t> SESSIONSAVE_SavedSourceNumbers(
+    const std::vector<SMultiplayerSavePlayer>& players,
+    const std::vector<std::string>& lobbySources,
+    const std::vector<std::pair<std::string, std::string>>& replacements,
+    std::vector<std::uint32_t>& emptySaved
+  )
+  {
+    // A launch has at most 255 command sources (0xFF means none); the numbers come from the save file, so a damaged
+    // or edited one can't make the launch's source list any longer, or put two players on one number.
+    constexpr std::uint32_t kNone = 0xFFu;
+    std::size_t savedCount = 0;
+    std::vector<bool> taken(kNone, false);
+    for (const SMultiplayerSavePlayer& player : players) {
+      if (player.sourceIndex < 0 || player.sourceIndex >= static_cast<std::int32_t>(kNone)) {
+        throw std::runtime_error("Multiplayer save: " + player.name + " has no command source in the save.");
+      }
+      if (taken[static_cast<std::size_t>(player.sourceIndex)]) {
+        throw std::runtime_error("Multiplayer save: two players have the same command source in the save.");
+      }
+      taken[static_cast<std::size_t>(player.sourceIndex)] = true;
+      savedCount = std::max(savedCount, static_cast<std::size_t>(player.sourceIndex) + 1u);
+    }
+    std::vector<std::uint32_t> toSaved(lobbySources.size(), kNone);
+    emptySaved.clear();
+    for (const SMultiplayerSavePlayer& player : players) {
+      std::string expected = player.name;
+      for (const auto& [saved, now] : replacements) {
+        if (saved == player.name) {
+          expected = now;
+        }
+      }
+      bool found = false;
+      for (std::size_t source = 0; source < lobbySources.size() && !found; ++source) {
+        if (toSaved[source] == kNone && expected == lobbySources[source]) {
+          toSaved[source] = static_cast<std::uint32_t>(player.sourceIndex);
+          found = true;
+        }
+      }
+      if (!found) {
+        if (player.connected) {
+          throw std::runtime_error("Multiplayer save: nobody sits in " + player.name + "'s seat.");
+        }
+        emptySaved.push_back(static_cast<std::uint32_t>(player.sourceIndex));
+      }
+    }
+    // Players and observers the save doesn't have come after the saved ones; the saved sim gives them no army.
+    std::uint32_t next = static_cast<std::uint32_t>(savedCount);
+    for (std::uint32_t& to : toSaved) {
+      if (to == kNone) {
+        to = next++;
+      }
+    }
+    if (next > kNone) {
+      throw std::runtime_error("Multiplayer save: too many players and observers.");
+    }
+    return toSaved;
+  }
+
   namespace
   {
+    /// Puts the launch's command sources back in the saved game's numbering (issue #580). Each saved player is found
+    /// in the new lobby by name (or by the name now in their open seat); a player who was connected at the save must
+    /// be there. A dropped player's seat nobody took keeps its saved number with no client behind it, so the saved
+    /// army stays in the game and gets no orders. Every player's game does the same from the same save and lobby, so
+    /// they agree. The clients' source sets, the local source, each army's sources and the focus army follow.
+    void RenumberSourcesAsSaved(
+      SWldSessionInfo& sessionInfo,
+      LaunchInfoBase& launchInfo,
+      const std::vector<SMultiplayerSavePlayer>& players,
+      const std::vector<std::pair<std::string, std::string>>& replacements
+    )
+    {
+      fa::vector<SSTICommandSource>& sources = launchInfo.mCommandSources.mSrcs;
+      std::vector<std::string> names;
+      for (const SSTICommandSource& source : sources) {
+        names.emplace_back(source.mName.c_str());
+      }
+      std::vector<std::uint32_t> emptySaved;
+      const std::vector<std::uint32_t> toSaved =
+        SESSIONSAVE_SavedSourceNumbers(players, names, replacements, emptySaved);
+      std::vector<const SMultiplayerSavePlayer*> empty;
+      for (const std::uint32_t saved : emptySaved) {
+        for (const SMultiplayerSavePlayer& player : players) {
+          if (static_cast<std::uint32_t>(player.sourceIndex) == saved) {
+            empty.push_back(&player);
+          }
+        }
+      }
+      constexpr std::uint32_t kNone = 0xFFu;
+      std::uint32_t next = 0;
+      for (const std::uint32_t to : toSaved) {
+        next = std::max(next, to + 1u);
+      }
+      for (const std::uint32_t saved : emptySaved) {
+        next = std::max(next, saved + 1u);
+      }
+      bool same = empty.empty();
+      for (std::size_t source = 0; source < toSaved.size() && same; ++source) {
+        same = toSaved[source] == source;
+      }
+      if (same) {
+        return;
+      }
+
+      const std::int32_t timeouts = sources.empty() ? 0 : sources.front().mTimeouts;
+      fa::vector<SSTICommandSource> renumbered;
+      for (std::uint32_t index = 0; index < next; ++index) {
+        renumbered.push_back(SSTICommandSource(kNone, "", timeouts));
+      }
+      for (std::size_t source = 0; source < sources.size(); ++source) {
+        renumbered[toSaved[source]] = sources[source];
+      }
+      for (const SMultiplayerSavePlayer* const player : empty) {
+        renumbered[static_cast<std::size_t>(player->sourceIndex)].mName = player->name.c_str();
+      }
+      sources = renumbered;
+
+      auto remap = [&toSaved](const BVIntSet& from) {
+        BVIntSet to{};
+        for (unsigned int value = from.GetNext(std::numeric_limits<unsigned int>::max()); value < from.Max();
+             value = from.GetNext(value)) {
+          (void)to.Add(value < toSaved.size() ? toSaved[value] : value);
+        }
+        return to;
+      };
+      for (ArmyLaunchInfo& army : launchInfo.mArmyLaunchInfo) {
+        army.mUnitSources = remap(army.mUnitSources);
+      }
+      for (const SMultiplayerSavePlayer* const player : empty) {
+        if (player->army >= 0 && static_cast<std::size_t>(player->army) < launchInfo.mArmyLaunchInfo.size()) {
+          (void)launchInfo.mArmyLaunchInfo[static_cast<std::size_t>(player->army)].mUnitSources.Add(
+            static_cast<unsigned int>(player->sourceIndex)
+          );
+        }
+      }
+      if (auto* const manager = dynamic_cast<CClientManagerImpl*>(sessionInfo.mClientManager); manager != nullptr) {
+        for (CClientBase* const client : manager->mClients) {
+          if (client == nullptr) {
+            continue;
+          }
+          client->mValidCommandSources = remap(client->mValidCommandSources);
+          if (client->mCommandSourceId < toSaved.size()) {
+            client->mCommandSourceId = toSaved[client->mCommandSourceId];
+          }
+        }
+      }
+      if (sessionInfo.mSourceId < toSaved.size()) {
+        sessionInfo.mSourceId = toSaved[sessionInfo.mSourceId];
+        // The focus army is the local player's saved army, wherever their slot is now.
+        for (const SMultiplayerSavePlayer& player : players) {
+          if (static_cast<std::uint32_t>(player.sourceIndex) == sessionInfo.mSourceId && player.army >= 0) {
+            launchInfo.mCommandSources.mOriginalSource = player.army;
+          }
+        }
+      }
+
+      std::string text = "SAVE: command sources in the saved numbering:";
+      for (std::size_t index = 0; index < sources.size(); ++index) {
+        text += " " + std::to_string(index) + "=" + std::string(sources[index].mName.c_str()) +
+          (sources[index].mIndex == kNone ? " (nobody, idle)" : "");
+      }
+      gpg::Logf("%s", text.c_str());
+    }
+
     void PrepareRestoreOrThrow(
       SWldSessionInfo& sessionInfo
     )
@@ -1799,29 +1962,17 @@ namespace moho
 
       // Each player has to send orders as the command source the saved sim gave them: the launch numbers sources by
       // army slot (LaunchInfoBuilder, as CMatchLobby::AssignCommandSource 0x007C4F60), so the lobby puts everyone back
-      // in their saved slot, and this checks it did.
-      const fa::vector<SSTICommandSource>& sources = launchInfo->mCommandSources.mSrcs;
-      for (const SMultiplayerSavePlayer& player : save.info.players) {
-        std::string expected = player.name;
-        if (
-          armed.anySeats && player.sourceIndex >= 0 && static_cast<std::size_t>(player.sourceIndex) < sources.size()
-        ) {
-          expected = sources[static_cast<std::size_t>(player.sourceIndex)].mName.c_str();
-        }
-        for (const auto& [saved, now] : armed.replacements) {
-          if (saved == player.name) {
-            expected = now;
+      // in their saved slot. A game server's match seats them (anySeats); a lobby is checked by name below, so that a
+      // dropped player's seat left empty (issue #580) can keep its saved number.
+      fa::vector<SSTICommandSource>& sources = launchInfo->mCommandSources.mSrcs;
+      if (armed.anySeats) {
+        for (const SMultiplayerSavePlayer& player : save.info.players) {
+          if (player.sourceIndex < 0 || static_cast<std::size_t>(player.sourceIndex) >= sources.size()) {
+            throw std::runtime_error("Multiplayer save: nobody sits in " + player.name + "'s seat.");
           }
         }
-        if (player.sourceIndex < 0 || static_cast<std::size_t>(player.sourceIndex) >= sources.size()) {
-          throw std::runtime_error("Multiplayer save: nobody sits in " + player.name + "'s seat.");
-        }
-        const std::string seated = sources[static_cast<std::size_t>(player.sourceIndex)].mName.c_str();
-        if (seated != expected) {
-          throw std::runtime_error(
-            "Multiplayer save: " + player.name + "'s seat has " + seated + " in it, not " + expected + "."
-          );
-        }
+      } else {
+        RenumberSourcesAsSaved(sessionInfo, *launchInfo, save.info.players, armed.replacements);
       }
 
       std::shared_ptr<LaunchInfoLoad> loadInfo(new LaunchInfoLoad());

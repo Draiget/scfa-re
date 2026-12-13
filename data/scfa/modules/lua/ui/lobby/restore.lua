@@ -212,6 +212,23 @@ function Refresh(L)
     L.Comm():BroadcastData(Message(L))
 end
 
+--- Host, at the launch: a dropped player's seat nobody took gets a stand-in AI, so the launch keeps every saved army
+--- in its slot. The restored sim's armies all come from the save, so the stand-in controls nothing; the engine keeps
+--- that seat's saved command source with no player behind it (issue #580), and the army stays idle.
+function FillOpenSeats(L)
+    if not state then
+        return
+    end
+    local gameInfo = L.GameInfo()
+    for slot, saved in Message(L).Slots do
+        local now = gameInfo.PlayerOptions[slot]
+        if saved.Human and saved.Open and not now then
+            L.HostUtils().AddAI(saved.Name, 'adaptive', slot)
+            LOG('SAVE LOBBY: ' .. tostring(saved.Name) .. "'s seat stays empty; the army plays on idle")
+        end
+    end
+end
+
 --- Host, before the launch: nil when the lobby matches the save, else what's wrong.
 function Check(L)
     if not state then
@@ -221,7 +238,9 @@ function Check(L)
     local message = Message(L)
     for slot, saved in message.Slots do
         local now = gameInfo.PlayerOptions[slot]
-        if saved.Human then
+        if saved.Human and saved.Open and (not now or not now.Human) then
+            -- A dropped player's seat nobody took: the army plays on idle (FillOpenSeats keeps its slot at the launch).
+        elseif saved.Human then
             if not now or not now.Human then
                 return saved.Name .. "'s seat is empty."
             end

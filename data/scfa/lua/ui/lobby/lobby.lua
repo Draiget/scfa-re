@@ -503,7 +503,12 @@ do
         TryLaunch = function(skipNoObserversCheck)
             if Restore.Active() then
                 local wrong = Restore.Check(L)
+                if not wrong then
+                    Restore.FillOpenSeats(L)
+                    wrong = Restore.Check(L)
+                end
                 if wrong then
+                    LOG('SAVE LOBBY: launch refused: ' .. wrong)
                     AddChatText(wrong)
                     return
                 end

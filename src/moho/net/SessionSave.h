@@ -200,6 +200,20 @@ namespace moho
   [[nodiscard]] bool SESSIONSAVE_TryPrepareRestore(SWldSessionInfo& sessionInfo, std::string& why);
 
   /**
+   * The saved command-source number for each command source of a restore's lobby launch, in launch order (issue #580).
+   * Each saved player is found by name, or by the name now in their seat (`replacements`: saved name -> new name).
+   * Sources the save doesn't have get numbers after the saved ones. `emptySaved` gets the saved numbers of players
+   * who weren't connected at the save and aren't in the lobby: their seats stay empty and their armies idle. Throws
+   * when a player who was connected at the save isn't in the lobby.
+   */
+  [[nodiscard]] std::vector<std::uint32_t> SESSIONSAVE_SavedSourceNumbers(
+    const std::vector<SMultiplayerSavePlayer>& players,
+    const std::vector<std::string>& lobbySources,
+    const std::vector<std::pair<std::string, std::string>>& replacements,
+    std::vector<std::uint32_t>& emptySaved
+  );
+
+  /**
    * True when `SESSIONSAVE_PrepareRestore` will start this session from a save (one chosen, or `/restoresave`). Such a
    * session isn't recorded: its replay would start a new game from the lobby's launch and play the restored game's
    * orders into it.
