@@ -1,8 +1,8 @@
 # Multiplayer saves
 
-Players in a multiplayer game can save it together and continue it later. Issues #579 (overview), #575 (vote and save), #576 (restore from a lobby), #577 (server games), #578 (co-op operations), #580 (save and rehost after a player drops).
+Players in a multiplayer game can save it together and continue it later. Issues #579 (overview), #575 (vote and save), #576 (restore from a lobby), #577 (server games), #578 (co-op operations), #580 (save and rehost after a player drops), #608 (the replay of a saved and restored game).
 
-This page describes what is built so far: the vote and the save in lockstep games (#575), restoring a save in a lobby (#576), and saving to rehost after a player drops out (#580). Server games and co-op operations come later.
+This page describes all of it: the vote and the save in lockstep games, restoring a save in a lobby (FAF's custom games included, with FAF's lobby server unchanged), save and rehost after a player drops, server games, co-op operations, and the replay of a restored game. It is a peer feature ([PEER_FEATURES.md](PEER_FEATURES.md)): offered only when every player's game announces it, so a game with the shipped game in it never sees the vote.
 
 ## Who votes
 
