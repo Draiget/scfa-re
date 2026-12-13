@@ -51,6 +51,18 @@ namespace platform::local
       return fd;
     }
 
+    /**
+     * Makes a connected socket non-blocking, so a send to a full socket fails with EAGAIN instead of waiting for room:
+     * macOS ignores MSG_DONTWAIT on a local socket. False, with errno set, if fcntl fails.
+     */
+    bool SetNonBlocking(
+      const int fd
+    )
+    {
+      const int flags = ::fcntl(fd, F_GETFL, 0);
+      return flags != -1 && ::fcntl(fd, F_SETFL, flags | O_NONBLOCK) != -1;
+    }
+
     std::expected<sockaddr_un, std::string> AddressOf(
       const std::string& path
     )
@@ -152,6 +164,9 @@ namespace platform::local
           if (got < 0 && errno == EINTR) {
             continue;
           }
+          if (got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return std::size_t{0}; // poll woke with nothing to read after all
+          }
           if (got < 0) {
             return std::unexpected(ErrorText("recv", errno));
           }
@@ -231,6 +246,11 @@ namespace platform::local
       const int error = errno;
       ::close(fd);
       return std::unexpected(ErrorText("connect", error));
+    }
+    if (!SetNonBlocking(fd)) {
+      const int error = errno;
+      ::close(fd);
+      return std::unexpected(ErrorText("fcntl", error));
     }
     return std::unique_ptr<Stream>(std::make_unique<SocketStream>(fd));
   }
