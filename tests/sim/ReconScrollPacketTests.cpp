@@ -217,3 +217,28 @@ TEST(
   EXPECT_EQ(retail.mMaxHealth, 0.0f);
   EXPECT_EQ(retail.mFractionComplete, 0.5f);
 }
+
+// A record with nothing to publish still holds what the blip last showed; retail saves only its flags (0x005C8F19), a
+// multiplayer save keeps the rest, so the restored blip shows the same health (issue #578).
+TEST(
+  Existing_ReconScrollPacket,
+  ExactArchiveKeepsAFlushedBlipsValues
+)
+{
+  moho::SPerArmyReconInfo saved{};
+  saved.mReconFlags = 1u;
+  saved.mNeedsFlush = 0u;
+  saved.mHealth = 265.0f;
+  saved.mMaxHealth = 265.0f;
+  saved.mFractionComplete = 1.0f;
+
+  const moho::SPerArmyReconInfo exact = RoundTripReconInfo(saved, true);
+  EXPECT_EQ(exact.mNeedsFlush, 0u);
+  EXPECT_EQ(exact.mHealth, 265.0f);
+  EXPECT_EQ(exact.mMaxHealth, 265.0f);
+  EXPECT_EQ(exact.mFractionComplete, 1.0f);
+
+  const moho::SPerArmyReconInfo retail = RoundTripReconInfo(saved, false);
+  EXPECT_EQ(retail.mHealth, 0.0f);
+  EXPECT_EQ(retail.mFractionComplete, 0.0f);
+}

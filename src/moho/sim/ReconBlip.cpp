@@ -712,7 +712,10 @@ void SPerArmyReconInfo::MemberDeserialize(
     archive->ReadBool(&value);
     mNeedsFlush = static_cast<decltype(mNeedsFlush)>(value);
   }
-  if (mNeedsFlush == 0u) {
+  // Retail stops here for a record with nothing to publish (0x005C8F19 on the write side). Its mesh, health and
+  // fraction still hold what the blip last published, and the blip keeps showing them until its unit is seen again:
+  // an exact archive keeps them, so a restored game shows the same blips (see MemberSerialize).
+  if (mNeedsFlush == 0u && !gSimExactArchive.load(std::memory_order_relaxed)) {
     return;
   }
 
@@ -748,7 +751,8 @@ void SPerArmyReconInfo::MemberSerialize(
 
   archive->WriteUInt(mReconFlags);
   archive->WriteBool(mNeedsFlush != 0u);
-  if (mNeedsFlush == 0u) {
+  // 0x005C8F19: retail writes nothing more for a record with nothing to publish; an exact archive writes it whole.
+  if (mNeedsFlush == 0u && !gSimExactArchive.load(std::memory_order_relaxed)) {
     return;
   }
 
