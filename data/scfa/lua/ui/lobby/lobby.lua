@@ -660,6 +660,58 @@ do
     end
 end
 
+-- Unlike retail, advertise a rotating invitation while hosting in classic view.
+do
+    local hostGame = HostGame
+    local function Enabled()
+        return GetPreference('scfa_lobby_rotate_invitations', false) == true
+    end
+    local invitations = { 'Come join now', 'You really want to join', 'What you waiting for ?' }
+    HostGame = function(desiredGameName, scenarioFileName, inSinglePlayer)
+        local result = hostGame(desiredGameName, scenarioFileName, inSinglePlayer)
+        local room = lobbyComm
+        if room and not inSinglePlayer and Enabled() then
+            ForkThread(function()
+                local views = import('/scfa/modules/lua/ui/room/roomview.lua')
+                local base, advertised, index = nil, nil, 1
+                while lobbyComm == room and room.IsHost and room:IsHost() do
+                    WaitSeconds(3)
+                    if lobbyComm ~= room or not room.IsHost or not room:IsHost() then return end
+                    if GUI and GUI.uiCreated and GUI.titleText and not IsDestroyed(GUI.titleText) then
+                        local view = views.Current()
+                        local title = gameInfo.GameOptions.Title or ''
+                        if title ~= advertised then base = title end
+                        local nextTitle
+                        if Enabled() and (not view or view.classic) then
+                            local prefix = base
+                            if not prefix or prefix == '' then
+                                if gameName ~= 'GPGNetGame' then prefix = gameName end
+                                if view and view.match then prefix = view.match.title or prefix end
+                            end
+                            if prefix and prefix ~= '' and prefix ~= 'GPGNetGame' then
+                                nextTitle = prefix .. ' - ' .. invitations[index]
+                                index = index + 1
+                                if index > table.getn(invitations) then index = 1 end
+                            end
+                        elseif advertised and title == advertised then
+                            nextTitle = base
+                        end
+                        if nextTitle and nextTitle ~= title then
+                            -- Publish through the normal lobby channels without saving a suffix to the profile.
+                            gameInfo.GameOptions.Title = nextTitle
+                            GpgNetSend('GameOption', 'Title', nextTitle)
+                            room:BroadcastData { Type = 'GameOptions', Options = { Title = nextTitle } }
+                            SetGameTitleText(nextTitle)
+                            advertised = nextTitle
+                        end
+                    end
+                end
+            end)
+        end
+        return result
+    end
+end
+
 --- A game the in-game launcher joined on a game server: FAF's "Trying to connect" dialog (CreateLobby) becomes the
 --- launcher's waiting window, same size and place as the one since Create game (launcher.lua's ShowServerJoinScreen),
 --- so the whole join reads as one window. FAF's lobby closes it as it closes its own (`GUI.connectdialog:Close()`, when
