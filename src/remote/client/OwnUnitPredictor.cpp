@@ -294,6 +294,7 @@ namespace scfa::remote::client
         goal.y = command.y;
         goal.z = command.z + oz;
         goal.beat = command.expectedBeat;
+        goal.guessed = group.size() > 1u;
         unit->goals.push_back(goal);
       }
     }
@@ -576,8 +577,13 @@ namespace scfa::remote::client
     // of carrying the unit straight on from the newest view. Carried on, a unit already walking showed its turn only
     // once the server's came, as late as with no prediction at all.
     std::int32_t from = mNewest;
+    // A group's unit turns into its formation slowly, and its data's small changes of pace and heading crossed the
+    // reaction thresholds one beat and not the next: the prediction switched between running from the order's beat and
+    // carrying the data on every few ticks. For it, the first beat the data showed it acting (`reactionSeen`) holds.
+    const bool reacted = destination != nullptr &&
+      (destination->guessed ? destination->reactionSeen : ReactedSince(unit, destination->beat));
     const bool sinceOrder = destination != nullptr && unit.motion.maxSpeed > 0.0f &&
-      mNewest - destination->beat < kStartGraceBeats && !ReactedSince(unit, destination->beat);
+      mNewest - destination->beat < kStartGraceBeats && !reacted;
     if (sinceOrder) {
       from = destination->beat - 1;
     }
@@ -627,6 +633,17 @@ namespace scfa::remote::client
         const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : kPi;
         stepTurn = std::clamp(WrapAngle(std::atan2(vx, vz) - std::atan2(ux, uz)), -most, most);
         stepGain = stepLength - lastLength;
+        if (destination != nullptr && destination->guessed) {
+          // A unit moving in a formation changes its pace a little from beat to beat to keep its place: carried on
+          // every beat ahead, one beat's change moved the prediction back and forth by several steps. A change counts
+          // when the beat before changed the pace the same way (braking, getting going).
+          SSynthTransform before3 = before2;
+          (void)AuthAt(unit, from - 3, before3);
+          const float earlierLength = PlaneLength(before2.px - before3.px, before2.pz - before3.pz);
+          if (Distance(before3, before2) > kMaxSynthStep || stepGain * (lastLength - earlierLength) <= 0.0f) {
+            stepGain = 0.0f;
+          }
+        }
       }
     }
     float carryX = vx;
@@ -661,8 +678,10 @@ namespace scfa::remote::client
         const float distance = GroundDistance(x, z, goal->x, goal->z);
         // An order the data doesn't hold yet, one it holds that the unit doesn't act on in it yet, or one it holds
         // that the data shows the unit going for.
+        // A group's guessed point isn't steered at once the data shows the unit on its way: the sim sends it to its
+        // own place in the formation, and the data's motion goes there.
         following = inData && !(sinceOrder && goal == destination) && goal == destination && forDestination &&
-          distance > kArrived;
+          distance > kArrived && !goal->guessed;
         steer = !inData || (sinceOrder && goal == destination) || following;
       }
       if (steer) {
@@ -706,7 +725,7 @@ namespace scfa::remote::client
         if (carried > 1e-6f) {
           const float current = std::atan2(carryX, carryZ);
           float turned = current + stepTurn;
-          if (destination != nullptr) {
+          if (destination != nullptr && !destination->guessed) {
             // A turn towards the destination ends once the step points at it (the end of a turn on an order).
             const float toward = WrapAngle(std::atan2(destination->x - x, destination->z - z) - current);
             if (toward * stepTurn > 0.0f && std::abs(stepTurn) > std::abs(toward)) {
@@ -719,7 +738,7 @@ namespace scfa::remote::client
         }
         float sx = carryX;
         float sz = carryZ;
-        if (destination != nullptr) {
+        if (destination != nullptr && !destination->guessed) {
           const float distance = GroundDistance(x, z, destination->x, destination->z);
           const float stepLength = PlaneLength(sx, sz);
           if (stepLength > distance && stepLength > 1e-6f) {
