@@ -653,6 +653,11 @@ namespace moho
      */
     ~CSimDriver() override;
 
+    /// Engine addition (issue #575): the launch the driver was made with, kept after the driver drops its own once the
+    /// sim is built. A multiplayer session keeps none (CWldSession's launch-info owner stays empty outside a
+    /// single-player load), so a multiplayer save reads it here. Main thread.
+    [[nodiscard]] std::shared_ptr<LaunchInfoBase> GetLaunchInfo() const;
+
     // Slot order matches ISTIDriver; addresses here are CSimDriver override entrypoints.
     /**
      * Address: 0x0073BBF0 (FUN_0073BBF0)

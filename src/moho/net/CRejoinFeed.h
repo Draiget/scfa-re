@@ -217,6 +217,19 @@ namespace moho
   void REJOIN_SealRecordingHeader(gpg::Stream* stream);
 
   /**
+   * Engine addition (issue #608): `stream` (from `REJOIN_WrapRecording`) starts with a replay that already holds
+   * `beats` beats of command stream, written to it as raw bytes (a restored game's replay so far); what follows is
+   * the command stream.
+   */
+  void REJOIN_SealRecordingAt(gpg::Stream* stream, int beats);
+
+  /**
+   * Engine addition (issue #608): a copy of the running game's recording, header and every command written so far,
+   * and how many beats it holds. False when this game keeps no copy (`REJOIN_WrapRecording`).
+   */
+  [[nodiscard]] bool REJOIN_CopyRecording(std::vector<char>& bytes, int& beats);
+
+  /**
    * Engine addition (issue #275): starts setting up the session of a client taking
    * its seat back: links to `peers`, written `address:port=source,...`, and asks the
    * first one for the game's recording. Client indices are the command sources, as

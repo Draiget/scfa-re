@@ -138,9 +138,14 @@ function Start(L, path)
     if not launch.sameBuild then
         return false, 'The save was made by another version of the game (' .. tostring(launch.build) .. ').'
     end
+    -- FAF's SetGameOptions sends each option to the client (GpgNetSend takes numbers, strings and booleans). The
+    -- tables FAF's launch adds to the options (ratings, clan tags, divisions) are made again at every launch, and
+    -- Check doesn't compare tables; only the unit restrictions, which FAF's lobby sends as a flag, go back.
     local options = {}
     for key, value in (launch.scenario and launch.scenario.Options) or {} do
-        options[key] = value
+        if type(value) ~= 'table' or key == 'RestrictedCategories' then
+            options[key] = value
+        end
     end
     if not options.ScenarioFile and launch.scenario then
         options.ScenarioFile = launch.scenario.file
@@ -161,6 +166,26 @@ function Start(L, path)
     L.Comm():BroadcastData(Message(L))
     L.AddChatText(Describe())
     LOG('SAVE LOBBY: restoring ' .. launch.id .. ' from ' .. path)
+    -- FAF's host doesn't run UpdateGame when a player takes a seat, so the host looks at the seats itself: when
+    -- someone joins, leaves or moves, it puts the save's layout back and tells everyone which save it is.
+    local watched = state
+    ForkThread(function()
+        local seen = ''
+        while state == watched do
+            local key = ''
+            for slot, player in L.GameInfo().PlayerOptions:pairs() do
+                key = key .. slot .. '=' .. tostring(player.OwnerID) .. ';'
+            end
+            if key ~= seen then
+                seen = key
+                local ok, why = pcall(Refresh, L)
+                if not ok then
+                    WARN('scfa-re lobby restore: ' .. tostring(why))
+                end
+            end
+            WaitSeconds(1)
+        end
+    end)
     return true
 end
 
@@ -187,6 +212,23 @@ function Refresh(L)
     L.Comm():BroadcastData(Message(L))
 end
 
+--- Host, at the launch: a dropped player's seat nobody took gets a stand-in AI, so the launch keeps every saved army
+--- in its slot. The restored sim's armies all come from the save, so the stand-in controls nothing; the engine keeps
+--- that seat's saved command source with no player behind it (issue #580), and the army stays idle.
+function FillOpenSeats(L)
+    if not state then
+        return
+    end
+    local gameInfo = L.GameInfo()
+    for slot, saved in Message(L).Slots do
+        local now = gameInfo.PlayerOptions[slot]
+        if saved.Human and saved.Open and not now then
+            L.HostUtils().AddAI(saved.Name, 'adaptive', slot)
+            LOG('SAVE LOBBY: ' .. tostring(saved.Name) .. "'s seat stays empty; the army plays on idle")
+        end
+    end
+end
+
 --- Host, before the launch: nil when the lobby matches the save, else what's wrong.
 function Check(L)
     if not state then
@@ -196,7 +238,9 @@ function Check(L)
     local message = Message(L)
     for slot, saved in message.Slots do
         local now = gameInfo.PlayerOptions[slot]
-        if saved.Human then
+        if saved.Human and saved.Open and (not now or not now.Human) then
+            -- A dropped player's seat nobody took: the army plays on idle (FillOpenSeats keeps its slot at the launch).
+        elseif saved.Human then
             if not now or not now.Human then
                 return saved.Name .. "'s seat is empty."
             end
@@ -242,6 +286,7 @@ local function Fetch(L, data)
     end
     local ok, why = ScfaSave_Fetch(tostring(L.HostID()), data.Id)
     if not ok then
+        LOG('SAVE LOBBY: the save could not be fetched from the host: ' .. tostring(why))
         L.AddChatText('The save could not be fetched from the host: ' .. tostring(why))
         return false
     end
@@ -273,6 +318,7 @@ local function Fetch(L, data)
                 return
             elseif fetch.phase == 'failed' or fetch.phase == 'idle' then
                 fetching = false
+                LOG('SAVE LOBBY: the save could not be fetched from the host: ' .. tostring(fetch.text))
                 L.AddChatText('The saved game could not be fetched from the host: ' .. tostring(fetch.text))
                 return
             end
@@ -307,6 +353,10 @@ function Install(L, handlers)
                 ok, why = ScfaSave_Arm(path, Replacements(L, data.Slots or {}))
             elseif Fetch(L, data) then
                 why = 'it is still on its way'
+            end
+            if not joined or joined.id ~= data.Id or joined.ok ~= ok then
+                LOG('SAVE LOBBY: the host restores ' .. tostring(data.Id) .. '; ' ..
+                    (ok and 'this game has it' or tostring(why)))
             end
             if not joined or joined.id ~= data.Id or joined.ok ~= ok then
                 if ok then

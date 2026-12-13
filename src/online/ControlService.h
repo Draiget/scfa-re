@@ -26,7 +26,7 @@ namespace scfa::online
     int seat = 0;
     std::string kind; ///< human or ai
     std::string name;
-    std::string uid; ///< the FAF id's digits; empty for an open seat
+    std::string uid; ///< the FAF id's digits; empty for an open seat (the service sends no id for one, or `open`)
     std::string ai;
   };
 
@@ -178,6 +178,11 @@ namespace scfa::online
     [[nodiscard]] std::expected<JsonNode, std::string> UnlistPlayerGame(const std::string& id);
     /** Engine addition: one free seat of a listed game for this player: the answer's `join` line, or why not. */
     [[nodiscard]] std::expected<std::string, std::string> ClaimSeat(const std::string& id, const std::string& code);
+    /**
+     * Engine addition (#352): one open seat of a player's own lobby on our servers (`key` <host>/<id>) for this player
+     * (POST /api/v1/lobbies/<key>/claim): the answer's `join` line, or why not.
+     */
+    [[nodiscard]] std::expected<std::string, std::string> ClaimLobbySeat(const std::string& key);
 
   private:
     /** One call of the API with the player's token: the answer when it says `ok`, else why not. */

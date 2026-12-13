@@ -35,7 +35,11 @@ namespace scfa::online
         seat.seat = static_cast<int>(item.Number("seat"));
         seat.kind = item.String("kind");
         seat.name = item.String("name");
-        if (const JsonNode* const uid = item.Get("uid"); uid != nullptr && uid->kind == JsonNode::Kind::Number) {
+        // An open seat's uid, if one comes, is the host's stand-in for whoever takes it, not a FAF id (#352).
+        if (
+          const JsonNode* const uid = item.Get("uid");
+          uid != nullptr && uid->kind == JsonNode::Kind::Number && !item.Bool("open")
+        ) {
           seat.uid = uid->text;
         }
         seat.ai = item.String("ai");
@@ -486,6 +490,24 @@ namespace scfa::online
       return std::unexpected(std::string("not a request: ") + ref);
     }
     return Call("DELETE", "/api/v1/requests/" + ref, {});
+  }
+
+  std::expected<std::string, std::string> ControlServiceClient::ClaimLobbySeat(
+    const std::string& key
+  )
+  {
+    if (!IsRequestRef(key)) {
+      return std::unexpected("not a lobby: " + key);
+    }
+    const auto answer = Call("POST", "/api/v1/lobbies/" + key + "/claim", "{}");
+    if (!answer) {
+      return std::unexpected(answer.error());
+    }
+    std::string join = answer->String("join");
+    if (!join.starts_with("/connectserver ")) {
+      return std::unexpected("the service's answer holds no join line");
+    }
+    return join;
   }
 
   std::expected<JsonNode, std::string> ControlServiceClient::Call(

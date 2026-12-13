@@ -503,7 +503,12 @@ do
         TryLaunch = function(skipNoObserversCheck)
             if Restore.Active() then
                 local wrong = Restore.Check(L)
+                if not wrong then
+                    Restore.FillOpenSeats(L)
+                    wrong = Restore.Check(L)
+                end
                 if wrong then
+                    LOG('SAVE LOBBY: launch refused: ' .. wrong)
                     AddChatText(wrong)
                     return
                 end
@@ -511,10 +516,10 @@ do
             tryLaunch(skipNoObserversCheck)
         end
 
-        -- The host keeps the save's layout as players join and move; FAF's UpdateGame runs after every change.
+        -- Test switches, once the host's lobby is up (FAF's UpdateGame runs then). Restore.Start keeps the save's
+        -- layout itself as players join and move.
         local updateGame = UpdateGame
         local busy = false
-        local seen = ''
         local startedFromArg = false
         UpdateGame = function(...)
             local result = updateGame(unpack(arg))
@@ -538,10 +543,19 @@ do
                         path = newest and newest.path or ''
                     end
                     local started, startWhy = Restore.Start(L, path)
+                    -- Test switch: /restoresavelobbyoption <key> <value> changes one game option after the restore
+                    -- set the save's, as a host who edits the options would (the launch must refuse it).
+                    if started and HasCommandLineArg('/restoresavelobbyoption') then
+                        local option = GetCommandLineArg('/restoresavelobbyoption', 2)
+                        if option and option[1] and option[2] then
+                            L.SetGameOptions({ [option[1]] = option[2] })
+                        end
+                    end
                     -- Test switch: /restoresavelobbylaunch ticks the host's Ready and launches once the lobby matches the save and
                     -- every human is ready (the others tick theirs with /scfatestlaunch).
                     if started and HasCommandLineArg('/restoresavelobbylaunch') then
                         ForkThread(function()
+                            local lastWrong = nil
                             for _ = 1, 240 do
                                 WaitSeconds(1)
                                 if not Restore.Active() then
@@ -555,6 +569,10 @@ do
                                     end
                                 end
                                 local wrong = Restore.Check(L)
+                                if wrong and wrong ~= lastWrong then
+                                    LOG('SAVE LOBBY: not launching yet: ' .. wrong)
+                                end
+                                lastWrong = wrong
                                 if not wrong and everyoneReady then
                                     LOG('SAVE LOBBY: the lobby matches the save, launching')
                                     TryLaunch(true)
@@ -564,17 +582,8 @@ do
                         end)
                     end
                     if not started then
+                        LOG('SAVE LOBBY: the save can\'t be restored: ' .. tostring(startWhy))
                         AddChatText('The save can\'t be restored: ' .. tostring(startWhy))
-                    end
-                end
-                if Restore.Active() then
-                    local key = ''
-                    for slot, player in gameInfo.PlayerOptions:pairs() do
-                        key = key .. slot .. '=' .. tostring(player.OwnerID) .. ';'
-                    end
-                    if key ~= seen then
-                        seen = key
-                        Restore.Refresh(L)
                     end
                 end
             end)
