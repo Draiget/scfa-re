@@ -795,7 +795,7 @@ namespace moho
     // thread back on its stage's ready list so it re-runs next frame.
     mTaskState = TASKSTATE_Preparing;
     if (CTaskThread* const ownerThread = mOwnerThread; ownerThread != nullptr) {
-      ownerThread->mPendingFrames = 0;
+      ownerThread->SetPendingFrames(0);
       ownerThread->Unstage();
     }
   }

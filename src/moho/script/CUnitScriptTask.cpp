@@ -784,7 +784,7 @@ void CUnitScriptTask::OnEvent(
 {
   mTaskState = TASKSTATE_Preparing;
   if (CTaskThread* const thread = mOwnerThread; thread != nullptr) {
-    thread->mPendingFrames = 0;
+    thread->SetPendingFrames(0);
     if (thread->mStaged) {
       thread->Unstage();
     }

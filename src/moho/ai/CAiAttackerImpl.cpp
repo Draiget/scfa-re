@@ -260,7 +260,7 @@ namespace
       return;
     }
 
-    ownerThread->mPendingFrames = pendingFrames;
+    ownerThread->SetPendingFrames(pendingFrames);
     if (ownerThread->mStaged) {
       ownerThread->Unstage();
     }
