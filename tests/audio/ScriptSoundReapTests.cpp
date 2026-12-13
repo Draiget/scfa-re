@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Script sound handles (HSound) whose cue has finished (issue #595): retail's check (0x004E1260)
 // signals them, so a Lua WaitFor on one returns, and CUserSoundManager::Frame releases them. The
 // manager runs with /nosound; a test that needs an engine adds one that no audio device backs.

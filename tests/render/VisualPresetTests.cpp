@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The engine's decisions behind Options > Video's Visual preset (src/moho/render/VisualPreset.cpp, issue #553): which
 // graphics cards count as weak, which state each preset gives a feature, and which preset a profile's values match.
 // No device and no Lua.

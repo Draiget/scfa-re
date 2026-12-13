@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // The Advanced section of Options > Video (data/scfa/lua/options/optionslogic.lua, ScfaGroupAdvanced): the original
 // game's entries first, then one header and this engine's graphics additions, the Visual preset first. The header's
 // text comes from the launcher's optionhelp.lua in the player's language. The engine appends the hook to FAF's
