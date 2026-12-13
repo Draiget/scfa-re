@@ -504,6 +504,39 @@ namespace moho
       return voters;
     }
 
+    /// What ActiveVoters saw, for a log line when the local player isn't among the voters. Under the manager's lock.
+    void LogVoterView(
+      CClientManagerImpl& manager,
+      const SSessionSaveWorld& world,
+      const int local
+    )
+    {
+      const std::size_t sources = world.launch != nullptr ? world.launch->mCommandSources.mSrcs.size() : 0u;
+      std::string text = "SAVE: voters as seen: local client " + std::to_string(local) + ", " +
+        std::to_string(sources) + " command sources; clients";
+      for (CClientBase* const client : manager.mClients) {
+        if (client == nullptr) {
+          continue;
+        }
+        text += " [" + std::to_string(client->GetIndex()) + (ClientLost(*client, manager) ? " lost" : "") + ":";
+        for (std::size_t source = 0; source < 64u; ++source) {
+          if (client->mValidCommandSources.Contains(static_cast<std::uint32_t>(source))) {
+            text += " " + std::to_string(source);
+          }
+        }
+        text += "]";
+      }
+      text += "; armies";
+      for (const SSessionSaveArmy& army : world.armies) {
+        text += army.outOfGame ? " [out:" : " [";
+        for (const std::uint32_t source : army.sources) {
+          text += " " + std::to_string(source);
+        }
+        text += "]";
+      }
+      gpg::Logf("%s", text.c_str());
+    }
+
     /// Players who dropped out of the game but haven't been ejected yet, with an army still in it (issue #580). Under
     /// the manager's lock.
     [[nodiscard]] std::vector<int> DroppedPlayers(
@@ -891,6 +924,7 @@ namespace moho
       }
       if (local < 0 || std::find(voters.begin(), voters.end(), local) == voters.end()) {
         why = "Only a player still in the game can ask for a save.";
+        LogVoterView(manager, world, local);
         return false;
       }
       if (voters.size() > 255u) {

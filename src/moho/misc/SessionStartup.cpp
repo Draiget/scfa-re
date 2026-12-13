@@ -1325,7 +1325,13 @@ namespace moho
           }
           out.driver = dynamic_cast<CSimDriver*>(driver);
           out.manager = driver->GetClientManager();
-          out.launch = session->mLaunchInfo.get();
+          // A multiplayer session keeps no launch info of its own (CWldSession 0x008931B4); the driver has it.
+          std::shared_ptr<LaunchInfoBase> launch = session->mLaunchInfo;
+          if (launch == nullptr && out.driver != nullptr) {
+            launch = out.driver->GetLaunchInfo();
+          }
+          launch = SESSIONSAVE_LaunchToKeep(launch);
+          out.launch = launch.get();
           out.map = session->mMapName.c_str();
           const std::size_t sources = out.launch != nullptr ? out.launch->mCommandSources.mSrcs.size() : 0u;
           for (const UserArmy* const army : session->userArmies) {
@@ -1340,9 +1346,9 @@ namespace moho
             }
             out.armies.push_back(std::move(entry));
           }
-          out.header = [session](SSavedGameHeader& header) {
+          out.header = [session, launch](SSavedGameHeader& header) {
             header = BuildSavedGameHeader(session);
-            header.mLaunchInfo = SESSIONSAVE_LaunchToKeep(header.mLaunchInfo);
+            header.mLaunchInfo = launch;
             return true;
           };
           return out.driver != nullptr && out.manager != nullptr;
