@@ -141,6 +141,115 @@ do
     end
 end
 
+do
+    local originalUpdate = UpdateGame
+    -- Sort classic rows by rating. The host can also reorder human seats once
+    -- per roster change, using FAF's ordinary seat swaps.
+    local function SortClassicLobbyRows(updateSeats)
+        if not GUI or not GUI.labelGroup or not GUI.slots or not gameInfo or not gameInfo.PlayerOptions then return end
+        local order = {}
+        for index, row in ipairs(GUI.slots) do
+            local player = gameInfo.PlayerOptions[index]
+            local group = 4
+            if not row:IsHidden() then
+                if player then
+                    group = player.Human and 1 or 2
+                else
+                    group = 3
+                end
+            end
+            table.insert(order, { slot = index, group = group, rating = player and tonumber(player.PL) })
+        end
+        table.sort(order, function(a, b)
+            if a.group ~= b.group then return a.group < b.group end
+            if a.group == 1 and a.rating ~= b.rating then
+                if not a.rating then return false end
+                if not b.rating then return true end
+                return a.rating > b.rating
+            end
+            return a.slot < b.slot
+        end)
+        -- Only the host can move real seats. Sort once per roster/rating change so
+        -- an ordinary redraw or a host's later manual swap does not unready players.
+        local moveSeats = updateSeats and GetPreference('scfa_lobby_sort_seats', false) == true
+        local restore = ScfaLobbyApi and ScfaLobbyApi.Restore
+        local view = moveSeats and import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+        if moveSeats and not singlePlayer and lobbyComm and lobbyComm:IsHost()
+            and (not view or view.classic) and not (restore and restore.Active())
+            and HostUtils and gameInfo.firstUpdateAvailableSlotsDone
+            and rawget(_G, 'ServerLobbyControl') ~= 'organiser' then
+            local roster, seats, positions = {}, {}, {}
+            local previous = GUI.classicRatedRoster or {}
+            local changed = false
+            for slot = 1, numOpenSlots do
+                local player = gameInfo.PlayerOptions[slot]
+                if player and player.Human and not gameInfo.ClosedSlots[slot] then
+                    local id = player.OwnerID
+                    if not id then return end
+                    roster[id] = tonumber(player.PL) or false
+                    positions[id] = slot
+                    table.insert(seats, slot)
+                    if previous[id] ~= roster[id] then changed = true end
+                end
+            end
+            for id in pairs(previous) do
+                if roster[id] == nil then changed = true end
+            end
+            GUI.classicRatedRoster = roster
+            if changed then
+                local ranked = {}
+                for _, entry in ipairs(order) do
+                    local player = gameInfo.PlayerOptions[entry.slot]
+                    if player and positions[player.OwnerID] == entry.slot then
+                        table.insert(ranked, player.OwnerID)
+                    end
+                end
+                for i, id in ipairs(ranked) do
+                    local target, source = seats[i], positions[id]
+                    if source ~= target then
+                        local displaced = gameInfo.PlayerOptions[target].OwnerID
+                        HostUtils.SwapPlayers(source, target)
+                        positions[id], positions[displaced] = target, source
+                    end
+                end
+                -- The native swaps refreshed the rows. The original order is stale.
+                return
+            end
+        end
+        for position, entry in ipairs(order) do
+            local row = GUI.slots[entry.slot]
+            if row.classicDisplayPosition ~= position then
+                local offset = position - 1
+                row.Top:Set(function()
+                    return GUI.labelGroup.Bottom() + offset * (row.Height() + LayoutHelpers.ScaleNumber(3))
+                end)
+                row.classicDisplayPosition = position
+            end
+        end
+    end
+
+    -- FAF also redraws individual slots on joins, leaves and seat changes.
+    -- Their shared refresh can run midway through a roster update.
+    local refreshBeforeRatingSort = refreshObserverList
+    refreshObserverList = function()
+        refreshBeforeRatingSort()
+        local screen = GUI
+        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
+        screen.ratingSortQueued = true
+        ForkThread(function()
+            WaitFrames(1)
+            screen.ratingSortQueued = false
+            if GUI == screen and screen.uiCreated then SortClassicLobbyRows(true) end
+        end)
+    end
+
+    UpdateGame = function(...)
+        local result = originalUpdate(unpack(arg))
+        SortClassicLobbyRows()
+        return result
+    end
+end
+
 --- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by
 --- that test) ticks the host's ready box and presses Launch here, as a player would (FAF's TryLaunch wants every human
 --- ready, the host too); nothing else calls it. True when it pressed.
