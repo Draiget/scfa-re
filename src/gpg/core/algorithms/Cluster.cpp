@@ -1504,6 +1504,7 @@ namespace gpg::HaStar
   // Engine addition (sim_PathReplay): the dirty stamps of the maps a recorded path search read (Cluster.h).
   std::uint32_t gClusterDirtySerial = 0u;
   std::uint32_t gClusterMapEpoch = 0u;
+  void (*gClusterMapGoneHook)() = nullptr;
 
   namespace
   {
@@ -1644,6 +1645,9 @@ namespace gpg::HaStar
   ClusterMap::~ClusterMap()
   {
     ForgetClusterDirtyStamps(*this); // engine addition (sim_PathReplay)
+    if (gClusterMapGoneHook != nullptr) {
+      gClusterMapGoneHook(); // engine addition (sim_PathReplay): kept cluster handles go before their cache
+    }
   }
 
   /**

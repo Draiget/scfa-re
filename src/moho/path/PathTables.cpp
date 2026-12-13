@@ -2308,6 +2308,10 @@ namespace moho
       std::vector<std::uint64_t> mProbes;   // sorted by cell, one per cell
       std::vector<std::uint32_t> mClusters; // sorted, unique
       std::vector<SOCellPos> mCells;        // BuildPath's result
+      // The data of each read cluster, held (one handle each, in mClusters' order) so it can't be freed: a cluster
+      // dirtied since and rebuilt to the very same data (the cluster cache hands out the one it holds) still verifies.
+      // Empty when a cluster was dirtied while the search ran.
+      std::vector<gpg::HaStar::Cluster> mHeld;
     };
 
     /// The search in flight on one queue, while it is recorded.
@@ -2350,6 +2354,7 @@ namespace moho
       std::uint64_t mNotRecordedOtherExp = 0;
       std::uint64_t mEvicted = 0;
       std::uint64_t mFirstSeen = 0;
+      std::uint64_t mHeldMatched = 0;
       std::uint64_t mProbesAsked = 0;
       std::uint64_t mChecked = 0;
       std::uint64_t mCheckedExpansions = 0;
@@ -2372,7 +2377,17 @@ namespace moho
 
     SReplayTable& ReplayTable()
     {
-      static SReplayTable table;
+      static SReplayTable table = [] {
+        // A cluster map goes: the kept cluster handles go first (their cache may go with the map's owner).
+        gpg::HaStar::gClusterMapGoneHook = [] {
+          SReplayTable& replay = ReplayTable();
+          for (SReplayRecord& record : replay.mSlots) {
+            replay.mBytes -= record.mHeld.capacity() * sizeof(gpg::HaStar::Cluster);
+            std::vector<gpg::HaStar::Cluster>().swap(record.mHeld);
+          }
+        };
+        return SReplayTable{};
+      }();
       return table;
     }
 
@@ -2406,12 +2421,13 @@ namespace moho
       }
       const auto& map = *static_cast<const gpg::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
       const gpg::HaStar::ClusterDirtyStamps& stamps = gpg::HaStar::ClusterDirtyStampsFor(map);
-      for (const std::uint32_t read : record.mClusters) {
+      for (std::size_t at = 0; at < record.mClusters.size(); ++at) {
+        const std::uint32_t read = record.mClusters[at];
         const int level = static_cast<int>(read >> 24);
         const std::uint32_t index = read & 0x00FFFFFFu;
         const std::vector<std::uint32_t>& row = stamps.mLevels[level];
         const int width = map.mLevels[level].mWidth;
-        if (index >= row.size() || row[index] > record.mStartSerial || width <= 0) {
+        if (index >= row.size() || width <= 0) {
           ++stats.mRefusedCluster;
           stats.mRefusedClusterExp += static_cast<std::uint64_t>(record.mExpansions);
           return false;
@@ -2422,6 +2438,15 @@ namespace moho
           ++stats.mRefusedCluster;
           stats.mRefusedClusterExp += static_cast<std::uint64_t>(record.mExpansions);
           return false;
+        }
+        if (row[index] > record.mStartSerial) {
+          // Dirtied since and rebuilt: it holds what the search read only if it holds the very data object kept.
+          if (at >= record.mHeld.size() || map.mLevels[level].mArray[index].mData != record.mHeld[at].mData) {
+            ++stats.mRefusedCluster;
+            stats.mRefusedClusterExp += static_cast<std::uint64_t>(record.mExpansions);
+            return false;
+          }
+          ++stats.mHeldMatched;
         }
       }
       for (const std::uint64_t probe : record.mProbes) {
@@ -2448,7 +2473,7 @@ namespace moho
         "taken=%llu takenExp=%llu refusedEpoch=%llu refusedCluster=%llu refusedProbe=%llu refusedBudget=%llu "
         "probesAsked=%llu checked=%llu checkedExp=%llu mismatches=%llu refusedBudgetExp=%llu refusedClusterExp=%llu "
         "refusedProbeExp=%llu noRecordExp=%llu notRecordedCapCutExp=%llu notRecordedOtherExp=%llu evicted=%llu "
-        "bytes=%llu firstSeen=%llu",
+        "bytes=%llu firstSeen=%llu heldMatched=%llu",
         when,
         static_cast<unsigned long long>(s.mFinished),
         static_cast<unsigned long long>(s.mFinishedExpansions),
@@ -2474,7 +2499,8 @@ namespace moho
         static_cast<unsigned long long>(s.mNotRecordedOtherExp),
         static_cast<unsigned long long>(s.mEvicted),
         static_cast<unsigned long long>(ReplayTable().mBytes),
-        static_cast<unsigned long long>(s.mFirstSeen)
+        static_cast<unsigned long long>(s.mFirstSeen),
+        static_cast<unsigned long long>(s.mHeldMatched)
       );
     }
 
@@ -2534,7 +2560,7 @@ namespace moho
       SReplayRecord& record = table.mSlots[slot];
       const auto listBytes = [](const SReplayRecord& r) {
         return r.mProbes.capacity() * sizeof(std::uint64_t) + r.mClusters.capacity() * sizeof(std::uint32_t) +
-          r.mCells.capacity() * sizeof(SOCellPos);
+          r.mCells.capacity() * sizeof(SOCellPos) + r.mHeld.capacity() * sizeof(gpg::HaStar::Cluster);
       };
       table.mBytes -= listBytes(record);
       record.mInputs = recorder.mInputs;
@@ -2550,6 +2576,30 @@ namespace moho
       record.mProbes = std::vector<std::uint64_t>(recorder.mProbes.begin(), recorder.mProbes.end());
       record.mClusters = std::vector<std::uint32_t>(recorder.mClusters.begin(), recorder.mClusters.end());
       record.mCells = std::vector<SOCellPos>(cells.begin(), cells.end());
+      // Hold each read cluster's data, unless one was dirtied while the search ran (the slot may then hold data the
+      // search never read).
+      record.mHeld.clear();
+      {
+        const auto& map = *static_cast<const gpg::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
+        const gpg::HaStar::ClusterDirtyStamps& stamps = gpg::HaStar::ClusterDirtyStampsFor(map);
+        bool unchanged = true;
+        for (const std::uint32_t read : record.mClusters) {
+          const std::vector<std::uint32_t>& row = stamps.mLevels[read >> 24];
+          const std::uint32_t index = read & 0x00FFFFFFu;
+          if (index >= row.size() || row[index] > record.mStartSerial) {
+            unchanged = false;
+            break;
+          }
+        }
+        if (unchanged) {
+          std::vector<gpg::HaStar::Cluster> held;
+          held.reserve(record.mClusters.size());
+          for (const std::uint32_t read : record.mClusters) {
+            held.push_back(map.mLevels[read >> 24].mArray[read & 0x00FFFFFFu]);
+          }
+          record.mHeld.swap(held);
+        }
+      }
       table.mBytes += listBytes(record);
       ++table.mStats.mRecorded;
 

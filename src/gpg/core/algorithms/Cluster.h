@@ -590,6 +590,9 @@ namespace gpg::HaStar
   /// Engine addition (`sim_PathReplay`): changes whenever a cluster map is made, freed or loaded.
   extern std::uint32_t gClusterMapEpoch;
 
+  /// Engine addition (`sim_PathReplay`): called as a cluster map goes, before its clusters are released (null: none).
+  extern void (*gClusterMapGoneHook)();
+
   /// Engine addition (`sim_PathReplay`): `map`'s stamps, made (all 0) on first use.
   [[nodiscard]] const ClusterDirtyStamps& ClusterDirtyStampsFor(const ClusterMap& map);
 
