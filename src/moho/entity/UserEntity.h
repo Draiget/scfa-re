@@ -247,6 +247,14 @@ namespace moho
     virtual void DestroyMeshInstance();
 
     /**
+     * After a mesh rebuild, carries the old mesh's pose into the new mesh's pose when both use one skeleton
+     * (the two pose copies at 0x008B9180 and 0x008B9200 in UpdateEntityData). Returns whether the skeletons
+     * matched.
+     */
+    [[nodiscard]] static bool
+    RestorePoseAfterMeshRebuild(const std::shared_ptr<CAniPose>& destination, const std::shared_ptr<CAniPose>& source);
+
+    /**
      * Address: 0x008B8BB0 (FUN_008B8BB0, ?GetMeshInstance@UserEntity@Moho@@QBEPAVMeshInstance@2@XZ)
      *
      * What it does:

@@ -117,25 +117,6 @@ namespace
     }
   }
 
-  [[nodiscard]] bool TryRestorePose(
-    const std::shared_ptr<moho::CAniPose>& destination,
-    const std::shared_ptr<moho::CAniPose>& source
-  )
-  {
-    if (!destination || !source) {
-      return false;
-    }
-
-    const std::shared_ptr<const moho::CAniSkel> dstSkeleton = destination->GetSkeleton();
-    const std::shared_ptr<const moho::CAniSkel> srcSkeleton = source->GetSkeleton();
-    if (!dstSkeleton || !srcSkeleton || dstSkeleton.get() != srcSkeleton.get()) {
-      return false;
-    }
-
-    CopyPoseState(*destination, *source);
-    return true;
-  }
-
   [[nodiscard]] std::uint32_t GetVisionRange(
     const moho::SSTIEntityVariableData& variableData
   ) noexcept
@@ -454,8 +435,8 @@ namespace moho
 
         if (variableData.mScmResource.get() != nullptr) {
           CreateMeshInstance(IsUserUnit() != nullptr);
-          restoredPrimaryPose = TryRestorePose(mPosePrimary, oldPrimaryPose);
-          (void)TryRestorePose(mPoseSecondary, oldSecondaryPose);
+          restoredPrimaryPose = RestorePoseAfterMeshRebuild(mPosePrimary, oldPrimaryPose);
+          (void)RestorePoseAfterMeshRebuild(mPoseSecondary, oldSecondaryPose);
         }
       } else {
         DestroyMeshInstance();
@@ -708,6 +689,31 @@ namespace moho
     mMeshInstance = nullptr;
     mPosePrimary.reset();
     mPoseSecondary.reset();
+  }
+
+  bool UserEntity::RestorePoseAfterMeshRebuild(
+    const std::shared_ptr<CAniPose>& destination,
+    const std::shared_ptr<CAniPose>& source
+  )
+  {
+    if (!destination || !source) {
+      return false;
+    }
+
+    const std::shared_ptr<const CAniSkel> dstSkeleton = destination->GetSkeleton();
+    const std::shared_ptr<const CAniSkel> srcSkeleton = source->GetSkeleton();
+    if (!dstSkeleton || !srcSkeleton || dstSkeleton.get() != srcSkeleton.get()) {
+      return false;
+    }
+
+    // Retail copies here unconditionally. A unit's new mesh can take the poses the sync shares with the
+    // sim's animation actor (UserUnit::CreateMeshInstance). The sim reads them on its own thread and copies its
+    // next frame from the current one, so a write here would let client timing change the simulation. Such a pose
+    // already holds the sim's current frame; only a pose this entity owns alone is restored.
+    if (destination.use_count() == 1) {
+      CopyPoseState(*destination, *source);
+    }
+    return true;
   }
 
   /**
