@@ -8,11 +8,11 @@ The Project is source-available, not open source. Everything not permitted below
 
 1. Building and running for yourself
 
-   Anyone may clone this repository, build the Project from source, change their copy, and run their builds on their own computers: to play, to test, or to prepare a contribution to this repository.
+   Anyone may clone this repository, build the Project from source, change their copy, and run their builds on their own computers: to play, to test, or to prepare a contribution to this repository. These builds are for the person who made them; they may not be given to anyone else.
 
-2. Forks for contributions
+2. Forks
 
-   Anyone may fork this repository on GitHub to prepare pull requests to it. A fork may not be used to publish or distribute builds, or to develop or offer a separate version of the Project.
+   Anyone may fork this repository on GitHub, only to prepare pull requests to this repository or to build the Project for themselves as section 1 allows. A fork may not be used to distribute anything made from the Project: no builds, releases, packages, installers or download links, in the fork or anywhere else, and no separate version of the Project offered to others.
 
 3. Official releases
 
@@ -24,7 +24,7 @@ The Project is source-available, not open source. Everything not permitted below
 
    Without written permission from Draiget, nobody may:
 
-   - publish or distribute builds made from source, whether from this repository or from any fork, copy or derivative of it;
+   - publish, share or distribute builds made from source, whether from this repository or from any fork, copy or derivative of it, including through a fork's releases, packages or download links;
    - distribute an official release from anywhere other than this repository's Releases page, such as a mirror, a re-upload or a bundle in another download;
    - modify, patch, re-sign or stamp an official release, or distribute a modified one;
    - publish the source code or any part of it outside the forks section 2 allows, or use it in another project.
