@@ -2,7 +2,7 @@ scfa-re License
 
 Copyright (c) 2025-2026 Draiget and contributors.
 
-This license covers the source code, documentation and tools in this repository that Draiget and the project's contributors wrote (the "Project"). Third-party libraries keep their own licenses, listed in the README under "Libraries the engine uses" and found in their folders. This license grants no rights to Supreme Commander: Forged Alliance, its game data or its original binaries.
+This license covers the source code, documentation and tools in this repository that Draiget (the owner of this repository) and the project's contributors wrote (the "Project"). Third-party libraries keep their own licenses, listed in the README under "Libraries the engine uses" and found in their folders. This license grants no rights to Supreme Commander: Forged Alliance, its game data or its original binaries.
 
 The Project is source-available, not open source. Everything not permitted below is reserved.
 
@@ -31,7 +31,7 @@ The Project is source-available, not open source. Everything not permitted below
 
 5. Contributions
 
-   By opening a pull request to this repository, you agree that your contribution is given under this license, and that Draiget may use, change and distribute it as part of the Project and its official releases.
+   By opening a pull request to this repository, you confirm that you wrote the contribution or have the right to submit it, and you grant Draiget a worldwide, royalty-free, non-exclusive, irrevocable right to use, change, distribute and license it as part of the Project and its official releases, under this license or any later version of it. You keep the copyright in your contribution. Code you did not write, such as code from another project, must say where it comes from and under which license, and may only be submitted if that license allows it.
 
 6. Third-party libraries
 
@@ -39,10 +39,10 @@ The Project is source-available, not open source. Everything not permitted below
 
 7. Ending
 
-   If you break these terms, the permissions in this license end for you.
+   If you break these terms, the permissions in this license end for you, and you must stop distributing anything that broke them. Draiget may restore your permissions in writing. Contributions you already gave stay under section 5.
 
 8. No warranty
 
-   THE PROJECT AND ITS RELEASES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE PROJECT OR ITS RELEASES, OR THEIR USE.
+   THE PROJECT AND ITS RELEASES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE PROJECT OR ITS RELEASES, OR THEIR USE. THIS INCLUDES LOSS OF DATA, SAVED GAMES, REPLAYS OR GAME INSTALLATIONS.
 
 These terms apply to every version of the Project and replace all earlier terms.
