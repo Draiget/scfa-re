@@ -409,3 +409,73 @@ TEST_F(
   EXPECT_EQ(log.stops, 1);
   EXPECT_EQ(log.destroys, 1);
 }
+
+TEST_F(
+  ScriptSoundReap,
+  StoppingAHandleWhoseEngineWasShutDownLeavesItsCueAlone
+)
+{
+  const std::shared_ptr<moho::AudioEngine> engine = AddEngine();
+  CueLog log;
+  auto* const cue = new FakeCue(log);
+  moho::HSound* const sound = AddSound(cue, false, engine);
+  engine->mImpl->mInstance = nullptr;
+  engine->Shutdown();
+
+  mManager->ScriptStopSound(sound, true);
+
+  EXPECT_EQ(ActiveCount(), 0u);
+  EXPECT_EQ(log.stops, 0);
+  ExpectOrphanedCueReleased(log, cue);
+}
+
+TEST_F(
+  ScriptSoundReap,
+  StoppingAHandleWhoseEngineWasShutDownWithADelayLeavesItForTheFrame
+)
+{
+  const std::shared_ptr<moho::AudioEngine> engine = AddEngine();
+  CueLog log;
+  auto* const cue = new FakeCue(log);
+  moho::HSound* const sound = AddSound(cue, false, engine);
+  engine->mImpl->mInstance = nullptr;
+  engine->Shutdown();
+
+  mManager->ScriptStopSound(sound, false); // as the music script does before its WaitFor
+
+  ASSERT_EQ(ActiveCount(), 1u);
+  EXPECT_EQ(log.stops, 0);
+
+  mManager->Frame(0.0f, 0.0f);
+
+  EXPECT_EQ(ActiveCount(), 0u);
+  EXPECT_EQ(log.stops, 0);
+  ExpectOrphanedCueReleased(log, cue);
+}
+
+TEST_F(
+  ScriptSoundReap,
+  StopAllSoundsLeavesTheCueOfAHandleWhoseEngineWasShutDownAlone
+)
+{
+  const std::shared_ptr<moho::AudioEngine> engine = AddEngine();
+  CueLog orphanedLog;
+  auto* const orphanedCue = new FakeCue(orphanedLog);
+  (void)AddSound(orphanedCue, true, engine);
+  const std::shared_ptr<moho::AudioEngine> liveEngine = AddEngine();
+  CueLog liveLog;
+  liveLog.state = 0x08;
+  (void)AddSound(new FakeCue(liveLog), false, liveEngine);
+  mManager->mActiveDuckingSounds = 1;
+  engine->mImpl->mInstance = nullptr;
+  engine->Shutdown();
+
+  mManager->StopAllSounds();
+
+  EXPECT_EQ(ActiveCount(), 0u);
+  EXPECT_EQ(orphanedLog.stops, 0);
+  ExpectOrphanedCueReleased(orphanedLog, orphanedCue);
+  EXPECT_EQ(mManager->mActiveDuckingSounds, 0);
+  EXPECT_EQ(liveLog.stops, 1);
+  EXPECT_EQ(liveLog.destroys, 1);
+}

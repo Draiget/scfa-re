@@ -385,6 +385,19 @@ namespace
     return playback;
   }
 
+  // Engine addition: an orphaned handle's cue went with its engine, so it is neither stopped nor
+  // destroyed through FACT or XACT. On Windows the shutdown left its wrapper
+  // (RecoverableCue::Detach), freed here; on Linux and macOS the wrapper calls FACT on Destroy, so
+  // it is left.
+  void DestroyOrphanedCue(
+    [[maybe_unused]] moho::IXACTCue* const cue
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    (void)cue->Destroy();
+#endif
+  }
+
   bool IsSndVarReady(
     const moho::CSndVar& value
   )
@@ -1485,6 +1498,9 @@ namespace moho
       HSound* const sound = LoopOwnerFromNode(node);
       const ScriptSoundPlayback playback = ScriptSoundEngine(*sound);
       if (playback.orphaned) {
+        if (!sound->mTriggered) {
+          sound->EventSetSignaled(true);
+        }
         ReleaseOrphanedScriptSound(sound);
       } else if (sound->UpdateLoopCompletionState(playback.engine)) {
         ReleaseScriptSound(sound);
@@ -1782,13 +1798,22 @@ namespace moho
 
     IXACTCue* const cue = ReadSoundLoopCue(*sound);
     if (cue != nullptr) {
+      // Engine addition: a cue whose engine AudioSetLanguage shut down went with it; only its
+      // wrapper is left, and the next frame signals and releases a handle stopped without delay.
+      const bool orphaned = ScriptSoundEngine(*sound).orphaned;
       if (!immediate) {
-        cue->Stop(0);
+        if (!orphaned) {
+          cue->Stop(0);
+        }
         return;
       }
 
-      cue->Stop(1);
-      (void)DestroySoundLoopCueIfPresent(*sound);
+      if (orphaned) {
+        DestroyOrphanedCue(cue);
+      } else {
+        cue->Stop(1);
+        (void)DestroySoundLoopCueIfPresent(*sound);
+      }
       const bool hadDuck = ReadSoundAffectsDuckingFlag(*sound) != 0u;
       (void)WriteSoundLoopCue(sound, nullptr);
       if (hadDuck) {
@@ -1807,22 +1832,16 @@ namespace moho
    * engine's freed implementation (0x004D9FA1: mov edx, [ecx]).
    *
    * What it does:
-   * Signals one script sound handle whose engine was shut down, drops its
-   * cue, ends the ducking it holds and deletes it. The cue went with the
-   * engine; on Windows its wrapper is left (RecoverableCue::Detach) and is
-   * destroyed here.
+   * Drops the cue of one script sound handle whose engine was shut down, ends
+   * the ducking it holds and deletes the handle, without touching the cue,
+   * which went with the engine (DestroyOrphanedCue).
    */
   void CUserSoundManager::ReleaseOrphanedScriptSound(
     HSound* const sound
   )
   {
-    if (!sound->mTriggered) {
-      sound->EventSetSignaled(true);
-    }
     if (IXACTCue* const cue = ReadSoundLoopCue(*sound); cue != nullptr) {
-#if SCFA_PLATFORM_WINDOWS
-      (void)cue->Destroy(); // the wrapper the shutdown detached; its XACT cue is gone
-#endif
+      DestroyOrphanedCue(cue);
       (void)WriteSoundLoopCue(sound, nullptr);
       EndScriptSoundDucking(*sound);
     }
@@ -1895,7 +1914,12 @@ namespace moho
 
     auto* const sentinel = static_cast<LoopNode*>(&mActiveLoops);
     while (mActiveLoops.mNext != sentinel) {
-      ReleaseScriptSound(LoopOwnerFromNode(mActiveLoops.mNext));
+      HSound* const sound = LoopOwnerFromNode(mActiveLoops.mNext);
+      if (ScriptSoundEngine(*sound).orphaned) { // engine addition: its cue went with its engine
+        ReleaseOrphanedScriptSound(sound);
+      } else {
+        ReleaseScriptSound(sound);
+      }
     }
 
     if (AudioEngine* const engine = mVoiceEngine.get(); engine != nullptr && engine->mImpl != nullptr) {

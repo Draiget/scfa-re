@@ -372,10 +372,10 @@ namespace moho
      * engine's freed implementation (0x004D9FA1: mov edx, [ecx]).
      *
      * What it does:
-     * Signals one script sound handle whose engine was shut down, drops its
-     * cue, ends the ducking it holds and deletes it. The cue went with the
-     * engine; on Windows its wrapper is left (RecoverableCue::Detach) and is
-     * destroyed here.
+     * Drops the cue of one script sound handle whose engine was shut down, ends
+     * the ducking it holds and deletes the handle, without touching the cue,
+     * which went with the engine. Frame signals the handle first; StopAllSounds
+     * deletes it unsignalled, as it does every other handle.
      */
     void ReleaseOrphanedScriptSound(HSound* sound);
 
