@@ -466,9 +466,142 @@ namespace
     WithNothingStagedTheGameGoesOn
   )
   {
-    Run("go = updates:BeforeMatch(nil)");
+    // Checked within the last five minutes: no second check.
+    Run("updates:PollGameFiles() files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles()");
+    Run("now = 300 go = updates:BeforeMatch(nil)");
     EXPECT_EQ(Str("return go"), "go");
+    EXPECT_EQ(Num("return checks"), 1.0);
     EXPECT_EQ(Num("return applies"), 0.0);
+  }
+
+  // The launcher's HostRequest as far as the update is concerned: BeforeMatch first, then the host.
+  class LuaLauncherMatchCheck : public LuaLauncherGameFiles
+  {
+  protected:
+    void SetUp() override
+    {
+      LuaLauncherGameFiles::SetUp();
+      Run(R"(
+        function launcher:HostRequest(request)
+          local go, why = updates:BeforeMatch({ method = 'HostRequest', args = { request } })
+          if not go then return false, why end
+          if go == 'go' then hosted = request.title end
+          return true
+        end
+        function Checked(result) updates:PollGameFiles() files = { state = 'ready', result = result } updates:PollGameFiles() end
+        engineLatest = 3841
+        function GetEngineInfo() return { Version = '2026.12.001', LatestGameVersion = engineLatest } end
+        gameVersion = '3841'
+        local plainImport = import
+        function import(path)
+          if path == '/lua/version.lua' then return { GetVersion = function() return gameVersion end } end
+          return plainImport(path)
+        end)");
+    }
+  };
+
+  // FAF may have released a game version since the last check: hosting checks first, and hosts once it is done.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AnOldCheckRunsAgainBeforeTheGame
+  )
+  {
+    Run("Checked('current 3841') now = 301 ok = launcher:HostRequest({ title = 'v' })");
+    EXPECT_TRUE(Bool("return ok"));
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Checking FAF's game files");
+    Run("updates:PollGameFiles() RunForked()"); // still checking
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Str("return hosted"), "v");
+    EXPECT_EQ(Num("return checks"), 2.0); // the host after the check finds the files fresh
+  }
+
+  // Before the first check of the session is done, a host waits for it rather than starting another.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AHostWaitsForTheRunningCheck
+  )
+  {
+    Run("updates:PollGameFiles() launcher:HostRequest({ title = 'r' })");
+    EXPECT_EQ(Num("return checks"), 1.0);
+    Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Str("return hosted"), "r");
+  }
+
+  // The check before the game finds a new version: it goes into place, and the front end built on it hosts.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    ANewVersionFoundBeforeTheGameGoesInFirst
+  )
+  {
+    Run("launcher:HostRequest({ title = 'n' }) files = { state = 'ready', result = 'staged 3841' }");
+    Run("updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Num("return applies"), 1.0);
+    EXPECT_EQ(Num("return rebuilds"), 1.0);
+    EXPECT_EQ(Str("return frontEnd.scfa_gamefiles_applied.after.method"), "HostRequest");
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+  }
+
+  // FAF's files can't be checked (no answer): no game on files that may be another version than the other players'.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AFailedCheckStartsNoGame
+  )
+  {
+    Run("launcher:HostRequest({ title = 'f' }) files = { state = 'failed', message = 'no answer from FAF' }");
+    Run("updates:PollGameFiles() RunForked()");
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Game not started");
+    // The next host checks again.
+    Run("launcher:HostRequest({ title = 'g' })");
+    EXPECT_EQ(Num("return checks"), 2.0);
+  }
+
+  // On a replay's own files or without FAF's init file no check can run: the game goes on as before.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    NoCheckPossibleLetsTheGameGoOn
+  )
+  {
+    Run(R"(
+      function FafGameFiles_Update() checks = checks + 1 return false, "the game runs on a replay's own game files" end
+      launcher:HostRequest({ title = 'p' }))");
+    EXPECT_EQ(Str("return hosted"), "p");
+  }
+
+  // FAF plays a game version newer than the newest whose engine patches this build carries: its exe has patches
+  // this one lacks, so a game with its players would desync. No host, join or search; the reason says what to do.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    ANewerGameVersionThanTheBuildSupportsStartsNoGame
+  )
+  {
+    Run("gameVersion = '3842' Checked('current 3842') ok, why = launcher:HostRequest({ title = 'b' })");
+    EXPECT_FALSE(Bool("return ok"));
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    EXPECT_TRUE(Bool("return string.find(why, 'FAF plays game version 3842', 1, true) ~= nil"));
+    EXPECT_TRUE(Bool("return string.find(why, 'up to 3841', 1, true) ~= nil"));
+    EXPECT_TRUE(Bool("return string.find(why, 'is downloaded', 1, true) == nil"));
+    // An update of the engine downloaded already: the reason points at it.
+    Run("updates.armed = 'exit' updates.staging = '2026.12.002' ok, why = launcher:HostRequest({ title = 'b' })");
+    EXPECT_TRUE(Bool("return string.find(why, '2026.12.002 is downloaded', 1, true) ~= nil"));
+    // An engine that supports it plays.
+    Run("engineLatest = 3842 ok = launcher:HostRequest({ title = 'c' })");
+    EXPECT_EQ(Str("return hosted"), "c");
+  }
+
+  // A host that waited for the check and is then refused tells the player why: the dialog that asked is closed.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    ARefusalAfterTheCheckIsANotice
+  )
+  {
+    Run("gameVersion = '3842' launcher:HostRequest({ title = 'd' })");
+    Run("files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles() RunForked()");
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Game not started");
   }
 
   TEST_F(

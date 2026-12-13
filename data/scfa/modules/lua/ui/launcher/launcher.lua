@@ -2040,6 +2040,11 @@ end
 --- Asks our control service for a game the player hosts (FafOnline_RequestServerGame); the online page's footer
 --- follows it, and once its lobby has the player's seat the launcher joins it.
 function Launcher:RequestServerGame(request)
+    -- A game version this build doesn't support: no server game it couldn't join (Join checks the files again).
+    local blocked = self.updates and self.updates:VersionBlock()
+    if blocked then
+        return false, blocked
+    end
     local ok, why = FafOnline_RequestServerGame(request)
     if not ok then
         return false, 'Our server refused: ' .. tostring(why)
@@ -2226,7 +2231,12 @@ function Launcher:Resume(status)
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
-        local ok, why = FafOnline_Host(resume)
+        -- The featured mod's own files can say a newer game version than the ones the host was checked on.
+        local blocked = self.updates and self.updates:VersionBlock()
+        local ok, why = false, blocked
+        if not blocked then
+            ok, why = FafOnline_Host(resume)
+        end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
         if ok then
@@ -2263,6 +2273,25 @@ function Launcher:ReturnFromReplayFiles()
         self.root:Destroy()
         ExitApplication()
     end)
+end
+
+--- Searches FAF's matchmaker queue `name` as its card does (matchpage.lua Toggle), for a search that waited for FAF's
+--- game files (updates.lua BeforeMatch). Nothing without the matchmaking page built: the player searches there.
+function Launcher:SearchQueue(name)
+    local view = self.matchView
+    local isDestroyed = rawget(_G, 'IsDestroyed')
+    if not view or not rawget(_G, 'FafOnline_Queues') or (isDestroyed and view.empty and isDestroyed(view.empty)) then
+        LOG('LAUNCHER: the search of ' .. tostring(name) .. ' that waited for the game files is the player\'s again')
+        return
+    end
+    for _, queue in (FafOnline_Queues().queues or {}) do
+        if queue.name == name then
+            if not queue.searching then
+                view:Toggle(queue)
+            end
+            return
+        end
+    end
 end
 
 function Launcher:Join(game, password)
