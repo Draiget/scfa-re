@@ -363,21 +363,26 @@ namespace
     return *engines;
   }
 
-  // Engine addition: the engine to ask whether a script sound handle's cue has finished, the one it
-  // plays on; retail asks the one its parameters resolve to (0x004E1260). `orphaned` tells whether a
-  // handle's cue has none left: it was shut down (AudioSetLanguage, 0x008AE070) or is gone, and its
-  // cues went with it.
-  [[nodiscard]] std::shared_ptr<moho::AudioEngine> ScriptSoundEngine(
-    const moho::HSound& sound,
-    bool* const orphaned
-  )
+  struct ScriptSoundPlayback
   {
     std::shared_ptr<moho::AudioEngine> engine;
+    // The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage,
+    // 0x008AE070) or is gone, and its cues went with it.
+    bool orphaned = false;
+  };
+
+  // Engine addition: the engine to ask whether a script sound handle's cue has finished, the one it
+  // plays on; retail asks the one its parameters resolve to (0x004E1260).
+  [[nodiscard]] ScriptSoundPlayback ScriptSoundEngine(
+    const moho::HSound& sound
+  )
+  {
+    ScriptSoundPlayback playback;
     if (const auto found = PlaybackEngines().find(&sound); found != PlaybackEngines().end()) {
-      engine = found->second.lock();
+      playback.engine = found->second.lock();
     }
-    *orphaned = sound.mLoopCue != nullptr && (engine == nullptr || engine->mImpl == nullptr);
-    return engine;
+    playback.orphaned = sound.mLoopCue != nullptr && (playback.engine == nullptr || playback.engine->mImpl == nullptr);
+    return playback;
   }
 
   bool IsSndVarReady(
@@ -1478,11 +1483,10 @@ namespace moho
     for (LoopNode* node = mActiveLoops.mNext; node != loopSentinel;) {
       LoopNode* const next = node->mNext;
       HSound* const sound = LoopOwnerFromNode(node);
-      bool orphaned = false;
-      const std::shared_ptr<AudioEngine> engine = ScriptSoundEngine(*sound, &orphaned);
-      if (orphaned) {
+      const ScriptSoundPlayback playback = ScriptSoundEngine(*sound);
+      if (playback.orphaned) {
         ReleaseOrphanedScriptSound(sound);
-      } else if (sound->UpdateLoopCompletionState(engine)) {
+      } else if (sound->UpdateLoopCompletionState(playback.engine)) {
         ReleaseScriptSound(sound);
       }
       node = next;
