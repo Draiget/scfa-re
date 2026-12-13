@@ -2995,6 +2995,15 @@ namespace moho
     &sim_ParallelPathBarrierCancel
   );
 
+  bool sim_ParallelPathSkipRecorded = true;
+  TConVar<bool> gTConVar_sim_ParallelPathSkipRecorded(
+    "sim_ParallelPathSkipRecorded",
+    "With sim_ParallelPath and sim_PathReplay: a queued search whose inputs equal a recorded search's gets no worker "
+    "job; its queue hands over the record when everything it read holds, or runs the search, as with "
+    "sim_ParallelPath off (same paths).",
+    &sim_ParallelPathSkipRecorded
+  );
+
   bool sim_ParallelPathWarm = true;
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
     "sim_ParallelPathWarm",
@@ -3136,6 +3145,7 @@ namespace moho
       // counts, sim thread
       std::uint64_t mPhases = 0;
       std::uint64_t mQueued = 0;
+      std::uint64_t mSkippedRecorded = 0; // sim_ParallelPathSkipRecorded: a record with the same inputs was there
       std::uint64_t mStopped = 0;
       std::uint64_t mStale = 0;
       std::uint64_t mBarriers[3] = {}; // that found searches to finish: cluster write, Lua call, unit grid
@@ -3284,6 +3294,20 @@ namespace moho
       if (queue == nullptr || !queue->mImpl || queue->mImpl->mOwner == nullptr) {
         return;
       }
+      // sim_PathReplay hands a recorded search over on its turn (or runs it there when a read changed): no job.
+      if (
+        sim_ParallelPathSkipRecorded && sim_PathReplay && !SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) &&
+        FLOW_LogLongSearches() <= 0
+      ) {
+        SReplayInputs inputs;
+        if (
+          CaptureReplayInputs(finder, *queue->mImpl->mOwner, inputs) &&
+          FindReplayRecord(inputs, HashReplayInputs(inputs)) != nullptr
+        ) {
+          ++phase.mSkippedRecorded;
+          return;
+        }
+      }
       if (phase.mUsed == phase.mJobs.size()) {
         phase.mJobs.push_back(std::make_unique<SJob>());
       }
@@ -3403,7 +3427,8 @@ namespace moho
       LUA_SetCallGate(nullptr);
       if ((phase.mPhases % 500u) == 0u) {
         gpg::Logf(
-          "sim_ParallelPath: %llu phases, %llu searches run ahead (%llu stopped at a dirty cluster, %llu finders "
+          "sim_ParallelPath: %llu phases, %llu searches run ahead, %llu left to a record (%llu stopped at a dirty "
+          "cluster, %llu finders "
           "written "
           "after), barriers that waited: cluster %llu, Lua %llu, unit grid %llu; %llu taken (%llu expansions), at the "
           "turn not started %llu, still running %llu; "
@@ -3411,6 +3436,7 @@ namespace moho
           "%llu; checked %llu, mismatches %llu",
           static_cast<unsigned long long>(phase.mPhases),
           static_cast<unsigned long long>(phase.mQueued),
+          static_cast<unsigned long long>(phase.mSkippedRecorded),
           static_cast<unsigned long long>(phase.mStopped),
           static_cast<unsigned long long>(phase.mStale),
           static_cast<unsigned long long>(phase.mBarriers[0]),
