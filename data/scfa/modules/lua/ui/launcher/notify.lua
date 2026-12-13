@@ -7,6 +7,7 @@
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
+local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
@@ -27,6 +28,15 @@ function Notifier:Add(kind, title, text, action)
         table.remove(self.notices)
     end
     self.unseen = self.unseen + 1
+    if rawget(_G, 'FafOnline_DesktopNotice')
+        and (not Prefs.GetOption or Prefs.GetOption('scfa_menu_desktop') ~= false) then
+        -- The Windows notification history can be visible on the lock screen.
+        local body = notice.text
+        if kind == 'message' or kind == 'mention' then
+            body = 'Open FAF RE to read the message.'
+        end
+        FafOnline_DesktopNotice('FAF RE - ' .. title, body)
+    end
     LOG('LAUNCHER: notice: ' .. kind .. ': ' .. title .. (text and text ~= '' and (' - ' .. text) or ''))
     self:Toast(notice)
     self:PaintBell()

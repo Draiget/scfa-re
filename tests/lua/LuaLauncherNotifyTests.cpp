@@ -26,7 +26,9 @@ namespace
         function LOG() end
         function WARN() end
         function GetSystemTimeSeconds() return 0 end
+        prefs = {}
         function import(path)
+          if path == '/lua/user/prefs.lua' then return prefs end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = {}, Scale = function(n) return n end }
           end
@@ -79,5 +81,29 @@ namespace
     EXPECT_EQ(Num("return table.getn(fresh.notices)"), 0.0);
     Run("queues = { state = 'found', matched = 'ladder1v1', foundCount = 4 } fresh:PollMatch()");
     EXPECT_EQ(Num("return table.getn(sounds)"), 1.0);
+  }
+
+  TEST_F(
+    LuaLauncherNotify,
+    DesktopNoticesKeepChatBodiesInTheLauncher
+  )
+  {
+    Run(R"(
+      desktop = {}
+      function FafOnline_DesktopNotice(title, body)
+        table.insert(desktop, { title = title, body = body })
+      end
+      notifier:Add('message', 'Message from Ada', 'private text')
+      notifier:Add('mention', 'Mention in chat', 'channel text')
+      notifier:Add('party', 'Party invite', 'Join Ada')
+      function prefs.GetOption(key) return key ~= 'scfa_menu_desktop' end
+      notifier:Add('friend', 'Bob', 'Online')
+    )");
+    EXPECT_EQ(Num("return table.getn(desktop)"), 3.0);
+    EXPECT_EQ(Str("return desktop[1].title"), "FAF RE - Message from Ada");
+    EXPECT_EQ(Str("return desktop[1].body"), "Open FAF RE to read the message.");
+    EXPECT_EQ(Str("return desktop[2].body"), "Open FAF RE to read the message.");
+    EXPECT_EQ(Str("return desktop[3].body"), "Join Ada");
+    EXPECT_EQ(Str("return notifier.notices[4].text"), "private text");
   }
 } // namespace
