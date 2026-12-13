@@ -775,4 +775,96 @@ namespace
     EXPECT_FALSE(Bool("return MayStart()"));
   }
 
+  // The lobby screen, the restore lobby and the game's panels compile in the game's Lua too.
+  TEST_F(
+    LuaLauncherFiles,
+    EveryLobbyAndGamePanelFileCompiles
+  )
+  {
+    int files = 0;
+    for (const char* folder : {"/../room", "/../lobby", "/../game"}) {
+      for (const auto& entry : std::filesystem::directory_iterator(std::string(SCFA_LAUNCHER_LUA_DIR) + folder)) {
+        if (entry.path().extension() != ".lua") {
+          continue;
+        }
+        std::ifstream in(entry.path(), std::ios::binary);
+        const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        std::string message;
+        EXPECT_EQ(Load(source, &message), 0) << entry.path().filename().string() << ": " << message;
+        ++files;
+      }
+    }
+    EXPECT_GT(files, 3);
+  }
+
+  // A joining player's view of a restored game (issues #576, #580): the save's map and time, every seat, and whether
+  // this player has the save, as the lobby screen shows them.
+  class LuaRestoreView : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../lobby/restore.lua", std::ios::binary);
+      ASSERT_TRUE(in.good());
+      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      Run(R"(
+        function LOG() end
+        function WARN() end
+        function ForkThread() end
+        chat = {}
+        sent = {}
+        have = false
+        function ScfaSave_Disarm() end
+        function ScfaSave_Find(id) return have and ('saves/' .. id .. '.scfamp') or nil end
+        function ScfaSave_Arm(path) return true end
+        L = {
+          HostID = function() return 1 end,
+          IsHost = function() return false end,
+          GameInfo = function() return { PlayerOptions = {} } end,
+          AddChatText = function(text) table.insert(chat, text) end,
+          Comm = function() return { SendData = function(self, to, data) table.insert(sent, data) end } end,
+        })");
+      Run(source);
+      Run(R"(
+        handlers = {}
+        Install(L, handlers)
+        message = { Type = 'ScfaRestore', SenderID = 1, Id = 'c517b10f', Map = '/maps/scmp_009/scmp_009.scmap',
+          Seconds = 754, Slots = {
+            [1] = { Name = 'Dostya', OwnerID = '2', Human = true, Open = false },
+            [2] = { Name = 'test', OwnerID = '1', Human = true, Open = true },
+            [3] = { Name = 'postman', OwnerID = '5', Human = true, Open = false } } })");
+    }
+  };
+
+  TEST_F(
+    LuaRestoreView,
+    APlayerWithTheSaveSeesItsSeats
+  )
+  {
+    EXPECT_TRUE(Bool("return View(L) == nil")); // a new game: nothing to show
+    Run("have = true handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_EQ(Str("return view.status"), "You have the saved game.");
+    EXPECT_TRUE(Bool("return view.good"));
+    EXPECT_EQ(Str("return view.map"), "/maps/scmp_009/scmp_009.scmap");
+    EXPECT_EQ(Num("return view.seconds"), 754.0);
+    EXPECT_EQ(Str("return view.seats[2].name"), "test");
+    EXPECT_TRUE(Bool("return view.seats[2].open"));
+    EXPECT_FALSE(Bool("return view.seats[3].open"));
+    EXPECT_TRUE(Bool("return sent[1].Type == 'ScfaRestoreHave' and sent[1].Have"));
+  }
+
+  TEST_F(
+    LuaRestoreView,
+    APlayerWithoutTheSaveIsToldWhy
+  )
+  {
+    // No copy, and this game can't fetch one (no ScfaSave_Fetch): the screen says so.
+    Run("handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_FALSE(Bool("return view.good"));
+    EXPECT_EQ(Str("return view.status"), "You haven't got the saved game: you haven't got this save");
+    // The host goes back to a new game: nothing to show again.
+    Run("handlers.ScfaRestore.Handle({ Type = 'ScfaRestore', SenderID = 1, Id = false })");
+    EXPECT_TRUE(Bool("return View(L) == nil"));
+  }
+
 } // namespace

@@ -8,7 +8,8 @@
 -- `L` is what the lobby hook hands in: FAF's lobby state and functions, which are locals of FAF's lobby.lua.
 
 local state = false -- host: { path, id, launch, slots = { [slot] = saved army }, have = { [ownerId] = bool } }
-local joined = false -- joiner: the id the host restores, and whether this game has it
+local joined = false -- joiner: the id the host restores, whether this game has it, the save's map, time and seats
+local fetching = false -- joiner: the id being fetched from the host
 
 local function Has(name)
     local kind = type(rawget(_G, name))
@@ -75,7 +76,8 @@ local function Message(L)
             Open = SeatOpen(state.launch, options),
         }
     end
-    return { Type = 'ScfaRestore', Id = state.id, Map = state.launch.map, Slots = slots, Server = ServerGame() }
+    return { Type = 'ScfaRestore', Id = state.id, Map = state.launch.map, Seconds = state.launch.gameSeconds,
+        Slots = slots, Server = ServerGame() }
 end
 
 --- Replacements for the engine: saved player name -> the name now in that seat, for open seats someone else took.
@@ -229,13 +231,9 @@ function FillOpenSeats(L)
     end
 end
 
---- Host, before the launch: nil when the lobby matches the save, else what's wrong.
-function Check(L)
-    if not state then
-        return nil
-    end
+--- Host: nil when every seat and option matches the save, else what's wrong (the lobby screen shows it too).
+local function SeatProblem(L, message)
     local gameInfo = L.GameInfo()
-    local message = Message(L)
     for slot, saved in message.Slots do
         local now = gameInfo.PlayerOptions[slot]
         if saved.Human and saved.Open and (not now or not now.Human) then
@@ -266,6 +264,19 @@ function Check(L)
                 tostring(value) .. '.'
         end
     end
+    return nil
+end
+
+--- Host, before the launch: nil when the lobby matches the save, else what's wrong.
+function Check(L)
+    if not state then
+        return nil
+    end
+    local message = Message(L)
+    local wrong = SeatProblem(L, message)
+    if wrong then
+        return wrong
+    end
     -- The host's own choice, with the seats as they are now (on a game server, the server restores it).
     if ServerGame() then
         return nil
@@ -277,8 +288,44 @@ function Check(L)
     return nil
 end
 
+--- What the lobby screen shows of a restore, for the host and every player, or nil when the lobby is a new game:
+--- { map, seconds, seats = { [slot] = { name, human, open } }, status, good }. `status` is what the launch waits for
+--- (host) or where this player's copy of the save is (the others); `good` when nothing is missing.
+function View(L)
+    if state then
+        local message = Message(L)
+        local seats = {}
+        for slot, saved in message.Slots do
+            seats[slot] = { name = saved.Name, human = saved.Human, open = saved.Open }
+        end
+        local wrong = SeatProblem(L, message)
+        return { map = message.Map, seconds = message.Seconds, seats = seats,
+            status = wrong or 'Every saved player is in their seat.', good = not wrong }
+    end
+    if not joined then
+        return nil
+    end
+    local seats = {}
+    for slot, saved in joined.slots or {} do
+        seats[slot] = { name = saved.Name, human = saved.Human, open = saved.Open }
+    end
+    local status, good = 'You have the saved game.', true
+    if fetching == joined.id and Has('ScfaSave_FetchState') then
+        local fetch = ScfaSave_FetchState()
+        good = false
+        status = 'Getting the saved game from the host'
+        if fetch.phase == 'fetching' and (fetch.total or 0) > 0 then
+            status = string.format('%s: %d%% of %.1f MB', status, math.floor(100 * fetch.received / fetch.total),
+                fetch.total / 1048576)
+        end
+    elseif not joined.ok then
+        good = false
+        status = "You haven't got the saved game" .. (joined.why and (': ' .. joined.why) or '.')
+    end
+    return { map = joined.map, seconds = joined.seconds, seats = seats, status = status, good = good }
+end
+
 -- Joiner without the save: gets the host's copy over the lobby link (ScfaSave_Fetch), then takes it as its own.
-local fetching = false -- the id being fetched
 
 local function Fetch(L, data)
     if fetching == data.Id or not Has('ScfaSave_Fetch') then
@@ -313,7 +360,8 @@ local function Fetch(L, data)
                 local armed, why = ScfaSave_Arm(fetch.path, Replacements(L, slots))
                 L.AddChatText(armed and 'Got the saved game from the host.' or
                     ('Got the saved game from the host, but ' .. tostring(why) .. '.'))
-                joined = { id = data.Id, ok = armed, slots = slots }
+                joined = { id = data.Id, ok = armed, slots = slots, map = data.Map, seconds = data.Seconds,
+                    why = not armed and why or nil }
                 L.Comm():SendData(L.HostID(), { Type = 'ScfaRestoreHave', Id = data.Id, Have = armed and true or false })
                 return
             elseif fetch.phase == 'failed' or fetch.phase == 'idle' then
@@ -343,7 +391,7 @@ function Install(L, handlers)
                 if not joined or joined.id ~= data.Id then
                     L.AddChatText('Restoring a saved game on ' .. tostring(data.Map) .. '.')
                 end
-                joined = { id = data.Id, ok = true, slots = data.Slots or {} }
+                joined = { id = data.Id, ok = true, slots = data.Slots or {}, map = data.Map, seconds = data.Seconds }
                 L.Comm():SendData(L.HostID(), { Type = 'ScfaRestoreHave', Id = data.Id, Have = true })
                 return
             end
@@ -365,7 +413,8 @@ function Install(L, handlers)
                     L.AddChatText('The host restores a saved game, but ' .. tostring(why) .. '.')
                 end
             end
-            joined = { id = data.Id, ok = ok, slots = data.Slots or {} }
+            joined = { id = data.Id, ok = ok, slots = data.Slots or {}, map = data.Map, seconds = data.Seconds,
+                why = not ok and why or nil }
             L.Comm():SendData(L.HostID(), { Type = 'ScfaRestoreHave', Id = data.Id, Have = ok and true or false })
         end,
     }
