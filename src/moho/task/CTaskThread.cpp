@@ -511,7 +511,7 @@ namespace moho
     &task_WalkAheadWider
   );
 
-  bool sim_TaskSleep = false;
+  bool sim_TaskSleep = true;
   TConVar<bool> gTConVar_sim_TaskSleep(
     "sim_TaskSleep",
     "A task whose next runs would do nothing (an idle land navigator) leaves its stage's walk until something wakes "

@@ -37,7 +37,7 @@ namespace
 
 namespace moho
 {
-  bool sim_PoseSleep = false;
+  bool sim_PoseSleep = true;
   moho::TConVar<bool> gTConVar_sim_PoseSleep(
     "sim_PoseSleep",
     "A unit whose pose update was skipped as steady stays asleep: later updates are skipped without the steady test "
