@@ -22,10 +22,13 @@ import (
 
 // Seat is one seat of a lobby, as asked for and as reported.
 type Seat struct {
-	Seat    int    `json:"seat"`
-	Kind    string `json:"kind"` // human, ai
-	Name    string `json:"name"`
-	UID     int    `json:"uid,omitempty"`
+	Seat int    `json:"seat"`
+	Kind string `json:"kind"` // human, ai
+	Name string `json:"name"`
+	UID  int    `json:"uid,omitempty"`
+	// Open: a human seat asked for without a player, so UID is a stand-in (1001 and up) and no FAF id; whoever
+	// gets the seat's join line plays it. Set here, never taken from a request.
+	Open    bool   `json:"open,omitempty"`
 	AI      string `json:"ai,omitempty"`
 	Faction int    `json:"faction"`
 	Team    int    `json:"team"`
@@ -384,6 +387,7 @@ func (m *manager) validate(req *CreateRequest) (Map, error) {
 		switch s.Kind {
 		case "human":
 			humans++
+			s.Open = s.UID == 0
 			if s.UID == 0 {
 				for uids[nextUID] {
 					nextUID++

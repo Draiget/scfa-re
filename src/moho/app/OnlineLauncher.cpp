@@ -2680,12 +2680,34 @@ namespace
   }
 
   /** Why the player can't join `lobby` now, or empty. */
+  /**
+   * Issue #352: a player's own lobby on our servers ("hosted") still in its lobby with a human seat nobody has: any
+   * signed-in player may claim that seat as they join (ControlServiceClient::ClaimLobbySeat).
+   */
+  bool HasClaimableSeat(
+    const ServerRoom& lobby
+  )
+  {
+    if (lobby.origin != "hosted" || (lobby.state != "starting" && lobby.state != "lobby")) {
+      return false;
+    }
+    for (const ServerSeat& seat : lobby.seats) {
+      if (seat.kind != "ai" && seat.uid.empty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )
   {
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
       return why;
+    }
+    if (lobby.join.empty() && HasClaimableSeat(lobby)) {
+      return {};
     }
     if (lobby.join.empty()) {
       return lobby.watch.empty() ? "You have no seat in this game." : "You may only watch this game.";
@@ -2856,15 +2878,19 @@ namespace
       return BeginServerJoin(s, key, *join);
     }
     const ServerRoom* found = nullptr;
+    ControlServiceClient* foundControl = nullptr;
     std::vector<ServerRoom> lobbies;
+    std::vector<ControlServiceClient*> lobbyControls;
     for (const auto& control : s.controls) {
       for (ServerRoom& lobby : control->Lobbies()) {
         lobbies.push_back(std::move(lobby));
+        lobbyControls.push_back(control.get());
       }
     }
-    for (const ServerRoom& lobby : lobbies) {
-      if (lobby.key == key) {
-        found = &lobby;
+    for (std::size_t i = 0; i < lobbies.size(); ++i) {
+      if (lobbies[i].key == key) {
+        found = &lobbies[i];
+        foundControl = lobbyControls[i];
       }
     }
     ServerRoom fromRequest;
@@ -2883,6 +2909,14 @@ namespace
     }
     if (std::string why = WhyNotJoinable(*found); !why.empty()) {
       return std::unexpected(why);
+    }
+    if (found->join.empty() && foundControl != nullptr) {
+      // Issue #352: an open seat of another player's lobby; one request to the service, as for a listed player game.
+      auto join = foundControl->ClaimLobbySeat(key);
+      if (!join) {
+        return std::unexpected(join.error());
+      }
+      return BeginServerJoin(s, key, *join);
     }
     return BeginServerJoin(s, key, found->join);
 #else
