@@ -34,6 +34,14 @@ namespace scfa::remote::client
     constexpr std::int32_t kMostPredictedBeats = 32;
     /** World units between members of a group moved together, for the radius its shape is pulled into. */
     constexpr float kGroupSpacing = 2.5f;
+    /**
+     * How much a correction may lengthen the step a display tick draws: this share of the prediction's own step, and
+     * at least `kLeastCorrectionStep` world units or `kCorrectionErrorShare` of the correction (a unit standing still
+     * settles, a large correction doesn't linger).
+     */
+    constexpr float kCorrectionStepShare = 0.5f;
+    constexpr float kLeastCorrectionStep = 0.03f;
+    constexpr float kCorrectionErrorShare = 0.1f;
 
     struct SQuat
     {
@@ -415,9 +423,36 @@ namespace scfa::remote::client
         unit.eq = SSynthTransform{};
       } else {
         const float keep = mConfig.smoothSeconds > 0.0f ? std::exp(-mConfig.beatSeconds / mConfig.smoothSeconds) : 0.0f;
-        unit.ex *= keep;
-        unit.ey *= keep;
-        unit.ez *= keep;
+        // A large correction faded this way drew half of itself in one tick: where it went the way the unit moves (the
+        // prediction switching from an order's start to the data's motion, two views in one) that tick showed as a
+        // jump. The share that lengthens the drawn step is held to half of the step the prediction takes (and a little
+        // more, so a unit standing still settles); a share that shortens it is drawn as before, as holding that back
+        // too stopped units that were getting going or braking.
+        float release = 1.0f - keep; // the share of the correction this tick draws
+        if (release > 0.0f) {
+          const float sx = raw.px + unit.ex - unit.shownAt.px; // the step drawn with none of it
+          const float sz = raw.pz + unit.ez - unit.shownAt.pz;
+          const float step = PlaneLength(sx, sz);
+          const float errorFlat = PlaneLength(unit.ex, unit.ez);
+          const float most = std::max(
+            (1.0f + kCorrectionStepShare) * step,
+            step + std::max(kLeastCorrectionStep, kCorrectionErrorShare * errorFlat)
+          );
+          const float dx = sx - release * unit.ex;
+          const float dz = sz - release * unit.ez;
+          if (errorFlat > 1e-6f && PlaneLength(dx, dz) > most) {
+            // The largest share whose drawn step stays within `most`: |s - t e| = most, the root above 0.
+            const float ee = errorFlat * errorFlat;
+            const float se = sx * unit.ex + sz * unit.ez;
+            const float rest = step * step - most * most; // <= 0
+            const float t = (se + std::sqrt(std::max(0.0f, se * se - ee * rest))) / ee;
+            release = std::clamp(t, 0.0f, release);
+          }
+        }
+        const float keepPlace = 1.0f - release;
+        unit.ex *= keepPlace;
+        unit.ey *= keepPlace;
+        unit.ez *= keepPlace;
         SetQuat(unit.eq, Fade(QuatOf(unit.eq), keep));
       }
     }

@@ -699,3 +699,41 @@ TEST(
   EXPECT_NEAR(shownSecond.back().pz, 6.5f, 0.05f);
   EXPECT_EQ(predictor.Stats().snaps, 0u);
 }
+
+// The prediction gets a unit going at its blueprint acceleration, but the server has it at full speed from its first
+// step (a unit already rolling, a slope): once the data shows the unit going, the prediction moves a long way ahead at
+// once. The screen catches up over a few ticks, never drawing a step longer than one and a half of the unit's own
+// (with a little to spare), instead of half of the whole correction in one tick.
+TEST(
+  OwnUnitPredictor,
+  APredictionBehindTheServerCatchesUpWithoutAJump
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  SRig rig;
+  rig.place = MovesFrom(kApplied);
+  rig.motion.acceleration = 3.0f; // a second to full speed in the prediction
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    rig.Tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = 100.0f;
+  command.expectedBeat = kApplied;
+  rig.predictor.OnCommandSent(command);
+  float largestStep = 0.0f;
+  for (std::int32_t now = kClick; now < kClick + 40; ++now) {
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kApplied);
+    }
+    rig.Tick(now);
+    largestStep = std::max(largestStep, Gap(rig.shown[rig.shown.size() - 2], rig.shown.back()));
+  }
+  EXPECT_GT(rig.predictor.Stats().corrections, 0u);
+  EXPECT_LE(largestStep, kSpeed * 0.1f * 1.5f + 0.06f) << "the correction showed as a jump";
+  // It catches up: in the end it stands where the server has it at the led beat.
+  const std::int32_t lastNow = kClick + 39;
+  EXPECT_NEAR(rig.shown.back().px, rig.place(lastNow - rig.latency - rig.depth + rig.lead).px, 0.05f);
+}
