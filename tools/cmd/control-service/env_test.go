@@ -124,6 +124,9 @@ func (f *fakeHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"access": f.poolAccess, "code": "c0de"}, "usage": map[string]any{"games": 0, "queued": len(f.requests)}})
 	case p == "/api/v1/maps":
 		f.write(w, 200, map[string]any{"ok": true, "maps": f.maps})
+	case p == "/api/v1/maps/cache" || strings.HasPrefix(p, "/api/v1/maps/cache/"):
+		body, _ := io.ReadAll(r.Body)
+		f.write(w, 200, map[string]any{"ok": true, "seen": r.Method + " " + r.URL.EscapedPath() + " " + string(body)})
 	case p == "/api/v1/plan" && r.Method == http.MethodPost:
 		warnings := []any{}
 		if !f.fits {

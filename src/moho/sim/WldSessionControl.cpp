@@ -1,9 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include <mutex>
 
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
+#include "moho/net/SessionSave.h"
 #include "moho/sim/CWldSessionPrivate.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
@@ -11,6 +12,7 @@
 
 #include <chrono>
 
+#include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
 #include "moho/resource/ResourceManager.h"
@@ -408,6 +410,7 @@ namespace moho
       // Engine addition (issue #275), as WLD_DoLoading: does nothing unless a save came with this
       // client's seat (a rejoin is a network session, which never starts early).
       REJOIN_PrepareRestore(*sessionInfo);
+      SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
       REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
       SIM_SetSessionPacing(SelectSessionPacing(sessionInfo->mIsReplay, sessionInfo->mIsMultiplayer, clientManager));
       ISTIDriver* driver = SIM_CreateDriver(
@@ -526,6 +529,10 @@ namespace moho
       // Engine addition (wld_StartSimEarly): a sim started early (StartSimEarly) has had everything
       // up to its driver below; the session is built as before and takes that driver.
       const bool simStartedEarly = sEarlySim.driver != nullptr;
+
+      // Engine addition (ren_Backdrop): every session starts drawn in full; the launcher's battle asks for backdrop
+      // mode once its launcher covers it, and nothing else ever does.
+      REN_ResetBackdrop();
 
       // Engine addition: fix the FAF game version - and with it the engine
       // patches the sim applies - before the replay sink records it and before
@@ -648,6 +655,7 @@ namespace moho
         } else {
           // Engine addition (issue #275): does nothing unless a save came with this client's seat.
           REJOIN_PrepareRestore(*sessionInfo);
+          SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
           REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
           // Engine addition: replays and single-player sessions get a beat lead (`sim_ReplayLead`,
           // `sim_LocalLead`); a session with any network connector keeps the original pacing.
@@ -1059,6 +1067,7 @@ namespace moho
       }
 
       REJOIN_MainFrame(*simDriver);
+      SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
       simDriver->Dispatch();
       CClientManagerImpl* const clientManager = simDriver->GetClientManager();
       if (clientManager != nullptr && clientManager->IsEveryoneReady()) {
@@ -1100,6 +1109,7 @@ namespace moho
 
       if (ISTIDriver* const simDriver = sSimDriver.get(); simDriver != nullptr && !simSwapping) {
         REJOIN_MainFrame(*simDriver);
+        SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
         simDriver->Dispatch();
 
         if (replaySession != nullptr) {

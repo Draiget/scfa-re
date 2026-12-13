@@ -982,6 +982,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
+  moho/render/Backdrop.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
   moho/render/VisualPreset.cpp
@@ -1135,6 +1136,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CReplayClient.cpp
   moho/net/PeerFeatures.cpp
   moho/net/RejoinKey.cpp
+  moho/net/SessionSave.cpp
   moho/serialization/SSavedGameArmyInfoVectorReflection.cpp
   gpg/core/reflection/SerializationError.cpp
   gpg/core/streams/BinaryReader.cpp
@@ -1211,5 +1213,6 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
+  platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
 )

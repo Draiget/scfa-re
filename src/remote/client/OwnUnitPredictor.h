@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstdint>
@@ -50,7 +50,7 @@ namespace scfa::remote::client
   {
     float maxSpeed = 0.0f;
     float acceleration = 0.0f;
-    float brake = 0.0f;
+    float brake = 0.0f; // 0: the blueprint has no MaxBrake, and the unit brakes at `acceleration` (as the engine does)
     float turnRateDegrees = 0.0f;
     bool groundFollow = false; // stands on the terrain (land units): heights from `SetHeights`
     bool leads = false;        // may be shown ahead at all (mobile, not air, not attached)
@@ -72,6 +72,7 @@ namespace scfa::remote::client
     std::uint64_t displayed = 0;          // unit transforms given to the display
     std::uint64_t ledDisplayed = 0;       // of them, shown ahead of the display beat
     std::uint64_t predictedDisplayed = 0; // of them, past the newest view (worked out, not the server's)
+    std::uint64_t reactionsMeasured = 0;  // orders whose start the server's data showed (ReactionBeats)
   };
 
   class COwnUnitPredictor
@@ -142,6 +143,22 @@ namespace scfa::remote::client
       return mUnits.contains(id);
     }
 
+    /** The ground point of `id`'s newest order goal; false: none. For `net_ClientPredictTrace`. */
+    [[nodiscard]] bool NewestGoal(
+      const std::uint32_t id,
+      float& x,
+      float& z
+    ) const
+    {
+      const auto found = mUnits.find(id);
+      if (found == mUnits.end() || found->second.goals.empty()) {
+        return false;
+      }
+      x = found->second.goals.back().x;
+      z = found->second.goals.back().z;
+      return true;
+    }
+
     /** Where `id` stands at `beat` with what the client knows now (no offset); false: unknown. For the tests. */
     [[nodiscard]] bool RawAt(std::uint32_t id, std::int32_t beat, SSynthTransform& out) const;
 
@@ -152,6 +169,21 @@ namespace scfa::remote::client
     [[nodiscard]] std::int32_t NewestBeat() const noexcept
     {
       return mNewest;
+    }
+    /**
+     * How many beats after a move order goes in the server's data shows the unit acting on it (the sim starts a move
+     * a few beats later: a path search, the steering's turn), the median of the last orders measured. The prediction
+     * starts an order's move that much after its beat, and the driver shows own units that much further ahead, so the
+     * move shows at the click and the server's start matches it.
+     */
+    [[nodiscard]] std::int32_t ReactionBeats() const noexcept
+    {
+      return mReactionBeats;
+    }
+    /** The beat own units are shown at this tick (the display's beat and the lead). */
+    [[nodiscard]] std::int32_t LedBeat() const noexcept
+    {
+      return mDisplayBeat;
     }
 
   private:
@@ -169,6 +201,10 @@ namespace scfa::remote::client
       float z = 0.0f;
       std::int32_t beat = 0; // the beat it goes in: the answer's, else the driver's estimate
       bool answered = false;
+      bool reactionSeen = false; // its start in the data was measured (ReactionBeats)
+      // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
+      // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
+      bool guessed = false;
     };
     struct SUnit
     {
@@ -180,6 +216,9 @@ namespace scfa::remote::client
       SSynthTransform shownAt;
       SSynthTransform rawAt;
       std::int32_t rawBeat = 0;
+      // The step on the ground the last tick drew.
+      float stepX = 0.0f;
+      float stepZ = 0.0f;
       // The correction still to fade: position, and orientation as a quaternion (w, x, y, z).
       float ex = 0.0f;
       float ey = 0.0f;
@@ -196,6 +235,16 @@ namespace scfa::remote::client
     /** The server's transform of `unit` at `beat` (its latest at or before); false: none that old. */
     [[nodiscard]] static bool AuthAt(const SUnit& unit, std::int32_t beat, SSynthTransform& out);
     [[nodiscard]] bool Raw(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
+    /**
+     * Whether the server's data shows `unit` acting on an order that went in at `beat`: its motion at the newest view
+     * differs from its motion just before that beat (it turned, braked or got going).
+     */
+    [[nodiscard]] bool ReactedSince(const SUnit& unit, std::int32_t beat) const;
+    /**
+     * The first beat after `beat` whose step in the server's data differs from the unit's step just before it (a
+     * smaller change than ReactedSince asks: a unit braking gently differs a little first); `mNewest` when none.
+     */
+    [[nodiscard]] std::int32_t FirstChangedStep(const SUnit& unit, std::int32_t beat) const;
     /** The goal a unit follows at `beat` in the prediction, null when none. */
     [[nodiscard]] const SGoal* GoalAt(const SUnit& unit, std::int32_t beat) const;
     void Trim(SUnit& unit) const;
@@ -203,7 +252,9 @@ namespace scfa::remote::client
     SPredictConfig mConfig;
     HeightAt mHeights;
     std::unordered_map<std::uint32_t, SUnit> mUnits;
-    std::deque<SPending> mPending; // sent and not answered, oldest first
+    std::deque<SPending> mPending;       // sent and not answered, oldest first
+    std::deque<std::int32_t> mReactions; // the last orders' starts in the data, beats after they went in
+    std::int32_t mReactionBeats = 2;     // their median; 2 before any was measured
     std::uint64_t mSent = 0;
     std::int32_t mNewest = -1;     // the newest real beat
     std::int32_t mDisplayBeat = 0; // this tick's display beat, lead included

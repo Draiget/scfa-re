@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/tasks/CUnitPatrolTask.h"
 #include "gpg/core/profiling/Profiler.h"
 #include "moho/unit/tasks/CUnitPatrolTaskTypeInfo.h"
@@ -274,6 +274,9 @@ namespace moho
    */
   CUnitPatrolTask::~CUnitPatrolTask()
   {
+#if SCFA_ARCH_64BIT
+    COGrid::ReleasePatrolCandidates(this); // engine addition, sim_PatrolCandidates
+#endif
     // (1) Unconditionally unlink the command-event listener lane
     // (0x0061B17A: splice prev/next, then self-relink the node).
     Listener<ECommandEvent>::ListUnlink();
@@ -527,9 +530,14 @@ namespace moho
 
     gpg::core::FastVectorN<CollisionResult, 10> collisions;
     Sim* const sim = unit->SimulationRef;
+#if SCFA_ARCH_64BIT
+    // Engine addition (sim_PatrolCandidates): the same candidates in the same order; only `sourceEntity` is read below.
+    sim->mOGrid->CollectPatrolCandidates(collisions, mSearchBox, this);
+#else
     sim->mOGrid->CollectEntitiesInBox(
       collisions, static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop), mSearchBox
     );
+#endif
 
     Entity* bestCandidate = nullptr;
     float bestWeightedDistanceSq = gpg::pInf;

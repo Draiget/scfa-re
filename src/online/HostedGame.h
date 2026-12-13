@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <atomic>
@@ -43,6 +43,8 @@ namespace scfa::online
     std::string version;                 ///< the game's version, for the list
     std::string region;
     int lobbyMinutes = 30; ///< how long the server's lobby waits for the game to start
+    /// Issue #577: where the host's multiplayer saves are; the host's lobby may restore one (`--restore-folder`).
+    std::string saveFolder;
   };
 
   struct HostedSeat

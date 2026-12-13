@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 
 // A server game the player's own game hosts (src/online/HostedGame.h): its seats, match file, join lines and the
 // server's arguments, and the child program it runs (platform::process::Child).
@@ -7,7 +7,9 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -88,6 +90,18 @@ TEST(
     EXPECT_NE(match.find("OwnerID = '" + std::to_string(seat.uid) + "'"), std::string::npos);
   }
   EXPECT_NE(match.find("PlayerName = 'Host\\'Name'"), std::string::npos) << "a quote in a name can't end the string";
+  // FAF's lobby.lua ejects a joining player whose name is shorter than 2 characters: an open seat has a name.
+  EXPECT_EQ(match.find("PlayerName = ''"), std::string::npos);
+  EXPECT_NE(match.find("PlayerName = 'Player 2'"), std::string::npos);
+  // The seats keep their faction through a player-hosted launch, and the sim has no commander for 5 ("random").
+  EXPECT_EQ(match.find("Faction = 5"), std::string::npos);
+  for (std::uint32_t seed = 0; seed < 64; ++seed) {
+    const std::string drawn = scfa::online::HostedMatchFile(spec, seats, seed);
+    for (std::size_t at = drawn.find("Faction = "); at != std::string::npos; at = drawn.find("Faction = ", at + 1)) {
+      const char faction = drawn[at + std::strlen("Faction = ")];
+      EXPECT_TRUE(faction >= '1' && faction <= '4') << "seed " << seed << ": Faction = " << faction;
+    }
+  }
 }
 
 TEST(
@@ -117,6 +131,14 @@ TEST(
   EXPECT_EQ(args[7], "1200");
   EXPECT_EQ(args[8], "/init");
   EXPECT_EQ(args[9], "init_faf.lua");
+  // Issue #577: the host's save folder, for a lobby that restores one of the host's saves.
+  HostedGameSpec withSaves = spec;
+  withSaves.saveFolder = "C:/saves";
+  const auto saveArgs = scfa::online::HostedServerArgs(withSaves, "m.lua");
+  ASSERT_GE(saveArgs.size(), 12u);
+  EXPECT_EQ(saveArgs[8], "--restore-folder");
+  EXPECT_EQ(saveArgs[9], "C:/saves");
+  EXPECT_EQ(saveArgs[10], "/init");
 }
 
 TEST(

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) without the launcher: which
 // releases a build is offered, and whether it installs them by itself or only shows the download page (issue #525).
 
@@ -253,6 +253,38 @@ namespace
     // The launcher made again after a match.
     Run("updates = Create(launcher) updates:Offer(Signed('2026.11.018')) updates:PollStaging()");
     EXPECT_EQ(Str("return updates.staging"), "2026.11.017");
+  }
+
+  // FAF's GetVersion writes a log line on every call, and the launcher's status bar asks for the version on every
+  // refresh (twice a second): the launcher reads it through GetVersionData, which writes nothing.
+  TEST_F(
+    LuaLauncherUpdates,
+    TheGameVersionIsReadWithoutALogLine
+  )
+  {
+    Run(R"(
+      logged = 0
+      versionModule = { GetVersion = function() logged = logged + 1 return '3841' end,
+                        GetVersionData = function() return '3841', 'FAF', 'f643861' end }
+      local plainImport = import
+      function import(path)
+        if path == '/lua/version.lua' then return versionModule end
+        return plainImport(path)
+      end
+      for i = 1, 10 do FafGameVersion() FafGameVersionText() end)");
+    EXPECT_EQ(Num("return logged"), 0.0);
+    EXPECT_EQ(Num("return FafGameVersion()"), 3841.0);
+    EXPECT_EQ(Str("return FafGameVersionText()"), "3841");
+    // FAF's files from before GetVersionData still give the version.
+    Run("versionModule.GetVersionData = nil");
+    EXPECT_EQ(Num("return FafGameVersion()"), 3841.0);
+    // Game files without version.lua: nil, and no import that would warn on every refresh.
+    Run(R"(
+      imported = 0
+      function DiskGetFileInfo() return false end
+      versionModule.GetVersion = function() imported = imported + 1 return '1' end)");
+    EXPECT_TRUE(Bool("return FafGameVersionText() == nil and FafGameVersion() == nil"));
+    EXPECT_EQ(Num("return imported"), 0.0);
   }
 
   // FAF's game files (updates.lua PollGameFiles): checked once signed in; staged ones are offered as a restart, and
@@ -579,7 +611,15 @@ namespace
         inBattle = true
         function SessionIsActive() return inBattle end
         function SessionGetScenarioInfo() return { Options = { ScfaMenuBattle = true } } end
-        function ExitGame() end)");
+        function ExitGame() end
+        commands = {}
+        function ConExecute(command) table.insert(commands, command) end
+        function LastCommand(prefix)
+          for i = table.getn(commands), 1, -1 do
+            if string.find(commands[i], prefix, 1, true) == 1 then return commands[i] end
+          end
+          return nil
+        end)");
       Run(source);
     }
   };
@@ -675,6 +715,23 @@ namespace
     EXPECT_NEAR(Num("return volumes.VO"), 0.4, 1e-6);
   }
 
+  // Backdrop mode (ren_Backdrop: fewer frames, a smaller render scale while the launcher covers the battle) ends with
+  // the battle, whichever way it ends, so the front end and the next game are drawn in full.
+  TEST_F(
+    LuaLauncherBattleSound,
+    LeavingTheBattleEndsBackdropMode
+  )
+  {
+    Run("Backdrop(true)");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 1");
+    Run("Leave('Join')");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
+    Run("Backdrop(true) loading = true EndForMatch()");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
+    Run("Backdrop(true) FrontEnd()");
+    EXPECT_EQ(Str("return LastCommand('ren_Backdrop')"), "ren_Backdrop 0");
+  }
+
   TEST_F(
     LuaLauncherBattleSound,
     NoSoundGivesNoVolumes
@@ -698,4 +755,116 @@ namespace
     std::string message;
     EXPECT_EQ(Load(source, &message), 0) << message;
   }
+  // A launcher shown just before a handed-over game's launch starts its battle a moment later; by then the game's
+  // lobby may be up, and the battle's session would end it. No battle while a FAF match is underway.
+  TEST_F(
+    LuaLauncherBattleSound,
+    NoBattleWhileAFafMatchIsUnderway
+  )
+  {
+    EXPECT_TRUE(Bool("return MayStart()")); // no online status at all: the battle may start
+    Run("status = { match = 'idle' } function FafOnline_Status() return status end");
+    EXPECT_TRUE(Bool("return MayStart()"));
+    for (const char* state : {"preparing", "running", "ending"}) {
+      Run(std::string("status.match = '") + state + "'");
+      EXPECT_FALSE(Bool("return MayStart()")) << state;
+    }
+    Run("status.match = 'failed'"); // a failed match is over
+    EXPECT_TRUE(Bool("return MayStart()"));
+    Run("options.scfa_menu_battle = false"); // the option still turns it off
+    EXPECT_FALSE(Bool("return MayStart()"));
+  }
+
+  // The lobby screen, the restore lobby and the game's panels compile in the game's Lua too.
+  TEST_F(
+    LuaLauncherFiles,
+    EveryLobbyAndGamePanelFileCompiles
+  )
+  {
+    int files = 0;
+    for (const char* folder : {"/../room", "/../lobby", "/../game"}) {
+      for (const auto& entry : std::filesystem::directory_iterator(std::string(SCFA_LAUNCHER_LUA_DIR) + folder)) {
+        if (entry.path().extension() != ".lua") {
+          continue;
+        }
+        std::ifstream in(entry.path(), std::ios::binary);
+        const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        std::string message;
+        EXPECT_EQ(Load(source, &message), 0) << entry.path().filename().string() << ": " << message;
+        ++files;
+      }
+    }
+    EXPECT_GT(files, 3);
+  }
+
+  // A joining player's view of a restored game (issues #576, #580): the save's map and time, every seat, and whether
+  // this player has the save, as the lobby screen shows them.
+  class LuaRestoreView : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../lobby/restore.lua", std::ios::binary);
+      ASSERT_TRUE(in.good());
+      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      Run(R"(
+        function LOG() end
+        function WARN() end
+        function ForkThread() end
+        chat = {}
+        sent = {}
+        have = false
+        function ScfaSave_Disarm() end
+        function ScfaSave_Find(id) return have and ('saves/' .. id .. '.scfamp') or nil end
+        function ScfaSave_Arm(path) return true end
+        L = {
+          HostID = function() return 1 end,
+          IsHost = function() return false end,
+          GameInfo = function() return { PlayerOptions = {} } end,
+          AddChatText = function(text) table.insert(chat, text) end,
+          Comm = function() return { SendData = function(self, to, data) table.insert(sent, data) end } end,
+        })");
+      Run(source);
+      Run(R"(
+        handlers = {}
+        Install(L, handlers)
+        message = { Type = 'ScfaRestore', SenderID = 1, Id = 'c517b10f', Map = '/maps/scmp_009/scmp_009.scmap',
+          Seconds = 754, Slots = {
+            [1] = { Name = 'Dostya', OwnerID = '2', Human = true, Open = false },
+            [2] = { Name = 'test', OwnerID = '1', Human = true, Open = true },
+            [3] = { Name = 'postman', OwnerID = '5', Human = true, Open = false } } })");
+    }
+  };
+
+  TEST_F(
+    LuaRestoreView,
+    APlayerWithTheSaveSeesItsSeats
+  )
+  {
+    EXPECT_TRUE(Bool("return View(L) == nil")); // a new game: nothing to show
+    Run("have = true handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_EQ(Str("return view.status"), "You have the saved game.");
+    EXPECT_TRUE(Bool("return view.good"));
+    EXPECT_EQ(Str("return view.map"), "/maps/scmp_009/scmp_009.scmap");
+    EXPECT_EQ(Num("return view.seconds"), 754.0);
+    EXPECT_EQ(Str("return view.seats[2].name"), "test");
+    EXPECT_TRUE(Bool("return view.seats[2].open"));
+    EXPECT_FALSE(Bool("return view.seats[3].open"));
+    EXPECT_TRUE(Bool("return sent[1].Type == 'ScfaRestoreHave' and sent[1].Have"));
+  }
+
+  TEST_F(
+    LuaRestoreView,
+    APlayerWithoutTheSaveIsToldWhy
+  )
+  {
+    // No copy, and this game can't fetch one (no ScfaSave_Fetch): the screen says so.
+    Run("handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_FALSE(Bool("return view.good"));
+    EXPECT_EQ(Str("return view.status"), "You haven't got the saved game: you haven't got this save");
+    // The host goes back to a new game: nothing to show again.
+    Run("handlers.ScfaRestore.Handle({ Type = 'ScfaRestore', SenderID = 1, Id = false })");
+    EXPECT_TRUE(Bool("return View(L) == nil"));
+  }
+
 } // namespace

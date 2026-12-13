@@ -238,6 +238,7 @@ end
 --- failed (two such and the launcher stops starting it for this run of the game).
 function FrontEnd()
     RestoreSound()
+    Backdrop(false)
     if loading then
         loading = false
         ConExecute('UI_RenderUnitBars true')
@@ -253,8 +254,24 @@ function FrontEnd()
     end
 end
 
+--- Backdrop mode (the engine's ren_Backdrop): while the launcher covers the battle it is drawn at fewer frames and a
+--- smaller render scale (ren_BackdropFps, ren_BackdropScale), as it kept the graphics card as busy as a real game.
+--- Off while the player watches it, and at the end; the engine also turns it off at every session's start and ignores
+--- it with no session running.
+function Backdrop(on)
+    ConExecute('ren_Backdrop ' .. (on and '1' or '0'))
+end
+
 --- Whether a battle may start: wanted, and not failed twice already.
 function MayStart()
+    -- Never while a FAF match is underway: a launcher shown just before a handed-over game's launch asks a moment
+    -- later, when that game's lobby may already be up, and the battle's session would end it.
+    -- (A failed match is over, as for the engine.)
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    local match = status.match or 'idle'
+    if match ~= 'idle' and match ~= 'failed' then
+        return false
+    end
     return Wanted() and Starts().failed < 2
 end
 
@@ -337,6 +354,7 @@ function Leave(method, args)
     LOG('MENU BATTLE: ending it for ' .. tostring(method) .. (loading and not InBattle() and ' (still loading)' or ''))
     loading = false -- asked for: not a battle that failed to show
     EndSound()
+    Backdrop(false)
     ExitGame()
     return true
 end
@@ -358,6 +376,7 @@ function EndForMatch()
         LOG('MENU BATTLE: ending it for a FAF match')
         loading = false
         EndSound()
+        Backdrop(false)
         ExitGame()
     end
 end
@@ -907,5 +926,8 @@ function OnGameUI()
     end
     ForkThread(Director)
     ForkThread(HideHud)
+    -- The launcher covers it now: fewer frames, a smaller render scale (Watch the battle draws it in full).
+    local watching = launcher and launcher.watching
+    Backdrop(not watching)
     LOG('MENU BATTLE: the launcher is over the battle')
 end

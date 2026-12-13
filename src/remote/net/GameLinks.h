@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <array>
@@ -162,6 +162,12 @@ namespace scfa::remote::net
      * when the link goes. A client that doesn't know it ignores it, as any unknown kind.
      */
     Closing = 23,
+    /**
+     * Both ways, reliable (issue #577): the multiplayer save vote of a game on a server, which runs the vote and saves
+     * (remote/SaveVoteMessages.h). Player to server: ask, or answer. Server to player: the vote as it stands. A game
+     * that doesn't know it ignores it, as any unknown kind.
+     */
+    SaveVote = 24,
   };
 
   /** What became of a player's command. */

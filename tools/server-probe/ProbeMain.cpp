@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition, dedicated server: a stand-in for a player, to try a game server over a real socket
 // without a game. It joins with a uid and token, says it has loaded, and at the given seconds sends
 // commands and orders, vanishes or leaves. Every view it receives is decoded, as a client would, and checked
@@ -46,6 +46,7 @@
 #include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "remote/FocusAndCameras.h"
+#include "remote/SaveVoteMessages.h"
 #include "remote/SpeedLimit.h"
 #include "remote/net/Datagram.h"
 #include "remote/FrameWindow.h"
@@ -256,6 +257,8 @@ namespace
     bool linkThread = false; // issue #529: the link reads and acknowledges on a thread of its own, as the game client's
     bool congestionControl = true; // issue #529: a congestion window on the player's channel, as the game client's
     double leaveAt = -1.0;
+    double saveAskAt = -1.0; // issue #577: asks the server for a save vote this many seconds in
+    int saveAnswer = -1;     // issue #577: answers a vote it is asked in: 1 yes, 0 no, -1 not at all
     double rateEvery = 0.0; // > 0: every this many seconds, the view bytes of that interval as KB/s (plan WPR.7)
     double orderAt = -1.0;
     // > 0: after the first order, another every this many seconds, each a short move beside the unit (so it stays
@@ -502,6 +505,10 @@ namespace
 
       } else if (name == "--leave-at") {
         out.leaveAt = Argument(value);
+      } else if (name == "--save-ask-at") {
+        out.saveAskAt = Argument(value);
+      } else if (name == "--save-answer") {
+        out.saveAnswer = std::string(value) == "yes" ? 1 : (std::string(value) == "no" ? 0 : -1);
       } else if (name == "--rate-every") {
         out.rateEvery = Argument(value);
       } else if (name == "--order-at") {
@@ -1453,7 +1460,7 @@ int main(
       "usage: scfa_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
       "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
       "[--link-thread] [--no-congestion-control] "
-      "[--leave-at <s>] "
+      "[--leave-at <s>] [--save-ask-at <s>] [--save-answer yes|no] "
       "[--rate-every <s>] [--order-at <s> [--order-every <s>]] [--attack-blip-at <s>] [--forge-id-at <s>] "
       "[--attack-hidden-at <s> --hidden-id <id>] [--fuzz-at <s> [--fuzz-count <n>]] [--flood-at <s>] "
       "[--break-alliance-at <s> --break-with <army>] [--save-views <file>] [--no-view-compression] [--damage-at <s>] "
@@ -2242,6 +2249,34 @@ int main(
         lastRoster = *roster;
         continue;
       }
+      if (message[0] == static_cast<std::uint8_t>(ESeatMessage::SaveVote)) {
+        // Issue #577: the server's save vote; with --save-answer, this player answers once when asked.
+        if (const auto vote = scfa::remote::DecodeSaveVoteState(message); vote) {
+          std::println(
+            "probe {}: {:.1f} s: save vote {} phase {}: {}{}{}",
+            options.uid,
+            elapsed,
+            vote->id,
+            static_cast<int>(vote->phase),
+            vote->text,
+            vote->file.empty() ? "" : " file ",
+            vote->file
+          );
+          for (const scfa::remote::SSaveVoteVoter& voter : vote->voters) {
+            if (
+              voter.uid == options.uid && voter.answer == scfa::remote::ESaveVoteAnswer::Waiting &&
+              vote->phase == scfa::remote::ESaveVotePhase::Voting && options.saveAnswer >= 0
+            ) {
+              const std::vector<std::uint8_t> answer = scfa::remote::EncodeSaveVoteAnswer(options.saveAnswer == 1);
+              (void)link.SendReliable(answer.data(), answer.size());
+              std::println(
+                "probe {}: {:.1f} s: answered {}", options.uid, elapsed, options.saveAnswer == 1 ? "yes" : "no"
+              );
+            }
+          }
+        }
+        continue;
+      }
       if (message[0] == static_cast<std::uint8_t>(ESeatMessage::Chat)) {
         int sender = 0;
         std::span<const std::uint8_t> payload;
@@ -2673,6 +2708,11 @@ int main(
         returnAt = elapsed + options.vanishFor;
       }
       continue;
+    }
+    if (Due(options.saveAskAt, elapsed)) {
+      const std::vector<std::uint8_t> ask = scfa::remote::EncodeSaveVoteAsk();
+      (void)link.SendReliable(ask.data(), ask.size());
+      std::println("probe {}: {:.1f} s: asked for a save vote", options.uid, elapsed);
     }
     if (Due(options.leaveAt, elapsed)) {
       const auto kind = static_cast<std::uint8_t>(ESeatMessage::Leaving);

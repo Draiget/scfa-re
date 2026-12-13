@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket on
 // 127.0.0.1, and FAF's sign-in against canned answers. No test reaches the network.
 
@@ -2189,6 +2189,65 @@ TEST(
        {"eu-1/../../admin", "../r1", "eu-1/..", "./r1", "eu-1", "/r1", "eu-1/r1?x=1", "eu 1/r1"}) {
     EXPECT_FALSE(client.FollowRequest(bad)) << bad;
     EXPECT_FALSE(client.CancelRequest(bad)) << bad;
+  }
+}
+
+// #352: an open seat of a player's lobby on our servers comes with the host's stand-in uid (1001 and up) and `open`;
+// the launcher counts it open (no FAF id), so the games list offers it to others. A player's seat keeps its id.
+TEST(
+  OnlineControlService,
+  OpenSeatsStandInUidIsNoPlayer
+)
+{
+  const auto parsed = scfa::online::ParseJson(
+    R"({"key":"eu-1/l3","state":"lobby","origin":"hosted","seats":[)"
+    R"({"seat":1,"kind":"human","name":"Ann","uid":10},{"seat":2,"kind":"human","name":"Player 2","uid":1001,"open":true},)"
+    R"({"seat":3,"kind":"ai","name":"AI: rush","ai":"rush"}]})"
+  );
+  ASSERT_TRUE(parsed);
+  const scfa::online::ServerRoom lobby = scfa::online::ReadServerLobby(*parsed);
+  ASSERT_EQ(lobby.seats.size(), 3u);
+  EXPECT_EQ(lobby.origin, "hosted");
+  EXPECT_EQ(lobby.seats[0].uid, "10");
+  EXPECT_EQ(lobby.seats[1].uid, "");
+  EXPECT_EQ(lobby.seats[2].uid, "");
+}
+
+TEST(
+  OnlineControlService,
+  ClaimsAnOpenSeatOfAPlayersLobby
+)
+{
+  for (const bool withLine : {true, false}) {
+    const std::string answer = withLine
+      ? "{\"ok\":true,\"join\":\"/connectserver 203.0.113.5:27200 /servertoken t2 /serveruid 1001\"}"
+      : "{\"ok\":true}";
+    const std::string reply =
+      "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(answer.size()) +
+      "\r\nConnection: close\r\n\r\n" + answer;
+    PlainHttpServer server(reply, {}, std::chrono::milliseconds(0), std::chrono::milliseconds(0));
+    const std::string base = server.Url().substr(0, server.Url().find("/api/"));
+    scfa::online::ControlServiceClient client(base, "scfa-re-client/test");
+    client.SetTokens([] {
+      return std::expected<std::string, std::string>("ACCESS");
+    });
+    const auto join = client.ClaimLobbySeat("eu-1/l3");
+    EXPECT_TRUE(server.RequestHead().starts_with("POST /api/v1/lobbies/eu-1/l3/claim ")) << server.RequestHead();
+    EXPECT_TRUE(server.RequestHead().contains("Authorization: Bearer ACCESS"));
+    if (withLine) {
+      ASSERT_TRUE(join) << join.error();
+      EXPECT_EQ(*join, "/connectserver 203.0.113.5:27200 /servertoken t2 /serveruid 1001");
+    } else {
+      EXPECT_FALSE(join);
+    }
+  }
+  // A key that isn't a lobby's never leaves the client.
+  scfa::online::ControlServiceClient client("http://127.0.0.1:9", "scfa-re-client/test");
+  client.SetTokens([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  for (const char* const bad : {"eu-1/../../admin", "../l3", "eu-1/..", "eu-1", "/l3", "eu-1/l3?x=1"}) {
+    EXPECT_FALSE(client.ClaimLobbySeat(bad)) << bad;
   }
 }
 

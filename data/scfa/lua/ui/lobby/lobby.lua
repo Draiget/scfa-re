@@ -462,3 +462,203 @@ do
         WARN('scfa-re lobby: no join window: ' .. tostring(problem))
     end
 end
+
+--- Engine addition (multiplayer saves, issue #576): a host can restore a multiplayer save in this lobby
+--- (/scfa/modules/lua/ui/lobby/restore.lua). Two message types join FAF's own (MessageHandlers), the launch waits until
+--- the lobby matches the save, and the save's layout comes back whenever players join or move. ScfaLobbyApi.Restore is
+--- what our lobby screen calls (Start, Stop, Describe, List). Names defined in this file live in the lobby module, not
+--- in _G, so restore.lua gets the lobby's functions through L.
+do
+    local installed, problem = pcall(function()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        if not Restore.Available() then
+            return
+        end
+        local L = {
+            GameInfo = function() return gameInfo end,
+            HostUtils = function() return HostUtils end,
+            Comm = function() return lobbyComm end,
+            HostID = function() return hostID end,
+            LocalPlayerID = function() return localPlayerID end,
+            IsHost = function() return lobbyComm and lobbyComm.IsHost and lobbyComm:IsHost() or false end,
+            FindSlotForID = function(id) return FindSlotForID(id) end,
+            SetPlayerOptions = function(slot, options) return SetPlayerOptions(slot, options) end,
+            SetGameOptions = function(options) return SetGameOptions(options) end,
+            AddChatText = function(text) return AddChatText(text) end,
+        }
+        Restore.Install(L, MessageHandlers)
+        -- Test switch: /restoresavelobbylaunch ticks the host's Ready and launches once the lobby matches the save and
+        -- every human is ready (the others tick theirs with /scfatestlaunch). Started once, by whichever way the host
+        -- started the restore (the /restoresavelobby switch or the lobby screen's Load save).
+        local watchingLaunch = false
+        local WatchRestoreLaunch = function()
+            if watchingLaunch or not HasCommandLineArg('/restoresavelobbylaunch') then
+                return
+            end
+            watchingLaunch = true
+            ForkThread(function()
+                local lastWrong = nil
+                for _ = 1, 240 do
+                    WaitSeconds(1)
+                    if not Restore.Active() then
+                        watchingLaunch = false
+                        return
+                    end
+                    pcall(ScfaTestReady)
+                    local everyoneReady = true
+                    for _, player in gameInfo.PlayerOptions:pairs() do
+                        if player.Human and not player.Ready then
+                            everyoneReady = false
+                        end
+                    end
+                    local wrong = Restore.Check(L)
+                    if wrong and wrong ~= lastWrong then
+                        LOG('SAVE LOBBY: not launching yet: ' .. wrong)
+                    end
+                    lastWrong = wrong
+                    if not wrong and everyoneReady then
+                        LOG('SAVE LOBBY: the lobby matches the save, launching')
+                        TryLaunch(true)
+                        return
+                    end
+                end
+                watchingLaunch = false
+            end)
+        end
+        local restoreApi = {
+            List = function() return ScfaSave_List() end,
+            Start = function(path)
+                local ok, why = Restore.Start(L, path)
+                if ok then
+                    WatchRestoreLaunch()
+                end
+                return ok, why
+            end,
+            Stop = function() Restore.Stop(L) end,
+            Active = function() return Restore.Active() end,
+            Describe = function() return Restore.Describe() end,
+            View = function() return Restore.View(L) end, -- the save, the seats and the status, for every player
+            Usable = function() return L.IsHost() and not singlePlayer end,
+        }
+        if ScfaLobbyApi then
+            ScfaLobbyApi.Restore = restoreApi
+        end
+
+        local tryLaunch = TryLaunch
+        TryLaunch = function(skipNoObserversCheck)
+            if Restore.Active() then
+                local wrong = Restore.Check(L)
+                if not wrong then
+                    Restore.FillOpenSeats(L)
+                    wrong = Restore.Check(L)
+                end
+                if wrong then
+                    LOG('SAVE LOBBY: launch refused: ' .. wrong)
+                    AddChatText(wrong)
+                    return
+                end
+            end
+            tryLaunch(skipNoObserversCheck)
+        end
+
+        -- Test switches, once the host's lobby is up (FAF's UpdateGame runs then). Restore.Start keeps the save's
+        -- layout itself as players join and move.
+        local updateGame = UpdateGame
+        local busy = false
+        local startedFromArg = false
+        UpdateGame = function(...)
+            local result = updateGame(unpack(arg))
+            if busy or not L.IsHost() then
+                return result
+            end
+            busy = true
+            local ok, why = pcall(function()
+                -- Test switch: /restoresavelobby <path> starts the restore as soon as this host's lobby is up.
+                if not startedFromArg and HasCommandLineArg('/restoresavelobby') then
+                    startedFromArg = true
+                    local args = GetCommandLineArg('/restoresavelobby', 1)
+                    local path = args and args[1] or ''
+                    if path == 'latest' then
+                        local newest = false
+                        for _, save in ScfaSave_List() or {} do
+                            if not newest or save.time >= newest.time then
+                                newest = save
+                            end
+                        end
+                        path = newest and newest.path or ''
+                    end
+                    local started, startWhy = Restore.Start(L, path)
+                    -- Test switch: /restoresavelobbyoption <key> <value> changes one game option after the restore
+                    -- set the save's, as a host who edits the options would (the launch must refuse it).
+                    if started and HasCommandLineArg('/restoresavelobbyoption') then
+                        local option = GetCommandLineArg('/restoresavelobbyoption', 2)
+                        if option and option[1] and option[2] then
+                            L.SetGameOptions({ [option[1]] = option[2] })
+                        end
+                    end
+                    if started then
+                        WatchRestoreLaunch()
+                    end
+                    if not started then
+                        LOG('SAVE LOBBY: the save can\'t be restored: ' .. tostring(startWhy))
+                        AddChatText('The save can\'t be restored: ' .. tostring(startWhy))
+                    end
+                end
+            end)
+            busy = false
+            if not ok then
+                WARN('scfa-re lobby restore: ' .. tostring(why))
+            end
+            return result
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby restore not installed: ' .. tostring(problem))
+    end
+end
+
+--- Engine addition, test switch: /scfatestlaunch <players> makes an automated game in the normal lobby launch without
+--- clicks. Each player ticks their Ready box once they have a slot; the host presses Launch (the button's own handler,
+--- so a mod's launch rules still run) once that many humans hold slots and all are ready. Nothing else sets it.
+if HasCommandLineArg('/scfatestlaunch') then
+    local wanted = tonumber((GetCommandLineArg('/scfatestlaunch', 1) or {})[1] or '') or 2
+    ForkThread(function()
+        local presses = 0
+        for _ = 1, 600 do
+            WaitSeconds(1)
+            local button = GUI and GUI.launchGameButton
+            if (SessionIsActive and SessionIsActive()) or (button and IsDestroyed(button)) then
+                return
+            end
+            local ok, why = pcall(function()
+                if not (gameInfo and GUI and GUI.slots) then
+                    return
+                end
+                ScfaTestReady()
+                if not (lobbyComm and lobbyComm:IsHost()) or presses >= 6 then
+                    return
+                end
+                local humans, ready = 0, 0
+                for _, player in gameInfo.PlayerOptions:pairs() do
+                    if player.Human then
+                        humans = humans + 1
+                        if player.Ready then
+                            ready = ready + 1
+                        end
+                    end
+                end
+                if humans >= wanted and ready == humans then
+                    presses = presses + 1
+                    LOG('LOBBY TEST: ' .. humans .. ' players ready, pressing Launch')
+                    ScfaTestPressLaunch()
+                    return 'pressed'
+                end
+            end)
+            if not ok then
+                WARN('LOBBY TEST: ' .. tostring(why))
+            elseif why == 'pressed' then
+                WaitSeconds(9)
+            end
+        end
+    end)
+end

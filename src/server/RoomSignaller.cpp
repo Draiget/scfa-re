@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "server/RoomSignaller.h"
 
 #include <algorithm>
@@ -34,7 +34,7 @@ namespace scfa::server
     if (asked != seats) {
       return "the players in the slots aren't the match's";
     }
-    if (requested.gameMods > 0) {
+    if (requested.gameMods > 0 && !match.allowSimMods) {
       return "a dedicated server runs no sim mods";
     }
     return {};

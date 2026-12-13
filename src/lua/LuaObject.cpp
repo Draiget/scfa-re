@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "LuaObject.h"
 #include "legacy/math/X87Math.h"
 #include <Windows.h>
@@ -191,7 +191,7 @@ namespace
    */
   namespace link_log
   {
-    constexpr std::size_t kMaxObjects = std::size_t{1} << 22;
+    constexpr std::size_t kMaxObjects = std::size_t{1} << 19; // 4 MB; past it the sweep follows links unprefetched
 
     struct Log
     {

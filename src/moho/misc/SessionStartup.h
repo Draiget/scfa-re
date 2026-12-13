@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
@@ -401,4 +401,12 @@ namespace moho
    * Publishes the global Lua binder definition for `GetSessionClients`.
    */
   CScrLuaInitForm* func_GetSessionClients_LuaFuncDef();
+
+  class CWldSession;
+
+  /**
+   * Engine addition (multiplayer saves, issue #575): the header a save of `session` starts with (map, focus army,
+   * army names, scenario info text, launch info), as `InternalSaveGame` builds it.
+   */
+  [[nodiscard]] SSavedGameHeader SESSION_BuildSavedGameHeader(CWldSession* session);
 } // namespace moho

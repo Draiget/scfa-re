@@ -402,7 +402,8 @@ endif()
 # --- scfa_sim_math_tests (plan WPL.23) ---------------------------------------------------
 # The golden sim-math tests (tests/sim_math) on every scfa_sim object, as Windows runs
 # them on scfa_engine: every golden case, the pathfinder's and the random stream's too.
-add_executable(scfa_sim_math_tests "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp")
+add_executable(scfa_sim_math_tests "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim_math/SimKernelTests.cpp")
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_sim gtest)
 target_compile_definitions(scfa_sim_math_tests PRIVATE
   SCFA_SIM_MATH_GOLDEN="${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
@@ -515,6 +516,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRouter.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
@@ -534,6 +536,9 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/ReplayLogTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ArmyBoardTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ListenerLimitTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ControlChannel.cpp"
@@ -579,6 +584,10 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/CommandLaneTests.cpp"
   # The decals and sounds lanes: their framing, the server's per-army decal routes, the client's receiver.
   "${PROJECT_SOURCE_DIR}/tests/remote/DecalSoundLaneTests.cpp"
+  # The client's walk lead: a looping track moved on a pose's bones.
+  "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
+  # Own shots made while their unit is shown ahead.
+  "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
@@ -604,6 +613,21 @@ add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
+# A multiplayer save passed over the lobby link (moho/net/SessionSave.cpp, issue #576).
+add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/SessionSaveTransferTests.cpp")
+target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_session_save_transfer_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
+# Recon blip records: entity update scroll snapshots, and the blip max health a multiplayer save keeps (issue #578).
+add_executable(scfa_recon_scroll_packet_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReconScrollPacketTests.cpp")
+target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_recon_scroll_packet_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
+# The default animation skeleton saved through a pose's shared_ptr (issue #578).
+add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
+target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_default_skeleton_archive_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
@@ -747,7 +771,8 @@ _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
   tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
-  tests/remote/OwnUnitPredictorTests.cpp src/remote/client/OwnUnitPredictor.cpp src/remote/client/BeatSynthesis.cpp)
+  tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp src/remote/client/OwnUnitPredictor.cpp
+  src/remote/client/BeatSynthesis.cpp)
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect

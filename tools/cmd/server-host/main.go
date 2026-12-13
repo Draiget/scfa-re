@@ -53,6 +53,7 @@ func main() {
 	gameIP := flag.String("game-ip", "0.0.0.0", "address each lobby's server listens on for players")
 	ports := flag.String("ports", "27200-27299", "game ports the lobbies take, first-last")
 	maxLobbies := flag.Int("max-lobbies", 32, "most lobbies running at once")
+	autosaveBeats := flag.Int("autosave-beats", 3000, "each game is saved every this many beats (3000: 5 minutes of game time), and a server that stops on its own in the game is started again once from the newest save; 0: off")
 	rttEchoFlag := flag.String("rtt-echo", "", "UDP address answering players' RTT probes: empty for the --listen port number on --game-ip, a port, host:port, or off")
 	control := flag.String("control", "", "a control service to register with (its root URL); needs --control-key-file, --control-name, --control-url and --control-region")
 	controlKeyFile := flag.String("control-key-file", "", "file holding the operator key the control service gave")
@@ -61,6 +62,8 @@ func main() {
 	controlRegion := flag.String("control-region", "", "the region this host registers in, e.g. eu")
 	var maps mapFlags
 	flag.Var(&maps, "maps", "<label>=<folder> holding map folders; repeat for several (e.g. fa=... vault=...)")
+	mapCache := flag.String("map-cache", "", "folder for maps downloaded from FAF's vault when a player asks for one this host lacks (the game server's init must mount it like a maps folder); empty: off")
+	vaultURL := flag.String("vault-url", defaultVaultURL, "where vault map archives are fetched from: <url><folder>.zip")
 	flag.Parse()
 
 	if *tokenFile == "" || *serverBin == "" || len(maps) == 0 {
@@ -130,7 +133,18 @@ func main() {
 		}
 	}()
 
-	// The map list is read once and again at most every minute.
+	var vault *vaultCache
+	if *mapCache != "" {
+		if vault, err = newVaultCache(*mapCache, *vaultURL); err != nil {
+			log.Fatalf("--map-cache: %v", err)
+		}
+		maps = append(maps, mapDir{"downloaded", *mapCache})
+		v := vault.view()
+		log.Printf("map cache: %s, %d maps, %d of %d MB, %s", *mapCache, len(v.Maps), v.UsedBytes>>20, v.Settings.MaxBytes>>20,
+			ageText(v.Settings.MaxDays))
+	}
+
+	// The map list is read once and again at most every minute (and after the map cache changes).
 	var mapsMu sync.Mutex
 	var mapsCache []Map
 	var mapsAt time.Time
@@ -143,10 +157,21 @@ func main() {
 		return mapsCache
 	}
 	log.Printf("maps: %d found in %v", len(listMaps()), maps)
+	mapsChanged := func() {
+		mapsMu.Lock()
+		mapsCache = nil
+		mapsMu.Unlock()
+	}
 
 	m := newManager(config{serverBin: *serverBin, engineArgs: strings.Fields(*engineArgs), runsDir: *runs, publicHost: *publicHost,
-		observeHost: observeHost, listenIP: *gameIP, portFirst: pf, portLast: pl, maxLobbies: *maxLobbies}, listMaps, smp.cpus)
+		observeHost: observeHost, listenIP: *gameIP, portFirst: pf, portLast: pl, maxLobbies: *maxLobbies,
+		autosaveBeats: *autosaveBeats}, listMaps, smp.cpus)
 	m.links = links.get
+	if vault != nil {
+		m.vault, m.mapsChanged = vault, mapsChanged
+		vault.inUse, vault.changed = m.mapsInUse, mapsChanged
+		go vault.run(stop)
+	}
 	m.nodes = func() []Node {
 		ids := []int{}
 		for _, c := range smp.cpus() {

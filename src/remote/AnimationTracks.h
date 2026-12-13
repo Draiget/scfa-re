@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
@@ -94,6 +94,23 @@ namespace scfa::remote
     const moho::CAniSkel& skeleton,
     float scale,
     std::span<const SPlayedTrack> tracks,
+    std::span<moho::VTransform> bones,
+    std::span<std::uint8_t> written
+  );
+
+  /**
+   * Engine addition (the client's walk lead, docs/CLIENT_SERVER.md "Own units on the client"): moves a looping
+   * relative track on `bones` (a pose's local transforms) from `fromTime` to `toTime`. Each bone the clip names takes
+   * off the track's relative key at `fromTime` (nothing to take off when `fromTime` is negative: the bones don't hold
+   * the track) and takes the one at `toTime`, layered as `PlayTracks` layers a relative track. `written[i]` becomes 1
+   * for each bone it changed.
+   */
+  void ShiftLoopingTrack(
+    const moho::CAniSkel& skeleton,
+    float scale,
+    const SAnimBinding& binding,
+    float fromTime,
+    float toTime,
     std::span<moho::VTransform> bones,
     std::span<std::uint8_t> written
   );

@@ -37,6 +37,14 @@ set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
+# A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
+# host and player in one process.
+add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)
+target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_session_save_transfer_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
+set_tests_properties(session_save_transfer PROPERTIES LABELS "Net")
+
 # The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
 # a read takes straight from the socket counts; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)
@@ -208,7 +216,7 @@ set_tests_properties(interp_buffer PROPERTIES LABELS "Headless")
 
 # Engine addition (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's prediction of its own
 # units against a scripted server; no engine needed.
-add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp
+add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp remote/WalkPhaseTests.cpp
   ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
 target_include_directories(scfa_own_unit_predictor_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_own_unit_predictor_tests PRIVATE gtest_main)
@@ -250,7 +258,7 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 # that moves one result of the simulation's parity-sensitive arithmetic fails
 # the build. `scfa_sim_math_tests --generate <file>` rewrites the golden file
 # (only on Windows x64, see the source).
-add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp)
+add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp)
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
@@ -307,13 +315,13 @@ set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 # channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
-    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp
+    server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp ${CMAKE_SOURCE_DIR}/src/server/RecoveryFeed.cpp
     # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
     ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
   target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -398,6 +406,13 @@ target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine gtest_m
 set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
+
+# Engine addition: the default animation skeleton saved through a pose's shared_ptr (issue #578).
+add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL sim/DefaultSkeletonArchiveTests.cpp)
+target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 
 # Engine addition: client-side transport cargo drop pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
@@ -834,7 +849,8 @@ set_tests_properties(editor_texture_bake PROPERTIES LABELS "Editor")
 
 # Engine addition: the cue AudioEngine::Play hands out, which outlives a rebuild of the XACT engine
 # on a new sound output (src/moho/audio/RecoverableCue.h). Fake XACT cues and banks; no audio device.
-add_executable(scfa_audio_tests EXCLUDE_FROM_ALL audio/AudioCueRecoveryTests.cpp audio/DistantSoundsTests.cpp)
+add_executable(scfa_audio_tests EXCLUDE_FROM_ALL audio/AudioCueRecoveryTests.cpp audio/DistantSoundsTests.cpp
+  audio/ScriptSoundReapTests.cpp)
 target_include_directories(scfa_audio_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_audio_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_audio_tests PROPERTIES FOLDER "Tests/Audio")

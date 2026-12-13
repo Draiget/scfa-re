@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition (in-game launcher plan, .plans/ingame-launcher, WP4-WP5): the in-game launcher's online service
 // (src/moho/app/OnlineLauncher.h).
 
@@ -34,6 +34,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/console/CConCommand.h"
+#include "moho/net/SessionSave.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -242,7 +243,9 @@ namespace
    * of a sign-in; SCFA_ONLINE_TEST_UNIQUE_ID replaces faf-uid there (FafServerSession refuses it for faforever.com);
    * SCFA_ONLINE_AUTOTEST=host:<map>:<seconds> hosts a game once in the lobby and presses Exit after that long in FAF's
    * lobby; with :game after it, presses Launch there and leaves the game after that long as the score screen does.
-   * Either way it quits for real once back in the launcher.
+   * server:<map>:<seconds> and pc:<map>:<seconds> create the game through the Create game window instead, on our
+   * server or On my PC; join:<seconds> joins the first open game listed. Either way it quits for real once back in the
+   * launcher.
    */
   std::string TestSetting(
     const char* const name
@@ -480,13 +483,17 @@ namespace
   struct ServerRequestJob
   {
     std::mutex lock;
-    std::string state = "sending"; ///< sending, queued, starting, lobby, game, ended, refused, cancelled, failed
-    std::string message;           ///< the service's or host's reason, or why the job failed
-    int position = 0;              ///< in the host's queue, 1 is next
-    std::string waitingFor;        ///< while queued: games, cores, memory, network or ports; empty: it starts next
-    std::string ref;               ///< <host>/<id>
-    std::string lobbyKey;          ///< <host>/<lobby id> once it has one
-    std::string join;              ///< the player's join line
+    /// sending, downloading, queued, starting, lobby, game, ended, refused, cancelled, failed
+    std::string state = "sending";
+    std::string message;    ///< the service's or host's reason, or why the job failed
+    int position = 0;       ///< in the host's queue, 1 is next
+    std::string waitingFor; ///< while queued: games, cores, memory, network or ports; empty: it starts next
+    /// While downloading: the host fetches the map from FAF's vault, this many bytes of the archive's (0: not known).
+    double downloadDone = 0.0;
+    double downloadTotal = 0.0;
+    std::string ref;      ///< <host>/<id>
+    std::string lobbyKey; ///< <host>/<lobby id> once it has one
+    std::string join;     ///< the player's join line
     std::string service;
     std::atomic<bool> stop{false};
     std::atomic<bool> cancel{false};
@@ -644,6 +651,8 @@ namespace
     std::string autotestMap; ///< the map to host; "join" for the join test
     bool autotestJoin = false;
     bool autotestServer = false;      ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
+    /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
+    std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
     int autotestSeconds = 0;
     bool autotestGame = false; ///< launch the game from FAF's lobby, leave that
@@ -690,17 +699,19 @@ namespace
       }
       if (
         const std::string test = TestSetting(SCFA_ENV("ONLINE_AUTOTEST"));
-        test.starts_with("host:") || test.starts_with("server:")
+        test.starts_with("host:") || test.starts_with("server:") || test.starts_with("pc:")
       ) {
-        autotestServer = test.starts_with("server:");
-        const std::size_t from = autotestServer ? 7 : 5;
+        autotestServer = !test.starts_with("host:");
+        autotestPlace = test.starts_with("pc:") ? "own" : "server";
+        const std::size_t from = test.find(':') + 1;
         const std::size_t colon = test.find(':', from);
         autotestMap = test.substr(from, colon == std::string::npos ? std::string::npos : colon - from);
         autotestSeconds = colon == std::string::npos ? 30 : std::atoi(test.c_str() + colon + 1);
         autotestThenPreview = test.ends_with(":then-preview");
         autotestGame = test.ends_with(":game") || test.contains(":game:");
-        LogLine(("autotest: host on " + autotestMap + ", leave the " + (autotestGame ? "game" : "lobby") + " after " +
-                 std::to_string(autotestSeconds) + " s")
+        LogLine(("autotest: host on " + autotestMap + (autotestServer ? " (" + autotestPlace + ")" : std::string()) +
+                 ", leave the " + (autotestGame ? "game" : "lobby") + " after " + std::to_string(autotestSeconds) +
+                 " s")
                   .c_str());
       } else if (test.starts_with("join:")) {
         autotestMap = "join";
@@ -1391,22 +1402,48 @@ namespace
     return 0;
   }
 
+  /**
+   * ok, why = FafOnline_SignOut([forgetBrowser]): forgets this server's kept sign-in and starts the online service
+   * again, signed out (as a server switch does: FAF's lobby, the chat, our control services, a hosted game and the
+   * library's searches all held the old account). With forgetBrowser, FAF's sign-out page opens in the browser too:
+   * the device-code page otherwise approves the account the browser is still signed in to, so another account can't
+   * be picked (#596). False and why during a match, and when the sign-in came from outside the game.
+   */
   int SignOutBody(
     lua_State* const L
   )
   {
-    (void)L;
+    const bool forgetBrowser = lua_toboolean(L, 1) != 0;
     Service& s = TheService();
-    s.lobby.Disconnect();
-    s.lobbyStarted = false;
-    s.lobbyRetryAt = {};
-    s.lobbyFailures = 0;
-    s.haveMe = false;
-    s.auth.Logout();
-    s.accountWritten.clear();
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "leave the game first");
+      return 2;
+    }
+    if (s.OutsideToken()) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "this game took its FAF sign-in from the program that started it; sign out there");
+      return 2;
+    }
+    const std::string logoutUrl = s.auth.Endpoints().oauthUrl + "/oauth2/sessions/logout";
+    s.auth.Logout(); // empties this server's token file
     std::error_code ignored;
     std::filesystem::remove(DataFolder() / CurrentServer().accountFile, ignored);
-    return 0;
+    LogLine("signed out of FAF");
+    moho::LIBRARY_Shutdown(); // its searches and downloads sign in with the old account
+    gService.reset();         // the next call makes it again, signed out
+    if (forgetBrowser) {
+      LogLine("opening FAF's sign-out page in the browser");
+      std::thread([logoutUrl] {
+        const auto opened = platform::process::OpenInBrowser(logoutUrl);
+        const std::string line = opened ? std::string("the browser took FAF's sign-out page")
+                                        : "FAF's sign-out page didn't open: " + opened.error();
+        LogLine(line.c_str());
+      }).detach();
+    }
+    lua_pushboolean(L, 1);
+    lua_pushnil(L);
+    return 2;
   }
 
   /** Connects to FAF's lobby again after it failed (its last message stays until the new try reports). */
@@ -2669,12 +2706,34 @@ namespace
   }
 
   /** Why the player can't join `lobby` now, or empty. */
+  /**
+   * Issue #352: a player's own lobby on our servers ("hosted") still in its lobby with a human seat nobody has: any
+   * signed-in player may claim that seat as they join (ControlServiceClient::ClaimLobbySeat).
+   */
+  bool HasClaimableSeat(
+    const ServerRoom& lobby
+  )
+  {
+    if (lobby.origin != "hosted" || (lobby.state != "starting" && lobby.state != "lobby")) {
+      return false;
+    }
+    for (const ServerSeat& seat : lobby.seats) {
+      if (seat.kind != "ai" && seat.uid.empty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )
   {
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
       return why;
+    }
+    if (lobby.join.empty() && HasClaimableSeat(lobby)) {
+      return {};
     }
     if (lobby.join.empty()) {
       return lobby.watch.empty() ? "You have no seat in this game." : "You may only watch this game.";
@@ -2845,15 +2904,19 @@ namespace
       return BeginServerJoin(s, key, *join);
     }
     const ServerRoom* found = nullptr;
+    ControlServiceClient* foundControl = nullptr;
     std::vector<ServerRoom> lobbies;
+    std::vector<ControlServiceClient*> lobbyControls;
     for (const auto& control : s.controls) {
       for (ServerRoom& lobby : control->Lobbies()) {
         lobbies.push_back(std::move(lobby));
+        lobbyControls.push_back(control.get());
       }
     }
-    for (const ServerRoom& lobby : lobbies) {
-      if (lobby.key == key) {
-        found = &lobby;
+    for (std::size_t i = 0; i < lobbies.size(); ++i) {
+      if (lobbies[i].key == key) {
+        found = &lobbies[i];
+        foundControl = lobbyControls[i];
       }
     }
     ServerRoom fromRequest;
@@ -2872,6 +2935,14 @@ namespace
     }
     if (std::string why = WhyNotJoinable(*found); !why.empty()) {
       return std::unexpected(why);
+    }
+    if (found->join.empty() && foundControl != nullptr) {
+      // Issue #352: an open seat of another player's lobby; one request to the service, as for a listed player game.
+      auto join = foundControl->ClaimLobbySeat(key);
+      if (!join) {
+        return std::unexpected(join.error());
+      }
+      return BeginServerJoin(s, key, *join);
     }
     return BeginServerJoin(s, key, found->join);
 #else
@@ -3089,6 +3160,10 @@ namespace
       position != nullptr && position->kind == JsonNode::Kind::Number ? static_cast<int>(position->number) : 0;
     job.message = record.String("reason");
     job.waitingFor = record.String("waiting_for");
+    const JsonNode* const download = record.Get("download");
+    const bool downloading = download != nullptr && download->kind == JsonNode::Kind::Object;
+    job.downloadDone = downloading ? download->Number("done") : 0.0;
+    job.downloadTotal = downloading ? download->Number("total") : 0.0;
     const JsonNode* const lobby = record.Get("lobby");
     if (lobby == nullptr || lobby->kind != JsonNode::Kind::Object) {
       return;
@@ -3296,8 +3371,9 @@ namespace
   }
 
   /**
-   * table FafOnline_ServerRequest(): the player's request (state, message, position, waitingFor, ref, lobbyKey, ready:
-   * its lobby has the player's seat to join, service), or nil without one.
+   * table FafOnline_ServerRequest(): the player's request (state, message, position, waitingFor, downloadDone and
+   * downloadTotal in bytes while the host downloads its map, ref, lobbyKey, ready: its lobby has the player's seat to
+   * join, service), or nil without one.
    */
   int ServerRequestBody(
     lua_State* const L
@@ -3314,6 +3390,8 @@ namespace
     SetField(L, "message", job.message);
     SetField(L, "position", static_cast<double>(job.position));
     SetField(L, "waitingFor", job.waitingFor);
+    SetField(L, "downloadDone", job.downloadDone);
+    SetField(L, "downloadTotal", job.downloadTotal);
     SetField(L, "ref", job.ref);
     SetField(L, "lobbyKey", job.lobbyKey);
     SetField(L, "service", job.service);
@@ -3428,6 +3506,9 @@ namespace
       spec.engineArgs = {"/init", s.realInit};
     }
     spec.folder = (DataFolder() / "hosted").string();
+    if (moho::gSessionSaveFolder != nullptr) {
+      spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
+    }
     spec.version = gpg::diag::BuildVersion();
     // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
     spec.publicHost.clear();
@@ -3623,7 +3704,8 @@ namespace
       &Binding<&SignOutBody>,
       nullptr,
       "<global>",
-      "FafOnline_SignOut() - leaves FAF's lobby and forgets the kept sign-in."
+      "FafOnline_SignOut([forgetBrowser]) - forgets the kept sign-in and leaves FAF's lobby; with forgetBrowser also "
+      "opens FAF's sign-out page in the browser. Returns ok, why."
     );
     static CScrLuaBinder page(
       moho::SCR_UserLuaInitSet(),
@@ -4639,7 +4721,7 @@ void moho::ONLINE_Frame()
         }
       }
     } else if (s.autotestStep == 0 && s.autotestServer) {
-      // Our server: the launcher's Create game dialog, Our server, AI seats, the map, Create (launcher.lua
+      // Our server or On my PC: the launcher's Create game dialog, that place, the seats, the map, Create (launcher.lua
       // TestServerHost), tried every 2 s until the control service's lobbies are live; the launcher joins by itself.
       if (s.match != MatchState::Idle) {
         s.autotestStep = 1;
@@ -4651,7 +4733,7 @@ void moho::ONLINE_Frame()
           (void)moho::SCR_LuaDoString(
             ("local launcher = __modules and __modules['/scfa/modules/lua/ui/launcher/launcher.lua'] "
              "if launcher and launcher.TestServerHost then launcher.TestServerHost('" +
-             s.autotestMap + "') end")
+             s.autotestMap + "', '" + s.autotestPlace + "') end")
               .c_str(),
             state
           );

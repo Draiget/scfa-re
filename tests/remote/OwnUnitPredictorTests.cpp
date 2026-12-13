@@ -1,13 +1,15 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition, server mode (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's prediction
 // of its own units (src/remote/client/OwnUnitPredictor.h) against a scripted server: an order given at a click moves
 // the unit at once, the server's data then takes over without a jump, a wrong guess fades out, a refused order puts
 // the unit back, and units that must not lead are left alone.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <vector>
 
@@ -67,7 +69,8 @@ namespace
 
   /**
    * A scripted game: the server holds the unit's place per beat (`place`), views reach the client `latency` beats
-   * after their beat, the display stands `depth` beats behind the newest view, and the lead is `lead` beats.
+   * after their beat, the display stands `depth` beats behind the newest view, and the lead is `lead` beats, plus the
+   * predictor's measured reaction with `leadsReaction` (as the driver adds it).
    */
   struct SRig
   {
@@ -76,6 +79,7 @@ namespace
     std::int32_t latency = 2;
     std::int32_t depth = 2;
     std::int32_t lead = 6;
+    bool leadsReaction = false;
     std::int32_t fed = -1; // the newest beat fed
     SPredictMotion motion = Tank();
     std::vector<SSynthTransform> shown; // every tick's `cur`
@@ -91,7 +95,7 @@ namespace
         predictor.OnServerTransform(fed, kTank, place(fed), motion);
         predictor.EndServerBeat(fed);
       }
-      predictor.BeginDisplay(newest - depth, lead, true);
+      predictor.BeginDisplay(newest - depth, lead + (leadsReaction ? predictor.ReactionBeats() : 0), true);
       SSynthTransform last;
       SSynthTransform cur;
       ASSERT_TRUE(predictor.Display(kTank, last, cur));
@@ -136,6 +140,41 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().predictedDisplayed, 0u);
 }
 
+// A commander (no MaxBrake in its blueprint) walking at full speed and sent the other way slows down at its
+// acceleration, as the engine's steering brakes it, and doesn't stop dead on the click's tick.
+TEST(
+  OwnUnitPredictor,
+  AUnitWithoutMaxBrakeSlowsAtItsAccelerationWhenSentBack
+)
+{
+  constexpr float kCommanderSpeed = 1.7f;
+  SRig rig;
+  rig.motion.maxSpeed = kCommanderSpeed;
+  rig.motion.acceleration = 1.7f;
+  rig.motion.brake = 0.0f;
+  rig.motion.turnRateDegrees = 90.0f;
+  rig.place = MovesFrom(0, kCommanderSpeed); // the server keeps it going: only the prediction turns it
+  constexpr std::int32_t kClick = 40;
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    rig.Tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = -100.0f; // behind it
+  command.expectedBeat = kClick + 2;
+  rig.predictor.OnCommandSent(command);
+  for (std::int32_t now = kClick; now < kClick + 4; ++now) {
+    rig.Tick(now);
+  }
+  const float fullStep = kCommanderSpeed * 0.1f;
+  // Braking at 1.7 per second squared takes 0.017 off a beat's step each beat.
+  for (std::size_t i = rig.shown.size() - 4; i < rig.shown.size(); ++i) {
+    const float step = Gap(rig.shown[i - 1], rig.shown[i]);
+    EXPECT_GT(step, fullStep * 0.6f) << "tick " << i;
+  }
+}
+
 TEST(
   OwnUnitPredictor,
   AClickMovesTheUnitAtOnceAndTheServerTakesOverWithoutAJump
@@ -146,6 +185,7 @@ TEST(
   constexpr std::int32_t kClick = 20;
   constexpr std::int32_t kApplied = 22;
   SRig rig;
+  rig.leadsReaction = true;
   rig.place = MovesFrom(kApplied);
   for (std::int32_t now = 3; now < kClick; ++now) {
     rig.Tick(now);
@@ -174,8 +214,10 @@ TEST(
   EXPECT_LE(largestStep, kSpeed * 0.1f * 1.5f);
   // In the end it stands where the server has it at the led beat.
   const std::int32_t lastNow = kClick + 39;
-  const float expected = rig.place(lastNow - rig.latency - rig.depth + rig.lead).px;
+  const float expected = rig.place(lastNow - rig.latency - rig.depth + rig.lead + rig.predictor.ReactionBeats()).px;
   EXPECT_NEAR(rig.shown.back().px, expected, 0.05f);
+  // The server's first step came a beat after the order's: the predictor measured that.
+  EXPECT_EQ(rig.predictor.ReactionBeats(), 1);
   EXPECT_EQ(rig.predictor.Stats().answerOrderLost, 0u);
 }
 
@@ -219,6 +261,7 @@ TEST(
 )
 {
   SRig rig;
+  rig.leadsReaction = true;
   rig.place = [](std::int32_t) {
     return At(0.0f, 0.0f);
   };
@@ -331,17 +374,19 @@ TEST(
   command.x = 50.0f; // due +x: a quarter turn
   command.expectedBeat = 6;
   predictor.OnCommandSent(command);
+  // The move starts the predictor's reaction after the order's beat (2 beats before any was measured).
+  const std::int32_t start = 6 + predictor.ReactionBeats();
   SSynthTransform at;
-  ASSERT_TRUE(predictor.RawAt(kTank, 6, at));
+  ASSERT_TRUE(predictor.RawAt(kTank, start, at));
   EXPECT_NEAR(YawOf(at), 9.0f * 3.14159265f / 180.0f, 1e-3f);
-  ASSERT_TRUE(predictor.RawAt(kTank, 15, at));
+  ASSERT_TRUE(predictor.RawAt(kTank, start + 9, at));
   EXPECT_NEAR(YawOf(at), 3.14159265f * 0.5f, 1e-3f);
   // It drives on while it turns (an arc), so its first beat goes mostly the way it faced.
   SSynthTransform early;
-  ASSERT_TRUE(predictor.RawAt(kTank, 6, early));
+  ASSERT_TRUE(predictor.RawAt(kTank, start, early));
   EXPECT_GT(early.pz, 0.25f);
   EXPECT_LT(early.px, 0.1f);
-  ASSERT_TRUE(predictor.RawAt(kTank, 25, at));
+  ASSERT_TRUE(predictor.RawAt(kTank, start + 19, at));
   EXPECT_GT(at.px, 1.0f);
 }
 
@@ -421,4 +466,424 @@ TEST(
   const float leftHeading = std::atan2(left.px - -10.0f, left.pz);
   EXPECT_NEAR(leftHeading, std::atan2(-radius - -10.0f, 100.0f), 0.02f);
   EXPECT_NEAR(left.px, -right.px, 1e-3f);
+}
+
+// A commander walking at full speed is sent the other way, twice; the server takes each order at once but its data
+// shows the unit going straight on for three more beats before it brakes (the sim starts a move a few beats after the
+// order goes in). The predictor measures that start from the first order; on the second the shown unit brakes and
+// turns from the click on, doesn't run straight on meanwhile (carried on from the newest view, it did until the
+// server's turn came, as late as with no prediction at all), and the server's turn doesn't make it jump.
+TEST(
+  OwnUnitPredictor,
+  AWalkingUnitTurnsAtOnceAndTheServersLaterStartDoesNotJump
+)
+{
+  constexpr float kCommanderSpeed = 1.7f;
+  constexpr float kAcceleration = 1.7f;
+  constexpr std::int32_t kReaction = 3;
+  constexpr std::int32_t kFirstClick = 40;
+  constexpr std::int32_t kSecondClick = 100;
+  // The server: full speed along +x; its step changes kReaction beats after each order's beat (kFirstClick + 2: back
+  // to x = -1000; kSecondClick + 2: on to x = 1000). It turns at its turn rate and brakes while facing away, as the
+  // engine's steering and the prediction's model do, so what the test checks is when the move starts.
+  const auto serverAt = [](const std::int32_t beat) {
+    float x = 0.0f;
+    float z = 0.0f;
+    float facing = 3.14159265f * 0.5f; // +x
+    float speed = kCommanderSpeed;
+    for (std::int32_t b = 1; b <= beat; ++b) {
+      const bool back = b >= kFirstClick + 2 + kReaction && b < kSecondClick + 2 + kReaction;
+      const bool steered = b >= kFirstClick + 2 + kReaction;
+      if (steered) {
+        const float targetX = back ? -1000.0f : 1000.0f;
+        const float wanted = std::atan2(targetX - x, -z);
+        float turn = wanted - facing;
+        while (turn > 3.14159265f) {
+          turn -= 2.0f * 3.14159265f;
+        }
+        while (turn < -3.14159265f) {
+          turn += 2.0f * 3.14159265f;
+        }
+        const float most = 9.0f * 3.14159265f / 180.0f; // 90 degrees a second
+        facing += std::clamp(turn, -most, most);
+        float off = wanted - facing;
+        while (off > 3.14159265f) {
+          off -= 2.0f * 3.14159265f;
+        }
+        while (off < -3.14159265f) {
+          off += 2.0f * 3.14159265f;
+        }
+        const float target = std::abs(off) > 3.14159265f * 0.5f ? kCommanderSpeed * 0.1f : kCommanderSpeed;
+        speed = std::clamp(target, speed - kAcceleration * 0.1f, speed + kAcceleration * 0.1f);
+      }
+      x += std::sin(facing) * speed * 0.1f;
+      z += std::cos(facing) * speed * 0.1f;
+    }
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(facing * 0.5f);
+    t.qy = std::sin(facing * 0.5f);
+    return t;
+  };
+  SRig rig;
+  rig.lead = 4; // the driver's depth and the order's way to the server; the predictor's reaction comes on top
+  rig.leadsReaction = true;
+  rig.motion.maxSpeed = kCommanderSpeed;
+  rig.motion.acceleration = kAcceleration;
+  rig.motion.brake = 0.0f;
+  rig.motion.turnRateDegrees = 90.0f;
+  rig.place = serverAt;
+  const auto click = [&rig](const std::int32_t at, const float x) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = x;
+    command.expectedBeat = at + 2;
+    rig.predictor.OnCommandSent(command);
+  };
+  for (std::int32_t now = 3; now < kFirstClick; ++now) {
+    rig.Tick(now);
+  }
+  click(kFirstClick, -1000.0f);
+  for (std::int32_t now = kFirstClick; now < kSecondClick; ++now) {
+    if (now == kFirstClick + 2) {
+      rig.predictor.OnCommandAnswered(kFirstClick + 2);
+    }
+    rig.Tick(now);
+  }
+  EXPECT_EQ(rig.predictor.ReactionBeats(), kReaction);
+  EXPECT_EQ(rig.predictor.Stats().reactionsMeasured, 1u);
+  const float before = rig.shown.back().px - rig.shown[rig.shown.size() - 2].px;
+  ASSERT_LT(before, -kCommanderSpeed * 0.1f * 0.9f) << "not walking back at full speed before the second click";
+  click(kSecondClick, 1000.0f);
+  const std::size_t clickTick = rig.shown.size();
+  float largestStep = 0.0f;
+  std::int32_t largestAt = 0;
+  for (std::int32_t now = kSecondClick; now < kSecondClick + 40; ++now) {
+    if (now == kSecondClick + 2) {
+      rig.predictor.OnCommandAnswered(kSecondClick + 2);
+    }
+    rig.Tick(now);
+    if (const float step = Gap(rig.shown[rig.shown.size() - 2], rig.shown.back()); step > largestStep) {
+      largestStep = step;
+      largestAt = now - kSecondClick;
+    }
+  }
+  const float fullStep = kCommanderSpeed * 0.1f;
+  // From the second tick after the click on, while the server's data still runs on to -x, every shown step towards
+  // -x is visibly shorter than a full-speed one: it brakes and turns at once.
+  for (std::size_t i = clickTick + 2; i < clickTick + 10; ++i) {
+    EXPECT_GT(rig.shown[i].px - rig.shown[i - 1].px, -fullStep * 0.9f)
+      << "tick " << i - clickTick << " after the click";
+  }
+  EXPECT_LE(largestStep, fullStep * 1.5f) << "a correction jumped, tick " << largestAt << " after the click";
+  EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+  // In the end it stands where the server has it at the led beat.
+  const std::int32_t lastNow = kSecondClick + 39;
+  const std::int32_t led = lastNow - rig.latency - rig.depth + rig.lead + rig.predictor.ReactionBeats();
+  EXPECT_NEAR(rig.shown.back().px, rig.place(led).px, 0.05f);
+}
+
+// Two commanders moved together: the client guesses each one's place around the target (its offset from the group's
+// middle), but the sim lays the formation out its own way, and keeps its spacing by slowing a unit for a beat now and
+// then. Once the server's data shows them going, each is shown as the data moves it: no stall, no jump, and it stops
+// where the server stops it, not at the guess.
+TEST(
+  OwnUnitPredictor,
+  AGroupFollowsTheServersFormationWithoutStallsOrJumps
+)
+{
+  constexpr std::uint32_t kOther = 0x00100002u;
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  constexpr std::int32_t kStart = kApplied + 2; // the sim's path search and turn
+  constexpr std::int32_t kLatency = 2;
+  constexpr std::int32_t kDepth = 2;
+  constexpr std::int32_t kLead = 5;
+  constexpr float kCommanderSpeed = 1.7f;
+  SPredictMotion commander = Tank();
+  commander.maxSpeed = kCommanderSpeed;
+  commander.acceleration = 1.7f;
+  commander.brake = 0.0f;
+  commander.turnRateDegrees = 90.0f;
+  // Starts (0, 0) and (0, 4) facing +x, sent to (12, 2): guessed at (12, 0) and (12, 4); the sim's slots are 2.5
+  // further out on each side. A full step is 0.17; every fifth beat the sim holds a unit to 0.155 (its spacing), and
+  // it brakes at its acceleration into the slot.
+  const auto pathTo = [&](const float x0, const float z0, const float x1, const float z1) {
+    std::vector<SSynthTransform> beats;
+    float x = x0;
+    float z = z0;
+    float speed = 0.0f; // per beat
+    const float yaw = std::atan2(x1 - x0, z1 - z0);
+    for (std::int32_t beat = 0; beat < 300; ++beat) {
+      if (beat > kStart) {
+        const float left = std::hypot(x1 - x, z1 - z);
+        const float brakeTo = std::sqrt(2.0f * 0.017f * left); // per beat, braking 0.017 a beat
+        float target = std::min(kCommanderSpeed * 0.1f, brakeTo);
+        if (beat % 5 == 0) {
+          target = std::min(target, 0.155f);
+        }
+        speed = std::clamp(target, speed - 0.017f, speed + 0.017f);
+        const float move = std::min(speed, left);
+        if (left > 1e-6f) {
+          x += (x1 - x) / left * move;
+          z += (z1 - z) / left * move;
+        }
+      }
+      SSynthTransform t = At(x, z);
+      const float face = beat > kStart ? yaw : 3.14159265f * 0.5f;
+      t.qw = std::cos(face * 0.5f);
+      t.qy = std::sin(face * 0.5f);
+      beats.push_back(t);
+    }
+    return beats;
+  };
+  const std::vector<SSynthTransform> first = pathTo(0.0f, 0.0f, 12.0f, -2.5f);
+  const std::vector<SSynthTransform> second = pathTo(0.0f, 4.0f, 12.0f, 6.5f);
+
+  COwnUnitPredictor predictor;
+  std::int32_t fed = -1;
+  std::vector<SSynthTransform> shownFirst;
+  std::vector<SSynthTransform> shownSecond;
+  const auto tick = [&](const std::int32_t now) {
+    const std::int32_t newest = now - kLatency;
+    while (fed < newest) {
+      ++fed;
+      predictor.OnServerTransform(fed, kTank, first[static_cast<std::size_t>(fed)], commander);
+      predictor.OnServerTransform(fed, kOther, second[static_cast<std::size_t>(fed)], commander);
+      predictor.EndServerBeat(fed);
+    }
+    predictor.BeginDisplay(newest - kDepth, kLead + predictor.ReactionBeats(), true);
+    SSynthTransform last;
+    SSynthTransform cur;
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    shownFirst.push_back(cur);
+    ASSERT_TRUE(predictor.Display(kOther, last, cur));
+    shownSecond.push_back(cur);
+  };
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank, kOther};
+  command.x = 12.0f;
+  command.z = 2.0f;
+  command.expectedBeat = kApplied;
+  predictor.OnCommandSent(command);
+  for (std::int32_t now = kClick; now < kClick + 160; ++now) {
+    if (now == kClick + 2) {
+      predictor.OnCommandAnswered(kApplied);
+    }
+    tick(now);
+  }
+  for (const std::vector<SSynthTransform>* shown : {&shownFirst, &shownSecond}) {
+    // A stall is a tick whose step is under a quarter of its neighbours' (while they move), a jump one over twice
+    // theirs; and a commander is never drawn faster than twice its full step.
+    std::int32_t stalls = 0;
+    std::int32_t jumps = 0;
+    float largest = 0.0f;
+    for (std::size_t i = 2; i + 1 < shown->size(); ++i) {
+      const float step = Gap((*shown)[i - 1], (*shown)[i]);
+      const float around = 0.5f * (Gap((*shown)[i - 2], (*shown)[i - 1]) + Gap((*shown)[i], (*shown)[i + 1]));
+      stalls += around > 0.05f && step < 0.25f * around ? 1 : 0;
+      jumps += around > 0.05f && step > 2.0f * around ? 1 : 0;
+      largest = std::max(largest, step);
+    }
+    EXPECT_EQ(stalls, 0);
+    EXPECT_EQ(jumps, 0);
+    EXPECT_LE(largest, 2.0f * kCommanderSpeed * 0.1f);
+  }
+  // They end where the server has them, not at the guesses.
+  EXPECT_NEAR(shownFirst.back().px, 12.0f, 0.05f);
+  EXPECT_NEAR(shownFirst.back().pz, -2.5f, 0.05f);
+  EXPECT_NEAR(shownSecond.back().px, 12.0f, 0.05f);
+  EXPECT_NEAR(shownSecond.back().pz, 6.5f, 0.05f);
+  EXPECT_EQ(predictor.Stats().snaps, 0u);
+}
+
+// The prediction gets a unit going at its blueprint acceleration, but the server has it at full speed from its first
+// step (a unit already rolling, a slope): once the data shows the unit going, the prediction moves a long way ahead at
+// once. The screen catches up over a few ticks, never drawing a step longer than one and a half of the unit's own
+// (with a little to spare), instead of half of the whole correction in one tick.
+TEST(
+  OwnUnitPredictor,
+  APredictionBehindTheServerCatchesUpWithoutAJump
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  SRig rig;
+  rig.place = MovesFrom(kApplied);
+  rig.motion.acceleration = 3.0f; // a second to full speed in the prediction
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    rig.Tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = 100.0f;
+  command.expectedBeat = kApplied;
+  rig.predictor.OnCommandSent(command);
+  float largestStep = 0.0f;
+  for (std::int32_t now = kClick; now < kClick + 40; ++now) {
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kApplied);
+    }
+    rig.Tick(now);
+    largestStep = std::max(largestStep, Gap(rig.shown[rig.shown.size() - 2], rig.shown.back()));
+  }
+  EXPECT_GT(rig.predictor.Stats().corrections, 0u);
+  EXPECT_LE(largestStep, kSpeed * 0.1f * 1.5f + 0.06f) << "the correction showed as a jump";
+  // It catches up: in the end it stands where the server has it at the led beat.
+  const std::int32_t lastNow = kClick + 39;
+  EXPECT_NEAR(rig.shown.back().px, rig.place(lastNow - rig.latency - rig.depth + rig.lead).px, 0.05f);
+}
+
+namespace
+{
+  /**
+   * A commander walking along +x at full speed is given a new order to (`goalX`, `goalZ`): the server slows it hard for
+   * a few beats (the steps a game's trace showed: 0.175 down to 0.015 and back up over ten beats) while the prediction,
+   * a beat or two ahead of the newest view, first runs on past where the server has it and then lags its start again.
+   * Returns the drawn steps; the server's own have no stall and none goes back.
+   */
+  [[nodiscard]] std::vector<float> StepsOfACommanderSlowedByANewOrder(
+    const float goalX,
+    const float goalZ
+  )
+  {
+    constexpr float kCommanderSpeed = 1.75f;
+    constexpr std::int32_t kClick = 40;
+    constexpr std::int32_t kSlowFrom = kClick + 1;
+    static constexpr float kSlowSteps[] = {
+      0.143f, 0.094f, 0.050f, 0.015f, 0.049f, 0.071f, 0.069f, 0.100f, 0.100f, 0.113f, 0.130f, 0.150f, 0.165f
+    };
+    constexpr float kFullStep = kCommanderSpeed * 0.1f;
+    SRig rig;
+    rig.latency = 1;
+    rig.depth = 1;
+    rig.lead = 2;
+    rig.motion.maxSpeed = kCommanderSpeed;
+    rig.motion.acceleration = 1.7f;
+    rig.motion.brake = 0.0f;
+    rig.motion.turnRateDegrees = 90.0f;
+    rig.place = [&](const std::int32_t beat) {
+      float x = 0.0f;
+      for (std::int32_t b = 1; b <= beat; ++b) {
+        const std::int32_t i = b - kSlowFrom;
+        x += i >= 0 && i < static_cast<std::int32_t>(std::size(kSlowSteps)) ? kSlowSteps[i] : kFullStep;
+      }
+      SSynthTransform t = At(x, 0.0f);
+      const float yaw = 3.14159265f * 0.5f;
+      t.qw = std::cos(yaw * 0.5f);
+      t.qy = std::sin(yaw * 0.5f);
+      return t;
+    };
+    for (std::int32_t now = 3; now < kClick; ++now) {
+      rig.Tick(now);
+    }
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = goalX;
+    command.z = goalZ;
+    command.expectedBeat = kSlowFrom;
+    rig.predictor.OnCommandSent(command);
+    const std::size_t from = rig.shown.size();
+    for (std::int32_t now = kClick; now < kClick + 30; ++now) {
+      if (now == kClick + 2) {
+        rig.predictor.OnCommandAnswered(kSlowFrom);
+      }
+      rig.Tick(now);
+    }
+    // Each tick's step on the ground, negative when it goes against the tick before's.
+    std::vector<float> steps;
+    for (std::size_t i = from; i < rig.shown.size(); ++i) {
+      const float sx = rig.shown[i].px - rig.shown[i - 1].px;
+      const float sz = rig.shown[i].pz - rig.shown[i - 1].pz;
+      const float px = rig.shown[i - 1].px - rig.shown[i - 2].px;
+      const float pz = rig.shown[i - 1].pz - rig.shown[i - 2].pz;
+      steps.push_back(std::copysign(std::hypot(sx, sz), sx * px + sz * pz));
+    }
+    return steps;
+  }
+
+  void ExpectNoStallAndNoStepBack(
+    const std::vector<float>& steps
+  )
+  {
+    for (std::size_t i = 1; i + 1 < steps.size(); ++i) {
+      const float around = 0.5f * (steps[i - 1] + steps[i + 1]);
+      if (around > 0.03f) {
+        EXPECT_GE(steps[i], 0.25f * around) << "stood still at tick " << i;
+      }
+    }
+    EXPECT_GT(*std::min_element(steps.begin(), steps.end()), 0.0f) << "stepped back";
+  }
+} // namespace
+
+// The order's point lies on along its way: the screen slows and gets going with the server and never stands still for
+// a tick on the way.
+TEST(
+  OwnUnitPredictor,
+  ACommanderSlowedByANewOrderDoesNotStopForATickOnScreen
+)
+{
+  ExpectNoStallAndNoStepBack(StepsOfACommanderSlowedByANewOrder(200.0f, 0.0f));
+}
+
+// The order's point lies to its side: the server walks it on in an arc while it turns, slowly at first, and the screen
+// doesn't stop it dead or step it back either.
+TEST(
+  OwnUnitPredictor,
+  ACommanderTurnedToItsSideDoesNotStopForATickOnScreen
+)
+{
+  ExpectNoStallAndNoStepBack(StepsOfACommanderSlowedByANewOrder(0.0f, 200.0f));
+}
+
+// A unit on its way with an order far ahead is moved 50 units on along its way at once (a teleport) and walks on: the
+// screen snaps there and then draws the unit's own steps, instead of holding the snap's length as a step to slow from.
+TEST(
+  OwnUnitPredictor,
+  AStepAfterASnapIsTheUnitsOwn
+)
+{
+  constexpr std::int32_t kClick = 10;
+  constexpr std::int32_t kJump = 30;
+  SRig rig;
+  rig.place = [](const std::int32_t beat) {
+    const float x = kSpeed * 0.1f * static_cast<float>(beat) + (beat >= kJump ? 50.0f : 0.0f);
+    SSynthTransform t = At(x, 0.0f);
+    const float yaw = 3.14159265f * 0.5f;
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+  for (std::int32_t now = 3; now < kClick; ++now) {
+    rig.Tick(now);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = 1000.0f;
+  command.expectedBeat = kClick + 2;
+  rig.predictor.OnCommandSent(command);
+  for (std::int32_t now = kClick; now < kJump + 20; ++now) {
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kClick + 2);
+    }
+    rig.Tick(now);
+  }
+  EXPECT_GT(rig.predictor.Stats().snaps, 0u);
+  std::size_t snapTick = 0;
+  for (std::size_t i = 1; i < rig.shown.size(); ++i) {
+    if (snapTick == 0 && Gap(rig.shown[i - 1], rig.shown[i]) > 10.0f) {
+      snapTick = i;
+    }
+  }
+  ASSERT_GT(snapTick, 0u);
+  for (std::size_t i = snapTick + 1; i < rig.shown.size(); ++i) {
+    EXPECT_LE(Gap(rig.shown[i - 1], rig.shown[i]), kSpeed * 0.1f * 1.6f) << "tick " << i;
+  }
 }

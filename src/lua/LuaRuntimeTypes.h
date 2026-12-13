@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
@@ -420,6 +420,13 @@ struct CClosure
   LuaPlus::TObject upvalue_m1[1];
   LuaPlus::TObject upvalue[1];
 };
+
+/**
+ * Engine addition (multiplayer saves on the server, issue #577): a C closure a save writes as another value instead of
+ * by name. The server's sync routing wraps sim functions in C closures (remote/SyncRouting.cpp) and has a save write
+ * each as the function it wraps; a restored game wraps them again. Null: C functions are saved by name only.
+ */
+inline bool (*gLuaSaveCClosureAs)(const CClosure* closure, LuaPlus::TObject& out) = nullptr;
 
 struct LocVar
 {

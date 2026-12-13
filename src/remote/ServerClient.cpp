@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "remote/ServerClient.h"
 
 #include <mutex>
@@ -144,7 +144,7 @@ namespace scfa::remote
       }
       return false;
     }
-    if (mEjectPending || mEjected) {
+    if (mEjectPending || mEjected || mHoldLive.load(std::memory_order_relaxed)) {
       return false;
     }
     CClientBase::Process(message);

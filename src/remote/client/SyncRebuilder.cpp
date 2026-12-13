@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "remote/client/SyncRebuilder.h"
 
 #include <algorithm>
@@ -373,7 +373,14 @@ namespace scfa::remote::client
       return nullptr; // not kept: the name may come with a later record
     }
     auto binding = std::make_shared<SAnimBinding>(BindAnimation(moho::GetScaResource(path->c_str()), skeleton));
-    mStats.poseTracksUnplayable += binding->Plays() ? 0u : 1u;
+    if (!binding->Plays()) {
+      ++mStats.poseTracksUnplayable;
+      gpg::Warnf(
+        "server views: animation %s doesn't play here (%s); bones it moves hold still",
+        path->c_str(),
+        binding->resource == nullptr ? "not loaded" : "no frames"
+      );
+    }
     mBindings.emplace(key, binding);
     return binding;
   }

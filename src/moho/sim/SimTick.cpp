@@ -1,8 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/core/TargetGathers.h"
+#include "moho/path/PathAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimBeatTimes.h"
 #include <vector>
 #include <mutex>
@@ -26,6 +28,12 @@ namespace moho
     "Sim::Logf skips its variadic call when neither the /synclog file nor a recording desync recorder wants the "
     "text (same log, same sim).",
     &sim_LogfGate
+  );
+  TConVar<bool> gTConVar_sim_SseIntRounding(
+    "sim_SseIntRounding",
+    "x86/x64: float-to-int rounding, floor and ceil (map cells, grid positions, tick counts) convert with SSE instead "
+    "of an x87 routine and a libm call (the same value for every float).",
+    &fa::gSseIntRounding
   );
 } // namespace moho
 
@@ -1618,7 +1626,18 @@ void Sim::AdvanceBeat(
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
       GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
+      // Engine addition (sim_ParallelPath, PathAhead.h): the armies' path searches run ahead on the sim workers.
+      PATH_BeginArmiesPhase(*this);
+      struct SPathAheadEnd
+      {
+        ~SPathAheadEnd()
+        {
+          PATH_EndArmiesPhase();
+        }
+      } pathAheadEnd;
+      std::size_t armyIndex = 0;
       for (CArmyImpl* army : mArmiesList) {
+        PATH_BeforeArmyTick(armyIndex++);
         if (army) {
           army->OnTick();
         }

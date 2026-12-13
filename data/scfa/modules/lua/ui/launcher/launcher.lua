@@ -1279,6 +1279,19 @@ function OpenWaitingBox(launcher, summary)
             local why = kWaitingFor[request.waitingFor or ''] or
                 (position == 1 and 'It starts as soon as the server has room.' or '')
             Say(detail, 'detail', ahead .. why, C.muted)
+        elseif request.state == 'downloading' then
+            -- The server doesn't have the map: it fetches it from FAF's map vault, then the game starts as usual.
+            local done, total = request.downloadDone or 0, request.downloadTotal or 0
+            local got = string.format('%.1f MB so far', done / 1048576)
+            if done <= 0 then
+                got = 'starting the download'
+            elseif total > 0 then
+                got = string.format('%.1f of %.1f MB (%d%%)', done / 1048576, total / 1048576,
+                    math.floor(100 * done / total))
+            end
+            Say(big, 'big', 'Getting the map', C.accent)
+            Say(detail, 'detail', "Our server doesn't have this map yet and is downloading it from FAF's map vault: " ..
+                got .. '. It keeps the map for later games.', C.muted)
         elseif request.state == 'starting' then
             Say(big, 'big', 'Starting your game', C.accent)
             Say(detail, 'detail', 'The server is starting the game; its lobby opens in a few seconds.', C.muted)
@@ -2046,6 +2059,7 @@ end
 
 local kRequestStates = {
     sending = 'Asking our server for the game',
+    downloading = 'Our server is downloading the map',
     queued = 'Waiting for a free game server',
     starting = 'Our server is starting the game',
     lobby = 'The game is ready on our server',
@@ -2107,6 +2121,8 @@ function Launcher:FollowServerRequest(status)
     end
     if request.state == 'queued' and request.position > 0 then
         text = text .. ' (' .. request.position .. (request.position == 1 and ', next)' or ' in line)')
+    elseif request.state == 'downloading' and (request.downloadTotal or 0) > 0 then
+        text = text .. string.format(' (%d%%)', math.floor(100 * (request.downloadDone or 0) / request.downloadTotal))
     end
     if request.cancelling then
         text = 'Cancelling the request'
@@ -2594,6 +2610,26 @@ function Launcher:SetServer(name)
     self:ShowPage('online')
 end
 
+--- Signs out of FAF (FafOnline_SignOut) and shows the Multiplayer page's sign-in. For another account, FAF's sign-out
+--- page opens in the browser as well: the next sign-in then asks FAF for a name and password instead of approving the
+--- account the browser remembers.
+function Launcher:SignOut(anotherAccount)
+    local ok, why = FafOnline_SignOut(anotherAccount)
+    if not ok then
+        Message(self.root, 'Sign out', 'Still signed in: ' .. tostring(why) .. '.')
+        return
+    end
+    LOG('LAUNCHER: signed out of FAF' .. (anotherAccount and ', the browser asked to sign out too' or ''))
+    self.profileLogin = nil
+    self.lastStatus = FafOnline_Status() -- the new service's, signed out
+    self:ShowPage('online')
+    if anotherAccount then
+        Message(self.root, 'Use another FAF account', 'Signed out. Your browser opens FAF\'s sign-out page: confirm ' ..
+            'it there, then press Sign in with FAF and sign in with the other account. If FAF\'s page still shows ' ..
+            'the old account, sign in from a private browser window.')
+    end
+end
+
 --- A FAF player's profile over the launcher (profile.lua): ratings, rating history, maps, previous names, clan.
 function Launcher:ShowProfile(login)
     local ok, err = pcall(function()
@@ -2605,9 +2641,9 @@ function Launcher:ShowProfile(login)
     end
 end
 
---- The profiles in a menu under `anchor`: the player's own FAF profile, each game profile to switch to (the one in
---- use marked), and FAF's profile manager.
-function Launcher:ProfileMenu(anchor)
+--- The account menu's items: the player's own FAF profile, the other FAF server, each game profile to switch to (the
+--- one in use marked), FAF's profile manager, and signing out. Also the index of the profile in use.
+function Launcher:ProfileMenuItems()
     local items = {}
     local status = self.lastStatus or {}
     if status.login and status.login ~= '' then
@@ -2630,10 +2666,25 @@ function Launcher:ProfileMenu(anchor)
             color = index == current and C.accent or C.text })
     end
     table.insert(items, { 'Manage profiles...', key = 'manage', color = C.muted })
+    -- Signing out (#596): "another account" also signs the browser out of FAF, else FAF's page approves the account
+    -- the browser still remembers.
+    if status.signIn == 'signedin' and rawget(_G, 'FafOnline_SignOut') then
+        table.insert(items, { 'Use another FAF account', key = 'switchAccount', color = C.text })
+        table.insert(items, { 'Sign out of FAF', key = 'signOut', color = C.warn })
+    end
+    return items, current
+end
+
+--- The account menu under `anchor` (ProfileMenuItems).
+function Launcher:ProfileMenu(anchor)
+    local status = self.lastStatus or {}
+    local items, current = self:ProfileMenuItems()
     local launcher = self
     return Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'faf' then
             launcher:ShowProfile(status.login)
+        elseif item.key == 'signOut' or item.key == 'switchAccount' then
+            launcher:SignOut(item.key == 'switchAccount')
         elseif type(item.key) == 'string' and string.sub(item.key, 1, 7) == 'server:' then
             launcher:SetServer(string.sub(item.key, 8))
         elseif item.key == 'manage' then
@@ -3010,6 +3061,8 @@ function Launcher:WatchBattle(on, unit)
         return
     end
     self.watching = on
+    -- Watched: the battle drawn in full; behind the launcher again: backdrop mode (battle.lua Backdrop).
+    import('/scfa/modules/lua/ui/launcher/battle.lua').Backdrop(not on)
     local body, root = self.body, self.root
     -- Faded, not hidden: a Show would show the pieces each page keeps hidden; the layer below takes the clicks.
     Anim.Run(body, 0.3, function(t)
@@ -3324,8 +3377,8 @@ local function BuildTopBar(launcher, body)
     local name = Theme.Title(bar, 'Forged Alliance', 13, C.text)
     name.Left:Set(function() return brand.Right() + Scale(12) end)
     name.Top:Set(function() return bar.Top() + Scale(16) end)
-    local versionOk, version = pcall(function() return import('/lua/version.lua').GetVersion() end)
-    local subtitle = Theme.Text(bar, 'Reconstructed Engine  -  ' .. (versionOk and tostring(version) or '?'), 11, C.subtle)
+    local version = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
+    local subtitle = Theme.Text(bar, 'Reconstructed Engine  -  ' .. (version or '?'), 11, C.subtle)
     subtitle.Left:Set(name.Left)
     subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
 
@@ -3666,11 +3719,11 @@ local function BuildRail(launcher, body)
     local name = Theme.Title(rail, 'Forged Alliance', 14, C.text)
     name.Left:Set(nameTop.Left)
     name.Top:Set(function() return nameTop.Bottom() + Scale(2) end)
-    local versionOk, version = pcall(function() return import('/lua/version.lua').GetVersion() end)
+    local version = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
     local subtitle = Theme.Text(rail, 'Reconstructed Engine', 12, C.accent)
     subtitle.Left:Set(nameTop.Left)
     subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
-    local versionText = Theme.Text(rail, 'Game version ' .. (versionOk and tostring(version) or '?'), 11, C.subtle)
+    local versionText = Theme.Text(rail, 'Game version ' .. (version or '?'), 11, C.subtle)
     versionText.Left:Set(nameTop.Left)
     versionText.Top:Set(function() return subtitle.Bottom() + Scale(2) end)
 
@@ -3827,13 +3880,13 @@ local function BuildStatusBar(launcher, body)
     local function FooterText()
         local okInfo, info = pcall(function() return GetEngineInfo() end)
         local engine = okInfo and type(info) == 'table' and info.Version or nil
-        local okFaf, fafVersion = pcall(function() return import('/lua/version.lua').GetVersion() end)
+        local fafVersion = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
         local text = 'Reconstructed engine by Draiget & Contributors'
         if engine and engine ~= '' then
             text = text .. ' | ' .. engine
         end
-        if okFaf and fafVersion and tostring(fafVersion) ~= '' then
-            text = text .. ' - fa/' .. tostring(fafVersion)
+        if fafVersion then
+            text = text .. ' - fa/' .. fafVersion
         end
         return text
     end
@@ -4689,11 +4742,13 @@ end
 local testJoinDone = false
 local testJoinSeen = false
 local testFriendDone = false
--- SCFA_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp calls this every 2 s until a
--- match starts): Create game, Our server, AI seats, <map>, Create, as a player does. The launcher joins the lobby itself.
+-- SCFA_ONLINE_AUTOTEST=server:<map>:<seconds>[:game] or pc:<map>:<seconds>[:game] (a test hook; OnlineLauncher.cpp
+-- calls this every 2 s until a match starts): Create game, the place (place 'server': Client-Server, AI seats; 'own':
+-- On my PC, open seats), <map>, Create, as a player does. The launcher joins the lobby itself.
 local testServerAsked = false
 local testServerRejoined = false
-function TestServerHost(map)
+function TestServerHost(map, place)
+    place = place or 'server'
     if not current or current.page ~= 'online' then
         return
     end
@@ -4713,12 +4768,18 @@ function TestServerHost(map)
         return -- the next call picks, so the dialog can be seen first
     end
     local cover = current.hostDialog
-    if table.getn(cover.whereChoices or {}) < 2 then
-        LOG('LAUNCHER TEST: no Our server choice (no control service live?)')
+    local choice
+    for _, entry in cover.whereChoices or {} do
+        if entry.value == place then
+            choice = entry
+        end
+    end
+    if not choice then
+        LOG('LAUNCHER TEST: no ' .. place .. ' choice in the dialog (no control service live?)')
         return
     end
     if not cover.testFilled then
-        cover.whereChoices[2].onPick(cover.whereChoices[2])
+        choice.onPick(choice)
         cover.SetPlayers(kMinServerPlayers)
         if not cover.PickMap(map) then
             LOG('LAUNCHER TEST: no map ' .. tostring(map) .. ' in the dialog')
@@ -4730,7 +4791,7 @@ function TestServerHost(map)
         return
     end
     testServerAsked = true
-    LOG('LAUNCHER TEST: Create game on our server, ' .. map .. ', ' .. kMinServerPlayers .. ' players, AI seats')
+    LOG('LAUNCHER TEST: Create game (' .. place .. '), ' .. map .. ', ' .. kMinServerPlayers .. ' players')
     cover.createButton.onClick(cover.createButton)
 end
 
@@ -4998,6 +5059,52 @@ function TestWalk()
             Wait(3)
             Step('page again: ' .. FafOnline_Status().pageOpen)
             FafOnline_CancelSignIn()
+            Step('done')
+            ExitApplication()
+            return
+        end
+        -- /launchersignouttest (#596): sign in, the account menu's items, Use another FAF account, sign in again,
+        -- Sign out of FAF, sign in again. The test run points the sign-in at a stand-in (SCFA_ONLINE_OAUTH) that
+        -- approves the account its "browser" is signed in to, and forgets it when the browser opens the sign-out page.
+        if GetCommandLineArg('/launchersignouttest', 0) and Online() then
+            local function SignInAndWait(what)
+                current:ShowPage('online')
+                local view = current.online
+                view.signButton.onClick(view.signButton)
+                local status = FafOnline_Status()
+                for i = 1, 60 do
+                    status = FafOnline_Status()
+                    if status.signIn == 'signedin' and (status.login or '') ~= '' then
+                        break
+                    end
+                    Wait(0.5)
+                end
+                Wait(2) -- the launcher's refresh: the game profile follows the FAF login
+                local profile = Profiles()[CurrentProfileIndex()]
+                Step(what .. ': ' .. tostring(status.signIn) .. ' as ' .. tostring(status.login) .. ', game profile ' ..
+                    tostring(profile and profile.Name))
+            end
+            local function MenuItems()
+                current:Refresh()
+                local labels = {}
+                for _, item in current:ProfileMenuItems() do
+                    table.insert(labels, item[1])
+                end
+                Step('account menu: ' .. table.concat(labels, ' | '))
+            end
+            SignInAndWait('first sign-in')
+            MenuItems()
+            current:SignOut(true)
+            local status = FafOnline_Status()
+            Step('after Use another FAF account: ' .. tostring(status.signIn) .. ', login "' ..
+                tostring(status.login) .. '", page ' .. tostring(current.page))
+            MenuItems()
+            Wait(3) -- the browser's visit to the sign-out page
+            SignInAndWait('second sign-in')
+            current:SignOut(false)
+            Step('after Sign out of FAF: ' .. tostring(FafOnline_Status().signIn))
+            Wait(2)
+            SignInAndWait('third sign-in')
             Step('done')
             ExitApplication()
             return
