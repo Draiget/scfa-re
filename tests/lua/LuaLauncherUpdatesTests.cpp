@@ -755,4 +755,24 @@ namespace
     std::string message;
     EXPECT_EQ(Load(source, &message), 0) << message;
   }
+  // A launcher shown just before a handed-over game's launch starts its battle a moment later; by then the game's
+  // lobby may be up, and the battle's session would end it. No battle while a FAF match is underway.
+  TEST_F(
+    LuaLauncherBattleSound,
+    NoBattleWhileAFafMatchIsUnderway
+  )
+  {
+    EXPECT_TRUE(Bool("return MayStart()")); // no online status at all: the battle may start
+    Run("status = { match = 'idle' } function FafOnline_Status() return status end");
+    EXPECT_TRUE(Bool("return MayStart()"));
+    for (const char* state : {"preparing", "running", "ending"}) {
+      Run(std::string("status.match = '") + state + "'");
+      EXPECT_FALSE(Bool("return MayStart()")) << state;
+    }
+    Run("status.match = 'failed'"); // a failed match is over
+    EXPECT_TRUE(Bool("return MayStart()"));
+    Run("options.scfa_menu_battle = false"); // the option still turns it off
+    EXPECT_FALSE(Bool("return MayStart()"));
+  }
+
 } // namespace
