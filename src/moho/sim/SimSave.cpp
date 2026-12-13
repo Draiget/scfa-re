@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+#include "moho/ai/CAiPathNavigator.h"
 #include "moho/sim/SimPrivate.h"
 
 #include <string_view>
@@ -457,6 +458,9 @@ void Sim::SerializeLoadBody(
     for (gpg::BitArray2D* const bits : {&mOGrid->terrainOccupation, &mOGrid->waterOccupation, &mOGrid->mOccupation}) {
       archive->ReadBytes(bits->ptr, static_cast<std::size_t>(bits->size) * sizeof(std::int32_t));
     }
+    // FAF's sim scripts set this at the start and after a load (SetupPathfinding, simInit.lua), and an exact load
+    // runs no post-load Lua: without it a restored game's units take path nodes no farther than 50 cells ahead.
+    archive->ReadFloat(&gNavigatorPersonalPosMaxDistance);
   }
 }
 
@@ -611,6 +615,7 @@ void Sim::SerializeSaveBody(
     for (gpg::BitArray2D* const bits : {&mOGrid->terrainOccupation, &mOGrid->waterOccupation, &mOGrid->mOccupation}) {
       archive->WriteBytes(bits->ptr, static_cast<std::size_t>(bits->size) * sizeof(std::int32_t));
     }
+    archive->WriteFloat(gNavigatorPersonalPosMaxDistance);
   }
 }
 
