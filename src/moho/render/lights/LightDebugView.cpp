@@ -71,7 +71,7 @@ namespace moho::lights
     if (ren_DynLightsView == 0 || primBatcher == nullptr) {
       return;
     }
-    const LightGridImage& image = FrameImage();
+    const LightGridImage& image = FrameGridImage();
     if (image.lightCount == 0) {
       return;
     }

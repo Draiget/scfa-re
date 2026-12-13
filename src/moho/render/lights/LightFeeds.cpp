@@ -508,7 +508,7 @@ namespace moho::lights
     return gFrameLights;
   }
 
-  const LightGridImage& FrameImage()
+  const LightGridImage& FrameGridImage()
   {
     return gFrameImage;
   }
