@@ -36,6 +36,9 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as r
 
 ### Performance
 
+> [!IMPORTANT]
+> Run the engine with FAF's game files, which setup installs, to get the speeds below. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
+
 The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
 
 <picture>
