@@ -1,3 +1,32 @@
+-- In a multiplayer lobby every peer running this hook can answer probes.
+-- The results and the host's start button appear in the classic view.
+do
+    local ConnectionTest = import('/scfa/lua/ui/lobby/connectiontest.lua')
+    local setup = InitLobbyComm
+    InitLobbyComm = function(...)
+        setup(unpack(arg))
+        if lobbyComm then ConnectionTest.Attach(lobbyComm) end
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        if singlePlayer or not lobbyComm then return end
+        local panel = GUI.observerPanel
+        if panel and GUI.closeEmptySlots and GUI.defaultOptions then
+            -- Make a row above the observer box, keeping its existing buttons in place.
+            local offset = panel.Top() - panel:GetParent().Top()
+            panel.Top:Set(function() return panel:GetParent().Top() + offset + LayoutHelpers.ScaleNumber(40) end)
+            GUI.defaultOptions.Top:Set(function() return panel.Top() - LayoutHelpers.ScaleNumber(134) end)
+            local launch = GUI.launchGameButton
+            if launch then
+                launch.Bottom:Set(function() return panel.Bottom() + LayoutHelpers.ScaleNumber(4) + launch.Height() end)
+            end
+        end
+        ConnectionTest.Show(GUI, GUI.closeEmptySlots)
+    end
+end
+
 -- scfa-re hook of FAF's lua/ui/lobby/lobby.lua (plan WP17.6): in a lobby a tournament organiser runs on a game server,
 -- the screen shows what the organiser set and changes nothing. A player chats, readies up and leaves; nobody kicks,
 -- moves, starts the game or changes an option, faction, colour or team. The server drops such requests anyway
