@@ -19,9 +19,9 @@ local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
 
 -- The network panel's key and what it holds (#587), in the tip over the lobby's network line.
-local kNetworkPanelTip = 'Ctrl+Shift+F11 (or a click here) opens the network panel: the link to every player, ' ..
-    'direct or relayed, its ping and loss, a Reconnect per player and the network log. Copy diagnostics at its top ' ..
-    'copies all of it for a bug report.'
+local kNetworkPanelTip = 'Ctrl+Shift+F11 (or a click here) opens the network panel: this game\'s links, their ping ' ..
+    'and loss, and the network log. Click a player there to reconnect them. Copy diagnostics at its top copies it ' ..
+    'all for a bug report.'
 
 -- The player's FAF friends (FafOnline_Social), read again at most every 2 s (each slot asks on each paint).
 local socialCache = nil
@@ -1617,7 +1617,7 @@ function LobbyView:RefreshNetwork(info)
                     self:AddChat(nil, player.PlayerName .. ' is linked directly now')
                 elseif text == 'failed' then
                     self:AddChat(nil, 'The link to ' .. player.PlayerName .. ' failed. Ctrl+Shift+F11 opens the ' ..
-                        'network panel: Reconnect or Relay only there, and Copy diagnostics for a bug report')
+                        'network panel: click the player there for Reconnect or Relay only')
                 end
             end
         end
