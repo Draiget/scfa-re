@@ -96,6 +96,107 @@ do
     end
 end
 
+-- The classic lobby refreshes the observer list for both full roster updates and
+-- individual slot changes, including when an AI is removed or a closed slot reopens.
+do
+    local function IsOpenPlayerSlot(slot)
+        return slot <= numOpenSlots and not gameInfo.PlayerOptions[slot] and not gameInfo.ClosedSlots[slot]
+    end
+
+    -- Manual seat choices use FAF's targeted request. The stock observer button
+    -- sends no destination, leaving the host to choose the first available slot.
+    local occupy = DoSlotBehavior
+    DoSlotBehavior = function(slot, key, name)
+        if key == 'occupy' and GUI and IsObserver(localPlayerID) then
+            GUI.microchipRequestedSlot = slot
+        end
+        return occupy(slot, key, name)
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        local screen = GUI
+        local button = screen.becomeObserver
+        if not button then return end
+        local click = button.OnClick
+        button.OnClick = function(self, ...)
+            if not IsObserver(localPlayerID) then return click(self, unpack(arg)) end
+            local items = {}
+            for slot = 1, numOpenSlots do
+                if IsOpenPlayerSlot(slot) then
+                    table.insert(items, { 'Slot ' .. slot, slot = slot })
+                end
+            end
+            if table.getn(items) == 0 then
+                AddChatText('No open player slots.')
+                return
+            end
+            local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+            local widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+            screen.microchipSeatPicker = widgets
+            widgets.Dropdown(view and not view.classic and view.observe or button, items, function(item)
+                if GUI == screen and IsObserver(localPlayerID) and IsOpenPlayerSlot(item.slot) then
+                    DoSlotBehavior(item.slot, 'occupy')
+                end
+            end)
+        end
+    end
+
+    local function NextObserverSeat(screen)
+        local restore = ScfaLobbyApi and ScfaLobbyApi.Restore
+        if GetPreference('scfa_lobby_auto_seat', false) ~= true or (restore and restore.Active())
+            or singlePlayer or not screen.uiCreated or not lobbyComm or not localPlayerID or not hostID
+            or rawget(_G, 'ServerLobbyControl') == 'organiser'
+            or not gameInfo or not gameInfo.firstUpdateAvailableSlotsDone
+            or not gameInfo.Observers or not gameInfo.Observers.pairs
+            or not gameInfo.PlayerOptions or not gameInfo.PlayerOptions.pairs
+            or not IsObserver(localPlayerID) or IsPlayer(localPlayerID) then
+            screen.microchipRequestedSlot = nil
+            return
+        end
+
+        local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+        if view and not view.classic then
+            screen.microchipRequestedSlot = nil
+            return
+        end
+
+        if screen.microchipSeatPicker and screen.microchipSeatPicker.OpenDropdowns() > 0 then return end
+        screen.microchipSeatPicker = nil
+
+        -- Keep one request outstanding while its target still appears free.
+        if screen.microchipRequestedSlot and IsOpenPlayerSlot(screen.microchipRequestedSlot) then return end
+        screen.microchipRequestedSlot = nil
+        for slot = 1, numOpenSlots do
+            if IsOpenPlayerSlot(slot) then return slot end
+        end
+    end
+
+    local originalRefreshObserverList = refreshObserverList
+    refreshObserverList = function()
+        originalRefreshObserverList()
+        local screen = GUI
+        if not screen or not NextObserverSeat(screen) or screen.microchipSeatCheckQueued then return end
+
+        -- A redraw can occur midway through a host broadcast or map change.
+        -- Let it finish, then choose from the final roster using FAF's normal slot action.
+        screen.microchipSeatCheckQueued = true
+        local connection = lobbyComm
+        ForkThread(function()
+            WaitFrames(1)
+            if GUI ~= screen then return end
+            screen.microchipSeatCheckQueued = false
+            if lobbyComm ~= connection then return end
+            local slot = NextObserverSeat(screen)
+            if slot then
+                screen.microchipRequestedSlot = slot
+                DoSlotBehavior(slot, 'occupy')
+            end
+        end)
+    end
+end
+
 --- Engine addition (plan WP2.14): on a game server a launch is a request the server may refuse. FAF's TryLaunch
 --- flattens gameInfo (GameInfo.Flatten) and leaves windowed mode before it sends the launch, as a launch in a
 --- peer-to-peer lobby always goes ahead. Until the server answers, the lobby keeps running (its ping thread walks
