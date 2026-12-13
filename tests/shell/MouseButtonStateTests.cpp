@@ -18,13 +18,15 @@ TEST(
   EXPECT_EQ(ButtonsHeldAt(0, SDL_BUTTON_LMASK, true), SDL_BUTTON_LMASK);
 }
 
-// A release keeps SDL's state, as before: another device may still hold the button.
+// A release drops its own button, as WM_LBUTTONUP's wParam has no MK_LBUTTON. A double click within one pump (press,
+// release, press) ends the pump with the button held, so the release in the middle must not take SDL's state for it.
 TEST(
   MouseButtonState,
-  AReleaseKeepsSdlsState
+  AReleaseDropsItsButton
 )
 {
-  EXPECT_EQ(ButtonsHeldAt(SDL_BUTTON_LMASK, SDL_BUTTON_LMASK, false), SDL_BUTTON_LMASK);
+  EXPECT_EQ(ButtonsHeldAt(SDL_BUTTON_LMASK, SDL_BUTTON_LMASK, false), 0u);
+  EXPECT_EQ(ButtonsHeldAt(SDL_BUTTON_LMASK | SDL_BUTTON_RMASK, SDL_BUTTON_LMASK, false), SDL_BUTTON_RMASK);
   EXPECT_EQ(ButtonsHeldAt(SDL_BUTTON_RMASK, SDL_BUTTON_LMASK, false), SDL_BUTTON_RMASK);
 }
 
