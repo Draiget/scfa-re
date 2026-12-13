@@ -181,6 +181,56 @@ function ScfaTestPressLaunch()
     return true
 end
 
+do
+    -- Show measured peer latency over the classic lobby's ping bars.
+    local function StartClassicPingReadings()
+        local header = GUI.labelGroup
+        local slots = GUI.slots
+        local cells = {}
+        for index, slot in ipairs(slots) do
+            local cell = UIUtil.CreateText(slot.pingGroup, '', 13, 'Arial')
+            LayoutHelpers.AtCenterIn(cell, slot.pingGroup)
+            cell.Depth:Set(function() return slot.pingStatus.Depth() + 2 end)
+            cell:SetDropShadow(true)
+            cell:DisableHitTest()
+            cells[index] = cell
+        end
+        ForkThread(function()
+            while lobbyComm and GUI and GUI.labelGroup == header and not IsDestroyed(header) do
+                local pings = {}
+                for _, peer in pairs(lobbyComm:GetPeers()) do
+                    if peer.id and peer.ping and peer.ping > 0 then
+                        pings[tostring(peer.id)] = math.floor(peer.ping)
+                    end
+                end
+                local links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links()
+                for _, link in ipairs(links and links.peers or {}) do
+                    local id = tostring(link.id)
+                    if not pings[id] and link.rttMs and link.rttMs >= 0 then
+                        pings[id] = math.floor(link.rttMs + 0.5)
+                    end
+                end
+                for index, cell in ipairs(cells) do
+                    local player = gameInfo.PlayerOptions[index]
+                    local text = ''
+                    if player and player.Human then
+                        local ping = pings[tostring(player.OwnerID)]
+                        text = player.OwnerID == localPlayerID and '-' or (ping and ping .. ' ms' or '...')
+                    end
+                    cell:SetText(text)
+                end
+                WaitSeconds(1)
+            end
+        end)
+    end
+
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if not singlePlayer then StartClassicPingReadings() end
+    end
+end
+
 --- Engine addition (in-game launcher, WP5b): scfa-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
 --- draws over this lobby. ScfaLobbyApi is all it touches: reads of this file's state and the calls FAF's own
 --- controls make, so the lobby's logic, network and host rules stay FAF's. Built after CreateUI; any error leaves
