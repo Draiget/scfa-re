@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -52,6 +53,7 @@
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
 #include "lua/LuaTableIterator.h"
+#include "platform/EnvNames.h"
 
 // Engine addition: helpers shared with the file these functions came from.
 namespace
@@ -1315,6 +1317,15 @@ namespace moho
       SSessionSaveHooks()
       {
         gSessionSaveFolder = []() {
+          // Test hook, unset for players: SCFA_SAVE_FOLDER keeps this game's multiplayer saves in that folder, so two
+          // games on one PC (one account, one Documents folder) each have their own saves, as two players' PCs do.
+          if (const char* const folder = std::getenv(SCFA_ENV("SAVE_FOLDER")); folder != nullptr && *folder != '\0') {
+            std::string path = folder;
+            if (path.back() != '\\' && path.back() != '/') {
+              path.push_back('\\');
+            }
+            return path;
+          }
           return std::string(USER_GetSaveGameDir().c_str());
         };
         gSessionSaveWorld = [](SSessionSaveWorld& out) {

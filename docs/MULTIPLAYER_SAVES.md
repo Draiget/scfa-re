@@ -130,6 +130,10 @@ For the same reason a player can't rejoin a restored game (`net_RejoinAccept`, o
 | `net_SessionSaveTestAsk` | 0 | Test switch: this player asks for a save once the game has run this many beats |
 | `net_SessionSaveTestAnswer` | -1 | Test switch: this player answers every vote by itself, 1 yes or 0 no |
 | `net_SessionSaveTestRehost` | 0 | Test switch: 1 makes this player ask to save and rehost once another player drops out |
+| `/restoresavelobby latest\|<path>` | | Test switch: the host's lobby starts restoring that save as soon as it is up |
+| `/restoresavelobbylaunch` | | Test switch, with the one above: the host launches once the lobby matches the save and every human is ready |
+| `/restoresavelobbyoption <key> <value>` | | Test switch, with `/restoresavelobby`: changes one game option after the restore set the save's (the launch must refuse it) |
+| `SCFA_SAVE_FOLDER` (environment) | | Test hook: this game keeps its multiplayer saves in that folder, so two games on one PC each have their own, as two players' PCs do |
 
 Scenarios: `tools/scenarios/3p-mpsave-vote.yaml`, `3p-mpsave-refused.yaml`, `3p-mpsave-timeout.yaml`, `3p-mpsave-restore.yaml` (after the vote scenario).
 
