@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
 #include "remote/client/NetworkSimDriver.h"
 #include "remote/FocusAndCameras.h"
+#include "remote/SaveVoteMessages.h"
+#include "moho/net/SessionSave.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "remote/SpeedLimit.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -356,6 +358,17 @@ namespace scfa::remote::client
       }
     }
     mAvailable = ::CreateEventW(nullptr, TRUE, FALSE, nullptr); // manual reset: set while packets wait
+    mUid = uid;
+    // Issue #577: the server runs this game's save vote; the save panel's ask and answer go to it.
+    moho::SESSIONSAVE_ClearRemoteVote();
+    moho::gSessionSaveRemoteAsk = [] {
+      const std::vector<std::uint8_t> message = EncodeSaveVoteAsk();
+      return SendServerGameMessage(message);
+    };
+    moho::gSessionSaveRemoteAnswer = [](const bool yes) {
+      const std::vector<std::uint8_t> message = EncodeSaveVoteAnswer(yes);
+      return SendServerGameMessage(message);
+    };
     (void)mClientManager.CreateLocalClient(playerName, clientIndex, uid, sourceId);
     mClientManager.SetLoadedHandler([] {
       const std::uint8_t loaded = static_cast<std::uint8_t>(net::ESeatMessage::Loaded);
@@ -374,6 +387,9 @@ namespace scfa::remote::client
   CNetworkSimDriver::~CNetworkSimDriver()
   {
     LogSummary("end");
+    moho::gSessionSaveRemoteAsk = nullptr;
+    moho::gSessionSaveRemoteAnswer = nullptr;
+    moho::SESSIONSAVE_ClearRemoteVote();
     if (mAvailable != nullptr) {
       (void)::CloseHandle(mAvailable);
     }
@@ -1445,6 +1461,31 @@ namespace scfa::remote::client
         return;
       }
       DeliverChat(sender, payload);
+      return;
+    }
+    case net::ESeatMessage::SaveVote: {
+      // Issue #577: the server's save vote as it stands, for the save panel.
+      const std::optional<SSaveVoteState> state = DecodeSaveVoteState(message);
+      if (!state) {
+        return;
+      }
+      moho::SRemoteSaveVote vote;
+      vote.id = state->id;
+      constexpr const char* kPhases[] = {"idle", "voting", "saving", "saved", "failed"};
+      vote.phase = kPhases[static_cast<std::size_t>(state->phase)];
+      vote.text = state->text;
+      vote.path = state->file;
+      vote.asker = state->asker;
+      vote.askerIsLocal = state->askerUid == mUid;
+      vote.secondsLeft = static_cast<double>(state->secondsLeft);
+      for (const SSaveVoteVoter& voter : state->voters) {
+        constexpr const char* kAnswers[] = {"waiting", "no", "yes"};
+        vote.voters.push_back(
+          moho::SRemoteSaveVoter{voter.name, kAnswers[static_cast<std::size_t>(voter.answer)], voter.uid == mUid}
+        );
+      }
+      gpg::Logf("SAVE: server vote %u %s: %s", vote.id, vote.phase.c_str(), vote.text.c_str());
+      moho::SESSIONSAVE_SetRemoteVote(std::move(vote));
       return;
     }
     case net::ESeatMessage::FocusArmy: {

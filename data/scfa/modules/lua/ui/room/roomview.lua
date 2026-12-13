@@ -945,6 +945,72 @@ function LobbyView:OpenMapPicker()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Multiplayer saves (issue #576): the host picks a save to continue; the newest first.
+
+function LobbyView:OpenSaves()
+    local restore = self.api and self.api.Restore
+    if not restore then
+        return
+    end
+    local saves = {}
+    for _, save in restore.List() or {} do
+        table.insert(saves, 1, save)
+    end
+    local shown = math.min(table.getn(saves), 7)
+    local cover = Widgets.Modal(self.root, 640, 150 + math.max(shown, 1) * 46 + (restore.Active() and 46 or 0))
+    local panel = cover.panel
+    local title = Theme.Title(panel, 'Continue a saved game', 18, C.text)
+    LayoutHelpers.AtLeftTopIn(title, panel, 24, 20)
+    local note = Theme.Text(panel, 'Every player of the save takes their seat again; the game goes on where it was saved.',
+        12, C.muted)
+    LayoutHelpers.AtLeftIn(note, panel, 24)
+    note.Top:Set(function() return title.Bottom() + Scale(6) end)
+    local above = note
+    local view = self
+    if shown == 0 then
+        local none = Theme.Text(panel, 'No multiplayer saves yet.', 14, C.text)
+        LayoutHelpers.AtLeftIn(none, panel, 24)
+        none.Top:Set(function() return note.Bottom() + Scale(16) end)
+        above = none
+    end
+    for i = 1, shown do
+        local save = saves[i]
+        local names = {}
+        for _, player in save.players or {} do
+            table.insert(names, player.name)
+        end
+        local label = string.format('%s  -  %d:%02d  -  %s', tostring(save.map), math.floor((save.gameSeconds or 0) / 60),
+            math.mod(math.floor(save.gameSeconds or 0), 60), table.concat(names, ', '))
+        if not save.sameBuild then
+            label = label .. '  (another version)'
+        end
+        local button = Theme.Button(panel, label, function()
+            local ok, why = restore.Start(save.path)
+            if not ok then
+                view:AddChat(nil, "The save can't be restored: " .. tostring(why))
+            end
+            cover:Destroy()
+        end, 'secondary', { width = 592, height = 38 })
+        button:SetEnabled(save.sameBuild and true or false)
+        LayoutHelpers.AtLeftIn(button, panel, 24)
+        local prev = above
+        button.Top:Set(function() return prev.Bottom() + Scale(10) end)
+        above = button
+    end
+    if restore.Active() then
+        local fresh = Theme.Button(panel, 'Back to a new game', function()
+            restore.Stop()
+            cover:Destroy()
+        end, 'ghost', { width = 220 })
+        LayoutHelpers.AtLeftIn(fresh, panel, 24)
+        LayoutHelpers.AtBottomIn(fresh, panel, 20)
+    end
+    local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
+    LayoutHelpers.AtRightIn(cancel, panel, 24)
+    LayoutHelpers.AtBottomIn(cancel, panel, 20)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- The game options: FAF's option definitions and the lobby's values; the host changes them with SetGameOption.
 
 function LobbyView:OptionRows()
@@ -1147,7 +1213,19 @@ function LobbyView:Build()
     local withPresets = hostsGame and not api.IsSinglePlayer()
     Theme.SetVisible(self.presets, withPresets)
     self.withPresets = withPresets
+    -- Multiplayer saves (issue #576): the host can continue a saved game; the engine's lobby hook does the rest.
+    local restore = api.Restore
+    local withRestore = withPresets and restore and true or false
+    self.loadSave = Theme.Button(root, 'Load save', function()
+        view:OpenSaves()
+    end, 'ghost', { icon = 'upload', width = 130 })
+    self.loadSave.Right:Set(function() return view.presets.Left() - Scale(10) end)
+    LayoutHelpers.AtTopIn(self.loadSave, root, 16)
+    Theme.SetVisible(self.loadSave, withRestore)
     self.headerEnd = function()
+        if withRestore then
+            return view.loadSave.Left() - Scale(12)
+        end
         return (withPresets and view.presets.Left() or classic.Left()) - Scale(12)
     end
 

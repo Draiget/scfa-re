@@ -131,6 +131,14 @@ TEST(
   EXPECT_EQ(args[7], "1200");
   EXPECT_EQ(args[8], "/init");
   EXPECT_EQ(args[9], "init_faf.lua");
+  // Issue #577: the host's save folder, for a lobby that restores one of the host's saves.
+  HostedGameSpec withSaves = spec;
+  withSaves.saveFolder = "C:/saves";
+  const auto saveArgs = scfa::online::HostedServerArgs(withSaves, "m.lua");
+  ASSERT_GE(saveArgs.size(), 12u);
+  EXPECT_EQ(saveArgs[8], "--restore-folder");
+  EXPECT_EQ(saveArgs[9], "C:/saves");
+  EXPECT_EQ(saveArgs[10], "/init");
 }
 
 TEST(

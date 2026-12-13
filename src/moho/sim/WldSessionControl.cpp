@@ -4,6 +4,7 @@
 
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
+#include "moho/net/SessionSave.h"
 #include "moho/sim/CWldSessionPrivate.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
@@ -283,6 +284,20 @@ namespace moho
     }
 
     /**
+     * Engine addition (issue #576): a session that starts from a multiplayer save isn't recorded. Its replay would
+     * start a new game from the lobby's launch and play the restored game's orders into it.
+     */
+    void NoReplayForRestoredGame(
+      SWldSessionInfo& sessionInfo
+    )
+    {
+      if (sessionInfo.mIsBeingRecorded && !sessionInfo.mIsReplay && SESSIONSAVE_WillRestore(sessionInfo)) {
+        sessionInfo.mIsBeingRecorded = false;
+        gpg::Logf("SAVE: this game starts from a multiplayer save, so it isn't recorded as a replay");
+      }
+    }
+
+    /**
      * Engine addition: the issue-thread pacing for a new session's driver. A replay gets the
      * replay lead; a session with exactly one client - the local human - and no network connector
      * (a single-player skirmish or campaign) gets the local lead; anything with a connector or more
@@ -376,6 +391,7 @@ namespace moho
 
       SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
       fa::auto_ptr<gpg::Stream> replayStream(nullptr);
+      NoReplayForRestoredGame(*sessionInfo); // engine addition (issue #576)
       if (sessionInfo->mIsBeingRecorded) {
         const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
         replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
@@ -409,6 +425,7 @@ namespace moho
       // Engine addition (issue #275), as WLD_DoLoading: does nothing unless a save came with this
       // client's seat (a rejoin is a network session, which never starts early).
       REJOIN_PrepareRestore(*sessionInfo);
+      SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
       REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
       SIM_SetSessionPacing(SelectSessionPacing(sessionInfo->mIsReplay, sessionInfo->mIsMultiplayer, clientManager));
       ISTIDriver* driver = SIM_CreateDriver(
@@ -542,6 +559,9 @@ namespace moho
       // The replay sink, when this session records one. A sink that cannot be
       // opened is not fatal - the session simply stops being a recorded one.
       fa::auto_ptr<gpg::Stream> replayStream(nullptr);
+      if (!simStartedEarly) {
+        NoReplayForRestoredGame(*sessionInfo); // engine addition (issue #576)
+      }
       if (sessionInfo->mIsBeingRecorded && !simStartedEarly) {
         const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
         replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
@@ -653,6 +673,7 @@ namespace moho
         } else {
           // Engine addition (issue #275): does nothing unless a save came with this client's seat.
           REJOIN_PrepareRestore(*sessionInfo);
+          SESSIONSAVE_PrepareRestore(*sessionInfo); // engine addition (issue #576)
           REPLAY_PrepareSession(*sessionInfo); // engine addition (replay timeline)
           // Engine addition: replays and single-player sessions get a beat lead (`sim_ReplayLead`,
           // `sim_LocalLead`); a session with any network connector keeps the original pacing.
@@ -1064,6 +1085,7 @@ namespace moho
       }
 
       REJOIN_MainFrame(*simDriver);
+      SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
       simDriver->Dispatch();
       CClientManagerImpl* const clientManager = simDriver->GetClientManager();
       if (clientManager != nullptr && clientManager->IsEveryoneReady()) {
@@ -1105,6 +1127,7 @@ namespace moho
 
       if (ISTIDriver* const simDriver = sSimDriver.get(); simDriver != nullptr && !simSwapping) {
         REJOIN_MainFrame(*simDriver);
+        SESSIONSAVE_MainFrame(*simDriver); // engine addition (issue #575)
         simDriver->Dispatch();
 
         if (replaySession != nullptr) {

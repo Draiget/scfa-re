@@ -43,6 +43,8 @@ namespace scfa::online
     std::string version;                 ///< the game's version, for the list
     std::string region;
     int lobbyMinutes = 30; ///< how long the server's lobby waits for the game to start
+    /// Issue #577: where the host's multiplayer saves are; the host's lobby may restore one (`--restore-folder`).
+    std::string saveFolder;
   };
 
   struct HostedSeat

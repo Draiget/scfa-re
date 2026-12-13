@@ -35,6 +35,8 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
+#include "moho/net/SessionSave.h"
+#include "moho/serialization/SSavedGameHeader.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/misc/CSaveGameRequestImpl.h"
 #include "moho/misc/LaunchInfoBase.h"
@@ -377,7 +379,14 @@ namespace scfa::headless
     // `--resume-from`: the keyframe's header says how far into the stream the session starts.
     std::shared_ptr<std::FILE> keyframeFile;
     moho::SSimKeyframeHeader keyframeHeader{};
-    if (!options.resumeFrom.empty()) {
+    if (!options.resumeFrom.empty() && options.resumeFrom.ends_with(moho::kMultiplayerSaveExtension)) {
+      // A multiplayer save (issue #575): its game part is a keyframe.
+      std::string why;
+      if (!moho::SESSIONSAVE_OpenGame(options.resumeFrom, keyframeFile, keyframeHeader, why)) {
+        result.error = options.resumeFrom + ": " + why;
+        return result;
+      }
+    } else if (!options.resumeFrom.empty()) {
       std::FILE* rawFile = nullptr;
       if (fopen_s(&rawFile, options.resumeFrom.c_str(), "rb") != 0 || rawFile == nullptr) {
         result.error = "cannot read " + options.resumeFrom;
@@ -582,6 +591,8 @@ namespace scfa::headless
     // viewer to -1.
     if (liveLockstep) {
       // LIVE_Setup set it to this player's army, as `CMatchLobby::LaunchGame` does.
+      // Issue #576: `/restoresave` starts the live game from a multiplayer save, as a client's launch does.
+      moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
     } else if (!liveRejoin) {
       launchInfo->mCommandSources.mOriginalSource = options.focusArmy;
     } else {
@@ -934,6 +945,43 @@ namespace scfa::headless
       )
     );
     auto* const simDriver = static_cast<moho::CSimDriver*>(driver.get());
+    // Issue #575: a live lockstep player takes part in multiplayer save votes (net_SessionSaveTestAsk/Answer). Headless
+    // has no user world: every connected client with a command source votes, and the launch the save keeps is this
+    // session's own.
+    struct SLiveSaveWorld
+    {
+      moho::CSimDriver* driver{nullptr};
+      std::shared_ptr<moho::LaunchInfoBase> launch;
+      std::string map;
+    };
+    static SLiveSaveWorld sLiveSaveWorld;
+    struct SForgetLiveSaveWorld
+    {
+      ~SForgetLiveSaveWorld()
+      {
+        moho::gSessionSaveWorld = nullptr;
+        sLiveSaveWorld = {};
+      }
+    } forgetLiveSaveWorld;
+    if (liveLockstep) {
+      sLiveSaveWorld.driver = simDriver;
+      sLiveSaveWorld.launch = moho::SESSIONSAVE_LaunchToKeep(sessionInfo->mLaunchInfo);
+      sLiveSaveWorld.map = sessionInfo->mMapName.c_str();
+      moho::gSessionSaveWorld = [](moho::SSessionSaveWorld& out) {
+        if (sLiveSaveWorld.driver == nullptr) {
+          return false;
+        }
+        out.driver = sLiveSaveWorld.driver;
+        out.manager = sLiveSaveWorld.driver->GetClientManager();
+        out.launch = sLiveSaveWorld.launch.get();
+        out.map = sLiveSaveWorld.map;
+        out.header = [](moho::SSavedGameHeader& header) {
+          header = moho::SESSIONSAVE_LaunchHeader(sLiveSaveWorld.launch, sLiveSaveWorld.map);
+          return true;
+        };
+        return out.manager != nullptr;
+      };
+    }
 #if SCFA_SERVER_MODE
     if (viewBench && !options.effectDumpPath.empty()) {
       // Plan WP9.5: the lockstep sim draws for the camera its client gets (cameras decide nothing in the comparison).
@@ -1080,6 +1128,7 @@ namespace scfa::headless
       }
       if (liveLockstep) {
         LIVE_OnFrame(*driver);
+        moho::SESSIONSAVE_MainFrame(*driver); // issue #575
       }
       driver->Dispatch();
       // `--pace`: the issue thread tops up only past the last beat taken from the queue, so holding

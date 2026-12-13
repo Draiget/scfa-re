@@ -268,6 +268,15 @@ void TObject::MemberSerialize(
 {
   Ensure(archive != nullptr, "archive");
 
+  // Engine addition (issue #577): a C closure that stands for another value is written as that value.
+  if (tt == LUA_CFUNCTION && gLuaSaveCClosureAs != nullptr) {
+    TObject other{};
+    if (gLuaSaveCClosureAs(static_cast<const CClosure*>(value.p), other)) {
+      other.MemberSerialize(archive, 0, ownerRef);
+      return;
+    }
+  }
+
   if (tt > LUA_TSTRING) {
     lua_State* const ownerState = ownerRef.TryUpcastLuaThreadState();
     if (

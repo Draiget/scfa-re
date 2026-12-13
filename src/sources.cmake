@@ -1136,6 +1136,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CReplayClient.cpp
   moho/net/PeerFeatures.cpp
   moho/net/RejoinKey.cpp
+  moho/net/SessionSave.cpp
   moho/serialization/SSavedGameArmyInfoVectorReflection.cpp
   gpg/core/reflection/SerializationError.cpp
   gpg/core/streams/BinaryReader.cpp
