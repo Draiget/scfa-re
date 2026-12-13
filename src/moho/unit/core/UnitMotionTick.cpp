@@ -96,7 +96,7 @@ moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
 );
 
 #if SCFA_ARCH_64BIT
-bool sim_MotionLoadEarly = false;
+bool sim_MotionLoadEarly = true;
 moho::TConVar<bool> gTConVar_sim_MotionLoadEarly(
   "sim_MotionLoadEarly",
   "64-bit: a unit asks for its motion state early in its tick, so it arrives while the unit's earlier parts run "

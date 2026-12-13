@@ -68,7 +68,7 @@ namespace moho
   );
 
 #if SCFA_ARCH_64BIT
-  bool sim_MotionSleep = false;
+  bool sim_MotionSleep = true;
   TConVar<bool> gTConVar_sim_MotionSleep(
     "sim_MotionSleep",
     "64-bit: the motion step of a ground or naval unit at rest (no speed, no waypoint, no turn, no pending collision, "
