@@ -42,6 +42,7 @@ namespace scfa::headless
     std::string beatLogPath;    // --beat-log: one line per beat shown
     std::string linkLogPath;    // --link-log: each link's figures every second
     int stopBeat = 0;           // --stop-beat: end after this beat (0: the game's end)
+    std::string recordPath; // --record: record this player's replay there (a restored game's goes on from its save's)
   };
 
   struct SLiveSetup

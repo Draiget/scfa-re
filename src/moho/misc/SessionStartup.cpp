@@ -38,7 +38,6 @@
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StringUtils.h"
-#include "moho/net/CRejoinFeed.h"
 #include "moho/net/NetConVars.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/ReplayTimeline.h"
@@ -275,12 +274,7 @@ namespace moho
     }
 
     std::unique_ptr<gpg::Stream> replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
-    // Engine addition (issue #275): a peer back from a restart gets this recording from here.
-    if (net_RejoinAccept != 0 && replayStream != nullptr) {
-      replayStream = REJOIN_WrapRecording(std::move(replayStream));
-    }
-    gpg::Stream* const stream = replayStream.get();
-    if (stream == nullptr) {
+    if (replayStream == nullptr) {
       // Two clients sharing one profile both target LastGame; the second open
       // fails and that client simply does not record.
       gpg::Logf("Can't create replay file \"%s\"", replayPath.c_str());
@@ -289,11 +283,11 @@ namespace moho
 
     gpg::Logf("Saving replay to \"%s\"", replayPath.c_str());
 
-    VCR_WriteReplayHeader(*stream, *sessionInfo);
-    if (net_RejoinAccept != 0) {
-      REJOIN_SealRecordingHeader(stream);
-    }
-
+    // Engine addition (issues #275, #608): the header, or a restored game's saved replay so far; a game that can be
+    // saved or rejoined keeps a copy of its recording.
+    replayStream = SESSIONSAVE_BeginRecording(
+      std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
+    );
     return fa::auto_ptr<gpg::Stream>(replayStream.release());
   }
 

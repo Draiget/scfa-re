@@ -67,6 +67,7 @@ Each player writes their own copy into their save folder, as `MP_<date>_<time>_<
 | u32 + bytes | the save's own header: save id, beat, sim beat and tick, the newest checksum the game computed and its beat (a multiplayer game checks every `sim_ChecksumPeriod` beats), build, unix time, map, the player whose copy it is, and the players: name, FAF id, army, command source, connected when saved |
 | u64 + u64 + bytes | the game's launch information, as the original game's save header (`SSavedGameHeader`: launch info, scenario info, army names): its size, then packed with zstd |
 | u64 + u64 + bytes | the game: the keyframe header and the exact sim save that rejoin uses (`gSimExactArchive`), its size, then packed with zstd |
+| u64 + u64 + u32 + bytes | optional (issue #608): the game's replay so far, header and every command up to the saved beat: its size, its packed size, the beats it holds (the saved beat minus one), then packed with zstd. A save written before it ends after the game |
 
 The exact save leaves the sim as it was, so saving doesn't change the game that goes on, and loading it continues the game beat for beat. A save from one build loads only in the same build.
 
@@ -118,9 +119,15 @@ server-host does this by itself (`--autosave-beats`, default 3000 beats, which i
 
 ## Replays of a restored game
 
-A game started from a save isn't recorded, by the players' games or by a server. Its replay would start a new game from the lobby's launch and play the restored game's orders into it, which shows nothing of the real game. So a restored game leaves no replay, and a server refuses to restore a game it is asked to show to observers or send as a live replay, as both are served from the replay. The game played before the save keeps its own replay.
+A restored game's replay plays from the start of the game to its end, as one game, however many times the game was saved and restored (issue #608).
 
-For the same reason a player can't rejoin a restored game (`net_RejoinAccept`, off by default): a rejoining player catches up from the game's recording, which a restored game doesn't have. When a player drops out of a restored game, "Save and rehost" saves it again for a new lobby.
+A game that can be saved keeps a copy of its own replay in memory, header and every command it dispatched: the copy rejoin uses (`REJOIN_WrapRecording`), because a FAF game sends its replay to the FAF client (`/savereplay gpgnet://...`) and has no file it could read back. The sim's decoder writes each beat's commands to the replay as it dispatches them, on the sim thread, and a save is taken there between two beats, so at that moment the copy holds exactly the beats before the saved one; the sim counts from 1, so a save at beat S holds S - 1 beats. The save keeps it as the file's last part.
+
+A game that starts from such a save writes that replay first, the original game's header and its commands up to the saved beat, and then what it dispatches itself (`SESSIONSAVE_BeginRecording`, used by the game client, a game server and headless `--record`). The restore goes on from the saved beat with the same sim, its checksum checks carry the sim's own beat, and its command sources are in the saved numbering, so a viewer plays the joined replay as one game, with every checksum check matching. A save of a restored game keeps the whole replay from the start, so any number of saves and restores chain. FAF's replay server gets an ordinary replay: the original game's (up to the save) and the restored game's (from the start to the end) are both in the vault.
+
+A server serves observers and a live replay from that replay too. A save written before the replay part restores without a replay; a server then refuses observers and a live replay for it.
+
+A player who took a dropped player's seat shows in the replay under the original player's name, from the original game's header. Rejoining a restored game, which catches up from its recording, hasn't been tried (`net_RejoinAccept` is off by default). When a player drops out of a restored game, "Save and rehost" saves it again for a new lobby.
 
 ## Switches
 

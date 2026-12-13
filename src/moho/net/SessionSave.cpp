@@ -29,6 +29,7 @@
 #include "CMessage.h"
 #include "CMessageStream.h"
 #include "CNetClient.h"
+#include "CRejoinFeed.h"
 #include "EClientMsg.h"
 #include "NetConVars.h"
 #include "PeerFeatures.h"
@@ -719,6 +720,25 @@ namespace moho
         if (!SIM_WriteKeyframeHeader(mFile.get(), header)) {
           throw std::runtime_error("cannot write the save's header");
         }
+        // Issue #608: the replay so far, cut where this save is. The decoder writes each beat's commands to the
+        // recording as it dispatches them, on this thread, and the save is taken between two beats, so the copy
+        // holds exactly the beats before the saved one: the sim counts from 1, so a save at beat S follows S - 1
+        // dispatched beats (a restore sets gSimBeatOrigin to S - 1). A restored game writes it first and its replay
+        // plays from the start of the game.
+        int beats = 0;
+        mReplay.clear();
+        if (REJOIN_CopyRecording(mReplay, beats)) {
+          if (beats < 0 || static_cast<std::uint32_t>(beats) + 1u != header.beat) {
+            gpg::Logf(
+              "SAVE: the replay so far holds %d beats but the save is at beat %u; the save keeps no replay",
+              beats,
+              header.beat
+            );
+            mReplay.clear();
+          } else {
+            mReplayBeats = static_cast<std::uint32_t>(beats);
+          }
+        }
         mArchive = gpg::CreateFastBinaryWriteArchive(mFile);
         return mArchive;
       }
@@ -811,8 +831,35 @@ namespace moho
         const std::vector<char>& head = out.Bytes();
         if (
           std::fwrite(head.data(), head.size(), 1u, file.get()) != 1u ||
-          std::fwrite(packedGame.data(), packedGame.size(), 1u, file.get()) != 1u || std::fflush(file.get()) != 0
+          std::fwrite(packedGame.data(), packedGame.size(), 1u, file.get()) != 1u
         ) {
+          throw std::runtime_error("cannot write " + temp.string());
+        }
+        // Issue #608: the replay so far, after the game. A save without it ends here, and its restored game isn't
+        // recorded.
+        if (!mReplay.empty()) {
+          const std::vector<char> packedReplay = Pack(mReplay);
+          if (packedReplay.empty()) {
+            throw std::runtime_error("packing the replay failed");
+          }
+          CByteWriter replayHead;
+          replayHead.U64(mReplay.size());
+          replayHead.U64(packedReplay.size());
+          replayHead.U32(mReplayBeats);
+          if (
+            std::fwrite(replayHead.Bytes().data(), replayHead.Bytes().size(), 1u, file.get()) != 1u ||
+            std::fwrite(packedReplay.data(), packedReplay.size(), 1u, file.get()) != 1u
+          ) {
+            throw std::runtime_error("cannot write " + temp.string());
+          }
+          gpg::Logf(
+            "SAVE: the save keeps the replay so far: %u beats, %zu bytes, %zu packed",
+            mReplayBeats,
+            mReplay.size(),
+            packedReplay.size()
+          );
+        }
+        if (std::fflush(file.get()) != 0) {
           throw std::runtime_error("cannot write " + temp.string());
         }
         file.reset();
@@ -846,6 +893,8 @@ namespace moho
       Clock::time_point mStart{};
       std::shared_ptr<std::FILE> mFile;
       gpg::WriteArchive* mArchive = nullptr;
+      std::vector<char> mReplay; // the replay so far (issue #608); empty when this game keeps none
+      std::uint32_t mReplayBeats = 0;
     };
 
     /// A save header (launch info, scenario, army names) as archive bytes. Main thread.
@@ -1513,6 +1562,8 @@ namespace moho
       std::vector<char> header;
       std::shared_ptr<std::FILE> game; // positioned after the keyframe header, at the sim archive
       SSimKeyframeHeader keyframe{};
+      std::vector<char> replay; // the replay so far (issue #608), when asked for and the save has one
+      std::uint32_t replayBeats = 0;
     };
 
     [[nodiscard]] std::vector<char> Unpack(
@@ -1535,7 +1586,8 @@ namespace moho
       const std::string& path,
       const bool withGame,
       SLoadedSave& out,
-      std::string& why
+      std::string& why,
+      const bool withReplay = false
     )
     {
       std::FILE* raw = nullptr;
@@ -1593,7 +1645,7 @@ namespace moho
         why = "The save's launch settings are damaged.";
         return false;
       }
-      if (!withGame) {
+      if (!withGame && !withReplay) {
         return true;
       }
       std::uint64_t gameRaw = 0;
@@ -1610,21 +1662,51 @@ namespace moho
         why = "The save is cut short.";
         return false;
       }
-      std::vector<char> game = Unpack(packed, gameRaw);
-      packed.clear();
-      packed.shrink_to_fit();
-      if (game.empty()) {
-        why = "The saved game is damaged.";
-        return false;
+      if (withGame) {
+        std::vector<char> game = Unpack(packed, gameRaw);
+        packed.clear();
+        packed.shrink_to_fit();
+        if (game.empty()) {
+          why = "The saved game is damaged.";
+          return false;
+        }
+        out.game = OpenScratchFile();
+        if (
+          std::fwrite(game.data(), game.size(), 1u, out.game.get()) != 1u || std::fflush(out.game.get()) != 0 ||
+          std::fseek(out.game.get(), 0, SEEK_SET) != 0 || !SIM_ReadKeyframeHeader(out.game.get(), out.keyframe)
+        ) {
+          why = "The saved game can't be unpacked.";
+          return false;
+        }
       }
-      out.game = OpenScratchFile();
+      if (!withReplay) {
+        return true;
+      }
+      // Issue #608: the replay so far, after the game; a save written before it has none and ends here.
+      std::uint64_t replayRaw = 0;
+      std::uint64_t replayPacked = 0;
+      std::uint32_t replayBeats = 0;
+      if (!read(&replayRaw, sizeof(replayRaw))) {
+        return true;
+      }
       if (
-        std::fwrite(game.data(), game.size(), 1u, out.game.get()) != 1u || std::fflush(out.game.get()) != 0 ||
-        std::fseek(out.game.get(), 0, SEEK_SET) != 0 || !SIM_ReadKeyframeHeader(out.game.get(), out.keyframe)
+        !read(&replayPacked, sizeof(replayPacked)) || !read(&replayBeats, sizeof(replayBeats)) ||
+        replayPacked > (std::uint64_t{1} << 30) || replayRaw > (std::uint64_t{1} << 31)
       ) {
-        why = "The saved game can't be unpacked.";
+        why = "The save's replay is cut short.";
         return false;
       }
+      packed.assign(static_cast<std::size_t>(replayPacked), 0);
+      if (!read(packed.data(), packed.size())) {
+        why = "The save's replay is cut short.";
+        return false;
+      }
+      out.replay = Unpack(packed, replayRaw);
+      if (out.replay.empty()) {
+        why = "The save's replay is damaged.";
+        return false;
+      }
+      out.replayBeats = replayBeats;
       return true;
     }
 
@@ -1903,12 +1985,16 @@ namespace moho
       gpg::Logf("%s", text.c_str());
     }
 
-    void PrepareRestoreOrThrow(
-      SWldSessionInfo& sessionInfo
+    /// The save the last restore started from, until this game's recording takes its replay (issue #608): headless
+    /// opens the recording after the restore, the game client before it (`SESSIONSAVE_BeginRecording`).
+    std::string sRestoredPath;
+
+    /// `/restoresave latest|<id>`: a game launched by a lobby that has no restore screen (FAF's automatic lobby, tests)
+    /// starts from a save in the save folder, once per process. Every player has to pass it.
+    void ArmFromArgument(
+      const SWldSessionInfo& sessionInfo
     )
     {
-      // `/restoresave latest|<id>`: a game launched by a lobby that has no restore screen (FAF's automatic lobby,
-      // tests) starts from a save in the save folder, once per process. Every player has to pass it.
       if (!sArmed.armed && !sRestoreArgTaken && sessionInfo.mIsMultiplayer) {
         sRestoreArgTaken = true;
         fa::vector<fa::string> args;
@@ -1936,6 +2022,14 @@ namespace moho
           sArmed.saveId = chosenInfo.saveId;
         }
       }
+    }
+
+    void PrepareRestoreOrThrow(
+      SWldSessionInfo& sessionInfo
+    )
+    {
+      sRestoredPath.clear();
+      ArmFromArgument(sessionInfo);
       if (!sArmed.armed) {
         return;
       }
@@ -1951,6 +2045,7 @@ namespace moho
       if (!LoadSave(armed.path, true, save, why)) {
         throw std::runtime_error("Multiplayer save: " + why);
       }
+      sRestoredPath = armed.path;
       if (save.info.saveId != armed.saveId) {
         throw std::runtime_error("Multiplayer save: the file changed since it was chosen.");
       }
@@ -2342,6 +2437,69 @@ namespace moho
     header.mScenarioInfoText = launch != nullptr ? launch->mScenarioInfo : fa::string{};
     header.mLaunchInfo = launch;
     return header;
+  }
+
+  std::unique_ptr<gpg::Stream> SESSIONSAVE_BeginRecording(
+    std::unique_ptr<gpg::Stream> sink,
+    const SWldSessionInfo& sessionInfo,
+    const bool canBeSaved
+  )
+  {
+    if (sink == nullptr) {
+      return nullptr;
+    }
+    // The save this game starts from: the game client opens its recording before the restore (the armed save), headless
+    // after it (the save the restore took).
+    std::string restorePath;
+    if (SESSIONSAVE_WillRestore(sessionInfo)) {
+      try {
+        ArmFromArgument(sessionInfo);
+      } catch (const std::exception& error) {
+        gpg::Logf("SAVE: %s", error.what());
+        return nullptr;
+      }
+      restorePath = sArmed.path;
+    } else {
+      LaunchInfoBase* const launch = sessionInfo.mLaunchInfo.get();
+      if (launch != nullptr && launch->GetLoad() != nullptr) {
+        restorePath = sRestoredPath;
+      }
+      sRestoredPath.clear();
+    }
+
+    if (!restorePath.empty()) {
+      // The replay goes on from the saved game's: its header and every command up to the saved beat, then what this
+      // game dispatches. A viewer plays it from the start of the game to the end, as one game.
+      SLoadedSave save;
+      std::string why;
+      if (!LoadSave(restorePath, false, save, why, true) || save.replay.empty()) {
+        gpg::Logf(
+          "SAVE: this game starts from a multiplayer save with no replay, so it isn't recorded%s%s",
+          why.empty() ? "" : ": ",
+          why.c_str()
+        );
+        return nullptr;
+      }
+      std::unique_ptr<gpg::Stream> stream = REJOIN_WrapRecording(std::move(sink));
+      stream->Write(save.replay.data(), save.replay.size());
+      REJOIN_SealRecordingAt(stream.get(), static_cast<int>(save.replayBeats));
+      gpg::Logf(
+        "SAVE: this game's replay starts with the saved game's: %u beats, %zu bytes",
+        save.replayBeats,
+        save.replay.size()
+      );
+      return stream;
+    }
+
+    // A game that can be saved keeps a copy of its recording, which its saves take (issue #608); so does one that
+    // takes players back after a restart (issue #275).
+    const bool keep = net_RejoinAccept != 0 || canBeSaved;
+    std::unique_ptr<gpg::Stream> stream = keep ? REJOIN_WrapRecording(std::move(sink)) : std::move(sink);
+    VCR_WriteReplayHeader(*stream, sessionInfo);
+    if (keep) {
+      REJOIN_SealRecordingHeader(stream.get());
+    }
+    return stream;
   }
 
   bool SESSIONSAVE_Arm(
