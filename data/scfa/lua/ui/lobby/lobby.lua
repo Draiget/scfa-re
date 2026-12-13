@@ -141,6 +141,20 @@ do
     end
 end
 
+do
+local originalCreateUI = CreateUI
+function CreateUI(maxPlayers)
+    originalCreateUI(maxPlayers)
+    if singlePlayer then return end
+    if GUI.scfaIceDebugApplied then return end
+    GUI.scfaIceDebugApplied = true
+    -- A manual Ctrl+Shift+F11 change should survive a layout rebuild.
+    if Prefs.GetOption('scfa_menu_ice_debug') == true then
+        ConExecute('net_ShowPanel 1')
+    end
+end
+end
+
 --- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by
 --- that test) ticks the host's ready box and presses Launch here, as a player would (FAF's TryLaunch wants every human
 --- ready, the host too); nothing else calls it. True when it pressed.
