@@ -10,6 +10,7 @@
 // All calls are made on the main thread. The main loop calls RenderAll once a frame; their input
 // reaches them through the window system (src/platform/sdl/WindowSdl.cpp), not the game.
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -88,10 +89,15 @@ namespace platform::tools
     }
 
   private:
+    // Gives the window the owner it has now, shown or not (OwnerNow).
+    void SyncOwner(bool shown);
+
     friend bool HandleToolEvent(const void* sdlEvent);
     friend void RenderAll();
 
     SDL_Window* mWindow = nullptr;
+    // The owner SetOwner named, by SDL window id (0 for none): the window takes it when shown.
+    std::uint32_t mOwnerId = 0;
     SDL_Renderer* mRenderer = nullptr;
     ImGuiContext* mContext = nullptr;
     bool mShown = false;
