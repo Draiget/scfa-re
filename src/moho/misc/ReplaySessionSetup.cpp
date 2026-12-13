@@ -207,7 +207,10 @@ void moho::VCR_WriteReplayHeader(
   stream.Write("\r\n");
   stream.Write(kReplayFormatBanner, kReplayFormatBannerBytes);
   stream.Write(sessionInfo.mMapName);
-  stream.Write("\r\n");
+  // "\r\n\x1a" and its NUL, as retail writes it (0x00E49660, written at 0x008761ED in FUN_00875B60). Our readers
+  // stop at the NUL either way, but FAF's replay server skips exactly these 4 bytes: without the \x1a it misreads the
+  // rest of the header and throws the replay away.
+  stream.Write("\r\n\x1a");
 
   const std::int32_t gameModsBytes = static_cast<std::int32_t>(launchInfo->mGameMods.size());
   stream.Write(gameModsBytes);

@@ -236,7 +236,7 @@ namespace moho
    *
    * Header layout, in write order:
    *   "Supreme Commander v1.50.3835" NUL, "\r\n" NUL, "Replay v1.9\r\n" (raw),
-   *   map name NUL, "\r\n" NUL,
+   *   map name NUL, "\r\n\x1a" NUL,
    *   u32 game-mods length + those bytes,
    *   u32 scenario-info length + those bytes,
    *   u8 command-source count, then per source its name (with NUL) and u32 lane,
