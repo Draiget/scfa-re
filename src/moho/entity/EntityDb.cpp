@@ -1074,6 +1074,14 @@ namespace moho
     return static_cast<std::size_t>(std::ranges::lower_bound(mEntries, id, {}, &SEntry::mId) - mEntries.begin());
   }
 
+  Entity* CEntityFlatList::Find(
+    const std::uint32_t id
+  ) const
+  {
+    const std::size_t place = PlaceOf(id);
+    return place < mEntries.size() && mEntries[place].mId == id ? mEntries[place].mEntity : nullptr;
+  }
+
   std::size_t CEntityFlatList::PlaceAfter(
     const std::uint32_t id
   ) const

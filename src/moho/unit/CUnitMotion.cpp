@@ -41,6 +41,7 @@
 #include "moho/sim/SimStartupRegistrations.h"
 #include "moho/sim/SimWaterEvents.h"
 #include "moho/unit/CUnitCommandQueue.h"
+#include "moho/unit/MotionPrepass.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
@@ -2341,6 +2342,54 @@ namespace moho
   }
 
   /**
+   * Engine addition (sim_MotionPrepass): the first half of `ProcessSurfaceCollisionFromLastMove` (0x006B9020), split
+   * out so a sim worker can build the same query ahead of the unit's turn.
+   */
+  bool CUnitMotion::SurfaceCollisionQuery(
+    Wm3::Box3f& box,
+    EEntityType& gatherFlags
+  ) const
+  {
+    // Staggered prop-inclusion cadence: larger footprints also collide against
+    // props, but only on the beat where the unit id and sim tick agree mod 5
+    // (asm 0x6B9177-0x6B91CE). Cheap footprint gate first (0.2 = dword_E4F8A8).
+    constexpr float kHalfExtentScale = 0.5f;            // flt_E4F724
+    constexpr float kPropScanFootprintThreshold = 0.2f; // dword_E4F8A8
+    constexpr std::uint32_t kPropScanTickPeriod = 5u;
+
+    const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
+
+    // Only land/water surface units re-snap here: skip air, submerged, dead,
+    // being-built, attached, can-fly, and actively-pushed units
+    // (asm 0x6B908D-0x6B90F0).
+    const ELayer layer = mUnit->mVarDat.mLayerMask;
+    if (
+      layer == LAYER_Air || layer == LAYER_Sub || mUnit->IsDead() || mUnit->IsBeingBuilt() ||
+      mUnit->IsUnitState(UNITSTATE_Attached) || blueprint->Air.CanFly != 0u || mIsBeingPushed
+    ) {
+      return false;
+    }
+
+    // Oriented collision box over the unit footprint: half-extents are
+    // (sizeX/2, sizeY, sizeZ/2) — the vertical extent is the full blueprint
+    // height (asm 0x6B90F6-0x6B9147).
+    Wm3::Vector3f halfExtents{};
+    halfExtents.x = blueprint->mSizeX * kHalfExtentScale;
+    halfExtents.y = blueprint->mSizeY;
+    halfExtents.z = blueprint->mSizeZ * kHalfExtentScale;
+
+    BuildOrientedBoxFromTransform(mUnit->GetTransform(), &box, halfExtents);
+
+    // Gather colliders in the box: units always, and props too on the staggered
+    // beat for larger units (asm 0x6B914C-0x6B920C).
+    const Sim* const sim = mUnit->SimulationRef;
+    const bool includeProps = (blueprint->mSizeX * blueprint->mSizeZ) > kPropScanFootprintThreshold &&
+      (static_cast<std::uint32_t>(mUnit->GetEntityId()) % kPropScanTickPeriod) == (sim->mCurTick % kPropScanTickPeriod);
+    gatherFlags = includeProps ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
+    return true;
+  }
+
+  /**
    * Address: 0x006B9020 (FUN_006B9020, ?ProcessSurfaceCollisionFromLastMove@CUnitMotion@Moho@@AAEXXZ)
    * Mangled: ?ProcessSurfaceCollisionFromLastMove@CUnitMotion@Moho@@AAEXXZ
    *
@@ -2353,52 +2402,27 @@ namespace moho
    */
   void CUnitMotion::ProcessSurfaceCollisionFromLastMove()
   {
-    // Staggered prop-inclusion cadence: larger footprints also collide against
-    // props, but only on the beat where the unit id and sim tick agree mod 5
-    // (asm 0x6B9177-0x6B91CE). Cheap footprint gate first (0.2 = dword_E4F8A8).
-    constexpr float kHalfExtentScale = 0.5f;            // flt_E4F724
-    constexpr float kPropScanFootprintThreshold = 0.2f; // dword_E4F8A8
-    constexpr std::uint32_t kPropScanTickPeriod = 5u;
-
-    const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
-
     // Clear the previous raised-platform candidate lane: unlink every weak node
     // from its owner chain, release escaped heap storage, and rebind to inline
     // storage (asm 0x6B9055-0x6B908A; sub_61CA70 + delete[] + reset-to-inline).
     auto& candidates = mRaisedPlatformCandidates;
     candidates.ResetStorageToInline();
 
-    // Only land/water surface units re-snap here: skip air, submerged, dead,
-    // being-built, attached, can-fly, and actively-pushed units
-    // (asm 0x6B908D-0x6B90F0).
-    const ELayer layer = mUnit->mVarDat.mLayerMask;
-    if (
-      layer == LAYER_Air || layer == LAYER_Sub || mUnit->IsDead() || mUnit->IsBeingBuilt() ||
-      mUnit->IsUnitState(UNITSTATE_Attached) || blueprint->Air.CanFly != 0u || mIsBeingPushed
-    ) {
+    Wm3::Box3f box{};
+    EEntityType gatherFlags = ENTITYTYPE_Unit;
+    if (!SurfaceCollisionQuery(box, gatherFlags)) {
       return;
     }
 
-    // Oriented collision box over the unit footprint: half-extents are
-    // (sizeX/2, sizeY, sizeZ/2) — the vertical extent is the full blueprint
-    // height (asm 0x6B90F6-0x6B9147).
-    Wm3::Vector3f halfExtents{};
-    halfExtents.x = blueprint->mSizeX * kHalfExtentScale;
-    halfExtents.y = blueprint->mSizeY;
-    halfExtents.z = blueprint->mSizeZ * kHalfExtentScale;
-
-    Wm3::Box3f box{};
-    BuildOrientedBoxFromTransform(mUnit->GetTransform(), &box, halfExtents);
-
-    // Gather colliders in the box: units always, and props too on the staggered
-    // beat for larger units (asm 0x6B914C-0x6B920C).
     Sim* const sim = mUnit->SimulationRef;
     gpg::core::FastVectorN<CollisionResult, 10> hits{};
-    const bool includeProps = (blueprint->mSizeX * blueprint->mSizeZ) > kPropScanFootprintThreshold &&
-      (static_cast<std::uint32_t>(mUnit->GetEntityId()) % kPropScanTickPeriod) == (sim->mCurTick % kPropScanTickPeriod);
-    const EEntityType gatherFlags =
-      includeProps ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
-    sim->mOGrid->CollectEntitiesInBox(hits, gatherFlags, box);
+#if SCFA_ARCH_64BIT
+    MOTION_NoteQuery(*this);
+    // Engine addition (sim_MotionPrepass): the gather a sim worker ran before this stage, when nothing it read has
+    // changed since; else the gather runs here.
+    if (!MOTION_TakeSurfaceHits(*this, gatherFlags, box, hits))
+#endif
+      sim->mOGrid->CollectEntitiesInBox(hits, gatherFlags, box);
 
     if (hits.begin() == hits.end()) {
       return;

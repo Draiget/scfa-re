@@ -17,6 +17,7 @@
 #include "moho/task/ETaskStatus.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/EUnitMotionEnums.h"
+#include "Wm3Box3.h"
 #include "Wm3Quaternion.h"
 
 namespace gpg
@@ -26,6 +27,7 @@ namespace gpg
 
 namespace moho
 {
+  enum EEntityType : std::uint32_t;
   struct CPathPoint;
   class CAiTarget;
   class Entity;
@@ -552,6 +554,14 @@ namespace moho
      */
     void ProcessSurfaceCollisionFromLastMove();
 
+  public:
+    /**
+     * Engine addition (sim_MotionPrepass): the box and gather flags `ProcessSurfaceCollisionFromLastMove` would query
+     * the grid with now, or false when it would not query.
+     */
+    [[nodiscard]] bool SurfaceCollisionQuery(Wm3::Box3f& box, EEntityType& gatherFlags) const;
+
+  private:
     /**
      * Address: 0x006C3220 (FUN_006C3220, ?HandleDivingAndSurfacing@CUnitMotion@Moho@@AAE_NXZ)
      *
@@ -780,6 +790,9 @@ namespace moho
      * `Unit::mBlipsInRange`.
      */
     gpg::core::FastVectorN<WeakPtr<Entity>, 10> mRaisedPlatformCandidates; // +0x178
+#if SCFA_ARCH_64BIT
+    std::uint32_t mPrepassSlot = 0xFFFFFFFFu; // engine addition, sim_MotionPrepass: this unit's slot in the prepass
+#endif
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitMotion) == 0x1D8, "CUnitMotion size must be 0x1D8");

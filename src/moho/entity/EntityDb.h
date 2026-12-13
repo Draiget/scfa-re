@@ -278,6 +278,9 @@ namespace moho
       }
     }
 
+    /// The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
+    [[nodiscard]] Entity* Find(std::uint32_t id) const;
+
     /// Appends the entries behind id `id`, in id order.
     void CollectAfter(
       const std::uint32_t id,
