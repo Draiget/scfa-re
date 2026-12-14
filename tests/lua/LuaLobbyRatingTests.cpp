@@ -31,6 +31,22 @@ namespace
 
   TEST_F(
     LuaLobbyRating,
+    ARatingThatIsNotANumberCountsAsUnrated
+  )
+  {
+    Run(R"(
+      local nan = 0 / 0
+      local players = { { Human = true, PL = nan }, { Human = true, PL = 1000 }, { Human = true, PL = 'x' },
+        { Human = true, PL = nan }, { Human = true, PL = 1200 } }
+      local slots = ScfaRatingOrder(players, {}, 5)
+      for i, slot in slots do slots[i] = tostring(slot) end
+      order = table.concat(slots, ',')
+    )");
+    EXPECT_EQ(Str("return order"), "5,2,1,3,4");
+  }
+
+  TEST_F(
+    LuaLobbyRating,
     AnUpdateMovesTheRowsAndLeavesEverySeatAsItWas
   )
   {

@@ -156,7 +156,10 @@ function ScfaRatingOrder(players, hidden, count)
                 group = 3
             end
         end
-        table.insert(order, { slot = slot, group = group, rating = player and tonumber(player.PL) })
+        local rating = player and tonumber(player.PL)
+        -- Another player's options come over the network: NaN compares false both ways and breaks table.sort.
+        if rating ~= rating then rating = nil end
+        table.insert(order, { slot = slot, group = group, rating = rating })
     end
     table.sort(order, function(a, b)
         if a.group ~= b.group then return a.group < b.group end
