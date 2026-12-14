@@ -1118,8 +1118,11 @@ namespace
   /**
    * The vector types compute lane-wise operations with SIMD at run time and
    * with plain scalar code in constant evaluation. Both must agree with the
-   * scalar reference bit for bit, NaN payloads included: checked on every
-   * input the golden cases draw.
+   * scalar reference bit for bit: checked on every input the golden cases draw.
+   * The one exception is the arithmetic lanes (add, sub, mul, scale) where two
+   * NaNs meet: the compiler may swap the operands of the reference's + and *
+   * (the AddressSanitizer build does), so which NaN comes out follows the same
+   * rule as MatchesUpToNaNs.
    */
   int CheckSimdAgainstScalar()
   {
@@ -1132,8 +1135,29 @@ namespace
       const float s = in.F();
       float wide[4];
       float ref[4];
-      const auto check = [&](const char* what) {
-        if (std::memcmp(wide, ref, sizeof(wide)) != 0) {
+      bool abNaN[4];
+      bool sbNaN[4];
+      for (int k = 0; k < 4; ++k) {
+        abNaN[k] = std::isnan(a[k]) || std::isnan(b[k]);
+        sbNaN[k] = std::isnan(s) || std::isnan(b[k]);
+      }
+      const auto lanesMatch = [&](const bool* laneHasNaN) {
+        for (int k = 0; k < 4; ++k) {
+          if (std::memcmp(&wide[k], &ref[k], sizeof(float)) == 0) {
+            continue;
+          }
+          bool nanInput = true;
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+          nanInput = laneHasNaN != nullptr && laneHasNaN[k];
+#endif
+          if (!(laneHasNaN != nullptr && nanInput && std::isnan(wide[k]) && std::isnan(ref[k]))) {
+            return false;
+          }
+        }
+        return true;
+      };
+      const auto check = [&](const char* what, const bool* laneHasNaN = nullptr) {
+        if (!lanesMatch(laneHasNaN)) {
           if (failures++ < 10) {
             std::println(
               stderr,
@@ -1154,19 +1178,19 @@ namespace
       simd::Store4(wide, simd::Add(simd::Load4(a), simd::Load4(b)));
       for (int k = 0; k < 4; ++k)
         ref[k] = a[k] + b[k];
-      check("add");
+      check("add", abNaN);
       simd::Store4(wide, simd::Sub(simd::Load4(a), simd::Load4(b)));
       for (int k = 0; k < 4; ++k)
         ref[k] = a[k] - b[k];
-      check("sub");
+      check("sub", abNaN);
       simd::Store4(wide, simd::Mul(simd::Load4(a), simd::Load4(b)));
       for (int k = 0; k < 4; ++k)
         ref[k] = a[k] * b[k];
-      check("mul");
+      check("mul", abNaN);
       simd::Store4(wide, simd::Mul(simd::Splat(s), simd::Load4(b)));
       for (int k = 0; k < 4; ++k)
         ref[k] = s * b[k];
-      check("scale");
+      check("scale", sbNaN);
       simd::Store4(wide, simd::Neg(simd::Load4(a)));
       for (int k = 0; k < 4; ++k)
         ref[k] = -a[k];
