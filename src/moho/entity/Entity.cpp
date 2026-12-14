@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/MotionPrepass.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/lua/ScrLuaUserData.h"
 #include "moho/entity/EntityPrivate.h"
@@ -3424,7 +3425,9 @@ namespace moho
 
     // FAF hot-patch: 0x006788A5 jumps to 0x0128E836 in .exxt, which adds the
     // +0x11D byte (mUsingAltFootprintSecondary) as a second alt-footprint test.
-    const bool useAlt = (mVarDat.mUsingAltFootprint != 0u) || (mVarDat.mUsingAltFootprintSecondary != 0u);
+    // Read by path searches running ahead on sim workers while the sim thread may write it (SimSharedField.h).
+    const bool useAlt =
+      (SIM_SharedRead(mVarDat.mUsingAltFootprint) != 0u) || (SIM_SharedRead(mVarDat.mUsingAltFootprintSecondary) != 0u);
     return useAlt ? BluePrint->mAltFootprint : BluePrint->mFootprint;
   }
 

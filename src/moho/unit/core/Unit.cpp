@@ -11,6 +11,7 @@
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/collision/AxisAlignedProbe.h"
 #include "moho/sim/SimWaterEvents.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/console/CConCommand.h"
 #include "gpg/core/utils/Logging.h"
 

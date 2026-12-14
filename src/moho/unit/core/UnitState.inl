@@ -323,7 +323,8 @@ bool Unit::IsUnitState(
   if (bit >= 64u) {
     return false;
   }
-  return (mUnitVarDat.mUnitStates & (1ull << bit)) != 0ull;
+  // A path search running ahead on a sim worker reads this while the sim thread may write it (SimSharedField.h).
+  return (SIM_SharedRead(mUnitVarDat.mUnitStates) & (1ull << bit)) != 0ull;
 }
 
 /**

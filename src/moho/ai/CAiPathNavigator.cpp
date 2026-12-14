@@ -3,6 +3,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/path/PathAhead.h"
+#include "moho/sim/SimSharedField.h"
 
 #include <utility>
 #include <algorithm>
@@ -118,7 +119,7 @@ namespace
       return nullptr;
     }
 
-    unit->mVarDat.mUsingAltFootprint = enabled;
+    SIM_SharedWrite(unit->mVarDat.mUsingAltFootprint, static_cast<std::uint8_t>(enabled)); // searches ahead read it
     return unit;
   }
 
@@ -269,7 +270,8 @@ namespace
     if (!unit) {
       return;
     }
-    unit->mUnitVarDat.mUnitStates &= ~kUnitPathingBusyFlag;
+    // Searches running ahead read other units' states (SimSharedField.h).
+    SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnitPathingBusyFlag);
   }
 
   void SetUnitPathBits(
@@ -280,7 +282,7 @@ namespace
     if (!unit) {
       return;
     }
-    unit->mUnitVarDat.mUnitStates |= bits;
+    SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | bits); // SimSharedField.h
   }
 
   /**
@@ -1151,7 +1153,7 @@ void CAiPathNavigator::ConfigureGoal(
   mLeaderTargetPos = Wm3::Vector3f::Zero();
 
   Unit* const unit = mPathFinder->mUnit;
-  unit->mUnitVarDat.mUnitStates &= ~kUnitPathFlag;
+  SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnitPathFlag); // SimSharedField.h
 
   // 0x005AD77A..0x005AD7EA: a unit moving under a Form* command joins its
   // formation (the flag is left as it was when formation is ignored), links the
@@ -1203,7 +1205,9 @@ void CAiPathNavigator::ResetPathState()
   if (unit) {
     // 0x005ADA19 / 0x005ADA29: only the path-problem and pathing-busy bits;
     // the patrol-stall bit survives a reset.
-    unit->mUnitVarDat.mUnitStates &= ~(kUnitPathFlag | kUnitPathingBusyFlag);
+    SIM_SharedWrite(
+      unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(kUnitPathFlag | kUnitPathingBusyFlag)
+    ); // SimSharedField.h
     // 0x005ADA33: `mov byte [unit+124h], bl` -- the Entity alt-footprint
     // byte (Entity +11Ch behind the 8-byte IUnit head), not FootprintDown.
     (void)WriteUnitAltFootprintFlag(unit, 0u);

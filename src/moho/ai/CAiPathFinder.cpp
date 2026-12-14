@@ -5,6 +5,7 @@
 
 #include "moho/path/FlowField.h"
 #include "moho/path/PathAhead.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/path/PathTables.h"
 #include "moho/path/SNamedFootprint.h"
 #include "moho/sim/SimConVarAccess.h"
@@ -124,7 +125,7 @@ namespace
     const moho::Unit* const unit
   ) noexcept
   {
-    return unit ? unit->mVarDat.mUsingAltFootprint : 0u;
+    return unit ? SIM_SharedRead(unit->mVarDat.mUsingAltFootprint) : 0u; // SimSharedField.h
   }
 
   /**
