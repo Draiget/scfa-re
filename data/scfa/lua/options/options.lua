@@ -11,6 +11,10 @@
 --
 -- FAF's own options.lua may carry these entries (issue #327); an entry whose key
 -- is already in the tab is left out here, so it shows once, with FAF's text.
+--
+-- A Video entry of this engine's graphics additions carries `advanced = true`: the options screen lists it
+-- under the Advanced header, after the original game's entries, with the render feature registry's entries
+-- (optionslogic.lua, ScfaGroupAdvanced).
 
 local function HasOptionKey(items, key)
     for _, item in items do
@@ -419,6 +423,7 @@ do
             table.insert(video.items, position, {
                 title = 'Ground splat limit',
                 key = 'splat_budget_tier',
+                advanced = true,
                 type = 'toggle',
                 default = 0,
                 set = function(key, value, startup)
@@ -492,6 +497,7 @@ do
         table.insert(video.items, position, {
             title = 'Ray-traced shadows',
             key = 'ray_traced_shadows_optin',
+            advanced = true,
             requiresRayTracing = true,
             type = 'toggle',
             default = 0,
@@ -513,6 +519,7 @@ do
             table.insert(video.items, position + 1, {
                 title = 'Ray-traced ambient light',
                 key = 'ray_traced_ao_optin',
+                advanced = true,
                 requiresRayTracing = true,
                 type = 'toggle',
                 default = 0,
@@ -533,6 +540,7 @@ do
             table.insert(video.items, math.min(position + 3, table.getn(video.items) + 1), {
                 title = 'Explosion and weapon lights',
                 key = 'dynamic_lights_optin',
+                advanced = true,
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the '
@@ -553,6 +561,7 @@ do
             table.insert(video.items, math.min(position + 2, table.getn(video.items) + 1), {
                 title = 'Soft ray-traced shadows',
                 key = 'ray_soft_shadows_optin',
+                advanced = true,
                 requiresRayTracing = true,
                 type = 'toggle',
                 default = 0,
@@ -605,6 +614,7 @@ do
         table.insert(video.items, position, {
             title = 'HDR lighting',
             key = 'hdr',
+            advanced = true,
             follows = 'atmosphere',
             type = 'toggle',
             default = 0,
@@ -663,6 +673,7 @@ do
         table.insert(video.items, position, {
             title = 'Sky',
             key = 'sky_sim',
+            advanced = true,
             follows = 'hdr',
             type = 'toggle',
             default = 0,
@@ -685,6 +696,7 @@ do
             table.insert(video.items, position + 1, {
                 title = 'Weather',
                 key = 'weather',
+                advanced = true,
                 follows = 'sky_sim',
                 type = 'toggle',
                 default = 0,
