@@ -11,7 +11,7 @@
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Contributing](CONTRIBUTING.md)
+[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
