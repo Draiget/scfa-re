@@ -8,7 +8,9 @@
 // and lost; the menu lists the peers and can show the network panel (#322),
 // reconnect a peer, open the log folder and copy diagnostics for a bug report.
 // The icon runs on its own thread with its own window, so it works while the
-// game window is minimised out of fullscreen. Switch: net_TrayIcon (default 1).
+// game window is minimised out of fullscreen. It also shows the launcher's notices
+// as Windows notifications while another app is in front, starting the icon for
+// that if no link has. Switch: net_TrayIcon (default 1).
 // Windows only; elsewhere these do nothing.
 
 #include <string>
@@ -29,6 +31,9 @@ namespace moho
   // Shows the icon from now until NETTRAY_Stop or the end of the process.
   // Idempotent. Any thread.
   void NETTRAY_Start();
+
+  // Forward launcher notices only while another application has focus.
+  void NETTRAY_LauncherNotice(const std::string& title, const std::string& text);
 
   // Removes the icon. Any thread but the icon's own.
   void NETTRAY_Stop();
