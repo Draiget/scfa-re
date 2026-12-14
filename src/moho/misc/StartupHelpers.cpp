@@ -55,6 +55,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/SpecialFileType.h"
+#include "moho/core/CpuBudget.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/task/CTaskThread.h"
 #include "lua/LuaCrashDump.h"
@@ -432,10 +433,10 @@ namespace
     }
 
     const DWORD_PTR affinityMask = static_cast<DWORD_PTR>(static_cast<std::uint32_t>(luaL_checknumber(state, 1)));
-    // Engine change: a server given its CPUs keeps them (ThreadPlacement.h).
-    const BOOL result =
-      moho::ProcessCpusAreLocked() ? TRUE : ::SetProcessAffinityMask(::GetCurrentProcess(), affinityMask);
-    lua_pushboolean(state, result != FALSE ? 1 : 0);
+    // Engine change: a server given its CPUs keeps them (ThreadPlacement.h), and the worker pools see a
+    // new mask at once (CpuBudget.h).
+    const bool result = moho::ProcessCpusAreLocked() || moho::SetProcessCpus(affinityMask);
+    lua_pushboolean(state, result ? 1 : 0);
     return 1;
   }
 
@@ -2313,6 +2314,18 @@ bool moho::CFG_GetArgOption(
     return true;
   }
 
+  return false;
+}
+
+bool moho::CFG_HasProcessArg(
+  const gpg::StrArg option
+)
+{
+  for (int index = 1; index < __argc; ++index) {
+    if (__argv != nullptr && __argv[index] != nullptr && gpg::STR_CompareNoCase(__argv[index], option) == 0) {
+      return true;
+    }
+  }
   return false;
 }
 

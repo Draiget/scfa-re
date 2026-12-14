@@ -96,6 +96,58 @@ do
     end
 end
 
+-- An observer's "become a player" button lists the open seats to pick from. FAF's own button sends no seat, and the
+-- host gives the first free one; a pick goes out as FAF's seat request (DoSlotBehavior 'occupy').
+do
+    local function OpenSeats()
+        return import('/scfa/modules/lua/ui/room/roomview.lua').OpenSeats(gameInfo, numOpenSlots)
+    end
+    local function Restoring()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        return Restore.Active and Restore.Active()
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        local screen = GUI
+        local button = screen.becomeObserver
+        if not button then return end
+        local click = button.OnClick
+        local function Pick(slot)
+            if GUI ~= screen or not IsObserver(localPlayerID) then return end
+            -- The roster can change while the list is open.
+            for _, open in OpenSeats() do
+                if open == slot then
+                    DoSlotBehavior(slot, 'occupy')
+                    return
+                end
+            end
+        end
+        button.OnClick = function(self, ...)
+            -- FAF's own request (the host gives any free seat) while the open seats aren't known yet (before FAF's
+            -- first slot update for the map) and while a restored game holds empty seats for its saved players.
+            if not IsObserver(localPlayerID) or not gameInfo.firstUpdateAvailableSlotsDone or Restoring() then
+                return click(self, unpack(arg))
+            end
+            local items = {}
+            local seats = OpenSeats()
+            for _, slot in seats do
+                table.insert(items, { 'Slot ' .. slot, slot = slot })
+            end
+            if table.getn(items) == 0 then
+                AddChatText('No open player slots.')
+                return
+            end
+            local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+            local menu = import('/scfa/modules/lua/ui/launcher/widgets.lua').Dropdown(
+                view and not view.classic and view.observe or button, items, function(item) Pick(item.slot) end)
+            -- The room view's own test picks from the list as a click on a row would.
+            screen.scfaSeatList = { menu = menu, seats = seats, Pick = Pick }
+        end
+    end
+end
+
 --- Engine addition (plan WP2.14): on a game server a launch is a request the server may refuse. FAF's TryLaunch
 --- flattens gameInfo (GameInfo.Flatten) and leaves windowed mode before it sends the launch, as a launch in a
 --- peer-to-peer lobby always goes ahead. Until the server answers, the lobby keeps running (its ping thread walks
@@ -153,6 +205,106 @@ do
         if Prefs.GetOption('scfa_menu_ice_debug') == true then
             ConExecute('net_ShowPanel 1')
         end
+    end
+end
+
+--- The classic lobby's row order: humans by rating (unrated after rated), then AI, then open seats, then hidden rows;
+--- equal entries keep their slot order. `players` is gameInfo.PlayerOptions, `hidden[slot]` is true for a hidden row.
+--- Returns the slot numbers in display order.
+function ScfaRatingOrder(players, hidden, count)
+    local order = {}
+    for slot = 1, count do
+        local player = players[slot]
+        local group = 4
+        if not hidden[slot] then
+            if player then
+                group = player.Human and 1 or 2
+            else
+                group = 3
+            end
+        end
+        local rating = player and tonumber(player.PL)
+        -- Another player's options come over the network: NaN compares false both ways and breaks table.sort.
+        if rating ~= rating then rating = nil end
+        table.insert(order, { slot = slot, group = group, rating = rating })
+    end
+    table.sort(order, function(a, b)
+        if a.group ~= b.group then return a.group < b.group end
+        if a.group == 1 and a.rating ~= b.rating then
+            if not a.rating then return false end
+            if not b.rating then return true end
+            return a.rating > b.rating
+        end
+        return a.slot < b.slot
+    end)
+    local slots = {}
+    for position, entry in ipairs(order) do
+        slots[position] = entry.slot
+    end
+    return slots
+end
+
+do
+    local originalUpdate = UpdateGame
+    -- Rows move on screen only: every player keeps the seat, team and start position they had.
+    local function SortClassicLobbyRows()
+        if not GUI or not GUI.labelGroup or not GUI.slots or not gameInfo or not gameInfo.PlayerOptions then return end
+        local count = table.getn(GUI.slots)
+        local hidden = {}
+        for slot = 1, count do
+            hidden[slot] = GUI.slots[slot]:IsHidden()
+        end
+        local order = ScfaRatingOrder(gameInfo.PlayerOptions, hidden, count)
+        local key = ''
+        for _, slot in ipairs(order) do
+            key = key .. slot .. ','
+        end
+        -- Kept on the column labels, which each new lobby screen makes again.
+        if GUI.labelGroup.scfaRowOrder == key then return end
+        GUI.labelGroup.scfaRowOrder = key
+        -- FAF's own chain (CreateUI): the first row below the column labels, each next one 3 below the row above, so
+        -- the rounding at each step matches FAF's at every UI scale.
+        local above = nil
+        for _, slot in ipairs(order) do
+            local row = GUI.slots[slot]
+            if above then
+                LayoutHelpers.Below(row, above, 3)
+            else
+                LayoutHelpers.Below(row, GUI.labelGroup)
+            end
+            above = row
+        end
+    end
+
+    -- Only the look of the list: a failure here leaves the rows where they were and the lobby working.
+    local saidSortFailed = false
+    local function SortRowsSafely()
+        local ok, problem = pcall(SortClassicLobbyRows)
+        if not ok and not saidSortFailed then
+            saidSortFailed = true
+            WARN('scfa-re lobby rating order: ' .. tostring(problem))
+        end
+    end
+
+    -- FAF also redraws individual slots on joins, leaves and seat changes.
+    -- Their shared refresh can run midway through a roster update.
+    local refreshBeforeRatingSort = refreshObserverList
+    refreshObserverList = function()
+        refreshBeforeRatingSort()
+        local screen = GUI
+        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
+        screen.ratingSortQueued = true
+        ForkThread(function()
+            WaitFrames(1)
+            screen.ratingSortQueued = false
+            if GUI == screen and screen.uiCreated then SortRowsSafely() end
+        end)
+    end
+
+    UpdateGame = function(...)
+        local result = originalUpdate(unpack(arg))
+        SortRowsSafely()
+        return result
     end
 end
 
@@ -745,4 +897,43 @@ if HasCommandLineArg('/scfatestlaunch') then
             end
         end
     end)
+end
+-- Command stream comparisons are local to this client and apply to the next game.
+do
+    local key = 'scfa_lobby_check_order_streams'
+    local function ApplyChecksums(enabled)
+        ConExecute('net_CheckOrderStreams ' .. (enabled and '1' or '0'))
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        -- Only a saved "off" is set here: a profile that never chose, or chose "on", keeps the engine's startup value
+        -- (1, or 2 from /con, which stops the game on a mismatch).
+        if not singlePlayer and GetPreference(key) == false then
+            ApplyChecksums(false)
+        end
+    end
+
+    local show = ShowLobbyOptionsDialog
+    ShowLobbyOptionsDialog = function()
+        show()
+        if singlePlayer then return end
+        local dialog = GUI.lobbyOptionsDialog
+        local content = dialog.content
+        content.Height:Set(content.Height() + LayoutHelpers.ScaleNumber(32))
+        dialog.Height:Set(content.Height())
+        local check = UIUtil.CreateCheckbox(content, '/CHECKBOX/', 'Check player order streams')
+        LayoutHelpers.AtLeftIn(check, content, 20)
+        LayoutHelpers.AtBottomIn(check, content, 57)
+        Tooltip.AddCheckboxTooltip(check, {
+            text = 'Order checksums',
+            body = 'Compare player orders in the next game and report mismatched orders in chat.',
+        })
+        check:SetCheck(GetPreference(key, true) ~= false, true)
+        check.OnCheck = function(self, enabled)
+            SetPreference(key, enabled)
+            ApplyChecksums(enabled)
+        end
+    end
 end

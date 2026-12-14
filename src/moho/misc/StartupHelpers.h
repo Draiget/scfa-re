@@ -658,6 +658,12 @@ namespace moho
   bool CFG_GetArgOption(gpg::StrArg option, std::uint32_t requiredArgCount, fa::vector<fa::string>* outArgs);
 
   /**
+   * Engine addition (issue #633): true when the process's command line (`__argv`) holds `option`, compared
+   * without case. Unlike `CFG_GetArgOption` it never reads a match's launch arguments, which arrive after start.
+   */
+  [[nodiscard]] bool CFG_HasProcessArg(gpg::StrArg option);
+
+  /**
    * Address: 0x0041B690 (FUN_0041B690)
    * Mangled:
    * ?CFG_GetArgs@Moho@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ
