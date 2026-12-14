@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "SimDriver.h"
 
 #include "moho/sim/ReplayTimeline.h"
@@ -17,8 +17,10 @@
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <new>
+#include <utility>
 #include <vector>
 
 #include "gpg/core/utils/SharedPtrUtils.h"
@@ -544,6 +546,47 @@ namespace
   {
     return digest.vals[0] == 0 && digest.vals[1] == 0 && digest.vals[2] == 0 && digest.vals[3] == 0;
   }
+
+  // Engine addition (multiplayer saves, issue #575): a save asked for at a beat, held aside until that beat (see
+  // CSimDriver::RequestSaveGameAtBeat). One driver runs a game at a time; the driver field says whose it is. Read and
+  // written under that driver's `mLock`.
+  struct SBeatSave
+  {
+    const CSimDriver* driver{nullptr};
+    moho::ISaveRequest* request{nullptr};
+    std::int32_t beat{0};
+    // Set instead of a beat (issue #580): saved before the first dispatch it says yes to.
+    std::function<bool(std::int32_t)> when;
+  };
+  SBeatSave sBeatSave;
+  // Engine addition (issue #575): the launch the running game's driver was made with. The driver drops its own once
+  // the sim is built (Sim::Create below) and a multiplayer session keeps none, so a multiplayer save reads this copy.
+  // One driver runs a game at a time; main thread.
+  struct SKeptLaunch
+  {
+    const CSimDriver* driver{nullptr};
+    std::shared_ptr<LaunchInfoBase> launch;
+  };
+  SKeptLaunch sKeptLaunch;
+  // The beat the queued request was promoted for, or -1 for an ordinary save. Under the same lock.
+  std::int32_t sPromotedBeat = -1;
+  // Whether it was promoted by its `when` (a save at a cut, issue #580), which can't wait for a cinematic to end.
+  bool sPromotedByWhen = false;
+
+  /// Ends a held request that will never be saved: its `Save` frees it.
+  void FailBeatSave(
+    moho::ISaveRequest* const request,
+    const char* const why
+  )
+  {
+    if (request == nullptr) {
+      return;
+    }
+    moho::SSaveGameDispatchData data{};
+    data.useSuggestedName = false;
+    data.saveName = why;
+    request->Save(data);
+  }
 } // namespace
 
 /**
@@ -983,6 +1026,7 @@ CSimDriver::CSimDriver(
   // on. The active filter stays default (-1) until the first sync adopts it.
   const std::int32_t originalSource = launchInfo ? launchInfo->mCommandSources.mOriginalSource : -1;
   mPendingSyncFilter.focusArmy = originalSource;
+  sKeptLaunch = SKeptLaunch{this, launchInfo}; // engine addition (issue #575)
 
   mConnectionEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
   mSyncDataAvailableEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -998,6 +1042,12 @@ CSimDriver::CSimDriver(
   mCreateSimThread = new fa::thread([this]() {
     ThreadCreateSim();
   });
+}
+
+// Engine addition (issue #575).
+std::shared_ptr<LaunchInfoBase> CSimDriver::GetLaunchInfo() const
+{
+  return sKeptLaunch.driver == this ? sKeptLaunch.launch : mLaunchInfo;
 }
 
 /**
@@ -1022,6 +1072,17 @@ CSimDriver::CSimDriver(
 CSimDriver::~CSimDriver()
 {
   ShutDown();
+
+  if (sKeptLaunch.driver == this) {
+    sKeptLaunch = SKeptLaunch{}; // engine addition (issue #575)
+  }
+
+  // Engine addition (issue #575): a save held for a beat this game never reached.
+  if (sBeatSave.driver == this) {
+    moho::ISaveRequest* const held = sBeatSave.request;
+    sBeatSave = {};
+    FailBeatSave(held, "the game ended before the save's beat");
+  }
 
   if (mConnectionEvent) {
     CloseHandle(mConnectionEvent);
@@ -1076,6 +1137,57 @@ void CSimDriver::PreparePendingSaveRequestLocked(
 {
   if (!mSaveGameRequest) {
     return;
+  }
+
+  // Engine addition (issue #575): a save for a beat is only good at that beat; another save in the way can make it
+  // late.
+  const std::int32_t promotedBeat = std::exchange(sPromotedBeat, -1);
+  if (promotedBeat >= 0 && mDispatchBeat != promotedBeat) {
+    mPendingSaveName = "the save's beat had already passed";
+    mSaveRequestUsesSuggestedName = false;
+    mWantsToSave = true;
+    if (--mOutstandingRequests == 0) {
+      mLastSyncCycleTime = mTimer.ElapsedCycles();
+    }
+    if (mConnectionEvent) {
+      SetEvent(mConnectionEvent);
+    }
+    return;
+  }
+
+  // Engine addition (issue #578): a campaign refuses saves while a cinematic plays. A save for a beat (a multiplayer
+  // save) then waits for the first beat after it that the sim will save; every player's sim is the same, so every
+  // player's game saves that same beat. It gives up after kMaxCinematicWaitBeats.
+  if (promotedBeat >= 0 && !std::exchange(sPromotedByWhen, false)) {
+    lock.unlock();
+    const bool refused = mSim->SaveRefusedNow();
+    lock.lock();
+    constexpr std::int32_t kMaxCinematicWaitBeats = 6000; // ten minutes of game time
+    static std::int32_t sCinematicWaitFrom = -1;
+    if (refused && (sCinematicWaitFrom < 0 || mDispatchBeat - sCinematicWaitFrom < kMaxCinematicWaitBeats)) {
+      if (sCinematicWaitFrom < 0) {
+        sCinematicWaitFrom = mDispatchBeat;
+        gpg::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat);
+      }
+      if (sBeatSave.driver != this) {
+        sBeatSave = {};
+        sBeatSave.driver = this;
+        sBeatSave.request = mSaveGameRequest;
+        sBeatSave.beat = mDispatchBeat + 1;
+        mSaveGameRequest = nullptr;
+        if (--mOutstandingRequests == 0) {
+          mLastSyncCycleTime = mTimer.ElapsedCycles();
+        }
+        if (mConnectionEvent) {
+          SetEvent(mConnectionEvent);
+        }
+        return;
+      }
+    }
+    if (sCinematicWaitFrom >= 0 && !refused) {
+      gpg::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat);
+    }
+    sCinematicWaitFrom = -1;
   }
 
   lock.unlock();
@@ -1474,6 +1586,7 @@ void CSimDriver::ThreadCreateSim()
       continue;
     }
 
+    PromoteBeatSaveLocked(); // engine addition (issue #575)
     if (
       mSaveGameRequest != nullptr && !mWantsToSave &&
       (mState == EDriverState::Dispatching || mState == EDriverState::Ready)
@@ -1754,6 +1867,7 @@ void CSimDriver::Dispatch()
       break;
     }
 
+    PromoteBeatSaveLocked(); // engine addition (issue #575)
     if (mSaveGameRequest && !mWantsToSave && (mState == EDriverState::Dispatching || mState == EDriverState::Ready)) {
       PreparePendingSaveRequestLocked(lock);
       continue;
@@ -2308,6 +2422,79 @@ void CSimDriver::RequestSaveGame(
   fa::mutex::scoped_lock lock(mLock);
   mSaveGameRequest = request;
   mStateChanged.notify_all();
+  ++mOutstandingRequests;
+}
+
+void CSimDriver::RequestSaveGameAtBeat(
+  ISaveRequest* const request,
+  const int32_t dispatchBeat
+)
+{
+  ISaveRequest* replaced = nullptr;
+  ISaveRequest* late = nullptr;
+  {
+    fa::mutex::scoped_lock lock(mLock);
+    if (sBeatSave.driver == this) {
+      replaced = sBeatSave.request;
+    }
+    sBeatSave = {};
+    if (mDispatchBeat > dispatchBeat) {
+      late = request;
+    } else {
+      sBeatSave.driver = this;
+      sBeatSave.request = request;
+      sBeatSave.beat = dispatchBeat;
+      PromoteBeatSaveLocked();
+      mStateChanged.notify_all();
+    }
+  }
+  FailBeatSave(replaced, "replaced by a later save");
+  FailBeatSave(late, "the save's beat had already passed");
+}
+
+void CSimDriver::RequestSaveGameWhen(
+  ISaveRequest* const request,
+  std::function<bool(int32_t)> when
+)
+{
+  ISaveRequest* replaced = nullptr;
+  {
+    fa::mutex::scoped_lock lock(mLock);
+    if (sBeatSave.driver == this) {
+      replaced = sBeatSave.request;
+    }
+    sBeatSave = {};
+    sBeatSave.driver = this;
+    sBeatSave.request = request;
+    sBeatSave.when = std::move(when);
+    PromoteBeatSaveLocked();
+    mStateChanged.notify_all();
+  }
+  FailBeatSave(replaced, "replaced by a later save");
+}
+
+void CSimDriver::PromoteBeatSaveLocked()
+{
+  if (sBeatSave.driver != this || mSaveGameRequest != nullptr) {
+    return;
+  }
+  if (sBeatSave.when) {
+    if (!sBeatSave.when(mDispatchBeat)) {
+      return;
+    }
+    sPromotedBeat = mDispatchBeat;
+    sPromotedByWhen = true;
+  } else {
+    if (mDispatchBeat < sBeatSave.beat) {
+      return;
+    }
+    sPromotedBeat = sBeatSave.beat;
+    sPromotedByWhen = false;
+  }
+  // Between beats, before the next one runs: the sim thread checks this at the top of its loop, under `mLock`, and
+  // saves the queued request before it dispatches again.
+  mSaveGameRequest = sBeatSave.request;
+  sBeatSave = {};
   ++mOutstandingRequests;
 }
 

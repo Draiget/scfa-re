@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition, dedicated server (plan WP1.1, WP0.7, WP1.5): the `server` program. The sim and
 // what a game needs of the engine, with no CScApp, window-library, D3D, XACT or Win32.
 //
@@ -32,6 +32,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <random>
 #include <charconv>
 #include <exception>
 #include <expected>
@@ -82,6 +83,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/LaunchInfoBuilder.h"
+#include "moho/net/SessionSave.h"
 #include "moho/sim/CWldMap.h"
 #include "remote/ServerClient.h"
 #include "remote/ViewAudit.h"
@@ -105,6 +107,11 @@
 #include "server/RoomSignaller.h"
 #include "server/Nftables.h"
 #include "server/ServerNet.h"
+#include "gpg/core/streams/MemBufferStream.h"
+#include "moho/sim/SimKeyframe.h"
+#include "server/RecoveryFeed.h"
+#include "server/ServerRecovery.h"
+#include "server/ServerSaveVote.h"
 #include "server/ServerViews.h"
 #include "remote/SpeedLimit.h"
 #include "remote/SyncRouting.h"
@@ -143,7 +150,9 @@ namespace
     "[--unlisted-pps <n>] [--unlisted-total-pps <n>]] [--sync-policy <file>] [--unvalidated-policy] [--allow-sim-mods] "
     "[--control <ip:port> --control-key <file>] [--rest <ip:port> --rest-token-file <file> [--rest-cors-origin "
     "<origin>]] "
-    "[--checksum-period <beats>] [--digests <file>] [--state-digests <file>]\n";
+    "[--checksum-period <beats>] [--digests <file>] [--state-digests <file>] "
+    "[--save-at-beat <n>] [--autosave-beats <n>] [--restore <file.scfamp> | --restore-folder <dir> | --recover "
+    "<dir>]\n";
 
   constexpr double kDefaultStatusMinutes = 10.0;
   // Plan WP13.7: how long a defeated player keeps their view with `DefeatedPlayerView = "disconnect"`: the defeat
@@ -1387,6 +1396,30 @@ namespace
     if (!joinSecondsGiven && lobbySeconds > netConfig.joinSeconds) {
       netConfig.joinSeconds = lobbySeconds;
     }
+    // Issue #196: `--recover <dir>` goes on with the game another server ran with `--out <dir>` until it stopped
+    // unexpectedly: the sim from that game's newest autosave, then that game's own replay up to where it ended, then
+    // its players, who come back to this server as to one they lost.
+    std::string recoverDir;
+    const bool recovering = ReadOption("--recover", recoverDir);
+    if (recovering && lobbySeconds > 0.0) {
+      end.error = "--recover goes on with a game past its lobby, so it takes no --lobby-seconds";
+      Say("Can't host: %s", end.error.c_str());
+      return kExitBadInput;
+    }
+    // Its replay as it was when its server stopped, read before this game's replay is opened (the same file when --out
+    // is the same folder).
+    std::vector<std::uint8_t> recoverReplay;
+    if (recovering) {
+      const std::string oldReplay = recoverDir + "/game.scfareplay";
+      if (std::ifstream in(oldReplay, std::ios::binary); in) {
+        recoverReplay.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+      }
+      if (recoverReplay.empty()) {
+        end.error = "--recover: " + oldReplay + " is missing or empty";
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+    }
     // Plan WP16.1 (I2): per-beat digests beside the replay, in headless's formats, so the game's replay played back
     // elsewhere (Windows x64, x86) compares beat by beat (tools/server-i2): `--digests` the sim's own checksum digest
     // of every checksummed beat, `--state-digests` what the sim published each beat. The checksums the server records
@@ -1635,6 +1668,26 @@ namespace
       }
     };
     takePauseBudgets(build);
+    if (recovering) {
+      // Issue #196: a game that went through a lobby launched with the options its host set there, which the match file
+      // doesn't hold; its replay's header does. The rest of the launch is the match's own, and the header check below
+      // still refuses a replay of another game.
+      auto recorded = scfa::server::ReadRecordedOptions(recoverReplay.data(), recoverReplay.size());
+      if (!recorded) {
+        end.error = "--recover: the replay in " + recoverDir + ": " + recorded.error();
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      moho::LaunchInfoNew& launch = *build.launchInfo;
+      if (
+        std::string_view(launch.mScenarioInfo.data(), launch.mScenarioInfo.size()) != recorded->scenarioInfo ||
+        launch.mCheatsEnabled != recorded->cheatsEnabled
+      ) {
+        launch.mScenarioInfo.assign(recorded->scenarioInfo.data(), recorded->scenarioInfo.size());
+        launch.mCheatsEnabled = recorded->cheatsEnabled;
+        Say("Recovering a game whose lobby changed its options: they are taken from its replay");
+      }
+    }
     end.title = ReadMatchTitle(config, state);
     end.map = build.mapName.c_str();
     end.players = ReadPlayers(config);
@@ -1916,6 +1969,9 @@ namespace
         );
         lobbyPins = pinned;
         net->PinLobbyOptions(std::move(pinned));
+      }
+      if (recovering) {
+        net->PrepareRecovery();
       }
       if (auto started = net->Start(); !started) {
         end.error = started.error();
@@ -2615,6 +2671,41 @@ namespace
     }
     sessionInfo->mLaunchInfo->mCommandSources.mOriginalSource = -1;
 
+    // Issue #577: a game restored from a multiplayer save (`--restore`, or the host's lobby naming a save with
+    // `--restore-folder`); its replay starts with the saved game's (issue #608).
+    std::string restoreGiven;
+    std::string restoreFolder;
+    const bool restoring = ReadOption("--restore", restoreGiven) ||
+      (ReadOption("--restore-folder", restoreFolder) && config["GameOptions"].IsTable() &&
+       config["GameOptions"]["ScfaRestoreSave"].IsString());
+    // Issue #196: the game being recovered, read before this game's replay is opened (the same file when --out is the
+    // same folder): its replay as it was when its server stopped, and its newest autosave that opens.
+    std::string recoverSave;
+    moho::SSimKeyframeHeader recoverKeyframe{};
+    if (recovering) {
+      if (restoring) {
+        end.error = "--recover goes on from the game's own autosave, so it takes no --restore";
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      for (const std::filesystem::path& candidate : scfa::server::AutosavesNewestFirst(recoverDir + "/autosave")) {
+        std::shared_ptr<std::FILE> game;
+        std::string why;
+        if (moho::SESSIONSAVE_OpenGame(candidate.string(), game, recoverKeyframe, why)) {
+          recoverSave = candidate.string();
+          break;
+        }
+        Say("The autosave %s doesn't open: %s", candidate.string().c_str(), why.c_str());
+      }
+      if (recoverSave.empty()) {
+        end.error = "--recover: no autosave in " + recoverDir +
+          "/autosave opens (the game ran without --autosave-beats, or stopped before its first)";
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+    }
+    // Issue #608: a restored game is recorded too; its replay starts with the saved game's (SESSIONSAVE_BeginRecording
+    // below), so it plays from the start of the game.
     const std::string replayPath = outDir + "/game.scfareplay";
     std::unique_ptr<gpg::Stream> replay = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
     if (replay == nullptr) {
@@ -2699,7 +2790,122 @@ namespace
         return kExitBadInput;
       }
     }
-    moho::VCR_WriteReplayHeader(*replay, *sessionInfo);
+    // Issue #196: outlives the driver, whose seats' beat hooks call it.
+    std::unique_ptr<scfa::server::CRecoveryFeed> recoveryFeed;
+    if (replay && recovering) {
+      // The recovered game's replay goes on in this one: its header has to be the one this match writes (the same
+      // match and build), and it keeps the old replay up to the save's beat; the beats after are played again below
+      // and recorded as they go.
+      gpg::MemBufferStream header{4096u};
+      moho::VCR_WriteReplayHeader(header, *sessionInfo);
+      const std::size_t headerBytes = header.GetLength();
+      const gpg::MemBuffer<const char> written = header.GetConstBuffer();
+      if (
+        recoverReplay.size() < headerBytes ||
+        !std::equal(written.data(), written.data() + headerBytes, reinterpret_cast<const char*>(recoverReplay.data()))
+      ) {
+        end.error = "--recover: the replay in " + recoverDir +
+          " is of another game: its start isn't what this match and build write (another match file, other "
+          "seats or another build)";
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      std::vector<std::uint32_t> seatSources;
+      for (const auto& [source, seat] : pauseSeats) {
+        seatSources.push_back(source);
+      }
+      auto parsed = scfa::server::CRecoveryFeed::Parse(
+        recoverReplay.data() + headerBytes,
+        recoverReplay.size() - headerBytes,
+        static_cast<std::int32_t>(recoverKeyframe.beat) - 1,
+        seatSources,
+        static_cast<std::int32_t>(sessionInfo->mSourceId)
+      );
+      if (!parsed) {
+        end.error = "--recover: " + parsed.error();
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      recoveryFeed = std::move(*parsed);
+      const std::size_t keep = headerBytes + recoveryFeed->ResumeOffset();
+      replay->Write(reinterpret_cast<const char*>(recoverReplay.data()), keep);
+      std::string why;
+      if (!moho::SESSIONSAVE_Arm(recoverSave, {}, why)) {
+        end.error = "--recover: " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
+      scfa::server::CRecoveryFeed* const feed = recoveryFeed.get();
+      for (const auto& [source, seat] : pauseSeats) {
+        seat->SetHoldLive(true);
+        seat->SetBeatHook([feed](scfa::remote::CServerClient& beatSeat, const std::int32_t beat) {
+          feed->Deliver(beatSeat, beat);
+        });
+      }
+      Say(
+        "Recovering the game in %s from its autosave at beat %u, then %d recorded beats (%zu commands, %zu server "
+        "pauses and resumes) as fast as the sim runs",
+        recoverDir.c_str(),
+        recoverKeyframe.beat,
+        recoveryFeed->BeatsToPlay(),
+        recoveryFeed->OpCount(),
+        recoveryFeed->ServerOpCount()
+      );
+    }
+
+    // Issue #577: `--restore <file.scfamp>` starts the sim from a multiplayer save instead of a new game. Every saved
+    // player has to sit in their saved seat, as the match file names them (SESSIONSAVE_PrepareRestore stops otherwise).
+    std::string restorePath;
+    if (ReadOption("--restore", restorePath)) {
+      std::string why;
+      if (!moho::SESSIONSAVE_Arm(restorePath, {}, why)) {
+        end.error = "--restore: " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      if (!moho::SESSIONSAVE_TryPrepareRestore(*sessionInfo, why)) {
+        end.error = "--restore: " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      Say("Restoring the multiplayer save %s", restorePath.c_str());
+    } else if (
+      std::string folder; ReadOption("--restore-folder", folder) && config["GameOptions"].IsTable() &&
+      config["GameOptions"]["ScfaRestoreSave"].IsString()
+    ) {
+      // A game hosted on a player's PC: the host's lobby restores one of the host's saves (restore.lua puts its id in
+      // the game options), and this server runs beside the host's game, so it reads the save from the host's folder.
+      const std::string id = config["GameOptions"]["ScfaRestoreSave"].GetString();
+      restorePath = moho::SESSIONSAVE_FindSave(folder, id);
+      std::string why = "it isn't in " + folder;
+      if (restorePath.empty() || !moho::SESSIONSAVE_ArmAsSeated(restorePath, why)) {
+        end.error = "the host's multiplayer save " + id + ": " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      if (!moho::SESSIONSAVE_TryPrepareRestore(*sessionInfo, why)) {
+        end.error = "the host's multiplayer save " + id + ": " + why;
+        Say("Can't host: %s", end.error.c_str());
+        return kExitBadInput;
+      }
+      Say("Restoring the host's multiplayer save %s", restorePath.c_str());
+    }
+
+    // Issue #608: the replay header, or a restored game's saved replay so far; the recording keeps a copy that this
+    // server's vote saves take. A recovered game (issue #196) has written its own above.
+    if (replay && !recovering) {
+      replay = moho::SESSIONSAVE_BeginRecording(std::move(replay), *sessionInfo, true);
+      if (replay == nullptr) {
+        if (replayLog) {
+          end.error = "the multiplayer save has no replay of the game so far, so this game has no observers or "
+                      "live replay: they watch its replay";
+          Say("Can't host: %s", end.error.c_str());
+          return kExitBadInput;
+        }
+        Say("No replay: the multiplayer save has no replay of the game so far");
+      }
+    }
 
     // The issue thread only keeps `net_Lag` of beats ready past the last one taken, so what sets the
     // game's pace is when beats are taken: a client's frames, or this program's loop below.
@@ -2732,6 +2938,81 @@ namespace
     } const stopNet{net.get()};
     Say("Map loaded in %.1f s", SecondsSince(loadStart));
 
+    // Issue #577: the server saves its own game (a multiplayer save, .scfamp) into --out, at a beat: `--save-at-beat N`
+    // or the control API's `save`. Each saved player is a seat of the match, connected or not.
+    const std::shared_ptr<moho::LaunchInfoBase> saveLaunch = moho::SESSIONSAVE_LaunchToKeep(sessionInfo->mLaunchInfo);
+    const std::string saveMap = sessionInfo->mMapName.c_str();
+    // The players' save vote (`ESeatMessage::SaveVote`); shared with a save's callback, which the driver may still run
+    // while it stops.
+    const auto saveVote = std::make_shared<scfa::server::CServerSaveVote>();
+    // Issue #196: `--autosave-beats N` saves the game every N beats into <out>/autosave and keeps the newest
+    // kAutosavesKept, so a game whose server stops unexpectedly can go on from the newest (`--recover`).
+    std::int32_t autosaveBeats = 0;
+    if (std::string text; ReadOption("--autosave-beats", text)) {
+      autosaveBeats = std::max(0, std::atoi(text.c_str()));
+    }
+    const std::string autosaveDir = outDir + "/autosave";
+    const auto autosaving = std::make_shared<std::atomic<bool>>(false); // one autosave at a time
+    std::int32_t nextAutosave = autosaveBeats;
+    const auto serverSave =
+      [&](const std::int32_t beat, std::string& why, const bool voted, const bool autosave = false) {
+      moho::SMultiplayerSaveInfo info;
+      std::random_device random;
+      for (std::uint8_t& byte : info.saveId) {
+        byte = static_cast<std::uint8_t>(random());
+      }
+      info.unixTime = static_cast<std::int64_t>(std::time(nullptr));
+      info.map = saveMap;
+      info.sessionName = saveMap;
+      info.localPlayer = "server";
+      const auto& sources = saveLaunch->mCommandSources.mSrcs;
+      for (std::size_t source = 0; source < sources.size(); ++source) {
+        moho::SMultiplayerSavePlayer player;
+        player.name = sources[source].mName.c_str();
+        player.sourceIndex = static_cast<std::int32_t>(source);
+        player.connected = true;
+        player.army = -1;
+        for (std::size_t army = 0; army < end.players.size(); ++army) {
+          if (end.players[army].human && end.players[army].name == player.name) {
+            player.ownerId = end.players[army].uid;
+            player.army = static_cast<std::int32_t>(army);
+          }
+        }
+        info.players.push_back(std::move(player));
+      }
+      return moho::SESSIONSAVE_RequestSave(
+        *simDriver,
+        moho::SESSIONSAVE_LaunchHeader(saveLaunch, saveMap),
+        std::move(info),
+        beat,
+        autosave ? autosaveDir : outDir,
+        [saveVote, voted, autosave, autosaving, autosaveDir](const bool ok, const std::string& pathOrWhy) {
+        if (autosave) {
+          if (ok) {
+            scfa::server::KeepNewestAutosaves(autosaveDir, scfa::server::kAutosavesKept);
+          } else {
+            Say("The autosave failed: %s", pathOrWhy.c_str());
+          }
+          autosaving->store(false);
+          return;
+        }
+        if (ok) {
+          Say("Game saved: %s", pathOrWhy.c_str());
+        } else {
+          Say("The save failed: %s", pathOrWhy.c_str());
+        }
+        if (voted) {
+          saveVote->Saved(ok, ok ? std::filesystem::path(pathOrWhy).filename().string() : pathOrWhy);
+        }
+      },
+        &why
+      );
+    };
+    std::int32_t saveAtBeat = -1;
+    if (std::string text; ReadOption("--save-at-beat", text)) {
+      saveAtBeat = std::atoi(text.c_str());
+    }
+
     const Clock::time_point playStart = Clock::now();
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
     scfa::server::CSpeedWatch speedWatch(warnBeatMs);
@@ -2751,6 +3032,7 @@ namespace
     int statusBeats = 0;
     std::uint64_t statusNetBytes = 0;
     double nextBeatAt = 0.0;
+    bool recoveryDone = false; // issue #196
     std::array<std::pair<double, int>, 10> beatHistory{};
     std::size_t beatSamples = 0;
     double lastSample = 0.0;
@@ -2964,6 +3246,96 @@ namespace
         break;
       }
       sayNetNews();
+      // Issue #196: the autosave, when it's due and none is still being written.
+      if (autosaveBeats > 0 && started && simDriver->DiagDispatchBeat() >= nextAutosave && !autosaving->load()) {
+        const std::int32_t beat = simDriver->DiagDispatchBeat() + 10;
+        std::string why;
+        autosaving->store(true);
+        if (!serverSave(beat, why, false, true)) {
+          autosaving->store(false);
+          Say("The autosave at beat %d didn't start: %s", beat, why.c_str());
+        }
+        nextAutosave = beat + autosaveBeats;
+      }
+      if (saveAtBeat > 0 && started) {
+        std::string why;
+        if (!serverSave(saveAtBeat, why, false)) {
+          Say("The save at beat %d failed: %s", saveAtBeat, why.c_str());
+        } else {
+          Say("Saving the game at beat %d", saveAtBeat);
+        }
+        saveAtBeat = -1;
+      }
+      // Issue #577: the players' save vote. Voters are the humans whose seat is connected and whose army is still in
+      // the game; when all agree, the server saves a few beats ahead, as the control API's `save` does.
+      if (net) {
+        const double voteNow = SecondsSince(playStart);
+        for (const scfa::server::CServerNet::SMatchLobbyMessage& in : net->TakeSaveVotes()) {
+          const std::optional<scfa::remote::ESaveVoteKind> kind = scfa::remote::SaveVoteKind(in.message);
+          if (kind == scfa::remote::ESaveVoteKind::Answer) {
+            saveVote->Answer(in.from, scfa::remote::DecodeSaveVoteAnswer(in.message).value_or(false));
+            continue;
+          }
+          std::vector<scfa::server::CServerSaveVote::SVoter> voters;
+          const std::vector<scfa::server::CServerNet::SSeatState> seats = net->Seats();
+          for (std::size_t army = 0; army < end.players.size(); ++army) {
+            const SMatchPlayer& player = end.players[army];
+            if (!player.human || player.uid == 0 || armyBoard.IsOut(army)) {
+              continue;
+            }
+            for (const scfa::server::CServerNet::SSeatState& seat : seats) {
+              if (seat.uid == player.uid && seat.joined && !seat.lost && !seat.gone) {
+                voters.push_back(scfa::server::CServerSaveVote::SVoter{player.uid, player.name});
+              }
+            }
+          }
+          const std::size_t voterCount = voters.size();
+          std::optional<std::string> refused;
+          if (!started) {
+            refused = "The game hasn't started.";
+          } else {
+            refused = saveVote->Ask(in.from, std::move(voters), voteNow);
+          }
+          if (!refused) {
+            Say(
+              "Player %d asks to save the game (vote %u, %zu voters)",
+              static_cast<int>(in.from),
+              saveVote->State().id,
+              voterCount
+            );
+          } else if (
+            saveVote->State().phase == scfa::remote::ESaveVotePhase::Voting ||
+            saveVote->State().phase == scfa::remote::ESaveVotePhase::Saving
+          ) {
+            net->QueueView(in.from, scfa::remote::EncodeSaveVoteState(saveVote->State())); // the running vote
+          } else {
+            scfa::remote::SSaveVoteState refusal;
+            refusal.phase = scfa::remote::ESaveVotePhase::Failed;
+            refusal.text = "No save: " + *refused;
+            net->QueueView(in.from, scfa::remote::EncodeSaveVoteState(refusal));
+          }
+        }
+        if (saveVote->Tick(voteNow)) {
+          const std::int32_t beat = simDriver->DiagDispatchBeat() + 10;
+          std::string why;
+          if (!serverSave(beat, why, true)) {
+            saveVote->Saved(false, why);
+          } else {
+            Say("The players agreed to save; saving the game at beat %d", beat);
+          }
+        }
+        if (const std::optional<scfa::remote::SSaveVoteState> change = saveVote->TakeChange()) {
+          if (change->phase == scfa::remote::ESaveVotePhase::Failed) {
+            Say("Save vote %u: %s", change->id, change->text.c_str());
+          }
+          const std::vector<std::uint8_t> message = scfa::remote::EncodeSaveVoteState(*change);
+          for (const scfa::server::CServerNet::SSeatState& seat : net->Seats()) {
+            if (seat.joined && !seat.gone) {
+              net->QueueView(seat.uid, message);
+            }
+          }
+        }
+      }
       // Plan WP17.2: the control service's requests in the game. Pause and resume take the operator's path (SIGUSR1).
       if (control) {
         std::vector<scfa::server::SControlRequest> requests;
@@ -2989,6 +3361,18 @@ namespace
                 ",\"beat\":" + std::to_string(end.lastBeat) +
                 ",\"paused\":" + std::string(pausedBy != -1 ? "true" : "false") + waiting + "," + controlSeats()
             );
+          } else if (request.op == "save") {
+            // Issue #577: the game as it is a few beats from now, into --out.
+            const std::int32_t beat = simDriver->DiagDispatchBeat() + 10;
+            std::string why;
+            if (!started) {
+              control->Refuse(request.id, "the game hasn't started");
+            } else if (!serverSave(beat, why, false)) {
+              control->Refuse(request.id, why);
+            } else {
+              Say("The operator saves the game at beat %d", beat);
+              control->Reply(request.id, "\"beat\":" + std::to_string(beat));
+            }
           } else if (request.op == "armies") {
             control->Reply(request.id, armyBoard.Json(end.lastBeat, boardPlayers()));
           } else if (request.op == "pause" || request.op == "resume") {
@@ -3227,7 +3611,10 @@ namespace
         Say("Every player left: the game ends");
         break;
       }
-      if (const int requests = gPauseRequests; started && requests != pauseRequestsDone) {
+      // Issue #196: while a recovered game catches up, the recording's pauses are the ones that count; an operator's
+      // request waits, and nobody is paused for being away.
+      const bool catchingUp = recoveryFeed && !recoveryDone;
+      if (const int requests = gPauseRequests; started && !catchingUp && requests != pauseRequestsDone) {
         pauseRequestsDone = requests;
         const bool pause =
           !operatorPauseWanted.value_or(pausedBy != -1); // against what the game will be, not what it was
@@ -3243,6 +3630,9 @@ namespace
         // Plan WP3.5, WP14.2. The reconnect window runs on meanwhile. A pause someone else ends or takes over isn't
         // renewed.
         for (const scfa::server::CServerNet::SPresence& change : net->TakePresence()) {
+          if (change.gone || change.away) {
+            saveVote->Left(change.uid); // issue #577: a vote they're in can't be unanimous
+          }
           if (change.gone) {
             controlLeft(change.uid);
           } else {
@@ -3278,7 +3668,7 @@ namespace
         } else if (awayPausing && awayPauseSeen) {
           awayPausing = false; // resumed, or paused by someone else
         }
-        if (!waitingFor.empty() && awayPending && !awayPausing && pausedBy == -1) {
+        if (!waitingFor.empty() && awayPending && !awayPausing && pausedBy == -1 && !catchingUp) {
           awayPending = false;
           awayPausing = true;
           awayPauseSeen = false;
@@ -3387,7 +3777,7 @@ namespace
           }
           // Plan WP15.4: the pause a player's budget pays for, as the sim would have spent it (only from running to
           // paused).
-          if (pausedBy == -1 && packet->mPausedBy != -1) {
+          if (pausedBy == -1 && packet->mPausedBy != -1 && !(recoveryFeed && !recoveryDone)) {
             const auto source = static_cast<std::uint32_t>(packet->mPausedBy);
             if (const auto budget = pauseBudgets.find(source); budget != pauseBudgets.end() && budget->second > 0) {
               --budget->second;
@@ -3412,6 +3802,28 @@ namespace
         if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
           nextBeatAt = std::max(nextBeatAt, lastBeatAt - kMaxCatchUpSeconds) +
             scfa::server::SecondsPerBeat(pacedSpeed(manager->GetSimRateRequested()));
+        }
+        // Issue #196: the recorded beats run as fast as the sim does; then the players' own commands count again.
+        if (recoveryFeed && !recoveryDone) {
+          if (recoveryFeed->CatchingUp()) {
+            nextBeatAt = lastBeatAt;
+          } else {
+            recoveryDone = true;
+            for (const auto& [source, seat] : pauseSeats) {
+              seat->SetHoldLive(false);
+            }
+            // The stopped server had paused the game (for its operator, or a player who was away): that reason went
+            // with it, and this server pauses again for its own.
+            if (recoveryFeed->EndsPausedByServer()) {
+              Say("Resuming the game the stopped server had paused");
+              driver->Resume();
+            }
+            Say(
+              "Recovered at game time %s: %s",
+              GameClockText(end.lastBeat - pausedBeats).c_str(),
+              recoveryFeed->Report().c_str()
+            );
+          }
         }
         if (stalled) {
           stalled = false;

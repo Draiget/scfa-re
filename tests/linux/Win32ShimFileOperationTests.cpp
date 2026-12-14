@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition (issue #255): the POSIX SHFileOperation deletes as Windows' shell does. The engine
 // deletes saves, replays and profiles with it (DISK_Recycle: FO_DELETE with FOF_ALLOWUNDO, the
 // recycle bin) and purges its cache (USER_PurgeAppCacheDir: "<cache>\*"). Its paths are joined with
@@ -11,9 +11,12 @@
 #include <Windows.h>
 
 #include "moho/misc/StartupHelpers.h"
+#include "platform/PlatformDefines.h"
 #include "platform/posix/NativePath.h"
 
+#if SCFA_PLATFORM_LINUX // mount(2) with tmpfs and MS_BIND, umount2: Linux only
 #include <sys/mount.h>
+#endif
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -55,19 +58,48 @@ namespace
       } else {
         ::unsetenv("XDG_DATA_HOME");
       }
+#if SCFA_PLATFORM_LINUX // mount(2) with tmpfs and MS_BIND, umount2: Linux only
       for (auto& mount : mMounts | std::views::reverse) {
         (void)::umount2(mount.c_str(), MNT_DETACH);
       }
+#endif
       std::error_code ignored;
       fs::remove_all(mRoot, ignored);
     }
 
-    /** Mounts `source` (a bind) or a tmpfs at `target`; false where this run may not mount. */
+    /** Whether the volume itself opens `asked` for a file made as `onDisk` (both under the test folder): ext4
+     * doesn't, APFS and HFS+ fold case and some letters (long s to s) on their own, before the shim looks (#622). */
+    [[nodiscard]] bool VolumeFolds(
+      const std::string& onDisk,
+      const std::string& asked
+    ) const
+    {
+      const std::string probe = mRoot + "/fold-probe-" + onDisk;
+      std::ofstream(probe) << "x";
+      const bool folded = fs::exists(mRoot + "/fold-probe-" + asked);
+      std::error_code ignored;
+      fs::remove(probe, ignored);
+      return folded;
+    }
+
+    /** Whether the volume takes a file name that isn't UTF-8 (Latin-1 "\xE4"); APFS refuses one with EILSEQ. */
+    [[nodiscard]] bool KeepsNamesThatAreNotUtf8() const
+    {
+      const std::string probe = mRoot + "/\xE4-probe";
+      const bool made = std::ofstream(probe).good();
+      std::error_code ignored;
+      fs::remove(probe, ignored);
+      return made;
+    }
+
+    /** Mounts `source` (a bind) or a tmpfs at `target`; false where this run may not mount, and on macOS, which has
+     * no tmpfs or bind mounts. */
     bool Mount(
       const std::string& source,
       const std::string& target
     )
     {
+#if SCFA_PLATFORM_LINUX // mount(2) with tmpfs and MS_BIND, umount2: Linux only
       fs::create_directories(target);
       const bool bind = !source.empty();
       if (
@@ -79,6 +111,11 @@ namespace
       }
       mMounts.push_back(target);
       return true;
+#else
+      (void)source;
+      (void)target;
+      return false;
+#endif
     }
 
     /** Makes `relative` below the root with `text` in it, and its folders. */
@@ -203,8 +240,10 @@ namespace
     EXPECT_EQ(ReadAll(Trash() + "/files/My Save.SCFAsave"), "first");
     const std::string info = ReadAll(Trash() + "/info/My Save.SCFAsave.trashinfo");
     EXPECT_EQ(info.rfind("[Trash Info]\nPath=", 0), 0u) << info;
-    EXPECT_NE(info.find("Path=" + mRoot + "/Documents/savegames/Player/My%20Save.SCFAsave\n"), std::string::npos)
-      << info;
+    // The shim writes the resolved folder: on macOS /tmp is a link to /private/tmp (#622).
+    const std::string path =
+      "Path=" + fs::canonical(mRoot).string() + "/Documents/savegames/Player/My%20Save.SCFAsave\n";
+    EXPECT_NE(info.find(path), std::string::npos) << info;
     EXPECT_NE(info.find("\nDeletionDate="), std::string::npos) << info;
 
     const std::string second = MakeFile("Documents/savegames/Player/My Save.SCFAsave", "second");
@@ -420,9 +459,15 @@ namespace
     EXPECT_FALSE(fs::exists(save));
     EXPECT_EQ(ReadAll(Trash() + "/files/\xD0\xA1\xD0\xB5\xD0\xB9\xD0\xB2.SCFAsave"), "save");
 
-    // "Ärger/Ωmega.txt" found as "ärger/ωMEGA.TXT".
+    // "Ärger/Ωmega.txt" found as "ärger/ωMEGA.TXT". A volume that folds case itself (APFS) opens the name as asked,
+    // so the shim has nothing to look up and returns it unchanged (#622).
     const std::string other = MakeFile("\xC3\x84rger/\xCE\xA9mega.txt", "other");
-    EXPECT_EQ(platform::posix::NativePath((mRoot + "/\xC3\xA4rger\\\xCF\x89MEGA.TXT").c_str()), other);
+    const std::string found = platform::posix::NativePath((mRoot + "/\xC3\xA4rger\\\xCF\x89MEGA.TXT").c_str());
+    if (!VolumeFolds("\xC3\x84rger", "\xC3\xA4rger")) {
+      EXPECT_EQ(found, other);
+    } else {
+      EXPECT_TRUE(fs::equivalent(found, other)) << found;
+    }
     EXPECT_EQ(DeleteW({WideUtf8(mRoot + "/\xC3\xA4rger/\xCF\x89MEGA.TXT")}, kQuiet), 0);
     EXPECT_FALSE(fs::exists(other));
 
@@ -455,18 +500,28 @@ namespace
   {
     const std::string file = MakeFile("file");
     const std::string save = MakeFile("save");
-    EXPECT_EQ(DeleteW({WideUtf8(mRoot + "/f\xC4\xB1le")}, kQuiet), static_cast<int>(ERROR_FILE_NOT_FOUND));
-    EXPECT_EQ(
-      DeleteW(
-        {WideUtf8(
-          mRoot +
-          "/\xC5\xBF"
-          "ave"
-        )},
-        kQuiet
-      ),
-      static_cast<int>(ERROR_FILE_NOT_FOUND)
+    if (!VolumeFolds("file", "f\xC4\xB1le")) {
+      EXPECT_EQ(DeleteW({WideUtf8(mRoot + "/f\xC4\xB1le")}, kQuiet), static_cast<int>(ERROR_FILE_NOT_FOUND));
+    }
+    // APFS matches the long s to s on its own (#622): there the delete finds 'save' before the shim looks.
+    const bool longSFolds = VolumeFolds(
+      "save",
+      "\xC5\xBF"
+      "ave"
     );
+    if (!longSFolds) {
+      EXPECT_EQ(
+        DeleteW(
+          {WideUtf8(
+            mRoot +
+            "/\xC5\xBF"
+            "ave"
+          )},
+          kQuiet
+        ),
+        static_cast<int>(ERROR_FILE_NOT_FOUND)
+      );
+    }
     EXPECT_EQ(DeleteW({WideUtf8(mRoot + "/f\xC4\xB1*")}, kQuiet), 0);
     EXPECT_TRUE(fs::exists(file));
     EXPECT_TRUE(fs::exists(save));
@@ -499,6 +554,11 @@ namespace
       {"\xEA\xAD\xB0", "\xE1\x8E\xA0", false, "Cherokee a"},  // U+AB70 / U+13A0
     };
     for (const Pair& pair : pairs) {
+      // A pair NTFS keeps apart that the volume itself folds (APFS folds six of them, #622) can't be kept apart by
+      // the shim: the delete opens the file before the shim looks. The pairs NTFS folds are checked everywhere.
+      if (!pair.oneName && VolumeFolds(std::string(pair.lower) + "x", std::string(pair.upper) + "x")) {
+        continue;
+      }
       const std::string name = std::string(pair.lower) + "x";
       const std::string file = MakeFile(name);
       const int result = DeleteW({WideUtf8(mRoot + "/" + pair.upper + "x")}, kQuiet);
@@ -516,6 +576,9 @@ namespace
     ANameThatIsNotUtf8MatchesOnlyItself
   )
   {
+    if (!KeepsNamesThatAreNotUtf8()) {
+      GTEST_SKIP() << "the volume refuses a file name that isn't UTF-8 (APFS: EILSEQ)";
+    }
     const std::string latin1 = MakeFile("\xE4rger");
     // Byte sequences that aren't UTF-8 either and could decode to that byte or a letter: a code point
     // past U+10FFFF (F4 90 83 A4), an overlong '?' (E0 80 BF, no wildcard), an overlong 'A' (E0 81 81).

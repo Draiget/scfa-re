@@ -1,9 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
+#include <atomic>
+#include <cmath>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -20,6 +23,26 @@ namespace gpg
 
 namespace gpg::HaStar
 {
+  /**
+   * Engine addition (`sim_ParallelPath`): bumped by every `ClusterMap::DirtyRect`, so a path search done ahead on a
+   * sim worker can tell that a cluster it read as clean may have changed since.
+   */
+  extern std::atomic<std::uint32_t> gClusterDirtyVersion;
+
+  /**
+   * Engine addition (`sim_ParallelPath`): called on the sim thread before a cluster map is written (a dirty rect, a
+   * cluster rebuilt), so path searches running ahead on sim workers finish before the write. Null when unused.
+   */
+  extern void (*gClusterWriteHook)();
+
+  /**
+   * Engine addition (`sim_ParallelPath`): true on a thread whose path search runs ahead of its turn. Such a search
+   * never writes a cluster map: a dirty cluster stops it (`tClusterAheadStopped`) where the search on its turn would
+   * rebuild it.
+   */
+  extern thread_local bool tClusterAhead;
+  extern thread_local bool tClusterAheadStopped;
+
   /**
    * VFTABLE: 0x00D47810
    * COL:  0x00E52D78
@@ -570,6 +593,33 @@ namespace gpg::HaStar
     std::uint32_t mProgress;
     gpg::Rect2i mArea;
   };
+
+  /**
+   * Engine addition (`sim_PathReplay`, moho/path/PathTables.cpp): for every cluster of every level of one map, the
+   * value of `gClusterDirtySerial` when a `DirtyRect` last covered it (0: not since the stamps were made). Only the
+   * maps a recorded path search read have stamps (`ClusterDirtyStampsFor` makes them). A cluster whose stamp is not
+   * newer than the start of a search that read it, and whose check bit is clear, still holds the data that search
+   * read: its data is only ever replaced by a rebuild, and only a dirty rect (or a load) makes it need one.
+   */
+  struct ClusterDirtyStamps
+  {
+    std::vector<std::uint32_t> mLevels[4]; // [level][x + z * width], as `Subcluster::mArray`
+  };
+
+  /// Engine addition (`sim_PathReplay`): counts the `ClusterMap::DirtyRect` calls.
+  extern std::uint32_t gClusterDirtySerial;
+
+  /// Engine addition (`sim_PathReplay`): changes whenever a cluster map is made, freed or loaded.
+  extern std::uint32_t gClusterMapEpoch;
+
+  /// Engine addition (`sim_PathReplay`): called as a cluster map goes, before its clusters are released (null: none).
+  extern void (*gClusterMapGoneHook)();
+
+  /// Engine addition (`sim_PathReplay`): `map`'s stamps, made (all 0) on first use.
+  [[nodiscard]] const ClusterDirtyStamps& ClusterDirtyStampsFor(const ClusterMap& map);
+
+  /// Engine addition (`sim_PathReplay`): whether cluster `(x, z)` of `level` needs no rebuild (`WorkOnCluster`'s test).
+  [[nodiscard]] bool ClusterIsClean(const ClusterMap& map, int level, int x, int z) noexcept;
 
   SCFA_LAYOUT_ASSERT(sizeof(ICache) == 0x04, "ICache size must be 0x04");
   SCFA_LAYOUT_ASSERT(sizeof(Cluster) == 0x04, "Cluster size must be 0x04");

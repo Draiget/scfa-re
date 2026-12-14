@@ -410,6 +410,7 @@ set(SCFA_ENGINE_SOURCES
   moho/core/PartSlab.cpp
   moho/core/Thread.cpp
   moho/core/ThreadPlacement.cpp
+  moho/core/CpuBudget.cpp
   moho/math/GridPos.cpp
   moho/sim/SOCellPosTypeInfo.cpp
   moho/sim/CVFSImpl.cpp
@@ -661,6 +662,7 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/tasks/CUnitMobileBuildTask.cpp
   moho/unit/Broadcaster.cpp
   moho/unit/CUnitMotion.cpp
+  moho/unit/MotionPrepass.cpp
   moho/unit/tasks/CBuildTaskHelperTypeInfo.cpp
   moho/unit/tasks/CUnitCaptureTask.cpp
   moho/unit/tasks/CUnitMobileBuildTaskTypeInfo.cpp
@@ -1136,6 +1138,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CReplayClient.cpp
   moho/net/PeerFeatures.cpp
   moho/net/RejoinKey.cpp
+  moho/net/SessionSave.cpp
   moho/serialization/SSavedGameArmyInfoVectorReflection.cpp
   gpg/core/reflection/SerializationError.cpp
   gpg/core/streams/BinaryReader.cpp
@@ -1169,6 +1172,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/ResumableDownload.cpp
   moho/app/UpdateRules.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp
   moho/app/UserWorkerPool.cpp
@@ -1212,5 +1216,6 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
+  platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
 )

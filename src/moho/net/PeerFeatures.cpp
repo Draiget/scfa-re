@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "PeerFeatures.h"
 
 #include <utility>
@@ -12,6 +12,7 @@
 #include "CNetClient.h"
 #include "CRejoinFeed.h"
 #include "EClientMsg.h"
+#include "SessionSave.h"
 #include "gpg/core/diagnostics/BuildInfo.h"
 #include "gpg/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
@@ -96,6 +97,9 @@ std::uint64_t CPeerFeatures::LocalMask(
   if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
   }
+  if (net_SessionSave != 0) {
+    mask |= PeerFeatureBit(EPeerFeature::SessionSave);
+  }
   return mask;
 }
 
@@ -179,6 +183,12 @@ void CPeerFeatures::Receive(
   const auto kind = static_cast<EPeerMessageKind>(payload[0]);
   if (kind == EPeerMessageKind::RejoinInfo && (LocalMask(manager) & PeerFeatureBit(EPeerFeature::Rejoin)) != 0) {
     REJOIN_HandlePeerMessage(manager, client, message);
+    return;
+  }
+  if (kind >= EPeerMessageKind::SaveVoteAsk && kind <= EPeerMessageKind::SaveVoteEnd) {
+    if ((LocalMask(manager) & PeerFeatureBit(EPeerFeature::SessionSave)) != 0u) {
+      SESSIONSAVE_HandlePeerMessage(manager, client, payload, size);
+    }
     return;
   }
   if (kind == EPeerMessageKind::RejoinKey && index < mPeers.size() && size >= 1u + sizeof(SRejoinPublicKey)) {

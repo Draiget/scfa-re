@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "online/HostedGame.h"
 
 #include <algorithm>
@@ -155,6 +155,10 @@ namespace scfa::online
       "--lobby-seconds",
       std::to_string(std::max(1, spec.lobbyMinutes) * 60),
     };
+    if (!spec.saveFolder.empty()) {
+      args.push_back("--restore-folder");
+      args.push_back(spec.saveFolder);
+    }
     args.insert(args.end(), spec.engineArgs.begin(), spec.engineArgs.end());
     return args;
   }

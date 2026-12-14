@@ -18,6 +18,11 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
 
+-- The network panel's key and what it holds (#587), in the tip over the lobby's network line.
+local kNetworkPanelTip = 'Ctrl+Shift+F11 (or a click here) opens the network panel: this game\'s links, their ping ' ..
+    'and loss, and the network log. Click a player there to reconnect them. Copy diagnostics at its top copies it ' ..
+    'all for a bug report.'
+
 -- The player's FAF friends (FafOnline_Social), read again at most every 2 s (each slot asks on each paint).
 local socialCache = nil
 local socialAt = 0
@@ -584,7 +589,14 @@ function LobbyView:PaintSlot(row)
         Theme.SetColor(p.name, (human and NameStyle(player.OwnerID)) or (mine and C.accent) or
             (friend and C.good) or C.text)
         Theme.SetText(p.rating, rated and tostring(math.floor(player.PL or 0)) or '')
-        if not human then
+        local seat = self.restoreView and self.restoreView.seats and self.restoreView.seats[slot]
+        local otherSeat = human and seat and seat.human and seat.name ~= player.PlayerName
+        if otherSeat then
+            -- A restored game: an open seat's army goes to whoever sits there; any other saved seat is its player's.
+            Theme.SetVisible(p.badge, true)
+            p.badge:SetTag(seat.open and ('Plays ' .. seat.name .. "'s army") or (seat.name .. "'s seat"),
+                seat.open and C.accent or C.bad)
+        elseif not human then
             Theme.SetVisible(p.badge, true)
             p.badge:SetTag('AI', C.violet)
         elseif withOthers and player.OwnerID == api.HostID() then
@@ -618,6 +630,13 @@ function LobbyView:PaintSlot(row)
     else
         label = closed and (info.SpawnMex and info.SpawnMex[slot] and 'Closed - spawn mex' or 'Closed') or 'Open slot'
         Theme.SetColor(p.name, closed and C.bad or C.subtle)
+        local seat = self.restoreView and self.restoreView.seats and self.restoreView.seats[slot]
+        if seat and seat.human and not closed then
+            -- A restored game: a seat kept for the player who was in it at the save, or the army of one who dropped.
+            label = seat.open and (seat.name .. "'s army: anyone may take it, else it stays idle") or
+                ('Kept for ' .. seat.name)
+            Theme.SetColor(p.name, seat.open and C.gold or C.warn)
+        end
         Theme.SetText(p.rating, '')
         Theme.SetVisible(p.badge, false)
     end
@@ -639,6 +658,36 @@ function LobbyView:PaintSlot(row)
         p.rating.Left:Set(function() return math.min(p.name.Left() + advance, p.name.Right()) + Scale(8) end)
     end
     row:SetColors(row.over and C.raised or (mine and C.selected or C.panel), row.over and C.lineStrong or C.line)
+end
+
+--- The player seats Fill with AI fills: empty and not closed, in seat order (`info` is FAF's gameInfo). None until
+--- FAF's first slot update for the map: before it, the seats past the map's start spots aren't closed yet.
+function OpenSeats(info, numSlots)
+    local seats = {}
+    if not info.firstUpdateAvailableSlotsDone then
+        return seats
+    end
+    for slot = 1, numSlots do
+        if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
+            table.insert(seats, slot)
+        end
+    end
+    return seats
+end
+
+local function OpenAiFillMenu(api, anchor)
+    local items = {}
+    for _, ai in import('/lua/ui/lobby/aitypes.lua').GetAItypes() do
+        table.insert(items, { Strip(ai.name), key = ai.key })
+    end
+    if table.getn(items) == 0 then return end
+    Widgets.Dropdown(anchor, items, function(item)
+        if not api.IsHost() or (api.Restore and api.Restore.Active()) then return end
+        -- Recheck seats at selection time: someone may have joined while the menu was open.
+        for _, slot in OpenSeats(api.GameInfo(), api.NumSlots()) do
+            api.SlotAction(slot, item.key, item[1])
+        end
+    end, { width = 260, maxRows = 16 })
 end
 
 --- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior.
@@ -945,6 +994,75 @@ function LobbyView:OpenMapPicker()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Multiplayer saves (issue #576): the host picks a save to continue; the newest first.
+
+function LobbyView:OpenSaves()
+    local restore = self.api and self.api.Restore
+    if not restore then
+        return
+    end
+    local saves = {}
+    for _, save in restore.List() or {} do
+        table.insert(saves, 1, save)
+    end
+    local shown = math.min(table.getn(saves), 7)
+    local cover = Widgets.Modal(self.root, 640, 150 + math.max(shown, 1) * 46 + (restore.Active() and 46 or 0))
+    local panel = cover.panel
+    local title = Theme.Title(panel, 'Continue a saved game', 18, C.text)
+    LayoutHelpers.AtLeftTopIn(title, panel, 24, 20)
+    local note = Theme.Text(panel, 'Every player of the save takes their seat again; the game goes on where it was saved.',
+        12, C.muted)
+    LayoutHelpers.AtLeftIn(note, panel, 24)
+    note.Top:Set(function() return title.Bottom() + Scale(6) end)
+    local above = note
+    local view = self
+    self.saveButtons = {}
+    if shown == 0 then
+        local none = Theme.Text(panel, 'No multiplayer saves yet.', 14, C.text)
+        LayoutHelpers.AtLeftIn(none, panel, 24)
+        none.Top:Set(function() return note.Bottom() + Scale(16) end)
+        above = none
+    end
+    for i = 1, shown do
+        local save = saves[i]
+        local names = {}
+        for _, player in save.players or {} do
+            table.insert(names, player.name)
+        end
+        local label = string.format('%s  -  %d:%02d  -  %s', tostring(save.map), math.floor((save.gameSeconds or 0) / 60),
+            math.mod(math.floor(save.gameSeconds or 0), 60), table.concat(names, ', '))
+        if not save.sameBuild then
+            label = label .. '  (another version)'
+        end
+        local button = Theme.Button(panel, label, function()
+            local ok, why = restore.Start(save.path)
+            if not ok then
+                view:AddChat(nil, "The save can't be restored: " .. tostring(why))
+            end
+            cover:Destroy()
+        end, 'secondary', { width = 592, height = 38 })
+        button:SetEnabled(save.sameBuild and true or false)
+        button.saveLabel = label
+        table.insert(self.saveButtons, button)
+        LayoutHelpers.AtLeftIn(button, panel, 24)
+        local prev = above
+        button.Top:Set(function() return prev.Bottom() + Scale(10) end)
+        above = button
+    end
+    if restore.Active() then
+        local fresh = Theme.Button(panel, 'Back to a new game', function()
+            restore.Stop()
+            cover:Destroy()
+        end, 'ghost', { width = 220 })
+        LayoutHelpers.AtLeftIn(fresh, panel, 24)
+        LayoutHelpers.AtBottomIn(fresh, panel, 20)
+    end
+    local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
+    LayoutHelpers.AtRightIn(cancel, panel, 24)
+    LayoutHelpers.AtBottomIn(cancel, panel, 20)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- The game options: FAF's option definitions and the lobby's values; the host changes them with SetGameOption.
 
 function LobbyView:OptionRows()
@@ -1147,8 +1265,46 @@ function LobbyView:Build()
     local withPresets = hostsGame and not api.IsSinglePlayer()
     Theme.SetVisible(self.presets, withPresets)
     self.withPresets = withPresets
+    -- Multiplayer saves (issue #576): the host can continue a saved game; the engine's lobby hook does the rest.
+    local restore = api.Restore
+    local withRestore = withPresets and restore and true or false
+    self.loadSave = Theme.Button(root, 'Load save', function()
+        view:OpenSaves()
+    end, 'ghost', { icon = 'upload', width = 130 })
+    self.loadSave.Right:Set(function() return view.presets.Left() - Scale(10) end)
+    LayoutHelpers.AtTopIn(self.loadSave, root, 16)
+    Theme.SetVisible(self.loadSave, withRestore)
+    local firstButton = withRestore and self.loadSave or (withPresets and self.presets or classic)
+    if hostsGame then
+        local nextButton = firstButton
+        self.fillAI = Theme.Button(root, 'Fill with AI', function()
+            OpenAiFillMenu(api, view.fillAI)
+        end, 'ghost', { width = 120 })
+        self.fillAI.Right:Set(function() return nextButton.Left() - Scale(10) end)
+        LayoutHelpers.AtTopIn(self.fillAI, root, 16)
+        firstButton = self.fillAI
+    end
+    -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
+    -- each through its button's own click handler, as a host would.
+    if withRestore and HasCommandLineArg('/loadsavepress') then
+        ForkThread(function()
+            WaitSeconds(5)
+            if view.root and not IsDestroyed(view.root) then
+                LOG('LOBBY SCREEN: test: pressing Load save')
+                view.loadSave.onClick(view.loadSave)
+                WaitSeconds(2)
+                local first = view.saveButtons and view.saveButtons[1]
+                if first then
+                    LOG('LOBBY SCREEN: test: choosing ' .. tostring(first.saveLabel))
+                    first.onClick(first)
+                else
+                    LOG('LOBBY SCREEN: test: no save to choose')
+                end
+            end
+        end)
+    end
     self.headerEnd = function()
-        return (withPresets and view.presets.Left() or classic.Left()) - Scale(12)
+        return firstButton.Left() - Scale(12)
     end
 
     local line = Theme.Rect(root, C.line)
@@ -1186,6 +1342,23 @@ function LobbyView:Build()
     LayoutHelpers.AtTopIn(self.networkNote, leftCol, 0)
     self.networkIcon.Right:Set(function() return view.networkNote.Left() - Scale(6) end)
     self.networkIcon.Top:Set(function() return view.networkNote.Top() - Scale(1) end)
+    -- The network panel from here (#587): its key is in the tip, a click opens it. Not for a game on this computer
+    -- alone, which has no links to show.
+    self.networkTip = Theme.Tip(root, 340)
+    self.networkHit = Theme.HitArea(self.networkNote, function(control, event)
+        if view.api.IsSinglePlayer() then
+            return false
+        elseif event.Type == 'MouseEnter' then
+            view.networkTip:Say(kNetworkPanelTip, C.text, view.networkNote)
+        elseif event.Type == 'MouseExit' then
+            view.networkTip:Quiet()
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            Theme.ClickSound()
+            ConExecute('net_ShowPanel true')
+            return true
+        end
+        return false
+    end)
     self.teamsNote = Theme.Cell(leftCol, 11, C.muted)
     self.teamsNote.Left:Set(function() return playersCaption.Right() + Scale(16) end)
     self.teamsNote.Right:Set(function() return view.networkIcon.Left() - Scale(16) end)
@@ -1516,7 +1689,8 @@ function LobbyView:RefreshNetwork(info)
                 elseif text == 'direct' and before == 'relay' then
                     self:AddChat(nil, player.PlayerName .. ' is linked directly now')
                 elseif text == 'failed' then
-                    self:AddChat(nil, 'The link to ' .. player.PlayerName .. ' failed')
+                    self:AddChat(nil, 'The link to ' .. player.PlayerName .. ' failed. Ctrl+Shift+F11 opens the ' ..
+                        'network panel: click the player there for Reconnect or Relay only')
                 end
             end
         end
@@ -1569,6 +1743,13 @@ function LobbyView:Refresh()
         if not info or not info.PlayerOptions or not info.PlayerOptions.pairs then
             return -- launching: FAF flattened the game info
         end
+        -- A restored game's save, seats and status (restore.lua View), for the subtitle and the slots below.
+        local restoreApi = api.Restore
+        local gotView, restoreView = false, nil
+        if restoreApi and restoreApi.View then
+            gotView, restoreView = pcall(restoreApi.View)
+        end
+        self.restoreView = gotView and restoreView or false
         -- The title: the host's own from FAF's title dialog, else the FAF game's that the launcher hosted or joined
         -- (FAF's lobby has no other; the engine names a FAF-hosted game GPGNetGame), else the lobby's name.
         if not self.matchChecked or GetSystemTimeSeconds() - self.matchChecked >= kMatchGameSeconds then
@@ -1623,6 +1804,22 @@ function LobbyView:Refresh()
             ('Hosted by ' .. (hostName ~= '' and hostName or 'the host')))
         Theme.SetText(self.subtitle, kind .. '  -  ' .. players .. ' of ' .. api.NumSlots() .. ' slots taken' ..
             (api.IsSinglePlayer() and '' or ('  -  ' .. readyCount .. ' of ' .. humans .. ' ready')))
+        Theme.SetColor(self.subtitle, C.muted)
+        -- A restored game (issues #576, #580): the save, then what the launch waits for, in place of the counts.
+        local restoring = self.restoreView
+        if restoring then
+            local map = tostring(restoring.map or '?')
+            map = string.gsub(string.gsub(map, '^.*/', ''), '%.scmap$', '')
+            local seconds = math.floor(restoring.seconds or 0)
+            local line = string.format('Restoring a saved game on %s, saved at %d:%02d  -  %s', map,
+                math.floor(seconds / 60), math.mod(seconds, 60), tostring(restoring.status))
+            Theme.SetText(self.subtitle, line)
+            Theme.SetColor(self.subtitle, restoring.good and C.good or C.warn)
+            if line ~= self.restoreLine then
+                self.restoreLine = line
+                LOG('LOBBY SCREEN: ' .. line)
+            end
+        end
         -- Each team's size and, with other players, its players' average rating (AIs have none).
         local parts = {}
         for _, team in teamOrder do
@@ -1677,6 +1874,11 @@ function LobbyView:Refresh()
             Theme.SetVisible(tag, (tags[i] ~= nil and fits) and true or false)
         end
         Theme.SetVisible(self.presets, self.withPresets)
+        if self.fillAI then
+            local open = table.getn(OpenSeats(info, api.NumSlots())) > 0
+            -- A restored game reserves empty seats for the saved players.
+            self.fillAI:SetEnabled(open and not (api.Restore and api.Restore.Active()))
+        end
 
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
@@ -1836,6 +2038,17 @@ function TestSteps(step)
     end
     return {
         function()
+            -- The network line (#587): its tip names the panel's key, a click opens the panel (it stays open on the
+            -- end state's screen).
+            local hit = view.networkHit
+            hit.HandleEvent(hit, { Type = 'MouseEnter', Modifiers = {} })
+            step('lobby: network line "' .. tostring(view.networkNote:GetText()) .. '", tip shown ' ..
+                tostring(view.networkTip.saying))
+            hit.HandleEvent(hit, { Type = 'MouseExit', Modifiers = {} })
+            local opened = hit.HandleEvent(hit, { Type = 'ButtonPress', Modifiers = { Left = true } })
+            step('lobby: network line click taken ' .. tostring(opened))
+        end,
+        function()
             local keys, strings = api.SlotMenu(2)
             step('lobby: slot 2 menu ' .. table.concat(keys or {}, ','))
             for i, key in keys or {} do
@@ -1906,6 +2119,12 @@ function TestSteps(step)
             step('lobby: Observe pressed, hidden ' .. tostring(view.observe:IsHidden()) .. ', my slot ' ..
                 tostring(api.LocalSlot()) .. ', watching: ' .. tostring(view.observerText:GetText()))
             view.observe.onClick(view.observe)
+            -- An observer's press lists the open seats (lobby.lua): the first one is picked, as a click on it would.
+            local list = api.GUI().scfaSeatList
+            if list and list.seats[1] then
+                if list.menu and list.menu.Close then list.menu.Close() end
+                list.Pick(list.seats[1])
+            end
         end,
         function()
             step('lobby: Take a slot pressed, my slot ' .. tostring(api.LocalSlot()))

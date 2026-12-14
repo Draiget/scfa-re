@@ -550,6 +550,132 @@ local texts = {
         ko = '게임 로비가 열려 있는 동안 Discord 친구들이 내 상태에서 참가 버튼을 봅니다. 나도 같은 방법으로 친구의 게임에, FAF 클라이언트의 게임에도 참가할 수 있습니다. 로비에 비밀번호가 있으면 참가할 때 묻습니다. 끄면 버튼이 없고 참가 요청은 거절됩니다.',
         kk = 'Ойын лоббиі ашық тұрғанда Discord достарыңыз күйіңізде «Қосылу» батырмасын көреді, ал сіз де олардың ойындарына, соның ішінде FAF клиентіндегілерге, осылай қосыла аласыз. Лоббиде құпиясөз болса, қосылғанда сұралады. Өшірулі болса, батырма жоқ және қосылу сұраулары қабылданбайды.',
     },
+    scfa_steam_status = {
+        us = 'While the game runs, your Steam friends see you playing Supreme Commander: Forged Alliance, and Steam counts the time played. Needs Steam running on this computer and an account that owns the game. Off: Steam shows nothing from here.',
+        ru = 'Пока игра запущена, друзья в Steam видят, что вы играете в Supreme Commander: Forged Alliance, а Steam считает время в игре. Нужен запущенный Steam на этом компьютере и аккаунт, у которого есть игра. Выключено: Steam ничего не показывает.',
+        de = 'Solange das Spiel läuft, sehen deine Steam-Freunde, dass du Supreme Commander: Forged Alliance spielst, und Steam zählt die Spielzeit. Braucht ein laufendes Steam auf diesem Computer und ein Konto, das das Spiel besitzt. Aus: Steam zeigt von hier nichts an.',
+        fr = "Tant que le jeu tourne, vos amis Steam vous voient jouer à Supreme Commander: Forged Alliance, et Steam compte le temps de jeu. Demande Steam ouvert sur cet ordinateur et un compte qui possède le jeu. Désactivé : Steam n'affiche rien d'ici.",
+        pl = 'Dopóki gra działa, twoi znajomi na Steamie widzą, że grasz w Supreme Commander: Forged Alliance, a Steam liczy czas gry. Wymaga Steama uruchomionego na tym komputerze i konta, które ma grę. Wyłączone: Steam nic stąd nie pokazuje.',
+        es = 'Mientras el juego está abierto, tus amigos de Steam te ven jugando a Supreme Commander: Forged Alliance y Steam cuenta el tiempo de juego. Necesita Steam abierto en este ordenador y una cuenta que tenga el juego. Desactivado: Steam no muestra nada desde aquí.',
+        it = 'Finché il gioco è aperto, i tuoi amici di Steam ti vedono giocare a Supreme Commander: Forged Alliance e Steam conta il tempo di gioco. Serve Steam aperto su questo computer e un account che possiede il gioco. Disattivato: Steam non mostra nulla da qui.',
+        cz = 'Dokud hra běží, vaši přátelé na Steamu vidí, že hrajete Supreme Commander: Forged Alliance, a Steam počítá odehraný čas. Potřebuje spuštěný Steam na tomto počítači a účet, který hru vlastní. Vypnuto: Steam odsud nic neukazuje.',
+        cn = '游戏运行时，你的 Steam 好友会看到你正在玩 Supreme Commander: Forged Alliance，Steam 也会记录游戏时长。需要这台电脑上运行 Steam，且账户拥有这款游戏。关闭后 Steam 不显示这里的任何内容。',
+        tw = '遊戲執行時，你的 Steam 好友會看到你正在玩 Supreme Commander: Forged Alliance，Steam 也會記錄遊戲時間。需要這台電腦上執行 Steam，且帳戶擁有這款遊戲。關閉後 Steam 不顯示這裡的任何內容。',
+        ko = '게임이 실행되는 동안 Steam 친구들에게 Supreme Commander: Forged Alliance를 플레이 중으로 표시되고, Steam이 플레이 시간을 기록합니다. 이 컴퓨터에서 Steam이 실행 중이고 게임을 보유한 계정이어야 합니다. 끄면 Steam에 아무것도 표시되지 않습니다.',
+        kk = 'Ойын іске қосулы тұрғанда Steam достарыңыз сіздің Supreme Commander: Forged Alliance ойнап жатқаныңызды көреді, ал Steam ойын уақытын санайды. Осы компьютерде Steam іске қосулы және ойыны бар аккаунт болуы керек. Өшірулі болса, Steam бұл жерден ештеңе көрсетпейді.',
+    },
+    scfa_steam_overlay = {
+        us = 'Steam\'s overlay (Shift+Tab: friends, chat, browser, screenshots) over the game. Needs "Show my game in Steam". Takes effect the next time the game starts.',
+        ru = 'Оверлей Steam (Shift+Tab: друзья, чат, браузер, скриншоты) поверх игры. Нужна настройка «Show my game in Steam». Действует со следующего запуска игры.',
+        de = 'Das Steam-Overlay (Umschalt+Tab: Freunde, Chat, Browser, Screenshots) über dem Spiel. Braucht „Show my game in Steam“. Wirkt ab dem nächsten Spielstart.',
+        fr = "L'overlay Steam (Maj+Tab : amis, discussion, navigateur, captures d'écran) par-dessus le jeu. Demande « Show my game in Steam ». Prend effet au prochain lancement du jeu.",
+        pl = 'Nakładka Steam (Shift+Tab: znajomi, czat, przeglądarka, zrzuty ekranu) nad grą. Wymaga opcji „Show my game in Steam”. Działa od następnego uruchomienia gry.',
+        es = 'La superposición de Steam (Mayús+Tab: amigos, chat, navegador, capturas) sobre el juego. Necesita «Show my game in Steam». Se aplica la próxima vez que se inicie el juego.',
+        it = "L'overlay di Steam (Maiusc+Tab: amici, chat, browser, screenshot) sopra il gioco. Serve «Show my game in Steam». Ha effetto al prossimo avvio del gioco.",
+        cz = 'Překryvná vrstva Steamu (Shift+Tab: přátelé, chat, prohlížeč, snímky obrazovky) nad hrou. Potřebuje „Show my game in Steam“. Projeví se při příštím spuštění hry.',
+        cn = '游戏上方的 Steam 界面（Shift+Tab：好友、聊天、浏览器、截图）。需要开启“Show my game in Steam”。下次启动游戏时生效。',
+        tw = '遊戲上方的 Steam 介面（Shift+Tab：好友、聊天、瀏覽器、截圖）。需要開啟「Show my game in Steam」。下次啟動遊戲時生效。',
+        ko = '게임 위에 Steam 오버레이(Shift+Tab: 친구, 채팅, 브라우저, 스크린샷)를 띄웁니다. "Show my game in Steam"이 켜져 있어야 합니다. 다음에 게임을 시작할 때 적용됩니다.',
+        kk = 'Ойынның үстінде Steam оверлейі (Shift+Tab: достар, чат, браузер, скриншоттар). «Show my game in Steam» қосулы болуы керек. Ойын келесі рет іске қосылғанда күшіне енеді.',
+    },
+    scfa_menu_toasts = {
+        us = 'Show pop-ups in the corner of the launcher. The bell still keeps notices when this is off.',
+        ru = 'Показывать всплывающие уведомления в углу лаунчера. Когда выключено, колокольчик всё равно хранит уведомления.',
+        de = 'Zeigt Pop-ups in der Ecke des Launchers. Ist es aus, sammelt die Glocke die Hinweise trotzdem.',
+        fr = 'Affiche des fenêtres contextuelles dans le coin du lanceur. Désactivé, la cloche garde quand même les notifications.',
+        pl = 'Pokazuje wyskakujące powiadomienia w rogu launchera. Gdy wyłączone, dzwonek nadal przechowuje powiadomienia.',
+        es = 'Muestra avisos emergentes en la esquina del lanzador. Desactivado, la campana sigue guardando los avisos.',
+        it = "Mostra i pop-up nell'angolo del launcher. Disattivato, la campanella conserva comunque gli avvisi.",
+        cz = 'Zobrazuje vyskakovací oznámení v rohu spouštěče. Když je vypnuto, zvoneček oznámení stále uchovává.',
+        cn = '在启动器角落显示弹出通知。关闭后，铃铛仍会保留通知。',
+        tw = '在啟動器角落顯示彈出通知。關閉後，鈴鐺仍會保留通知。',
+        ko = '런처 모서리에 팝업을 표시합니다. 꺼도 종 아이콘에는 알림이 계속 남습니다.',
+        kk = 'Лаунчердің бұрышында қалқымалы хабарламалар көрсетеді. Өшірулі болса да, қоңырауша хабарламаларды сақтайды.',
+    },
+    scfa_menu_desktop = {
+        us = 'Show alerts when another app has focus. Message text stays in scfa-re. Requires the network tray icon.',
+        ru = 'Показывать оповещения, когда активно другое приложение. Текст сообщений остаётся в scfa-re. Нужен значок сети в области уведомлений.',
+        de = 'Zeigt Hinweise, wenn eine andere App im Vordergrund ist. Der Nachrichtentext bleibt in scfa-re. Braucht das Netzwerksymbol im Infobereich.',
+        fr = "Affiche des alertes quand une autre application a le focus. Le texte des messages reste dans scfa-re. Nécessite l'icône réseau de la zone de notification.",
+        pl = 'Pokazuje alerty, gdy aktywna jest inna aplikacja. Treść wiadomości zostaje w scfa-re. Wymaga ikony sieci w zasobniku systemowym.',
+        es = 'Muestra alertas cuando otra aplicación tiene el foco. El texto de los mensajes se queda en scfa-re. Requiere el icono de red en la bandeja del sistema.',
+        it = "Mostra avvisi quando un'altra app è in primo piano. Il testo dei messaggi resta in scfa-re. Richiede l'icona di rete nell'area di notifica.",
+        cz = 'Zobrazuje upozornění, když je aktivní jiná aplikace. Text zpráv zůstává ve scfa-re. Vyžaduje ikonu sítě v oznamovací oblasti.',
+        cn = '其他应用处于前台时显示提醒。消息内容只留在 scfa-re 中。需要系统托盘中的网络图标。',
+        tw = '其他應用程式在前景時顯示提醒。訊息內容只留在 scfa-re 中。需要系統匣中的網路圖示。',
+        ko = '다른 앱이 활성화되어 있을 때 알림을 표시합니다. 메시지 내용은 scfa-re 안에만 남습니다. 알림 영역의 네트워크 아이콘이 필요합니다.',
+        kk = 'Басқа қолданба белсенді болғанда ескертулер көрсетеді. Хабарлама мәтіні scfa-re ішінде қалады. Хабарландыру аймағындағы желі белгішесі қажет.',
+    },
+    scfa_menu_match_sound = {
+        us = 'Play a chime when matchmaking finds a game, even when the launcher is minimised.',
+        ru = 'Звуковой сигнал, когда подбор находит игру, даже если лаунчер свёрнут.',
+        de = 'Spielt einen Ton, wenn die Spielersuche ein Spiel findet, auch wenn der Launcher minimiert ist.',
+        fr = 'Joue un carillon quand le matchmaking trouve une partie, même avec le lanceur réduit.',
+        pl = 'Odtwarza dźwięk, gdy matchmaking znajdzie grę, nawet gdy launcher jest zminimalizowany.',
+        es = 'Reproduce un aviso sonoro cuando el emparejamiento encuentra partida, incluso con el lanzador minimizado.',
+        it = 'Riproduce un suono quando il matchmaking trova una partita, anche con il launcher ridotto a icona.',
+        cz = 'Přehraje zvuk, když vyhledávání najde hru, i když je spouštěč minimalizovaný.',
+        cn = '匹配找到对局时播放提示音，即使启动器已最小化。',
+        tw = '配對找到對局時播放提示音，即使啟動器已最小化。',
+        ko = '매치메이킹이 게임을 찾으면 런처가 최소화되어 있어도 알림음을 재생합니다.',
+        kk = 'Ойыншы іздеу ойын тапқанда, лаунчер кішірейтілген болса да, дыбыс ойнатады.',
+    },
+    scfa_menu_message_notices = {
+        us = 'Notify me about direct messages and chat mentions outside the conversation I am reading.',
+        ru = 'Уведомлять о личных сообщениях и упоминаниях в чате вне беседы, которую я читаю.',
+        de = 'Benachrichtigt mich über Direktnachrichten und Erwähnungen im Chat außerhalb des Gesprächs, das ich gerade lese.',
+        fr = 'Me prévenir des messages privés et des mentions dans le chat en dehors de la conversation que je lis.',
+        pl = 'Powiadamiaj mnie o wiadomościach prywatnych i wzmiankach na czacie poza rozmową, którą czytam.',
+        es = 'Avisarme de mensajes directos y menciones en el chat fuera de la conversación que estoy leyendo.',
+        it = 'Avvisami di messaggi privati e menzioni in chat al di fuori della conversazione che sto leggendo.',
+        cz = 'Upozorní mě na soukromé zprávy a zmínky v chatu mimo konverzaci, kterou čtu.',
+        cn = '在我正在阅读的对话之外收到私信或在聊天中被提及时通知我。',
+        tw = '在我正在閱讀的對話之外收到私訊或在聊天中被提及時通知我。',
+        ko = '읽고 있는 대화 밖에서 개인 메시지나 채팅 멘션이 오면 알려 줍니다.',
+        kk = 'Мен оқып отырған әңгімеден тыс жеке хабарламалар мен чаттағы атауларым туралы хабарлау.',
+    },
+    scfa_menu_party_notices = {
+        us = 'Notify me when someone invites me to join a matchmaking party.',
+        ru = 'Уведомлять, когда меня приглашают в группу для подбора игры.',
+        de = 'Benachrichtigt mich, wenn mich jemand in eine Gruppe für die Spielersuche einlädt.',
+        fr = "Me prévenir quand quelqu'un m'invite dans un groupe de matchmaking.",
+        pl = 'Powiadamiaj mnie, gdy ktoś zaprosi mnie do drużyny w matchmakingu.',
+        es = 'Avisarme cuando alguien me invite a un grupo de emparejamiento.',
+        it = 'Avvisami quando qualcuno mi invita in un gruppo di matchmaking.',
+        cz = 'Upozorní mě, když mě někdo pozve do skupiny pro vyhledávání her.',
+        cn = '有人邀请我加入匹配小队时通知我。',
+        tw = '有人邀請我加入配對小隊時通知我。',
+        ko = '누군가 매치메이킹 파티에 초대하면 알려 줍니다.',
+        kk = 'Біреу мені ойыншы іздеу тобына шақырғанда хабарлау.',
+    },
+    scfa_menu_friend_notices = {
+        us = 'Notify me when friends come online or go offline.',
+        ru = 'Уведомлять, когда друзья появляются в сети или выходят из неё.',
+        de = 'Benachrichtigt mich, wenn Freunde online kommen oder offline gehen.',
+        fr = 'Me prévenir quand des amis se connectent ou se déconnectent.',
+        pl = 'Powiadamiaj mnie, gdy znajomi pojawiają się online lub wychodzą.',
+        es = 'Avisarme cuando mis amigos se conecten o se desconecten.',
+        it = 'Avvisami quando gli amici si connettono o si disconnettono.',
+        cz = 'Upozorní mě, když se přátelé připojí nebo odpojí.',
+        cn = '好友上线或下线时通知我。',
+        tw = '好友上線或離線時通知我。',
+        ko = '친구가 접속하거나 접속을 끊으면 알려 줍니다.',
+        kk = 'Достар желіге кіргенде немесе шыққанда хабарлау.',
+    },
+    scfa_menu_ice_debug = {
+        us = 'Show network connections and the log when a multiplayer lobby opens. Press Ctrl+Shift+F11 to toggle the panel.',
+        ru = 'Показывать сетевые соединения и журнал при открытии сетевого лобби. Ctrl+Shift+F11 включает и выключает панель.',
+        de = 'Zeigt Netzwerkverbindungen und das Protokoll, wenn eine Mehrspieler-Lobby öffnet. Strg+Umschalt+F11 blendet das Feld ein und aus.',
+        fr = "Affiche les connexions réseau et le journal à l'ouverture d'un salon multijoueur. Ctrl+Maj+F11 affiche ou masque le panneau.",
+        pl = 'Pokazuje połączenia sieciowe i dziennik po otwarciu lobby wieloosobowego. Ctrl+Shift+F11 włącza i wyłącza panel.',
+        es = 'Muestra las conexiones de red y el registro al abrir una sala multijugador. Ctrl+Mayús+F11 muestra u oculta el panel.',
+        it = 'Mostra le connessioni di rete e il registro quando si apre una lobby multigiocatore. Ctrl+Maiusc+F11 mostra o nasconde il pannello.',
+        cz = 'Při otevření lobby pro více hráčů zobrazí síťová spojení a protokol. Ctrl+Shift+F11 panel zapíná a vypíná.',
+        cn = '多人大厅打开时显示网络连接和日志。按 Ctrl+Shift+F11 显示或隐藏面板。',
+        tw = '多人大廳開啟時顯示網路連線和記錄。按 Ctrl+Shift+F11 顯示或隱藏面板。',
+        ko = '멀티플레이어 로비가 열리면 네트워크 연결과 로그를 표시합니다. Ctrl+Shift+F11로 패널을 켜고 끕니다.',
+        kk = 'Көп ойыншылы лобби ашылғанда желі қосылымдары мен журналды көрсетеді. Панельді Ctrl+Shift+F11 қосады және өшіреді.',
+    },
     scfa_reduce_motion = {
         us = 'Turns off the launcher\'s motion: pages, dialogs and lists show at once instead of sliding and fading in, and buttons change colour without easing.',
         ru = 'Отключает анимации лаунчера: страницы, окна и списки появляются сразу, без сдвига и плавного появления, а кнопки меняют цвет без перехода.',
@@ -1092,6 +1218,24 @@ local texts = {
     },
 }
 
+-- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua), by name.
+local headers = {
+    advanced = {
+        us = 'Advanced: added by this engine, some lower the frame rate',
+        ru = 'Дополнительно: добавлено этим движком, некоторые снижают частоту кадров',
+        de = 'Erweitert: von dieser Engine hinzugefügt, manche senken die Bildrate',
+        fr = "Avancé : ajouté par ce moteur, certains réduisent la fréquence d'images",
+        pl = 'Zaawansowane: dodane przez ten silnik, niektóre obniżają liczbę klatek',
+        es = 'Avanzado: añadido por este motor, algunos bajan la tasa de fotogramas',
+        it = 'Avanzate: aggiunte da questo motore, alcune riducono i fotogrammi al secondo',
+        cz = 'Pokročilé: přidané tímto enginem, některé snižují snímkovou frekvenci',
+        cn = '高级：本引擎新增，部分会降低帧率',
+        tw = '進階：本引擎新增，部分會降低影格率',
+        ko = '고급: 이 엔진이 추가한 설정, 일부는 프레임 속도를 낮춤',
+        kk = 'Қосымша: осы қозғалтқыш қосқан, кейбірі кадр жиілігін төмендетеді',
+    },
+}
+
 --- The game's language code, lower case ('us' when it has none).
 function Language()
     return string.lower(tostring(rawget(_G, '__language') or 'us'))
@@ -1115,6 +1259,12 @@ function Translated(key)
         return nil
     end
     return entry[language]
+end
+
+--- The header `name` in the player's language, English when it has none in it; nil for a header not listed.
+function Header(name)
+    local entry = headers[name]
+    return entry and (entry[Language()] or entry.us) or nil
 end
 
 --- Every key with help here (for the test walk).

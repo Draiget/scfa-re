@@ -7,6 +7,7 @@
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
+local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
@@ -15,20 +16,51 @@ local Scale = Theme.Scale
 local kToastSeconds = 6
 local kMaxToasts = 3
 local kKeep = 30
+-- The notices worth a Windows notification while another app is in front: the ones the player answers. Update and
+-- game-file notices stay in the launcher; their text can hold file names and error details.
+local kDesktopKinds = { match = true, party = true, message = true, mention = true, friend = true }
 
 local Notifier = {}
 Notifier.__index = Notifier
 
---- One notice: kind ('friend', 'message', 'mention', 'match', 'discord'), title, text, and what a click does.
+local noticeSettings = {
+    friend = 'scfa_menu_friend_notices',
+    message = 'scfa_menu_message_notices',
+    mention = 'scfa_menu_message_notices',
+    party = 'scfa_menu_party_notices',
+}
+
+local function Enabled(key)
+    return not Prefs.GetOption or Prefs.GetOption(key) ~= false
+end
+
+--- One notice: kind ('friend', 'message', 'mention', 'match', 'party', 'discord'), title, text, and what a click does.
+--- Filtered after polling, so turning a category back on does not replay old events; match and Discord notices
+--- follow only the shared pop-up setting.
 function Notifier:Add(kind, title, text, action)
+    local setting = noticeSettings[kind]
+    if setting and not Enabled(setting) then
+        return
+    end
     local notice = { kind = kind, title = title, text = text or '', action = action, at = GetSystemTimeSeconds() }
     table.insert(self.notices, 1, notice)
     while table.getn(self.notices) > kKeep do
         table.remove(self.notices)
     end
     self.unseen = self.unseen + 1
+    if kDesktopKinds[kind] and rawget(_G, 'FafOnline_DesktopNotice')
+        and (not Prefs.GetOption or Prefs.GetOption('scfa_menu_desktop') ~= false) then
+        -- The Windows notification history can be visible on the lock screen.
+        local body = notice.text
+        if kind == 'message' or kind == 'mention' then
+            body = 'Open the game to read the message.'
+        end
+        FafOnline_DesktopNotice('scfa-re - ' .. title, body)
+    end
     LOG('LAUNCHER: notice: ' .. kind .. ': ' .. title .. (text and text ~= '' and (' - ' .. text) or ''))
-    self:Toast(notice)
+    if Enabled('scfa_menu_toasts') then
+        self:Toast(notice)
+    end
     self:PaintBell()
 end
 
@@ -261,7 +293,9 @@ function Notifier:PollMatch()
         found = info.state == 'found' and self.matchState ~= 'found' and self.matchState ~= nil
     end
     if found then
-        MatchFoundSound()
+        if Enabled('scfa_menu_match_sound') then
+            MatchFoundSound()
+        end
         self:Add('match', 'Match found', 'In ' .. tostring(info.matched or 'the matchmaker') .. ': the game is starting.',
             function() self.launcher:ShowPage('matchmaking') end)
     end

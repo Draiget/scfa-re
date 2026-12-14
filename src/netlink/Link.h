@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 // One peer link that behaves on the wire like a link of FAF's Java ICE adapter
@@ -65,6 +65,20 @@ namespace scfa::netlink
     Disconnected
   };
   const char* LinkStateName(LinkState state);
+
+  // The Java adapter's attempt policy (CandidateUtil.isAllowedCandidate with
+  // PeerIceModule's flags): after a failed attempt within 2 minutes host
+  // candidates are dropped, after two the reflexive ones too. A step is skipped
+  // when no ICE server could supply the next kind of candidate: with no STUN or
+  // TURN server (a LAN game, a local lobby server) host candidates are all a
+  // link has, and with no TURN server nothing replaces the reflexive ones.
+  [[nodiscard]] bool AutoPolicyAllowsCandidate(
+    CandidateType type,
+    std::uint32_t failedAttempts,
+    bool forceRelay,
+    bool haveReflexiveSource,
+    bool haveRelaySource
+  );
 
   struct LinkOptions
   {

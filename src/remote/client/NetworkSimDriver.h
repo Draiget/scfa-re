@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <array>
@@ -232,6 +232,7 @@ namespace scfa::remote::client
     std::unique_ptr<CServerViewClient> mViews;
     CSpeedMeter mSpeedMeter; // plan WP10.7: what applying a view costs
     static constexpr int kNoFocusGranted = -1000;
+    std::int32_t mUid = 0; // the server's uid for this player (issue #577: which save voter is this one)
     std::atomic<int> mFocusGranted{kNoFocusGranted}; // plan WP11.1: the army the server granted; none: GameInfo's
     std::chrono::steady_clock::time_point mCamerasSentAt{};
     std::uint64_t mCamerasSent = 0;
@@ -269,6 +270,8 @@ namespace scfa::remote::client
     std::int32_t mPredictArmy = -1;
     struct SOwnDelivered;
     std::unique_ptr<SOwnDelivered> mOwnDelivered;
+    std::int32_t mLeadHeld = -1;         // the lead own units are shown with (beats past the display); -1: none yet
+    std::int32_t mLeadDrift = 0;         // display ticks the wanted lead stood above (+) or below (-) it in a row
     std::uint64_t mPosesLed = 0;         // led own units' poses placed where they are shown
     std::uint64_t mPosesAhead = 0;       // of them, with the bones of a view the display hasn't reached
     std::uint64_t mWalksLed = 0;         // of them, with their walk clip moved to the screen's steps (WalkPhase.h)

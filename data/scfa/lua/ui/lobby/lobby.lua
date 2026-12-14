@@ -96,6 +96,58 @@ do
     end
 end
 
+-- An observer's "become a player" button lists the open seats to pick from. FAF's own button sends no seat, and the
+-- host gives the first free one; a pick goes out as FAF's seat request (DoSlotBehavior 'occupy').
+do
+    local function OpenSeats()
+        return import('/scfa/modules/lua/ui/room/roomview.lua').OpenSeats(gameInfo, numOpenSlots)
+    end
+    local function Restoring()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        return Restore.Active and Restore.Active()
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        local screen = GUI
+        local button = screen.becomeObserver
+        if not button then return end
+        local click = button.OnClick
+        local function Pick(slot)
+            if GUI ~= screen or not IsObserver(localPlayerID) then return end
+            -- The roster can change while the list is open.
+            for _, open in OpenSeats() do
+                if open == slot then
+                    DoSlotBehavior(slot, 'occupy')
+                    return
+                end
+            end
+        end
+        button.OnClick = function(self, ...)
+            -- FAF's own request (the host gives any free seat) while the open seats aren't known yet (before FAF's
+            -- first slot update for the map) and while a restored game holds empty seats for its saved players.
+            if not IsObserver(localPlayerID) or not gameInfo.firstUpdateAvailableSlotsDone or Restoring() then
+                return click(self, unpack(arg))
+            end
+            local items = {}
+            local seats = OpenSeats()
+            for _, slot in seats do
+                table.insert(items, { 'Slot ' .. slot, slot = slot })
+            end
+            if table.getn(items) == 0 then
+                AddChatText('No open player slots.')
+                return
+            end
+            local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+            local menu = import('/scfa/modules/lua/ui/launcher/widgets.lua').Dropdown(
+                view and not view.classic and view.observe or button, items, function(item) Pick(item.slot) end)
+            -- The room view's own test picks from the list as a click on a row would.
+            screen.scfaSeatList = { menu = menu, seats = seats, Pick = Pick }
+        end
+    end
+end
+
 --- Engine addition (plan WP2.14): on a game server a launch is a request the server may refuse. FAF's TryLaunch
 --- flattens gameInfo (GameInfo.Flatten) and leaves windowed mode before it sends the launch, as a launch in a
 --- peer-to-peer lobby always goes ahead. Until the server answers, the lobby keeps running (its ping thread walks
@@ -141,6 +193,121 @@ do
     end
 end
 
+-- Menu Settings' "Auto-open ICE debug panel": the network panel opens with each multiplayer lobby.
+do
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if singlePlayer then return end
+        if GUI.scfaIceDebugApplied then return end
+        GUI.scfaIceDebugApplied = true
+        -- A manual Ctrl+Shift+F11 change should survive a layout rebuild.
+        if Prefs.GetOption('scfa_menu_ice_debug') == true then
+            ConExecute('net_ShowPanel 1')
+        end
+    end
+end
+
+--- The classic lobby's row order: humans by rating (unrated after rated), then AI, then open seats, then hidden rows;
+--- equal entries keep their slot order. `players` is gameInfo.PlayerOptions, `hidden[slot]` is true for a hidden row.
+--- Returns the slot numbers in display order.
+function ScfaRatingOrder(players, hidden, count)
+    local order = {}
+    for slot = 1, count do
+        local player = players[slot]
+        local group = 4
+        if not hidden[slot] then
+            if player then
+                group = player.Human and 1 or 2
+            else
+                group = 3
+            end
+        end
+        local rating = player and tonumber(player.PL)
+        -- Another player's options come over the network: NaN compares false both ways and breaks table.sort.
+        if rating ~= rating then rating = nil end
+        table.insert(order, { slot = slot, group = group, rating = rating })
+    end
+    table.sort(order, function(a, b)
+        if a.group ~= b.group then return a.group < b.group end
+        if a.group == 1 and a.rating ~= b.rating then
+            if not a.rating then return false end
+            if not b.rating then return true end
+            return a.rating > b.rating
+        end
+        return a.slot < b.slot
+    end)
+    local slots = {}
+    for position, entry in ipairs(order) do
+        slots[position] = entry.slot
+    end
+    return slots
+end
+
+do
+    local originalUpdate = UpdateGame
+    -- Rows move on screen only: every player keeps the seat, team and start position they had.
+    local function SortClassicLobbyRows()
+        if not GUI or not GUI.labelGroup or not GUI.slots or not gameInfo or not gameInfo.PlayerOptions then return end
+        local count = table.getn(GUI.slots)
+        local hidden = {}
+        for slot = 1, count do
+            hidden[slot] = GUI.slots[slot]:IsHidden()
+        end
+        local order = ScfaRatingOrder(gameInfo.PlayerOptions, hidden, count)
+        local key = ''
+        for _, slot in ipairs(order) do
+            key = key .. slot .. ','
+        end
+        -- Kept on the column labels, which each new lobby screen makes again.
+        if GUI.labelGroup.scfaRowOrder == key then return end
+        GUI.labelGroup.scfaRowOrder = key
+        -- FAF's own chain (CreateUI): the first row below the column labels, each next one 3 below the row above, so
+        -- the rounding at each step matches FAF's at every UI scale.
+        local above = nil
+        for _, slot in ipairs(order) do
+            local row = GUI.slots[slot]
+            if above then
+                LayoutHelpers.Below(row, above, 3)
+            else
+                LayoutHelpers.Below(row, GUI.labelGroup)
+            end
+            above = row
+        end
+    end
+
+    -- Only the look of the list: a failure here leaves the rows where they were and the lobby working.
+    local saidSortFailed = false
+    local function SortRowsSafely()
+        local ok, problem = pcall(SortClassicLobbyRows)
+        if not ok and not saidSortFailed then
+            saidSortFailed = true
+            WARN('scfa-re lobby rating order: ' .. tostring(problem))
+        end
+    end
+
+    -- FAF also redraws individual slots on joins, leaves and seat changes.
+    -- Their shared refresh can run midway through a roster update.
+    local refreshBeforeRatingSort = refreshObserverList
+    refreshObserverList = function()
+        refreshBeforeRatingSort()
+        local screen = GUI
+        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
+        screen.ratingSortQueued = true
+        ForkThread(function()
+            WaitFrames(1)
+            screen.ratingSortQueued = false
+            if GUI == screen and screen.uiCreated then SortRowsSafely() end
+        end)
+    end
+
+    UpdateGame = function(...)
+        local result = originalUpdate(unpack(arg))
+        SortRowsSafely()
+        return result
+    end
+end
+
 --- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by
 --- that test) ticks the host's ready box and presses Launch here, as a player would (FAF's TryLaunch wants every human
 --- ready, the host too); nothing else calls it. True when it pressed.
@@ -179,6 +346,75 @@ function ScfaTestPressLaunch()
     end
     GUI.launchGameButton.OnClick(GUI.launchGameButton)
     return true
+end
+
+--- Each peer's round trip in ms, by peer id as a string: FAF's lobby ping (lobbyComm:GetPeers()) where it has one,
+--- else the engine link's (ScfaNet_Links().peers[].rttMs).
+function ScfaPeerPings(peers, links)
+    local pings = {}
+    for _, peer in pairs(peers or {}) do
+        if peer.id and peer.ping and peer.ping > 0 then
+            pings[tostring(peer.id)] = math.floor(peer.ping)
+        end
+    end
+    for _, link in ipairs(links and links.peers or {}) do
+        local id = tostring(link.id)
+        if not pings[id] and link.rttMs and link.rttMs >= 0 then
+            pings[id] = math.floor(link.rttMs + 0.5)
+        end
+    end
+    return pings
+end
+
+--- A classic slot's ping text: '-' for this player, the round trip in ms, '...' until one is measured, '' for an AI
+--- or an empty seat.
+function ScfaPingText(player, pings, localID)
+    if not (player and player.Human) then
+        return ''
+    end
+    if tostring(player.OwnerID) == tostring(localID) then
+        return '-'
+    end
+    local ping = pings[tostring(player.OwnerID)]
+    return ping and (ping .. ' ms') or '...'
+end
+
+do
+    -- Show measured peer latency over the classic lobby's ping bars.
+    local function StartClassicPingReadings()
+        local header = GUI.labelGroup
+        local slots = GUI.slots
+        local cells = {}
+        for index, slot in ipairs(slots) do
+            local cell = UIUtil.CreateText(slot.pingGroup, '', 13, 'Arial')
+            LayoutHelpers.AtCenterIn(cell, slot.pingGroup)
+            cell.Depth:Set(function() return slot.pingStatus.Depth() + 2 end)
+            cell:SetDropShadow(true)
+            cell:DisableHitTest()
+            cells[index] = cell
+        end
+        ForkThread(function()
+            while lobbyComm and GUI and GUI.labelGroup == header and not IsDestroyed(header) do
+                local pings = ScfaPeerPings(lobbyComm:GetPeers(), rawget(_G, 'ScfaNet_Links') and ScfaNet_Links())
+                for index, cell in ipairs(cells) do
+                    cell:SetText(ScfaPingText(gameInfo.PlayerOptions[index], pings, localPlayerID))
+                end
+                WaitSeconds(1)
+            end
+        end)
+    end
+
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if not singlePlayer then
+            -- A lobby whose slots differ (another FAF version, a UI mod) keeps working without the column.
+            local ok, problem = pcall(StartClassicPingReadings)
+            if not ok then
+                WARN('scfa-re lobby ping column not shown: ' .. tostring(problem))
+            end
+        end
+    end
 end
 
 --- Engine addition (in-game launcher, WP5b): scfa-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
@@ -281,7 +517,7 @@ do
             return nil
         end
         for _, peer in Comm():GetPeers() do
-            if peer.id == id and peer.ping then
+            if tostring(peer.id) == tostring(id) and peer.ping then
                 return math.floor(peer.ping)
             end
         end
@@ -460,5 +696,244 @@ do
     end)
     if not wrapped then
         WARN('scfa-re lobby: no join window: ' .. tostring(problem))
+    end
+end
+
+--- Engine addition (multiplayer saves, issue #576): a host can restore a multiplayer save in this lobby
+--- (/scfa/modules/lua/ui/lobby/restore.lua). Two message types join FAF's own (MessageHandlers), the launch waits until
+--- the lobby matches the save, and the save's layout comes back whenever players join or move. ScfaLobbyApi.Restore is
+--- what our lobby screen calls (Start, Stop, Describe, List). Names defined in this file live in the lobby module, not
+--- in _G, so restore.lua gets the lobby's functions through L.
+do
+    local installed, problem = pcall(function()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        if not Restore.Available() then
+            return
+        end
+        local L = {
+            GameInfo = function() return gameInfo end,
+            HostUtils = function() return HostUtils end,
+            Comm = function() return lobbyComm end,
+            HostID = function() return hostID end,
+            LocalPlayerID = function() return localPlayerID end,
+            IsHost = function() return lobbyComm and lobbyComm.IsHost and lobbyComm:IsHost() or false end,
+            FindSlotForID = function(id) return FindSlotForID(id) end,
+            SetPlayerOptions = function(slot, options) return SetPlayerOptions(slot, options) end,
+            SetGameOptions = function(options) return SetGameOptions(options) end,
+            AddChatText = function(text) return AddChatText(text) end,
+        }
+        Restore.Install(L, MessageHandlers)
+        -- Test switch: /restoresavelobbylaunch ticks the host's Ready and launches once the lobby matches the save and
+        -- every human is ready (the others tick theirs with /scfatestlaunch). Started once, by whichever way the host
+        -- started the restore (the /restoresavelobby switch or the lobby screen's Load save).
+        local watchingLaunch = false
+        local WatchRestoreLaunch = function()
+            if watchingLaunch or not HasCommandLineArg('/restoresavelobbylaunch') then
+                return
+            end
+            watchingLaunch = true
+            ForkThread(function()
+                local lastWrong = nil
+                for _ = 1, 240 do
+                    WaitSeconds(1)
+                    if not Restore.Active() then
+                        watchingLaunch = false
+                        return
+                    end
+                    pcall(ScfaTestReady)
+                    local everyoneReady = true
+                    for _, player in gameInfo.PlayerOptions:pairs() do
+                        if player.Human and not player.Ready then
+                            everyoneReady = false
+                        end
+                    end
+                    local wrong = Restore.Check(L)
+                    if wrong and wrong ~= lastWrong then
+                        LOG('SAVE LOBBY: not launching yet: ' .. wrong)
+                    end
+                    lastWrong = wrong
+                    if not wrong and everyoneReady then
+                        LOG('SAVE LOBBY: the lobby matches the save, launching')
+                        TryLaunch(true)
+                        return
+                    end
+                end
+                watchingLaunch = false
+            end)
+        end
+        local restoreApi = {
+            List = function() return ScfaSave_List() end,
+            Start = function(path)
+                local ok, why = Restore.Start(L, path)
+                if ok then
+                    WatchRestoreLaunch()
+                end
+                return ok, why
+            end,
+            Stop = function() Restore.Stop(L) end,
+            Active = function() return Restore.Active() end,
+            Describe = function() return Restore.Describe() end,
+            View = function() return Restore.View(L) end, -- the save, the seats and the status, for every player
+            Usable = function() return L.IsHost() and not singlePlayer end,
+        }
+        if ScfaLobbyApi then
+            ScfaLobbyApi.Restore = restoreApi
+        end
+
+        local tryLaunch = TryLaunch
+        TryLaunch = function(skipNoObserversCheck)
+            if Restore.Active() then
+                local wrong = Restore.Check(L)
+                if not wrong then
+                    Restore.FillOpenSeats(L)
+                    wrong = Restore.Check(L)
+                end
+                if wrong then
+                    LOG('SAVE LOBBY: launch refused: ' .. wrong)
+                    AddChatText(wrong)
+                    return
+                end
+            end
+            tryLaunch(skipNoObserversCheck)
+        end
+
+        -- Test switches, once the host's lobby is up (FAF's UpdateGame runs then). Restore.Start keeps the save's
+        -- layout itself as players join and move.
+        local updateGame = UpdateGame
+        local busy = false
+        local startedFromArg = false
+        UpdateGame = function(...)
+            local result = updateGame(unpack(arg))
+            if busy or not L.IsHost() then
+                return result
+            end
+            busy = true
+            local ok, why = pcall(function()
+                -- Test switch: /restoresavelobby <path> starts the restore as soon as this host's lobby is up.
+                if not startedFromArg and HasCommandLineArg('/restoresavelobby') then
+                    startedFromArg = true
+                    local args = GetCommandLineArg('/restoresavelobby', 1)
+                    local path = args and args[1] or ''
+                    if path == 'latest' then
+                        local newest = false
+                        for _, save in ScfaSave_List() or {} do
+                            if not newest or save.time >= newest.time then
+                                newest = save
+                            end
+                        end
+                        path = newest and newest.path or ''
+                    end
+                    local started, startWhy = Restore.Start(L, path)
+                    -- Test switch: /restoresavelobbyoption <key> <value> changes one game option after the restore
+                    -- set the save's, as a host who edits the options would (the launch must refuse it).
+                    if started and HasCommandLineArg('/restoresavelobbyoption') then
+                        local option = GetCommandLineArg('/restoresavelobbyoption', 2)
+                        if option and option[1] and option[2] then
+                            L.SetGameOptions({ [option[1]] = option[2] })
+                        end
+                    end
+                    if started then
+                        WatchRestoreLaunch()
+                    end
+                    if not started then
+                        LOG('SAVE LOBBY: the save can\'t be restored: ' .. tostring(startWhy))
+                        AddChatText('The save can\'t be restored: ' .. tostring(startWhy))
+                    end
+                end
+            end)
+            busy = false
+            if not ok then
+                WARN('scfa-re lobby restore: ' .. tostring(why))
+            end
+            return result
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby restore not installed: ' .. tostring(problem))
+    end
+end
+
+--- Engine addition, test switch: /scfatestlaunch <players> makes an automated game in the normal lobby launch without
+--- clicks. Each player ticks their Ready box once they have a slot; the host presses Launch (the button's own handler,
+--- so a mod's launch rules still run) once that many humans hold slots and all are ready. Nothing else sets it.
+if HasCommandLineArg('/scfatestlaunch') then
+    local wanted = tonumber((GetCommandLineArg('/scfatestlaunch', 1) or {})[1] or '') or 2
+    ForkThread(function()
+        local presses = 0
+        for _ = 1, 600 do
+            WaitSeconds(1)
+            local button = GUI and GUI.launchGameButton
+            if (SessionIsActive and SessionIsActive()) or (button and IsDestroyed(button)) then
+                return
+            end
+            local ok, why = pcall(function()
+                if not (gameInfo and GUI and GUI.slots) then
+                    return
+                end
+                ScfaTestReady()
+                if not (lobbyComm and lobbyComm:IsHost()) or presses >= 6 then
+                    return
+                end
+                local humans, ready = 0, 0
+                for _, player in gameInfo.PlayerOptions:pairs() do
+                    if player.Human then
+                        humans = humans + 1
+                        if player.Ready then
+                            ready = ready + 1
+                        end
+                    end
+                end
+                if humans >= wanted and ready == humans then
+                    presses = presses + 1
+                    LOG('LOBBY TEST: ' .. humans .. ' players ready, pressing Launch')
+                    ScfaTestPressLaunch()
+                    return 'pressed'
+                end
+            end)
+            if not ok then
+                WARN('LOBBY TEST: ' .. tostring(why))
+            elseif why == 'pressed' then
+                WaitSeconds(9)
+            end
+        end
+    end)
+end
+-- Command stream comparisons are local to this client and apply to the next game.
+do
+    local key = 'scfa_lobby_check_order_streams'
+    local function ApplyChecksums(enabled)
+        ConExecute('net_CheckOrderStreams ' .. (enabled and '1' or '0'))
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        -- Only a saved "off" is set here: a profile that never chose, or chose "on", keeps the engine's startup value
+        -- (1, or 2 from /con, which stops the game on a mismatch).
+        if not singlePlayer and GetPreference(key) == false then
+            ApplyChecksums(false)
+        end
+    end
+
+    local show = ShowLobbyOptionsDialog
+    ShowLobbyOptionsDialog = function()
+        show()
+        if singlePlayer then return end
+        local dialog = GUI.lobbyOptionsDialog
+        local content = dialog.content
+        content.Height:Set(content.Height() + LayoutHelpers.ScaleNumber(32))
+        dialog.Height:Set(content.Height())
+        local check = UIUtil.CreateCheckbox(content, '/CHECKBOX/', 'Check player order streams')
+        LayoutHelpers.AtLeftIn(check, content, 20)
+        LayoutHelpers.AtBottomIn(check, content, 57)
+        Tooltip.AddCheckboxTooltip(check, {
+            text = 'Order checksums',
+            body = 'Compare player orders in the next game and report mismatched orders in chat.',
+        })
+        check:SetCheck(GetPreference(key, true) ~= false, true)
+        check.OnCheck = function(self, enabled)
+            SetPreference(key, enabled)
+            ApplyChecksums(enabled)
+        end
     end
 end

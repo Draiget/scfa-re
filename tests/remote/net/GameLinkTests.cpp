@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition: tests for how a player gets a channel on a game server (src/remote/net/Handshake.h,
 // GameLinks.h, UdpSocket.h; plan WP10.1, WP10.5). The handshake in memory, then both ends over real
 // sockets on the loopback address. Exit code = failures.
@@ -589,9 +589,16 @@ namespace
     return false;
   }
 
-  // Plan WPR.28, WPR.45, WPR.48: several loopback addresses stand for several machines.
+  // Plan WPR.28, WPR.45, WPR.48: several loopback addresses stand for several machines. Linux routes all of 127/8
+  // to the machine; macOS's lo0 has only 127.0.0.1 unless aliases are added (#622).
   void AllowlistAndAddressLimits()
   {
+    for (const std::uint32_t address : {0x7F000002u, 0x7F000003u, 0x7F000004u}) {
+      CUdpSocket check;
+      if (auto opened = check.Open(SEndpoint(address, 0u)); !opened) {
+        GTEST_SKIP() << "127.0.0." << (address & 0xFFu) << " isn't this machine's (" << opened.error() << ")";
+      }
+    }
     CServerLinks server;
     Check(server.Open(kLoopbackAnyPort).has_value(), "the server binds");
     server.AddPlayer(1, MakeToken("one"));

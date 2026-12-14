@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition (issue #389): the POSIX SHGetFolderPathW answers the folders Windows would, and
 // they exist when the engine writes below them. Windows' known folders always exist, and the engine
 // creates only its own subfolders, one level at a time (USER_EnsureDocumentDirectories,
@@ -79,10 +79,16 @@ TEST_F(
 {
   EXPECT_EQ(Folder(CSIDL_PERSONAL), mHome + "/Documents");
   EXPECT_TRUE(std::filesystem::is_directory(mHome + "/Documents"));
+#if SCFA_PLATFORM_MACOS // ~/Library/Application Support: macOS has no XDG folders, as the shim's own guard (#622)
+  EXPECT_EQ(Folder(CSIDL_LOCAL_APPDATA), mHome + "/Library/Application Support");
+  EXPECT_EQ(Folder(CSIDL_APPDATA), mHome + "/Library/Application Support");
+  EXPECT_TRUE(std::filesystem::is_directory(mHome + "/Library/Application Support"));
+#else
   EXPECT_EQ(Folder(CSIDL_LOCAL_APPDATA), mHome + "/.local/share");
   EXPECT_TRUE(std::filesystem::is_directory(mHome + "/.local/share"));
   EXPECT_EQ(Folder(CSIDL_APPDATA), mHome + "/.config");
   EXPECT_TRUE(std::filesystem::is_directory(mHome + "/.config"));
+#endif
 }
 
 TEST_F(
