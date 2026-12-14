@@ -3463,7 +3463,8 @@ local function BuildTopBar(launcher, body)
     end
 
     -- The account at the right: avatar, name and where the FAF connection stands; a click opens the account menu.
-    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost', { icon = 'logout', width = 40 })
+    -- Exit has the power icon: with log-out's door it was taken for signing out (#596), which is in the account menu.
+    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost', { icon = 'power', width = 40 })
     exit.Right:Set(function() return bar.Right() - Scale(16) end)
     LayoutHelpers.AtVerticalCenterIn(exit, bar)
     local account = Group(bar)
@@ -3474,8 +3475,12 @@ local function BuildTopBar(launcher, body)
     local avatar = Theme.Avatar(account, '', 32)
     avatar.Right:Set(account.Right)
     LayoutHelpers.AtVerticalCenterIn(avatar, account)
+    -- The chevron says the name opens a menu: profiles, the FAF profile, another account and Sign out.
+    local menuMark = Theme.Icon(account, 'chevronDown', 14, C.muted)
+    menuMark.Right:Set(function() return avatar.Left() - Scale(8) end)
+    LayoutHelpers.AtVerticalCenterIn(menuMark, account)
     local who = Theme.Text(account, '', 14, C.text, true)
-    who.Right:Set(function() return avatar.Left() - Scale(10) end)
+    who.Right:Set(function() return menuMark.Left() - Scale(6) end)
     LayoutHelpers.AtTopIn(who, account, 4)
     local note = Theme.Text(account, '', 11, C.muted)
     note.Right:Set(who.Right)
@@ -3770,7 +3775,7 @@ local function BuildRail(launcher, body)
         'Game',
         { 'settings', 'Options', function() launcher:Options() end, 'options' },
         { 'changelog', 'Changelog', function() launcher:ShowPage('changelog') end, 'changelog' },
-        { 'logout', 'Exit', function() launcher:Exit() end },
+        { 'power', 'Exit', function() launcher:Exit() end },
     }
     -- How the rail fits the window's height (unscaled): the full rail, tighter steps, no name under the emblem, no
     -- captions. tops[level][i] is entry i's top.
