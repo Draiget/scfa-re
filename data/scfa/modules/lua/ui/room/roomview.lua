@@ -660,6 +660,17 @@ function LobbyView:PaintSlot(row)
     row:SetColors(row.over and C.raised or (mine and C.selected or C.panel), row.over and C.lineStrong or C.line)
 end
 
+--- The player seats Fill with AI fills: empty and not closed, in seat order (`info` is FAF's gameInfo).
+function OpenSeats(info, numSlots)
+    local seats = {}
+    for slot = 1, numSlots do
+        if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
+            table.insert(seats, slot)
+        end
+    end
+    return seats
+end
+
 local function OpenAiFillMenu(api, anchor)
     local items = {}
     for _, ai in import('/lua/ui/lobby/aitypes.lua').GetAItypes() do
@@ -669,11 +680,8 @@ local function OpenAiFillMenu(api, anchor)
     Widgets.Dropdown(anchor, items, function(item)
         if not api.IsHost() or (api.Restore and api.Restore.Active()) then return end
         -- Recheck seats at selection time: someone may have joined while the menu was open.
-        local info = api.GameInfo()
-        for slot = 1, api.NumSlots() do
-            if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
-                api.SlotAction(slot, item.key, item[1])
-            end
+        for _, slot in OpenSeats(api.GameInfo(), api.NumSlots()) do
+            api.SlotAction(slot, item.key, item[1])
         end
     end, { width = 260, maxRows = 16 })
 end
@@ -1863,13 +1871,7 @@ function LobbyView:Refresh()
         end
         Theme.SetVisible(self.presets, self.withPresets)
         if self.fillAI then
-            local open = false
-            for slot = 1, api.NumSlots() do
-                if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
-                    open = true
-                    break
-                end
-            end
+            local open = table.getn(OpenSeats(info, api.NumSlots())) > 0
             -- A restored game reserves empty seats for the saved players.
             self.fillAI:SetEnabled(open and not (api.Restore and api.Restore.Active()))
         end
