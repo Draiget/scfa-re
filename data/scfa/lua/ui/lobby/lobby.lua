@@ -141,18 +141,19 @@ do
     end
 end
 
+-- Menu Settings' "Auto-open ICE debug panel": the network panel opens with each multiplayer lobby.
 do
-local originalCreateUI = CreateUI
-function CreateUI(maxPlayers)
-    originalCreateUI(maxPlayers)
-    if singlePlayer then return end
-    if GUI.scfaIceDebugApplied then return end
-    GUI.scfaIceDebugApplied = true
-    -- A manual Ctrl+Shift+F11 change should survive a layout rebuild.
-    if Prefs.GetOption('scfa_menu_ice_debug') == true then
-        ConExecute('net_ShowPanel 1')
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if singlePlayer then return end
+        if GUI.scfaIceDebugApplied then return end
+        GUI.scfaIceDebugApplied = true
+        -- A manual Ctrl+Shift+F11 change should survive a layout rebuild.
+        if Prefs.GetOption('scfa_menu_ice_debug') == true then
+            ConExecute('net_ShowPanel 1')
+        end
     end
-end
 end
 
 --- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by

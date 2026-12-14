@@ -34,8 +34,9 @@ local function Enabled(key)
     return not Prefs.GetOption or Prefs.GetOption(key) ~= false
 end
 
---- Filter after polling so turning a category back on does not replay old events.
---- Other notices such as match and Discord alerts follow the shared display settings.
+--- One notice: kind ('friend', 'message', 'mention', 'match', 'party', 'discord'), title, text, and what a click does.
+--- Filtered after polling, so turning a category back on does not replay old events; match and Discord notices
+--- follow only the shared pop-up setting.
 function Notifier:Add(kind, title, text, action)
     local setting = noticeSettings[kind]
     if setting and not Enabled(setting) then

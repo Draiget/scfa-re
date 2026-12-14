@@ -981,7 +981,7 @@ do
         'Show pop-ups in the corner of the launcher. The bell still keeps notices when this is off.', true)
     if rawget(_G, 'FafOnline_DesktopNotice') then
         Toggle('scfa_menu_desktop', 'Windows notifications',
-            'Show alerts when another app has focus. Message text stays in FAF RE. Requires the network tray icon.', true)
+            'Show alerts when another app has focus. Message text stays in scfa-re. Requires the network tray icon.', true)
     end
     Toggle('scfa_menu_match_sound', 'Match found sound',
         'Play a chime when matchmaking finds a game, even when the launcher is minimised.', true)
