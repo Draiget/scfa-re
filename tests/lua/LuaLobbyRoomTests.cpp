@@ -30,6 +30,9 @@ namespace
           return {}
         end
         function Seats(info, count)
+          if info.firstUpdateAvailableSlotsDone == nil then
+            info.firstUpdateAvailableSlotsDone = true
+          end
           local seats = OpenSeats(info, count)
           for i, slot in seats do
             seats[i] = tostring(slot)
@@ -71,5 +74,15 @@ namespace
   )
   {
     EXPECT_EQ(Str("return Seats({ PlayerOptions = {}, ClosedSlots = {} }, 3)"), "1,2,3");
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    NoSeatIsOpenBeforeTheMapHasSetTheSeatCount
+  )
+  {
+    EXPECT_EQ(
+      Str("return Seats({ PlayerOptions = {}, ClosedSlots = {}, firstUpdateAvailableSlotsDone = false }, 16)"), ""
+    );
   }
 } // namespace

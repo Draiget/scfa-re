@@ -660,9 +660,13 @@ function LobbyView:PaintSlot(row)
     row:SetColors(row.over and C.raised or (mine and C.selected or C.panel), row.over and C.lineStrong or C.line)
 end
 
---- The player seats Fill with AI fills: empty and not closed, in seat order (`info` is FAF's gameInfo).
+--- The player seats Fill with AI fills: empty and not closed, in seat order (`info` is FAF's gameInfo). None until
+--- FAF's first slot update for the map: before it, the seats past the map's start spots aren't closed yet.
 function OpenSeats(info, numSlots)
     local seats = {}
+    if not info.firstUpdateAvailableSlotsDone then
+        return seats
+    end
     for slot = 1, numSlots do
         if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
             table.insert(seats, slot)
