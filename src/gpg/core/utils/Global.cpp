@@ -30,6 +30,19 @@
 #include "legacy/containers/SlabAllocator.h"
 #include "legacy/containers/String.h"
 
+/// A ThreadSanitizer build (SCFA_TSAN): its runtime brings its own global `new` and `delete` (pulled in with the
+/// aligned forms) and must see every allocation, so the engine's replacements below are left out and the pool is off.
+#if defined(__SANITIZE_THREAD__)
+#define SCFA_THREAD_SANITIZER 1
+#elifdef __has_feature
+#if __has_feature(thread_sanitizer)
+#define SCFA_THREAD_SANITIZER 1
+#endif
+#endif
+#ifndef SCFA_THREAD_SANITIZER
+#define SCFA_THREAD_SANITIZER 0
+#endif
+
 /// Engine addition: the x86 allocator finds a size class by table (true) or by the binary's
 /// binary search (false). Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
 bool gpg::mem_SmallBlockIndexTable = true;
@@ -540,10 +553,11 @@ namespace
     constinit thread_local ThreadLists tLists{};
 
     /// `/smallpool 0` on the command line (read here, before anything else runs) or SCFA_SMALLPOOL=0.
-    /// An AddressSanitizer build (SCFA_ASAN) never pools: ASan can't see inside the pool's blocks.
+    /// An AddressSanitizer or ThreadSanitizer build (SCFA_ASAN, SCFA_TSAN) never pools: the sanitizer can't see
+    /// inside the pool's blocks.
     [[nodiscard]] bool TurnedOff() noexcept
     {
-#if defined(__SANITIZE_ADDRESS__)
+#if defined(__SANITIZE_ADDRESS__) || SCFA_THREAD_SANITIZER
       return true;
 #elifdef __has_feature
 #if __has_feature(address_sanitizer)
@@ -2385,6 +2399,7 @@ extern "C" void __cdecl free_crt(
  * without this pair every `new`/`delete` round-trip would allocate from the
  * engine's small-block lanes and free into the CRT debug heap.
  */
+#if !SCFA_THREAD_SANITIZER
 void* __cdecl operator new(
   const std::size_t size
 )
@@ -2517,6 +2532,7 @@ void __cdecl operator delete[](
 {
   ::operator delete(ptr);
 }
+#endif // !SCFA_THREAD_SANITIZER
 
 /**
  * Address: 0x00958D60 (FUN_00958D60, func_GetHeapInfo)

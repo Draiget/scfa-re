@@ -89,8 +89,8 @@ if(SCFA_ASAN)
 endif()
 
 # ThreadSanitizer (the linux-clang-x64-tsan preset): reports two threads touching the same memory without ordering,
-# among them two flags packed into one byte that sim workers write at once. Like ASan it needs the pool off
-# (FAF_SMALLPOOL=0 / SCFA_SMALLPOOL=0) to see heap blocks of 4 KB or less.
+# among them two flags packed into one byte that sim workers write at once. Like ASan it turns the pool off by itself
+# to see heap blocks of 4 KB or less, and keeps its runtime's global new and delete (src/gpg/core/utils/Global.cpp).
 option(SCFA_TSAN "Build with ThreadSanitizer" OFF)
 if(SCFA_TSAN)
   if(SCFA_ASAN OR SCFA_PGO_GENERATE OR SCFA_PGO_PROFILE)
