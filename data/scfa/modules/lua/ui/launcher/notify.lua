@@ -16,6 +16,9 @@ local Scale = Theme.Scale
 local kToastSeconds = 6
 local kMaxToasts = 3
 local kKeep = 30
+-- The notices worth a Windows notification while another app is in front: the ones the player answers. Update and
+-- game-file notices stay in the launcher; their text can hold file names and error details.
+local kDesktopKinds = { match = true, party = true, message = true, mention = true, friend = true }
 
 local Notifier = {}
 Notifier.__index = Notifier
@@ -28,7 +31,7 @@ function Notifier:Add(kind, title, text, action)
         table.remove(self.notices)
     end
     self.unseen = self.unseen + 1
-    if rawget(_G, 'FafOnline_DesktopNotice')
+    if kDesktopKinds[kind] and rawget(_G, 'FafOnline_DesktopNotice')
         and (not Prefs.GetOption or Prefs.GetOption('scfa_menu_desktop') ~= false) then
         -- The Windows notification history can be visible on the lock screen.
         local body = notice.text

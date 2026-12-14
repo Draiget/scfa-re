@@ -106,4 +106,23 @@ namespace
     EXPECT_EQ(Str("return desktop[3].body"), "Join Ada");
     EXPECT_EQ(Str("return notifier.notices[4].text"), "private text");
   }
+
+  TEST_F(
+    LuaLauncherNotify,
+    UpdateAndDiscordNoticesStayInTheLauncher
+  )
+  {
+    Run(R"(
+      desktop = {}
+      function FafOnline_DesktopNotice(title, body)
+        table.insert(desktop, title)
+      end
+      notifier:Add('update', 'Game not started', 'C:/Users/someone/game.log')
+      notifier:Add('discord', 'Discord', 'Ada wants to join')
+      notifier:Add('match', 'Match found', 'In ladder')
+    )");
+    EXPECT_EQ(Num("return table.getn(desktop)"), 1.0);
+    EXPECT_EQ(Str("return desktop[1]"), "scfa-re - Match found");
+    EXPECT_EQ(Num("return table.getn(notifier.notices)"), 3.0);
+  }
 } // namespace
