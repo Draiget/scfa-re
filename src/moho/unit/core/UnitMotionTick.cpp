@@ -316,7 +316,9 @@ VTransform Unit::GetBoneWorldTransform(
   if (boneIndex >= 0) {
     POSE_WaitFor(AniActor); // engine addition (sim_ParallelPose): this tick's pose first
   }
-  if (AniActor != nullptr && AniActor->mPose.get() != nullptr && boneIndex >= 0) {
+  // `boneIndex` first: the root anchor (-1) never waits for this tick's pose job above, so it must not read the pose
+  // pointer the job may be swapping (sim_ParallelPose); the result is the same, the pointer was never used for -1.
+  if (boneIndex >= 0 && AniActor != nullptr && AniActor->mPose.get() != nullptr) {
     const CAniPose* const pose = AniActor->mPose.get();
     const CAniPoseBone* const bonesBegin = pose->mBones.begin();
     const CAniPoseBone* const bonesEnd = pose->mBones.end();
