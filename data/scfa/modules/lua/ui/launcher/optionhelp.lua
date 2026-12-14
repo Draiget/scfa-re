@@ -1064,6 +1064,24 @@ local texts = {
     },
 }
 
+-- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua), by name.
+local headers = {
+    advanced = {
+        us = 'Advanced: added by this engine, some lower the frame rate',
+        ru = 'Дополнительно: добавлено этим движком, некоторые снижают частоту кадров',
+        de = 'Erweitert: von dieser Engine hinzugefügt, manche senken die Bildrate',
+        fr = "Avancé : ajouté par ce moteur, certains réduisent la fréquence d'images",
+        pl = 'Zaawansowane: dodane przez ten silnik, niektóre obniżają liczbę klatek',
+        es = 'Avanzado: añadido por este motor, algunos bajan la tasa de fotogramas',
+        it = 'Avanzate: aggiunte da questo motore, alcune riducono i fotogrammi al secondo',
+        cz = 'Pokročilé: přidané tímto enginem, některé snižují snímkovou frekvenci',
+        cn = '高级：本引擎新增，部分会降低帧率',
+        tw = '進階：本引擎新增，部分會降低影格率',
+        ko = '고급: 이 엔진이 추가한 설정, 일부는 프레임 속도를 낮춤',
+        kk = 'Қосымша: осы қозғалтқыш қосқан, кейбірі кадр жиілігін төмендетеді',
+    },
+}
+
 --- The game's language code, lower case ('us' when it has none).
 function Language()
     return string.lower(tostring(rawget(_G, '__language') or 'us'))
@@ -1087,6 +1105,12 @@ function Translated(key)
         return nil
     end
     return entry[language]
+end
+
+--- The header `name` in the player's language, English when it has none in it; nil for a header not listed.
+function Header(name)
+    local entry = headers[name]
+    return entry and (entry[Language()] or entry.us) or nil
 end
 
 --- Every key with help here (for the test walk).

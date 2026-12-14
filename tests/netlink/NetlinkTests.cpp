@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // netlink tests (issue #229).
 //
 //   scfa_netlink_tests [--bind <local address>] [--datagrams N]
@@ -1184,6 +1184,39 @@ namespace
     return ok ? 0 : 1;
   }
 } // namespace
+
+// The Java adapter's attempt policy drops host candidates after one failed
+// attempt and reflexive ones after two. With no ICE server those were all a
+// link had, and the answer went out with no candidate at all.
+TEST(
+  Netlink,
+  AutoPolicyKeepsWhatNoServerCanReplace
+)
+{
+  using enum CandidateType;
+  // STUN and TURN: the policy as the Java adapter has it.
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 0, false, true, true));
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, true, true));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 1, false, true, true));
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 2, false, true, true));
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(PeerReflexive, 2, false, true, true));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(Relayed, 5, false, true, true));
+  // No server at all: host and peer-reflexive candidates stay, however many attempts failed.
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 1, false, false, false));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 5, false, false, false));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(PeerReflexive, 5, false, false, false));
+  // STUN only: host goes after one failure, reflexive stays (nothing relays).
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, true, false));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 5, false, true, false));
+  // TURN only: a TURN server answers binding requests, so host goes after one failure.
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, false, true));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 1, false, false, true));
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 2, false, false, true));
+  // /nativenetrelay keeps relay only, servers or not.
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 0, true, false, false));
+  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 0, true, true, true));
+  EXPECT_TRUE(AutoPolicyAllowsCandidate(Relayed, 0, true, true, true));
+}
 
 TEST(
   Existing_Netlink,

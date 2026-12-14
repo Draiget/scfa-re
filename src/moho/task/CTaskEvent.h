@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
@@ -378,4 +378,8 @@ namespace moho
    * Materializes the startup `CTaskEventTypeInfo` descriptor.
    */
   void register_CTaskEventTypeInfo();
+#if SCFA_ARCH_64BIT
+  /// Engine addition (sim_PoseSleep): told when a thread starts waiting on an event (set by the animation code).
+  extern void (*gTaskEventWaitAdded)(CTaskEvent* event);
+#endif
 } // namespace moho
