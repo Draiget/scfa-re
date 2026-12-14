@@ -59,7 +59,6 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-      - run: cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3" -P cmake/ScfaDependencies.cmake
       - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
       # The preset's targets: headless, scfa_sim_math_tests, scfa_x87_soft_tests, scfa_jobstream_tests,
       # scfa-sim-link and the toolchain check.

@@ -189,21 +189,18 @@ else()
 endif()
 
 # --- Dependencies -----------------------------------------------------------------------
-# zlib 1.2.3, with the Windows builds' source list.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
-
-# The net channel (src/remote/net, plan WP10) and its one download, Monocypher, pinned in
-# cmake/ScfaDependencies.cmake; the Windows-only dependencies there are skipped. Without the
-# download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) the channel is left out and the
-# simulation targets build as before.
-option(SCFA_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at configure time" ON)
+# Fetched and patched first (cmake/ScfaDependencies.cmake; its Windows-only ones are skipped), as
+# adding one reads its tree (cmake/deps): zlib with its patch; Monocypher for the net channel
+# (src/remote/net); zstd; GoogleTest; Mbed TLS for scfa_online (below). With
+# SCFA_FETCH_DEPENDENCIES=OFF they must be there already, but Mbed TLS in a build without the
+# client, which then leaves scfa_online out.
+option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  # zlib with its patch (a Linux tree synced from elsewhere has them already;
-  # a fresh checkout, as on a Mac, needs them applied here).
-  # Mbed TLS for scfa_online (below), which every Linux / macOS build adds, not only the client.
   set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls)
   include(ScfaDependencies)
 endif()
+# zlib 1.2.3, with the Windows builds' source list.
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/deps/zstd")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${CMAKE_BINARY_DIR}/deps/googletest")
