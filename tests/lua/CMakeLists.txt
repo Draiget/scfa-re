@@ -31,6 +31,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaPrefsMoveTests.cpp
   LuaBuildModeHookTests.cpp
   LuaLobbyPingTests.cpp
+  LuaLobbyIceDebugTests.cpp
   ScrImportTests.cpp
   ScrFromLuaTests.cpp
 )
