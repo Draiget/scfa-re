@@ -160,13 +160,15 @@ namespace difffuzz
           std::printf("\n");
           break;
         }
+        // A st0 double comes back as two words, low first: it is replaced only as a whole (#630).
+        const bool doubleOut = r.floatOut && r.outWords == 2;
         if (r.floatOut) {
-          difffuzz::CanonicalizeNans(out, r.outWords);
+          difffuzz::CanonicalizeNans(out, r.outWords, doubleOut);
         }
         if (dumpFile != nullptr) {
           dump.Add(dumpFile, r.name, done, iters, in, r.inWords, out, r.outWords);
         }
-        if (valuesFile != nullptr && sampler.Take(in, r.inWords, out, r.outWords)) {
+        if (valuesFile != nullptr && sampler.Take(in, r.inWords, out, r.outWords, false, doubleOut)) {
           difffuzz::WriteValueLine(valuesFile, r.name, done, in, r.inWords, out, r.outWords);
         }
       }

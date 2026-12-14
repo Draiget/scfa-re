@@ -17,13 +17,37 @@ namespace difffuzz
   constexpr unsigned long long kDumpBlock = 65536ull;
   constexpr std::uint64_t kHashSeed = 1469598103934665603ull; // FNV-1a offset basis
 
-  /// True for a target whose outputs are doubles (an `(f64)` output layout, as acos and fmod have): each pair of
-  /// output words, low word first, is one value.
+  /// True for a layout whose every field is a double (`x(f64) y(f64)`, as acos's and fmod's are): each pair of
+  /// words, low word first, is one value. A layout that mixes doubles with other fields is taken word by word, as
+  /// before #630; no target has one, and pairing its words would need the fields' positions.
+  [[nodiscard]] inline bool AllDoubles(
+    const char* layout
+  ) noexcept
+  {
+    if (layout == nullptr || *layout == '\0') {
+      return false;
+    }
+    const char* field = layout;
+    while (*field != '\0') {
+      const char* end = std::strchr(field, ' ');
+      const std::size_t length = end != nullptr ? static_cast<std::size_t>(end - field) : std::strlen(field);
+      if (length < 5 || std::strncmp(field + length - 5, "(f64)", 5) != 0) {
+        return false;
+      }
+      field += length;
+      while (*field == ' ') {
+        ++field;
+      }
+    }
+    return true;
+  }
+
+  /// True for a target whose outputs are doubles (AllDoubles of its output layout).
   [[nodiscard]] inline bool DoubleOutputs(
     const char* outLayout
   ) noexcept
   {
-    return outLayout != nullptr && std::strstr(outLayout, "(f64)") != nullptr;
+    return AllDoubles(outLayout);
   }
 
   /// Whether output word `i` belongs to a NaN: the float in that word, or with `doubles` the double of its pair.
@@ -155,9 +179,22 @@ namespace difffuzz
     return exponent == 0x7F800000u || (exponent == 0 && mantissa != 0) || word == 0x80000000u || word == 0x7FFFFFFFu;
   }
 
+  /// A double worth a recorded case: a NaN, infinity, denormal or -0 (its low
+  /// word is part of the significand, so it isn't tested as a float, #630).
+  [[nodiscard]] inline bool IsSpecialDouble(
+    const std::uint32_t low,
+    const std::uint32_t high
+  ) noexcept
+  {
+    const std::uint32_t exponent = high & 0x7FF00000u;
+    const bool mantissa = ((high & 0x000FFFFFu) | low) != 0;
+    return exponent == 0x7FF00000u || (exponent == 0 && mantissa) || (high == 0x80000000u && low == 0);
+  }
+
   /// Which iterations of a target's stream go into the values file: the first
   /// kValuesFirst, then up to kValuesSpecial whose inputs hold a special word
-  /// and up to kValuesSpecial whose (retail) outputs do.
+  /// and up to kValuesSpecial whose (retail) outputs do. Words of a layout of
+  /// doubles are tested in pairs (IsSpecialDouble).
   struct ValueSampler
   {
     static constexpr int kValuesFirst = 16;
@@ -168,9 +205,18 @@ namespace difffuzz
 
     [[nodiscard]] static bool AnySpecial(
       const std::uint32_t* words,
-      const int count
+      const int count,
+      const bool doubles = false
     ) noexcept
     {
+      if (doubles) {
+        for (int i = 0; i + 1 < count; i += 2) {
+          if (IsSpecialDouble(words[i], words[i + 1])) {
+            return true;
+          }
+        }
+        return false;
+      }
       for (int i = 0; i < count; ++i) {
         if (IsSpecialWord(words[i])) {
           return true;
@@ -183,18 +229,20 @@ namespace difffuzz
       const std::uint32_t* in,
       const int inWords,
       const std::uint32_t* outWords,
-      const int outCount
+      const int outCount,
+      const bool inDoubles = false,
+      const bool outDoubles = false
     ) noexcept
     {
       if (first < kValuesFirst) {
         ++first;
         return true;
       }
-      if (specialIn < kValuesSpecial && AnySpecial(in, inWords)) {
+      if (specialIn < kValuesSpecial && AnySpecial(in, inWords, inDoubles)) {
         ++specialIn;
         return true;
       }
-      if (specialOut < kValuesSpecial && AnySpecial(outWords, outCount)) {
+      if (specialOut < kValuesSpecial && AnySpecial(outWords, outCount, outDoubles)) {
         ++specialOut;
         return true;
       }

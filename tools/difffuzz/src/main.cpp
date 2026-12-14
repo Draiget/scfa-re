@@ -715,7 +715,9 @@ int main(
         if (dumpFile != nullptr) {
           dump.Add(dumpFile, tg.name, done, opt.iters, in, tg.inWords, retailWords, tg.outWords);
         }
-        if (valuesFile != nullptr && sampler.Take(in, tg.inWords, retailWords, tg.outWords)) {
+        const bool inDoubles = difffuzz::AllDoubles(tg.inLayout);
+        const bool outDoubles = difffuzz::DoubleOutputs(tg.outLayout);
+        if (valuesFile != nullptr && sampler.Take(in, tg.inWords, retailWords, tg.outWords, inDoubles, outDoubles)) {
           difffuzz::WriteValueLine(valuesFile, tg.name, done, in, tg.inWords, retailWords, tg.outWords);
         }
         if (linesFile != nullptr && done >= opt.from) {
