@@ -658,7 +658,7 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp"
   # File times before 1970 (issue #620).
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimTimeTests.cpp"
-  # The process and system CPU masks (the online CPU list is read once).
+  # The process and system CPU masks (Linux reads the online CPU list at every call, #633).
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimAffinityTests.cpp"
   # Mixed-case mod folders listed through the VFS (issue #530).
   "${PROJECT_SOURCE_DIR}/tests/linux/VfsMixedCaseTests.cpp"

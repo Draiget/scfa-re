@@ -31,11 +31,30 @@ namespace platform::posix
   /// The usable size of a malloc block.
   [[nodiscard]] std::size_t AllocationSize(const void* block) noexcept;
 
-  /// The CPUs the process may run on, one bit per CPU (the first 64).
-  [[nodiscard]] std::uint64_t ProcessCpuMask() noexcept;
+  /// The CPU masks GetProcessAffinityMask reports, one bit per CPU (the first 64).
+  struct CpuMasks
+  {
+    std::uint64_t process = 0; ///< the CPUs the process may run on
+    std::uint64_t system = 0;  ///< every online CPU
 
-  /// Every online CPU (the first 64); Linux reads the list at the first call.
-  [[nodiscard]] std::uint64_t OnlineCpuMask() noexcept;
+    friend bool operator==(const CpuMasks&, const CpuMasks&) = default;
+  };
+
+  /// The masks now; Linux reads the online CPUs at every call (#633).
+  [[nodiscard]] CpuMasks CurrentCpuMasks() noexcept;
+
+#if SCFA_PLATFORM_LINUX // the online CPUs come from a sysfs file
+  /**
+   * The masks from the process's recorded set and the online CPUs just read (nothing when they can't be read):
+   * every online CPU, and the set's online ones, none when no CPU of the set is online, as for a set above CPU 63.
+   * Unread, the set is all the process can tell.
+   */
+  [[nodiscard]] CpuMasks ReportedCpuMasks(std::uint64_t recorded, std::optional<std::uint64_t> online) noexcept;
+
+  /// The masks with the online CPUs read from `onlineList`, a file in the kernel's CPU list format; CurrentCpuMasks
+  /// reads /sys/devices/system/cpu/online.
+  [[nodiscard]] CpuMasks CpuMasksFromOnlineList(const char* onlineList) noexcept;
+#endif
 
   /// Restricts the process to `mask`; false when the system refused.
   [[nodiscard]] bool SetProcessCpuMask(std::uint64_t mask) noexcept;

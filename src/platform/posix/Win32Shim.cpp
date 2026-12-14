@@ -1416,19 +1416,19 @@ void SetLastError(
   tLastError = error;
 }
 
-/// The process's CPU set, and as the system mask every online CPU (Linux reads the list at the first call) plus that
-/// set; CPUs above 63 are left out.
+/// The process's CPU set and every online CPU, both read at once (CurrentCpuMasks); CPUs above 63 are left out.
 BOOL GetProcessAffinityMask(
   HANDLE,
   DWORD_PTR* const processMask,
   DWORD_PTR* const systemMask
 )
 {
+  const platform::posix::CpuMasks masks = platform::posix::CurrentCpuMasks();
   if (processMask != nullptr) {
-    *processMask = static_cast<DWORD_PTR>(platform::posix::ProcessCpuMask());
+    *processMask = static_cast<DWORD_PTR>(masks.process);
   }
   if (systemMask != nullptr) {
-    *systemMask = static_cast<DWORD_PTR>(platform::posix::OnlineCpuMask());
+    *systemMask = static_cast<DWORD_PTR>(masks.system);
   }
   return TRUE;
 }
