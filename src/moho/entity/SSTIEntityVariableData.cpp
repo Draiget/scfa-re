@@ -26,6 +26,7 @@
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/resource/RScmResource.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -509,11 +510,11 @@ namespace moho
     mVisibilityHidden = rhs.mVisibilityHidden;
     mVisibilityMode = rhs.mVisibilityMode;
     mLayerMask = rhs.mLayerMask;
-    mUsingAltFootprint = rhs.mUsingAltFootprint;
+    SIM_SharedWrite(mUsingAltFootprint, rhs.mUsingAltFootprint);
     // FAF FA-Binary-Patches #134: the copy at 0x0067A526 moves the whole
     // 0xA4..0xA7 word, so FAF's forced-alt-footprint byte (and the pad) reach
     // the copy too; the binary copied the first byte only.
-    mUsingAltFootprintSecondary = rhs.mUsingAltFootprintSecondary;
+    SIM_SharedWrite(mUsingAltFootprintSecondary, rhs.mUsingAltFootprintSecondary);
     pad_00A6_00A7[0] = rhs.pad_00A6_00A7[0];
     pad_00A6_00A7[1] = rhs.pad_00A6_00A7[1];
     mUnderlayTexture = rhs.mUnderlayTexture;
@@ -557,7 +558,7 @@ namespace moho
     destination->mVisibilityHidden = mVisibilityHidden;
     destination->mVisibilityMode = mVisibilityMode;
     destination->mLayerMask = mLayerMask;
-    destination->mUsingAltFootprint = mUsingAltFootprint;
+    SIM_SharedWrite(destination->mUsingAltFootprint, mUsingAltFootprint);
     destination->mUnderlayTexture = mUnderlayTexture;
     destination->mIntelAttributes = mIntelAttributes;
     return destination;
@@ -654,15 +655,15 @@ namespace moho
       int footprintFlags = 0;
       archive->ReadInt(&footprintFlags);
       const auto footprintWord = static_cast<std::uint32_t>(footprintFlags);
-      mUsingAltFootprint = static_cast<std::uint8_t>(footprintWord);
-      mUsingAltFootprintSecondary = static_cast<std::uint8_t>(footprintWord >> 8);
+      SIM_SharedWrite(mUsingAltFootprint, static_cast<std::uint8_t>(footprintWord));
+      SIM_SharedWrite(mUsingAltFootprintSecondary, static_cast<std::uint8_t>(footprintWord >> 8));
       pad_00A6_00A7[0] = static_cast<std::uint8_t>(footprintWord >> 16);
       pad_00A6_00A7[1] = static_cast<std::uint8_t>(footprintWord >> 24);
     } else {
       // Game version 3835: the alt-footprint byte alone, as a bool (0x00559DAE).
       bool usingAltFootprint = false;
       archive->ReadBool(&usingAltFootprint);
-      mUsingAltFootprint = usingAltFootprint ? 1u : 0u;
+      SIM_SharedWrite(mUsingAltFootprint, static_cast<std::uint8_t>(usingAltFootprint ? 1u : 0u));
     }
 
     gpg::RType* const attributesType = ResolveEntityAttributesType();
@@ -788,8 +789,8 @@ namespace moho
     mIsDead = data.mIsDead;
     mRequestRefreshUI = data.mRequestRefreshUI;
     mVisibilityHidden = data.mVisibilityHidden;
-    mUsingAltFootprint = data.mUsingAltFootprint;
-    mUsingAltFootprintSecondary = data.mUsingAltFootprintSecondary;
+    SIM_SharedWrite(mUsingAltFootprint, data.mUsingAltFootprint);
+    SIM_SharedWrite(mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
     mPad00A6[0] = data.pad_00A6_00A7[0];
     mPad00A6[1] = data.pad_00A6_00A7[1];
   }
@@ -814,8 +815,8 @@ namespace moho
     data.mIsDead = mIsDead;
     data.mRequestRefreshUI = mRequestRefreshUI;
     data.mVisibilityHidden = mVisibilityHidden;
-    data.mUsingAltFootprint = mUsingAltFootprint;
-    data.mUsingAltFootprintSecondary = mUsingAltFootprintSecondary;
+    SIM_SharedWrite(data.mUsingAltFootprint, mUsingAltFootprint);
+    SIM_SharedWrite(data.mUsingAltFootprintSecondary, mUsingAltFootprintSecondary);
     data.pad_00A6_00A7[0] = mPad00A6[0];
     data.pad_00A6_00A7[1] = mPad00A6[1];
   }

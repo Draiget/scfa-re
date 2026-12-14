@@ -3,6 +3,7 @@
 #include "moho/unit/core/UnitLuaPrivate.h"
 #include "moho/effects/rendering/EffectOps.h"
 #include <utility>
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -500,7 +501,9 @@ int moho::cfunc_UnitForceAltFootprint(
 
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
-  unit->mVarDat.mUsingAltFootprintSecondary = static_cast<std::uint8_t>(lua_toboolean(luaContext, 2));
+  moho::SIM_SharedWrite(
+    unit->mVarDat.mUsingAltFootprintSecondary, static_cast<std::uint8_t>(lua_toboolean(luaContext, 2))
+  );
   return 0;
 }
 

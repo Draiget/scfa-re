@@ -3,6 +3,7 @@
 #include "moho/unit/core/UnitPrivate2.h"
 
 #include <atomic>
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -181,7 +182,7 @@ void SSTIUnitVariableData::MemberDeserialize(
   {
     __int64 value{};
     archive->ReadInt64(&value);
-    mUnitStates = static_cast<decltype(mUnitStates)>(value);
+    moho::SIM_SharedWrite(mUnitStates, static_cast<decltype(mUnitStates)>(value));
   }
   archive->ReadBool(&mDidRefresh);
   archive->ReadBool(&mOverchargePaused);
@@ -456,7 +457,7 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
   CopyFastVectorN(mWeaponInfo, other.mWeaponInfo);
   (void)CopyUnitAttributesSnapshot(&mAttributes, &other.mAttributes);
   mScriptbits = other.mScriptbits;
-  mUnitStates = other.mUnitStates;
+  moho::SIM_SharedWrite(mUnitStates, other.mUnitStates);
   mDidRefresh = other.mDidRefresh;
   mOverchargePaused = other.mOverchargePaused;
   // Opaque layout pad bytes: preserved bit-for-bit, no typed meaning to copy.
@@ -500,7 +501,7 @@ namespace moho
     const SSTIUnitVariableData& data
   )
   {
-    mUnitStates = data.mUnitStates;
+    SIM_SharedWrite(mUnitStates, data.mUnitStates);
     mScriptbits = data.mScriptbits;
     mCreationTick = data.mCreationTick;
     mFuelRatio = data.mFuelRatio;
@@ -528,7 +529,7 @@ namespace moho
     SSTIUnitVariableData& data
   ) const
   {
-    data.mUnitStates = mUnitStates;
+    SIM_SharedWrite(data.mUnitStates, mUnitStates);
     data.mScriptbits = mScriptbits;
     data.mCreationTick = mCreationTick;
     data.mFuelRatio = mFuelRatio;
@@ -632,7 +633,7 @@ void SSTIUnitVariableData::AssignInlineMembersFrom(
   attributes.unknown_006C = source.unknown_006C;
 
   mScriptbits = other.mScriptbits;
-  mUnitStates = other.mUnitStates;
+  SIM_SharedWrite(mUnitStates, other.mUnitStates);
   mDidRefresh = other.mDidRefresh;
   mOverchargePaused = other.mOverchargePaused;
   std::copy_n(other.mPad222_227, std::size(other.mPad222_227), mPad222_227);

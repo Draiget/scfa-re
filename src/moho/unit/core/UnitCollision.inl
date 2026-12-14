@@ -315,7 +315,7 @@ float Unit::Materialize(
     return appliedFraction;
   }
 
-  VarDat().mUnitStates &= ~(1ull << UNITSTATE_BeingBuilt);
+  SIM_SharedWrite(VarDat().mUnitStates, VarDat().mUnitStates & ~(1ull << UNITSTATE_BeingBuilt));
   mVarDat.mIsBeingBuilt = 0u;
 
   const char* const layerName =

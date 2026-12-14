@@ -29,6 +29,7 @@
 #include "moho/net/Common.h"
 #include "platform/Platform.h"
 #include "SSyncFilter.h"
+#include "moho/sim/SimSharedField.h"
 
 #ifndef SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
 #define SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS 0
@@ -207,7 +208,7 @@ namespace moho
       , mVariableData(data)
     {
       // the copy constructor zeroes these four bytes, the assignment copies them
-      mVariableData.mUsingAltFootprintSecondary = data.mUsingAltFootprintSecondary;
+      SIM_SharedWrite(mVariableData.mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
       mVariableData.pad_00A6_00A7[0] = data.pad_00A6_00A7[0];
       mVariableData.pad_00A6_00A7[1] = data.pad_00A6_00A7[1];
     }
