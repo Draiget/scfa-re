@@ -19,6 +19,7 @@
 
 #include "gpg/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
+#include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
 
 namespace moho
@@ -271,7 +272,7 @@ namespace moho
         return false;
       }
     }
-    if (wanted == 0 || !::SetProcessAffinityMask(::GetCurrentProcess(), wanted)) {
+    if (wanted == 0 || !SetProcessCpus(wanted)) {
       return false;
     }
     // Read back: inside a Windows job with its own CPU limit the call reports success and changes nothing,
