@@ -96,6 +96,58 @@ do
     end
 end
 
+-- An observer's "become a player" button lists the open seats to pick from. FAF's own button sends no seat, and the
+-- host gives the first free one; a pick goes out as FAF's seat request (DoSlotBehavior 'occupy').
+do
+    local function OpenSeats()
+        return import('/scfa/modules/lua/ui/room/roomview.lua').OpenSeats(gameInfo, numOpenSlots)
+    end
+    local function Restoring()
+        local Restore = import('/scfa/modules/lua/ui/lobby/restore.lua')
+        return Restore.Active and Restore.Active()
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        local screen = GUI
+        local button = screen.becomeObserver
+        if not button then return end
+        local click = button.OnClick
+        local function Pick(slot)
+            if GUI ~= screen or not IsObserver(localPlayerID) then return end
+            -- The roster can change while the list is open.
+            for _, open in OpenSeats() do
+                if open == slot then
+                    DoSlotBehavior(slot, 'occupy')
+                    return
+                end
+            end
+        end
+        button.OnClick = function(self, ...)
+            -- FAF's own request (the host gives any free seat) while the open seats aren't known yet (before FAF's
+            -- first slot update for the map) and while a restored game holds empty seats for its saved players.
+            if not IsObserver(localPlayerID) or not gameInfo.firstUpdateAvailableSlotsDone or Restoring() then
+                return click(self, unpack(arg))
+            end
+            local items = {}
+            local seats = OpenSeats()
+            for _, slot in seats do
+                table.insert(items, { 'Slot ' .. slot, slot = slot })
+            end
+            if table.getn(items) == 0 then
+                AddChatText('No open player slots.')
+                return
+            end
+            local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+            local menu = import('/scfa/modules/lua/ui/launcher/widgets.lua').Dropdown(
+                view and not view.classic and view.observe or button, items, function(item) Pick(item.slot) end)
+            -- The room view's own test picks from the list as a click on a row would.
+            screen.scfaSeatList = { menu = menu, seats = seats, Pick = Pick }
+        end
+    end
+end
+
 --- Engine addition (plan WP2.14): on a game server a launch is a request the server may refuse. FAF's TryLaunch
 --- flattens gameInfo (GameInfo.Flatten) and leaves windowed mode before it sends the launch, as a launch in a
 --- peer-to-peer lobby always goes ahead. Until the server answers, the lobby keeps running (its ping thread walks

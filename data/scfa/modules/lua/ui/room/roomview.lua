@@ -2119,6 +2119,12 @@ function TestSteps(step)
             step('lobby: Observe pressed, hidden ' .. tostring(view.observe:IsHidden()) .. ', my slot ' ..
                 tostring(api.LocalSlot()) .. ', watching: ' .. tostring(view.observerText:GetText()))
             view.observe.onClick(view.observe)
+            -- An observer's press lists the open seats (lobby.lua): the first one is picked, as a click on it would.
+            local list = api.GUI().scfaSeatList
+            if list and list.seats[1] then
+                if list.menu and list.menu.Close then list.menu.Close() end
+                list.Pick(list.seats[1])
+            end
         end,
         function()
             step('lobby: Take a slot pressed, my slot ' .. tostring(api.LocalSlot()))
