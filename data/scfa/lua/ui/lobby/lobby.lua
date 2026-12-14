@@ -731,3 +731,42 @@ if HasCommandLineArg('/scfatestlaunch') then
         end
     end)
 end
+-- Command stream comparisons are local to this client and apply to the next game.
+do
+    local key = 'scfa_lobby_check_order_streams'
+    local function ApplyChecksums(enabled)
+        ConExecute('net_CheckOrderStreams ' .. (enabled and '1' or '0'))
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        -- Only a saved "off" is set here: a profile that never chose, or chose "on", keeps the engine's startup value
+        -- (1, or 2 from /con, which stops the game on a mismatch).
+        if not singlePlayer and GetPreference(key) == false then
+            ApplyChecksums(false)
+        end
+    end
+
+    local show = ShowLobbyOptionsDialog
+    ShowLobbyOptionsDialog = function()
+        show()
+        if singlePlayer then return end
+        local dialog = GUI.lobbyOptionsDialog
+        local content = dialog.content
+        content.Height:Set(content.Height() + LayoutHelpers.ScaleNumber(32))
+        dialog.Height:Set(content.Height())
+        local check = UIUtil.CreateCheckbox(content, '/CHECKBOX/', 'Check player order streams')
+        LayoutHelpers.AtLeftIn(check, content, 20)
+        LayoutHelpers.AtBottomIn(check, content, 57)
+        Tooltip.AddCheckboxTooltip(check, {
+            text = 'Order checksums',
+            body = 'Compare player orders in the next game and report mismatched orders in chat.',
+        })
+        check:SetCheck(GetPreference(key, true) ~= false, true)
+        check.OnCheck = function(self, enabled)
+            SetPreference(key, enabled)
+            ApplyChecksums(enabled)
+        end
+    end
+end

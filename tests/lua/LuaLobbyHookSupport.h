@@ -35,6 +35,7 @@ namespace scfa_lua_tests
     lobbyCommands = {}
     function ConExecute(command) table.insert(lobbyCommands, command) end
     function IsDestroyed(control) return control == nil or control.destroyed == true end
+    function ShowLobbyOptionsDialog() end
     local waiting = {}
     function ForkThread(callback, a, b, c)
       local thread = coroutine.create(callback)
