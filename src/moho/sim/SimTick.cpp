@@ -1,6 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+#include "moho/unit/MotionPrepass.h"
 #include "moho/unit/core/TargetGathers.h"
+#include "moho/path/PathAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "legacy/math/X87Math.h"
@@ -1625,7 +1627,18 @@ void Sim::AdvanceBeat(
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
       GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
+      // Engine addition (sim_ParallelPath, PathAhead.h): the armies' path searches run ahead on the sim workers.
+      PATH_BeginArmiesPhase(*this);
+      struct SPathAheadEnd
+      {
+        ~SPathAheadEnd()
+        {
+          PATH_EndArmiesPhase();
+        }
+      } pathAheadEnd;
+      std::size_t armyIndex = 0;
       for (CArmyImpl* army : mArmiesList) {
+        PATH_BeforeArmyTick(armyIndex++);
         if (army) {
           army->OnTick();
         }
@@ -1651,7 +1664,9 @@ void Sim::AdvanceBeat(
       }
       {
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
+        MOTION_PrepareStage(*this); // engine addition, sim_MotionPrepass
         TickTaskStage(&mTaskStageA);
+        MOTION_EndStage();
         POSE_FinishStage(); // engine addition (sim_ParallelPose): every queued pose update done here
       }
     }

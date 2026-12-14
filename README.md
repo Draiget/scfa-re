@@ -22,9 +22,9 @@
 >
 > **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real games from FAF's replay vault must match retail's checksum at every recorded beat ([how](docs/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
 >
-> **No support for FAF, until FAF really wants this engine.** Until then I don't support FAF or its part of the community: no integration work for FAF's client, servers or repositories, no fixes for copies or forks, no help in FAF's channels. FAF may only run the official releases and offer them to players; forking this repository or copying its code is not permitted ([LEGAL.md](LEGAL.md)). If FAF does want it, the work would need FAF's active involvement: people who take part, reviews and decisions in reasonable time, and letting players know the engine exists, for example with a news post and a place in the client that shows the new engine and lets players switch to it. For about two months the engine was ready to play, and hardly anyone knew about it or tried it. The work would happen in this repository only, with no forks or copies held by FAF.
+> **No support for FAF, until FAF really wants this engine.** Until then I don't support FAF or its part of the community: no integration work for FAF's client, servers or repositories, no fixes for copies or forks, no help in FAF's channels. FAF may only run the official releases and offer them to players from this repository's Releases page; shipping its own builds, re-uploading the releases or keeping a separate version of the engine is not permitted ([LICENSE](LICENSE)). If FAF does want it, the work would need FAF's active involvement: people who take part, reviews and decisions in reasonable time, and letting players know the engine exists, for example with a news post and a place in the client that shows the new engine and lets players switch to it. For about two months the engine was ready to play, and hardly anyone knew about it or tried it. The work would happen in this repository only, with no separate copies held by FAF.
 >
-> **Only the ready releases may be used.** Nobody may use this code outside this repository. Anyone who wants the engine can use the ready releases from the [Releases](https://github.com/Draiget/scfa-re/releases) page, unmodified and as is, without warranty or support ([LEGAL.md](LEGAL.md)).
+> **Build it for yourself; hand out only the releases.** Anyone may build the engine from source and run their build on their own computer, to play, to test or to prepare a pull request; that includes the macOS client, which has no release yet. Only the signed releases from the [Releases](https://github.com/Draiget/scfa-re/releases) page may be offered to others, unmodified and from that page, as is, without warranty or support ([LICENSE](LICENSE)).
 
 ## About
 
@@ -35,6 +35,9 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), rebuilt as r
 ## Features
 
 ### Performance
+
+> [!IMPORTANT]
+> Run the engine with FAF's game files, which setup installs, to get the speeds below. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
 
 The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
 
@@ -193,6 +196,18 @@ Each package carries an `INSTALL.txt` with the steps.
 </details>
 
 If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`.
+
+## Report multiplayer connection problems
+
+1. **Open the network panel** with **Ctrl+Shift+F11**, in the lobby or in the game. In the launcher's lobby, a click on the network line above the player list opens it too. In a player-to-player game started from the launcher, the panel lists every other player: whether the link is up, direct or relayed, its round trip, loss and resends. In a game on our server it shows the link to the server. The Log tab has the latest network log lines.
+2. **Click Copy diagnostics** at the top right of the panel (Windows). It copies the game version, the state of each link and the latest network log lines.
+3. **Paste it into an issue** on [Draiget/scfa-re](https://github.com/Draiget/scfa-re/issues), and say which player never connected.
+
+On Windows, while the game runs its own player-to-player links, it also has an icon in the tray next to the clock. Its menu shows each player's link and has the panel, Reconnect, Copy diagnostics and Open log folder.
+
+**Click a player's row** in the panel for **Reconnect**, **Relay only** and **No relay** on that player. If one player's link stays down, try Reconnect or Relay only. Tell us whether that brought the link up: it narrows the cause down a lot.
+
+Copy the diagnostics before you quit: the network log lines in them are kept only while the game runs. The full log is in the file the game writes with `/log`. Setup's Windows shortcut writes it to `logs\main_x64.log` in FAF's data folder, usually `C:\ProgramData\FAForever` (`main.log` for x86), and the panel's Log folder button opens it. On Linux, Copy diagnostics, Log folder and the tray icon aren't there yet: attach the log file instead. A game started from FAF's own client links through FAF's ICE adapter, and the panel can only show that the adapter holds the links. More on the panel and the tray: [docs/LAUNCHER_NATIVE_NETWORK.md](docs/LAUNCHER_NATIVE_NETWORK.md).
 
 ## Build
 

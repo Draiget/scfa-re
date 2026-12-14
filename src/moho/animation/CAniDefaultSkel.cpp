@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CAniDefaultSkel.h"
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/reflection/Reflection.h"
@@ -71,7 +71,11 @@ namespace moho
     gpg::SerSaveConstructArgsResult& result
   )
   {
-    result.SetOwned(1u);
+    // Retail calls SetOwned(1) here (0x0054AAA0 -> 0x0094F750), but poses hold the default skeleton through a
+    // shared_ptr and MemberConstruct gives it back as shared, so writing such a pose stopped every save with
+    // "Shared/owned conflict while writing archive" (WriteRawPointer 0x00953599). The ownership isn't written to the
+    // file: the bytes are the same, the writer's check now agrees with how the skeleton is held.
+    result.SetShared(1u);
   }
 
   /**
