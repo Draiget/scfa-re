@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 #include <cstdint>
 
@@ -136,6 +136,7 @@ namespace moho
     static void Move(PathQueue** slot, PathQueue* replacement) noexcept;
 
   private:
+    friend struct PathQueueAhead; // engine addition (sim_ParallelPath, PathAhead.h)
     std::unique_ptr<Impl> mImpl;
   };
   SCFA_LAYOUT_ASSERT(sizeof(PathQueue) == 0x04, "PathQueue size must be 0x04");

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "netlink/Link.h"
 #include "platform/EnvNames.h"
 #include "netlink/WebRtc.h"
@@ -652,9 +652,27 @@ namespace scfa::netlink
       return type == CandidateType::Host || type == CandidateType::ServerReflexive ||
         type == CandidateType::PeerReflexive;
     }
-    const std::uint32_t previous = AttemptsInLastTwoMinutesLocked(now);
-    const bool allowHost = previous < kForceSrflxCount && !mOptions.forceRelay;
-    const bool allowReflexive = previous < kForceRelayCount && !mOptions.forceRelay;
+    bool haveRelaySource = false;
+    for (const IceServer& s : mOptions.iceServers) {
+      haveRelaySource = haveRelaySource || s.kind == IceServer::Kind::Turn;
+    }
+    return AutoPolicyAllowsCandidate(
+      type, AttemptsInLastTwoMinutesLocked(now), mOptions.forceRelay, !mOptions.iceServers.empty(), haveRelaySource
+    );
+  }
+
+  bool AutoPolicyAllowsCandidate(
+    const CandidateType type,
+    const std::uint32_t failedAttempts,
+    const bool forceRelay,
+    const bool haveReflexiveSource,
+    const bool haveRelaySource
+  )
+  {
+    // A TURN server answers binding requests too, so it is a reflexive source as well.
+    const bool reflexiveSource = haveReflexiveSource || haveRelaySource;
+    const bool allowHost = !forceRelay && (failedAttempts < kForceSrflxCount || !reflexiveSource);
+    const bool allowReflexive = !forceRelay && (failedAttempts < kForceRelayCount || !haveRelaySource);
     switch (type) {
     case CandidateType::Host:
       return allowHost;
