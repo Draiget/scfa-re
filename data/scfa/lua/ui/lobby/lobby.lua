@@ -664,7 +664,7 @@ if HasCommandLineArg('/scfatestlaunch') then
 end
 -- Command stream comparisons are local to this client and apply to the next game.
 do
-    local key = 'microchip_extra_checksums'
+    local key = 'scfa_lobby_check_order_streams'
     local function ApplyChecksums(enabled)
         ConExecute('net_CheckOrderStreams ' .. (enabled and '1' or '0'))
     end
