@@ -6,7 +6,7 @@ Baseline: the libjuice 1.7.6 release archive with `libjuice_1_7_6_scfa_turn_rele
 
 | File | Change | Load-bearing? |
 |---|---|---|
-| `src/addr.c`, `src/addr.h` | `addr_is_private`: unspecified, loopback, link-local, RFC 1918 (10/8, 172.16/12, 192.168/16), shared address space (100.64/10, RFC 6598), unique local (fc00::/7), and the IPv4-mapped forms. `addr_relay_can_reach(relayed, remote)`: same family, and not a public relayed address with a private remote one | **Yes** |
+| `src/addr.c`, `src/addr.h` | `addr_is_private`: the ranges a relay on the internet can't reach: unspecified, loopback, link-local, RFC 1918 (10/8, 172.16/12, 192.168/16), shared address space (100.64/10, RFC 6598), 0/8, 192.0.0/24, benchmarking (198.18/15), multicast and reserved (224/4, 240/4), unique local (fc00::/7), site-local (fec0::/10), IPv6 multicast (ff00::/8), and the IPv4-mapped forms. The documentation ranges count as public: tests use them for public addresses. `addr_relay_can_reach(relayed, remote)`: same family, and not a public relayed address with a private remote one | **Yes** |
 | `src/agent.c` | `agent_add_local_relayed_candidate` and `agent_add_candidate_pairs_for_remote` pair a relayed local candidate with a remote one only when `addr_relay_can_reach` allows it, where they compared the families alone | **Yes** |
 
 Pairs without a relayed local candidate (host and server-reflexive, which libjuice sends from its own socket) are untouched, so two players on one LAN still connect directly.
@@ -23,7 +23,7 @@ A relay on a private address (a TURN server on the LAN, or on loopback as in tes
 
 ## Tests
 
-`tests/netlink/RelayPairingTests.cpp` (in `scfa_netlink_tests`, which the "Network links" workflow runs) checks `addr_is_private` at both edges of each range and `addr_relay_can_reach` for public and private relays, both families, and IPv4-mapped addresses.
+`tests/netlink/RelayPairingTests.cpp` (in `scfa_netlink_tests`, which the "Network links" workflow builds and runs on Windows x64; no workflow builds it for x86 or Linux) checks `addr_is_private` at both edges of each range and `addr_relay_can_reach` for public and private relays, both families, and IPv4-mapped addresses. Through `tests/netlink/RelayPairingProbe.c` it also runs libjuice's own pairing on an agent that never gathers: one relayed candidate, added before and after a remote description with a LAN host, a loopback host and a public server-reflexive candidate. A public relay pairs with the server-reflexive candidate alone; a relay on loopback pairs with all three.
 
 ## Upstream
 

@@ -1,20 +1,29 @@
 diff -ruN a/src/addr.c b/src/addr.c
 --- a/src/addr.c
 +++ b/src/addr.c
-@@ -115,6 +115,55 @@
+@@ -115,6 +115,68 @@
  	}
  }
  
-+// faf-re: private (RFC 1918), shared (RFC 6598, carrier-grade NAT) and unique local (RFC 4193)
-+// addresses, besides the unspecified, loopback and link-local ones; IPv4-mapped too.
++// faf-re: ranges a relay on a public address can't reach (the documentation ranges are left out:
++// tests use them for public addresses):
++// private (RFC 1918), shared (RFC 6598, carrier-grade NAT), unique local (RFC 4193), the unspecified,
++// loopback and link-local ones, and the special-purpose, benchmarking, multicast and reserved ranges;
++// IPv4-mapped too.
 +static bool addr_is_private_v4(const uint8_t *b) {
-+	if (b[0] == 10) // 10/8
++	if (b[0] == 0 || b[0] == 10) // 0/8, 10/8
 +		return true;
 +	if (b[0] == 172 && (b[1] & 0xF0) == 16) // 172.16/12
 +		return true;
 +	if (b[0] == 192 && b[1] == 168) // 192.168/16
 +		return true;
++	if (b[0] == 192 && b[1] == 0 && b[2] == 0) // 192.0.0/24
++		return true;
 +	if (b[0] == 100 && (b[1] & 0xC0) == 64) // 100.64/10
++		return true;
++	if (b[0] == 198 && (b[1] & 0xFE) == 18) // 198.18/15
++		return true;
++	if (b[0] >= 224) // 224/4 multicast, 240/4 reserved
 +		return true;
 +	return false;
 +}
@@ -31,6 +40,10 @@ diff -ruN a/src/addr.c b/src/addr.c
 +		const struct sockaddr_in6 *sin6 = (const struct sockaddr_in6 *)sa;
 +		const uint8_t *b = (const uint8_t *)&sin6->sin6_addr;
 +		if ((b[0] & 0xFE) == 0xFC) // fc00::/7
++			return true;
++		if (b[0] == 0xFE && (b[1] & 0xC0) == 0xC0) // fec0::/10 (site-local)
++			return true;
++		if (b[0] == 0xFF) // ff00::/8 multicast
 +			return true;
 +		if (IN6_IS_ADDR_V4MAPPED(&sin6->sin6_addr))
 +			return addr_is_private_v4(b + 12);
