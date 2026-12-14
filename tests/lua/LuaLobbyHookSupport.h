@@ -32,6 +32,7 @@ namespace scfa_lua_tests
       return value
     end
     function SetPreference(key, value) lobbyPrefs[key] = value end
+    Prefs = { GetOption = function(key) return lobbyPrefs[key] end }
     lobbyCommands = {}
     function ConExecute(command) table.insert(lobbyCommands, command) end
     function IsDestroyed(control) return control == nil or control.destroyed == true end

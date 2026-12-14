@@ -193,6 +193,21 @@ do
     end
 end
 
+-- Menu Settings' "Auto-open ICE debug panel": the network panel opens with each multiplayer lobby.
+do
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if singlePlayer then return end
+        if GUI.scfaIceDebugApplied then return end
+        GUI.scfaIceDebugApplied = true
+        -- A manual Ctrl+Shift+F11 change should survive a layout rebuild.
+        if Prefs.GetOption('scfa_menu_ice_debug') == true then
+            ConExecute('net_ShowPanel 1')
+        end
+    end
+end
+
 --- The classic lobby's row order: humans by rating (unrated after rated), then AI, then open seats, then hidden rows;
 --- equal entries keep their slot order. `players` is gameInfo.PlayerOptions, `hidden[slot]` is true for a hidden row.
 --- Returns the slot numbers in display order.
