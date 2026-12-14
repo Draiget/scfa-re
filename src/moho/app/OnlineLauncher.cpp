@@ -1868,6 +1868,9 @@ namespace
     return 2;
   }
 
+#if SCFA_PLATFORM_WINDOWS
+  // Windows only, as the tray icon that shows the notice (NetworkTray.cpp). Elsewhere the binding is missing, so the
+  // launcher sends no desktop notice and Options shows no "Windows notifications" switch (both check for it).
   int DesktopNoticeBody(
     lua_State* const L
   )
@@ -1877,6 +1880,7 @@ namespace
     }
     return 0;
   }
+#endif
 
   /** FafChat_Private(nick): a private conversation with that player among the chat's channels (Leave closes it). */
   int ChatPrivateBody(
@@ -3898,6 +3902,7 @@ namespace
       "<global>",
       "FafChat_Private(nick) - a private conversation with that player among the channels."
     );
+#if SCFA_PLATFORM_WINDOWS
     static CScrLuaBinder desktopNotice(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_DesktopNotice",
@@ -3906,6 +3911,7 @@ namespace
       "<global>",
       "FafOnline_DesktopNotice(title, text) - show a launcher notification while another application has focus."
     );
+#endif
     static CScrLuaBinder queues(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_Queues",

@@ -115,7 +115,6 @@ end
 function LauncherSections(data)
     if not data.ui then return data end
     local groups = {
-        { 'Menu and lobby size', 'menu_scale', 'menu_text_scale' },
         { 'Network diagnostics', 'scfa_menu_ice_debug' },
         { 'Notifications', 'scfa_menu_toasts', 'scfa_menu_desktop', 'scfa_menu_match_sound',
             'scfa_menu_message_notices', 'scfa_menu_party_notices', 'scfa_menu_friend_notices' },
@@ -155,7 +154,7 @@ function LauncherSections(data)
     return sections
 end
 
--- Applying a menu scale can rebuild the launcher while this tab is open.
+-- The page is built again (a profile switch, a new text size) while open; it comes back on the same tab.
 local lastTab
 
 function Build(launcher, page)
@@ -181,7 +180,9 @@ function Build(launcher, page)
     end
     table.insert(tabs, { 'keys', 'Key bindings' })
     table.insert(tabs, { 'profile', 'Profile' })
-    view.tab = lastTab or view.sections[1] or 'profile'
+    -- The tab last shown, while it still exists (Menu Settings is there only when its options are).
+    local known = lastTab == 'keys' or lastTab == 'profile' or (lastTab and view.data[lastTab] ~= nil)
+    view.tab = known and lastTab or view.sections[1] or 'profile'
     view.tabs = Widgets.Tabs(page, tabs, function(key)
         lastTab = key
         view.tab = key

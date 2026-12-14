@@ -904,12 +904,13 @@ namespace
     EXPECT_TRUE(Bool("return view.ui.items[1].key == 'ui_scale' and view.ui.items[2].key == 'ui_scale_auto'"));
     EXPECT_EQ(Num("return table.getn(view.ui.items)"), 2.0);
     Run(R"(
-      function menuChanged() end
-      local items = { { key = 'menu_scale' }, { key = 'menu_text_scale', set = menuChanged } }
-      local scaled = LauncherSections({ ui = { items = items } })
-      sizeReused = scaled.menu.items[2] == items[1] and scaled.menu.items[3].set == menuChanged
+      function toastsChanged() end
+      local items = { { key = 'scfa_menu_toasts', set = toastsChanged }, { key = 'ui_scale' } }
+      local split = LauncherSections({ ui = { items = items } })
+      itemReused = split.menu.items[2] == items[1] and split.menu.items[2].set == toastsChanged
+        and split.ui.items[1] == items[2]
     )");
-    EXPECT_TRUE(Bool("return sizeReused"));
+    EXPECT_TRUE(Bool("return itemReused"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_ice_debug.default == false"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_toasts.default and menu.scfa_menu_desktop.default"));
     EXPECT_TRUE(Bool("return menu.scfa_discord_status.default and menu.scfa_discord_join.default"));
