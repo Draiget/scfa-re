@@ -31,6 +31,21 @@ local function Contains(text, filter)
     return text and string.find(string.lower(text), filter, 1, true) ~= nil
 end
 
+--- The installed mods the local tab lists, by name: of type `modType` ('' for any, 'UI' or 'SIM') and, when `filter`
+--- (lower case) isn't empty, with it in their name or author. Each one's key is its uid.
+function InstalledMatching(installed, modType, filter)
+    local items = {}
+    for uid, mod in installed do
+        if (modType == '' or modType == (mod.ui_only and 'UI' or 'SIM'))
+            and (filter == '' or Contains(mod.name, filter) or Contains(mod.author, filter)) then
+            mod.key = uid
+            table.insert(items, mod)
+        end
+    end
+    table.sort(items, function(a, b) return string.lower(a.name or '') < string.lower(b.name or '') end)
+    return items
+end
+
 --- The folder of an installed mod under /mods/, or nil.
 local function FolderOf(mod)
     local _, _, folder = string.find(mod.location or '', '^/mods/([^/]+)/?$')
@@ -78,7 +93,7 @@ function Build(launcher, page)
     end
     view.types = {}
     local lastType = view.search
-    for _, entry in { { '', 'All' }, { 'UI', 'UI' }, { 'SIM', 'SIM' } } do
+    for _, entry in { { '', 'All' }, { 'UI', 'UI' }, { 'SIM', 'Sim' } } do
         local value = entry[1]
         local choice = Theme.Choice(page, entry[2], 80, function()
             view.typeByTab[view.tab] = value
@@ -464,18 +479,13 @@ function Build(launcher, page)
         self:Poll()
         local vault = self.tab == 'vault'
         local installed = self:Installed()
-        local localItems = {}
         local filter = string.lower(self.search.edit:GetText())
         local modType = self.typeByTab[self.tab]
         local installedCount = 0
-        for uid, mod in installed do
+        for _ in installed do
             installedCount = installedCount + 1
-            if not vault and (modType == '' or modType == (mod.ui_only and 'UI' or 'SIM'))
-                and (filter == '' or Contains(mod.name, filter) or Contains(mod.author, filter)) then
-                mod.key = uid
-                table.insert(localItems, mod)
-            end
         end
+        local localItems = vault and {} or InstalledMatching(installed, modType, filter)
         self.tabs:Set(self.tab, { ['local'] = vault and installedCount or table.getn(localItems),
             vault = vault and self.vaultTotal > 0 and self.vaultTotal or nil })
         for _, choice in self.types do
@@ -514,7 +524,6 @@ function Build(launcher, page)
                 empty = installedCount > 0 and 'No installed mod matches these filters.' or
                     'No mods installed yet. The FAF vault has many.'
             end
-            table.sort(localItems, function(a, b) return string.lower(a.name or '') < string.lower(b.name or '') end)
             self.localList:SetItems(localItems)
             self.selected = self.localList:Selected()
             if not self.selected then
