@@ -48,6 +48,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "Sim.h"
+#include "moho/sim/NumaNodeSearch.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimKeyframe.h"
 #include "legacy/thread/Mutex.h"
@@ -353,29 +354,20 @@ namespace
 
     // Walk processors until one reports a node whose mask overlaps the first
     // core this process is allowed to use; that node is the one to sit on.
-    ULONGLONG nodeMask = 0;
-    bool foundNode = false;
-    for (UCHAR processor = 0; processor < systemInfo.dwNumberOfProcessors && !foundNode; ++processor) {
-      UCHAR node = 0;
-      if (!GetNumaProcessorNode(processor, &node) || node == 0xFF) {
-        continue;
-      }
-      if (!GetNumaNodeProcessorMask(node, &nodeMask)) {
-        continue;
-      }
-
-      nodeMask &= static_cast<ULONGLONG>(processAffinity);
-
-      int firstAllowed = 0;
-      while (firstAllowed < 32 && ((static_cast<DWORD_PTR>(1) << firstAllowed) & processAffinity) == 0) {
-        ++firstAllowed;
-      }
-      if (firstAllowed < 32 && (nodeMask & (1ull << firstAllowed)) != 0) {
-        foundNode = true;
-      } else {
-        nodeMask = 0;
-      }
-    }
+    const auto nodeOf = [](const std::uint8_t processor, std::uint8_t* const node) {
+      UCHAR value = 0;
+      const bool ok = GetNumaProcessorNode(processor, &value) != FALSE;
+      *node = value;
+      return ok;
+    };
+    const auto maskOf = [](const std::uint8_t node, std::uint64_t* const mask) {
+      ULONGLONG value = 0;
+      const bool ok = GetNumaNodeProcessorMask(node, &value) != FALSE;
+      *mask = value;
+      return ok;
+    };
+    const ULONGLONG nodeMask =
+      FindNumaNodeMask(systemInfo.dwNumberOfProcessors, static_cast<std::uint64_t>(processAffinity), nodeOf, maskOf);
 
     ULONGLONG chosenMask = nodeMask;
     if (moho::CFG_GetArgOption("/NUMAbad", 0, nullptr)) {

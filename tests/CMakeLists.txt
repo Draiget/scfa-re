@@ -413,6 +413,14 @@ set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Ex
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
 
+# The /NUMA node search with the processor counts the POSIX shim reports on large hosts (issue #639).
+add_executable(scfa_numa_node_search_tests EXCLUDE_FROM_ALL sim/NumaNodeSearchTests.cpp)
+target_include_directories(scfa_numa_node_search_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_numa_node_search_tests PRIVATE gtest_main)
+set_target_properties(scfa_numa_node_search_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME numa_node_search COMMAND scfa_numa_node_search_tests)
+set_tests_properties(numa_node_search PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Engine addition: the default animation skeleton saved through a pose's shared_ptr (issue #578).
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL sim/DefaultSkeletonArchiveTests.cpp)
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_engine gtest_main)

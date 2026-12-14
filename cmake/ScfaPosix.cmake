@@ -796,6 +796,8 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+# The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
+_scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 _scfa_linux_portable_test(scfa_visual_preset_tests visual_preset
   tests/render/VisualPresetTests.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
