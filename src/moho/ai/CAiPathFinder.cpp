@@ -529,6 +529,9 @@ CAiPathFinder::CAiPathFinder()
  */
 CAiPathFinder::~CAiPathFinder()
 {
+  // Engine addition (sim_ParallelPath): a search running ahead reads its finder until it ends, so the finder is not
+  // freed before then. Outside the armies phase this returns at once.
+  PATH_AheadFinderWrite(*this, true);
   // The `IPathTraveler` node and the `Broadcaster` base unlink in their own
   // destructors (0x005AA033, 0x005AA04E). Only self-linking them here, as this
   // body used to, left a deleted path finder threaded on the path queue.
