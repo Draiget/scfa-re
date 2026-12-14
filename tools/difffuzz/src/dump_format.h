@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <print>
 
 namespace difffuzz
@@ -16,17 +17,54 @@ namespace difffuzz
   constexpr unsigned long long kDumpBlock = 65536ull;
   constexpr std::uint64_t kHashSeed = 1469598103934665603ull; // FNV-1a offset basis
 
-  /// Without --strict-nan every NaN output word becomes the default quiet
+  /// True for a target whose outputs are doubles (an `(f64)` output layout, as acos and fmod have): each pair of
+  /// output words, low word first, is one value.
+  [[nodiscard]] inline bool DoubleOutputs(
+    const char* outLayout
+  ) noexcept
+  {
+    return outLayout != nullptr && std::strstr(outLayout, "(f64)") != nullptr;
+  }
+
+  /// Whether output word `i` belongs to a NaN: the float in that word, or with `doubles` the double of its pair.
+  [[nodiscard]] inline bool NanOutput(
+    const std::uint32_t* words,
+    const int i,
+    const bool doubles
+  ) noexcept
+  {
+    if (!doubles) {
+      return (words[i] & 0x7F800000u) == 0x7F800000u && (words[i] & 0x007FFFFFu) != 0;
+    }
+    const int low = i & ~1;
+    const std::uint32_t high = words[low + 1];
+    return (high & 0x7FF00000u) == 0x7FF00000u && ((high & 0x000FFFFFu) | words[low]) != 0;
+  }
+
+  /// Without --strict-nan every NaN output becomes the default quiet
   /// NaN, as difffuzz tallies NaN-payload-only differences instead of failing
   /// them: which operand's payload an operation keeps follows the x87/SSE
   /// split and the compiler's operand order, which no source change pins down.
+  /// A double is replaced only when the whole value is a NaN: its low word is
+  /// part of the significand, and a float NaN's shape there is an ordinary
+  /// number (#630).
   inline void CanonicalizeNans(
     std::uint32_t* words,
-    const int count
+    const int count,
+    const bool doubles = false
   ) noexcept
   {
+    if (doubles) {
+      for (int i = 0; i + 1 < count; i += 2) {
+        if (NanOutput(words, i, true)) {
+          words[i] = 0u;
+          words[i + 1] = 0x7FF80000u;
+        }
+      }
+      return;
+    }
     for (int i = 0; i < count; ++i) {
-      if ((words[i] & 0x7F800000u) == 0x7F800000u && (words[i] & 0x007FFFFFu) != 0) {
+      if (NanOutput(words, i, false)) {
         words[i] = 0x7FC00000u;
       }
     }

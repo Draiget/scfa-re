@@ -225,7 +225,7 @@ namespace
     SimFpEnv();
     tg.ours(inCopy, outWords);
     if (!strictNan && !tg.rawOutputs) {
-      difffuzz::CanonicalizeNans(outWords, tg.outWords);
+      difffuzz::CanonicalizeNans(outWords, tg.outWords, difffuzz::DoubleOutputs(tg.outLayout));
     }
   }
 

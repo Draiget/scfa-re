@@ -286,21 +286,15 @@ namespace
     std::printf("\n");
   }
 
-  [[nodiscard]] bool IsNan(
-    const u32 w
-  ) noexcept
-  {
-    return (w & 0x7F800000u) == 0x7F800000u && (w & 0x007FFFFFu) != 0;
-  }
-
   [[nodiscard]] bool OnlyNanPayloadDiffers(
     const u32* a,
     const u32* b,
-    const int n
+    const int n,
+    const bool doubles
   ) noexcept
   {
     for (int i = 0; i < n; ++i) {
-      if (a[i] != b[i] && !(IsNan(a[i]) && IsNan(b[i]))) {
+      if (a[i] != b[i] && !(difffuzz::NanOutput(a, i, doubles) && difffuzz::NanOutput(b, i, doubles))) {
         return false;
       }
     }
@@ -681,7 +675,7 @@ int main(
       bool same = std::memcmp(outR, outO, sizeof(u32) * tg.outWords) == 0 && depthR == depthO && cwR == cwO;
       if (
         !same && !opt.strictNan && !tg.rawOutputs && depthR == depthO && cwR == cwO &&
-        OnlyNanPayloadDiffers(outR, outO, tg.outWords)
+        OnlyNanPayloadDiffers(outR, outO, tg.outWords, difffuzz::DoubleOutputs(tg.outLayout))
       ) {
         // Both sides produced a NaN in every differing word; only which
         // operand's payload propagated differs (x87 picks the larger
@@ -716,7 +710,7 @@ int main(
         u32 retailWords[kMaxWords];
         std::memcpy(retailWords, outR, sizeof(outR));
         if (!opt.strictNan && !tg.rawOutputs) {
-          difffuzz::CanonicalizeNans(retailWords, tg.outWords);
+          difffuzz::CanonicalizeNans(retailWords, tg.outWords, difffuzz::DoubleOutputs(tg.outLayout));
         }
         if (dumpFile != nullptr) {
           dump.Add(dumpFile, tg.name, done, opt.iters, in, tg.inWords, retailWords, tg.outWords);
