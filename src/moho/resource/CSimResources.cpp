@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CSimResources.h"
 
 #include "legacy/math/X87Math.h"
@@ -235,6 +235,11 @@ namespace moho
   void RES_NoteDepositsChanged() noexcept
   {
     gDepositEpoch.fetch_add(1u, std::memory_order_acq_rel);
+  }
+
+  std::uint32_t RES_DepositEpoch() noexcept
+  {
+    return gDepositEpoch.load(std::memory_order_acquire);
   }
 
   /**

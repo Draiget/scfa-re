@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "headless/ReplayRunner.h"
 #include "headless/BotObservation.h"
 #include "headless/SessionLoad.h"
@@ -35,6 +35,8 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
+#include "moho/net/SessionSave.h"
+#include "moho/serialization/SSavedGameHeader.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/misc/CSaveGameRequestImpl.h"
 #include "moho/misc/LaunchInfoBase.h"
@@ -377,7 +379,14 @@ namespace scfa::headless
     // `--resume-from`: the keyframe's header says how far into the stream the session starts.
     std::shared_ptr<std::FILE> keyframeFile;
     moho::SSimKeyframeHeader keyframeHeader{};
-    if (!options.resumeFrom.empty()) {
+    if (!options.resumeFrom.empty() && options.resumeFrom.ends_with(moho::kMultiplayerSaveExtension)) {
+      // A multiplayer save (issue #575): its game part is a keyframe.
+      std::string why;
+      if (!moho::SESSIONSAVE_OpenGame(options.resumeFrom, keyframeFile, keyframeHeader, why)) {
+        result.error = options.resumeFrom + ": " + why;
+        return result;
+      }
+    } else if (!options.resumeFrom.empty()) {
       std::FILE* rawFile = nullptr;
       if (fopen_s(&rawFile, options.resumeFrom.c_str(), "rb") != 0 || rawFile == nullptr) {
         result.error = "cannot read " + options.resumeFrom;
@@ -582,6 +591,8 @@ namespace scfa::headless
     // viewer to -1.
     if (liveLockstep) {
       // LIVE_Setup set it to this player's army, as `CMatchLobby::LaunchGame` does.
+      // Issue #576: `/restoresave` starts the live game from a multiplayer save, as a client's launch does.
+      moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
     } else if (!liveRejoin) {
       launchInfo->mCommandSources.mOriginalSource = options.focusArmy;
     } else {
@@ -928,12 +939,67 @@ namespace scfa::headless
     if (!rejoinRehearsal && !liveRejoin && !liveLockstep && !options.replayPath.starts_with("gpgnet://")) {
       moho::SIM_SetIssueWhilePaused(true);
     }
+    // Issue #608: a live player records its replay as the game client does; a restored game's goes on from the
+    // saved game's replay, so it plays from the start of the game.
+    std::unique_ptr<gpg::Stream> recording;
+    if (liveLockstep && !options.live.recordPath.empty()) {
+      recording = moho::SESSIONSAVE_BeginRecording(
+        moho::VCR_OpenLinkStreamURI(options.live.recordPath.c_str(), moho::ELinkStreamMode::Write), *sessionInfo, true
+      );
+      if (recording == nullptr) {
+        std::println("[{}] --record: {} isn't recorded", label, options.live.recordPath);
+      }
+    }
     std::unique_ptr<moho::ISTIDriver> driver(
       moho::SIM_CreateDriver(
-        static_cast<moho::CClientManagerImpl*>(clientManager), nullptr, sessionInfo->mLaunchInfo, sessionInfo->mSourceId
+        static_cast<moho::CClientManagerImpl*>(clientManager),
+        recording.release(),
+        sessionInfo->mLaunchInfo,
+        sessionInfo->mSourceId
       )
     );
     auto* const simDriver = static_cast<moho::CSimDriver*>(driver.get());
+    // Issue #575: a live lockstep player takes part in multiplayer save votes (net_SessionSaveTestAsk/Answer). Headless
+    // has no user world: every connected client with a command source votes, and the launch the save keeps is this
+    // session's own.
+    struct SLiveSaveWorld
+    {
+      moho::CSimDriver* driver{nullptr};
+      std::shared_ptr<moho::LaunchInfoBase> launch;
+      std::string map;
+      // Each army's command sources and whether it is out of the game, from the last published beat, as the client's
+      // UserArmy list gives them to the vote (SessionStartup.cpp): a defeated player isn't asked.
+      std::vector<moho::SSessionSaveArmy> armies;
+    };
+    static SLiveSaveWorld sLiveSaveWorld;
+    struct SForgetLiveSaveWorld
+    {
+      ~SForgetLiveSaveWorld()
+      {
+        moho::gSessionSaveWorld = nullptr;
+        sLiveSaveWorld = {};
+      }
+    } forgetLiveSaveWorld;
+    if (liveLockstep) {
+      sLiveSaveWorld.driver = simDriver;
+      sLiveSaveWorld.launch = moho::SESSIONSAVE_LaunchToKeep(sessionInfo->mLaunchInfo);
+      sLiveSaveWorld.map = sessionInfo->mMapName.c_str();
+      moho::gSessionSaveWorld = [](moho::SSessionSaveWorld& out) {
+        if (sLiveSaveWorld.driver == nullptr) {
+          return false;
+        }
+        out.driver = sLiveSaveWorld.driver;
+        out.manager = sLiveSaveWorld.driver->GetClientManager();
+        out.launch = sLiveSaveWorld.launch.get();
+        out.map = sLiveSaveWorld.map;
+        out.armies = sLiveSaveWorld.armies;
+        out.header = [](moho::SSavedGameHeader& header) {
+          header = moho::SESSIONSAVE_LaunchHeader(sLiveSaveWorld.launch, sLiveSaveWorld.map);
+          return true;
+        };
+        return out.manager != nullptr;
+      };
+    }
 #if SCFA_SERVER_MODE
     if (viewBench && !options.effectDumpPath.empty()) {
       // Plan WP9.5: the lockstep sim draws for the camera its client gets (cameras decide nothing in the comparison).
@@ -1080,6 +1146,7 @@ namespace scfa::headless
       }
       if (liveLockstep) {
         LIVE_OnFrame(*driver);
+        moho::SESSIONSAVE_MainFrame(*driver); // issue #575
       }
       driver->Dispatch();
       // `--pace`: the issue thread tops up only past the last beat taken from the queue, so holding
@@ -1120,6 +1187,19 @@ namespace scfa::headless
         ++result.beats;
         result.lastBeat = packet->mCurBeat;
         if (liveLockstep) {
+          const std::size_t sources =
+            sLiveSaveWorld.launch != nullptr ? sLiveSaveWorld.launch->mCommandSources.mSrcs.size() : 0u;
+          sLiveSaveWorld.armies.clear();
+          for (const moho::SSTIArmyVariableData& army : packet->mArmyUpdates) {
+            moho::SSessionSaveArmy entry;
+            entry.outOfGame = army.mIsOutOfGame != 0u;
+            for (std::size_t source = 0; source < sources; ++source) {
+              if (army.mValidCommandSources.Contains(static_cast<unsigned int>(source))) {
+                entry.sources.push_back(static_cast<std::uint32_t>(source));
+              }
+            }
+            sLiveSaveWorld.armies.push_back(std::move(entry));
+          }
           LIVE_OnSync(*packet);
           if (LIVE_Done()) {
             stopped = true;

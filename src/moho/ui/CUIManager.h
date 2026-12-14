@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
@@ -148,6 +148,13 @@ namespace moho
      * Address: 0x0084D8E0 (FUN_0084D8E0)
      */
     void DebugMouseOverControl(CD3DPrimBatcher* primBatcher) override;
+
+  private:
+    /**
+     * Engine addition (lua_IncrementalGC), not in the binary: Init, SetNewLuaState and ClearFrames store
+     * `mLuaState` directly there. The outgoing state stops being frame-driven, so its allocations pace it again.
+     */
+    void SetFrameLuaState(LuaPlus::LuaState* state);
 
   public:
     std::uint32_t mUnknown04 = 0;                                // +0x04

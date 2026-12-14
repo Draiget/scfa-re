@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition (in-game launcher plan, .plans/ingame-launcher, WP4-WP5): the in-game launcher's online service
 // (src/moho/app/OnlineLauncher.h).
 
@@ -34,6 +34,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/console/CConCommand.h"
+#include "moho/net/SessionSave.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -1401,22 +1402,48 @@ namespace
     return 0;
   }
 
+  /**
+   * ok, why = FafOnline_SignOut([forgetBrowser]): forgets this server's kept sign-in and starts the online service
+   * again, signed out (as a server switch does: FAF's lobby, the chat, our control services, a hosted game and the
+   * library's searches all held the old account). With forgetBrowser, FAF's sign-out page opens in the browser too:
+   * the device-code page otherwise approves the account the browser is still signed in to, so another account can't
+   * be picked (#596). False and why during a match, and when the sign-in came from outside the game.
+   */
   int SignOutBody(
     lua_State* const L
   )
   {
-    (void)L;
+    const bool forgetBrowser = lua_toboolean(L, 1) != 0;
     Service& s = TheService();
-    s.lobby.Disconnect();
-    s.lobbyStarted = false;
-    s.lobbyRetryAt = {};
-    s.lobbyFailures = 0;
-    s.haveMe = false;
-    s.auth.Logout();
-    s.accountWritten.clear();
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "leave the game first");
+      return 2;
+    }
+    if (s.OutsideToken()) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "this game took its FAF sign-in from the program that started it; sign out there");
+      return 2;
+    }
+    const std::string logoutUrl = s.auth.Endpoints().oauthUrl + "/oauth2/sessions/logout";
+    s.auth.Logout(); // empties this server's token file
     std::error_code ignored;
     std::filesystem::remove(DataFolder() / CurrentServer().accountFile, ignored);
-    return 0;
+    LogLine("signed out of FAF");
+    moho::LIBRARY_Shutdown(); // its searches and downloads sign in with the old account
+    gService.reset();         // the next call makes it again, signed out
+    if (forgetBrowser) {
+      LogLine("opening FAF's sign-out page in the browser");
+      std::thread([logoutUrl] {
+        const auto opened = platform::process::OpenInBrowser(logoutUrl);
+        const std::string line = opened ? std::string("the browser took FAF's sign-out page")
+                                        : "FAF's sign-out page didn't open: " + opened.error();
+        LogLine(line.c_str());
+      }).detach();
+    }
+    lua_pushboolean(L, 1);
+    lua_pushnil(L);
+    return 2;
   }
 
   /** Connects to FAF's lobby again after it failed (its last message stays until the new try reports). */
@@ -2679,12 +2706,34 @@ namespace
   }
 
   /** Why the player can't join `lobby` now, or empty. */
+  /**
+   * Issue #352: a player's own lobby on our servers ("hosted") still in its lobby with a human seat nobody has: any
+   * signed-in player may claim that seat as they join (ControlServiceClient::ClaimLobbySeat).
+   */
+  bool HasClaimableSeat(
+    const ServerRoom& lobby
+  )
+  {
+    if (lobby.origin != "hosted" || (lobby.state != "starting" && lobby.state != "lobby")) {
+      return false;
+    }
+    for (const ServerSeat& seat : lobby.seats) {
+      if (seat.kind != "ai" && seat.uid.empty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )
   {
     if (std::string why = ServerJoinUnavailable(); !why.empty()) {
       return why;
+    }
+    if (lobby.join.empty() && HasClaimableSeat(lobby)) {
+      return {};
     }
     if (lobby.join.empty()) {
       return lobby.watch.empty() ? "You have no seat in this game." : "You may only watch this game.";
@@ -2855,15 +2904,19 @@ namespace
       return BeginServerJoin(s, key, *join);
     }
     const ServerRoom* found = nullptr;
+    ControlServiceClient* foundControl = nullptr;
     std::vector<ServerRoom> lobbies;
+    std::vector<ControlServiceClient*> lobbyControls;
     for (const auto& control : s.controls) {
       for (ServerRoom& lobby : control->Lobbies()) {
         lobbies.push_back(std::move(lobby));
+        lobbyControls.push_back(control.get());
       }
     }
-    for (const ServerRoom& lobby : lobbies) {
-      if (lobby.key == key) {
-        found = &lobby;
+    for (std::size_t i = 0; i < lobbies.size(); ++i) {
+      if (lobbies[i].key == key) {
+        found = &lobbies[i];
+        foundControl = lobbyControls[i];
       }
     }
     ServerRoom fromRequest;
@@ -2882,6 +2935,14 @@ namespace
     }
     if (std::string why = WhyNotJoinable(*found); !why.empty()) {
       return std::unexpected(why);
+    }
+    if (found->join.empty() && foundControl != nullptr) {
+      // Issue #352: an open seat of another player's lobby; one request to the service, as for a listed player game.
+      auto join = foundControl->ClaimLobbySeat(key);
+      if (!join) {
+        return std::unexpected(join.error());
+      }
+      return BeginServerJoin(s, key, *join);
     }
     return BeginServerJoin(s, key, found->join);
 #else
@@ -3445,6 +3506,9 @@ namespace
       spec.engineArgs = {"/init", s.realInit};
     }
     spec.folder = (DataFolder() / "hosted").string();
+    if (moho::gSessionSaveFolder != nullptr) {
+      spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
+    }
     spec.version = gpg::diag::BuildVersion();
     // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
     spec.publicHost.clear();
@@ -3640,7 +3704,8 @@ namespace
       &Binding<&SignOutBody>,
       nullptr,
       "<global>",
-      "FafOnline_SignOut() - leaves FAF's lobby and forgets the kept sign-in."
+      "FafOnline_SignOut([forgetBrowser]) - forgets the kept sign-in and leaves FAF's lobby; with forgetBrowser also "
+      "opens FAF's sign-out page in the browser. Returns ok, why."
     );
     static CScrLuaBinder page(
       moho::SCR_UserLuaInitSet(),

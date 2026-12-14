@@ -310,6 +310,15 @@ target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 
+# The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h), as Windows runs it
+# (tests/shell): header-only, no window.
+add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MouseButtonStateTests.cpp")
+target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
+set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
@@ -346,6 +355,15 @@ target_include_directories(scfa_user_command_queue_tests PRIVATE "${PROJECT_SOUR
 target_link_libraries(scfa_user_command_queue_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
+# Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
+# client's sound manager, so CI's Linux job runs it.
+add_executable(scfa_script_sound_reap_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/audio/ScriptSoundReapTests.cpp")
+target_include_directories(scfa_script_sound_reap_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_script_sound_reap_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_script_sound_reap_tests PROPERTIES FOLDER "Tests/Audio")
+add_test(NAME script_sound_reap COMMAND scfa_script_sound_reap_tests)
+set_tests_properties(script_sound_reap PROPERTIES LABELS "Audio")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD

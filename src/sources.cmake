@@ -661,6 +661,7 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/tasks/CUnitMobileBuildTask.cpp
   moho/unit/Broadcaster.cpp
   moho/unit/CUnitMotion.cpp
+  moho/unit/MotionPrepass.cpp
   moho/unit/tasks/CBuildTaskHelperTypeInfo.cpp
   moho/unit/tasks/CUnitCaptureTask.cpp
   moho/unit/tasks/CUnitMobileBuildTaskTypeInfo.cpp
@@ -1136,6 +1137,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CReplayClient.cpp
   moho/net/PeerFeatures.cpp
   moho/net/RejoinKey.cpp
+  moho/net/SessionSave.cpp
   moho/serialization/SSavedGameArmyInfoVectorReflection.cpp
   gpg/core/reflection/SerializationError.cpp
   gpg/core/streams/BinaryReader.cpp
@@ -1212,5 +1214,6 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
+  platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
 )

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 
 // A server game the player's own game hosts (src/online/HostedGame.h): its seats, match file, join lines and the
 // server's arguments, and the child program it runs (platform::process::Child).
@@ -131,6 +131,14 @@ TEST(
   EXPECT_EQ(args[7], "1200");
   EXPECT_EQ(args[8], "/init");
   EXPECT_EQ(args[9], "init_faf.lua");
+  // Issue #577: the host's save folder, for a lobby that restores one of the host's saves.
+  HostedGameSpec withSaves = spec;
+  withSaves.saveFolder = "C:/saves";
+  const auto saveArgs = scfa::online::HostedServerArgs(withSaves, "m.lua");
+  ASSERT_GE(saveArgs.size(), 12u);
+  EXPECT_EQ(saveArgs[8], "--restore-folder");
+  EXPECT_EQ(saveArgs[9], "C:/saves");
+  EXPECT_EQ(saveArgs[10], "/init");
 }
 
 TEST(

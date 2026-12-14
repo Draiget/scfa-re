@@ -1,7 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "remote/client/NetworkSimDriver.h"
 #include "remote/FocusAndCameras.h"
+#include "remote/SaveVoteMessages.h"
+#include "moho/net/SessionSave.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "remote/SpeedLimit.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -107,6 +109,7 @@ namespace scfa::remote::client
     std::int32_t net_ClientPredictPoses = 1;
     std::int32_t net_ClientPredictWalk = 1;
     std::int32_t net_ClientPredictShotsMs = 300;
+    std::int32_t net_ClientPredictTrace = 0;
 
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredict(
       "net_ClientPredict",
@@ -130,6 +133,12 @@ namespace scfa::remote::client
       "Server-mode games: 1 (default) draws your own units' bodies and animation where they are predicted; 0 moves "
       "only their position (selection ring, bars) and leaves the body on the display's beat.",
       &net_ClientPredictPoses
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictTrace(
+      "net_ClientPredictTrace",
+      "Server-mode games, for diagnosis: an own unit's entity id whose prediction goes to the log every display tick "
+      "(PREDLOG lines: beats, the server's place, the predicted and the shown place, its goal); 0 (default) none.",
+      &net_ClientPredictTrace
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictWalk(
       "net_ClientPredictWalk",
@@ -356,6 +365,17 @@ namespace scfa::remote::client
       }
     }
     mAvailable = ::CreateEventW(nullptr, TRUE, FALSE, nullptr); // manual reset: set while packets wait
+    mUid = uid;
+    // Issue #577: the server runs this game's save vote; the save panel's ask and answer go to it.
+    moho::SESSIONSAVE_ClearRemoteVote();
+    moho::gSessionSaveRemoteAsk = [] {
+      const std::vector<std::uint8_t> message = EncodeSaveVoteAsk();
+      return SendServerGameMessage(message);
+    };
+    moho::gSessionSaveRemoteAnswer = [](const bool yes) {
+      const std::vector<std::uint8_t> message = EncodeSaveVoteAnswer(yes);
+      return SendServerGameMessage(message);
+    };
     (void)mClientManager.CreateLocalClient(playerName, clientIndex, uid, sourceId);
     mClientManager.SetLoadedHandler([] {
       const std::uint8_t loaded = static_cast<std::uint8_t>(net::ESeatMessage::Loaded);
@@ -374,6 +394,9 @@ namespace scfa::remote::client
   CNetworkSimDriver::~CNetworkSimDriver()
   {
     LogSummary("end");
+    moho::gSessionSaveRemoteAsk = nullptr;
+    moho::gSessionSaveRemoteAnswer = nullptr;
+    moho::SESSIONSAVE_ClearRemoteVote();
     if (mAvailable != nullptr) {
       (void)::CloseHandle(mAvailable);
     }
@@ -663,7 +686,24 @@ namespace scfa::remote::client
     // and the unit acts on it the predictor's reaction later. Measured from the newest view, not from the buffer's
     // target depth: the display can stand further behind than that (slow frames), and orders then showed late.
     const std::int32_t behind = mPredict.NewestBeat() >= displayBeat ? mPredict.NewestBeat() - displayBeat : 0;
-    const std::int32_t lead = behind + PredictLead() + mPredict.ReactionBeats();
+    const std::int32_t wanted = behind + PredictLead() + mPredict.ReactionBeats();
+    // The lead shown moves with the display, a beat a tick: a view that comes a tick late (or two at once) changes
+    // `behind` for a tick, and following it stopped every own unit for a tick and moved it two the next. The lead
+    // follows what it should be once that has stood a while, a beat at a time, or at once when far off.
+    constexpr std::int32_t kLeadSettleTicks = 5;
+    constexpr std::int32_t kLeadFarBeats = 3;
+    if (mLeadHeld < 0 || std::abs(wanted - mLeadHeld) > kLeadFarBeats) {
+      mLeadHeld = wanted;
+      mLeadDrift = 0;
+    } else if (stamp.advanced) {
+      const std::int32_t way = wanted > mLeadHeld ? 1 : (wanted < mLeadHeld ? -1 : 0);
+      mLeadDrift = way == 0 ? 0 : (mLeadDrift * way > 0 ? mLeadDrift + way : way);
+      if (std::abs(mLeadDrift) >= kLeadSettleTicks) {
+        mLeadHeld += way;
+        mLeadDrift = 0;
+      }
+    }
+    const std::int32_t lead = mLeadHeld;
     mPredict.BeginDisplay(displayBeat, lead, stamp.advanced);
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData>& delivered = mOwnDelivered->units;
     std::unordered_set<std::uint32_t> inPacket;
@@ -718,6 +758,37 @@ namespace scfa::remote::client
       led.insert_or_assign(id, std::pair{held->second.mLastTransform, held->second.mCurTransform});
       offsets.push_back({dataPos, held->second.mCurTransform.pos_ - dataPos});
     });
+    if (net_ClientPredictTrace != 0) {
+      const auto id = static_cast<std::uint32_t>(net_ClientPredictTrace);
+      SSynthTransform data;
+      SSynthTransform raw;
+      const bool hasData = mPredict.RawAt(id, mPredict.NewestBeat(), data);
+      const bool hasRaw = mPredict.RawAt(id, mPredict.LedBeat(), raw);
+      const auto shown = led.find(id);
+      float gx = 0.0f;
+      float gz = 0.0f;
+      const bool hasGoal = mPredict.NewestGoal(id, gx, gz);
+      if (hasData || shown != led.end()) {
+        gpg::Logf(
+          "PREDLOG %.4f display %d led %d newest %d adv %d data %.3f %.3f raw %.3f %.3f shown %.3f %.3f goal %.3f %.3f "
+          "react %d",
+          std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(),
+          displayBeat,
+          mPredict.LedBeat(),
+          mPredict.NewestBeat(),
+          stamp.advanced ? 1 : 0,
+          hasData ? data.px : 0.0f,
+          hasData ? data.pz : 0.0f,
+          hasRaw ? raw.px : 0.0f,
+          hasRaw ? raw.pz : 0.0f,
+          shown != led.end() ? shown->second.second.pos_.x : 0.0f,
+          shown != led.end() ? shown->second.second.pos_.z : 0.0f,
+          hasGoal ? gx : 0.0f,
+          hasGoal ? gz : 0.0f,
+          mPredict.ReactionBeats()
+        );
+      }
+    }
     LeadOwnPoses(packet, led, stamp.advanced);
     LeadOwnShots(packet, offsets, stamp.advanced);
     if (mViewsTaken >= mPredictLogged + kSummaryEveryViews) {
@@ -1445,6 +1516,31 @@ namespace scfa::remote::client
         return;
       }
       DeliverChat(sender, payload);
+      return;
+    }
+    case net::ESeatMessage::SaveVote: {
+      // Issue #577: the server's save vote as it stands, for the save panel.
+      const std::optional<SSaveVoteState> state = DecodeSaveVoteState(message);
+      if (!state) {
+        return;
+      }
+      moho::SRemoteSaveVote vote;
+      vote.id = state->id;
+      constexpr const char* kPhases[] = {"idle", "voting", "saving", "saved", "failed"};
+      vote.phase = kPhases[static_cast<std::size_t>(state->phase)];
+      vote.text = state->text;
+      vote.path = state->file;
+      vote.asker = state->asker;
+      vote.askerIsLocal = state->askerUid == mUid;
+      vote.secondsLeft = static_cast<double>(state->secondsLeft);
+      for (const SSaveVoteVoter& voter : state->voters) {
+        constexpr const char* kAnswers[] = {"waiting", "no", "yes"};
+        vote.voters.push_back(
+          moho::SRemoteSaveVoter{voter.name, kAnswers[static_cast<std::size_t>(voter.answer)], voter.uid == mUid}
+        );
+      }
+      gpg::Logf("SAVE: server vote %u %s: %s", vote.id, vote.phase.c_str(), vote.text.c_str());
+      moho::SESSIONSAVE_SetRemoteVote(std::move(vote));
       return;
     }
     case net::ESeatMessage::FocusArmy: {

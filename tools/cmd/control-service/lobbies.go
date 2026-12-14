@@ -515,6 +515,25 @@ func (s *server) lobbyRoute(w http.ResponseWriter, r *http.Request, cfg *Config,
 		if p != nil {
 			p.refreshSoon()
 		}
+	case sub == "claim" && r.Method == http.MethodPost:
+		// An open seat of a player's hosted lobby, for any signed-in player (#352): its join line, one seat each.
+		if who.UID == 0 {
+			fail(w, http.StatusForbidden, errors.New("a seat is claimed in a signed-in player's name"))
+			return
+		}
+		if p == nil {
+			fail(w, http.StatusNotFound, fmt.Errorf("no host %q", hostName))
+			return
+		}
+		line, code, err := p.claimSeat(r.Context(), key, who)
+		if err != nil {
+			s.stats.count("claims_refused")
+			fail(w, code, err)
+			return
+		}
+		p.flush(r.Context()) // the lobby with the claimer in the seat, to everyone following it
+		s.stats.count("seats_claimed")
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "join": line})
 	case sub == "armies" && r.Method == http.MethodGet:
 		// Every army's economy and units: for those who run the game only (a player would see the enemy's).
 		if !canOperate(cfg, who, st.Meta) {

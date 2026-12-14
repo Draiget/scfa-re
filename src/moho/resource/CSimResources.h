@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include "platform/FieldOrder.h"
@@ -150,6 +150,8 @@ namespace moho
   /// Engine addition (sim_DepositIndex): a deposit list was written outside `AddDeposit` (a load), so
   /// every thread rebuilds its deposit index.
   void RES_NoteDepositsChanged() noexcept;
+  /// Engine addition (sim_PlaceCheckMemo): moves whenever any deposit list changes (see RES_NoteDepositsChanged).
+  [[nodiscard]] std::uint32_t RES_DepositEpoch() noexcept;
 
   static_assert(std::is_polymorphic<ISimResources>::value, "ISimResources must remain polymorphic");
   SCFA_LAYOUT_ASSERT(offsetof(CSimResources, deposits_) == 0x0C, "CSimResources::deposits_ offset must be 0x0C");

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Part of LuaObject.cpp, included there: LuaState setup and object serialization.
 
 /**
@@ -267,6 +267,15 @@ void TObject::MemberSerialize(
 )
 {
   Ensure(archive != nullptr, "archive");
+
+  // Engine addition (issue #577): a C closure that stands for another value is written as that value.
+  if (tt == LUA_CFUNCTION && gLuaSaveCClosureAs != nullptr) {
+    TObject other{};
+    if (gLuaSaveCClosureAs(static_cast<const CClosure*>(value.p), other)) {
+      other.MemberSerialize(archive, 0, ownerRef);
+      return;
+    }
+  }
 
   if (tt > LUA_TSTRING) {
     lua_State* const ownerState = ownerRef.TryUpcastLuaThreadState();

@@ -1,5 +1,5 @@
 ﻿// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include "gpg/core/containers/DList.h"
@@ -1251,6 +1251,12 @@ namespace moho
      * Verifies save mode is allowed and serializes this `Sim` into the provided write archive.
      */
     void SaveState(gpg::WriteArchive* archive);
+    /**
+     * Engine addition (issue #578): true while `SaveState` would refuse, i.e. while a campaign cinematic plays
+     * (`/lua/cinematics.lua::IsOpEnded`: entering an NIS sets `ScenarioInfo.OpEnded` until it ends). False when the
+     * check itself fails.
+     */
+    [[nodiscard]] bool SaveRefusedNow();
 
     /**
      * Address: 0x007457F0 (FUN_007457F0, ?Shutdown@Sim@Moho@@QAEXXZ)
