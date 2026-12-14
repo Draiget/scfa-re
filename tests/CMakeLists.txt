@@ -857,6 +857,14 @@ set_target_properties(scfa_audio_tests PROPERTIES FOLDER "Tests/Audio")
 add_test(NAME audio_cue_recovery COMMAND scfa_audio_tests)
 set_tests_properties(audio_cue_recovery PROPERTIES LABELS "Audio")
 
+# A developer window takes its owner only when shown (src/platform/sdl/ToolWindow.cpp, issue #593). It
+# makes real windows, so it skips where the window system can't start.
+add_executable(scfa_shell_tool_window_tests EXCLUDE_FROM_ALL shell/ToolWindowOwnerTests.cpp)
+target_link_libraries(scfa_shell_tool_window_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_shell_tool_window_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME shell_tool_window_owner COMMAND scfa_shell_tool_window_tests)
+set_tests_properties(shell_tool_window_owner PROPERTIES LABELS "Shell")
+
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.

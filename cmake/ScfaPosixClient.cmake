@@ -427,3 +427,13 @@ target_include_directories(scfa_vulkan_swapchain_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_swapchain_tests PRIVATE gtest_main)
 add_test(NAME vulkan_swap_chain COMMAND scfa_vulkan_swapchain_tests)
+
+# A developer window takes its owner only when shown (src/platform/sdl/ToolWindow.cpp, issue #593); it makes real
+# windows, so it skips where the window system can't start.
+add_executable(scfa_tool_window_owner_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/ToolWindowOwnerTests.cpp")
+target_include_directories(scfa_tool_window_owner_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_tool_window_owner_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_tool_window_owner_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME tool_window_owner COMMAND scfa_tool_window_owner_tests)
+set_tests_properties(tool_window_owner PROPERTIES LABELS "Shell")
