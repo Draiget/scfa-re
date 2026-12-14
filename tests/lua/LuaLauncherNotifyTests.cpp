@@ -100,9 +100,9 @@ namespace
       notifier:Add('friend', 'Bob', 'Online')
     )");
     EXPECT_EQ(Num("return table.getn(desktop)"), 3.0);
-    EXPECT_EQ(Str("return desktop[1].title"), "FAF RE - Message from Ada");
-    EXPECT_EQ(Str("return desktop[1].body"), "Open FAF RE to read the message.");
-    EXPECT_EQ(Str("return desktop[2].body"), "Open FAF RE to read the message.");
+    EXPECT_EQ(Str("return desktop[1].title"), "scfa-re - Message from Ada");
+    EXPECT_EQ(Str("return desktop[1].body"), "Open the game to read the message.");
+    EXPECT_EQ(Str("return desktop[2].body"), "Open the game to read the message.");
     EXPECT_EQ(Str("return desktop[3].body"), "Join Ada");
     EXPECT_EQ(Str("return notifier.notices[4].text"), "private text");
   }

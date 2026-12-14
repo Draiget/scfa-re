@@ -33,9 +33,9 @@ function Notifier:Add(kind, title, text, action)
         -- The Windows notification history can be visible on the lock screen.
         local body = notice.text
         if kind == 'message' or kind == 'mention' then
-            body = 'Open FAF RE to read the message.'
+            body = 'Open the game to read the message.'
         end
-        FafOnline_DesktopNotice('FAF RE - ' .. title, body)
+        FafOnline_DesktopNotice('scfa-re - ' .. title, body)
     end
     LOG('LAUNCHER: notice: ' .. kind .. ': ' .. title .. (text and text ~= '' and (' - ' .. text) or ''))
     self:Toast(notice)
