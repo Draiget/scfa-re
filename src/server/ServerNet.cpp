@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "platform/PlatformDefines.h"
 #include "server/ServerNet.h"
 #include "remote/SpeedLimit.h"
@@ -191,12 +191,32 @@ namespace scfa::server
     mLobby.AddParticipant(uid);
   }
 
+  void CServerNet::PrepareRecovery()
+  {
+    mRecovering = true;
+    mJoinWaitOver = true; // every player was in the game: nobody "never joined"
+    for (auto& [uid, seat] : mSeats) {
+      seat.joinedEver = true;
+      seat.loaded = true;
+      seat.lost = true;        // until they're back, with the reconnect window from the start
+      seat.substituted = true; // their first join here is a return: the view comes whole
+      seat.startSent = true;   // their game is past its launch: rosters and chat go to it
+      seat.seat->MarkLoaded(); // their game loaded the map long ago and doesn't say so again
+    }
+    mLobby.Close();
+  }
+
   std::expected<void, std::string> CServerNet::Start()
   {
     if (auto opened = mLinks.Open(mConfig.listen); !opened) {
       return opened;
     }
     mStartUs = NowUs();
+    if (mRecovering) {
+      for (auto& [uid, seat] : mSeats) {
+        seat.lostAtUs = mStartUs;
+      }
+    }
     mThread = std::thread([this] {
       Run();
     });

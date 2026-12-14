@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <array>
@@ -90,6 +90,17 @@ namespace scfa::remote
       mPauseAllowed.store(allowed, std::memory_order_relaxed);
     }
 
+    /**
+     * Issue #196: while a recovered game catches up on its old replay (server/RecoveryFeed.h), its player's own
+     * commands are refused: the beats being played are the recorded game's.
+     */
+    void SetHoldLive(
+      const bool hold
+    ) noexcept
+    {
+      mHoldLive.store(hold, std::memory_order_relaxed);
+    }
+
     [[nodiscard]] std::uint64_t Refused(
       moho::ECmdStreamOp op
     ) const noexcept
@@ -111,5 +122,6 @@ namespace scfa::remote
     BeatHook mBeatHook;
     std::array<std::uint64_t, kOpCount> mRefused{};
     std::atomic<bool> mPauseAllowed{true};
+    std::atomic<bool> mHoldLive{false};
   };
 } // namespace scfa::remote
