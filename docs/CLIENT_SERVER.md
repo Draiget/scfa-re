@@ -51,7 +51,7 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
 
 ### Corrections
 
-New knowledge changes where a unit should stand: a view showing the order went in a beat later than guessed, a path around a cliff, a unit blocked by another. Each display tick the client works out again where the unit should have been on the previous tick; the difference from what it showed becomes an offset that fades with a time constant of `net_ClientPredictSmoothMs` (150 ms by default). The unit therefore never jumps; it slows down or catches up for a moment. A change of the lead is handled the same way. A correction longer than 12 world units (a teleport, a unit dropped from a transport) is applied at once.
+New knowledge changes where a unit should stand: a view showing the order went in a beat later than guessed, a path around a cliff, a unit blocked by another. Each display tick the client works out again where the unit should have been on the previous tick; the difference from what it showed becomes an offset that fades with a time constant of `net_ClientPredictSmoothMs` (150 ms by default). The unit therefore never jumps; it slows down or catches up for a moment. A correction that lengthens the drawn step adds at most half of the unit's own step. A unit on its way, whose order's point is still a few steps off and whose server data still shows it going the way it was drawn going, slows on screen to no less than half of the last tick's step. A new order makes the server slow a walking unit for a few beats, and the prediction, running ahead of the newest view, carries that change of pace on; without this the unit stopped dead or stepped back on screen. A change of the lead is handled the same way. A correction longer than 12 world units (a teleport, a unit dropped from a transport) is applied at once.
 
 A refused or dropped order removes its prediction, and the unit eases back to where the server keeps it.
 
@@ -71,6 +71,7 @@ Effects are made when their view arrives, which is about the buffer's depth befo
 | `net_ClientPredictPoses` | 1 | 0 leaves own units' bodies and animation on the display's beat (only their position leads) |
 | `net_ClientPredictWalk` | 1 | 0 leaves led units' legs as the data's bones have them (needs `net_ClientPredictPoses` 1) |
 | `net_ClientPredictShotsMs` | 300 | how long an own shot's start at its led unit fades; 0 shows shots where the server has them |
+| `net_ClientPredictTrace` | 0 | an own unit's entity id: its prediction is logged every display tick (`PREDLOG`), for diagnosis |
 
 Every 600 views the game log has a line `server driver: own units: ...` with the moves predicted, the lead, the reaction (beats, and how many orders measured it), how many places were shown ahead and past the newest view, the corrections (count, mean and largest length), how many snapped, and how many poses were placed with the led units (and of them, with the bones of a view ahead of the display), how many of those had their walk clip moved (and of those, while the data's bones still stood), and how many own shots started at a led unit.
 
