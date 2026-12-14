@@ -665,6 +665,24 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
 target_link_libraries(scfa_win32_shim_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_win32_shim_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME win32_shim_handles COMMAND scfa_win32_shim_tests)
+# On macOS the worker pools' dispatches ask the kernel for the CPU count at most once per refresh
+# period (issue #633): the test defines sysctlbyname itself and counts the engine's queries. The UI
+# pool belongs to the client, so its one file is compiled in here.
+if(SCFA_PLATFORM_MACOS)
+  add_executable(scfa_macos_worker_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/macos/WorkerPoolCpuQueryTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/moho/app/UserWorkerPool.cpp")
+  target_link_libraries(scfa_macos_worker_pool_tests PRIVATE scfa_sim gtest_main)
+  set_target_properties(scfa_macos_worker_pool_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME macos_worker_pool_cpu_queries COMMAND scfa_macos_worker_pool_tests
+    --gtest_filter=-MacOsWorkerPool.WithTheCacheOff*:MacOsWorkerPool.AMatchsLaunchArgumentsLeaveTheCacheOn)
+  # The switch is read once per process, so its tests run in processes of their own.
+  add_test(NAME macos_worker_pool_cpu_queries_uncached
+    COMMAND scfa_macos_worker_pool_tests /nocpucountcache --gtest_filter=MacOsWorkerPool.WithTheCacheOff*)
+  add_test(NAME macos_worker_pool_cpu_queries_launch_args
+    COMMAND scfa_macos_worker_pool_tests --gtest_filter=MacOsWorkerPool.AMatchsLaunchArgumentsLeaveTheCacheOn)
+  set_tests_properties(macos_worker_pool_cpu_queries macos_worker_pool_cpu_queries_uncached
+    macos_worker_pool_cpu_queries_launch_args PROPERTIES LABELS "Sim")
+endif()
 # Two CNetUDPConnectors in one process over loopback sockets and through peer transports, as
 # Windows runs them (tests/CMakeLists.txt).
 add_executable(scfa_peer_transport_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PeerTransportTests.cpp")
