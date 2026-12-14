@@ -228,11 +228,11 @@ Windows, with CMake and clang-cl, for x64 and x86. The C/C++ runtime is linked s
 ### Requirements
 
 - **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. CI uses 22.1.7.
-- **Visual Studio 2022** with the C++ workload. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. Visual Studio Build Tools 2022 with the C++ workload should work too, but has not been tested.
+- **Visual Studio 2022 or Visual Studio 2026** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. With Visual Studio 2026, also install Visual Studio 2022's toolset (below).
 - **CMake 3.25+ and Ninja**, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
 - **Git**.
 
-Visual Studio 18 does not work: its static runtime imports a DLL that the `headless` import check refuses, which fails the build. If both versions are installed, build from a Visual Studio 2022 developer prompt; otherwise the build picks the newest one.
+CI and the releases build with MSVC 14.44, Visual Studio 2022's toolset. Visual Studio 2026 installs it as the component "MSVC v143 - VS 2022 C++ x64/x86 build tools"; its own default toolset, 14.50 or later, is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with Visual Studio 2026, build from a prompt set up for 14.44 (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.44`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\14.44.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
 
 ### Building
 
