@@ -42,6 +42,7 @@
 #include "moho/app/OutsideLaunch.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
+#include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
 
 // crashtest lua_table_corrupt builds a raw VM; lua_open is recovered in
@@ -608,7 +609,8 @@ int WINAPI WinMain(
       }
       selectedMask = static_cast<DWORD_PTR>(1ULL << bitIndex);
     }
-    (void)::SetProcessAffinityMask(::GetCurrentProcess(), selectedMask);
+    // Engine change: through the CPU budget, so the worker pools size to the one CPU (CpuBudget.h).
+    (void)moho::SetProcessCpus(selectedMask);
   }
 
   if (moho::CFG_GetArgOption("/purgecache", 0, nullptr)) {

@@ -72,9 +72,9 @@ namespace moho
   [[nodiscard]] unsigned int ProcessCpusNow() noexcept;
 
   /**
-   * Engine addition (issue #633): the engine's way to change the process's CPUs (`--cpus`, Lua's
-   * `SetProcessAffinityMask`). Sets them, then refreshes `ProcessCpuBudget` (unless `/nocpucountcache`),
-   * so the pools size to the new set at their next dispatch. False when the OS refuses the mask.
+   * Engine addition (issue #633): the engine's way to change the process's CPUs (`--cpus`,
+   * `/singleproc`, Lua's `SetProcessAffinityMask`). Sets them, then refreshes `ProcessCpuBudget` (unless
+   * `/nocpucountcache`), so the pools size to the new set at their next dispatch. False when the OS refuses the mask.
    */
   [[nodiscard]] bool SetProcessCpus(std::uintptr_t mask) noexcept;
 } // namespace moho
