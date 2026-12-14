@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // Run the launcher's and game's scale transitions without a window.
 
 #include <fstream>
@@ -26,6 +26,11 @@ namespace
         function SessionIsActive() return active end
         function GetNumRootFrames() return 0 end
         function LOG() end
+        threads = {}
+        function ForkThread(callback) table.insert(threads, callback) end
+        function WaitSeconds() end
+        battleOwnsScreen = false
+        leaves = {}
         -- LayoutHelpers.ScaleNumber rounds down after applying the layout scale.
         function PointSize(points) return math.floor(layout * FontSize(points)) end
         function import(path)
@@ -34,6 +39,13 @@ namespace
               GetCurrentProfile = function() return 1 end,
               GetFromCurrentProfile = function() return options end,
               SetToCurrentProfile = function(key, value) options = value end,
+            }
+          elseif path == '/scfa/modules/lua/ui/launcher/battle.lua' then
+            return {
+              Leave = function(page)
+                table.insert(leaves, page)
+                return battleOwnsScreen
+              end,
             }
           elseif path == '/lua/maui/layouthelpers.lua' then
             return {
@@ -85,5 +97,29 @@ namespace
     Run("options.menu_text_scale = 0 BeginScreen(true)");
     EXPECT_EQ(Num("return PointSize(14)"), 14);
     EXPECT_EQ(Num("return options.ui_scale"), 1.25);
+  }
+
+  // The options dialog calls the `set` of both pre-game sizes when Apply is pressed: one rebuild follows, a frame
+  // later, and none at startup or in a match; a background battle hands the rebuild to the launcher's return path.
+  TEST_F(
+    LuaUiScale,
+    AChosenMenuSizeAppliesOnceAndOnlyInTheMenus
+  )
+  {
+    Run("OnMenuChosen('menu_scale', 1.5, true)");
+    EXPECT_EQ(Num("return table.getn(threads)"), 0.0);
+    Run("BeginScreen(false) OnMenuChosen('menu_scale', 1.5)");
+    EXPECT_EQ(Num("return table.getn(threads)"), 0.0);
+
+    Run("BeginScreen(true) options.menu_scale = 1.5");
+    Run("OnMenuChosen('menu_scale', 1.5) OnMenuChosen('menu_text_scale', 0)");
+    EXPECT_EQ(Num("return table.getn(threads)"), 1.0);
+    Run("threads[1]()");
+    EXPECT_EQ(Str("return table.concat(leaves, ',')"), "Options");
+    EXPECT_EQ(Num("return layout"), 1.5);
+
+    // Over a background battle the launcher's return path rebuilds, so the scale isn't applied here.
+    Run("threads = {} battleOwnsScreen = true options.menu_scale = 1 OnMenuChosen('menu_scale', 1) threads[1]()");
+    EXPECT_EQ(Num("return layout"), 1.5);
   }
 } // namespace

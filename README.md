@@ -124,7 +124,7 @@ The game starts into its own launcher. It signs in to FAF, lists FAF's games nex
 
 #### Sizing the menus and the game interface
 
-Open **Options → Interface** in the launcher. To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu scale** to make text follow the size of the controls again.
+In the launcher's **Options**, **Menu Settings** holds the two pre-game sizes and **Interface** the in-game UI scale (FAF's classic options dialog keeps all three under **Interface**). To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu scale** to make text follow the size of the controls again.
 
 | Setting | What it changes |
 |---|---|
