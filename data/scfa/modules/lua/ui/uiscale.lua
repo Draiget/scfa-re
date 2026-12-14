@@ -154,8 +154,9 @@ local function ScreenScale(gameScale)
         return Effective(gameScale), 1
     end
     local options = Options()
-    local scale = Effective(options.menu_scale or gameScale)
-    local text = options.menu_text_scale or 0
+    -- The profile is a file the player can edit: anything but a number counts as unset.
+    local scale = Effective(tonumber(options.menu_scale) or gameScale)
+    local text = tonumber(options.menu_text_scale) or 0
     -- Percentages are absolute. Keep text within the fixed-height menu rows.
     return scale, text > 0 and math.min(text / scale, 1.5) or 1
 end

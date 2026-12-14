@@ -96,6 +96,10 @@ namespace
     EXPECT_EQ(Num("return PointSize(14)"), 21);
     Run("options.menu_text_scale = 0 BeginScreen(true)");
     EXPECT_EQ(Num("return PointSize(14)"), 14);
+    // A hand-edited profile: values that aren't numbers count as unset.
+    Run("options.menu_scale = 'big' options.menu_text_scale = 'x' BeginScreen(true)");
+    EXPECT_EQ(Num("return layout"), 1.25);
+    EXPECT_EQ(Num("return PointSize(14)"), 17);
     EXPECT_EQ(Num("return options.ui_scale"), 1.25);
   }
 
