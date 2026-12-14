@@ -460,7 +460,6 @@ function Build(launcher, page)
     end
 
     function view:Poll()
-        local mount = false
         for item, id in jobs do
             local job = id > 0 and FafLibrary_Job(id)
             if not job or job.state ~= 'working' then
@@ -468,11 +467,13 @@ function Build(launcher, page)
                 -- Retry the cache lookup only after a successful download or a pending mount.
                 if id == 0 or (job and job.state == 'done') then
                     item.picture = nil
-                    mount = true
+                    self.mountWanted = true
                 end
             end
         end
-        if mount then
+        -- Once the page's downloads are in, as the maps page does: each mount remounts the whole folder.
+        if self.mountWanted and not next(jobs) then
+            self.mountWanted = false
             FafLibrary_MountThumbnails()
         end
         if self.searchJob then

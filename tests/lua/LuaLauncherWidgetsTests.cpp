@@ -25,7 +25,8 @@ namespace
         R"(
         function LOG() end
         files = {}
-        function DiskGetFileInfo(path) return files[path] and {} or false end
+        lookups = 0
+        function DiskGetFileInfo(path) lookups = lookups + 1 return files[path] and {} or false end
         local function Edge()
           return { Set = function(self, value) self.value = value end }
         end
@@ -61,6 +62,20 @@ namespace
     EXPECT_EQ(Str("return ModIcon({ icon = '', location = '/mods/eco' })"), "/mods/eco/icon.png");
     EXPECT_TRUE(Bool("return ModIcon({ icon = '/mods/x/x.png', location = '/mods/x' }) == nil"));
     EXPECT_TRUE(Bool("return ModIcon(nil) == nil"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    AModsPictureIsLookedUpOnce
+  )
+  {
+    Run(
+      "files['/mods/eco/icon.png'] = true eco = { location = '/mods/eco' } ModIcon(eco) first = lookups ModIcon(eco)"
+    );
+    EXPECT_EQ(Num("return lookups"), Num("return first"));
+    EXPECT_EQ(Str("return ModIcon(eco)"), "/mods/eco/icon.png");
+    Run("bare = { location = '/mods/x' } ModIcon(bare) first = lookups");
+    EXPECT_TRUE(Bool("return ModIcon(bare) == nil and lookups == first"));
   }
 
   TEST_F(
