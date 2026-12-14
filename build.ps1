@@ -52,7 +52,7 @@ param(
   # Where test builds (-Name, Profile) go, never the FAF data folder: the system drive has no
   # room for hundreds of exe/pdb pairs. Laid out like FafDir so init_faf.lua finds
   # ../fa_path.lua, ../gamedata and ../user from it. Default: SCFA_TESTBIN_DIR (FAF_TESTBIN_DIR before 2026-12-08), else tmp\testbin.
-  [string]$TestDir = $(if ($env:SCFA_TESTBIN_DIR) { $env:SCFA_TESTBIN_DIR } elseif ($env:FAF_TESTBIN_DIR) { $env:FAF_TESTBIN_DIR } else { Join-Path $PSScriptRoot 'tmp\testbin' }),
+  [string]$TestDir,
 
   # Test builds (exe/pdb) in TestDir older than this many days are deleted at each test copy.
   [int]$KeepDays = 3,
@@ -81,6 +81,13 @@ if ($Profile) { $Configuration = 'Profile' }
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
+# -TestDir's default is set here and not in param(): Windows PowerShell 5.1 leaves $PSScriptRoot empty in the
+# parameter defaults of a [CmdletBinding()] script.
+if (-not $TestDir) {
+  $TestDir = if ($env:SCFA_TESTBIN_DIR) { $env:SCFA_TESTBIN_DIR }
+             elseif ($env:FAF_TESTBIN_DIR) { $env:FAF_TESTBIN_DIR }
+             else { Join-Path $repo 'tmp\testbin' }
+}
 
 $targets = @{
   x64 = @{ Preset = "clang-x64-$($Configuration.ToLower())"; Exe = 'main_x64'; Headless = 'headless_x64'; Editor = 'ScfaEditor_x64'; RunDir = 'bin_x64' }
