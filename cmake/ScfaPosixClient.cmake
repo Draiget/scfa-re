@@ -348,6 +348,15 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
+# Whether the POSIX SetFocus raises a window and records it (src/platform/sdl/SetFocusRaise.h, issue #594): the Win32
+# shim's window calls, no window.
+add_executable(scfa_set_focus_raise_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/SetFocusRaiseTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
+target_link_libraries(scfa_set_focus_raise_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_set_focus_raise_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME set_focus_raise COMMAND scfa_set_focus_raise_tests)
+set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
+
 # A unit's command queue as the UI reads it while a game server releases commands (tests/sim, as Windows runs it):
 # the client's own objects, so CI's Linux job runs it. The headless sources and their replay entry stay out.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UserCommandQueueTests.cpp")
@@ -418,3 +427,13 @@ target_include_directories(scfa_vulkan_swapchain_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_swapchain_tests PRIVATE gtest_main)
 add_test(NAME vulkan_swap_chain COMMAND scfa_vulkan_swapchain_tests)
+
+# A developer window takes its owner only when shown (src/platform/sdl/ToolWindow.cpp, issue #593); it makes real
+# windows, so it skips where the window system can't start.
+add_executable(scfa_tool_window_owner_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/ToolWindowOwnerTests.cpp")
+target_include_directories(scfa_tool_window_owner_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_tool_window_owner_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_tool_window_owner_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME tool_window_owner COMMAND scfa_tool_window_owner_tests)
+set_tests_properties(tool_window_owner PROPERTIES LABELS "Shell")
