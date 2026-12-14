@@ -35,6 +35,7 @@ namespace
   {
     Run("pings = { ['20'] = 41 }");
     EXPECT_EQ(Str("return ScfaPingText({ Human = true, OwnerID = '10' }, pings, '10')"), "-");
+    EXPECT_EQ(Str("return ScfaPingText({ Human = true, OwnerID = 10 }, pings, '10')"), "-");
     EXPECT_EQ(Str("return ScfaPingText({ Human = true, OwnerID = 20 }, pings, '10')"), "41 ms");
     EXPECT_EQ(Str("return ScfaPingText({ Human = true, OwnerID = '30' }, pings, '10')"), "...");
     EXPECT_EQ(Str("return ScfaPingText({ Human = false, OwnerID = '20' }, pings, '10')"), "");
@@ -72,6 +73,56 @@ namespace
     Run("peers[1].ping = 60 RunThreads()");
     EXPECT_EQ(Str("return cells[2].text"), "60 ms");
     Run("GUI.labelGroup = {} RunThreads()");
+    EXPECT_EQ(Num("return ThreadCount()"), 0.0);
+  }
+
+  TEST_F(
+    LuaLobbyPing,
+    TheReadingsStopWhenTheLobbyOrItsScreenGoes
+  )
+  {
+    for (const char* teardown : {"lobbyComm = false", "GUI = false", "GUI.labelGroup.destroyed = true"}) {
+      Run(R"(
+        UIUtil = { CreateText = function()
+          local cell = { Depth = { Set = function() end } }
+          function cell:SetText() end
+          function cell:SetDropShadow() end
+          function cell:DisableHitTest() end
+          return cell
+        end }
+        LayoutHelpers = { AtCenterIn = function() end }
+        GUI = { uiCreated = true, labelGroup = {}, slots = { { pingGroup = {}, pingStatus = {} } } }
+        lobbyComm = { GetPeers = function() return {} end }
+        CreateUI(8)
+      )");
+      ASSERT_EQ(Num("return ThreadCount()"), 1.0) << teardown;
+      Run(std::string(teardown) + " RunThreads()");
+      EXPECT_EQ(Num("return ThreadCount()"), 0.0) << teardown;
+    }
+  }
+
+  TEST_F(
+    LuaLobbyPing,
+    SlotsWithoutAPingBarLeaveTheLobbyWorking
+  )
+  {
+    Run(R"(
+      warnings = {}
+      function WARN(text) table.insert(warnings, text) end
+      UIUtil = { CreateText = function(parent) if not parent then error('a text needs a parent') end end }
+      GUI.labelGroup = {}
+      GUI.slots = { {} }
+      lobbyComm = { GetPeers = function() return {} end }
+      CreateUI(8)
+    )");
+    EXPECT_TRUE(
+      Bool(R"(
+      for _, text in warnings do
+        if string.find(text, 'ping column not shown', 1, true) then return true end
+      end
+      return false
+    )")
+    ) << Str("return table.concat(warnings, ' | ')");
     EXPECT_EQ(Num("return ThreadCount()"), 0.0);
   }
 

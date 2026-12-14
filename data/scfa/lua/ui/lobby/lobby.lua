@@ -205,7 +205,7 @@ function ScfaPingText(player, pings, localID)
     if not (player and player.Human) then
         return ''
     end
-    if player.OwnerID == localID then
+    if tostring(player.OwnerID) == tostring(localID) then
         return '-'
     end
     local ping = pings[tostring(player.OwnerID)]
@@ -240,7 +240,13 @@ do
     local originalCreateUI = CreateUI
     function CreateUI(maxPlayers)
         originalCreateUI(maxPlayers)
-        if not singlePlayer then StartClassicPingReadings() end
+        if not singlePlayer then
+            -- A lobby whose slots differ (another FAF version, a UI mod) keeps working without the column.
+            local ok, problem = pcall(StartClassicPingReadings)
+            if not ok then
+                WARN('scfa-re lobby ping column not shown: ' .. tostring(problem))
+            end
+        end
     end
 end
 
@@ -344,7 +350,7 @@ do
             return nil
         end
         for _, peer in Comm():GetPeers() do
-            if peer.id == id and peer.ping then
+            if tostring(peer.id) == tostring(id) and peer.ping then
                 return math.floor(peer.ping)
             end
         end
