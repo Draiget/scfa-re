@@ -60,6 +60,8 @@ namespace scfa_lua_tests
     GUI = { uiCreated = true }
     gameInfo = { PlayerOptions = {}, Observers = {}, ClosedSlots = {}, GameOptions = {} }
     function CreateUI() end
+    function UpdateGame() end
+    function refreshObserverList() end
   )";
 
   /** Loads the prelude, then the hook as the engine appends it. */
