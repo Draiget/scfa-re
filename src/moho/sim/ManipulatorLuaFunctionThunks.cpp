@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/lua/ScrLuaUserData.h"
 #include "moho/sim/ManipulatorLuaFunctionThunks.h"
 
@@ -377,6 +377,12 @@ namespace
       return nullptr;
     }
 
+#if SCFA_ARCH_64BIT
+    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    moho::POSE_WakeActor(
+      static_cast<moho::IAniManipulator*>(static_cast<moho::CRotateManipulator*>(upcast.mObj))->mOwnerActor
+    );
+#endif
     return static_cast<moho::CRotateManipulator*>(upcast.mObj);
   }
 

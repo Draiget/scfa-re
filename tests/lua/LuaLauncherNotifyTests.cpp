@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // The launcher's notices (data/scfa/modules/lua/ui/launcher/notify.lua) without the launcher: a match found in FAF's
 // matchmaker plays its alert and shows its notice once, also when the game started before the next look (issue #556).
 

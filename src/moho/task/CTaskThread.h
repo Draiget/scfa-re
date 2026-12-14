@@ -1,10 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include <cstddef>
+#include <array>
 #include <cstdint>
+#include <memory>
 #include <new>
+#include <vector>
 
 #include "gpg/core/reflection/Reflection.h"
 #include "platform/PlatformDefines.h"
@@ -40,6 +43,19 @@ namespace moho
     // walk. Only the prefetch instruction gets them, so it does not matter whether they still exist.
     const void* mAheadThread = nullptr;
     const void* mAheadTask = nullptr;
+
+    // Engine addition (sim_TaskSleep, 64-bit): the thread's place in its stage's walk (the main list is always in
+    // this order), and whether it left the walk.
+    std::uint64_t mOrderKey = 0;
+    std::uint32_t mSleepIndex = 0; // its slot in the stage's sleepers while asleep
+    bool mAsleep = false;          // out of the walk until a wake
+    bool mRejoin = false;          // woken, waiting to rejoin the walk at its place
+    bool mSleepRequest = false;    // set by its task's run: every run until a wake would do nothing
+    bool mCheckAsleep = false;     // sim_TaskSleepCheck: it would be asleep (the walk still runs it)
+    // Engine addition (sim_SubsetTimedWaits, 64-bit): asleep while it waits frames, the walk of its stage at which the
+    // wait ends (0: an untimed sleep); in check mode, the walk at which it would run.
+    std::uint32_t mSleepDue = 0;
+    std::uint32_t mCheckDue = 0;
 
     /// Engine addition (sim_TaskThreadPool, 64-bit): threads come from one dense pool of cache-line blocks, so the
     /// stage walk, which visits every thread each step, reads a few packed pages instead of blocks spread over the
@@ -109,6 +125,11 @@ namespace moho
      */
     void Unstage();
 
+    /// Engine addition: writes the frames the thread still waits (`mPendingFrames`). On 64-bit a thread that left its
+    /// stage's walk comes back first (sim_TaskSleep, sim_SubsetTimedWaits), so the write lands on the count it would
+    /// have in the walk.
+    void SetPendingFrames(int frames);
+
     /**
      * Address: 0x004094F0 (FUN_004094F0)
      *
@@ -164,6 +185,50 @@ namespace moho
     void Init() override;
   };
 
+#if SCFA_ARCH_64BIT
+  /**
+   * Engine addition (sim_SubsetTimedWaits, 64-bit): a stage's threads asleep in a wait, by the walk at which each wait
+   * ends. A few are one list, read only when the earliest end comes; more move into a wheel of buckets by that walk, so
+   * each walk reads only the bucket of the waits that may end in it. Each thread's mSleepIndex is its slot in its list
+   * or bucket and its mSleepDue the end, so a wake takes it out without reading the others.
+   */
+  class CTaskTimedSleepers
+  {
+  public:
+    [[nodiscard]] bool Empty() const noexcept
+    {
+      return mCount == 0u;
+    }
+    [[nodiscard]] std::size_t Size() const noexcept
+    {
+      return mCount;
+    }
+    void Add(CTaskThread* thread);
+    void Remove(CTaskThread* thread) noexcept;
+    /// Moves the threads whose wait ends at or before walk `walk` to `out`. Called at every walk.
+    void TakeDue(std::uint32_t walk, std::vector<CTaskThread*>& out);
+    /// Moves every thread to `out`.
+    void TakeAll(std::vector<CTaskThread*>& out);
+
+  private:
+    struct SEntry
+    {
+      CTaskThread* mThread;
+      std::uint32_t mDue;
+    };
+    static constexpr std::size_t kWheelSlots = 64u;
+    static constexpr std::size_t kWheelFrom = 64u;
+
+    [[nodiscard]] std::vector<SEntry>& ListOf(std::uint32_t due) noexcept;
+    void TakeFrom(std::vector<SEntry>& list, std::uint32_t walk, std::vector<CTaskThread*>& out);
+
+    std::vector<SEntry> mFlat;
+    std::unique_ptr<std::array<std::vector<SEntry>, kWheelSlots>> mWheel;
+    std::size_t mCount = 0u;
+    std::uint32_t mFlatNext = UINT32_MAX; // the list form: no wait ends before this walk
+  };
+#endif
+
   class CTaskStage
   {
   public:
@@ -186,6 +251,35 @@ namespace moho
     bool mActive{true};                         // 0x10
     // 0x11..0x13: layout alignment bytes (no direct task-path field accesses recovered).
     std::uint8_t mAlignmentPad11[3]{};
+#if SCFA_ARCH_64BIT
+    // Engine addition (sim_TaskSleep): threads whose task's runs would do nothing until something wakes them leave the
+    // walk; a woken one rejoins it at its own place, so every run that happens comes in the order and frame it
+    // would without them leaving.
+    std::uint64_t mNextOrderKey = 1;
+    std::uint64_t mWalkKey = 0;            // the place of the thread the walk is at
+    bool mWalking = false;                 // in UserFrame
+    std::vector<CTaskThread*> mSleepers;   // asleep, any order
+    std::vector<CTaskThread*> mRejoinNow;  // woken behind the walk's place: rejoin this walk (min-heap by place)
+    std::vector<CTaskThread*> mRejoinNext; // woken otherwise: rejoin the next walk
+    // Engine addition (sim_SubsetTimedWaits): the threads that left the walk while they wait frames, and the count of
+    // walks so far.
+    CTaskTimedSleepers mTimedSleepers;
+    std::uint32_t mWalkCount = 0;
+
+    /// Links a thread at the end of the main list with the next place.
+    void LinkLast(CTaskThread* thread) noexcept;
+    /// A sleeping thread rejoins the walk at its place (this walk if the walk has not passed it, else the next).
+    void Wake(CTaskThread* thread);
+    /// Every sleeping and woken thread back in the main list at its place (before a save, a teardown, the switch off).
+    void FlushSleepers();
+    /// A thread being deleted leaves the stage's sleep lists.
+    void ForgetSleeper(CTaskThread* thread) noexcept;
+    /// A thread waiting frames leaves the walk (after its visit) until the walk at which its wait ends.
+    void SleepTimed(CTaskThread* thread);
+    /// The frames a thread asleep in a wait would have left now: the walks after the last one that would have
+    /// visited it, up to the one at which it runs.
+    [[nodiscard]] int TimedPendingNow(const CTaskThread* thread) const noexcept;
+#endif
 
     /**
      * Address: 0x00409910 (FUN_00409910, ??0CTaskStage@Moho@@QAE@@Z)
@@ -295,6 +389,46 @@ namespace moho
    * Materializes the startup `CTaskStageTypeInfo` descriptor.
    */
   void register_CTaskStageTypeInfo();
+#if SCFA_ARCH_64BIT
+  extern bool sim_TaskSleep;
+  extern bool sim_TaskSleepCheck;
+  extern bool sim_EntitySubsets;
+  extern bool sim_EntitySubsetsCheck;
+  extern bool sim_SubsetTimedWaits;
+
+  /// Engine addition (sim_TaskSleep): a thread that left the walk comes back (a no-op for one in the walk), and in
+  /// check mode the thread no longer counts as asleep.
+  inline void TaskSleepWake(
+    CTaskThread* const thread
+  )
+  {
+    if (thread == nullptr) {
+      return;
+    }
+    thread->mCheckAsleep = false;
+    thread->mCheckDue = 0;
+    if (thread->mAsleep && thread->mStage != nullptr) {
+      thread->mStage->Wake(thread);
+    }
+  }
+
+  /// Engine addition (sim_TaskSleep): the running task's next runs, until a TaskSleepWake, would do nothing: the
+  /// thread leaves the walk after this run (in check mode it stays and the task checks it).
+  inline void TaskSleepRequest(
+    CTaskThread* const thread
+  ) noexcept
+  {
+    if (thread == nullptr) {
+      return;
+    }
+    if (sim_TaskSleepCheck) {
+      thread->mCheckAsleep = true;
+    } else if (sim_TaskSleep) {
+      thread->mSleepRequest = true;
+    }
+  }
+#endif
+
   /**
    * Engine addition: lets a staged or sleeping thread run again on the next tick.
    */
@@ -305,10 +439,23 @@ namespace moho
     if (ownerThread == nullptr) {
       return;
     }
+#if SCFA_ARCH_64BIT
+    TaskSleepWake(ownerThread);
+#endif
 
-    ownerThread->mPendingFrames = 0;
+    ownerThread->SetPendingFrames(0);
     if (ownerThread->mStaged) {
       ownerThread->Unstage();
     }
+  }
+
+  inline void CTaskThread::SetPendingFrames(
+    const int frames
+  )
+  {
+#if SCFA_ARCH_64BIT
+    TaskSleepWake(this);
+#endif
+    mPendingFrames = frames;
   }
 } // namespace moho

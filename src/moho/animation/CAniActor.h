@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
 #include "moho/core/PartSlab.h"
@@ -62,6 +62,26 @@ namespace moho
    */
   using AniPoseUpdatedHook = void (*)(const CAniActor& actor);
   extern AniPoseUpdatedHook gAniPoseUpdatedHook;
+
+#if SCFA_ARCH_64BIT
+  /**
+   * Engine addition (sim_PoseSleep): what the steady tests read of the actor's unit besides the world transform:
+   * the aim manipulator's dead / stunned / being-built bits, the animation manipulator's orientations and velocity,
+   * the thrust manipulator's transform, force and yaw torque, the builder arm's aim target and on-target state. No
+   * wake follows their changes, so a pose-asleep actor compares them.
+   */
+  struct SPoseSleepInputs
+  {
+    VTransform mTransform{};       // GetTransform(), which is mVarDat.mCurTransform
+    Wm3::Quatf mLastOrient{};      // mVarDat.mLastTransform.orient_
+    Wm3::Vec3f mVelocity{};        // GetVelocity()
+    Wm3::Vector3f mMotionForce{};  // UnitMotion->mForce
+    float mMotionYawTorque = 0.0f; // UnitMotion->mTorque.y
+    Wm3::Vector3f mBuilderAim{};   // AiBuilder->BuilderGetAimTarget()
+    std::uint8_t mUnitBits = 0u;   // POSE_SleepUnitBits
+    bool mBuilderOnTarget = false; // AiBuilder->BuilderGetOnTarget()
+  };
+#endif
 
   class CAniActor
   {
@@ -259,12 +279,27 @@ namespace moho
     bool mPoseWatched = false;
     /// Engine addition (sim_PoseEditWatch): `mPose`'s world transform when the watch began.
     VTransform mSteadyWorld{};
+    /// Engine addition (sim_PoseSleep): the last update was skipped as steady and nothing that could end that has
+    /// happened since (POSE_WakeActor clears it); what the steady tests read of the unit when it fell asleep.
+    bool mPoseAsleep = false;
+    SPoseSleepInputs mPoseSleepInputs{};
     static constexpr std::uint8_t kPoseRunCountOverflow = 0xFFu;
 #endif
     /// Engine addition (sim_PoseEditWatch): watch both poses (when no other actor watches either); drop the watch.
     void WatchPoses() noexcept;
     void UnwatchPoses() noexcept;
     void RememberPoseLane() noexcept;
+#if SCFA_ARCH_64BIT
+    /// Engine addition (sim_PoseSleepCheck): the update under `worldTransform` would be skipped as steady.
+    [[nodiscard]] bool WouldSkipAsSteady(
+      const VTransform& worldTransform
+    ) const
+    {
+      return mPriorPoseMatches && IsSteadyPoseStep(worldTransform);
+    }
+    /// Engine addition (sim_PoseSleepCheck): why the update would not be skipped (for the check log).
+    [[nodiscard]] const char* WhyNotSteady(const VTransform& worldTransform) const;
+#endif
 
   private:
 #if SCFA_ARCH_64BIT
@@ -272,6 +307,33 @@ namespace moho
     [[nodiscard]] bool IsSteadyPoseStep(const VTransform& worldTransform) const;
 #endif
   };
+
+#if SCFA_ARCH_64BIT
+  extern bool sim_PoseSleep;
+  extern bool sim_PoseSleepCheck;
+
+  /// Engine addition (sim_PoseSleep): something that a pose-asleep actor's steady test reads may have changed (a
+  /// manipulator made, destroyed, enabled or disabled, any script call on a manipulator, the weapon's target): its
+  /// next update runs in full. Waking an actor that is awake does nothing.
+  inline void POSE_WakeActor(
+    CAniActor* const actor
+  ) noexcept
+  {
+    if (actor != nullptr) {
+      actor->mPoseAsleep = false;
+    }
+  }
+
+  /// The dead / stunned / being-built bits a pose-asleep actor compares (the aim manipulator's steady test reads them).
+  [[nodiscard]] inline std::uint8_t POSE_SleepUnitBits(
+    const bool dead,
+    const bool stunned,
+    const bool beingBuilt
+  ) noexcept
+  {
+    return static_cast<std::uint8_t>((dead ? 1u : 0u) | (stunned ? 2u : 0u) | (beingBuilt ? 4u : 0u));
+  }
+#endif
 
   /**
    * Demangled: gpg::SerSaveLoadHelper<class Moho::CAniActor>
