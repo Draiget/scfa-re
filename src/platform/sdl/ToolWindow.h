@@ -38,7 +38,9 @@ namespace platform::tools
     void Raise();
     // Makes the window owned by `owner` (a platform::window::Handle; null for none), as the retail
     // window library made a dialog without a parent owned by the app's top window: it stays above
-    // its owner and has no taskbar or Alt+Tab entry of its own.
+    // its owner and has no taskbar or Alt+Tab entry of its own. A hidden window takes the owner
+    // when it is next shown (ToolWindowOwner.h): on macOS SDL puts a window on screen as it
+    // attaches it to an owner.
     void SetOwner(void* owner);
     // Takes the minimize and maximize buttons off the frame, leaving the close button, as on a
     // dialog of the retail window library made without wxMINIMIZE_BOX and wxMAXIMIZE_BOX.
