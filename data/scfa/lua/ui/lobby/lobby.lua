@@ -741,10 +741,10 @@ do
     local create = CreateUI
     CreateUI = function(maxPlayers)
         create(maxPlayers)
-        local saved = GetPreference(key)
-        -- Without a saved preference, leave the engine's startup setting alone.
-        if not singlePlayer and type(saved) == 'boolean' then
-            ApplyChecksums(saved)
+        -- Only a saved "off" is set here: a profile that never chose, or chose "on", keeps the engine's startup value
+        -- (1, or 2 from /con, which stops the game on a mismatch).
+        if not singlePlayer and GetPreference(key) == false then
+            ApplyChecksums(false)
         end
     end
 

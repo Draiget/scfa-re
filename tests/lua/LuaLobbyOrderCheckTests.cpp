@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
-// The classic lobby's order stream check box (data/scfa/lua/ui/lobby/lobby.lua): the player's choice is saved and set
-// with net_CheckOrderStreams in every multiplayer lobby; a profile that never chose leaves the engine's setting alone.
+// The classic lobby's order stream check box (data/scfa/lua/ui/lobby/lobby.lua): the player's choice is saved, and a
+// saved "off" sets net_CheckOrderStreams 0 when a later classic multiplayer lobby opens; a profile that never chose, or
+// chose "on", keeps the engine's startup value (2 from /con stays 2).
 
 #include <gtest/gtest.h>
 
@@ -23,10 +24,12 @@ namespace
 
   TEST_F(
     LuaLobbyOrderCheck,
-    WithoutAChoiceOrInSinglePlayerTheEngineSettingStays
+    WithoutAChoiceASavedOnOrInSinglePlayerTheEngineSettingStays
   )
   {
     Run("CreateUI(8)");
+    EXPECT_EQ(Num("return table.getn(lobbyCommands)"), 0.0);
+    Run("lobbyPrefs.scfa_lobby_check_order_streams = true CreateUI(8)");
     EXPECT_EQ(Num("return table.getn(lobbyCommands)"), 0.0);
     Run("singlePlayer = true lobbyPrefs.scfa_lobby_check_order_streams = false CreateUI(8)");
     EXPECT_EQ(Num("return table.getn(lobbyCommands)"), 0.0);
