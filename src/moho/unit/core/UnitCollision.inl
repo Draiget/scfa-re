@@ -66,7 +66,9 @@ bool Unit::AttachTo(
 
   if (IsMobile()) {
     UnitMotion->NotifyAttached(attachInfo);
-    mUnitVarDat.mUnitStates |= (1ull << static_cast<std::uint32_t>(UNITSTATE_Attached));
+    SIM_SharedWrite(
+      mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_Attached))
+    );
   }
 
   TransportLoadFactor = -1.0f;
@@ -92,7 +94,9 @@ bool Unit::DetachFrom(
 
   if (IsMobile()) {
     UnitMotion->NotifyDetached(parent, skipBallistic);
-    mUnitVarDat.mUnitStates &= ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Attached));
+    SIM_SharedWrite(
+      mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates & ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Attached))
+    );
   }
 
   TransportLoadFactor = -1.0f;

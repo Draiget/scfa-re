@@ -21,6 +21,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitCallTransport.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -80,7 +81,9 @@ namespace moho
 
     Unit* const ownerUnit = mUnit;
     if (ownerUnit != nullptr) {
-      ownerUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskWaitForFerry;
+      SIM_SharedWrite(
+        ownerUnit->mUnitVarDat.mUnitStates, ownerUnit->mUnitVarDat.mUnitStates | kUnitStateMaskWaitForFerry
+      );
       ownerUnit->SetFocusEntity(ferryUnit);
     }
   }
@@ -104,7 +107,9 @@ namespace moho
       ownerUnit->AssignedTransportRef.UnlinkFromOwnerChain();
       ownerUnit->SetFocusEntity(nullptr);
       ownerUnit->FreeOgridRect();
-      ownerUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskWaitForFerry;
+      SIM_SharedWrite(
+        ownerUnit->mUnitVarDat.mUnitStates, ownerUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskWaitForFerry
+      );
     }
 
     mFerryUnit.UnlinkFromOwnerChain();

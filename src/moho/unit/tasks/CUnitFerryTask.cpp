@@ -34,6 +34,7 @@
 #include "moho/unit/tasks/CUnitLoadUnits.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/unit/tasks/CUnitUnloadUnits.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -51,7 +52,9 @@ namespace
       return;
     }
 
-    ownerUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskFerryTaskAssigned;
+    moho::SIM_SharedWrite(
+      ownerUnit->mUnitVarDat.mUnitStates, ownerUnit->mUnitVarDat.mUnitStates | kUnitStateMaskFerryTaskAssigned
+    );
   }
 
   void RunOwnerFerryPointSetScript(
@@ -281,7 +284,9 @@ namespace moho
         navigator->AbortMove();
       }
 
-      ownerUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskFerryTaskFlags;
+      SIM_SharedWrite(
+        ownerUnit->mUnitVarDat.mUnitStates, ownerUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskFerryTaskFlags
+      );
     }
 
     mBeacon.UnlinkFromOwnerChain();
@@ -980,7 +985,9 @@ namespace moho
 
     switch (mTaskState) {
     case TASKSTATE_Preparing: {
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_ForceSpeedThrough);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_ForceSpeedThrough)
+      );
 
       if (HasNextUnitToLoad()) {
         return 1;
@@ -996,25 +1003,33 @@ namespace moho
     }
 
     case TASKSTATE_Waiting: {
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_ForceSpeedThrough);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_ForceSpeedThrough)
+      );
       MoveToNextRoutePoint();
       return 1;
     }
 
     case TASKSTATE_Starting: {
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_ForceSpeedThrough);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_ForceSpeedThrough)
+      );
       IssueUnloadAtRoutePoint();
       return 1;
     }
 
     case TASKSTATE_Processing: {
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_ForceSpeedThrough);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_ForceSpeedThrough)
+      );
       MoveToPreviousRoutePoint();
       return 1;
     }
 
     case TASKSTATE_Complete: {
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_ForceSpeedThrough);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_ForceSpeedThrough)
+      );
       ResumeFerryRoute();
       return 1;
     }

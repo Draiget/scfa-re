@@ -21,6 +21,7 @@
 
 #include "gpg/core/reflection/Reflection.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -220,7 +221,7 @@ namespace moho
     if (CUnitMotion* const motion = unit->UnitMotion) {
       motion->mCarrierEvent = static_cast<EUnitMotionCarrierEvent>(0);
     }
-    unit->mUnitVarDat.mUnitStates &= ~static_cast<std::uint64_t>(0x100u);
+    SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~static_cast<std::uint64_t>(0x100u));
 
     // Release the focus-entity weak link this carrier-land task established.
     unit->FocusEntityRef.UnlinkFromOwnerChain();

@@ -24,6 +24,7 @@
 #include "moho/unit/core/SUnitConstructionParams.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -142,7 +143,7 @@ namespace moho
     , mUpgradedUnit{}
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates |= kUpgradeOwnerLowMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUpgradeOwnerLowMask);
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
     }
   }
@@ -165,8 +166,8 @@ namespace moho
       }
       mUnit->NeedSyncGameData = true;
 
-      mUnit->mUnitVarDat.mUnitStates &= ~kUpgradeOwnerLowMask;
-      mUnit->mUnitVarDat.mUnitStates &= ~kUpgradeOwnerHighMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerLowMask);
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerHighMask);
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
       SIM_NoteUnitCostState(mUnit); // engine addition (sim_SubsetUnitCap)
 #endif
@@ -179,7 +180,9 @@ namespace moho
         mUnit->FootprintDown = false;
       }
       if (upgradedUnit != nullptr) {
-        upgradedUnit->mUnitVarDat.mUnitStates &= ~kUpgradeTargetHighMask;
+        SIM_SharedWrite(
+          upgradedUnit->mUnitVarDat.mUnitStates, upgradedUnit->mUnitVarDat.mUnitStates & ~kUpgradeTargetHighMask
+        );
       }
       mBuildHelper.OnStopBuild(true);
       if (mDispatchResult != nullptr) {
@@ -290,7 +293,7 @@ namespace moho
     // every upgrade half its own footprint toward -X/-Z - up and to the left
     // on screen - so the upgrade's placement mesh sat beside the structure it
     // was replacing and read as a second, duplicated building.
-    mUnit->mUnitVarDat.mUnitStates |= kUpgradeOwnerHighMask;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUpgradeOwnerHighMask);
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
     SIM_NoteUnitCostState(mUnit); // engine addition (sim_SubsetUnitCap)
 #endif
@@ -330,7 +333,9 @@ namespace moho
       upgradedUnit->mVarDat.mRequestRefreshUI = 1;
     }
 
-    upgradedUnit->mUnitVarDat.mUnitStates |= kUpgradeTargetHighMask;
+    SIM_SharedWrite(
+      upgradedUnit->mUnitVarDat.mUnitStates, upgradedUnit->mUnitVarDat.mUnitStates | kUpgradeTargetHighMask
+    );
     mBuildHelper.SetFocus(upgradedUnit);
     mTaskState = AdvanceTaskState(mTaskState);
 

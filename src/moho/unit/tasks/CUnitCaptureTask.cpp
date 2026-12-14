@@ -35,6 +35,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/render/camera/VTransform.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -323,7 +324,7 @@ namespace moho
         mUnit->AiBuilder->BuilderSetAimTarget(targetTransform.pos_);
       }
 
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_Capturing);
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_Capturing));
       mTaskState = NextTaskState(mTaskState);
       return 0;
     }
@@ -559,7 +560,7 @@ namespace moho
       mUnit->TargetBlipEntityRef.ResetFromObject(nullptr);
       mUnit->NeedSyncGameData = true;
 
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Capturing);
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Capturing));
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
     }
 
@@ -601,7 +602,9 @@ namespace moho
         return;
       }
 
-      targetUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_BeingCaptured);
+      SIM_SharedWrite(
+        targetUnit->mUnitVarDat.mUnitStates, targetUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_BeingCaptured)
+      );
       ++targetUnit->CaptorCount;
 
       targetUnit->RunScriptUnit(kOnStartBeingCapturedScript, mUnit);
@@ -620,7 +623,9 @@ namespace moho
 
     targetUnit->DecrementCapturers();
     if (targetUnit->IsUnitState(UNITSTATE_BeingCaptured) && targetUnit->CaptorCount == 0) {
-      targetUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_BeingCaptured);
+      SIM_SharedWrite(
+        targetUnit->mUnitVarDat.mUnitStates, targetUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_BeingCaptured)
+      );
     }
 
     targetUnit->RunScriptUnit(kOnFailedBeingCapturedScript, mUnit);

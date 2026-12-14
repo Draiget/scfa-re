@@ -30,6 +30,7 @@
 #include "moho/unit/tasks/CUnitLoadUnits.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/unit/tasks/CUnitUnloadUnits.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -129,7 +130,7 @@ namespace moho
       static_cast<int>(footprint.mSizeZ)
     );
 
-    mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskAssistMoving;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskAssistMoving);
     mTaskState = (mUnit->AiTransport != nullptr) ? TASKSTATE_Preparing : TASKSTATE_Complete;
   }
 
@@ -150,7 +151,7 @@ namespace moho
       return;
     }
 
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskAssistMoving;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskAssistMoving);
 
     IAiTransport* const transport = mUnit->AiTransport;
     if (transport == nullptr) {

@@ -676,7 +676,7 @@ Unit::Unit(
   };
 
   if (params.mComplete == 0) {
-    mUnitVarDat.mUnitStates |= kUnitStateBeingBuilt;
+    moho::SIM_SharedWrite(mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates | kUnitStateBeingBuilt);
     mVarDat.mIsBeingBuilt = 1;
     if (armyStats != nullptr) {
       IncrementArmyBlueprintFloatStat(armyStats, "Units_BeingBuilt", &blueprint, 1.0f);

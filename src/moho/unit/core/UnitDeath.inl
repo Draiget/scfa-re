@@ -29,7 +29,9 @@ void Unit::Kill(
   // unit-cap walk skips on, so a unit stops counting against the cap the moment
   // it starts dying. Read as a low-dword write it came out as state 9,
   // UNITSTATE_TransportUnloading, which every corpse then carried.
-  mUnitVarDat.mUnitStates |= (1ull << static_cast<std::uint32_t>(UNITSTATE_NoCost));
+  SIM_SharedWrite(
+    mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_NoCost))
+  );
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
   SIM_NoteUnitCostState(this); // engine addition (sim_SubsetUnitCap)
 #endif

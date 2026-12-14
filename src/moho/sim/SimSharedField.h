@@ -33,7 +33,7 @@ namespace moho
   template <class T>
   inline void SIM_SharedWrite(
     T& field,
-    const T value
+    const std::type_identity_t<T> value // not deduced: `field | 1ull` is unsigned long long where T is unsigned long
   ) noexcept
   {
     static_assert(std::is_trivially_copyable_v<T>);

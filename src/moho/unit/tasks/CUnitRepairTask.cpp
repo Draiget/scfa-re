@@ -38,6 +38,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "Wm3Vector3.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -227,7 +228,7 @@ namespace moho
     ListUnlink();
 
     // Drop the repairing state bit this task owns on the owner unit.
-    mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Repairing);
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Repairing));
 
     // Engine addition, flow-field pathing: a walk this task started no longer ends at its target's range.
     NAV_ClearBuildRangeStop(*mUnit);
@@ -246,7 +247,9 @@ namespace moho
 
     // Clear the no-reclaim protection bit on the unit we were building/assisting.
     if (Unit* const buildTarget = mBuildTargetUnit.GetObjectPtr(); buildTarget != nullptr) {
-      buildTarget->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_NoReclaim);
+      SIM_SharedWrite(
+        buildTarget->mUnitVarDat.mUnitStates, buildTarget->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_NoReclaim)
+      );
     }
 
     // Stop the shared build helper (failed == true), matching the binary.
@@ -541,14 +544,20 @@ namespace moho
       }
 
       if (Unit* const buildTarget = mBuildTargetUnit.GetObjectPtr(); buildTarget != nullptr) {
-        buildTarget->mUnitVarDat.mUnitStates |= (1ull << static_cast<std::uint32_t>(UNITSTATE_NoReclaim));
+        SIM_SharedWrite(
+          buildTarget->mUnitVarDat.mUnitStates,
+          buildTarget->mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_NoReclaim))
+        );
         mBuildHelper.SetFocus(buildTarget);
       } else {
         mBuildHelper.SetFocus(nullptr);
       }
       mBuildHelper.mIsSilo = mIsSilo;
 
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << static_cast<std::uint32_t>(UNITSTATE_Repairing));
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates,
+        mUnit->mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_Repairing))
+      );
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
       return 0;
     }
@@ -603,7 +612,10 @@ namespace moho
   )
   {
     if (Unit* const buildTarget = mBuildTargetUnit.GetObjectPtr(); buildTarget != nullptr) {
-      buildTarget->mUnitVarDat.mUnitStates &= ~(1ull << static_cast<std::uint32_t>(UNITSTATE_NoReclaim));
+      SIM_SharedWrite(
+        buildTarget->mUnitVarDat.mUnitStates,
+        buildTarget->mUnitVarDat.mUnitStates & ~(1ull << static_cast<std::uint32_t>(UNITSTATE_NoReclaim))
+      );
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
       mBuildHelper.OnStopBuild(true);
       mBuildTargetUnit.UnlinkFromOwnerChain();

@@ -23,6 +23,7 @@
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -86,7 +87,7 @@ namespace moho
 
     if (mUnit->SimulationRef != nullptr && mUnit->SimulationRef->mEntityDB != nullptr) {
       mUnit->SimulationRef->mEntityDB->RegisterEntitySet(mTrackedUnits);
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskCarrierRetrieve;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskCarrierRetrieve);
     }
   }
 
@@ -122,7 +123,7 @@ namespace moho
     if (mUnit != nullptr) {
       (void)mUnit->RunScript("OnStopTransportLoading");
       mUnit->AiTransport->TransportResetReservation();
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskCarrierRetrieve;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskCarrierRetrieve);
     }
 
     if (mRetrievalComplete) {

@@ -41,6 +41,7 @@
 #include "gpg/core/utils/Global.h"
 #include "gpg/core/utils/Logging.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -299,7 +300,7 @@ namespace moho
     CCommandTask* const commandTask = static_cast<CCommandTask*>(this);
     Unit* const unit = commandTask->mUnit;
     if (unit != nullptr) {
-      unit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_Attacking);
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_Attacking));
 
       if (!mIgnoreFormationUpdates) {
         if (IAiNavigator* const navigator = unit->AiNavigator; navigator != nullptr) {
@@ -362,7 +363,7 @@ namespace moho
     }
 
     if (unit != nullptr) {
-      unit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Attacking);
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Attacking));
 
       unit->FocusEntityRef.ResetFromObject(nullptr);
       if (unit->FocusEntityRef.GetObjectPtr() != nullptr) {

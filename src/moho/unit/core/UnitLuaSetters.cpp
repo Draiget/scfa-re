@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/core/UnitLuaPrivate.h"
 #include "moho/entity/EntityDb.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -1953,9 +1954,9 @@ int moho::cfunc_UnitSetBusyL(
 
   constexpr std::uint64_t kBusyStateMask = 0x0000000000002000ull;
   if (shouldBeBusy) {
-    unit->mUnitVarDat.mUnitStates |= kBusyStateMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kBusyStateMask);
   } else {
-    unit->mUnitVarDat.mUnitStates &= ~kBusyStateMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kBusyStateMask);
   }
 
   return 0;
@@ -2013,9 +2014,9 @@ int moho::cfunc_UnitSetBlockCommandQueueL(
 
   constexpr std::uint64_t kBlockCommandQueueMask = 0x0000040000000000ull;
   if (shouldBlock) {
-    unit->mUnitVarDat.mUnitStates |= kBlockCommandQueueMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kBlockCommandQueueMask);
   } else {
-    unit->mUnitVarDat.mUnitStates &= ~kBlockCommandQueueMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kBlockCommandQueueMask);
   }
 
   return 0;
@@ -2074,9 +2075,9 @@ int moho::cfunc_UnitSetImmobileL(
 
   constexpr std::uint64_t kImmobileMask = 0x0000000000000002ull;
   if (shouldSetImmobile) {
-    unit->mUnitVarDat.mUnitStates |= kImmobileMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kImmobileMask);
   } else {
-    unit->mUnitVarDat.mUnitStates &= ~kImmobileMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kImmobileMask);
   }
 
   return 0;
@@ -2134,9 +2135,9 @@ int moho::cfunc_UnitSetUnSelectableL(
 
   constexpr std::uint64_t kUnSelectableMask = 0x0000000200000000ull;
   if (shouldSetUnSelectable) {
-    unit->mUnitVarDat.mUnitStates |= kUnSelectableMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kUnSelectableMask);
   } else {
-    unit->mUnitVarDat.mUnitStates &= ~kUnSelectableMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnSelectableMask);
   }
 
   return 0;
@@ -2195,9 +2196,9 @@ int moho::cfunc_UnitSetDoNotTargetL(
 
   constexpr std::uint64_t kDoNotTargetMask = 0x0000000400000000ull;
   if (shouldSetDoNotTarget) {
-    unit->mUnitVarDat.mUnitStates |= kDoNotTargetMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kDoNotTargetMask);
   } else {
-    unit->mUnitVarDat.mUnitStates &= ~kDoNotTargetMask;
+    moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kDoNotTargetMask);
   }
 
   return 0;
@@ -2381,9 +2382,9 @@ int moho::cfunc_UnitSetUnitStateL(
     if (bit >= 0 && bit < 64) {
       const std::uint64_t mask = 1ull << static_cast<std::uint32_t>(bit);
       if (enabled) {
-        unit->mUnitVarDat.mUnitStates |= mask;
+        moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | mask);
       } else {
-        unit->mUnitVarDat.mUnitStates &= ~mask;
+        moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~mask);
       }
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
       if (unitState == UNITSTATE_NoCost) {

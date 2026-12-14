@@ -32,6 +32,7 @@
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -147,7 +148,7 @@ namespace moho
     ListUnlink();
 
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Repairing);
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Repairing));
 
       if (mTaskState == TASKSTATE_Waiting) {
         mUnit->FreeOgridRect();

@@ -52,6 +52,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -481,7 +482,7 @@ namespace moho
         builder->BuilderSetAimTarget(Wm3::Vector3f{mBuildPosition.x, aimY, mBuildPosition.z});
       }
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateBuildingMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateBuildingMask);
       return 0;
     }
 
@@ -589,7 +590,7 @@ namespace moho
       if (spawned == nullptr) {
         return 10;
       }
-      spawned->mUnitVarDat.mUnitStates |= kUnitStateNoReclaimMask;
+      SIM_SharedWrite(spawned->mUnitVarDat.mUnitStates, spawned->mUnitVarDat.mUnitStates | kUnitStateNoReclaimMask);
 
       if (Entity* const pending = mPendingBuildEntity.GetObjectPtr(); pending != nullptr) {
         pending->Destroy();
@@ -642,7 +643,9 @@ namespace moho
         (void)IssueFactoryCommandToSelectedUnits(mSim, dispatchSet, moveData, true);
       }
       if (builtUnit != nullptr) {
-        builtUnit->mUnitVarDat.mUnitStates &= ~kUnitStateNoReclaimMask;
+        SIM_SharedWrite(
+          builtUnit->mUnitVarDat.mUnitStates, builtUnit->mUnitVarDat.mUnitStates & ~kUnitStateNoReclaimMask
+        );
       }
       mBuildUnit.UnlinkFromOwnerChain();
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
@@ -671,14 +674,16 @@ namespace moho
   CUnitMobileBuildTask::~CUnitMobileBuildTask()
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateBuildingMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateBuildingMask);
       if (mUnit->AiBuilder != nullptr) {
         mUnit->AiBuilder->BuilderSetAimTarget(Wm3::Vector3f::Zero());
       }
     }
 
     if (Unit* const buildUnit = mBuildUnit.GetObjectPtr(); buildUnit != nullptr) {
-      buildUnit->mUnitVarDat.mUnitStates &= ~kUnitStateNoReclaimMask;
+      SIM_SharedWrite(
+        buildUnit->mUnitVarDat.mUnitStates, buildUnit->mUnitVarDat.mUnitStates & ~kUnitStateNoReclaimMask
+      );
     }
 
     mBuildHelper.OnStopBuild(true);
@@ -736,7 +741,10 @@ namespace moho
       // mask and stores it back untouched because only the high half carries
       // the bit - `and [unit+4A4h], 0FFFFFEFFh` clears bit 8 of the high
       // dword, i.e. bit 40, `UNITSTATE_NoReclaim`.
-      mBuildUnit.GetObjectPtr()->mUnitVarDat.mUnitStates &= ~kUnitStateNoReclaimMask;
+      SIM_SharedWrite(
+        mBuildUnit.GetObjectPtr()->mUnitVarDat.mUnitStates,
+        mBuildUnit.GetObjectPtr()->mUnitVarDat.mUnitStates & ~kUnitStateNoReclaimMask
+      );
 
       // 0x005F811E: no null check on `mUnit` here, unlike the destructor -
       // a listener event can only arrive on a task that still has its builder.

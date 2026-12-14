@@ -42,6 +42,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CUnitMeleeAttackTargetTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -284,7 +285,7 @@ namespace moho
       return;
     }
 
-    unit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_Attacking);
+    SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_Attacking));
 
     if (mIgnoreFormationUpdates == 0u) {
       if (IAiNavigator* const navigator = unit->AiNavigator; navigator != nullptr) {
@@ -384,7 +385,7 @@ namespace moho
     Unit* const unit = commandTask->mUnit;
 
     if (unit != nullptr) {
-      unit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Attacking);
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Attacking));
     }
 
     Listener<ECommandEvent>::ListUnlink();

@@ -18,6 +18,7 @@
 #include "moho/unit/CUnitCommand.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -91,7 +92,7 @@ namespace moho
       return;
     }
 
-    mUnit->mUnitVarDat.mUnitStates |= 0x0000000000000004ull;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | 0x0000000000000004ull);
 
     if (CUnitCommandQueue* const queue = mUnit->CommandQueue; queue != nullptr) {
       if (CUnitCommand* const currentCommand = queue->GetCurrentCommand(); currentCommand != nullptr) {
@@ -143,7 +144,7 @@ namespace moho
   CUnitFormAndMoveTask::~CUnitFormAndMoveTask()
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~0x0000000000000004ull;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~0x0000000000000004ull);
     }
 
     if (mUnit != nullptr && mUnit->CommandQueue != nullptr && mUnit->CommandQueue->GetCurrentCommand() != nullptr) {

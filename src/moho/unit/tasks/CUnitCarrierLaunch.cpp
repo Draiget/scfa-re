@@ -23,6 +23,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitCarrierRetrieve.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -87,7 +88,7 @@ namespace moho
 
     if (mUnit && mUnit->SimulationRef && mUnit->SimulationRef->mEntityDB) {
       mUnit->SimulationRef->mEntityDB->RegisterEntitySet(mCarriedUnits);
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskCarrierLaunch;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskCarrierLaunch);
     }
   }
 
@@ -104,7 +105,7 @@ namespace moho
   CUnitCarrierLaunch::~CUnitCarrierLaunch()
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskCarrierLaunch;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskCarrierLaunch);
     }
   }
 

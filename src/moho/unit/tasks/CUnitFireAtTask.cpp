@@ -25,6 +25,7 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -102,7 +103,10 @@ namespace moho
   CUnitFireAtTask::~CUnitFireAtTask()
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Busy));
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates,
+        mUnit->mUnitVarDat.mUnitStates & ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Busy))
+      );
     }
 
     mTarget.targetEntity.UnlinkFromOwnerChain();

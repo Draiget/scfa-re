@@ -33,6 +33,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitReclaimTask.h"
 #include "moho/unit/tasks/CUnitRepairTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -226,7 +227,9 @@ namespace moho
     , mAssistTarget{}
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_AssistingCommander);
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_AssistingCommander)
+      );
     }
 
     Unit* const creatorUnit = (mUnit != nullptr) ? mUnit->CreatorRef.GetObjectPtr() : nullptr;
@@ -265,7 +268,9 @@ namespace moho
   CUnitPodAssist::~CUnitPodAssist()
   {
     Kill();
-    mUnit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_AssistingCommander);
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_AssistingCommander)
+    );
     mAssistTarget.UnlinkFromOwnerChain();
   }
 

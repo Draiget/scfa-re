@@ -32,6 +32,7 @@
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -244,7 +245,7 @@ namespace moho
       mIsTeleporter = transport->TransportIsTeleporter();
     }
 
-    mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTransportLoading;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTransportLoading);
     RunUnitScript(mUnit, "OnStartTransportLoading");
   }
 
@@ -265,7 +266,7 @@ namespace moho
     if (mUnit != nullptr) {
       RunUnitScript(mUnit, "OnStopTransportLoading");
       mUnit->FreeOgridRect();
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTransportLoading;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTransportLoading);
 
       if (IAiTransport* const transport = mUnit->AiTransport; transport != nullptr) {
         transport->TransportClearWaitingFormation();
@@ -510,7 +511,7 @@ namespace moho
     switch (mTaskState) {
     case TASKSTATE_Preparing: {
       if (!mUnit->IsUnitState(UNITSTATE_AssistMoving) && !mUnit->IsUnitState(UNITSTATE_Ferrying)) {
-        mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskHoldingPattern;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskHoldingPattern);
 
         CUnitCommand* const ownerHeadCommand =
           mUnit->CommandQueue != nullptr ? mUnit->CommandQueue->GetCurrentCommand() : nullptr;
@@ -534,7 +535,7 @@ namespace moho
           }
         }
 
-        mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskHoldingPattern;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskHoldingPattern);
       }
 
       DoTask();

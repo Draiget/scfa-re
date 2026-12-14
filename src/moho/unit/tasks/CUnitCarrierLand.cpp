@@ -14,6 +14,7 @@
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -103,7 +104,9 @@ namespace moho
   {
     mTargetCarrier.ResetFromObject(carrier);
 
-    mUnit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_TransportLoading);
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_TransportLoading)
+    );
     mUnit->SetFocusEntity(mTargetCarrier.GetObjectPtr());
   }
 

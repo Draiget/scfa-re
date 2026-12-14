@@ -28,6 +28,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -104,7 +105,9 @@ namespace moho
   CUnitUnloadUnits::~CUnitUnloadUnits()
   {
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTransportUnloading;
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTransportUnloading
+      );
       // 0x00626098: `mov byte ptr [unit+0xA2], 1` -- Entity base at +0x08,
       // mVarDat at +0x78, mRequestRefreshUI at +0x22.
       mUnit->mVarDat.mRequestRefreshUI = 1;
@@ -201,7 +204,7 @@ namespace moho
       }
     }
 
-    mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTransportUnloading;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTransportUnloading);
     mIsStagingPlatform = mUnit->AiTransport->TransportIsAirStagingPlatform();
 
     if (mUnit->IsMobile()) {

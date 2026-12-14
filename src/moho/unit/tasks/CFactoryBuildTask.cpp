@@ -28,6 +28,7 @@
 #include "moho/unit/CUnitCommandWeakPtrReflection.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -98,7 +99,9 @@ namespace moho
    */
   CFactoryBuildTask::~CFactoryBuildTask()
   {
-    mUnit->mUnitVarDat.mUnitStates &= ~(kUnitStateBuildingMask | kUnitStateBusyMask);
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(kUnitStateBuildingMask | kUnitStateBusyMask)
+    );
     mUnit->mUnitVarDat.mWorkProgress = 0.0f;
 
     if (mTaskState == TASKSTATE_Complete) {
@@ -365,7 +368,10 @@ namespace moho
 
       newUnit->SetFireState(mUnit->mUnitVarDat.mFireState);
       mBuildHelper.SetFocus(newUnit);
-      mUnit->mUnitVarDat.mUnitStates |= (1ull << static_cast<std::uint32_t>(UNITSTATE_Building));
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates,
+        mUnit->mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_Building))
+      );
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
     }
       [[fallthrough]];
@@ -382,7 +388,10 @@ namespace moho
 
       Unit* const newUnit = mBuildHelper.mFocus.GetObjectPtr();
       mBuildHelper.OnStopBuild(true);
-      mUnit->mUnitVarDat.mUnitStates &= ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Building));
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates,
+        mUnit->mUnitVarDat.mUnitStates & ~(1ull << static_cast<std::uint32_t>(UNITSTATE_Building))
+      );
       // Waiting -> Starting, the step the finished unit earns. Without it the
       // next tick re-enters Waiting with a build helper whose focus has just
       // been released, `IsGood()` answers false, and the case below resets to

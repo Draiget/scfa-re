@@ -24,6 +24,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 using namespace moho;
 
@@ -548,7 +549,7 @@ void CAiSiloBuildImpl::SiloStopBuild()
     mUnit->mUnitVarDat.mMaintainenceCost.MASS = 0.0f;
   }
 
-  mUnit->mUnitVarDat.mUnitStates &= ~kSiloBuildingStateMask;
+  moho::SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kSiloBuildingStateMask);
   mUnit->mUnitVarDat.mWorkProgress = 0.0f;
   mState = SBS_Idle;
   mSiloTypes.clear();
@@ -620,7 +621,7 @@ void CAiSiloBuildImpl::SiloTick()
     mState = SBS_Active;
     mUnit->mUnitVarDat.mMaintainenceCost.ENERGY = mSegmentCost.energy;
     mUnit->mUnitVarDat.mMaintainenceCost.MASS = mSegmentCost.mass;
-    mUnit->mUnitVarDat.mUnitStates |= kSiloBuildingStateMask;
+    moho::SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kSiloBuildingStateMask);
     DispatchWeaponCallback(mUnit, "OnSiloBuildStart", queuedWeapon);
     return;
   }
@@ -654,7 +655,7 @@ void CAiSiloBuildImpl::SiloTick()
   case SBS_Finish: {
     mUnit->mUnitVarDat.mMaintainenceCost.ENERGY = 0.0f;
     mUnit->mUnitVarDat.mMaintainenceCost.MASS = 0.0f;
-    mUnit->mUnitVarDat.mUnitStates &= ~kSiloBuildingStateMask;
+    moho::SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kSiloBuildingStateMask);
     mUnit->mUnitVarDat.mWorkProgress = 0.0f;
 
     if (!mSiloTypes.empty()) {

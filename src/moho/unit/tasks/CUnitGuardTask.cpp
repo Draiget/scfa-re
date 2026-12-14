@@ -42,6 +42,7 @@
 #include "moho/unit/tasks/CUnitRepairTask.h"
 #include "moho/unit/tasks/CUnitUpgradeTask.h"
 #include "moho/unit/tasks/CUnitReclaimTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -424,7 +425,7 @@ namespace moho
     mGuardGoal.mLayer = static_cast<ELayer>(0);
 
     Unit* const unit = mUnit;
-    unit->mUnitVarDat.mUnitStates |= (1ull << UNITSTATE_Guarding);
+    SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_Guarding));
 
     // Bind the linked-command weak reference to the owner's current queue-head
     // command, then register this task's embedded command-event listener on that
@@ -557,8 +558,8 @@ namespace moho
   {
     if (Unit* const unit = mUnit; unit != nullptr) {
       // Drop the two guard-state bits this task owns on the owner unit.
-      unit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_GuardBusy);
-      unit->mUnitVarDat.mUnitStates &= ~(1ull << UNITSTATE_Guarding);
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_GuardBusy));
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Guarding));
 
       // Release the guarded-unit association and zero the cached guard pos.
       unit->SetGuardedUnit(nullptr);
@@ -1669,7 +1670,7 @@ namespace moho
       return;
     }
 
-    mUnit->mUnitVarDat.mUnitStates |= kUnitStateMoveAbortMask;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMoveAbortMask);
 
     if (IAiNavigator* const navigator = mUnit->AiNavigator; navigator != nullptr) {
       navigator->AbortMove();
@@ -1728,7 +1729,7 @@ namespace moho
       }
     }
 
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMoveAbortMask;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMoveAbortMask);
 
     Unit* const guardedUnit = mSecondaryUnit.GetObjectPtr();
     if (mTrackGuardedUnit) {

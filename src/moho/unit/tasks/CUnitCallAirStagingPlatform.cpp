@@ -19,6 +19,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -169,7 +170,9 @@ namespace moho
       }
 
       if (transport->TransportIsUnitAssignedForPickup(unit)) {
-        unit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskForceSpeedThrough;
+        SIM_SharedWrite(
+          unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnitStateMaskForceSpeedThrough
+        );
         if (transport->TransportIsReadyForUnit(unit)) {
           mTaskState = NextTaskState(mTaskState);
         }
@@ -180,7 +183,7 @@ namespace moho
         return -1;
       }
 
-      unit->mUnitVarDat.mUnitStates |= kUnitStateMaskForceSpeedThrough;
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kUnitStateMaskForceSpeedThrough);
       const SOCellPos goalCell = ToCellPos(platformUnit->GetPosition(), unit->GetFootprint());
       const SNavGoal goal = BuildSingleCellGoal(goalCell, LAYER_Air);
       QueueMoveGoal(this, goal);
@@ -221,7 +224,7 @@ namespace moho
         mDone = true;
       }
       mTaskState = NextTaskState(mTaskState);
-      unit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskAirStagingPending;
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnitStateMaskAirStagingPending);
       return 1;
     }
 
@@ -239,7 +242,7 @@ namespace moho
       const SOCellPos goalCell = ToCellPos(platformUnit->GetPosition(), unit->GetFootprint());
       const SNavGoal goal = BuildSingleCellGoal(goalCell, LAYER_None);
 
-      unit->mUnitVarDat.mUnitStates |= kUnitStateMaskForceSpeedThrough;
+      SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | kUnitStateMaskForceSpeedThrough);
       if (IAiNavigator* const navigator = unit->AiNavigator; navigator != nullptr) {
         navigator->SetSpeedThroughGoal(true);
         navigator->SetGoal(goal);
@@ -265,8 +268,8 @@ namespace moho
     mDone = false;
 
     if (mUnit) {
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTaskPending;
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskAirStagingPending;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTaskPending);
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskAirStagingPending);
     }
   }
 
@@ -298,10 +301,12 @@ namespace moho
     // owning unit (the binary clears these unconditionally before any further
     // checks; `mUnit` is non-null on a constructed task — the ctor stores
     // through it -- so the explicit guard is omitted).
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskForceSpeedThrough;
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskLandingOnPlatform;
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTransportLoading;
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskWaitingForTransport;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskForceSpeedThrough);
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskLandingOnPlatform);
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTransportLoading);
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskWaitingForTransport
+    );
 
     if (!mDone) {
       // Cancellation path: the platform never finished the load handshake.

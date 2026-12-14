@@ -37,6 +37,7 @@
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -278,7 +279,9 @@ namespace moho
 
     if (Entity* const targetEntity = mTargetEntity.GetObjectPtr(); targetEntity != nullptr) {
       if (Unit* const targetUnit = targetEntity->IsUnit(); targetUnit != nullptr) {
-        targetUnit->mUnitVarDat.mUnitStates &= ~kUnitStateNoReclaimMask;
+        SIM_SharedWrite(
+          targetUnit->mUnitVarDat.mUnitStates, targetUnit->mUnitVarDat.mUnitStates & ~kUnitStateNoReclaimMask
+        );
       }
     }
 
@@ -294,7 +297,7 @@ namespace moho
         (void)mUnit->RunScript(kOnAssignedFocusEntityScript);
       }
       mUnit->NeedSyncGameData = true;
-      mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateReclaimingMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateReclaimingMask);
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
     }
 
@@ -507,7 +510,7 @@ namespace moho
         return -1;
       }
 
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateReclaimingMask;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateReclaimingMask);
       mUnit->SetFocusEntity(targetEntity);
 
       float reclaimHealthDelta = targetEntity->mVarDat.mMaxHealth / reclaimCosts.reclaimTime;
@@ -533,7 +536,9 @@ namespace moho
       } else {
         targetEntity->AdjustHealth(nullptr, -reclaimHealthDelta);
         if (targetUnit != nullptr) {
-          targetUnit->mUnitVarDat.mUnitStates |= kUnitStateNoReclaimMask;
+          SIM_SharedWrite(
+            targetUnit->mUnitVarDat.mUnitStates, targetUnit->mUnitVarDat.mUnitStates | kUnitStateNoReclaimMask
+          );
         }
       }
 
@@ -568,7 +573,7 @@ namespace moho
         mReclaimPerSecond.mass = std::max(reclaimCosts.reclaimMass, 0.0f) * reclaimRate;
 
         mTaskState = NextTaskState(mTaskState);
-        mUnit->mUnitVarDat.mUnitStates |= kUnitStateReclaimingMask;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateReclaimingMask);
 
         const float previousFraction = targetEntity->mVarDat.mFractionComplete;
         const float completionFromHealth = targetEntity->mVarDat.mHealth / targetEntity->mVarDat.mMaxHealth;

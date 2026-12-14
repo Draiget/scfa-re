@@ -32,6 +32,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -352,7 +353,9 @@ namespace moho
         return 1;
       }
 
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskWaitingForTransport;
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskWaitingForTransport
+      );
       const SOCellPos attachCell = transport->TransportGetAttachPosition(mUnit);
       if (!IsValidCellPos(attachCell)) {
         return -1;
@@ -405,7 +408,7 @@ namespace moho
     mIsOccupying = false;
 
     if (mUnit) {
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTeleportPending;
+      SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTeleportPending);
     }
   }
 
@@ -423,8 +426,10 @@ namespace moho
    */
   CUnitCallTeleport::~CUnitCallTeleport()
   {
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTeleportPending;
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskWaitingForTransport;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTeleportPending);
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskWaitingForTransport
+    );
 
     if (mIsOccupying) {
       mUnit->FreeOgridRect();
@@ -526,7 +531,7 @@ namespace moho
    */
   CUnitTeleportTask::~CUnitTeleportTask()
   {
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTeleporting;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTeleporting);
 
     if (mTaskState == TASKSTATE_Starting) {
       *mDispatchResult = static_cast<EAiResult>(1);
@@ -587,7 +592,7 @@ namespace moho
       return -1;
     }
 
-    mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTeleporting;
+    SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTeleporting);
 
     Unit* const beaconUnit = mTeleportBeaconUnit.GetObjectPtr();
     if (beaconUnit == nullptr || beaconUnit->IsDead()) {

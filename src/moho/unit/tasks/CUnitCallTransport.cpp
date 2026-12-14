@@ -24,6 +24,7 @@
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "gpg/core/reflection/Reflection.h"
+#include "moho/sim/SimSharedField.h"
 
 namespace
 {
@@ -92,13 +93,17 @@ namespace moho
    */
   CUnitCallTransport::~CUnitCallTransport()
   {
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskCallTransportPending;
-    mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskWaitingForTransport;
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskCallTransportPending
+    );
+    SIM_SharedWrite(
+      mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskWaitingForTransport
+    );
 
     if (!mHasBeamupDestination) {
       if (mUnit->IsUnitState(UNITSTATE_Teleporting)) {
         (void)mUnit->RunScript("OnStopTransportBeamUp");
-        mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTeleporting;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTeleporting);
       }
 
       if (CUnitMotion* const unitMotion = mUnit->UnitMotion; unitMotion != nullptr && mBeamupTime < 10.0f) {
@@ -162,7 +167,9 @@ namespace moho
         return -1;
       }
 
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskWaitingForTransport;
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskWaitingForTransport
+      );
       const SOCellPos targetCell = transport->TransportIsReadyForUnit(mUnit)
         ? transport->TransportGetAttachPosition(mUnit)
         : transport->TransportGetPickupUnitPos(mUnit);
@@ -194,7 +201,7 @@ namespace moho
         mSourceTransform = mUnit->GetTransform();
         mDestinationTransform = transport->TransportGetAttachBoneTransform(mUnit);
         mUnit->StartTransportBeamUp(mTargetTransportUnit, transport->TransportGetAttachBone(mUnit));
-        mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskTeleporting;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskTeleporting);
         mTaskState = NextTaskState(mTaskState);
         return 1;
       }
@@ -210,7 +217,7 @@ namespace moho
     case TASKSTATE_Processing: {
       if (mBeamupTime <= 1.0f) {
         (void)mUnit->RunScript("OnStopTransportBeamUp");
-        mUnit->mUnitVarDat.mUnitStates &= ~kUnitStateMaskTeleporting;
+        SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateMaskTeleporting);
         if (transport->TransportAttachUnit(mUnit)) {
           mHasBeamupDestination = true;
         }
@@ -299,7 +306,9 @@ namespace moho
     mArrivalTickOrSequence = 0;
 
     if (mUnit != nullptr) {
-      mUnit->mUnitVarDat.mUnitStates |= kUnitStateMaskCallTransportPending;
+      SIM_SharedWrite(
+        mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateMaskCallTransportPending
+      );
       if (mUnit->IsUnitState(UNITSTATE_WaitForFerry)) {
         mTaskState = TASKSTATE_Waiting;
       }
