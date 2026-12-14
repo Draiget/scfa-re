@@ -660,6 +660,36 @@ function LobbyView:PaintSlot(row)
     row:SetColors(row.over and C.raised or (mine and C.selected or C.panel), row.over and C.lineStrong or C.line)
 end
 
+--- The player seats Fill with AI fills: empty and not closed, in seat order (`info` is FAF's gameInfo). None until
+--- FAF's first slot update for the map: before it, the seats past the map's start spots aren't closed yet.
+function OpenSeats(info, numSlots)
+    local seats = {}
+    if not info.firstUpdateAvailableSlotsDone then
+        return seats
+    end
+    for slot = 1, numSlots do
+        if not info.PlayerOptions[slot] and not info.ClosedSlots[slot] then
+            table.insert(seats, slot)
+        end
+    end
+    return seats
+end
+
+local function OpenAiFillMenu(api, anchor)
+    local items = {}
+    for _, ai in import('/lua/ui/lobby/aitypes.lua').GetAItypes() do
+        table.insert(items, { Strip(ai.name), key = ai.key })
+    end
+    if table.getn(items) == 0 then return end
+    Widgets.Dropdown(anchor, items, function(item)
+        if not api.IsHost() or (api.Restore and api.Restore.Active()) then return end
+        -- Recheck seats at selection time: someone may have joined while the menu was open.
+        for _, slot in OpenSeats(api.GameInfo(), api.NumSlots()) do
+            api.SlotAction(slot, item.key, item[1])
+        end
+    end, { width = 260, maxRows = 16 })
+end
+
 --- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior.
 function LobbyView:OpenSlotMenu(slot, anchor)
     local keys, strings = self.api.SlotMenu(slot)
@@ -1244,6 +1274,16 @@ function LobbyView:Build()
     self.loadSave.Right:Set(function() return view.presets.Left() - Scale(10) end)
     LayoutHelpers.AtTopIn(self.loadSave, root, 16)
     Theme.SetVisible(self.loadSave, withRestore)
+    local firstButton = withRestore and self.loadSave or (withPresets and self.presets or classic)
+    if hostsGame then
+        local nextButton = firstButton
+        self.fillAI = Theme.Button(root, 'Fill with AI', function()
+            OpenAiFillMenu(api, view.fillAI)
+        end, 'ghost', { width = 120 })
+        self.fillAI.Right:Set(function() return nextButton.Left() - Scale(10) end)
+        LayoutHelpers.AtTopIn(self.fillAI, root, 16)
+        firstButton = self.fillAI
+    end
     -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
     -- each through its button's own click handler, as a host would.
     if withRestore and HasCommandLineArg('/loadsavepress') then
@@ -1264,10 +1304,7 @@ function LobbyView:Build()
         end)
     end
     self.headerEnd = function()
-        if withRestore then
-            return view.loadSave.Left() - Scale(12)
-        end
-        return (withPresets and view.presets.Left() or classic.Left()) - Scale(12)
+        return firstButton.Left() - Scale(12)
     end
 
     local line = Theme.Rect(root, C.line)
@@ -1837,6 +1874,11 @@ function LobbyView:Refresh()
             Theme.SetVisible(tag, (tags[i] ~= nil and fits) and true or false)
         end
         Theme.SetVisible(self.presets, self.withPresets)
+        if self.fillAI then
+            local open = table.getn(OpenSeats(info, api.NumSlots())) > 0
+            -- A restored game reserves empty seats for the saved players.
+            self.fillAI:SetEnabled(open and not (api.Restore and api.Restore.Active()))
+        end
 
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
