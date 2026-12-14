@@ -96,6 +96,14 @@ moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
 );
 
 #if SCFA_ARCH_64BIT
+bool sim_MotionLoadEarly = true;
+moho::TConVar<bool> gTConVar_sim_MotionLoadEarly(
+  "sim_MotionLoadEarly",
+  "64-bit: a unit asks for its motion state early in its tick, so it arrives while the unit's earlier parts run "
+  "(same results).",
+  &sim_MotionLoadEarly
+);
+
 bool sim_EconomyEventHint = true;
 moho::TConVar<bool> gTConVar_sim_EconomyEventHint(
   "sim_EconomyEventHint",
@@ -118,6 +126,11 @@ int Unit::MotionTick()
   if (loadPoseEarly) {
     AniActor->LoadForUpdate(0);
   }
+#if SCFA_ARCH_64BIT
+  if (sim_MotionLoadEarly && UnitMotion != nullptr) {
+    UnitMotion->LoadForStep();
+  }
+#endif
 
   {
     SCFA_PROFILE_ZONE_NAMED("Unit::PreMotion");

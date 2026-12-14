@@ -332,7 +332,7 @@ namespace moho
       return;
     }
 
-    mOwnerThread->mPendingFrames = 0;
+    mOwnerThread->SetPendingFrames(0);
     if (mOwnerThread->mStaged) {
       mOwnerThread->Unstage();
     }

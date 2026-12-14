@@ -837,7 +837,7 @@ void IAiCommandDispatchImpl::OnEvent(
 
   if (event > EUnitCommandQueueStatus::UCQS_Changed && event <= EUnitCommandQueueStatus::UCQS_NeedsRefresh) {
     if (mOwnerThread != nullptr) {
-      mOwnerThread->mPendingFrames = 0;
+      mOwnerThread->SetPendingFrames(0);
       if (mOwnerThread->mStaged) {
         mOwnerThread->Unstage();
       }

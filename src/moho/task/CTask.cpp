@@ -211,7 +211,7 @@ void moho::WriteCTaskBase(
 CTask::~CTask()
 {
   if (mOwnerThread != nullptr) {
-    mOwnerThread->mPendingFrames = 0;
+    mOwnerThread->SetPendingFrames(0);
     mOwnerThread->Unstage();
 
     TaskInterruptSubtasks();
@@ -305,7 +305,7 @@ void CTask::TaskResume(
     return;
   }
 
-  thread->mPendingFrames = pendingFrames;
+  thread->SetPendingFrames(pendingFrames);
   thread->Unstage();
   if (recursiveInterrupt) {
     TaskInterruptSubtasks();

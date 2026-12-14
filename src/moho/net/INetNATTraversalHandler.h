@@ -4,6 +4,8 @@
 
 #include <cstddef>
 
+#include <sys/types.h> // u_long, u_short
+
 #include "CMessage.h"
 
 namespace moho

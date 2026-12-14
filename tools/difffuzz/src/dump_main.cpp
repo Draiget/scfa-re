@@ -12,11 +12,12 @@
 #include "fuzz.h"
 
 #include "legacy/math/X87Math.h"
+#include "platform/PlatformDefines.h"
 #include "platform/X87Precision.h"
 
 #if defined(_MSC_VER)
 #include <intrin.h>
-#else
+#elif SCFA_ARCH_X87 // cpuid: x86 only
 #include <cpuid.h>
 #endif
 
@@ -107,8 +108,12 @@ namespace
   }
 
   /// The CPU's vendor and brand string from cpuid (leaf 0, leaves 0x80000002-4), e.g. "AuthenticAMD AMD EPYC 7763".
+  /// Only x86 has cpuid.
   std::string CpuName()
   {
+#if !SCFA_ARCH_X87
+    return "not x86 (no cpuid)";
+#else
     unsigned int regs[4] = {};
     const auto query = [&regs](const unsigned int leaf) {
 #if defined(_MSC_VER)
@@ -137,6 +142,7 @@ namespace
       name += " " + (start == std::string::npos ? std::string{} : text.substr(start));
     }
     return name;
+#endif
   }
 
   void PrintWords(

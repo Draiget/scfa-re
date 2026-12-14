@@ -612,7 +612,7 @@ void CTaskEvent::EventSetSignaled(
       delete linkage;
 
       if (thread) {
-        thread->mPendingFrames = 0;
+        thread->SetPendingFrames(0);
         if (thread->mStaged) {
           thread->Unstage();
         }

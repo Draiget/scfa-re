@@ -2778,6 +2778,7 @@ static size_t MarkWithSideMarks(
 
   MarkRoot(&st, state);
   lap("root");
+  root_prefetch::Report(); // SCFA_LUAGC_TIMING only
   Propagate(&st);
   lap("propagate");
 

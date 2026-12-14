@@ -639,6 +639,8 @@ add_test(NAME net_tcp_stream COMMAND scfa_tcp_stream_tests)
 add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimHandleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFolderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimFileOperationTests.cpp"
+  # File times before 1970 (issue #620).
+  "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimTimeTests.cpp"
   # The process and system CPU masks (the online CPU list is read once).
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimAffinityTests.cpp"
   # Mixed-case mod folders listed through the VFS (issue #530).
@@ -866,6 +868,20 @@ add_executable(scfa_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/
 target_link_libraries(scfa_startup_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_startup_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND scfa_startup_tests)
+
+# scfa-lua.nx2 and the mounted archives (tests/zip), as Windows runs them: scfa_sim compiles the zip
+# reader and the file system, among them the launcher's game-file update without a restart, which
+# swaps archives under a running game.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/zip/ScfaLuaOverridesTests.cpp")
+target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_fa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
+target_compile_definitions(scfa_fa_lua_tests PRIVATE
+  "SCFA_FA_LUA_ARCHIVE=\"${SCFA_FA_LUA_ARCHIVE}\"" "SCFA_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
+set_target_properties(scfa_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
+add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
+set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
 
 # Formation instances given units that are not Unit (the UI's own), as Windows runs them.
 add_executable(scfa_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")

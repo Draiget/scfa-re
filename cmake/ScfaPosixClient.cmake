@@ -310,6 +310,15 @@ target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 
+# The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h), as Windows runs it
+# (tests/shell): header-only, no window.
+add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MouseButtonStateTests.cpp")
+target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
+set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
@@ -338,6 +347,15 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone.
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+
+# Whether the POSIX SetFocus raises a window and records it (src/platform/sdl/SetFocusRaise.h, issue #594): the Win32
+# shim's window calls, no window.
+add_executable(scfa_set_focus_raise_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/SetFocusRaiseTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
+target_link_libraries(scfa_set_focus_raise_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_set_focus_raise_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME set_focus_raise COMMAND scfa_set_focus_raise_tests)
+set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
 
 # A unit's command queue as the UI reads it while a game server releases commands (tests/sim, as Windows runs it):
 # the client's own objects, so CI's Linux job runs it. The headless sources and their replay entry stay out.
