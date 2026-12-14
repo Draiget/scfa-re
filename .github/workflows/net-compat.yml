@@ -11,6 +11,9 @@ on:
       - "src/moho/net/**"
       - "tests/netlink/**"
       - "tests/net/**"
+      # The links' libraries and our patches to them.
+      - "dependencies/patches/libjuice_*"
+      - "dependencies/patches/libdatachannel_*"
       - ".github/workflows/net-compat.yml"
   pull_request:
     paths: *paths

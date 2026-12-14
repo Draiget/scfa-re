@@ -501,7 +501,8 @@ if(SCFA_HEADLESS_LIVE)
   endif()
   target_link_libraries(headless PRIVATE scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
-  add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp")
+  add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp")
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)

@@ -89,8 +89,9 @@ add_executable(scfa_juice_gather EXCLUDE_FROM_ALL netlink/JuiceGatherTest.cpp)
 target_link_libraries(scfa_juice_gather PRIVATE scfa_juice scfa_codegen)
 
 # netlink (issue #229): JSON, signalling and SDP checks, then two links in one
-# process. --bind <address> where inbound UDP to 0.0.0.0 is dropped.
-add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp)
+# process. --bind <address> where inbound UDP to 0.0.0.0 is dropped. Also our
+# relayed-candidate pairing rule (RelayPairingTests.cpp).
+add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp netlink/RelayPairingTests.cpp)
 target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
 set_target_properties(scfa_netlink_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME netlink COMMAND scfa_netlink_tests)
