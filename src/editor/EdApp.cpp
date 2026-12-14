@@ -122,6 +122,7 @@
 #include "imgui_internal.h"
 #include "misc/freetype/imgui_freetype.h"
 #include "moho/app/CScApp.h"
+#include "moho/app/SteamStatus.h"
 #include "moho/console/CConCommand.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
@@ -9229,6 +9230,8 @@ namespace scfa::editor
       moho::RULE_SetKeepBetweenSessions(true);
       // The editor's loading view in place of the game's movie and "IN TRANSIT" screen.
       moho::gUIBeforeStartGameUI = &InstallLoadingView;
+      // Steam doesn't show the map editor as the game (issue #560).
+      moho::STEAM_Disable();
 
       if (!mGame.Init()) {
         ::MessageBoxW(
