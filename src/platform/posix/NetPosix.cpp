@@ -438,7 +438,7 @@ namespace platform::net
     }
 
     constexpr int kSendFlags =
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
       MSG_NOSIGNAL;
 #else
       0; // macOS: SO_NOSIGPIPE, set by OpenSocket and Accept

@@ -284,7 +284,7 @@ namespace platform::http
               const int n = mbedtls_ssl_write(&mSsl, reinterpret_cast<const unsigned char*>(data), size);
               wrote = n >= 0 ? n : (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE ? 0 : -1);
             } else {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
               const ssize_t n = ::send(mFd, data, size, MSG_NOSIGNAL);
 #else
               const ssize_t n = ::send(mFd, data, size, 0);
@@ -483,7 +483,7 @@ namespace platform::http
         std::size_t size
       )
       {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
         const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, MSG_NOSIGNAL);
 #else
         const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, 0);

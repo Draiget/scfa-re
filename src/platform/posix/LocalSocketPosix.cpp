@@ -20,7 +20,7 @@ namespace platform::local
 {
   namespace
   {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has no such send flag and uses SO_NOSIGPIPE instead
+#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket (NewSocket)
     constexpr int kSendFlags = MSG_NOSIGNAL;
 #else
     constexpr int kSendFlags = 0;
