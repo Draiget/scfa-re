@@ -598,7 +598,11 @@ namespace
     const float y1
   )
   {
-    return std::hypot(x1 - x0, y1 - y0);
+    // Not std::hypot: current glibc has hypotf only at GLIBC_2.35, newer than the Linux client may need
+    // (tools/release/linux/elf_glibc_versions.py); a screen's distances can't overflow the squares.
+    const float dx = x1 - x0;
+    const float dy = y1 - y0;
+    return std::sqrt(dx * dx + dy * dy);
   }
 
   [[nodiscard]] bool TwoFingers()
