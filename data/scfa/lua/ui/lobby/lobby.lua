@@ -187,15 +187,35 @@ do
         for slot = 1, count do
             hidden[slot] = GUI.slots[slot]:IsHidden()
         end
-        for position, slot in ipairs(ScfaRatingOrder(gameInfo.PlayerOptions, hidden, count)) do
+        local order = ScfaRatingOrder(gameInfo.PlayerOptions, hidden, count)
+        local key = ''
+        for _, slot in ipairs(order) do
+            key = key .. slot .. ','
+        end
+        -- Kept on the column labels, which each new lobby screen makes again.
+        if GUI.labelGroup.scfaRowOrder == key then return end
+        GUI.labelGroup.scfaRowOrder = key
+        -- FAF's own chain (CreateUI): the first row below the column labels, each next one 3 below the row above, so
+        -- the rounding at each step matches FAF's at every UI scale.
+        local above = nil
+        for _, slot in ipairs(order) do
             local row = GUI.slots[slot]
-            if row.classicDisplayPosition ~= position then
-                local offset = position - 1
-                row.Top:Set(function()
-                    return GUI.labelGroup.Bottom() + offset * (row.Height() + LayoutHelpers.ScaleNumber(3))
-                end)
-                row.classicDisplayPosition = position
+            if above then
+                LayoutHelpers.Below(row, above, 3)
+            else
+                LayoutHelpers.Below(row, GUI.labelGroup)
             end
+            above = row
+        end
+    end
+
+    -- Only the look of the list: a failure here leaves the rows where they were and the lobby working.
+    local saidSortFailed = false
+    local function SortRowsSafely()
+        local ok, problem = pcall(SortClassicLobbyRows)
+        if not ok and not saidSortFailed then
+            saidSortFailed = true
+            WARN('scfa-re lobby rating order: ' .. tostring(problem))
         end
     end
 
@@ -210,13 +230,13 @@ do
         ForkThread(function()
             WaitFrames(1)
             screen.ratingSortQueued = false
-            if GUI == screen and screen.uiCreated then SortClassicLobbyRows() end
+            if GUI == screen and screen.uiCreated then SortRowsSafely() end
         end)
     end
 
     UpdateGame = function(...)
         local result = originalUpdate(unpack(arg))
-        SortClassicLobbyRows()
+        SortRowsSafely()
         return result
     end
 end
