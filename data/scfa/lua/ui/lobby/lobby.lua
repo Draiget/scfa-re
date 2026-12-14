@@ -258,6 +258,75 @@ function ScfaTestPressLaunch()
     return true
 end
 
+--- Each peer's round trip in ms, by peer id as a string: FAF's lobby ping (lobbyComm:GetPeers()) where it has one,
+--- else the engine link's (ScfaNet_Links().peers[].rttMs).
+function ScfaPeerPings(peers, links)
+    local pings = {}
+    for _, peer in pairs(peers or {}) do
+        if peer.id and peer.ping and peer.ping > 0 then
+            pings[tostring(peer.id)] = math.floor(peer.ping)
+        end
+    end
+    for _, link in ipairs(links and links.peers or {}) do
+        local id = tostring(link.id)
+        if not pings[id] and link.rttMs and link.rttMs >= 0 then
+            pings[id] = math.floor(link.rttMs + 0.5)
+        end
+    end
+    return pings
+end
+
+--- A classic slot's ping text: '-' for this player, the round trip in ms, '...' until one is measured, '' for an AI
+--- or an empty seat.
+function ScfaPingText(player, pings, localID)
+    if not (player and player.Human) then
+        return ''
+    end
+    if tostring(player.OwnerID) == tostring(localID) then
+        return '-'
+    end
+    local ping = pings[tostring(player.OwnerID)]
+    return ping and (ping .. ' ms') or '...'
+end
+
+do
+    -- Show measured peer latency over the classic lobby's ping bars.
+    local function StartClassicPingReadings()
+        local header = GUI.labelGroup
+        local slots = GUI.slots
+        local cells = {}
+        for index, slot in ipairs(slots) do
+            local cell = UIUtil.CreateText(slot.pingGroup, '', 13, 'Arial')
+            LayoutHelpers.AtCenterIn(cell, slot.pingGroup)
+            cell.Depth:Set(function() return slot.pingStatus.Depth() + 2 end)
+            cell:SetDropShadow(true)
+            cell:DisableHitTest()
+            cells[index] = cell
+        end
+        ForkThread(function()
+            while lobbyComm and GUI and GUI.labelGroup == header and not IsDestroyed(header) do
+                local pings = ScfaPeerPings(lobbyComm:GetPeers(), rawget(_G, 'ScfaNet_Links') and ScfaNet_Links())
+                for index, cell in ipairs(cells) do
+                    cell:SetText(ScfaPingText(gameInfo.PlayerOptions[index], pings, localPlayerID))
+                end
+                WaitSeconds(1)
+            end
+        end)
+    end
+
+    local originalCreateUI = CreateUI
+    function CreateUI(maxPlayers)
+        originalCreateUI(maxPlayers)
+        if not singlePlayer then
+            -- A lobby whose slots differ (another FAF version, a UI mod) keeps working without the column.
+            local ok, problem = pcall(StartClassicPingReadings)
+            if not ok then
+                WARN('scfa-re lobby ping column not shown: ' .. tostring(problem))
+            end
+        end
+    end
+end
+
 --- Engine addition (in-game launcher, WP5b): scfa-re's lobby screen (/scfa/modules/lua/ui/room/roomview.lua)
 --- draws over this lobby. ScfaLobbyApi is all it touches: reads of this file's state and the calls FAF's own
 --- controls make, so the lobby's logic, network and host rules stay FAF's. Built after CreateUI; any error leaves
@@ -358,7 +427,7 @@ do
             return nil
         end
         for _, peer in Comm():GetPeers() do
-            if peer.id == id and peer.ping then
+            if tostring(peer.id) == tostring(id) and peer.ping then
                 return math.floor(peer.ping)
             end
         end
