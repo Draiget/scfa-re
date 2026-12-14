@@ -3339,21 +3339,26 @@ namespace moho
       if (!phase.mActive || IsSimWorkerThread()) {
         return;
       }
-      SJob* const job = FindJob(&finder);
-      if (job == nullptr) {
-        return;
-      }
-      if (structural) {
-        // A list a running search walks (the rect history) or the unit it reads is about to change: it finishes first
-        // (sim_ParallelPathCancel: at its next expansion; it is never taken now).
-        if (sim_ParallelPathCancel) {
-          job->mCancel.store(true, std::memory_order_relaxed);
+      // A search reads its finder for as long as it runs (its inputs, the traveler of every traversability probe), so
+      // any write to the finder waits until every search of it has ended: a job not yet started ends at once, a running
+      // one at its next expansion (sim_ParallelPathCancel), and the stream's finish orders its last read before this
+      // write. `structural` (the rect history, the unit) once was the only case that waited; a plain field written
+      // while a search still read it was a data race even though that result was never taken.
+      (void)structural;
+      CSimJobStream& stream = CSimJobStream::Get();
+      for (std::size_t i = phase.mUsed; i > 0; --i) {
+        SJob& job = *phase.mJobs[i - 1];
+        if (job.mFinder != &finder) {
+          continue;
         }
-        CSimJobStream::Get().Finish(job->mTicket);
-      }
-      if (!job->mStale) {
-        job->mStale = true; // plain fields: the search may go on reading; it is never taken
-        ++phase.mStale;
+        if (sim_ParallelPathCancel) {
+          job.mCancel.store(true, std::memory_order_relaxed);
+        }
+        stream.Finish(job.mTicket);
+        if (!job.mStale) {
+          job.mStale = true; // never taken: its finder changed after it was queued
+          ++phase.mStale;
+        }
       }
     }
 
