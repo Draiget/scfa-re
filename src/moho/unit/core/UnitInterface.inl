@@ -181,7 +181,7 @@ void Unit::ShowAIDebugInfo(
  * bilinearly interpolates one additional Y offset for occupancy snap lanes.
  */
 float Unit::DistanceToOccupiedRect(
-  const Wm3::Vector3f* const samplePoint
+  const moho::math::Vector3f* const samplePoint
 )
 {
   if (samplePoint == nullptr || IsDead()) {
@@ -193,7 +193,7 @@ float Unit::DistanceToOccupiedRect(
     return 0.0f;
   }
 
-  const Wm3::Vector3f& unitPosition = GetPosition();
+  const moho::math::Vector3f& unitPosition = GetPosition();
   const float sampleX = samplePoint->x;
   const float sampleZ = samplePoint->z;
 

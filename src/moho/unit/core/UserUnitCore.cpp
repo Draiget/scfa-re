@@ -18,7 +18,7 @@ namespace
 {
   // Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
   std::unordered_map<std::uint32_t, std::vector<moho::SSTICommandIssueData>> sTransportPreOrders;
-  std::unordered_map<std::uint32_t, Wm3::Vector3f> sSelectionBracketPositionOverrides;
+  std::unordered_map<std::uint32_t, moho::math::Vector3f> sSelectionBracketPositionOverrides;
   std::unordered_map<std::int32_t, std::uint32_t> sDispatchedPreOrderBuilders;
   std::unordered_map<std::uint32_t, std::int32_t> sDisembarkedWaitStartTick; // game tick the unit began to wait
   // Carried units the player picked through their drop hologram, until they land: SelectUnits keeps
@@ -408,7 +408,7 @@ namespace moho
    * Exposed (declared in UserUnit.h) so `Moho::ISSUE_SetCommandTarget`
    * (Sim.cpp) can resolve the drag-target world position it publishes.
    */
-  [[nodiscard]] Wm3::Vector3<float> ResolvePositionFromTarget(
+  [[nodiscard]] moho::math::Vector3<float> ResolvePositionFromTarget(
     const UserTarget& target
   ) noexcept
   {
@@ -548,8 +548,8 @@ namespace
   }
 
   [[nodiscard]] float PlanarDistanceXZ(
-    const Wm3::Vector3<float>& from,
-    const Wm3::Vector3<float>& to
+    const moho::math::Vector3<float>& from,
+    const moho::math::Vector3<float>& to
   ) noexcept
   {
     const float dx = to.x - from.x;
@@ -989,7 +989,7 @@ bool UserUnit::RemoveTransportPreOrderById(
 
 bool UserUnit::UpdateTransportPreOrderPositionById(
   const std::int32_t commandId,
-  const Wm3::Vector3f& newPos
+  const moho::math::Vector3f& newPos
 )
 {
   bool updated = false;
@@ -998,7 +998,7 @@ bool UserUnit::UpdateTransportPreOrderPositionById(
   for (auto& entry : sTransportPreOrders) {
     for (SSTICommandIssueData& order : entry.second) {
       if (order.nextCommandId == commandId) {
-        Wm3::Vector3f targetPos = newPos;
+        moho::math::Vector3f targetPos = newPos;
 
         if (
           order.mCommandType == EUnitCommandType::UNITCOMMAND_BuildMobile && order.mBlueprint != nullptr &&
@@ -1024,7 +1024,7 @@ bool UserUnit::UpdateTransportPreOrderPositionById(
 }
 
 void UserUnit::SetSelectionBracketPositionOverride(
-  const Wm3::Vector3f& pos
+  const moho::math::Vector3f& pos
 )
 {
   sSelectionBracketPositionOverrides[this->mParams.mEntityId] = pos;
@@ -1044,16 +1044,16 @@ bool UserUnit::HasSelectionBracketPositionOverride() const
   return it != sSelectionBracketPositionOverrides.end();
 }
 
-Wm3::Vector3f UserUnit::GetSelectionBracketPositionOverride() const
+moho::math::Vector3f UserUnit::GetSelectionBracketPositionOverride() const
 {
   const auto it = sSelectionBracketPositionOverrides.find(this->mParams.mEntityId);
   if (it != sSelectionBracketPositionOverrides.end()) {
     return it->second;
   }
-  return Wm3::Vector3f::ZERO;
+  return moho::math::Vector3f::ZERO;
 }
 
-const std::unordered_map<std::uint32_t, Wm3::Vector3f>& UserUnit::GetAllSelectionBracketPositionOverrides()
+const std::unordered_map<std::uint32_t, moho::math::Vector3f>& UserUnit::GetAllSelectionBracketPositionOverrides()
 {
   return sSelectionBracketPositionOverrides;
 }
@@ -1500,7 +1500,7 @@ EntId UserUnit::GetEntityId() const
  * Address: 0x008BEF10 (FUN_008BEF10, Moho::IUnit_UserUnit::GetPosition)
  * IUnit slot 5.
  */
-const Wm3::Vec3f& UserUnit::GetPosition() const
+const moho::math::Vector3f& UserUnit::GetPosition() const
 {
   return mVariableData.mCurTransform.pos_;
 }
@@ -1833,7 +1833,7 @@ void UserUnit::Tick(
   const std::uint32_t visionRange = GetIntelRangeMagnitude(this, UserUnitIntelLane::None);
   VisionDB::Handle*& visionHandle = GetUserUnitVisionHandle(this);
   if (visionRange != 0u && visionHandle == nullptr && !mUnitConstDat.mFake) {
-    const Wm3::Vector2f zero(0.0f, 0.0f);
+    const moho::math::Vector2f zero(0.0f, 0.0f);
     // `CWldSession::mVisionDb` is that same lane at +0x3C8, already declared.
     visionHandle = session->mVisionDb.NewHandle(zero, zero);
   }
@@ -1854,10 +1854,10 @@ void UserUnit::Tick(
     isAlly = focusArmy->IsAlly(army->mArmyIndex);
   }
 
-  const Wm3::Vector2f currentPos(
+  const moho::math::Vector2f currentPos(
     entityView->mVariableData.mCurTransform.pos_.x, entityView->mVariableData.mCurTransform.pos_.z
   );
-  const Wm3::Vector2f previousPos(
+  const moho::math::Vector2f previousPos(
     entityView->mVariableData.mLastTransform.pos_.x, entityView->mVariableData.mLastTransform.pos_.z
   );
   visionHandle->Update(currentPos, previousPos, static_cast<float>(visionRange), isAlly);
@@ -2151,7 +2151,7 @@ void UserUnit::CreateMeshInstance(
   const std::int32_t colorIndex = army ? func_GetColorIndex(playerColor) : 0;
 
   const float uniformScale = GetUniformScale();
-  const Wm3::Vec3f uniformMeshScale{uniformScale, uniformScale, uniformScale};
+  const moho::math::Vector3f uniformMeshScale{uniformScale, uniformScale, uniformScale};
 
   entityView->mMeshInstance = MeshRenderer::GetInstance()->CreateMeshInstance(
     entityView->mSession->mGameTick,
@@ -2698,7 +2698,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
     return false;
   }
 
-  Wm3::AxisAlignedBox3f overlapQuery{};
+  moho::math::AxisAlignedBox3f overlapQuery{};
   overlapQuery.Min.x = candidateSkirt.x0 - 8.0f;
   overlapQuery.Min.y = -std::numeric_limits<float>::max();
   overlapQuery.Min.z = candidateSkirt.z0 - 8.0f;
@@ -2762,7 +2762,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
         continue;
       }
 
-      const Wm3::Vector3<float> queuedTarget = ResolveHelperTargetPosition(*helper, &session);
+      const moho::math::Vector3<float> queuedTarget = ResolveHelperTargetPosition(*helper, &session);
       const SCoordsVec2 queuedPosition{queuedTarget.x, queuedTarget.z};
       const gpg::Rect2f queuedSkirt = queuedBuildBlueprint->GetSkirtRect(queuedPosition);
       if (queuedSkirt.Overlaps(candidateSkirt)) {
@@ -2875,7 +2875,7 @@ bool moho::USERUNIT_WithinBuildDistance(
       continue;
     }
 
-    const Wm3::Vec3f& unitPosition = iunit->GetPosition();
+    const moho::math::Vector3f& unitPosition = iunit->GetPosition();
     const float dx = unitPosition.x - snappedBuildCenterX;
     const float dz = unitPosition.z - snappedBuildCenterZ;
     const float planarDistance = std::sqrt((dx * dx) + (dz * dz));

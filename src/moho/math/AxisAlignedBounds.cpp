@@ -1,15 +1,13 @@
-#include "Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 
 #include <cmath>
 #include <limits>
 
-#include "moho/math/Wm3Queries.h"
+#include "moho/math/GeomQueries.h"
 
 #include "gpg/core/utils/Global.h"
 
-// FAF SDK helper recovered from FA at FUN_00472BB0. Lives outside
-// dependencies/WildMagic3p8/ because it's FAF SDK glue. Used to live at
-// src/wm3/AABB.cpp.
+// Engine helpers around moho::math::AxisAlignedBox3f, recovered from the binary.
 namespace moho
 {
   /**
@@ -19,14 +17,14 @@ namespace moho
    * Adapts the original box constructor missing from vendored WildMagic:
    * fits all eight vertices, then rebuilds min/max from center and extents.
    */
-  Wm3::AxisAlignedBox3f AxisAlignedBoundsFromBox(
-    const Wm3::Box3f& box
+  moho::math::AxisAlignedBox3f AxisAlignedBoundsFromBox(
+    const moho::math::Box3f& box
   ) noexcept
   {
-    Wm3::Vector3f vertices[8];
+    moho::math::Vector3f vertices[8];
     box.ComputeVertices(vertices);
-    const Wm3::Box3f aligned = Wm3::ContAlignedBox3(8, vertices);
-    Wm3::AxisAlignedBox3f bounds{};
+    const moho::math::Box3f aligned = moho::math::ContAlignedBox3(8, vertices);
+    moho::math::AxisAlignedBox3f bounds{};
     for (int axis = 0; axis < 3; ++axis) {
       const float radius = (aligned.Axis[0][axis] * aligned.Extent[0] + aligned.Axis[1][axis] * aligned.Extent[1]) +
         aligned.Axis[2][axis] * aligned.Extent[2];
@@ -43,12 +41,12 @@ namespace moho
    * Address: 0x00472BB0 (FUN_00472BB0, Moho::Empty<Wm3::AxisAlignedBox3<float>>)
    */
   template <>
-  const Wm3::AxisAlignedBox3f& Empty<Wm3::AxisAlignedBox3f>()
+  const moho::math::AxisAlignedBox3f& Empty<moho::math::AxisAlignedBox3f>()
   {
     static const float kPositiveInfinity = gpg::pInf;
-    static const Wm3::AxisAlignedBox3f kEmpty{
-      Wm3::Vector3f{kPositiveInfinity, kPositiveInfinity, kPositiveInfinity},
-      Wm3::Vector3f{-kPositiveInfinity, -kPositiveInfinity, -kPositiveInfinity},
+    static const moho::math::AxisAlignedBox3f kEmpty{
+      moho::math::Vector3f{kPositiveInfinity, kPositiveInfinity, kPositiveInfinity},
+      moho::math::Vector3f{-kPositiveInfinity, -kPositiveInfinity, -kPositiveInfinity},
     };
     return kEmpty;
   }
@@ -114,7 +112,7 @@ namespace moho
    */
   bool RayBoxSlabClip(
     RaySlabState& state,
-    const Wm3::AxisAlignedBox3f& box
+    const moho::math::AxisAlignedBox3f& box
   ) noexcept
   {
     ClipAxis(state.originX, state.dirX, box.Min.x, box.Max.x, state.tEnter, state.tExit);

@@ -282,7 +282,7 @@ namespace moho
      * What it does:
      * Returns terrain world-space bounds derived from the map heightfield.
      */
-    [[nodiscard]] Wm3::AxisAlignedBox3f GetWorldBounds() const override;
+    [[nodiscard]] moho::math::AxisAlignedBox3f GetWorldBounds() const override;
 
     /**
      * Address: 0x008A49D0 (FUN_008A49D0, ?GetStratumMaterial@CWldTerrainRes@Moho@@UAEAAVStratumMaterial@2@XZ)
@@ -342,7 +342,7 @@ namespace moho
      * Returns half-resolution terrain water-map dimensions derived from the
      * backing heightfield (`(width - 1) / 2`, `(height - 1) / 2`).
      */
-    [[nodiscard]] Wm3::Vector2f GetWaterMapSize() const override;
+    [[nodiscard]] moho::math::Vector2f GetWaterMapSize() const override;
 
     /**
      * Address: 0x008A5BC0 (FUN_008A5BC0, ?UpdateNormalMap@CWldTerrainRes@Moho@@EAEXABV?$Rect2@H@gpg@@@Z)
@@ -466,7 +466,7 @@ namespace moho
      * What it does:
      * Returns sun direction vector.
      */
-    [[nodiscard]] Wm3::Vector3f GetSunDirection() const override;
+    [[nodiscard]] moho::math::Vector3f GetSunDirection() const override;
 
     /**
      * Address: 0x008A6B00 (FUN_008A6B00, ?SetSunDirection@CWldTerrainRes@Moho@@EAEXABV?$Vector3@M@Wm3@@@Z)
@@ -474,7 +474,7 @@ namespace moho
      * What it does:
      * Sets sun direction vector.
      */
-    void SetSunDirection(const Wm3::Vector3f& direction) override;
+    void SetSunDirection(const moho::math::Vector3f& direction) override;
 
     /**
      * Address: 0x008A6B30 (FUN_008A6B30, ?GetSunAmbience@CWldTerrainRes@Moho@@EBE?AV?$Vector3@M@Wm3@@XZ)
@@ -482,7 +482,7 @@ namespace moho
      * What it does:
      * Returns sun ambience vector.
      */
-    [[nodiscard]] Wm3::Vector3f GetSunAmbience() const override;
+    [[nodiscard]] moho::math::Vector3f GetSunAmbience() const override;
 
     /**
      * Address: 0x008A6B60 (FUN_008A6B60, ?SetSunAmbience@CWldTerrainRes@Moho@@EAEXABV?$Vector3@M@Wm3@@@Z)
@@ -490,7 +490,7 @@ namespace moho
      * What it does:
      * Sets sun ambience vector.
      */
-    void SetSunAmbience(const Wm3::Vector3f& ambience) override;
+    void SetSunAmbience(const moho::math::Vector3f& ambience) override;
 
     /**
      * Address: 0x008A6C70 (FUN_008A6C70, ?GetSunColor@CWldTerrainRes@Moho@@EBE?AV?$Vector3@M@Wm3@@XZ)
@@ -498,7 +498,7 @@ namespace moho
      * What it does:
      * Returns sun color vector.
      */
-    [[nodiscard]] Wm3::Vector3f GetSunColor() const override;
+    [[nodiscard]] moho::math::Vector3f GetSunColor() const override;
 
     /**
      * Address: 0x008A6CA0 (FUN_008A6CA0, ?SetSunColor@CWldTerrainRes@Moho@@EAEXABV?$Vector3@M@Wm3@@@Z)
@@ -506,7 +506,7 @@ namespace moho
      * What it does:
      * Sets sun color vector.
      */
-    void SetSunColor(const Wm3::Vector3f& color) override;
+    void SetSunColor(const moho::math::Vector3f& color) override;
 
     /**
      * Address: 0x008A6CD0 (FUN_008A6CD0, ?GetShadowFillColor@CWldTerrainRes@Moho@@EBE?AV?$Vector3@M@Wm3@@XZ)
@@ -514,7 +514,7 @@ namespace moho
      * What it does:
      * Returns shadow-fill color vector.
      */
-    [[nodiscard]] Wm3::Vector3f GetShadowFillColor() const override;
+    [[nodiscard]] moho::math::Vector3f GetShadowFillColor() const override;
 
     /**
      * Address: 0x008A6D00 (FUN_008A6D00, ?SetShadowFillColor@CWldTerrainRes@Moho@@EAEXABV?$Vector3@M@Wm3@@@Z)
@@ -522,7 +522,7 @@ namespace moho
      * What it does:
      * Sets shadow-fill color vector.
      */
-    void SetShadowFillColor(const Wm3::Vector3f& color) override;
+    void SetShadowFillColor(const moho::math::Vector3f& color) override;
 
     /**
      * Address: 0x008A6B90 (FUN_008A6B90, ?GetSpecularColor@CWldTerrainRes@Moho@@EBE?AVVector4f@2@XZ)
@@ -629,7 +629,7 @@ namespace moho
      * Checks whether one world-space position lies inside the playable map
      * rectangle bounds.
      */
-    [[nodiscard]] bool IsInPlayableRect(const Wm3::Vec3f& worldPos) override;
+    [[nodiscard]] bool IsInPlayableRect(const moho::math::Vector3f& worldPos) override;
 
     /**
      * Address: 0x008A6E20 (FUN_008A6E20,
@@ -930,10 +930,10 @@ namespace moho
     Cartographic mCartographic;         // +0x00C
     SkyDome mSkyDome;                   // +0x0B0 (0x228, 8-aligned)
     float mLightingMultiplier;          // +0x2D8
-    Wm3::Vector3f mSunDirection;        // +0x2DC
-    Wm3::Vector3f mSunAmbience;         // +0x2E8
-    Wm3::Vector3f mSunColor;            // +0x2F4
-    Wm3::Vector3f mShadowFillColor;     // +0x300
+    moho::math::Vector3f mSunDirection; // +0x2DC
+    moho::math::Vector3f mSunAmbience;  // +0x2E8
+    moho::math::Vector3f mSunColor;     // +0x2F4
+    moho::math::Vector3f mShadowFillColor; // +0x300
     Vector4f mSpecularColor;            // +0x30C
     float mBloom;                       // +0x31C
 

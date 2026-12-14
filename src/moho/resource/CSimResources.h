@@ -73,7 +73,7 @@ namespace moho
     /**
      * Address: 0x00545E80 (FUN_00545E80, Moho::CSimResources::AddDepositPoint)
      */
-    void AddDepositPoint(EDepositType type, Wm3::Vec3f* pos, Wm3::Vec2i* size) override;
+    void AddDepositPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) override;
 
     /**
      * Address: 0x00545FC0 (FUN_00545FC0, Moho::CSimResources::GetDeposits1)
@@ -93,7 +93,7 @@ namespace moho
     /**
      * Address: 0x00545FD0 (FUN_00545FD0, Moho::CSimResources::IsDepositAtPoint)
      */
-    bool IsDepositAtPoint(Wm3::Vec3f* pos, Wm3::Vec2i* size, EDepositType type) override;
+    bool IsDepositAtPoint(moho::math::Vector3f* pos, moho::math::Vector2i* size, EDepositType type) override;
 
     /**
      * Address: 0x00546470 (FUN_00546470, Moho::CSimResources::DepositCollides)
@@ -113,7 +113,7 @@ namespace moho
     /**
      * Address: 0x005465C0 (FUN_005465C0, Moho::CSimResources::DepositIsInAreaPoint)
      */
-    bool DepositIsInAreaPoint(EDepositType type, Wm3::Vec3f* pos, Wm3::Vec2i* size) override;
+    bool DepositIsInAreaPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) override;
 
     /**
      * Address: 0x00546760 (FUN_00546760, Moho::CSimResources::FindClosestDespoit)

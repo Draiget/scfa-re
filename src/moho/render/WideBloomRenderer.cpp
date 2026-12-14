@@ -12,7 +12,7 @@
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/d3d/CD3DDevice.h"
-#include "Wm3IVector2.h"
+#include "moho/math/IVector2.h"
 
 namespace moho
 {
@@ -138,8 +138,8 @@ namespace moho
     }
     CD3DDevice* const device = D3D_GetDevice();
 
-    Wm3::Vector2i savedPos{};
-    Wm3::Vector2i savedSize{};
+    moho::math::Vector2i savedPos{};
+    moho::math::Vector2i savedSize{};
     float savedMinZ = 0.0f;
     float savedMaxZ = 1.0f;
     device->GetView(&savedPos, &savedSize, &savedMinZ, &savedMaxZ);
@@ -164,8 +164,8 @@ namespace moho
       if (!surface) {
         return;
       }
-      Wm3::Vector2i pos{0, 0};
-      Wm3::Vector2i size{width, height};
+      moho::math::Vector2i pos{0, 0};
+      moho::math::Vector2i size{width, height};
       device->SetViewport(&pos, &size, 0.0f, 1.0f);
       const float constants[12] = {
         1.0f / static_cast<float>(sourceWidth),

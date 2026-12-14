@@ -64,8 +64,8 @@ namespace scfa::editor
     BeginObjectStroke();
     moho::CWldPropEntry entry;
     entry.mBlueprintPath.assign(blueprint.c_str());
-    entry.mTransform.pos_ = Wm3::Vec3f{x, PlacementHeight(x, z), z};
-    entry.mTransform.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
+    entry.mTransform.pos_ = moho::math::Vector3f{x, PlacementHeight(x, z), z};
+    entry.mTransform.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     PropRecord record = PropRecordFor(blueprint, entry.mTransform);
     record.values[12] = record.values[13] = record.values[14] = scale > 0.0f ? scale : 1.0f;
     entry.mTransform = record.loaded;

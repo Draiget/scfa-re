@@ -109,7 +109,7 @@ namespace moho
    */
   void SkyDome::SetCirrusContext(
     const float speed,
-    const Wm3::Vector3f& direction,
+    const moho::math::Vector3f& direction,
     const fa::string& texturePath
   )
   {
@@ -131,7 +131,7 @@ namespace moho
    * the default start-angle lane (`1.2566371f`).
    */
   void SkyDome::ResetDomeShape(
-    const Wm3::Vector3f& domeOrigin,
+    const moho::math::Vector3f& domeOrigin,
     const float domeHeight,
     const float domeRadius
   ) noexcept
@@ -160,9 +160,9 @@ namespace moho
    * ignored parameter so the caller keeps the original temporary lifetime).
    */
   void SkyDome::ResetHorizonContext(
-    const Wm3::Vector3f& skyColor,
+    const moho::math::Vector3f& skyColor,
     const float horizonSize,
-    const Wm3::Vector3f& horizonColor,
+    const moho::math::Vector3f& horizonColor,
     const fa::string& horizonLookupPath
   ) noexcept
   {
@@ -190,7 +190,7 @@ namespace moho
    * terrain map bounds are known.
    */
   void SkyDome::SetupHorizonAndCirrus(
-    const Wm3::Vector3f& domeOrigin,
+    const moho::math::Vector3f& domeOrigin,
     const float waterElevation,
     const float domeRadius
   )
@@ -205,9 +205,9 @@ namespace moho
     {
       const fa::string horizonLookupPath("/textures/environment/horizonLookup.dds");
       ResetHorizonContext(
-        Wm3::Vector3f{0.25999999f, 0.46000001f, 0.58999997f}, // sky colour
-        domeRadius * 0.15360001f,                             // horizon size
-        Wm3::Vector3f{0.81000000f, 0.74000001f, 0.63999999f}, // horizon colour
+        moho::math::Vector3f{0.25999999f, 0.46000001f, 0.58999997f}, // sky colour
+        domeRadius * 0.15360001f,                                    // horizon size
+        moho::math::Vector3f{0.81000000f, 0.74000001f, 0.63999999f}, // horizon colour
         horizonLookupPath
       );
     }
@@ -216,8 +216,8 @@ namespace moho
     {
       const fa::string cirrusTexturePath("/textures/environment/cirrus001_512.dds");
       SetCirrusContext(
-        0.0f,                                                 // speed lane (ignored)
-        Wm3::Vector3f{1.39000000f, 0.75999999f, 0.49000001f}, // cirrus colour
+        0.0f,                                                        // speed lane (ignored)
+        moho::math::Vector3f{1.39000000f, 0.75999999f, 0.49000001f}, // cirrus colour
         cirrusTexturePath
       );
     }

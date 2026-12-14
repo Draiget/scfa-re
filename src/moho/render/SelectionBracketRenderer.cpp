@@ -28,7 +28,7 @@
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
 
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -100,7 +100,7 @@ namespace
    */
   [[nodiscard]] float ProjectViewportPixelScaleRow(
     const moho::VMatrix4& viewport,
-    const Wm3::Vector3f& point
+    const moho::math::Vector3f& point
   ) noexcept
   {
     const moho::Vector4f& row = viewport.r[2];
@@ -315,17 +315,17 @@ namespace moho
       meshInstance->UpdateInterpolatedFields();
     }
 
-    Wm3::Box3f selectionBox = meshInstance != nullptr ? meshInstance->box : Invalid<Wm3::Box3f>();
+    moho::math::Box3f selectionBox = meshInstance != nullptr ? meshInstance->box : Invalid<moho::math::Box3f>();
 
     float selectionSizeX = ren_SelectionSizeFudge * selectionBox.Extent[0];
     float selectionSizeZ = ren_SelectionSizeFudge * selectionBox.Extent[2];
-    Wm3::Vector3f selectionCenterOffset{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f selectionCenterOffset{0.0f, 0.0f, 0.0f};
 
     // 0x007FC8CE: dispatched through vtable slot 2, the *const* `IsUserUnit`
     // overload, so the lookup goes through a const view of the entity.
     const UserEntity& constEntity = *entity;
     bool hasPositionOverride = false;
-    Wm3::Vector3f overridePosition{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f overridePosition{0.0f, 0.0f, 0.0f};
     if (const UserUnit* const unit = constEntity.IsUserUnit(); unit != nullptr) {
       if (unit->HasSelectionBracketPositionOverride()) {
         hasPositionOverride = true;
@@ -349,7 +349,7 @@ namespace moho
         // times below, but the algebra is the same `MultQuadVec` rotation of
         // the blueprint offset into the entity's interpolated orientation.
         const VTransform interpolated = constEntity.GetInterpolatedTransform(interpolationAlpha);
-        const Wm3::Vector3f blueprintOffset{
+        const moho::math::Vector3f blueprintOffset{
           blueprint->mSelectionCenterOffsetX, blueprint->mSelectionCenterOffsetY, blueprint->mSelectionCenterOffsetZ
         };
         (void)MultQuadVec(&selectionCenterOffset, &blueprintOffset, &interpolated.orient_);
@@ -391,9 +391,9 @@ namespace moho
     selectionBox.Extent[1] = 0.0f;
     selectionBox.Extent[2] = selectionSizeZ;
     if (hasPositionOverride) {
-      selectionBox.Axis[0] = Wm3::Vector3f{1.0f, 0.0f, 0.0f};
-      selectionBox.Axis[1] = Wm3::Vector3f{0.0f, 1.0f, 0.0f};
-      selectionBox.Axis[2] = Wm3::Vector3f{0.0f, 0.0f, 1.0f};
+      selectionBox.Axis[0] = moho::math::Vector3f{1.0f, 0.0f, 0.0f};
+      selectionBox.Axis[1] = moho::math::Vector3f{0.0f, 1.0f, 0.0f};
+      selectionBox.Axis[2] = moho::math::Vector3f{0.0f, 0.0f, 1.0f};
       selectionBox.Center = overridePosition;
       selectionBox.Center.y += ren_SelectionHeightFudge;
     } else {
@@ -403,7 +403,7 @@ namespace moho
       selectionBox.Center.z = selectionBox.Center.z + selectionCenterOffset.z;
     }
 
-    Wm3::Vector3f boxVertices[8]{};
+    moho::math::Vector3f boxVertices[8]{};
     selectionBox.ComputeVertices(boxVertices);
 
     // 0x007FCCCC..0x007FCDE4: the four corners of one bracket tile, sized by
@@ -413,23 +413,23 @@ namespace moho
     const float negativeExtent = (-0.0f - bracketThickness) * maxSelectionSize;
     const float flatExtent = maxSelectionSize * 0.0f;
 
-    const Wm3::Vector3f localTileCorners[4] = {
+    const moho::math::Vector3f localTileCorners[4] = {
       {negativeExtent, flatExtent, negativeExtent},
       {positiveExtent, flatExtent, negativeExtent},
       {positiveExtent, flatExtent, positiveExtent},
       {negativeExtent, flatExtent, positiveExtent},
     };
 
-    static const Wm3::Quaternionf sIdentityQuaternion = Wm3::Quaternionf::Identity();
-    const Wm3::Quaternionf& orientation =
+    static const moho::math::Quaternionf sIdentityQuaternion = moho::math::Quaternionf::Identity();
+    const moho::math::Quaternionf& orientation =
       hasPositionOverride ? sIdentityQuaternion : entity->mVariableData.mCurTransform.orient_;
-    Wm3::Vector3f tileCornerOffsets[4]{};
+    moho::math::Vector3f tileCornerOffsets[4]{};
     for (std::size_t corner = 0; corner < 4u; ++corner) {
       (void)MultQuadVec(&tileCornerOffsets[corner], &localTileCorners[corner], &orientation);
     }
 
     for (std::size_t bracket = 0; bracket < 4u; ++bracket) {
-      const Wm3::Vector3f& boxCorner = boxVertices[kSelectionBracketCorners[bracket].boxVertexIndex];
+      const moho::math::Vector3f& boxCorner = boxVertices[kSelectionBracketCorners[bracket].boxVertexIndex];
       out.mGroundCorners[bracket][0] = boxCorner.x;
       out.mGroundCorners[bracket][1] = boxCorner.y;
       out.mGroundCorners[bracket][2] = boxCorner.z;
@@ -468,7 +468,7 @@ namespace moho
       }
       const float maxSelectionSize = std::max(selectionSizeX, selectionSizeZ);
 
-      const Wm3::Vector3f pos{proxy.mPosition.x, proxy.mPosition.y, proxy.mPosition.z};
+      const moho::math::Vector3f pos{proxy.mPosition.x, proxy.mPosition.y, proxy.mPosition.z};
       const float viewportPixelScale = ProjectViewportPixelScaleRow(camera.viewport, pos);
       if (
         viewportPixelScale > 0.0f &&
@@ -477,28 +477,28 @@ namespace moho
         bracketThickness = (ren_SelectBracketMinPixelSize * viewportPixelScale) / maxSelectionSize;
       }
 
-      Wm3::Box3f selectionBox;
-      selectionBox.Axis[0] = Wm3::Vector3f(1.0f, 0.0f, 0.0f);
-      selectionBox.Axis[1] = Wm3::Vector3f(0.0f, 1.0f, 0.0f);
-      selectionBox.Axis[2] = Wm3::Vector3f(0.0f, 0.0f, 1.0f);
+      moho::math::Box3f selectionBox;
+      selectionBox.Axis[0] = moho::math::Vector3f(1.0f, 0.0f, 0.0f);
+      selectionBox.Axis[1] = moho::math::Vector3f(0.0f, 1.0f, 0.0f);
+      selectionBox.Axis[2] = moho::math::Vector3f(0.0f, 0.0f, 1.0f);
       selectionBox.Extent[0] = selectionSizeX;
       selectionBox.Extent[1] = 0.0f;
       selectionBox.Extent[2] = selectionSizeZ;
-      selectionBox.Center = Wm3::Vector3f(pos.x, pos.y + ren_SelectionHeightFudge, pos.z);
+      selectionBox.Center = moho::math::Vector3f(pos.x, pos.y + ren_SelectionHeightFudge, pos.z);
 
-      Wm3::Vector3f boxVertices[8]{};
+      moho::math::Vector3f boxVertices[8]{};
       selectionBox.ComputeVertices(boxVertices);
 
       const float positiveExtent = maxSelectionSize * bracketThickness;
       const float negativeExtent = -bracketThickness * maxSelectionSize;
-      const Wm3::Vector3f tileCorners[4] = {
+      const moho::math::Vector3f tileCorners[4] = {
         {negativeExtent, 0.0f, negativeExtent},
         {positiveExtent, 0.0f, negativeExtent},
         {positiveExtent, 0.0f, positiveExtent},
         {negativeExtent, 0.0f, positiveExtent},
       };
       for (std::size_t bracket = 0; bracket < 4u; ++bracket) {
-        const Wm3::Vector3f& boxCorner = boxVertices[kSelectionBracketCorners[bracket].boxVertexIndex];
+        const moho::math::Vector3f& boxCorner = boxVertices[kSelectionBracketCorners[bracket].boxVertexIndex];
         out.mGroundCorners[bracket][0] = boxCorner.x;
         out.mGroundCorners[bracket][1] = boxCorner.y;
         out.mGroundCorners[bracket][2] = boxCorner.z;

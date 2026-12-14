@@ -1554,7 +1554,7 @@ int moho::cfunc_GetMouseWorldPosL(
   }
 
   const LuaPlus::LuaObject worldPositionObject =
-    SCR_ToLua<Wm3::Vector3<float>>(state, session->mCursorInfo.mMouseWorldPos);
+    SCR_ToLua<moho::math::Vector3<float>>(state, session->mCursorInfo.mMouseWorldPos);
   worldPositionObject.PushStack(state);
   return 1;
 }

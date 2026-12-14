@@ -131,15 +131,15 @@ namespace moho
       return;
     }
 
-    const Wm3::AxisAlignedBox3f terrainBounds = terrainMap->mHeightField->GetBounds3D();
+    const moho::math::AxisAlignedBox3f terrainBounds = terrainMap->mHeightField->GetBounds3D();
     const float elevationOffset = 0.0f;
 
-    const Wm3::Vec3f borderPosition{
+    const moho::math::Vector3f borderPosition{
       (terrainBounds.Min.x + terrainBounds.Max.x) * 0.5f,
       ((terrainBounds.Min.y + terrainBounds.Max.y) * 0.5f) + elevationOffset,
       (terrainBounds.Min.z + terrainBounds.Max.z) * 0.5f,
     };
-    const Wm3::Quaternionf borderOrientation = Wm3::Quaternionf::Identity();
+    const moho::math::Quaternionf borderOrientation = moho::math::Quaternionf::Identity();
     const VTransform borderTransform(borderPosition, borderOrientation);
 
     fa::string normalizedBlueprintPath{};
@@ -154,7 +154,7 @@ namespace moho
     }
 
     const float borderScale = (terrainBounds.Max.x - terrainBounds.Min.x) * meshBlueprint->mUniformScale;
-    const Wm3::Vec3f borderScaleVec{borderScale, borderScale, borderScale};
+    const moho::math::Vector3f borderScaleVec{borderScale, borderScale, borderScale};
 
     MeshInstance* const instance =
       meshRenderer->CreateMeshInstance(0, -1, meshBlueprint, borderScaleVec, false, std::shared_ptr<MeshMaterial>{});
@@ -208,10 +208,10 @@ namespace moho
     const std::int32_t tierCount =
       firstTier != nullptr ? static_cast<std::int32_t>(heightField->mGrids.end() - firstTier) : 0;
 
-    const Wm3::AxisAlignedBox3f terrainBounds = heightField->GetTierBox(0, 0, tierCount);
+    const moho::math::AxisAlignedBox3f terrainBounds = heightField->GetTierBox(0, 0, tierCount);
     const float elevationOffset = terrainRes->GetImagerElevationOffset();
 
-    const Wm3::Vec3f groundPlaneCenter{
+    const moho::math::Vector3f groundPlaneCenter{
       (terrainBounds.Min.x + terrainBounds.Max.x) * 0.5f,
       ((terrainBounds.Min.y + terrainBounds.Max.y) * 0.5f) + elevationOffset,
       (terrainBounds.Min.z + terrainBounds.Max.z) * 0.5f,
@@ -219,7 +219,7 @@ namespace moho
 
     VTransform groundStance{};
     groundStance.pos_ = groundPlaneCenter;
-    groundStance.orient_ = Wm3::Quatf::Identity();
+    groundStance.orient_ = moho::math::Quaternionf::Identity();
 
     for (MeshInstance* const instance : mMeshInstances) {
       instance->SetStance(groundStance, groundStance);

@@ -17,7 +17,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include <memory>
 
 namespace moho
@@ -650,7 +650,7 @@ namespace moho
      * What it does:
      * Applies 3D listener/emitter transform to an active cue.
      */
-    static void Calculate3D(const Wm3::Vec3f* worldPos, AudioEngine* engine, IXACTCue* cue);
+    static void Calculate3D(const moho::math::Vector3f* worldPos, AudioEngine* engine, IXACTCue* cue);
 
     /**
      * Address: 0x004D9FA0 (FUN_004D9FA0, ?IsStopped@AudioEngine@Moho@@QAE_NPAUIXACTCue@@@Z)

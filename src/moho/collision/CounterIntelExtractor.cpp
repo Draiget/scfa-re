@@ -30,7 +30,7 @@ namespace moho
   bool CounterIntelExtractor::Range(
     SRangeExtractionPayload* const outRange,
     const RUnitBlueprint* const unitBlueprint,
-    const Wm3::Vec3f& center
+    const moho::math::Vector3f& center
   ) const
   {
     const float jammerRange = static_cast<float>(unitBlueprint->Intel.JamRadius.max);

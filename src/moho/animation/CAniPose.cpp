@@ -306,7 +306,7 @@ namespace moho
    * The previous body had both the convention and the operand order wrong.
    */
   void CAniPoseBone::Rotate(
-    const Wm3::Quaternionf& rotation
+    const moho::math::Quaternionf& rotation
   )
   {
     mLocalTransform.orient_ = MultiplyQuat(mLocalTransform.orient_, rotation);
@@ -1107,7 +1107,7 @@ namespace moho
     mLocalTransform.pos_.y = sourcePosY + ((targetPosY - sourcePosY) * interp);
     mLocalTransform.pos_.z = sourcePosZ + ((targetPosZ - sourcePosZ) * interp);
 
-    Wm3::Quaternionf blendedOrientation{};
+    moho::math::Quaternionf blendedOrientation{};
     QuatLERP(&targetPose->mLocalTransform.orient_, &sourcePose->mLocalTransform.orient_, &blendedOrientation, interp);
     mLocalTransform.orient_ = blendedOrientation;
 

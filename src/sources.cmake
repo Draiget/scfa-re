@@ -883,10 +883,9 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/EUnitCommandQueueStatusTypeInfo.cpp
   moho/unit/CUnitCommand.cpp
   moho/vision/VisionDB.cpp
-  moho/math/Wm3Segment3ScfaExtras.cpp
-  moho/math/Wm3AxisAlignedBox3ScfaExtras.cpp
-  moho/math/Wm3Queries.cpp
-  moho/math/Wm3FoundationStatics.cpp
+  moho/math/Segment3.cpp
+  moho/math/AxisAlignedBounds.cpp
+  moho/math/GeomQueries.cpp
   moho/unit/CUnitCommandQueueReflection.cpp
   moho/sim/CCommandLuaFunctionRegistrations.cpp
   moho/sim/UserCommandLuaFunctions.cpp

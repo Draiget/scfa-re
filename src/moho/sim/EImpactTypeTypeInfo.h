@@ -41,7 +41,7 @@ namespace moho
    * Resolves impact classification from hit position vs waterline and optional
    * collided-entity runtime type/layer lanes.
    */
-  [[nodiscard]] EImpactType ENT_GetImpactType(Sim* sim, Entity* entity, const Wm3::Vector3f& hitPosition);
+  [[nodiscard]] EImpactType ENT_GetImpactType(Sim* sim, Entity* entity, const moho::math::Vector3f& hitPosition);
 
   /**
    * Address: 0x0067B320 (FUN_0067B320, Moho::ENT_GetImpactTypeString)

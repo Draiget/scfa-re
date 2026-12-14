@@ -11,8 +11,8 @@
 #include "moho/sim/Sim.h"
 #include "moho/ui/SDebugDecal.h"
 #include "moho/ui/SDebugLine.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Vector3.h"
 
 #include <algorithm>
 #include <bit>
@@ -329,7 +329,7 @@ namespace
     const int cellZEnd = std::min(cellStride + z, hf->height - 1);
     const int cellXEnd = std::min(cellStride + x, hf->width - 1);
 
-    Wm3::AxisAlignedBox3f bounds{};
+    moho::math::AxisAlignedBox3f bounds{};
     bounds.Min.x = static_cast<float>(x);
     bounds.Min.y = minHeight;
     bounds.Min.z = static_cast<float>(z);
@@ -348,7 +348,7 @@ namespace
       // Screen-projected size heuristic: viewport matrix row 1 applied to the
       // cell center. GeomCamera3::viewport is a VMatrix4 (+0x284); the binary
       // reads row 1 lanes at +0x10/+0x14/+0x18/+0x1C = r[1].x/.y/.z/.w.
-      const Wm3::AxisAlignedBox3f& cell = bounds;
+      const moho::math::AxisAlignedBox3f& cell = bounds;
       const moho::Vector4f& viewportRow = camera->viewport.r[1];
       const float centerX = (cell.Max.x + cell.Min.x) * 0.5f;
       const float centerY = (cell.Max.y + cell.Min.y) * 0.5f;

@@ -160,7 +160,7 @@ namespace moho
     // Footprint-sized query box: horizontal side = max(sizeX, sizeZ); Y spans
     // [-1000, 1000] (effectively unbounded vertical), anchored at the cell.
     const int maxFootprintSide = std::max<int>(footprint.mSizeX, footprint.mSizeZ);
-    Wm3::AxisAlignedBox3f box{};
+    moho::math::AxisAlignedBox3f box{};
     box.Min.x = static_cast<float>(pos->x);
     box.Max.x = static_cast<float>(pos->x + maxFootprintSide);
     box.Min.y = -1000.0f;
@@ -236,8 +236,8 @@ namespace moho
         // Wm3::Vector3<float>::CompareArrays (FUN_004F0A50, a 12-byte memcmp),
         // i.e. WildMagic's own operator!= -- an exact bit compare, so -0.0f
         // counts as moving.
-        const Wm3::Vec3f curVel = curUnit->GetVelocity();
-        const Wm3::Vec3f kZeroVelocity{0.0f, 0.0f, 0.0f};
+        const moho::math::Vector3f curVel = curUnit->GetVelocity();
+        const moho::math::Vector3f kZeroVelocity{0.0f, 0.0f, 0.0f};
         const bool isMoving = curVel != kZeroVelocity;
 
         if (curUnit->mVarDat.mLayerMask == LAYER_Air) {
@@ -289,7 +289,7 @@ namespace moho
    * rounds: the binary uses two bare fistp stores with no __ftol call.
    */
   bool UnitIsBlockedAt(
-    const Wm3::Vec3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     Unit* const unit,
     const int mode
   )
@@ -381,7 +381,7 @@ namespace moho
    * due to map bounds or occupancy-cap fit checks.
    */
   bool UnitWontFitAt(
-    const Wm3::Vec3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     const Unit* const unit
   )
   {
@@ -512,7 +512,7 @@ namespace
       return true;
     }
 
-    const Wm3::Vec3f& position = unit.GetPosition();
+    const moho::math::Vector3f& position = unit.GetPosition();
     const gpg::Rect2i playableRect = mapData->mPlayableRect;
     return !(
       static_cast<float>(playableRect.x0) > position.x || static_cast<float>(playableRect.z0) > position.z ||
@@ -552,24 +552,24 @@ namespace
   // (0x0044F7E0, called at 0x006A8CF3; inlined with the same length-> 0
   // threshold and reciprocal multiply at 0x0062EAD8-0x0062EB4B). There is
   // no near-zero tolerance: any positive length normalises.
-  [[nodiscard]] Wm3::Vector3f ForwardXZ(
+  [[nodiscard]] moho::math::Vector3f ForwardXZ(
     const Unit& unit
   ) noexcept
   {
     const moho::VAxes3 axes(unit.GetTransform().orient_);
-    const Wm3::Vector3f flattened{axes.vZ.x, 0.0f, axes.vZ.z};
-    Wm3::Vector3f forward{};
+    const moho::math::Vector3f flattened{axes.vZ.x, 0.0f, axes.vZ.z};
+    moho::math::Vector3f forward{};
     (void)moho::NormalizeVectorInto(&forward, flattened);
     return forward;
   }
 
-  [[nodiscard]] const Wm3::Vector3f& InvalidBombDropSolutionLane() noexcept
+  [[nodiscard]] const moho::math::Vector3f& InvalidBombDropSolutionLane() noexcept
   {
     static bool initialized = false;
-    static Wm3::Vector3f invalidVector{};
+    static moho::math::Vector3f invalidVector{};
 
     if (!initialized) {
-      invalidVector = Wm3::Vector3f::NaN();
+      invalidVector = moho::math::Vector3f::NaN();
       initialized = true;
     }
 
@@ -584,12 +584,12 @@ namespace
    * velocity, and gravity; writes NaN-vector lanes when no valid time root
    * exists.
    */
-  [[nodiscard]] Wm3::Vector3f* ComputeBombDropAimPoint(
-    const Wm3::Vector3f& velocity,
-    Wm3::Vector3f* const out,
-    const Wm3::Vector3f& gravity,
-    const Wm3::Vector3f& targetPosition,
-    const Wm3::Vector3f& currentPosition
+  [[nodiscard]] moho::math::Vector3f* ComputeBombDropAimPoint(
+    const moho::math::Vector3f& velocity,
+    moho::math::Vector3f* const out,
+    const moho::math::Vector3f& gravity,
+    const moho::math::Vector3f& targetPosition,
+    const moho::math::Vector3f& currentPosition
   ) noexcept
   {
     const float gravityMagnitude =
@@ -597,13 +597,13 @@ namespace
 
     // 0x0062CF38-0x0062CF83: `-0.0f - g` per lane, then Wm3 `Normalize`
     // (0x00452AF0).
-    Wm3::Vector3f oppositeGravityDirection{
+    moho::math::Vector3f oppositeGravityDirection{
       -gravity.x,
       -gravity.y,
       -gravity.z,
     };
-    Wm3::Vector3f::Normalize(&oppositeGravityDirection);
-    const Wm3::Vector3f& n = oppositeGravityDirection;
+    moho::math::Vector3f::Normalize(&oppositeGravityDirection);
+    const moho::math::Vector3f& n = oppositeGravityDirection;
 
     // Every dot product and squared length below accumulates z first, then
     // x (or y for the squared lengths), then the remaining lane, exactly as
@@ -705,20 +705,20 @@ namespace
     // 0x0062EC3C / 0x0062ED0B: the inlined direction normalise sums the
     // squared lanes as `(dz*dz + dy*dy) + dx*dx`, then multiplies by
     // `1/len` when `len > 0` (zero vector otherwise).
-    const auto directionTo = [](const Wm3::Vec3f& from, const Wm3::Vec3f& to) noexcept {
-      const Wm3::Vector3f delta{to.x - from.x, to.y - from.y, to.z - from.z};
+    const auto directionTo = [](const moho::math::Vector3f& from, const moho::math::Vector3f& to) noexcept {
+      const moho::math::Vector3f delta{to.x - from.x, to.y - from.y, to.z - from.z};
       const float length = std::sqrt(((delta.z * delta.z) + (delta.y * delta.y)) + (delta.x * delta.x));
       if (!(length > 0.0f)) {
-        return Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+        return moho::math::Vector3f{0.0f, 0.0f, 0.0f};
       }
       const float inverse = 1.0f / length;
-      return Wm3::Vector3f{inverse * delta.x, delta.y * inverse, delta.z * inverse};
+      return moho::math::Vector3f{inverse * delta.x, delta.y * inverse, delta.z * inverse};
     };
 
-    const Wm3::Vector3f a2Forward = ForwardXZ(*a2);
-    const Wm3::Vector3f a1Forward = ForwardXZ(*a1);
-    const Wm3::Vector3f a2ToA1 = directionTo(a2->GetPosition(), a1->GetPosition());
-    const Wm3::Vector3f a1ToA2 = directionTo(a1->GetPosition(), a2->GetPosition());
+    const moho::math::Vector3f a2Forward = ForwardXZ(*a2);
+    const moho::math::Vector3f a1Forward = ForwardXZ(*a1);
+    const moho::math::Vector3f a2ToA1 = directionTo(a2->GetPosition(), a1->GetPosition());
+    const moho::math::Vector3f a1ToA2 = directionTo(a1->GetPosition(), a2->GetPosition());
 
     // 0x0062ED8F-0x0062EDD4: dot products accumulate `(y + z) + x` for the
     // first and `(z + y) + x` for the second.

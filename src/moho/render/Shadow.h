@@ -101,7 +101,7 @@ namespace moho
      * camera when shadows are off for this fidelity or the view is zoomed
      * out past ren_ShadowLOD.
      */
-    bool PrepareLightCamera(const GeomCamera3& viewCamera, const Wm3::Vector3f& sunDirection, float zoom);
+    bool PrepareLightCamera(const GeomCamera3& viewCamera, const moho::math::Vector3f& sunDirection, float zoom);
 
     /**
      * Address: 0x007FEEA0 (FUN_007FEEA0, sub_7FEEA0)

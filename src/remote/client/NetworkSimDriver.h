@@ -105,7 +105,7 @@ namespace scfa::remote::client
     moho::CmdId SingleStep() override;
     moho::CmdId
     CreateUnit(uint32_t armyIndex, const moho::RResId& id, const moho::SCoordsVec2& pos, float heading) override;
-    moho::CmdId CreateProp(const char* id, const Wm3::Vec3f& loc) override;
+    moho::CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     moho::CmdId DestroyEntity(moho::EntId entityId) override;
     moho::CmdId WarpEntity(moho::EntId entityId, const moho::VTransform& transform) override;
     moho::CmdId ProcessInfoPair(moho::EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
@@ -126,7 +126,7 @@ namespace scfa::remote::client
     moho::CmdId SetCommandCells(
       moho::CmdId id,
       const gpg::core::FastVector<moho::SOCellPos>& cells,
-      const Wm3::Vector3<float>& target
+      const moho::math::Vector3<float>& target
     ) override;
     moho::CmdId RemoveCommandFromUnitQueue(moho::CmdId id, moho::EntId unitId) override;
     moho::CmdId ExecuteLuaInSim(const char* lua, const LuaPlus::LuaObject& args) override;
@@ -137,7 +137,7 @@ namespace scfa::remote::client
     ) override;
     moho::CmdId ExecuteDebugCommand(
       const char* command,
-      const Wm3::Vector3<float>& worldPos,
+      const moho::math::Vector3<float>& worldPos,
       uint32_t focusArmy,
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
     ) override;
@@ -204,7 +204,7 @@ namespace scfa::remote::client
      */
     void LeadWalk(
       std::uint32_t id,
-      const Wm3::Vec3f& dataPos,
+      const moho::math::Vector3f& dataPos,
       std::int32_t dataBeat,
       const std::pair<moho::VTransform, moho::VTransform>& at,
       moho::CAniPose& pose

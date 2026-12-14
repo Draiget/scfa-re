@@ -203,7 +203,7 @@ namespace moho
      *
      * VFTable SLOT: 15
      */
-    void BuilderSetAimTarget(Wm3::Vector3f target) override;
+    void BuilderSetAimTarget(moho::math::Vector3f target) override;
 
     /**
      * Address: 0x0059F650 (FUN_0059F650)
@@ -211,7 +211,7 @@ namespace moho
      * VFTable SLOT: 16
      */
     [[nodiscard]]
-    Wm3::Vector3f BuilderGetAimTarget() const override;
+    moho::math::Vector3f BuilderGetAimTarget() const override;
 
     /**
      * Address: 0x0059F670 (FUN_0059F670)
@@ -264,13 +264,13 @@ namespace moho
     SCFA_PACKED_PLACE(std::uint8_t mIsOnTarget);        // +0x09
     SCFA_PACKED_PLACE(std::uint8_t mFactoryQueueDirty); // +0x0A
     SCFA_PACKED_PLACE(std::uint8_t mPad0B);             // +0x0B
-    SCFA_PACKED_PLACE(Wm3::Vector3f mAimTarget);        // +0x0C
+    SCFA_PACKED_PLACE(moho::math::Vector3f mAimTarget); // +0x0C
     Unit* mOwnerUnit;                                   // +0x04
     SCFA_RETAIL_PLACE(std::uint8_t mIsFactory);         // +0x08
     SCFA_RETAIL_PLACE(std::uint8_t mIsOnTarget);        // +0x09
     SCFA_RETAIL_PLACE(std::uint8_t mFactoryQueueDirty); // +0x0A
     SCFA_RETAIL_PLACE(std::uint8_t mPad0B);             // +0x0B
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mAimTarget);        // +0x0C
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mAimTarget); // +0x0C
     SBuilderRebuildMap mRebuildStructures;              // +0x18
     fa::vector<WeakPtr<CUnitCommand>> mFactoryCommands; // +0x24
   };

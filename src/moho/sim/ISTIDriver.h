@@ -122,7 +122,7 @@ namespace moho
 
     // Slot 21. Base: 0x00A82547 (_purecall); CSimDriver override: 0x0073C8F0 (FUN_0073C8F0),
     // ECmdStreamOp::CMDST_CreateProp (8)
-    virtual CmdId CreateProp(const char* id, const Wm3::Vec3f& loc) = 0;
+    virtual CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) = 0;
 
     // Slot 22. Base: 0x00A82547 (_purecall); CSimDriver override: 0x0073C990 (FUN_0073C990),
     // ECmdStreamOp::CMDST_DestroyEntity (9)
@@ -165,8 +165,11 @@ namespace moho
 
     // Slot 31. Base: 0x00A82547 (_purecall); CSimDriver override: 0x0073CF30 (FUN_0073CF30),
     // ECmdStreamOp::CMDST_SetCommandCells (18)
-    virtual CmdId
-    SetCommandCells(CmdId id, const gpg::core::FastVector<SOCellPos>& cells, const Wm3::Vector3<float>& target) = 0;
+    virtual CmdId SetCommandCells(
+      CmdId id,
+      const gpg::core::FastVector<SOCellPos>& cells,
+      const moho::math::Vector3<float>& target
+    ) = 0;
 
     // Slot 32. Base: 0x00A82547 (_purecall); CSimDriver override: 0x0073CFD0 (FUN_0073CFD0),
     // ECmdStreamOp::CMDST_RemoveCommandFromQueue (19)
@@ -185,7 +188,7 @@ namespace moho
     // ECmdStreamOp::CMDST_DebugCommand (20)
     virtual CmdId ExecuteDebugCommand(
       const char* command,
-      const Wm3::Vector3<float>& worldPos,
+      const moho::math::Vector3<float>& worldPos,
       uint32_t focusArmy,
       const BVSet<EntId, EntIdUniverse>& entities
     ) = 0;

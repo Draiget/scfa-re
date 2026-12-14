@@ -37,7 +37,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -348,7 +349,7 @@ namespace moho
 
     mReadyUnitCount = 0;
     mProcessingTicks = 0;
-    mPickupCenter = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mPickupCenter = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mPickupQueue.clear();
 
     const EntitySetTemplate<Unit> loadedUnits = transport->TransportGetLoadedUnits(true);
@@ -360,8 +361,8 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f& ownerPos = mUnit->GetPosition();
-      const Wm3::Vector3f& candidatePos = candidate->GetPosition();
+      const moho::math::Vector3f& ownerPos = mUnit->GetPosition();
+      const moho::math::Vector3f& candidatePos = candidate->GetPosition();
       const float dx = ownerPos.x - candidatePos.x;
       const float dy = ownerPos.y - candidatePos.y;
       const float dz = ownerPos.z - candidatePos.z;
@@ -389,7 +390,7 @@ namespace moho
       }
 
       if (transport->TransportAssignSlot(candidate, -1)) {
-        const Wm3::Vector3f& pos = candidate->GetPosition();
+        const moho::math::Vector3f& pos = candidate->GetPosition();
         mPickupCenter.x += pos.x;
         mPickupCenter.y += pos.y;
         mPickupCenter.z += pos.z;
@@ -497,7 +498,7 @@ namespace moho
     IAiTransport* const transport = mUnit->AiTransport;
 
     if (mIsTeleporter) {
-      const Wm3::Vector3f teleportDestination = transport->TransportGetTeleportDest();
+      const moho::math::Vector3f teleportDestination = transport->TransportGetTeleportDest();
       if (teleportDestination.x == 0.0f && teleportDestination.y == 0.0f && teleportDestination.z == 0.0f) {
         gpg::Logf("No teleport destination set for this teleporter. Cancelling teleportation task.");
         return -1;
@@ -592,7 +593,7 @@ namespace moho
       if (mUnit->mVarDat.mLayerMask != LAYER_Air && !mUnit->IsUnitState(UNITSTATE_AssistMoving)) {
         const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
         if (blueprint != nullptr) {
-          const Wm3::Vector3f& ownerPos = mUnit->GetPosition();
+          const moho::math::Vector3f& ownerPos = mUnit->GetPosition();
           const float dx = ownerPos.x - mPickupCenter.x;
           const float dz = ownerPos.z - mPickupCenter.z;
           const float distance = std::sqrt((dx * dx) + (dz * dz));
@@ -698,7 +699,7 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
     archive->Read(gpg::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
     archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mPickupCenter, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
     archive->ReadInt(&mReadyUnitCount);
     archive->ReadInt(&mLoadedUnitCount);
     archive->ReadInt(&mProcessingTicks);
@@ -726,7 +727,7 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
     archive->Write(gpg::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
     archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mPickupCenter, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
     archive->WriteInt(mReadyUnitCount);
     archive->WriteInt(mLoadedUnitCount);
     archive->WriteInt(mProcessingTicks);

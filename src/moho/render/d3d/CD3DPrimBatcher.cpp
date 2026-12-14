@@ -73,9 +73,14 @@ namespace moho
   // Declared in moho/math/QuaternionMath.h; that header is not included here
   // because its header-scope yaw constants would add dynamic initializers to
   // this translation unit.
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
-  Wm3::Quaternionf*
-  QuatCrossAdd(Wm3::Quaternionf* dest, Wm3::Vector3f v1, Wm3::Vector3f v2, const Wm3::Vector3f& fallbackAxis);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
+  moho::math::Quaternionf* QuatCrossAdd(
+    moho::math::Quaternionf* dest,
+    moho::math::Vector3f v1,
+    moho::math::Vector3f v2,
+    const moho::math::Vector3f& fallbackAxis
+  );
 } // namespace moho
 
 namespace
@@ -140,7 +145,7 @@ namespace
 
   [[nodiscard]] moho::Vector3f RotateByQuaternion(
     const moho::Vector3f& vector,
-    const Wm3::Quaternionf& orientation
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
     moho::Vector3f rotated{};
@@ -402,8 +407,8 @@ namespace moho
       runtime->mTexture = texture;
 
       CD3DBatchTexture::TextureSheetHandle textureSheet{};
-      Wm3::Vector2f uvScale{};
-      Wm3::Vector2f uvBorder{};
+      moho::math::Vector2f uvScale{};
+      moho::math::Vector2f uvBorder{};
       texture->GetTextureSheet(textureSheet, uvScale, uvBorder);
 
       runtime->mDynamicTexSheet = texture->mTextureSheet;
@@ -947,8 +952,10 @@ namespace moho
   {
     const float halfBorderWidth = borderWidth * 0.5f;
 
-    const Vector3f outerExpansion = Wm3::Vector3f::NormalizeOrZero(heightAxis + widthAxis, 0.0f) * halfBorderWidth;
-    const Vector3f edgeExpansion = Wm3::Vector3f::NormalizeOrZero(heightAxis - widthAxis, 0.0f) * halfBorderWidth;
+    const Vector3f outerExpansion =
+      moho::math::Vector3f::NormalizeOrZero(heightAxis + widthAxis, 0.0f) * halfBorderWidth;
+    const Vector3f edgeExpansion =
+      moho::math::Vector3f::NormalizeOrZero(heightAxis - widthAxis, 0.0f) * halfBorderWidth;
 
     DrawRectRing ring{};
     ring.outer[0] = topLeft - outerExpansion;
@@ -1195,7 +1202,7 @@ namespace moho
   )
   {
     // 0x00456213..0x00456253: v1 = +Z, v2 = `normal`, fallback axis `edi` = +X.
-    Wm3::Quaternionf orientation{};
+    moho::math::Quaternionf orientation{};
     (void)QuatCrossAdd(&orientation, {0.0f, 0.0f, 1.0f}, normal, {1.0f, 0.0f, 0.0f});
 
     const float innerRadius = radius - bandHalfWidth;

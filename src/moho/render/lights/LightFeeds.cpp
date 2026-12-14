@@ -410,7 +410,7 @@ namespace moho::lights
     if (gCollector.Quality() == model::kOff) {
       return;
     }
-    const Wm3::Vec3f& eye = camera.tranform.pos_;
+    const moho::math::Vector3f& eye = camera.tranform.pos_;
     SetCameraPosition(eye.x, eye.y, eye.z);
 
     // The irradiance field (docs/LIGHTING_V2.md): lit once for the view; the shaders fall back to the grid when it is
@@ -447,7 +447,7 @@ namespace moho::lights
           };
         }
         if (const IWldTerrainRes* const terrainRes = REN_GetTerrainRes()) {
-          const Wm3::Vector3f sun = terrainRes->GetSunDirection();
+          const moho::math::Vector3f sun = terrainRes->GetSunDirection();
           const float length = std::sqrt(sun.x * sun.x + sun.y * sun.y + sun.z * sun.z);
           if (length > 0.0001f) {
             terrain.sunDirection[0] = sun.x / length;
@@ -472,7 +472,7 @@ namespace moho::lights
       if (field != nullptr) {
         const float w = camera.viewport.r[3].z;
         const float h = camera.viewport.r[3].w;
-        const GeomLine3 ray = camera.Unproject(Wm3::Vector2f(w * 0.5f, h * 0.5f));
+        const GeomLine3 ray = camera.Unproject(moho::math::Vector2f(w * 0.5f, h * 0.5f));
         for (float t = 1.0f; t < 6000.0f; t += 3.0f) {
           const float x = ray.pos.x + ray.dir.x * t;
           const float y = ray.pos.y + ray.dir.y * t;

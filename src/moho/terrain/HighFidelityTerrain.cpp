@@ -591,13 +591,13 @@ namespace moho
       shaderVars.lightingMultiplier.SetFloat(lightingMultiplier);
     }
 
-    const Wm3::Vector3f sunDirection = terrainRes->GetSunDirection();
+    const moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
     SetShaderVarMem(shaderVars.sunDirection, 3U, &sunDirection.x);
 
-    const Wm3::Vector3f sunAmbience = terrainRes->GetSunAmbience();
+    const moho::math::Vector3f sunAmbience = terrainRes->GetSunAmbience();
     SetShaderVarMem(shaderVars.sunAmbience, 3U, &sunAmbience.x);
 
-    const Wm3::Vector3f sunColor = terrainRes->GetSunColor();
+    const moho::math::Vector3f sunColor = terrainRes->GetSunColor();
     SetShaderVarMem(shaderVars.sunColor, 3U, &sunColor.x);
 
     // Half-angle vector: normalize(sunDirection + inverseView.r[2]). The binary
@@ -633,7 +633,7 @@ namespace moho
     const Vector4f specularColor = terrainRes->GetSpecularColor();
     SetShaderVarMem(shaderVars.specularColor, 4U, &specularColor.x);
 
-    const Wm3::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
+    const moho::math::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
     SetShaderVarMem(shaderVars.shadowFillColor, 3U, &shadowFillColor.x);
 
     if (shadowContext != nullptr) {
@@ -811,7 +811,7 @@ namespace moho
             if (isFlat) {
               std::uint32_t addedIndexCount = 0;
               (void)mTesselator->EmitCollisionQuad(
-                static_cast<const Wm3::Vector3f*>(&flatnessQuad.mCorner0),
+                static_cast<const moho::math::Vector3f*>(&flatnessQuad.mCorner0),
                 &command.startIndex,
                 &addedIndexCount,
                 &command.startVertex,
@@ -1867,7 +1867,7 @@ namespace moho
     // Terrain footprint of the camera frustum, truncated to grid indices. The
     // binary keeps only the X/Z lanes of the box (0x00801F88-0x00801FA3
     // `cvttss2si` against Min.x / Min.z / Max.x / Max.z).
-    const Wm3::AxisAlignedBox3f cameraBounds = heightField->ConvexIntersection(camera.solid2);
+    const moho::math::AxisAlignedBox3f cameraBounds = heightField->ConvexIntersection(camera.solid2);
     const gpg::Rect2i cameraFootprint{
       static_cast<std::int32_t>(cameraBounds.Min.X()),
       static_cast<std::int32_t>(cameraBounds.Min.Z()),

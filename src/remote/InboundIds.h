@@ -111,7 +111,7 @@ namespace scfa::remote
     void Resume() override;
     void SingleStep() override;
     void CreateUnit(uint32_t armyIndex, const moho::RResId& id, const moho::SCoordsVec2& pos, float heading) override;
-    void CreateProp(const char* id, const Wm3::Vec3f& loc) override;
+    void CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     void DestroyEntity(moho::EntId entityId) override;
     void WarpEntity(moho::EntId entityId, const moho::VTransform& transform) override;
     void ProcessInfoPair(moho::EntId entityId, gpg::StrArg key, gpg::StrArg value) override;
@@ -132,7 +132,7 @@ namespace scfa::remote
     void SetCommandCells(
       moho::CmdId id,
       const gpg::core::FastVector<moho::SOCellPos>& cells,
-      const Wm3::Vector3<float>& target
+      const moho::math::Vector3<float>& target
     ) override;
     void RemoveCommandFromUnitQueue(moho::CmdId id, moho::EntId unitId) override;
     void ExecuteLuaInSim(const char* lua, const LuaPlus::LuaObject& args) override;
@@ -143,7 +143,7 @@ namespace scfa::remote
     ) override;
     void ExecuteDebugCommand(
       const char* command,
-      const Wm3::Vector3<float>& position,
+      const moho::math::Vector3<float>& position,
       uint32_t army,
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
     ) override;

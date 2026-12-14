@@ -282,7 +282,7 @@ namespace moho
     if (bonesBegin != nullptr) {
       const std::size_t boneCount = static_cast<std::size_t>(skel->mBones.end() - bonesBegin);
       if (boneA < boneCount) {
-        const Wm3::Quaternionf& ori = bonesBegin[boneA].mBoneTransform.orient_;
+        const moho::math::Quaternionf& ori = bonesBegin[boneA].mBoneTransform.orient_;
         // atan2(m02, m22) - the same heading extraction the disassembly of
         // CRotateManipulator::MoveManipulator (0x00643860) spells out at
         // 0x006438CD..0x00643925.
@@ -353,9 +353,9 @@ namespace moho
    * Builds normalized direction from configured reference bone position to
    * builder aim target.
    */
-  Wm3::Vector3f* CBuilderArmManipulator::ComputeDirectionToReferenceBone(
-    Wm3::Vector3f* const outDirection,
-    const Wm3::Vector3f& targetPoint
+  moho::math::Vector3f* CBuilderArmManipulator::ComputeDirectionToReferenceBone(
+    moho::math::Vector3f* const outDirection,
+    const moho::math::Vector3f& targetPoint
   ) const
   {
     // 0x006366F0..0x006366F7 reads the reference bone from `[actor+8]`,
@@ -411,7 +411,7 @@ namespace moho
    * traced by physical offset from its `lea`-established base address.
    */
   std::uint8_t CBuilderArmManipulator::UpdateTrackingAxis(
-    const Wm3::Vector3f& targetDirection,
+    const moho::math::Vector3f& targetDirection,
     CAniPoseBone* const watchBone,
     const float angleCenter,
     const float angleHalfArc,
@@ -435,7 +435,7 @@ namespace moho
    * predicts the step with the same instructions.
    */
   CBuilderArmManipulator::STrackAxisStep CBuilderArmManipulator::NextTrackingAxisStep(
-    const Wm3::Vector3f& targetDirection,
+    const moho::math::Vector3f& targetDirection,
     const CAniPoseBone* const watchBone,
     const float angleCenter,
     const float angleHalfArc,
@@ -445,14 +445,14 @@ namespace moho
   {
     // No null test on `watchBone` here: both call sites in `TrackAimDirection`
     // skip the call for a missing bone (0x00636022, 0x006360EB).
-    Wm3::Vector3f transformedTarget = targetDirection;
+    moho::math::Vector3f transformedTarget = targetDirection;
     if ((trackingModeFlags & kTrackingModeWorldSpace) == 0u) {
       const VTransform& compositeTransform = watchBone->GetCompositeTransform();
       // Scalar-first conjugate: keep `.w`, negate `.x/.y/.z`. Every conjugate
       // decoded in this binary copies lane 0 verbatim and negates lanes 1-3 -
       // see `VTransform::Inverse` (0x0046FBF0) and the raw-lane helpers at
       // 0x0062FBA0 and 0x006377B0.
-      Wm3::Quaternionf inverseOrientation{};
+      moho::math::Quaternionf inverseOrientation{};
       inverseOrientation.w = compositeTransform.orient_.w;
       inverseOrientation.x = -compositeTransform.orient_.x;
       inverseOrientation.y = -compositeTransform.orient_.y;
@@ -470,13 +470,13 @@ namespace moho
       // `(cos, sin, 0, 0)` in memory - a scalar-first rotation about X, the
       // same pitch basis `CAimManipulator::CheckTracking` builds at
       // 0x00630ADC..0x00630AF0.
-      Wm3::Quaternionf pitchBasis{};
+      moho::math::Quaternionf pitchBasis{};
       pitchBasis.w = fa::cos(halfCenter);
       pitchBasis.x = fa::sin(halfCenter);
       pitchBasis.y = 0.0f;
       pitchBasis.z = 0.0f;
 
-      Wm3::Vector3f pitchSpaceTarget{};
+      moho::math::Vector3f pitchSpaceTarget{};
       MultQuadVec(&pitchSpaceTarget, &transformedTarget, &pitchBasis);
       currentAngleLane = &mPitch;
       // 0x0063632E calls `Moho::COORDS_Pitch(Wm3::Vector3<float> const&)` (0x0050B710):
@@ -517,7 +517,7 @@ namespace moho
    * builder-tracking script callbacks, and returns on-target state.
    */
   bool CBuilderArmManipulator::TrackAimDirection(
-    const Wm3::Vector3f& targetDirection,
+    const moho::math::Vector3f& targetDirection,
     const std::uint8_t trackingModeFlags,
     const bool reducedSlew
   )
@@ -540,7 +540,7 @@ namespace moho
       );
 
       const float halfHeading = mHeading * kHalfScale;
-      Wm3::Quaternionf headingRotation{};
+      moho::math::Quaternionf headingRotation{};
       headingRotation.w = fa::cos(halfHeading);
       headingRotation.x = 0.0f;
       headingRotation.y = fa::sin(halfHeading);
@@ -564,7 +564,7 @@ namespace moho
       );
 
       const float halfPitch = (-mPitch) * kHalfScale;
-      Wm3::Quaternionf pitchRotation{};
+      moho::math::Quaternionf pitchRotation{};
       pitchRotation.w = fa::cos(halfPitch);
       pitchRotation.x = fa::sin(halfPitch);
       pitchRotation.y = 0.0f;
@@ -610,11 +610,12 @@ namespace moho
       return false;
     }
 
-    const Wm3::Vector3f aimTarget = jobInputs != nullptr ? Wm3::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    const moho::math::Vector3f aimTarget =
+      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
     // 0x00636616..0x00636626: a 12-byte memcmp against `Vector3<float>::ZERO`
     // (0x00F3D21C) -- Wm3 `operator==` -- so a `-0` lane counts as a target.
-    if (!(aimTarget == Wm3::Vector3f::ZERO)) {
-      Wm3::Vector3f direction{};
+    if (!(aimTarget == moho::math::Vector3f::ZERO)) {
+      moho::math::Vector3f direction{};
       (void)ComputeDirectionToReferenceBone(&direction, aimTarget);
       mOnTarget = TrackAimDirection(direction, 0u, false);
 
@@ -625,7 +626,7 @@ namespace moho
       return true;
     }
 
-    const Wm3::Vector3f forward{0.0f, 0.0f, 1.0f};
+    const moho::math::Vector3f forward{0.0f, 0.0f, 1.0f};
     (void)TrackAimDirection(forward, kTrackingModeWorldSpace, true);
     if (unit->AiBuilder != nullptr) {
       unit->AiBuilder->BuilderSetOnTarget(false);
@@ -655,7 +656,7 @@ namespace moho
     if (unit->AiBuilder == nullptr || unit->IsDead()) {
       return true;
     }
-    if (!(unit->AiBuilder->BuilderGetAimTarget() == Wm3::Vector3f::ZERO)) {
+    if (!(unit->AiBuilder->BuilderGetAimTarget() == moho::math::Vector3f::ZERO)) {
       return false;
     }
 
@@ -698,12 +699,13 @@ namespace moho
       return kPoseWriteNone;
     }
 
-    const Wm3::Vector3f aimTarget = jobInputs != nullptr ? Wm3::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
-    if (!(aimTarget == Wm3::Vector3f::ZERO)) {
+    const moho::math::Vector3f aimTarget =
+      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       return kPoseWriteUnknown;
     }
 
-    const Wm3::Vector3f forward{0.0f, 0.0f, 1.0f};
+    const moho::math::Vector3f forward{0.0f, 0.0f, 1.0f};
     auto* const self = const_cast<CBuilderArmManipulator*>(this);
     std::uint8_t kind = kPoseWriteNone;
     bool anglesSteady = true;
@@ -757,8 +759,9 @@ namespace moho
       return kPoseWriteNone;
     }
 
-    const Wm3::Vector3f aimTarget = jobInputs != nullptr ? Wm3::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
-    if (!(aimTarget == Wm3::Vector3f::ZERO)) {
+    const moho::math::Vector3f aimTarget =
+      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       return kPoseWriteUnknown;
     }
 

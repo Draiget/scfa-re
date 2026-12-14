@@ -1704,7 +1704,7 @@ namespace moho
 
     // Inlined `CHeightField::GetBounds3D()` (0x00577660): tier count from
     // `mGrids`, then `GetTierBox(0, 0, tierCount)` at 0x007D215D.
-    const Wm3::AxisAlignedBox3f tierBox = heightField.GetBounds3D();
+    const moho::math::AxisAlignedBox3f tierBox = heightField.GetBounds3D();
 
     mGridSizeCoeff[0] = 1.0f / static_cast<float>(gridWidth);
     mGridSizeCoeff[1] = 1.0f / static_cast<float>(gridHeight);

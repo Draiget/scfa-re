@@ -184,8 +184,8 @@ namespace
    */
   struct STrailVertex
   {
-    Wm3::Vector3<float> position; // +0x00  the ribbon end this vertex sits on
-    Wm3::Vector3<float> tangent;  // +0x0C  that end's tangent, negated on one side
+    moho::math::Vector3<float> position; // +0x00  the ribbon end this vertex sits on
+    moho::math::Vector3<float> tangent;  // +0x0C  that end's tangent, negated on one side
     float age = 0.0f;             // +0x18  that end's age in frames
     float lifetime = 0.0f;        // +0x1C  SWorldTrail::mLifetime
     float texU = 0.0f;            // +0x20  that end's texture coordinate
@@ -221,8 +221,8 @@ namespace
   {
     const auto emit = [&trail, outVertices](
                         const std::size_t index,
-                        const Wm3::Vector3<float>& position,
-                        const Wm3::Vector3<float>& tangent,
+                        const moho::math::Vector3<float>& position,
+                        const moho::math::Vector3<float>& tangent,
                         const float age,
                         const float texU,
                         const float texV
@@ -239,10 +239,10 @@ namespace
       vertex.emitterAge = trail.mEmitterAge;
     };
 
-    const Wm3::Vector3<float> startTangent = trail.mStartTangent;
-    const Wm3::Vector3<float> endTangent = trail.mEndTangent;
-    const Wm3::Vector3<float> negatedStartTangent{-startTangent.x, -startTangent.y, -startTangent.z};
-    const Wm3::Vector3<float> negatedEndTangent{-endTangent.x, -endTangent.y, -endTangent.z};
+    const moho::math::Vector3<float> startTangent = trail.mStartTangent;
+    const moho::math::Vector3<float> endTangent = trail.mEndTangent;
+    const moho::math::Vector3<float> negatedStartTangent{-startTangent.x, -startTangent.y, -startTangent.z};
+    const moho::math::Vector3<float> negatedEndTangent{-endTangent.x, -endTangent.y, -endTangent.z};
 
     emit(0U, trail.mStartPos, negatedStartTangent, trail.mStartAge, trail.mTexCoordStart, 1.0f);
     emit(1U, trail.mEndPos, negatedEndTangent, trail.mEndAge, trail.mTexCoordEnd, 1.0f);
@@ -426,9 +426,8 @@ namespace moho
       const bool linearUpload;
       std::size_t consumed = 0U;
 
-      // The legacy Vector3<float> assignment is three float assignments but
-      // lacks noexcept. Audit that body if the vector implementation changes;
-      // the whole-particle noexcept trait cannot express this source fact.
+      // Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
+      // owning members can make a particle move throw: they are checked here.
       // Unlike the retail-layout static_assert macro (x86 only), this also
       // checks the owning members in normal x64 builds.
       static_assert(
@@ -436,9 +435,9 @@ namespace moho
           std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
           std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTypeTag)> &&
           std::is_nothrow_destructible_v<SWorldParticle> &&
-          std::is_same_v<decltype(SWorldParticle::mPos), Wm3::Vector3<float>> &&
-          std::is_same_v<decltype(SWorldParticle::mDir), Wm3::Vector3<float>> &&
-          std::is_same_v<decltype(SWorldParticle::mAccel), Wm3::Vector3<float>>,
+          std::is_same_v<decltype(SWorldParticle::mPos), moho::math::Vector3<float>> &&
+          std::is_same_v<decltype(SWorldParticle::mDir), moho::math::Vector3<float>> &&
+          std::is_same_v<decltype(SWorldParticle::mAccel), moho::math::Vector3<float>>,
         "a particle member's move or destructor can throw, or a vector member changed type"
       );
 

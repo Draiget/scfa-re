@@ -5,9 +5,9 @@
 #include <cstdint>
 
 #include "legacy/containers/Vector.h"
-#include "Wm3Box3.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector2.h"
 #include "moho/math/Vector3f.h"
 #include "moho/ui/SDebugDecal.h"
 #include "moho/ui/SDebugLine.h"
@@ -47,8 +47,8 @@ namespace moho
      * Appends a polyline circle in world space to the debug line buffer.
      */
     void AddWireCircle(
-      const Wm3::Vector3f& normal,
-      const Wm3::Vector3f& center,
+      const moho::math::Vector3f& normal,
+      const moho::math::Vector3f& center,
       float radius,
       std::uint32_t depth,
       std::uint32_t precision
@@ -60,7 +60,7 @@ namespace moho
      * What it does:
      * Emits one debug line segment from `p0` to `p1` with uniform endpoint depth/color.
      */
-    void AddLine(const Wm3::Vector3f& p0, const Wm3::Vector3f& p1, std::uint32_t depth);
+    void AddLine(const moho::math::Vector3f& p0, const moho::math::Vector3f& p1, std::uint32_t depth);
 
     /**
      * Address: 0x0044FD50 (FUN_0044FD50,
@@ -70,8 +70,8 @@ namespace moho
      * Draws a 10-step terrain-conforming line by sampling `heightField` between two XZ points.
      */
     void AddContouredLine(
-      const Wm3::Vector2f& p0,
-      const Wm3::Vector2f& p1,
+      const moho::math::Vector2f& p0,
+      const moho::math::Vector2f& p1,
       std::uint32_t depth,
       const CHeightField& heightField
     );
@@ -83,9 +83,9 @@ namespace moho
      * Emits a wire oval around `center` using axis basis vectors `axis1` and `axis2`.
      */
     void AddWireOval(
-      const Wm3::Vector3f& center,
-      const Wm3::Vector3f& axis1,
-      const Wm3::Vector3f& axis2,
+      const moho::math::Vector3f& center,
+      const moho::math::Vector3f& axis1,
+      const moho::math::Vector3f& axis2,
       std::uint32_t depth,
       std::uint32_t precision
     );
@@ -97,8 +97,8 @@ namespace moho
      * Emits ring-based wire sphere debug geometry around `center`.
      */
     void AddWireSphere(
-      const Wm3::Vector3f& center,
-      const Wm3::Vector3f& upAxis,
+      const moho::math::Vector3f& center,
+      const moho::math::Vector3f& upAxis,
       float radius,
       std::uint32_t depth,
       int unused0 = 0,
@@ -113,7 +113,8 @@ namespace moho
      * What it does:
      * Draws RGB orientation axes of length `axisLength` from `origin` rotated by `orientation`.
      */
-    void AddWireCoords(const Wm3::Vector3f& origin, const Wm3::Quaternionf& orientation, float axisLength);
+    void
+    AddWireCoords(const moho::math::Vector3f& origin, const moho::math::Quaternionf& orientation, float axisLength);
 
     /**
      * Address: 0x00450500 (FUN_00450500, ?AddWireCoords@CDebugCanvas@Moho@@QAEXABVVTransform@2@M@Z)
@@ -129,7 +130,7 @@ namespace moho
      * What it does:
      * Emits 12 wireframe edges for an oriented box.
      */
-    void AddWireBox(const Wm3::Box3f& box, std::uint32_t depth);
+    void AddWireBox(const moho::math::Box3f& box, std::uint32_t depth);
 
     /**
      * Address: 0x00451320 (FUN_00451320, ?AddParabolaClosedForm@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@0MMM@Z)
@@ -138,8 +139,8 @@ namespace moho
      * Draws a closed-form ballistic/parabolic arc in 0.1 time-step segments.
      */
     void AddParabolaClosedForm(
-      const Wm3::Vector3f& endPoint,
-      const Wm3::Vector3f& startPoint,
+      const moho::math::Vector3f& endPoint,
+      const moho::math::Vector3f& startPoint,
       float angle,
       float speed,
       float gravity
@@ -153,10 +154,10 @@ namespace moho
      * vectors and emits cyan line segments.
      */
     void AddParabolaStepped(
-      const Wm3::Vector3f& velocityStep,
-      const Wm3::Vector3f& startPoint,
-      const Wm3::Vector3f& endPoint,
-      const Wm3::Vector3f& accelerationStep
+      const moho::math::Vector3f& velocityStep,
+      const moho::math::Vector3f& startPoint,
+      const moho::math::Vector3f& endPoint,
+      const moho::math::Vector3f& accelerationStep
     );
 
     /**
@@ -191,7 +192,7 @@ namespace moho
      * Builds one world-space text entry from position/text/style/depth lanes
      * and appends it to the debug world-text buffer.
      */
-    void AddText(const Wm3::Vector3f& position, const char* text, std::int32_t style, std::uint32_t depth);
+    void AddText(const moho::math::Vector3f& position, const char* text, std::int32_t style, std::uint32_t depth);
 
     /**
      * Address: 0x006531D0 (FUN_006531D0, helper used by Moho::RDebugWeapons::OnTick)

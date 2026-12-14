@@ -712,13 +712,13 @@ namespace moho
 
     // Every entry is summed, and the divide is `Vector3f::operator/=`, which
     // gives FLT_MAX components for a zero divisor (0x0072C4C3..0x0072C526).
-    Wm3::Vector3f center = Wm3::Vector3f::ZERO;
+    moho::math::Vector3f center = moho::math::Vector3f::ZERO;
     for (Entity* const entity : units.mVec) {
       center += static_cast<Unit*>(entity)->GetPosition();
     }
     center /= static_cast<float>(units.Size());
 
-    LuaPlus::LuaObject centerObject = SCR_ToLua<Wm3::Vector3<float>>(state, center);
+    LuaPlus::LuaObject centerObject = SCR_ToLua<moho::math::Vector3<float>>(state, center);
     centerObject.PushStack(state);
     return 1;
   }
@@ -793,10 +793,10 @@ namespace moho
     // The binary makes this call and drops the result (0x0072C775..0x0072C77D).
     (void)platoon->mArmy->GetArmyBrain();
 
-    Wm3::Vector3f squadCenter{};
+    moho::math::Vector3f squadCenter{};
     (void)squad->GetCenter(&squadCenter);
 
-    LuaPlus::LuaObject centerObject = SCR_ToLua<Wm3::Vector3<float>>(state, squadCenter);
+    LuaPlus::LuaObject centerObject = SCR_ToLua<moho::math::Vector3<float>>(state, squadCenter);
     centerObject.PushStack(state);
     return 1;
   }
@@ -1531,7 +1531,7 @@ namespace moho
         }
 
         const LuaPlus::LuaObject centerObject(LuaPlus::LuaStackObject(state, 4));
-        const Wm3::Vector3f center = SCR_FromLuaCopy<Wm3::Vector3<float>>(centerObject);
+        const moho::math::Vector3f center = SCR_FromLuaCopy<moho::math::Vector3<float>>(centerObject);
 
         LuaPlus::LuaStackObject radiusArg(state, 5);
         if (lua_type(state->m_state, 5) != 3 /* LUA_TNUMBER */) {
@@ -1554,7 +1554,7 @@ namespace moho
           if (unit->IsDead() || unit->DestroyQueued() || unit->IsBeingBuilt()) {
             continue;
           }
-          const Wm3::Vec3f& unitPosition = unit->GetPosition();
+          const moho::math::Vector3f& unitPosition = unit->GetPosition();
           const float deltaX = unitPosition.x - center.x;
           const float deltaZ = unitPosition.z - center.z;
           if (radius > std::sqrt(deltaX * deltaX + deltaZ * deltaZ)) {
@@ -1661,7 +1661,7 @@ namespace moho
         }
 
         const LuaPlus::LuaObject centerObject(LuaPlus::LuaStackObject(state, 4));
-        const Wm3::Vector3f center = SCR_FromLuaCopy<Wm3::Vector3<float>>(centerObject);
+        const moho::math::Vector3f center = SCR_FromLuaCopy<moho::math::Vector3<float>>(centerObject);
 
         LuaPlus::LuaStackObject radiusArg(state, 5);
         if (lua_type(state->m_state, 5) != kLuaNumberTypeTag) {
@@ -1680,7 +1680,7 @@ namespace moho
           if (unit->IsDead() || unit->DestroyQueued() || unit->IsBeingBuilt()) {
             continue;
           }
-          const Wm3::Vec3f& unitPosition = unit->GetPosition();
+          const moho::math::Vector3f& unitPosition = unit->GetPosition();
           const float deltaX = unitPosition.x - center.x;
           const float deltaZ = unitPosition.z - center.z;
           const float distanceSquared = deltaX * deltaX + deltaZ * deltaZ;
@@ -1953,7 +1953,7 @@ namespace moho
     const bool canAttack = canAttackArg.GetBoolean();
 
     const LuaPlus::LuaObject centerObject(LuaPlus::LuaStackObject(state, 5));
-    const Wm3::Vector3f center = SCR_FromLuaCopy<Wm3::Vector3<float>>(centerObject);
+    const moho::math::Vector3f center = SCR_FromLuaCopy<moho::math::Vector3<float>>(centerObject);
 
     LuaPlus::LuaStackObject radiusArg(state, 6);
     if (lua_type(state->m_state, 6) != 3 /* LUA_TNUMBER */) {
@@ -2170,7 +2170,7 @@ namespace moho
     const LuaPlus::LuaObject categoryObject(LuaPlus::LuaStackObject(state, 5));
     EntityCategorySet* const category = func_GetCObj_EntityCategory(categoryObject);
 
-    Wm3::Vector3f baseCenter;
+    moho::math::Vector3f baseCenter;
     platoon->mArmy->GetArmyBrain()->CenterOfArmy(&baseCenter);
 
     Unit* const foundUnit =
@@ -2681,7 +2681,7 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    Wm3::Vector3f targetPoint = SCR_FromLuaCopy<Wm3::Vector3<float>>(locationObject);
+    moho::math::Vector3f targetPoint = SCR_FromLuaCopy<moho::math::Vector3<float>>(locationObject);
 
     LuaPlus::LuaStackObject useTransportsArg(state, 3);
     const bool useTransports = useTransportsArg.GetBoolean();
@@ -2788,7 +2788,7 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    Wm3::Vector3f targetPoint = SCR_FromLuaCopy<Wm3::Vector3<float>>(locationObject);
+    moho::math::Vector3f targetPoint = SCR_FromLuaCopy<moho::math::Vector3<float>>(locationObject);
     if (!IsValidVector3f(targetPoint)) {
       LuaPlus::LuaState::Error(state, "Platoon:AggressiveMoveToLocation Passed in an invalid target point");
     }
@@ -2879,7 +2879,7 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    Wm3::Vector3f targetPos = SCR_FromLuaCopy<Wm3::Vec3f>(locationObject);
+    moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
       LuaPlus::LuaState::Error(state, "Platoon:FerryToLocation Passed in an invalid target point");
     }
@@ -3039,7 +3039,7 @@ namespace moho
     const EntityCategorySet* const category = func_GetCObj_EntityCategory(categoryObject);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 3));
-    Wm3::Vector3f targetPos = SCR_FromLuaCopy<Wm3::Vec3f>(locationObject);
+    moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
       LuaPlus::LuaState::Error(state, "Platoon:UnloadUnitsAtLocation Passed in an invalid target point");
     }
@@ -3117,7 +3117,7 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f targetPos = SCR_FromLuaCopy<Wm3::Vec3f>(locationObject);
+    const moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
       LuaPlus::LuaState::Error(state, "Platoon:UnloadAllAtLocation Passed in an invalid target point");
     }
@@ -3203,7 +3203,7 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     const LuaPlus::LuaObject targetObject(LuaPlus::LuaStackObject(state, 2));
-    Wm3::Vector3f targetPoint = SCR_FromLuaCopy<Wm3::Vector3<float>>(targetObject);
+    moho::math::Vector3f targetPoint = SCR_FromLuaCopy<moho::math::Vector3<float>>(targetObject);
     if (!IsValidVector3f(targetPoint)) {
       LuaPlus::LuaState::Error(state, "Platoon:Patrol Passed in an invalid target point");
     }
@@ -3920,7 +3920,7 @@ namespace moho
     const EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
 
     LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 4));
-    const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+    const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
     const float radiusSq = ReadSquaredRadiusArg(state, 5);
     const PlatoonThreatType threatType = ParsePlatoonThreatType(threatTypeName);
 
@@ -3933,7 +3933,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       const float dx = position.x - unitPosition.x;
       const float dz = position.z - unitPosition.z;
       if ((dx * dx + dz * dz) > radiusSq) {
@@ -4008,7 +4008,7 @@ namespace moho
     LuaPlus::LuaObject categoryObject(LuaPlus::LuaStackObject(state, 2));
     const EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
     LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 3));
-    const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+    const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
     const float radiusSq = ReadSquaredRadiusArg(state, 4);
 
     EntitySetTemplate<Unit> platoonUnits = platoon->GetPlatoonUnits();
@@ -4020,7 +4020,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       const float dx = position.x - unitPosition.x;
       const float dz = position.z - unitPosition.z;
       if ((dx * dx + dz * dz) > radiusSq) {

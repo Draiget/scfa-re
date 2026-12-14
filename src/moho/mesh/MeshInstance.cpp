@@ -30,16 +30,16 @@ namespace
   }
 
   [[nodiscard]] bool Vec3EqualExact(
-    const Wm3::Vec3f& lhs,
-    const Wm3::Vec3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     return FloatEqual(lhs.x, rhs.x) && FloatEqual(lhs.y, rhs.y) && FloatEqual(lhs.z, rhs.z);
   }
 
   [[nodiscard]] bool QuatEqualExact(
-    const Wm3::Quatf& lhs,
-    const Wm3::Quatf& rhs
+    const moho::math::Quaternionf& lhs,
+    const moho::math::Quaternionf& rhs
   ) noexcept
   {
     return FloatEqual(lhs.w, rhs.w) && FloatEqual(lhs.x, rhs.x) && FloatEqual(lhs.y, rhs.y) && FloatEqual(lhs.z, rhs.z);
@@ -58,12 +58,12 @@ namespace
    * What it does:
    * Multiplies local mesh bounds by per-axis instance scale.
    */
-  [[nodiscard]] Wm3::AxisAlignedBox3f ScaleLocalMeshBounds(
-    const Wm3::Vec3f& scale,
-    const Wm3::AxisAlignedBox3f& localBounds
+  [[nodiscard]] moho::math::AxisAlignedBox3f ScaleLocalMeshBounds(
+    const moho::math::Vector3f& scale,
+    const moho::math::AxisAlignedBox3f& localBounds
   ) noexcept
   {
-    Wm3::AxisAlignedBox3f scaled{};
+    moho::math::AxisAlignedBox3f scaled{};
     scaled.Min.x = scale.x * localBounds.Min.x;
     scaled.Min.y = scale.y * localBounds.Min.y;
     scaled.Min.z = scale.z * localBounds.Min.z;
@@ -79,12 +79,12 @@ namespace
    * What it does:
    * Merges two AABB lanes into one min/min + max/max result.
    */
-  [[nodiscard]] Wm3::AxisAlignedBox3f MergeAxisAlignedBounds(
-    const Wm3::AxisAlignedBox3f& first,
-    const Wm3::AxisAlignedBox3f& second
+  [[nodiscard]] moho::math::AxisAlignedBox3f MergeAxisAlignedBounds(
+    const moho::math::AxisAlignedBox3f& first,
+    const moho::math::AxisAlignedBox3f& second
   ) noexcept
   {
-    Wm3::AxisAlignedBox3f merged = second;
+    moho::math::AxisAlignedBox3f merged = second;
     merged.Min.x = std::min(first.Min.x, merged.Min.x);
     merged.Min.y = std::min(first.Min.y, merged.Min.y);
     merged.Min.z = std::min(first.Min.z, merged.Min.z);
@@ -114,15 +114,15 @@ namespace
    * oriented box from the current interpolated stance.
    */
   void BuildOrientedBoxFromLocalAabb(
-    const Wm3::Quaternionf& orientation,
-    const Wm3::Vec3f& worldPosition,
+    const moho::math::Quaternionf& orientation,
+    const moho::math::Vector3f& worldPosition,
     const float xMinL,
     const float yMinL,
     const float zMinL,
     const float xMaxL,
     const float yMaxL,
     const float zMaxL,
-    Wm3::Box3f& dest
+    moho::math::Box3f& dest
   ) noexcept
   {
     moho::VAxes3 axes{orientation};
@@ -236,7 +236,7 @@ namespace moho
    * ??0MeshInstance@Moho@@QAE@PAV?$SpatialDB@VMeshInstance@Moho@@@1@HIV?$shared_ptr@VMesh@Moho@@@boost@@ABV?$Vector3@M@Wm3@@_N@Z)
    */
   MeshInstance::MeshInstance(
-    const Wm3::Vec3f& scaleArg,
+    const moho::math::Vector3f& scaleArg,
     SpatialDB<MeshInstance>* const spatialDbStorage,
     const std::int32_t gameTickArg,
     const std::int32_t colorArg,
@@ -347,7 +347,7 @@ namespace moho
    * Stores one per-instance render scale vector.
    */
   void MeshInstance::SetScale(
-    const Wm3::Vec3f& scaleArg
+    const moho::math::Vector3f& scaleArg
   )
   {
     scale = scaleArg;
@@ -609,13 +609,13 @@ namespace moho
     interpolationStateFresh = 1;
     interpolation = Clamp01(interpolation);
 
-    const Wm3::Vec3f startPos = startTransform.pos_;
-    const Wm3::Vec3f endPos = endTransform.pos_;
+    const moho::math::Vector3f startPos = startTransform.pos_;
+    const moho::math::Vector3f endPos = endTransform.pos_;
     interpolatedPosition.x = endPos.x + (startPos.x - endPos.x) * interpolation;
     interpolatedPosition.y = endPos.y + (startPos.y - endPos.y) * interpolation;
     interpolatedPosition.z = endPos.z + (startPos.z - endPos.z) * interpolation;
 
-    Wm3::Quatf blendedOrientation{};
+    moho::math::Quaternionf blendedOrientation{};
     QuatLERP(&startTransform.orient_, &endTransform.orient_, &blendedOrientation, interpolation);
     curOrientation = blendedOrientation;
 
@@ -682,7 +682,7 @@ namespace moho
     // whatever xMin..zMax happened to hold before - this is what ground
     // truth actually does (FUN_007DAC10 + FUN_00472CF0 chained together),
     // matching MeshInstance::GetSweptAlignedBox's already-correct pattern.
-    const Wm3::AxisAlignedBox3f scaledLocalBounds = ScaleLocalMeshBounds(scale, resource->mBounds);
+    const moho::math::AxisAlignedBox3f scaledLocalBounds = ScaleLocalMeshBounds(scale, resource->mBounds);
     BuildOrientedBoxFromLocalAabb(
       curOrientation,
       interpolatedPosition,
@@ -695,7 +695,7 @@ namespace moho
       box
     );
 
-    Wm3::AxisAlignedBox3f fromOrientedBox{};
+    moho::math::AxisAlignedBox3f fromOrientedBox{};
     fromOrientedBox = moho::AxisAlignedBoundsFromBox(box);
     xMin = fromOrientedBox.Min.x;
     yMin = fromOrientedBox.Min.y;
@@ -711,7 +711,7 @@ namespace moho
    * What it does:
    * Refreshes interpolation state and copies current interpolated position.
    */
-  Wm3::Vec3f MeshInstance::GetInterpolatedPos() const
+  moho::math::Vector3f MeshInstance::GetInterpolatedPos() const
   {
     MeshInstance& self = *const_cast<MeshInstance*>(this);
     self.UpdateInterpolatedFields();
@@ -760,16 +760,16 @@ namespace moho
    * Returns cached swept AABB lanes; when stale, rebuilds sweep from start/end
    * stance OBBs using scaled mesh-resource bounds.
    */
-  Wm3::AxisAlignedBox3f MeshInstance::GetSweptAlignedBox() const
+  moho::math::AxisAlignedBox3f MeshInstance::GetSweptAlignedBox() const
   {
     MeshInstance& self = *const_cast<MeshInstance*>(this);
     if (self.boundsValid != 0u) {
       const std::shared_ptr<RScmResource> resource =
         self.mesh ? self.mesh->GetResource(0) : std::shared_ptr<RScmResource>{};
       if (resource) {
-        const Wm3::AxisAlignedBox3f scaledLocalBounds = ScaleLocalMeshBounds(self.scale, resource->mBounds);
+        const moho::math::AxisAlignedBox3f scaledLocalBounds = ScaleLocalMeshBounds(self.scale, resource->mBounds);
 
-        Wm3::Box3f endOriented{};
+        moho::math::Box3f endOriented{};
         BuildOrientedBoxFromLocalAabb(
           self.endTransform.orient_,
           self.endTransform.pos_,
@@ -782,7 +782,7 @@ namespace moho
           endOriented
         );
 
-        Wm3::Box3f startOriented{};
+        moho::math::Box3f startOriented{};
         BuildOrientedBoxFromLocalAabb(
           self.startTransform.orient_,
           self.startTransform.pos_,
@@ -795,13 +795,13 @@ namespace moho
           startOriented
         );
 
-        Wm3::AxisAlignedBox3f endBounds{};
+        moho::math::AxisAlignedBox3f endBounds{};
         endBounds = moho::AxisAlignedBoundsFromBox(endOriented);
 
-        Wm3::AxisAlignedBox3f startBounds{};
+        moho::math::AxisAlignedBox3f startBounds{};
         startBounds = moho::AxisAlignedBoundsFromBox(startOriented);
 
-        const Wm3::AxisAlignedBox3f sweptBounds = MergeAxisAlignedBounds(endBounds, startBounds);
+        const moho::math::AxisAlignedBox3f sweptBounds = MergeAxisAlignedBounds(endBounds, startBounds);
         self.renderMinX = sweptBounds.Min.x;
         self.renderMinY = sweptBounds.Min.y;
         self.renderMinZ = sweptBounds.Min.z;
@@ -813,7 +813,7 @@ namespace moho
       self.boundsValid = 0u;
     }
 
-    Wm3::AxisAlignedBox3f result{};
+    moho::math::AxisAlignedBox3f result{};
     result.Min.x = self.renderMinX;
     result.Min.y = self.renderMinY;
     result.Min.z = self.renderMinZ;

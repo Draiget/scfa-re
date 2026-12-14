@@ -962,7 +962,7 @@ namespace moho
     const STIMap* const map = mTerrainRes->mMap;
     const CHeightField* const heightField = map->mHeightField.get();
 
-    const Wm3::Vec2f localCorners[4]{
+    const moho::math::Vector2f localCorners[4]{
       {0.0f, 0.0f},
       {1.0f, 0.0f},
       {1.0f, 1.0f},
@@ -970,7 +970,7 @@ namespace moho
     };
 
     for (std::size_t index = 0; index < 4; ++index) {
-      const Wm3::Vec2f corner = ComputeCorner(localCorners[index]);
+      const moho::math::Vector2f corner = ComputeCorner(localCorners[index]);
       SplatVertex& vertex = mSplatVertices[index];
       vertex.mPosition.x = corner.x;
       vertex.mPosition.z = corner.y;
@@ -1055,7 +1055,7 @@ namespace moho
    * splat runtime state, and reports success.
    */
   bool CDecalManager::NewSplatAt(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const EWldTerrainDecalType type,
     const fa::string& name
   )

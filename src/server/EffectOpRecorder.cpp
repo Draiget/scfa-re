@@ -25,7 +25,7 @@ namespace scfa::server
   {
     if (const moho::SEfxCurve* const curve = args.curve; curve != nullptr) {
       floats = {curve->mBoundsMin.x, curve->mBoundsMin.y, curve->mBoundsMax.x, curve->mBoundsMax.y};
-      for (const Wm3::Vector3f& key : curve->mKeys) {
+      for (const moho::math::Vector3f& key : curve->mKeys) {
         floats.insert(floats.end(), {key.x, key.y, key.z});
       }
       args.values = floats.data();

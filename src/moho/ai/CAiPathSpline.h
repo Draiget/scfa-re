@@ -93,8 +93,8 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    Wm3::Vector3f mPosition;  // +0x00
-    Wm3::Vector3f mDirection; // +0x0C
+    moho::math::Vector3f mPosition;  // +0x00
+    moho::math::Vector3f mDirection; // +0x0C
     EPathPointState mState;   // +0x18
   };
 
@@ -114,9 +114,9 @@ namespace moho
      */
     SteeringParams(
       Unit* unit,
-      const Wm3::Vector3f& sourcePosition,
-      const Wm3::Vector3f& destinationPosition,
-      const Wm3::Vector3f& forwardVector,
+      const moho::math::Vector3f& sourcePosition,
+      const moho::math::Vector3f& destinationPosition,
+      const moho::math::Vector3f& forwardVector,
       float speedLimit,
       bool skipDynamicLimits
     ) noexcept;
@@ -131,7 +131,7 @@ namespace moho
     float mTurnFacingRate;          // +0x1C
     float mDeltaX;                  // +0x20
     float mDeltaZ;                  // +0x24
-    Wm3::Vector2f mForwardXZ;       // +0x28
+    moho::math::Vector2f mForwardXZ; // +0x28
     float mDistance;                // +0x30
     float mDistanceSq;              // +0x34
     std::uint8_t mRotateOnSpot;     // +0x38
@@ -182,8 +182,11 @@ namespace moho
    * destination vector, and transform-derived XZ forward lane.
    */
   [[nodiscard]]
-  SteeringParams
-  BuildSteeringParamsFromTransform(Unit* unit, const VTransform& transform, const Wm3::Vector3f& destination) noexcept;
+  SteeringParams BuildSteeringParamsFromTransform(
+    Unit* unit,
+    const VTransform& transform,
+    const moho::math::Vector3f& destination
+  ) noexcept;
 
   /**
    * Address: 0x006992C0 (FUN_006992C0)
@@ -192,8 +195,8 @@ namespace moho
    * Rotates one XZ direction toward a target direction by at most the supplied
    * max turn angle, preserving source length semantics.
    */
-  Wm3::Vector2f* RotateDirectionTowardTargetLimited(
-    Wm3::Vector2f* outDirection,
+  moho::math::Vector2f* RotateDirectionTowardTargetLimited(
+    moho::math::Vector2f* outDirection,
     float maxTurnRadians,
     float sourceX,
     float sourceZ,
@@ -207,8 +210,10 @@ namespace moho
    * What it does:
    * Converts one XZ direction lane into a yaw-only quaternion orientation.
    */
-  Wm3::Quaternionf*
-  BuildHeadingQuaternionFromDirection2D(const Wm3::Vector2f* direction, Wm3::Quaternionf* outOrientation) noexcept;
+  moho::math::Quaternionf* BuildHeadingQuaternionFromDirection2D(
+    const moho::math::Vector2f* direction,
+    moho::math::Quaternionf* outOrientation
+  ) noexcept;
 
   /**
    * Address: 0x00596790 (FUN_00596790, SCollisionInfoTypeInfo::Init size evidence)
@@ -221,7 +226,7 @@ namespace moho
     // serializer names the `WeakPtr<Unit>` type. It was an `SCollisionLink`
     // look-alike read through a `WeakPtr<IUnit>` cast.
     WeakPtr<Unit> mUnit;           // +0x00
-    Wm3::Vector3f mPos;            // +0x08
+    moho::math::Vector3f mPos;     // +0x08
     ECollisionType mCollisionType; // +0x14
     std::int32_t mTickGate;        // +0x18 (used as sim-tick gate when mCollisionType == COLLISIONTYPE_1)
 
@@ -266,9 +271,9 @@ namespace moho
   {
     static gpg::RType* sType;
 
-    Wm3::Vector3f mOldPosition;  // +0x00
-    Wm3::Vector3f mOldDirection; // +0x0C
-    Wm3::Vector3f mOldVelocity;  // +0x18
+    moho::math::Vector3f mOldPosition;  // +0x00
+    moho::math::Vector3f mOldDirection; // +0x0C
+    moho::math::Vector3f mOldVelocity;  // +0x18
     EPathPointState mState;      // +0x24
 
     /**
@@ -326,7 +331,7 @@ namespace moho
      * What it does:
      * Generates a path spline toward a target destination vector.
      */
-    void Generate(Unit* unit, const Wm3::Vector3f& destination, int pathType, bool allowContinuation);
+    void Generate(Unit* unit, const moho::math::Vector3f& destination, int pathType, bool allowContinuation);
 
     /**
      * Address: 0x005B5FB0 (FUN_005B5FB0, Moho::CAiPathSpline::MemberDeserialize)

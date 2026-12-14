@@ -23,7 +23,7 @@
 #include "moho/task/CTaskEvent.h"
 #include "moho/unit/core/Unit.h"
 #include "lua/LuaObject.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -33,7 +33,8 @@
 
 namespace moho
 {
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 }
 
 namespace
@@ -69,14 +70,14 @@ namespace
 
   void ApplyStorageOffsetToWatchedBone(
     moho::CAniPoseBone* const watchedBone,
-    const Wm3::Vector3f& localOffset
+    const moho::math::Vector3f& localOffset
   )
   {
     if (watchedBone == nullptr) {
       return;
     }
 
-    Wm3::Vector3f rotatedOffset{};
+    moho::math::Vector3f rotatedOffset{};
     (void)moho::MultQuadVec(&rotatedOffset, &localOffset, &watchedBone->mLocalTransform.orient_);
 
     moho::VTransform updatedLocal = watchedBone->mLocalTransform;
@@ -185,8 +186,8 @@ namespace moho
   CStorageManipulator::CStorageManipulator(
     Unit* const unit,
     const int watchedBoneIndex,
-    const Wm3::Vector3f& minOffset,
-    const Wm3::Vector3f& maxOffset,
+    const moho::math::Vector3f& minOffset,
+    const moho::math::Vector3f& maxOffset,
     const EEconResource resourceType
   )
     : IAniManipulator(unit->SimulationRef, unit->AniActor, 0)
@@ -297,8 +298,8 @@ namespace moho
     const float coord5 = readNumberArg(5);
     const float coord4 = readNumberArg(4);
 
-    const Wm3::Vector3f minOffset{coord7, coord8, coord9};
-    const Wm3::Vector3f maxOffset{coord4, coord5, coord6};
+    const moho::math::Vector3f minOffset{coord7, coord8, coord9};
+    const moho::math::Vector3f maxOffset{coord4, coord5, coord6};
     CStorageManipulator* const manipulator =
       std::construct_at(storage, unit, boneIndex, minOffset, maxOffset, resourceType);
 
@@ -372,7 +373,7 @@ namespace moho
    * army's storage ratio asks for. Its own function (engine refactor) so that `EvaluatePoseStep` predicts it
    * with the same instructions. `mUnit` is set.
    */
-  Wm3::Vector3f CStorageManipulator::BlendedOffset(
+  moho::math::Vector3f CStorageManipulator::BlendedOffset(
     const SPoseJobInputs* const jobInputs
   ) const
   {
@@ -402,7 +403,7 @@ namespace moho
     const float targetY = (mMax.y * inverseRatio) + (mMin.y * storageRatio);
     const float targetZ = (mMax.z * inverseRatio) + (mMin.z * storageRatio);
 
-    Wm3::Vector3f blended{};
+    moho::math::Vector3f blended{};
     blended.x = (mCur.x * kStoragePreserveFactor) + (targetX * kStorageBlendFactor);
     blended.y = (mCur.y * kStoragePreserveFactor) + (targetY * kStorageBlendFactor);
     blended.z = (mCur.z * kStoragePreserveFactor) + (targetZ * kStorageBlendFactor);
@@ -437,8 +438,8 @@ namespace moho
       return kPoseWriteOffset;
     }
 
-    const Wm3::Vector3f blended = BlendedOffset(jobInputs);
-    outSteady = signalled && std::memcmp(&blended, &mCur, sizeof(Wm3::Vector3f)) == 0;
+    const moho::math::Vector3f blended = BlendedOffset(jobInputs);
+    outSteady = signalled && std::memcmp(&blended, &mCur, sizeof(moho::math::Vector3f)) == 0;
     return kPoseWriteOffset;
   }
 
@@ -709,7 +710,7 @@ namespace moho
 
     archive->WritePointer<moho::Unit>(mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     archive->Write(vector3Type, &mMax, ownerRef);
     archive->Write(vector3Type, &mMin, ownerRef);
     archive->Write(vector3Type, &mCur, ownerRef);
@@ -744,7 +745,7 @@ namespace moho
 
     archive->ReadPointer(&mUnit, &ownerRef);
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     archive->Read(vector3Type, &mMax, ownerRef);
     archive->Read(vector3Type, &mMin, ownerRef);
     archive->Read(vector3Type, &mCur, ownerRef);

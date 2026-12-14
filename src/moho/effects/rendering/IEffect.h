@@ -9,7 +9,7 @@
 #include "moho/containers/TDatList.h"
 #include "moho/math/Vector4f.h"
 #include "moho/script/CScriptObject.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -140,13 +140,13 @@ namespace moho
     /** Address: 0x006542A0 (FUN_006542A0, Moho::IEffect::GetFloatParam) */
     virtual float GetFloatParam(std::int32_t paramIndex);
     /** Address: 0x006542B0 (FUN_006542B0, Moho::IEffect::GetVectorParam) */
-    virtual Wm3::Vector3f* GetVectorParam(Wm3::Vector3f* outValue, std::int32_t paramIndex);
+    virtual moho::math::Vector3f* GetVectorParam(moho::math::Vector3f* outValue, std::int32_t paramIndex);
     /** Address: 0x006542E0 (FUN_006542E0, Moho::IEffect::GetQuatParam) */
     virtual Vector4f* GetQuatParam(Vector4f* outValue, std::int32_t paramIndex);
     /** Address: 0x00654350 (FUN_00654350, Moho::IEffect::GetCurveParam) */
     virtual SEfxCurve* GetCurveParam(std::int32_t paramIndex);
     /** Address: 0x00654370 (FUN_00654370, Moho::IEffect::SetVectorParam) */
-    virtual void SetVectorParam(std::int32_t paramIndex, const Wm3::Vector3f* value);
+    virtual void SetVectorParam(std::int32_t paramIndex, const moho::math::Vector3f* value);
     /** Address: 0x00654360 (FUN_00654360, Moho::IEffect::SetFloatParam) */
     virtual void SetFloatParam(std::int32_t paramIndex, float value);
     /** Address: 0x00654380 (FUN_00654380, Moho::IEffect::SetNParam) */

@@ -414,7 +414,7 @@ namespace moho
    */
   UserCommandIssueHelper* FindColocatedQueuedBuildOrderInManager(
     UserCommandQueue* const manager,
-    const Wm3::Vector3f& dragPosition,
+    const moho::math::Vector3f& dragPosition,
     const REntityBlueprint* const candidateBlueprint
   ) noexcept
   {
@@ -437,7 +437,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f anchor = ResolveCommandGraphAnchorWorldPosition(*queuedHelper);
+      const moho::math::Vector3f anchor = ResolveCommandGraphAnchorWorldPosition(*queuedHelper);
       if (candidateBlueprint->mFootprint.ToCellPos(anchor) == dragCell) {
         return queuedHelper;
       }

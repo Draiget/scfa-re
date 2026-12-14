@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 #include "legacy/containers/Vector.h"
 
 namespace fa
@@ -197,7 +197,7 @@ namespace moho
     ClutterRegion* mPrev;       // +0x08
     std::int32_t mX;            // +0x0C
     std::int32_t mZ;            // +0x10
-    Wm3::AxisAlignedBox3f mBox; // +0x14
+    moho::math::AxisAlignedBox3f mBox; // +0x14
     ClutterPayloadList mMap;    // +0x2C, the mesh instances this region owns
 
     /**
@@ -327,7 +327,7 @@ namespace moho
      * Returns whether one region AABB is both within clutter radius distance
      * from the camera and intersecting the camera frustum-solid lane.
      */
-    bool IsVisible(const GeomCamera3* camera, const Wm3::AxisAlignedBox3f& regionBox);
+    bool IsVisible(const GeomCamera3* camera, const moho::math::AxisAlignedBox3f& regionBox);
 
     /**
      * Address: 0x007D64C0 (FUN_007D64C0, ?IsVisible@Clutter@Moho@@AAE_NPBVGeomCamera3@2@PBVRegion@12@@Z)
@@ -365,7 +365,7 @@ namespace moho
      * demand), links it into the active chain, stamps coordinates/bounds, and
      * inserts its key into the region-key tree.
      */
-    ClutterRegion* CreateRegion(int x, int z, const Wm3::AxisAlignedBox3f& box);
+    ClutterRegion* CreateRegion(int x, int z, const moho::math::AxisAlignedBox3f& box);
 
     /**
      * Address: 0x007D64D0 (FUN_007D64D0, ?IsCluttered@Clutter@Moho@@AAE_NHH@Z)

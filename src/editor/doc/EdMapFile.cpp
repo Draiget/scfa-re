@@ -277,7 +277,7 @@ namespace scfa::editor
         writer.Write(entry.mTransform.pos_.y);
         writer.Write(entry.mTransform.pos_.z);
         const moho::VAxes3 matrix(entry.mTransform.orient_);
-        for (const Wm3::Vector3f* const row : {&matrix.vX, &matrix.vY, &matrix.vZ}) {
+        for (const moho::math::Vector3f* const row : {&matrix.vX, &matrix.vY, &matrix.vZ}) {
           writer.Write(row->x);
           writer.Write(row->y);
           writer.Write(row->z);

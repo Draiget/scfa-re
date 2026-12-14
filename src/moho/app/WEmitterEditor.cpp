@@ -255,7 +255,7 @@ moho::WCurveEditor::WCurveEditor(
   mViewValueMax = viewValueMax;
 
   RescaleEmitterCurveXRange(&mCurve, 0.0f, mViewTimeMax);
-  InsertEmitterCurveKey(mCurve, Wm3::Vector3f(mViewTimeMax * 0.5f, initialKeyValue, initialKeyTangent));
+  InsertEmitterCurveKey(mCurve, moho::math::Vector3f(mViewTimeMax * 0.5f, initialKeyValue, initialKeyTangent));
   mSelectedKey = mCurve.mKeys.begin();
   mCurveDirty = false;
 }
@@ -306,7 +306,7 @@ void moho::WCurveEditor::MoveSelectedKeyTo(
   const float tangent
 )
 {
-  Wm3::Vector3f* const key = mSelectedKey;
+  moho::math::Vector3f* const key = mSelectedKey;
   if (key == mCurve.mKeys.end()) {
     return;
   }
@@ -342,7 +342,7 @@ void moho::WCurveEditor::WriteCurveScript(
 ) const
 {
   writer.Printf("\t%s = {\n\t\tXRange = %.2f,\n\t\tKeys = {\n", mScriptName.c_str(), mCurve.mBoundsMax.x);
-  for (const Wm3::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
+  for (const moho::math::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
     writer.Printf("\t\t\t{ x=%.3f,y=%.3f,z=%.3f },\n", key->x, key->y, key->z);
   }
   writer.Printf("\t\t},\n\t},\n");
@@ -378,7 +378,7 @@ void moho::WCurveEditor::OnMouseDown(
   mLastMouseX = mouseX;
   mLastMouseY = mouseY;
 
-  const Wm3::Vector2f point(
+  const moho::math::Vector2f point(
     mViewTimeMin + static_cast<float>(mLastMouseX) / mViewTimeScale,
     mViewValueMin + static_cast<float>(mClientHeight - mouseY) / mViewValueScale
   );
@@ -409,7 +409,7 @@ void moho::WCurveEditor::OnMouseMove(
   if (mActiveDragButton == kCurveDragKey && mSelectedKey != mCurve.mKeys.end()) {
     // The same clamping as MoveSelectedKeyTo. The binary has no no-selection test here; a key
     // is always selected by the press that starts the drag.
-    Wm3::Vector3f* const key = mSelectedKey;
+    moho::math::Vector3f* const key = mSelectedKey;
     const float tangent = key->z;
 
     float clampedTime = mViewTimeMax > time ? time : mViewTimeMax;
@@ -464,13 +464,13 @@ void moho::WCurveEditor::OnCurveKeyEdit(
   const bool controlDown
 )
 {
-  Wm3::Vector3f point;
+  moho::math::Vector3f point;
   point.x = mViewTimeMin + static_cast<float>(mouseX) / mViewTimeScale;
   point.y = mViewValueMin + static_cast<float>(mClientHeight - mouseY) / mViewValueScale;
 
   if (controlDown) {
     if (mCurve.mKeys.size() > 1) {
-      Wm3::Vector3f* const nearest = FindNearestCurveKey(mCurve, Wm3::Vector2f(point.x, point.y));
+      moho::math::Vector3f* const nearest = FindNearestCurveKey(mCurve, moho::math::Vector2f(point.x, point.y));
       (void)EraseEmitterCurveKeyRange(nearest, nearest + 1, mCurve);
       RecomputeEmitterCurveYBounds(mCurve);
       mSelectedKey = mCurve.mKeys.begin();
@@ -478,7 +478,7 @@ void moho::WCurveEditor::OnCurveKeyEdit(
   } else {
     point.z = 0.0f;
     InsertEmitterCurveKey(mCurve, point);
-    mSelectedKey = FindNearestCurveKey(mCurve, Wm3::Vector2f(point.x, point.y));
+    mSelectedKey = FindNearestCurveKey(mCurve, moho::math::Vector2f(point.x, point.y));
   }
 
   PostCurveChangedCommand();
@@ -498,7 +498,7 @@ void moho::WCurveEditor::DrawKeyEnvelopeSpan(
   ImDrawList& drawList,
   const float originX,
   const float originY,
-  const Wm3::Vector3f* const key
+  const moho::math::Vector3f* const key
 ) const
 {
   const auto toScreen = [originX, originY](const CurveScreenPoint point) {
@@ -532,13 +532,13 @@ void moho::WCurveEditor::DrawKeyEnvelopeSpan(
     fillBand(start, current);
     drawLine(start, current);
   } else if (key == mCurve.mKeys.end()) {
-    const Wm3::Vector3f* const last = key - 1;
+    const moho::math::Vector3f* const last = key - 1;
     const CurveEnvelopeColumn previous{last->x, last->y, last->z};
     const CurveEnvelopeColumn finish{mViewTimeMax, last->y, last->z};
     fillBand(previous, finish);
     drawLine(finish, previous);
   } else {
-    const Wm3::Vector3f* const before = key - 1;
+    const moho::math::Vector3f* const before = key - 1;
     const CurveEnvelopeColumn previous{before->x, before->y, before->z};
     const CurveEnvelopeColumn current{key->x, key->y, key->z};
     fillBand(previous, current);
@@ -553,7 +553,7 @@ void moho::WCurveEditor::DrawKeyHandle(
   ImDrawList& drawList,
   const float originX,
   const float originY,
-  const Wm3::Vector3f* const key
+  const moho::math::Vector3f* const key
 ) const
 {
   const ImU32 pen = key == mSelectedKey ? kCyanPen : kRedPen;
@@ -633,12 +633,12 @@ void moho::WCurveEditor::Draw(
   drawList.PushClipRect(origin, corner, true);
   drawList.AddRectFilled(origin, corner, kEditorBackground);
 
-  for (const Wm3::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
+  for (const moho::math::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
     DrawKeyEnvelopeSpan(drawList, origin.x, origin.y, key);
   }
   DrawKeyEnvelopeSpan(drawList, origin.x, origin.y, mCurve.mKeys.end());
 
-  for (const Wm3::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
+  for (const moho::math::Vector3f* key = mCurve.mKeys.begin(); key != mCurve.mKeys.end(); ++key) {
     DrawKeyHandle(drawList, origin.x, origin.y, key);
   }
 
@@ -722,7 +722,7 @@ moho::WCurveEditorPanel::WCurveEditorPanel(
 void moho::WCurveEditorPanel::RefreshFieldsFromCurve()
 {
   const WCurveEditor& editor = *mCurveEditor;
-  const Wm3::Vector3f* const keysEnd = editor.mCurve.mKeys.end();
+  const moho::math::Vector3f* const keysEnd = editor.mCurve.mKeys.end();
   const bool selected = editor.mSelectedKey != keysEnd;
 
   FormatInto(mFields[0], "%f", selected ? editor.mSelectedKey->x : 0.0f);
@@ -749,7 +749,7 @@ void moho::WCurveEditorPanel::OnCurveFieldCommitted(
   }
 
   WCurveEditor& editor = *mCurveEditor;
-  const Wm3::Vector3f* const keysEnd = editor.mCurve.mKeys.end();
+  const moho::math::Vector3f* const keysEnd = editor.mCurve.mKeys.end();
   double keyTime = editor.mSelectedKey != keysEnd ? editor.mSelectedKey->x : 0.0f;
   double keyValue = editor.mSelectedKey != keysEnd ? editor.mSelectedKey->y : 0.0f;
   double keyTangent = editor.mSelectedKey != keysEnd ? editor.mSelectedKey->z : 0.0f;
@@ -835,7 +835,7 @@ struct moho::WEmitterEditor::PendingPick
  */
 moho::WEmitterEditor::WEmitterEditor(
   UserEntity* const attachEntity,
-  const Wm3::Vector3f& spawnPosition,
+  const moho::math::Vector3f& spawnPosition,
   const char* const boneName
 )
   : platform::tools::ToolWindow("Emitter Editor", 800, 600)

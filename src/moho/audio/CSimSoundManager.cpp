@@ -187,7 +187,7 @@ namespace moho
   )
   {
     SAudioRequest request{};
-    request.position = Wm3::Vec3f{};
+    request.position = moho::math::Vector3f{};
     request.layer = LAYER_None;
     request.params = nullptr;
     request.sound = sound;
@@ -229,7 +229,7 @@ namespace moho
     }
 
     SAudioRequest request{};
-    request.position = Wm3::Vec3f{};
+    request.position = moho::math::Vector3f{};
     request.layer = LAYER_None;
     request.params = nullptr;
     request.sound = sound;

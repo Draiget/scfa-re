@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "legacy/containers/String.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -40,12 +40,12 @@ namespace moho
   public:
     fa::string mCubeMapPath;                  // +0x04
     float mFallbackLightMultiplier;           // +0x20
-    Wm3::Vec3f mFallbackSunDiffuseColor;      // +0x24
-    Wm3::Vec3f mFallbackSunAmbientColor;      // +0x30
-    Wm3::Vec3f mFallbackShadowFillColor;      // +0x3C
+    moho::math::Vector3f mFallbackSunDiffuseColor; // +0x24
+    moho::math::Vector3f mFallbackSunAmbientColor; // +0x30
+    moho::math::Vector3f mFallbackShadowFillColor; // +0x3C
     float mFallbackSunDirectionAngle0Radians; // +0x48 (constructor-seeded, used by external update paths)
     float mFallbackSunDirectionAngle1Radians; // +0x4C (constructor-seeded, used by external update paths)
-    Wm3::Vec3f mFallbackSunDirection;         // +0x50
+    moho::math::Vector3f mFallbackSunDirection; // +0x50
   };
 
   SCFA_LAYOUT_ASSERT(

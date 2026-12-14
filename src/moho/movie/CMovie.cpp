@@ -591,7 +591,7 @@ namespace moho
     std::uint32_t outputPitch = 0;
     void* outputBits = nullptr;
     if (textureSheet->Lock(&outputPitch, &outputBits)) {
-      Wm3::Vector3f textureDimensions{};
+      moho::math::Vector3f textureDimensions{};
       (void)textureSheet->GetDimensions(&textureDimensions);
       const std::int32_t textureHeight = static_cast<std::int32_t>(textureDimensions.y);
       const std::int32_t outputHeight =
@@ -633,7 +633,7 @@ namespace moho
       return;
     }
 
-    Wm3::Vector3f textureDimensions{};
+    moho::math::Vector3f textureDimensions{};
     (void)mTextureSheet->GetDimensions(&textureDimensions);
 
     std::uint32_t rowPitchBytes = 0;

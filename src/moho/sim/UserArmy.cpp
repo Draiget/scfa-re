@@ -232,7 +232,7 @@ namespace moho
    * Address: 0x008B22B0 (FUN_008B22B0, Moho::UserArmy::CanSeePoint)
    */
   bool UserArmy::CanSeePoint(
-    const Wm3::Vec3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const EReconGridMask gridMask
   ) const
   {
@@ -244,7 +244,7 @@ namespace moho
       return true;
     }
 
-    Wm3::Vec3f cellPos = worldPos;
+    moho::math::Vector3f cellPos = worldPos;
     const GridPos gridCell(&cellPos, exploredGrid->mGridSize);
     return CanSeeCell(gridCell.x, gridCell.z, gridMask);
   }

@@ -66,7 +66,7 @@ namespace moho
      * Rebuilds grid coverage at a new world position when the value differs
      * from the cached position.
      */
-    void Update(const Wm3::Vec3f& pos);
+    void Update(const moho::math::Vector3f& pos);
 
     /**
      * Address: 0x0076F1E0 (FUN_0076F1E0, Moho::CIntelPosHandle::UpdatePos)
@@ -75,7 +75,7 @@ namespace moho
      * Updates stored world position and refreshes grid coverage when movement
      * exceeds threshold or periodic refresh timeout is reached.
      */
-    std::int32_t UpdatePos(std::int32_t curTick, const Wm3::Vec3f& newPos);
+    std::int32_t UpdatePos(std::int32_t curTick, const moho::math::Vector3f& newPos);
 
     /**
      * Address: 0x0076D980 (FUN_0076D980, Moho::CIntelPosHandle::ChangeRadius)

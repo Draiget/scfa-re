@@ -98,7 +98,7 @@ namespace moho
      * VFTable SLOT: 7
      */
     [[nodiscard]]
-    Wm3::Vector3f GetCurrentTargetPos() const override;
+    moho::math::Vector3f GetCurrentTargetPos() const override;
 
     /**
      * Address: 0x005A3D80 (FUN_005A3D80)
@@ -106,7 +106,7 @@ namespace moho
      * VFTable SLOT: 8
      */
     [[nodiscard]]
-    Wm3::Vector3f GetGoalPos() const override;
+    moho::math::Vector3f GetGoalPos() const override;
 
     /**
      * Address: 0x005A3EB0 (FUN_005A3EB0)
@@ -153,7 +153,7 @@ namespace moho
      * VFTable SLOT: 15
      */
     [[nodiscard]]
-    bool CanPathTo(Wm3::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const override;
+    bool CanPathTo(moho::math::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const override;
 
     /**
      * Address: 0x005A3E80 (FUN_005A3E80)

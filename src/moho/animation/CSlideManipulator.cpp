@@ -27,13 +27,14 @@
 #include "moho/script/CScriptEvent.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 #include "gpg/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 }
 
 namespace
@@ -115,7 +116,7 @@ namespace
     const moho::CSlideManipulator& manipulator
   )
   {
-    const Wm3::Vector3f delta{
+    const moho::math::Vector3f delta{
       manipulator.mGoal.x - manipulator.mCurrentPosition.x,
       manipulator.mGoal.y - manipulator.mCurrentPosition.y,
       manipulator.mGoal.z - manipulator.mCurrentPosition.z
@@ -246,7 +247,7 @@ namespace
    */
   void SetSlideManipulatorGoal(
     moho::CSlideManipulator* const manipulator,
-    const Wm3::Vector3f& goal
+    const moho::math::Vector3f& goal
   )
   {
     manipulator->mGoal = goal;
@@ -335,7 +336,7 @@ void moho::CSlideManipulator::MemberDeserialize(
   const gpg::RRef owner{};
   archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
 
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3f>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3f>();
   archive->Read(vectorType, &mCurrentPosition, owner);
   archive->Read(vectorType, &mGoal, owner);
 
@@ -371,7 +372,7 @@ void moho::CSlideManipulator::MemberSerialize(
     owner
   );
 
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3f>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3f>();
   archive->Write(vectorType, &mCurrentPosition, owner);
   archive->Write(vectorType, &mGoal, owner);
 
@@ -493,7 +494,7 @@ bool moho::CSlideManipulator::ManipulatorUpdate()
     return true;
   }
 
-  Wm3::Vector3f rotatedOffset{};
+  moho::math::Vector3f rotatedOffset{};
   MultQuadVec(&rotatedOffset, &mCurrentPosition, &watchedBone->mLocalTransform.orient_);
   watchedBone->mLocalTransform.pos_.x += rotatedOffset.x;
   watchedBone->mLocalTransform.pos_.y += rotatedOffset.y;
@@ -535,7 +536,7 @@ moho::CSlideManipulator::SSlideStep moho::CSlideManipulator::NextSlideStep() con
     }
   }
 
-  Wm3::Vector3f delta{mGoal.x - mCurrentPosition.x, mGoal.y - mCurrentPosition.y, mGoal.z - mCurrentPosition.z};
+  moho::math::Vector3f delta{mGoal.x - mCurrentPosition.x, mGoal.y - mCurrentPosition.y, mGoal.z - mCurrentPosition.z};
 
   if (maxSpeed > 0.0f && VecLimitLengthTo(&delta, step.mSpeed)) {
     step.mPosition.x += delta.x;
@@ -571,8 +572,8 @@ std::uint8_t moho::CSlideManipulator::EvaluatePoseStep(
 
   const SSlideStep stepped = NextSlideStep();
   outSteady = std::memcmp(&stepped.mSpeed, &mCurrentSpeed, sizeof(float)) == 0 &&
-    std::memcmp(&stepped.mPosition, &mCurrentPosition, sizeof(Wm3::Vector3f)) == 0 && stepped.mSignal == mTriggered &&
-    (!stepped.mSignal || mWaitLinks.mNext == &mWaitLinks);
+    std::memcmp(&stepped.mPosition, &mCurrentPosition, sizeof(moho::math::Vector3f)) == 0 &&
+    stepped.mSignal == mTriggered && (!stepped.mSignal || mWaitLinks.mNext == &mWaitLinks);
 
   if (moho::ResolvePoseBone(mOwnerActor, watchedBinding->mBoneIndex) == nullptr) {
     return kPoseWriteNone;
@@ -693,7 +694,7 @@ int moho::cfunc_CreateSliderL(
     }
     const float x = static_cast<float>(lua_tonumber(rawState, 3));
 
-    const Wm3::Vector3f goal{x, y, z};
+    const moho::math::Vector3f goal{x, y, z};
     SetSlideManipulatorGoal(manipulator, goal);
   }
 
@@ -1037,7 +1038,7 @@ int moho::cfunc_CSlideManipulatorSetGoalL(
   }
   const float x = static_cast<float>(lua_tonumber(rawState, 2));
 
-  const Wm3::Vector3f goal{x, y, z};
+  const moho::math::Vector3f goal{x, y, z};
   SetSlideManipulatorGoal(manipulator, goal);
 
   lua_settop(rawState, 1);

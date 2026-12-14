@@ -64,7 +64,7 @@ namespace moho
       archive->ReadBool(&value);
       mDeleteWhenStale = static_cast<decltype(mDeleteWhenStale)>(value);
     }
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mJamOffset, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mJamOffset, ownerRef);
     archive->Read(gpg::RTypeOf<moho::SSTIUnitConstantData>(), &mUnitConstDat, ownerRef);
     archive->Read(gpg::RTypeOf<moho::SSTIUnitVariableData>(), &mUnitVarDat, ownerRef);
 #if SCFA_ARCH_64BIT
@@ -94,7 +94,7 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::Entity>(), static_cast<const moho::Entity*>(this), ownerRef);
     archive->Write(ResolveWeakPtrUnitType(), &mCreator, ownerRef);
     archive->WriteBool(mDeleteWhenStale != 0u);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mJamOffset, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mJamOffset, ownerRef);
     archive->Write(gpg::RTypeOf<moho::SSTIUnitConstantData>(), &mUnitConstDat, ownerRef);
     archive->Write(gpg::RTypeOf<moho::SSTIUnitVariableData>(), &mUnitVarDat, ownerRef);
 #if SCFA_ARCH_64BIT

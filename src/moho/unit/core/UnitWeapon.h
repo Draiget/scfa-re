@@ -19,8 +19,8 @@
 #include "moho/serialization/SBlackListInfo.h"
 #include "moho/sim/EImpactTypeTypeInfo.h"
 #include "moho/unit/core/CWeaponAttributes.h"
-#include "Wm3Vector3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Vector3.h"
+#include "moho/math/Quaternion.h"
 #include <memory>
 
 struct lua_State;
@@ -68,8 +68,8 @@ namespace moho
    */
   struct WeaponBeamLine
   {
-    Wm3::Vector3f Origin;    // +0x00
-    Wm3::Vector3f Direction; // +0x0C
+    moho::math::Vector3f Origin;    // +0x00
+    moho::math::Vector3f Direction; // +0x0C
   };
   SCFA_LAYOUT_ASSERT(sizeof(WeaponBeamLine) == 0x18, "WeaponBeamLine size must be 0x18");
 
@@ -111,7 +111,7 @@ namespace moho
     EImpactType mImpactType; // +0x00
     CAiTarget mTarget;       // +0x04
     WeakPtr<Entity> mEntity; // +0x24
-    Wm3::Vector3f mPos;      // +0x2C
+    moho::math::Vector3f mPos; // +0x2C
     float mBeamLength;       // +0x38
     WeaponBeamLine mLine;    // +0x3C
     float mLineScale;        // +0x54
@@ -341,7 +341,7 @@ namespace moho
      * firing and targeting paths to read back.
      */
     void SetAimingAt(
-      const Wm3::Vector3f& direction
+      const moho::math::Vector3f& direction
     ) noexcept
     {
       mAimingAt = direction;
@@ -365,7 +365,7 @@ namespace moho
      * alive across the call, otherwise unused -- the beam texture is hardcoded).
      */
     void DoInstaHit(
-      const Wm3::Quaternionf& colorAndGlow,
+      const moho::math::Quaternionf& colorAndGlow,
       std::int32_t bone,
       float thickness,
       float lifetime,
@@ -436,7 +436,7 @@ namespace moho
      * Writes this weapon world position into caller-provided output storage,
      * using muzzle-bone transform when a valid muzzle bone is configured.
      */
-    Wm3::Vector3f* GetTransform(Wm3::Vector3f* outPosition) const;
+    moho::math::Vector3f* GetTransform(moho::math::Vector3f* outPosition) const;
 
     /**
      * Address: 0x006D5720 (FUN_006D5720, Moho::UnitWeapon::CanAttackTarget)
@@ -480,7 +480,8 @@ namespace moho
      * Evaluates one gun-target point against radius/height/heading constraints
      * and returns one target-solution status lane.
      */
-    [[nodiscard]] ESolutionStatus TargetSolutionStatusGun(const Wm3::Vector3f* targetPosition, float* inOutDistanceSq);
+    [[nodiscard]] ESolutionStatus
+    TargetSolutionStatusGun(const moho::math::Vector3f* targetPosition, float* inOutDistanceSq);
 
     /**
      * Address: 0x006D5D40 (FUN_006D5D40, Moho::UnitWeapon::GetSolutionStatus)
@@ -521,7 +522,7 @@ namespace moho
      * Computes this weapon forward vector from either owner transform or muzzle
      * bone world transform quaternion lanes.
      */
-    [[nodiscard]] static Wm3::Vector3f GetForwardVector(const UnitWeapon* weapon);
+    [[nodiscard]] static moho::math::Vector3f GetForwardVector(const UnitWeapon* weapon);
 
     /**
      * Address: 0x006D78C0 (FUN_006D78C0, sub_6D78C0)
@@ -577,7 +578,7 @@ namespace moho
     std::int32_t mUnknown170;                        // +0x170
     std::uint8_t mUnknown174;                        // +0x174
     std::uint8_t mPad175To177[3];                    // +0x175
-    Wm3::Vector3f mAimingAt;                         // +0x178
+    moho::math::Vector3f mAimingAt;                  // +0x178
     std::int32_t mShotsAtTarget;                     // +0x184
   };
 

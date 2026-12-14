@@ -465,7 +465,7 @@ void CMarshaller::CreateUnit(
  */
 void CMarshaller::CreateProp(
   const char* blueprintPath,
-  const Wm3::Vec3f& pos
+  const moho::math::Vector3f& pos
 )
 {
   CMessage message{ECmdStreamOp::CMDST_CreateProp};
@@ -674,7 +674,7 @@ void CMarshaller::SetCommandType(
 void CMarshaller::SetCommandCells(
   const CmdId cmdId,
   const gpg::core::FastVector<SOCellPos>& cells,
-  const Wm3::Vector3<float>& pos
+  const moho::math::Vector3<float>& pos
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId))) {
@@ -715,7 +715,7 @@ void CMarshaller::RemoveCommandFromUnitQueue(
  */
 void CMarshaller::ExecuteDebugCommand(
   const char* commandText,
-  const Wm3::Vector3<float>& worldPos,
+  const moho::math::Vector3<float>& worldPos,
   const std::uint32_t armyIndex,
   const BVSet<EntId, EntIdUniverse>& entities
 )

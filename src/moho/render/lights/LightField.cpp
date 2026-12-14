@@ -697,7 +697,7 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       const float corners[5][2] = {{0.0f, 0.0f}, {w, 0.0f}, {0.0f, h}, {w, h}, {w * 0.5f, h * 0.5f}};
       bool any = false;
       for (const auto& corner : corners) {
-        const GeomLine3 ray = camera.Unproject(Wm3::Vector2f(corner[0], corner[1]));
+        const GeomLine3 ray = camera.Unproject(moho::math::Vector2f(corner[0], corner[1]));
         float t = 1.0f;
         float lastX = ray.pos.x;
         float lastZ = ray.pos.z;

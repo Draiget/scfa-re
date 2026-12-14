@@ -278,7 +278,7 @@ namespace scfa::headless
       client && mSightChecked && tick.positioned && mSim != nullptr && mHost && mHost->hosted && mArmy >= 0 &&
       static_cast<std::size_t>(mArmy) < mSim->mArmiesList.size() && mSim->mArmiesList[mArmy] != nullptr
     ) {
-      const Wm3::Vec3f point(tick.position[0], tick.position[1], tick.position[2]);
+      const moho::math::Vector3f point(tick.position[0], tick.position[1], tick.position[2]);
       const bool sim =
         mSim->mArmiesList[mArmy]->GetReconDB()->ReconCanDetect(point, moho::RECON_LOSNow) != moho::RECON_None;
       const bool host = mHost->hosted->FocusArmyDetects(point);

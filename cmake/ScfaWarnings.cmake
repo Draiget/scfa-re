@@ -29,20 +29,6 @@ if(SCFA_ARCH_64BIT)
   list(APPEND SCFA_WARNING_OPTIONS -Wno-reorder-ctor)
 endif()
 
-# Third-party headers read as system headers, so their warnings stay out of the
-# log. By include name, because /external:I would change the include search
-# order. Generated code doesn't change.
-# Wild Magic is named without a folder ("Wm3Vector3.h"); its .inl files follow their
-# header. An engine header under moho/math with a Wm3 name is included by path, so
-# it isn't caught.
-foreach(_scfa_third_party_prefix Wm3)
-  if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    list(APPEND SCFA_WARNING_OPTIONS "/clang:--system-header-prefix=${_scfa_third_party_prefix}")
-  else()
-    list(APPEND SCFA_WARNING_OPTIONS "--system-header-prefix=${_scfa_third_party_prefix}")
-  endif()
-endforeach()
-
 # The platform macros (src/platform/PlatformDefines.h) are always defined to 0 or 1: a `#if` on one
 # that isn't defined would read 0 and silently drop that platform's code, so it is an error.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")

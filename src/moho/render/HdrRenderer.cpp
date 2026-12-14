@@ -15,7 +15,7 @@
 #include "moho/render/HdrShader.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
-#include "Wm3IVector2.h"
+#include "moho/math/IVector2.h"
 
 namespace moho
 {
@@ -200,8 +200,8 @@ namespace moho
       return false;
     }
 
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -232,8 +232,8 @@ namespace moho
     }
     const gpg::gal::RenderProfileScope profile("HdrInterfaceCopy"); // FAF instrumentation
     CD3DDevice* const device = D3D_GetDevice();
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -261,8 +261,8 @@ namespace moho
     if (!scene || !before) {
       return;
     }
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -315,8 +315,8 @@ namespace moho
     }
     const gpg::gal::RenderProfileScope profile("HdrInterfaceCut"); // FAF instrumentation
     CD3DDevice* const device = D3D_GetDevice();
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -357,8 +357,8 @@ namespace moho
     std::swap(*mCopySlot, mCopy);
     mCopySlot = nullptr;
 
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);

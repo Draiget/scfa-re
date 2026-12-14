@@ -23,8 +23,8 @@
 #include "moho/unit/core/UserUnit.h"
 #include "gpg/core/time/Timer.h"
 #include "lua/LuaObject.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace
 {
@@ -131,7 +131,7 @@ namespace moho
     std::memset(static_cast<void*>(&mMousePos), 0, sizeof(mMousePos));
 
     mNumFormationScripts = 0;
-    mDirection = Wm3::Quaternionf(/*w*/ 0.0f, /*x*/ 0.0f, /*y*/ 0.0f, /*z*/ 1.0f);
+    mDirection = moho::math::Quaternionf(/*w*/ 0.0f, /*x*/ 0.0f, /*y*/ 0.0f, /*z*/ 1.0f);
     mDirectionScale = 1.0f;
     mTimeLeft = 0.5f;
     mLastUpdate = 0.0f;
@@ -152,7 +152,7 @@ namespace moho
    * the UI reports NIS mode (in which case the formation is reset).
    */
   void CFormation::UpdateOrientation(
-    const Wm3::Vector3f& mouseWorldPos,
+    const moho::math::Vector3f& mouseWorldPos,
     CFormation* const formation
   )
   {
@@ -194,14 +194,14 @@ namespace moho
 
     formation->mMousePos = mouseWorldPos;
 
-    const Wm3::Vector3f directionVector(
+    const moho::math::Vector3f directionVector(
       mouseWorldPos.x - formation->mFinish.x, 0.0f, mouseWorldPos.z - formation->mFinish.z
     );
     formation->mDirection = COORDS_Orient(directionVector);
 
     IFormationInstance* const instance = formation->mCurInstance;
     if (instance != nullptr) {
-      const Wm3::Quaternionf orientation = formation->mDirection;
+      const moho::math::Quaternionf orientation = formation->mDirection;
       instance->SetOrientation(orientation);
     }
   }
@@ -210,21 +210,21 @@ namespace moho
    * Address: 0x008384C0 (FUN_008384C0, Moho::CFormation::ChooseFormation)
    */
   void CFormation::ChooseFormation(
-    const Wm3::Vector3f& mouseWorldPos,
+    const moho::math::Vector3f& mouseWorldPos,
     WeakSet<UserUnit>& selection,
     const bool useLastQueuedDestination
   )
   {
-    mStart = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+    mStart = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
 
     for (UserUnit* const unit : selection) {
       (void)mParticipants.Add(unit);
 
-      Wm3::Vector3f unitPosition(0.0f, 0.0f, 0.0f);
+      moho::math::Vector3f unitPosition(0.0f, 0.0f, 0.0f);
       bool haveQueuedPosition = false;
       if (useLastQueuedDestination && unit != nullptr) {
         if (const UserCommandIssueHelper* const anchor = GetLastQueuedUserCommandAnchor(unit); anchor != nullptr) {
-          const Wm3::Vector3f queuedPosition = ResolveLastQueuedCommandAnchorPosition(anchor);
+          const moho::math::Vector3f queuedPosition = ResolveLastQueuedCommandAnchorPosition(anchor);
           if (IsValidVector3f(queuedPosition)) {
             unitPosition = queuedPosition;
             haveQueuedPosition = true;
@@ -243,7 +243,7 @@ namespace moho
     const std::int32_t participantCount = static_cast<std::int32_t>(mParticipants.Size());
     if (participantCount == 0) {
       constexpr float kFltMax = 3.4028235e38f;
-      mStart = Wm3::Vector3f(kFltMax, kFltMax, kFltMax);
+      mStart = moho::math::Vector3f(kFltMax, kFltMax, kFltMax);
     } else {
       const float invCount = 1.0f / static_cast<float>(participantCount);
       mStart.x *= invCount;
@@ -256,7 +256,7 @@ namespace moho
     mFinish = mouseWorldPos;
     mMousePos = mouseWorldPos;
 
-    const Wm3::Vector3f headingDelta(mFinish.x - mStart.x, 0.0f, mFinish.z - mStart.z);
+    const moho::math::Vector3f headingDelta(mFinish.x - mStart.x, 0.0f, mFinish.z - mStart.z);
     mDirection = COORDS_Orient(headingDelta);
 
     LuaPlus::LuaState* const state = WLD_GetActiveSession()->mState;
@@ -368,7 +368,7 @@ namespace moho
   void CFormation::ProcessMouse(
     WeakSet<UserUnit>* const selection,
     const bool triggerActive,
-    const Wm3::Vector3f& mousePos,
+    const moho::math::Vector3f& mousePos,
     const bool useLastQueuedDestination
   )
   {

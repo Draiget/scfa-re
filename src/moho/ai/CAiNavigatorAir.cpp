@@ -63,11 +63,11 @@ namespace
       entity.mVarDat.mCurTransform.pos_.z != entity.mVarDat.mLastTransform.pos_.z;
   }
 
-  [[nodiscard]] Wm3::Vector3f EstimateAirAbortStopPosition(
+  [[nodiscard]] moho::math::Vector3f EstimateAirAbortStopPosition(
     const Unit& unit
   ) noexcept
   {
-    Wm3::Vector3f out = Wm3::Vector3f::Zero();
+    moho::math::Vector3f out = moho::math::Vector3f::Zero();
     unit.PredictAheadBomb(&out, 1.0f);
     return out;
   }
@@ -82,8 +82,8 @@ gpg::RType* CAiNavigatorAir::sType = nullptr;
 CAiNavigatorAir::CAiNavigatorAir()
   : CAiNavigatorImpl()
   , mDestinationEntity{}
-  , mCurrentTargetPos(Wm3::Vector3f::Zero())
-  , mGoalPos(Wm3::Vector3f::Zero())
+  , mCurrentTargetPos(moho::math::Vector3f::Zero())
+  , mGoalPos(moho::math::Vector3f::Zero())
   , mTrackFormationTarget(0)
   , mPad89{0, 0, 0}
 {}
@@ -96,8 +96,8 @@ CAiNavigatorAir::CAiNavigatorAir(
 )
   : CAiNavigatorImpl(unit)
   , mDestinationEntity{}
-  , mCurrentTargetPos(Wm3::Vector3f::Zero())
-  , mGoalPos(Wm3::Vector3f::Zero())
+  , mCurrentTargetPos(moho::math::Vector3f::Zero())
+  , mGoalPos(moho::math::Vector3f::Zero())
   , mTrackFormationTarget(0)
   , mPad89{0, 0, 0}
 {}
@@ -129,8 +129,8 @@ void CAiNavigatorAir::MemberDeserialize(
   archive->Read(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
   archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCurrentTargetPos, ownerRef);
-  archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mGoalPos, ownerRef);
+  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
+  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
 
   bool trackFormation = false;
   archive->ReadBool(&trackFormation);
@@ -156,8 +156,8 @@ void CAiNavigatorAir::MemberSerialize(
   archive->Write(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
   archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCurrentTargetPos, ownerRef);
-  archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mGoalPos, ownerRef);
+  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
+  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
   archive->WriteBool(mTrackFormationTarget != 0u);
 }
 
@@ -191,7 +191,7 @@ void CAiNavigatorAir::SetGoal(
         targetLayer = mUnit->mVarDat.mLayerMask;
       }
     }
-    mUnit->UnitMotion->SetTarget(mCurrentTargetPos, Wm3::Vector3f::Zero(), targetLayer);
+    mUnit->UnitMotion->SetTarget(mCurrentTargetPos, moho::math::Vector3f::Zero(), targetLayer);
   }
 
   mStatus = AINAVSTATUS_Steering;
@@ -223,7 +223,7 @@ void CAiNavigatorAir::AbortMove()
   if (mUnit && mUnit->UnitMotion) {
     const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
     if (blueprint && blueprint->Air.CanFly != 0u) {
-      const Wm3::Vector3f stopPos = EstimateAirAbortStopPosition(*mUnit);
+      const moho::math::Vector3f stopPos = EstimateAirAbortStopPosition(*mUnit);
       mUnit->UnitMotion->Stop(&stopPos);
     } else if (blueprint) {
       // 0x005A4F54-0x005A5064: no acceleration or zero-speed gate. The speed
@@ -231,14 +231,14 @@ void CAiNavigatorAir::AbortMove()
       // `(10*speed)^2 / (MaxAcceleration*2)`, the velocity is turned into a
       // direction by Wm3 `Normalize` (0x00452AF0, zero below 1e-6), and the
       // unit is always stopped at `position + dir * braking`.
-      Wm3::Vector3f direction = mUnit->GetVelocity();
+      moho::math::Vector3f direction = mUnit->GetVelocity();
       const float speedTimesTen =
         std::sqrt(((direction.z * direction.z) + (direction.y * direction.y)) + (direction.x * direction.x)) * 10.0f;
       const float brakingDistance = (speedTimesTen * speedTimesTen) / (blueprint->Physics.MaxAcceleration * 2.0f);
-      (void)Wm3::Vector3f::Normalize(&direction);
+      (void)moho::math::Vector3f::Normalize(&direction);
 
-      const Wm3::Vec3f& position = mUnit->GetPosition();
-      const Wm3::Vector3f stopPos{
+      const moho::math::Vector3f& position = mUnit->GetPosition();
+      const moho::math::Vector3f stopPos{
         position.x + (direction.x * brakingDistance),
         position.y + (direction.y * brakingDistance),
         position.z + (direction.z * brakingDistance),
@@ -271,7 +271,7 @@ void CAiNavigatorAir::SetSpeedThroughGoal(
 /**
  * Address: 0x005A50B0 (FUN_005A50B0)
  */
-Wm3::Vector3f CAiNavigatorAir::GetCurrentTargetPos() const
+moho::math::Vector3f CAiNavigatorAir::GetCurrentTargetPos() const
 {
   return mCurrentTargetPos;
 }
@@ -279,14 +279,14 @@ Wm3::Vector3f CAiNavigatorAir::GetCurrentTargetPos() const
 /**
  * Address: 0x005A49F0 (FUN_005A49F0)
  */
-Wm3::Vector3f CAiNavigatorAir::GetGoalPos() const
+moho::math::Vector3f CAiNavigatorAir::GetGoalPos() const
 {
   if (mStatus == AINAVSTATUS_Steering) {
     return mGoalPos;
   }
 
   if (!mUnit) {
-    return Wm3::Vector3f::Zero();
+    return moho::math::Vector3f::Zero();
   }
   return mUnit->GetPosition();
 }
@@ -349,7 +349,7 @@ bool CAiNavigatorAir::AtGoal() const
   }
 
   const SFootprint& footprint = mUnit->GetFootprint();
-  const Wm3::Vector3f currentPos = mUnit->GetPosition();
+  const moho::math::Vector3f currentPos = mUnit->GetPosition();
 
   const std::int16_t currentCellX = GridCellCoord(currentPos.x, footprint.mSizeX);
   const std::int16_t currentCellZ = GridCellCoord(currentPos.z, footprint.mSizeZ);
@@ -362,7 +362,7 @@ bool CAiNavigatorAir::AtGoal() const
  * Address: 0x005A49E0 (FUN_005A49E0)
  */
 bool CAiNavigatorAir::CanPathTo(
-  Wm3::Vector3f* outTargetPos,
+  moho::math::Vector3f* outTargetPos,
   const SAiNavigatorGoal& goal
 ) const
 {
@@ -455,7 +455,7 @@ SOCellPos CAiNavigatorAir::BuildGoalCell(
   }
 
   const SFootprint& footprint = mUnit->GetFootprint();
-  const Wm3::Vector3f unitPos = mUnit->GetPosition();
+  const moho::math::Vector3f unitPos = mUnit->GetPosition();
 
   const std::int16_t unitCellX = GridCellCoord(unitPos.x, footprint.mSizeX);
   const std::int16_t unitCellZ = GridCellCoord(unitPos.z, footprint.mSizeZ);
@@ -509,7 +509,7 @@ void CAiNavigatorAir::ApplyCurrentTargetToMotion()
     targetLayer = LAYER_Air;
   }
 
-  mUnit->UnitMotion->SetTarget(mCurrentTargetPos, Wm3::Vector3f::Zero(), targetLayer);
+  mUnit->UnitMotion->SetTarget(mCurrentTargetPos, moho::math::Vector3f::Zero(), targetLayer);
 }
 
 /**
@@ -527,7 +527,9 @@ void CAiNavigatorAir::UpdateCurrentTargetFromDestinationEntity()
   // motion and never writes `mCurrentTargetPos` - the chase target lives on
   // the entity, so re-reading it each retarget is the point.
   if (mUnit && mUnit->UnitMotion) {
-    mUnit->UnitMotion->SetTarget(destinationEntity->mVarDat.mCurTransform.pos_, Wm3::Vector3f::Zero(), LAYER_None);
+    mUnit->UnitMotion->SetTarget(
+      destinationEntity->mVarDat.mCurTransform.pos_, moho::math::Vector3f::Zero(), LAYER_None
+    );
   }
   mStatus = AINAVSTATUS_Steering;
 }

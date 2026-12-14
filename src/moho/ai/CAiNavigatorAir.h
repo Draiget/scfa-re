@@ -104,7 +104,7 @@ namespace moho
      * VFTable SLOT: 7
      */
     [[nodiscard]]
-    Wm3::Vector3f GetCurrentTargetPos() const override;
+    moho::math::Vector3f GetCurrentTargetPos() const override;
 
     /**
      * Address: 0x005A49F0 (FUN_005A49F0)
@@ -112,7 +112,7 @@ namespace moho
      * VFTable SLOT: 8
      */
     [[nodiscard]]
-    Wm3::Vector3f GetGoalPos() const override;
+    moho::math::Vector3f GetGoalPos() const override;
 
     /**
      * Address: 0x005A4E50 (FUN_005A4E50)
@@ -159,7 +159,7 @@ namespace moho
      * VFTable SLOT: 15
      */
     [[nodiscard]]
-    bool CanPathTo(Wm3::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const override;
+    bool CanPathTo(moho::math::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const override;
 
     /**
      * Address: 0x005A50D0 (FUN_005A50D0, CAiNavigatorAir::Execute)
@@ -214,8 +214,8 @@ namespace moho
      * puts a `ReconBlip` in here, not a `Unit`.
      */
     WeakPtr<Entity> mDestinationEntity; // +0x68
-    Wm3::Vector3f mCurrentTargetPos;    // +0x70
-    Wm3::Vector3f mGoalPos;             // +0x7C
+    moho::math::Vector3f mCurrentTargetPos; // +0x70
+    moho::math::Vector3f mGoalPos;          // +0x7C
     std::uint8_t mTrackFormationTarget; // +0x88
     std::uint8_t mPad89[3];             // +0x89
   };

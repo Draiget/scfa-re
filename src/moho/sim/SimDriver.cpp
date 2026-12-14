@@ -2150,7 +2150,7 @@ CmdId CSimDriver::CreateUnit(
  */
 CmdId CSimDriver::CreateProp(
   const char* id,
-  const Wm3::Vec3f& loc
+  const moho::math::Vector3f& loc
 )
 {
   fa::mutex::scoped_lock lock(mLock);
@@ -2303,7 +2303,7 @@ CmdId CSimDriver::SetCommandType(
 CmdId CSimDriver::SetCommandCells(
   const CmdId id,
   const gpg::core::FastVector<SOCellPos>& cells,
-  const Wm3::Vector3<float>& target
+  const moho::math::Vector3<float>& target
 )
 {
   fa::mutex::scoped_lock lock(mLock);
@@ -2364,7 +2364,7 @@ CmdId CSimDriver::LuaSimCallback(
  */
 CmdId CSimDriver::ExecuteDebugCommand(
   const char* command,
-  const Wm3::Vector3<float>& worldPos,
+  const moho::math::Vector3<float>& worldPos,
   const uint32_t focusArmy,
   const BVSet<EntId, EntIdUniverse>& entities
 )

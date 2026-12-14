@@ -13,7 +13,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryReflection.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -164,7 +164,7 @@ namespace moho
 
     std::uint32_t entityId;                // +0x00
     CArmyImpl* sourceArmy;                 // +0x04
-    Wm3::Vec3f lastPosition;               // +0x08
+    moho::math::Vector3f lastPosition;     // +0x08
     const RUnitBlueprint* sourceBlueprint; // +0x14
     std::int32_t sourceLayer;              // +0x18
     std::uint8_t isDetailed;               // +0x1C
@@ -325,7 +325,7 @@ namespace moho
      * What it does:
      * Converts world position to clamped influence-grid linear cell index.
      */
-    [[nodiscard]] std::int32_t VectorToCoords(const Wm3::Vec3f& pos) const;
+    [[nodiscard]] std::int32_t VectorToCoords(const moho::math::Vector3f& pos) const;
 
     /**
      * Address: 0x00715F30 (FUN_00715F30,
@@ -335,7 +335,11 @@ namespace moho
      * Updates one blip's influence-entry cell, refreshing strength/position when
      * unchanged or re-inserting into a new cell when moved.
      */
-    void UpdateBlipPosition(std::uint32_t blipId, const Wm3::Vec3f& position, const RUnitBlueprint* sourceBlueprint);
+    void UpdateBlipPosition(
+      std::uint32_t blipId,
+      const moho::math::Vector3f& position,
+      const RUnitBlueprint* sourceBlueprint
+    );
 
     /**
      * Address: 0x00715FF0 (FUN_00715FF0, ?GetThreatRect@CInfluenceMap@Moho@@QBEMHHH_W4EThreatType@2@H@Z)
@@ -354,8 +358,8 @@ namespace moho
      * Samples threat along a grid-aligned path between two world positions.
      */
     [[nodiscard]] float GetThreatBetweenPositions(
-      const Wm3::Vec3f& pos1,
-      const Wm3::Vec3f& pos2,
+      const moho::math::Vector3f& pos1,
+      const moho::math::Vector3f& pos2,
       bool ring,
       EThreatType threatType,
       int armyIndex
@@ -378,7 +382,7 @@ namespace moho
      */
     fa::vector<SPositionThreat>* GetThreatsAroundPosition(
       fa::vector<SPositionThreat>& out,
-      const Wm3::Vec3f& pos,
+      const moho::math::Vector3f& pos,
       int ring,
       bool restrictToPlayable,
       EThreatType threatType,
@@ -406,7 +410,7 @@ namespace moho
      * both map to the cell's `unknownInfluence` lane in the binary.
      */
     void AssignThreatAtPosition(
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       EThreatType threatType,
       float assignedThreat,
       float assignedDecay
@@ -423,8 +427,8 @@ namespace moho
      * the cell's world-space center. The corresponding peak threat
      * value is written to `outThreat`.
      */
-    Wm3::Vec3f* GetHighestThreatPosition(
-      Wm3::Vec3f* outPosition,
+    moho::math::Vector3f* GetHighestThreatPosition(
+      moho::math::Vector3f* outPosition,
       float* outThreat,
       int radius,
       bool onMap,
@@ -461,7 +465,7 @@ namespace moho
      * Public because `CAiReconDBImpl::GenerateNewBlips` calls it directly on
      * the recon DB's `mIMap` (0x005C0BD0).
      */
-    void InsertEntry(std::uint32_t blipId, const Wm3::Vec3f& position, const RUnitBlueprint* sourceBlueprint);
+    void InsertEntry(std::uint32_t blipId, const moho::math::Vector3f& position, const RUnitBlueprint* sourceBlueprint);
 
   private:
     [[nodiscard]] static bool IsInCategory(const EntityCategorySet* category, std::uint32_t categoryBitIndex);

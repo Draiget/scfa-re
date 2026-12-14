@@ -16,8 +16,8 @@
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -109,7 +109,7 @@ namespace moho
     /// Smoothed world-space position the unit is steering for
     /// (`Update`, 0x0059AE90 onward); zero until the first update, which
     /// is why `GetTargetPosition` falls back to the unit's own position.
-    Wm3::Vec3f mTargetPos; // +0x14
+    moho::math::Vector3f mTargetPos; // +0x14
     /// Smoothed heading correction (radians) applied to the slot offset when
     /// the leader is off its own slot; +inf until first computed.
     float mHeadingAngle; // +0x20
@@ -232,7 +232,7 @@ namespace moho
     fa::map<EntId, SUnitOffsetInfo> mUnitOffsets; // +0x00
     /// Zeroed by the constructor and copied by the special members; nothing
     /// else in the binary writes it.
-    Wm3::Vec3f mPos; // +0x0C
+    moho::math::Vector3f mPos; // +0x0C
     /// Mean of the script's slot offsets (`RunScript` phase 5).
     SCoordsVec2 mSlotCenter; // +0x18
     /// Mean unit position when the script ran; the centre of the overlap box.
@@ -520,7 +520,7 @@ namespace moho
       const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
-      const Wm3::Quatf& orientation
+      const moho::math::Quaternionf& orientation
     );
 
     /**
@@ -555,7 +555,7 @@ namespace moho
       const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
-      const Wm3::Quatf& orientation
+      const moho::math::Quaternionf& orientation
     );
 
     /**
@@ -584,8 +584,8 @@ namespace moho
     SCFA_PACKED_PLACE(gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
     SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);   // +0x2B0
     SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);      // +0x2BC
-    SCFA_PACKED_PLACE(Wm3::Vec3f mForwardVector);                        // +0x2C8
-    SCFA_PACKED_PLACE(Wm3::Quatf mOrientation);                          // +0x2D4
+    SCFA_PACKED_PLACE(moho::math::Vector3f mForwardVector);              // +0x2C8
+    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation);             // +0x2D4
     SCFA_PACKED_PLACE(std::uint8_t mPlanUpdate);                         // +0x31C
     SCFA_PACKED_PLACE(std::uint8_t mPad_0x31D[3]);                       // +0x31D
     SCFA_PACKED_PLACE(std::int32_t mMaxSize);                            // +0x320
@@ -606,12 +606,12 @@ namespace moho
     /// `GetOffsetPosition` results by entity id, same lifetime as
     /// `mFormationPosCache`.
     SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache); // +0x2BC
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mForwardVector);                   // +0x2C8
-    SCFA_RETAIL_PLACE(Wm3::Quatf mOrientation);                     // +0x2D4
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mForwardVector);         // +0x2C8
+    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation);        // +0x2D4
     /// Rotation from the units' mean heading to the formation heading
     /// (`UpdateFormation`); `RunScript` pre-rotates each unit's relative
     /// position by it before matching slots.
-    Wm3::Quatf mOrientationChange; // +0x2E4
+    moho::math::Quaternionf mOrientationChange; // +0x2E4
     fa::string mScriptName;        // +0x2F4
     /// The formation centre (`GetCoords`/`SetCoords`).
     SCoordsVec2 mCoords; // +0x310
@@ -759,7 +759,7 @@ namespace moho
      * The unit's smoothed `SUnitOffsetInfo::mTargetPos`, or its own position
      * before the first update has produced one.
      */
-    Wm3::Vec3f* GetTargetPosition(Wm3::Vec3f* out, IUnit* unit, SOffsetInfo* info) override;
+    moho::math::Vector3f* GetTargetPosition(moho::math::Vector3f* out, IUnit* unit, SOffsetInfo* info) override;
 
     /**
      * Address: 0x00566070 (FUN_00566070)
@@ -855,7 +855,7 @@ namespace moho
      * What it does:
      * The formation forward vector for a placed unit, zero otherwise.
      */
-    Wm3::Vec3f* GetForwardVector(Wm3::Vec3f* out, IUnit* unit) const override;
+    moho::math::Vector3f* GetForwardVector(moho::math::Vector3f* out, IUnit* unit) const override;
 
     /**
      * Address: 0x00569BF0 (FUN_00569BF0)
@@ -888,14 +888,14 @@ namespace moho
      * Slot: 22
      * Demangled: Moho::CFormationInstance::SetOrientation
      */
-    void SetOrientation(const Wm3::Quatf& orientation) override;
+    void SetOrientation(const moho::math::Quaternionf& orientation) override;
 
     /**
      * Address: 0x0056A680 (FUN_0056A680)
      * Slot: 23
      * Demangled: Moho::CFormationInstance::GetOrientation
      */
-    Wm3::Quatf* GetOrientation(Wm3::Quatf* outOrientation) const override;
+    moho::math::Quaternionf* GetOrientation(moho::math::Quaternionf* outOrientation) const override;
 
     /**
      * Address: 0x00569A00 (FUN_00569A00)
@@ -1088,7 +1088,7 @@ namespace moho
       const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
-      const Wm3::Quatf& orientation
+      const moho::math::Quaternionf& orientation
     );
 
     /**

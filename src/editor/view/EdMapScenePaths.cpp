@@ -308,8 +308,9 @@ namespace scfa::editor
       for (const KeptPathResult::Placed& item : next->props) {
         moho::CWldPropEntry entry;
         entry.mBlueprintPath.assign(item.what.c_str());
-        entry.mTransform.pos_ = Wm3::Vec3f{item.x, item.y, item.z};
-        entry.mTransform.orient_ = Wm3::Quatf(std::cos(item.heading * 0.5f), 0.0f, std::sin(item.heading * 0.5f), 0.0f);
+        entry.mTransform.pos_ = moho::math::Vector3f{item.x, item.y, item.z};
+        entry.mTransform.orient_ =
+          moho::math::Quaternionf(std::cos(item.heading * 0.5f), 0.0f, std::sin(item.heading * 0.5f), 0.0f);
         PropRecord record = PropRecordFor(item.what, entry.mTransform);
         record.values[12] = record.values[13] = record.values[14] = item.scale;
         entry.mTransform = record.loaded;

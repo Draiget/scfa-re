@@ -166,7 +166,7 @@ namespace scfa::remote
     /** `position` encodes to `record`'s position: the record holds the spot the entity stood at its last update. */
     [[nodiscard]] bool RecordIsAt(
       const wire::SEntityRecord& record,
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       const wire::SFrameCodec& codec
     ) noexcept
     {
@@ -471,7 +471,7 @@ namespace scfa::remote
     moho::SSTIEntityVariableData& data
   )
   {
-    data.mScale = Wm3::Vec3f(look.scale[0], look.scale[1], look.scale[2]);
+    data.mScale = moho::math::Vector3f(look.scale[0], look.scale[1], look.scale[2]);
     data.mAttachmentParentRef = look.attachParent;
     data.mAuxValueVector.clear();
     for (const std::uint32_t id : look.attachments) {
@@ -485,8 +485,8 @@ namespace scfa::remote
     data.mDestroyedByKill = (look.visualFlags & 8u) != 0u ? 1u : 0u;
     data.mRequestRefreshUI = (look.visualFlags & 16u) != 0u ? 1u : 0u;
     data.mCurImpactValue = look.impact;
-    data.mScrollBeatStart = Wm3::Vector2f(look.scroll[0], look.scroll[1]);
-    data.mScrollBeatEnd = Wm3::Vector2f(look.scroll[2], look.scroll[3]);
+    data.mScrollBeatStart = moho::math::Vector2f(look.scroll[0], look.scroll[1]);
+    data.mScrollBeatEnd = moho::math::Vector2f(look.scroll[2], look.scroll[3]);
     moho::SSTIIntelAttributes& intel = data.mIntelAttributes;
     intel.vision = look.intel[0];
     intel.waterVision = look.intel[1];
@@ -657,8 +657,8 @@ namespace scfa::remote
         entry->placed = false;
       }
       // Issue #529: the sim's beat starts at its last transform; anywhere but the spot of the last update is a jump.
-      const Wm3::Vec3f& last = entity.mVarDat.mLastTransform.pos_;
-      const Wm3::Vec3f& cur = entity.mVarDat.mCurTransform.pos_;
+      const moho::math::Vector3f& last = entity.mVarDat.mLastTransform.pos_;
+      const moho::math::Vector3f& cur = entity.mVarDat.mCurTransform.pos_;
       update.jumped = entry->placed && entry->placedAt != std::array<float, 3>{last.x, last.y, last.z};
       entry->placedAt = {cur.x, cur.y, cur.z};
       entry->placed = true;

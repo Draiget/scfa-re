@@ -110,7 +110,7 @@ namespace moho
      * Spawns one emitter-style effect at one world-space position and links it
      * into the active manager list.
      */
-    IEffect* CreateEmitter(Wm3::Vector3<float> position, const char* blueprintName, int armyIndex) override;
+    IEffect* CreateEmitter(moho::math::Vector3<float> position, const char* blueprintName, int armyIndex) override;
 
     /**
      * Address: 0x0065E390 (FUN_0065E390, Moho::CEffectManagerImpl::CreateAttachedEmitter)
@@ -201,7 +201,7 @@ namespace moho
      * and appends the payload into the sim particle submit buffer when a ramp texture is present.
      */
     void CreateLightParticle(
-      Wm3::Vector3<float> position,
+      moho::math::Vector3<float> position,
       const fa::string& texturePrimary,
       const fa::string& textureSecondary,
       float size,

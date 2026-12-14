@@ -75,8 +75,8 @@ namespace
    * are within one `0.001f` absolute threshold.
    */
   [[nodiscard, maybe_unused]] bool PointsAreSimilarWithinEpsilon(
-    const Wm3::Vector3f& lhs,
-    const Wm3::Vector3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     constexpr float kAxisTolerance = 0.001f;
@@ -160,7 +160,7 @@ namespace moho
    * What it does:
    * Converts Euler roll/pitch/yaw lanes into one quaternion orientation.
    */
-  Wm3::Quaternionf EulerToQuaternion(
+  moho::math::Quaternionf EulerToQuaternion(
     const VEulers3& orientation
   )
   {
@@ -178,9 +178,9 @@ namespace moho
     // 0x004EB5EF..0x004EB711 composes yaw about Y, pitch about X,
     // then roll about Z. Preserve the two quaternion products instead of
     // rearranging their terms into an Euler formula for different axes.
-    const Wm3::Quaternionf yawRotation{yawCos, 0.0f, yawSin, 0.0f};
-    const Wm3::Quaternionf pitchRotation{pitchCos, pitchSin, 0.0f, 0.0f};
-    const Wm3::Quaternionf rollRotation{rollCos, 0.0f, 0.0f, rollSin};
+    const moho::math::Quaternionf yawRotation{yawCos, 0.0f, yawSin, 0.0f};
+    const moho::math::Quaternionf pitchRotation{pitchCos, pitchSin, 0.0f, 0.0f};
+    const moho::math::Quaternionf rollRotation{rollCos, 0.0f, 0.0f, rollSin};
     return MultiplyQuat(MultiplyQuat(yawRotation, pitchRotation), rollRotation);
   }
 
@@ -191,7 +191,7 @@ namespace moho
    * Expands quaternion lanes into a 3x3 orthonormal basis.
    */
   VAxes3::VAxes3(
-    const Wm3::Quaternionf& orientation
+    const moho::math::Quaternionf& orientation
   )
   {
     // The three rows of the rotation matrix the quaternion denotes - exactly
@@ -260,19 +260,19 @@ namespace moho
     vX.x = (vZ.z * vY.y) - (vZ.y * vY.z);
     vX.y = (vZ.x * vY.z) - (vY.x * vZ.z);
     vX.z = (vY.x * vZ.y) - (vZ.x * vY.y);
-    (void)Wm3::Vector3f::Normalize(&vX);
+    (void)moho::math::Vector3f::Normalize(&vX);
 
     vZ.x = (vX.y * vY.z) - (vX.z * vY.y);
     vZ.y = (vY.x * vX.z) - (vX.x * vY.z);
     vZ.z = (vX.x * vY.y) - (vY.x * vX.y);
-    (void)Wm3::Vector3f::Normalize(&vZ);
+    (void)moho::math::Vector3f::Normalize(&vZ);
 
     vY.x = (vZ.y * vX.z) - (vZ.z * vX.y);
     vY.y = (vZ.z * vX.x) - (vZ.x * vX.z);
     vY.z = (vZ.x * vX.y) - (vZ.y * vX.x);
   }
 
-  fa::string ToString(const Wm3::Vector3f& value);
+  fa::string ToString(const moho::math::Vector3f& value);
 
   /**
    * Address: 0x004ED000 (FUN_004ED000,
@@ -309,9 +309,9 @@ namespace moho
 
     if (!sInitialized) {
       sInitialized = true;
-      sIdentity.vX = Wm3::Vector3f{1.0f, 0.0f, 0.0f};
-      sIdentity.vY = Wm3::Vector3f{0.0f, 1.0f, 0.0f};
-      sIdentity.vZ = Wm3::Vector3f{0.0f, 0.0f, 1.0f};
+      sIdentity.vX = moho::math::Vector3f{1.0f, 0.0f, 0.0f};
+      sIdentity.vY = moho::math::Vector3f{0.0f, 1.0f, 0.0f};
+      sIdentity.vZ = moho::math::Vector3f{0.0f, 0.0f, 1.0f};
     }
 
     return sIdentity;
@@ -323,7 +323,7 @@ namespace moho
   AxisAlignedBox3fTypeInfo::AxisAlignedBox3fTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::AxisAlignedBox3f), this);
+    gpg::PreRegisterRType(typeid(moho::math::AxisAlignedBox3f), this);
   }
 
   /**
@@ -344,7 +344,7 @@ namespace moho
    */
   void AxisAlignedBox3fTypeInfo::Init()
   {
-    size_ = sizeof(Wm3::AxisAlignedBox3f);
+    size_ = sizeof(moho::math::AxisAlignedBox3f);
     gpg::RType::Init();
     AddBlueprintAxisAlignedBox3f();
     Finish();
@@ -356,7 +356,7 @@ namespace moho
   Vector2iTypeInfo::Vector2iTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Vector2i), this);
+    gpg::PreRegisterRType(typeid(moho::math::Vector2i), this);
   }
 
   /**
@@ -390,7 +390,7 @@ namespace moho
   Vector3iTypeInfo::Vector3iTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Vector3i), this);
+    gpg::PreRegisterRType(typeid(moho::math::Vector3i), this);
   }
 
   /**
@@ -425,7 +425,7 @@ namespace moho
   Vector2fTypeInfo::Vector2fTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Vector2<float>), this);
+    gpg::PreRegisterRType(typeid(moho::math::Vector2<float>), this);
   }
 
   /**
@@ -458,7 +458,7 @@ namespace moho
   Vector3fTypeInfo::Vector3fTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Vector3<float>), this);
+    gpg::PreRegisterRType(typeid(moho::math::Vector3<float>), this);
   }
 
   /**
@@ -527,7 +527,7 @@ namespace moho
   QuaternionfTypeInfo::QuaternionfTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Quaternion<float>), this);
+    gpg::PreRegisterRType(typeid(moho::math::Quaternion<float>), this);
   }
 
   /**
@@ -633,9 +633,9 @@ namespace moho
   {
     size_ = sizeof(VAxes3);
     gpg::RType::Init();
-    AddField<Wm3::Vector3f>("vX", offsetof(VAxes3, vX));
-    AddField<Wm3::Vector3f>("vY", offsetof(VAxes3, vY));
-    AddField<Wm3::Vector3f>("vZ", offsetof(VAxes3, vZ));
+    AddField<moho::math::Vector3f>("vX", offsetof(VAxes3, vX));
+    AddField<moho::math::Vector3f>("vY", offsetof(VAxes3, vY));
+    AddField<moho::math::Vector3f>("vZ", offsetof(VAxes3, vZ));
     Finish();
   }
 
@@ -648,8 +648,8 @@ namespace moho
    * alternate right-axis lane when the cross product collapses.
    */
   void VEC_LookAt(
-    const Wm3::Vector3f& up,
-    const Wm3::Vector3f& forwardInput,
+    const moho::math::Vector3f& up,
+    const moho::math::Vector3f& forwardInput,
     VAxes3* const axes
   )
   {
@@ -692,12 +692,12 @@ namespace moho
       // 0x004ECD2A..0x004ECD85: up collinear with forward. The alternate right
       // axis goes through NormalizeVectorInto (0x0044F7E0), which sums
       // (x + y) + z and yields zero (not FLT_MAX) for a zero or NaN length.
-      const Wm3::Vector3f fallbackRight{
+      const moho::math::Vector3f fallbackRight{
         (forwardZ * forwardZ) - ((-0.0f - forwardX) * forwardY),
         ((-0.0f - forwardX) * forwardX) - (forwardY * forwardZ),
         (forwardY * forwardY) - (forwardZ * forwardX),
       };
-      Wm3::Vector3f basis{};
+      moho::math::Vector3f basis{};
       (void)NormalizeVectorInto(&basis, fallbackRight);
       basisX = basis.x;
       basisY = basis.y;
@@ -815,8 +815,8 @@ namespace moho
    * operand order (`zz+yy`, `zz+xx`, `yy+xx`), as do the off-diagonal pairs.
    */
   void VMatrix4::Set(
-    const Wm3::Quaternionf& quat,
-    const Wm3::Vector3f& vec
+    const moho::math::Quaternionf& quat,
+    const moho::math::Vector3f& vec
   )
   {
     const float twoX = quat.x * 2.0f;
@@ -1112,9 +1112,9 @@ namespace moho
     }
 
     const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &vX, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &vY, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &vZ, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
   }
 
   /**
@@ -1130,9 +1130,9 @@ namespace moho
     }
 
     const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &vX, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &vY, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &vZ, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
   }
 } // namespace moho
 
@@ -1159,7 +1159,7 @@ namespace
   moho::VAxes3Serializer gVAxes3Serializer;
 } // namespace
 
-namespace Wm3
+namespace moho::math
 {
   /**
    * What it does:
@@ -1300,7 +1300,7 @@ namespace Wm3
     archive->WriteFloat(z);
     archive->WriteFloat(w);
   }
-} // namespace Wm3
+} // namespace moho::math
 
 namespace moho
 {
@@ -1343,7 +1343,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace Wm3
+namespace moho::math
 {
   /**
    * Address: 0x004EDB60 (FUN_004EDB60, Wm3::AxisAlignedBox3f::MemberDeserialize)
@@ -1382,7 +1382,7 @@ namespace Wm3
     archive->WriteFloat(Max.y);
     archive->WriteFloat(Max.z);
   }
-} // namespace Wm3
+} // namespace moho::math
 
 namespace moho
 {
@@ -1397,7 +1397,7 @@ namespace moho
    * Address: 0x004EA140 (FUN_004EA140 -- `Deserialize`, a forward to `MemberDeserialize`.)
    * Address: 0x004EA150 (FUN_004EA150 -- `Serialize`, a forward to `MemberSerialize`.)
    */
-  struct AxisAlignedBox3fSerializer : gpg::SerSaveLoadHelper<Wm3::AxisAlignedBox3f>
+  struct AxisAlignedBox3fSerializer : gpg::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>
   {};
 } // namespace moho
 
@@ -1420,7 +1420,7 @@ namespace moho
    * Address: 0x004EA370 (FUN_004EA370 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004EA3A0 (FUN_004EA3A0 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct Vector2iSerializer : gpg::SerSaveLoadHelper<Wm3::Vector2i>
+  struct Vector2iSerializer : gpg::SerSaveLoadHelper<moho::math::Vector2i>
   {};
 } // namespace moho
 
@@ -1443,7 +1443,7 @@ namespace moho
    * Address: 0x004EA650 (FUN_004EA650 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004EA690 (FUN_004EA690 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct Vector3iSerializer : gpg::SerSaveLoadHelper<Wm3::Vector3i>
+  struct Vector3iSerializer : gpg::SerSaveLoadHelper<moho::math::Vector3i>
   {};
 } // namespace moho
 
@@ -1466,7 +1466,7 @@ namespace moho
    * Address: 0x004EA930 (FUN_004EA930 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004EA960 (FUN_004EA960 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct Vector2fSerializer : gpg::SerSaveLoadHelper<Wm3::Vector2f>
+  struct Vector2fSerializer : gpg::SerSaveLoadHelper<moho::math::Vector2f>
   {};
 } // namespace moho
 
@@ -1489,7 +1489,7 @@ namespace moho
    * Address: 0x004EAC20 (FUN_004EAC20 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004EAC60 (FUN_004EAC60 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct Vector3fSerializer : gpg::SerSaveLoadHelper<Wm3::Vector3f>
+  struct Vector3fSerializer : gpg::SerSaveLoadHelper<moho::math::Vector3f>
   {};
 } // namespace moho
 
@@ -1535,7 +1535,7 @@ namespace moho
    * Address: 0x004EB2D0 (FUN_004EB2D0 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004EB310 (FUN_004EB310 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct QuaternionfSerializer : gpg::SerSaveLoadHelper<Wm3::Quaternionf>
+  struct QuaternionfSerializer : gpg::SerSaveLoadHelper<moho::math::Quaternionf>
   {};
 } // namespace moho
 

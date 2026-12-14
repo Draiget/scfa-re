@@ -164,8 +164,8 @@ namespace moho
    * What it does:
    * Loads base texture on demand and returns current width/height as float vector.
    */
-  Wm3::Vector3f* RD3DTextureResource::GetDimensions(
-    Wm3::Vector3f* const outDimensions
+  moho::math::Vector3f* RD3DTextureResource::GetDimensions(
+    moho::math::Vector3f* const outDimensions
   )
   {
     if (outDimensions == nullptr) {
@@ -194,8 +194,8 @@ namespace moho
    * What it does:
    * Loads base texture on demand and returns original integer width/height.
    */
-  Wm3::Vector2i* RD3DTextureResource::GetOriginalDimensions(
-    Wm3::Vector2i* const outDimensions
+  moho::math::Vector2i* RD3DTextureResource::GetOriginalDimensions(
+    moho::math::Vector2i* const outDimensions
   )
   {
     if (outDimensions == nullptr) {

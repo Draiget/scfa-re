@@ -9,8 +9,8 @@
 #include "gpg/core/containers/Rect2.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -64,7 +64,7 @@ namespace moho
      * `CopyDelayedSubVizInfoIfNotNullVariant1`; zero callers, unreachable.) Address: 0x00509A40 (FUN_00509A40 --
      * forwarding copy of 0x005098A0, formerly `CopyDelayedSubVizInfoIfNotNullVariant2`; zero callers, unreachable.)
      */
-    Wm3::Vec3f mLastPos;          // +0x00
+    moho::math::Vector3f mLastPos; // +0x00
     float mRadius;                // +0x0C
     std::int32_t mTicksTilUpdate; // +0x10
 
@@ -188,7 +188,7 @@ namespace moho
      * Returns true when integer grid coordinates are inside bounds and the
      * addressed visibility byte is non-zero.
      */
-    [[nodiscard]] bool IsVisible(const Wm3::Vector2i& gridCell) const;
+    [[nodiscard]] bool IsVisible(const moho::math::Vector2i& gridCell) const;
 
     /**
      * Address: 0x005BE1C0 (FUN_005BE1C0, ?IsVisible@CIntelGrid@Moho@@QBE_NABV?$Vector3@M@Wm3@@@Z)
@@ -204,7 +204,7 @@ namespace moho
      * Converts world-space position to grid coordinates and returns true when
      * the mapped cell is inside bounds and has non-zero visibility.
      */
-    [[nodiscard]] bool IsVisible(const Wm3::Vec3f& position) const;
+    [[nodiscard]] bool IsVisible(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x005BE210 (FUN_005BE210, ?IsVisible@CIntelGrid@Moho@@QBE_NABV?$Rect2@H@gpg@@_N@Z)
@@ -222,7 +222,7 @@ namespace moho
      * Converts world radius to cell radius and adds +1 coverage over the
      * rasterized circle.
      */
-    void AddCircle(const Wm3::Vec3f& position, std::uint32_t radius);
+    void AddCircle(const moho::math::Vector3f& position, std::uint32_t radius);
 
     /**
      * Address: 0x00507690 (FUN_00507690, ?SubtractCircle@CIntelGrid@Moho@@QAEXABV?$Vector3@M@Wm3@@I@Z)
@@ -231,14 +231,14 @@ namespace moho
      * Converts world radius to cell radius and subtracts 1 coverage over the
      * rasterized circle.
      */
-    void SubtractCircle(const Wm3::Vec3f& position, std::uint32_t radius);
+    void SubtractCircle(const moho::math::Vector3f& position, std::uint32_t radius);
 
     /**
      * Engine addition (`sim_IntelMoveDiff`): `SubtractCircle(from, radius)` then
      * `AddCircle(to, radius)` in one pass that writes only the cells one circle covers and the
      * other does not. The cells, their bits and the changed chunks come out as from the two calls.
      */
-    void MoveCircle(const Wm3::Vec3f& from, const Wm3::Vec3f& to, std::uint32_t radius);
+    void MoveCircle(const moho::math::Vector3f& from, const moho::math::Vector3f& to, std::uint32_t radius);
 
     /**
      * Address: 0x005077B0 (FUN_005077B0, ?Tick@CIntelGrid@Moho@@QAEXH@Z)
@@ -299,10 +299,10 @@ namespace moho
      * What it does:
      * Applies +/-1 over the filled cell-space circle.
      */
-    void Raster(const Wm3::Vec3f& position, std::uint32_t radiusInCells, bool doAdd);
+    void Raster(const moho::math::Vector3f& position, std::uint32_t radiusInCells, bool doAdd);
 
     /// `MoveCircle` without its `sim_IntelMoveDiffCheck` comparison.
-    void MoveCircleDiff(const Wm3::Vec3f& from, const Wm3::Vec3f& to, std::uint32_t radius);
+    void MoveCircleDiff(const moho::math::Vector3f& from, const moho::math::Vector3f& to, std::uint32_t radius);
 
   public:
     STIMap* mMapData;                           // +0x00

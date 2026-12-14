@@ -64,7 +64,7 @@ namespace moho
     const gpg::RRef ownerRef{};
     archive->ReadInt(&cmd);
 
-    gpg::RType* const quatType = gpg::RTypeOf<Wm3::Quatf>();
+    gpg::RType* const quatType = gpg::RTypeOf<moho::math::Quaternionf>();
     GPG_ASSERT(quatType != nullptr);
     archive->Read(quatType, &origin, ownerRef);
 
@@ -93,7 +93,7 @@ namespace moho
     const gpg::RRef ownerRef{};
     archive->WriteInt(cmd);
 
-    gpg::RType* const quatType = gpg::RTypeOf<Wm3::Quatf>();
+    gpg::RType* const quatType = gpg::RTypeOf<moho::math::Quaternionf>();
     GPG_ASSERT(quatType != nullptr);
     archive->Write(quatType, &origin, ownerRef);
 

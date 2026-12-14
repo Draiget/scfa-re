@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 
 namespace moho
 {
@@ -117,7 +117,7 @@ namespace moho
      * What it does:
      * Quantizes `bounds` and, when the rect changed, relinks under the new one.
      */
-    void UpdateRect(const Wm3::AxisAlignedBox3f& bounds);
+    void UpdateRect(const moho::math::AxisAlignedBox3f& bounds);
 
     /**
      * Address: 0x004FD4F0 (FUN_004FD4F0)

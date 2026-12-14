@@ -8,7 +8,7 @@
 #include <type_traits>
 
 #include "gpg/core/containers/String.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -32,7 +32,7 @@ namespace moho
   struct SCreateBeamTransform
   {
     std::array<float, 4> mOrientation; // +0x00
-    Wm3::Vector3<float> mPosition;     // +0x10
+    moho::math::Vector3<float> mPosition; // +0x10
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -68,8 +68,8 @@ namespace moho
     Entity* mAttachEntity;                // +0x00
     std::int32_t mAttachBoneIndex;        // +0x04
     std::int32_t mAttachArmyIndex;        // +0x08
-    Wm3::Vector3<float> mStart;           // +0x0C
-    Wm3::Vector3<float> mEnd;             // +0x18
+    moho::math::Vector3<float> mStart;    // +0x0C
+    moho::math::Vector3<float> mEnd;      // +0x18
     float mLifetime;                      // +0x24
     float mWidth;                         // +0x28
     float mTextureScale;                  // +0x2C
@@ -148,7 +148,7 @@ namespace moho
     /**
      * Address: 0x0065E220 (FUN_0065E220, Moho::CEffectManagerImpl::CreateEmitter)
      */
-    virtual IEffect* CreateEmitter(Wm3::Vector3<float> position, const char* blueprintName, int armyIndex) = 0;
+    virtual IEffect* CreateEmitter(moho::math::Vector3<float> position, const char* blueprintName, int armyIndex) = 0;
 
     /**
      * Address: 0x0065E390 (FUN_0065E390, Moho::CEffectManagerImpl::CreateAttachedEmitter)
@@ -215,7 +215,7 @@ namespace moho
      * Address: 0x0066B5A0 (FUN_0066B5A0, Moho::CEffectManagerImpl::CreateLightParticle)
      */
     virtual void CreateLightParticle(
-      Wm3::Vector3<float> position,
+      moho::math::Vector3<float> position,
       const fa::string& texturePrimary,
       const fa::string& textureSecondary,
       float size,

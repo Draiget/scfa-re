@@ -1301,7 +1301,7 @@ int moho::cfunc_TryCopyPoseL(
   if (!bCopyWorldTransform) {
     CAniPose* const clonedPose = new CAniPose(*pendingCopy.mPose);
     pendingCopy.mPose.reset(clonedPose);
-    pendingCopy.mPose->SetWorldTransform(entityTo->GetTransformWm3());
+    pendingCopy.mPose->SetWorldTransform(entityTo->GetCurrentTransform());
   }
 
   sim->mPendingPoseCopies.push_back(pendingCopy);
@@ -1736,7 +1736,7 @@ int moho::cfunc_EntityCategoryCountAroundPositionL(
   }
 
   const LuaPlus::LuaObject centerObject(LuaPlus::LuaStackObject(state, 3));
-  const Wm3::Vec3f center = SCR_FromLuaCopy<Wm3::Vector3<float>>(centerObject);
+  const moho::math::Vector3f center = SCR_FromLuaCopy<moho::math::Vector3<float>>(centerObject);
 
   LuaPlus::LuaStackObject radiusArg(state, 4);
   if (lua_type(rawState, 4) != LUA_TNUMBER) {
@@ -1755,7 +1755,7 @@ int moho::cfunc_EntityCategoryCountAroundPositionL(
       continue;
     }
 
-    const Wm3::Vec3f& entityPosition = entity->GetPositionWm3();
+    const moho::math::Vector3f& entityPosition = entity->GetCurrentPosition();
     const float deltaX = center.x - entityPosition.x;
     const float deltaZ = center.z - entityPosition.z;
     const float distanceSquared = (deltaX * deltaX) + (deltaZ * deltaZ);
@@ -1808,9 +1808,9 @@ int moho::cfunc_WarpL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vec3f location = SCR_FromLuaCopy<Wm3::Vec3f>(locationObject);
+  const moho::math::Vector3f location = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
 
-  VTransform transform = entity->GetTransformWm3();
+  VTransform transform = entity->GetCurrentTransform();
   transform.pos_ = location;
 
   lua_settop(rawState, 3);
@@ -1818,7 +1818,7 @@ int moho::cfunc_WarpL(
     // 0x0075BB1F: retail converts arg#3 through SCR_FromLuaCopy<Quaternionf>
     // (0x004CFBD0) rather than reading the four slots inline.
     const LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 3));
-    transform.orient_ = SCR_FromLuaCopy<Wm3::Quaternion<float>>(orientationObject);
+    transform.orient_ = SCR_FromLuaCopy<moho::math::Quaternion<float>>(orientationObject);
   }
 
   entity->Warp(transform);
@@ -2191,7 +2191,7 @@ int moho::cfunc_GenerateRandomOrientationL(
   // 0x0075A657..0x0075A677: the four draws fill x, y, z and then w
   // (`[esp+10h]`, `[+14h]`, `[+18h]`, `[+0Ch]` of a {w,x,y,z} quaternion),
   // and 0x0075A67B..0x0075A696 sums the squares z, y, x, then w.
-  Wm3::Quaternionf orientation{};
+  moho::math::Quaternionf orientation{};
   orientation.x = random->FRandGaussian();
   orientation.y = random->FRandGaussian();
   orientation.z = random->FRandGaussian();
@@ -2202,7 +2202,7 @@ int moho::cfunc_GenerateRandomOrientationL(
     (orientation.w * orientation.w)
   );
   if (magnitude <= 1.0e-6f) {
-    orientation = Wm3::Quaternionf{};
+    orientation = moho::math::Quaternionf{};
   } else {
     const float inverseMagnitude = 1.0f / magnitude;
     orientation.x *= inverseMagnitude;
@@ -2211,7 +2211,7 @@ int moho::cfunc_GenerateRandomOrientationL(
     orientation.w *= inverseMagnitude;
   }
 
-  LuaPlus::LuaObject rotationObject = SCR_ToLua<Wm3::Quaternionf>(state, orientation);
+  LuaPlus::LuaObject rotationObject = SCR_ToLua<moho::math::Quaternionf>(state, orientation);
   rotationObject.PushStack(state);
   return 1;
 }
@@ -2365,8 +2365,8 @@ int moho::cfunc_DrawLineL(
   LuaPlus::LuaObject startObject(LuaPlus::LuaStackObject(state, 1));
 
   SDebugLine line{};
-  line.p0 = SCR_FromLuaCopy<Wm3::Vector3f>(startObject);
-  line.p1 = SCR_FromLuaCopy<Wm3::Vector3f>(endObject);
+  line.p0 = SCR_FromLuaCopy<moho::math::Vector3f>(startObject);
+  line.p1 = SCR_FromLuaCopy<moho::math::Vector3f>(endObject);
   line.depth0 = static_cast<std::int32_t>(SCR_DecodeColor(state, colorObject));
   line.depth1 = line.depth0;
 
@@ -2429,11 +2429,11 @@ int moho::cfunc_DrawLinePopL(
   LuaPlus::LuaObject endObject(LuaPlus::LuaStackObject(state, 2));
   LuaPlus::LuaObject colorObject(LuaPlus::LuaStackObject(state, 3));
 
-  const Wm3::Vector3f start = SCR_FromLuaCopy<Wm3::Vector3f>(startObject);
-  const Wm3::Vector3f end = SCR_FromLuaCopy<Wm3::Vector3f>(endObject);
+  const moho::math::Vector3f start = SCR_FromLuaCopy<moho::math::Vector3f>(startObject);
+  const moho::math::Vector3f end = SCR_FromLuaCopy<moho::math::Vector3f>(endObject);
   const std::uint32_t color = SCR_DecodeColor(state, colorObject);
 
-  Wm3::Vector3f lineDirection{};
+  moho::math::Vector3f lineDirection{};
   lineDirection.x = start.x - end.x;
   lineDirection.y = start.y - end.y;
   lineDirection.z = start.z - end.z;
@@ -2459,12 +2459,12 @@ int moho::cfunc_DrawLinePopL(
   line.depth1 = line.depth0;
   debugCanvas->DebugDrawLine(line);
 
-  Wm3::Vector3f popCenter{};
+  moho::math::Vector3f popCenter{};
   popCenter.x = end.x + lineDirection.x;
   popCenter.y = end.y + lineDirection.y;
   popCenter.z = end.z + lineDirection.z;
 
-  const Wm3::Vector3f upAxis(0.0f, 1.0f, 0.0f);
+  const moho::math::Vector3f upAxis(0.0f, 1.0f, 0.0f);
   debugCanvas->AddWireCircle(upAxis, popCenter, 1.0f, color, 8u);
   return 0;
 }
@@ -2529,8 +2529,8 @@ int moho::cfunc_DrawCircleL(
 
   const float size = static_cast<float>(lua_tonumber(rawState, 2));
   const std::uint32_t color = SCR_DecodeColor(state, colorObject);
-  const Wm3::Vector3f center = SCR_FromLuaCopy<Wm3::Vector3f>(centerObject);
-  const Wm3::Vector3f upAxis(0.0f, 1.0f, 0.0f);
+  const moho::math::Vector3f center = SCR_FromLuaCopy<moho::math::Vector3f>(centerObject);
+  const moho::math::Vector3f upAxis(0.0f, 1.0f, 0.0f);
   debugCanvas->AddWireCircle(upAxis, center, size, color, 8u);
   return 0;
 }
@@ -2643,13 +2643,13 @@ int moho::cfunc_EntitySetOrientationL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 2));
-  Wm3::Quatf orientation{};
-  SCR_FromLuaCopy<Wm3::Quaternion<float>>(&orientationObject, &orientation);
+  moho::math::Quaternionf orientation{};
+  SCR_FromLuaCopy<moho::math::Quaternion<float>>(&orientationObject, &orientation);
 
   LuaPlus::LuaStackObject immediateArg(state, 3);
   const bool immediate = immediateArg.GetBoolean();
 
-  VTransform transform = entity->GetTransformWm3();
+  VTransform transform = entity->GetCurrentTransform();
   transform.orient_ = orientation;
   entity->SetPendingTransform(transform, 1.0f);
   if (immediate) {
@@ -2717,9 +2717,9 @@ int moho::cfunc_EntitySetPositionL(
   const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-  VTransform transform = entity->GetTransformWm3();
+  VTransform transform = entity->GetCurrentTransform();
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  transform.pos_ = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+  transform.pos_ = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
   entity->SetPendingTransform(transform, 1.0f);
 
   LuaPlus::LuaStackObject immediateArg(state, 3);
@@ -2788,8 +2788,8 @@ int moho::cfunc_EntityGetPositionL(
   const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
   Entity* const entity = SCR_FromLuaNoError_Entity(entityObject);
   if (!entity) {
-    const Wm3::Vec3f zeroPosition(0.0f, 0.0f, 0.0f);
-    const LuaPlus::LuaObject zeroObject = SCR_ToLua<Wm3::Vector3<float>>(state, zeroPosition);
+    const moho::math::Vector3f zeroPosition(0.0f, 0.0f, 0.0f);
+    const LuaPlus::LuaObject zeroObject = SCR_ToLua<moho::math::Vector3<float>>(state, zeroPosition);
     zeroObject.PushStack(state);
     return 1;
   }
@@ -2797,20 +2797,20 @@ int moho::cfunc_EntityGetPositionL(
   if (lua_gettop(rawState) > 1) {
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, false);
-    const Wm3::Vec3f position = entity->GetBoneWorldTransform(boneIndex).pos_;
-    const LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, position);
+    const moho::math::Vector3f position = entity->GetBoneWorldTransform(boneIndex).pos_;
+    const LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, position);
     positionObject.PushStack(state);
     return 1;
   }
 
-  const Wm3::Vec3f position = entity->GetTransformWm3().pos_;
+  const moho::math::Vector3f position = entity->GetCurrentTransform().pos_;
   LuaPlus::LuaObject& cachedPositionObject = entity->mLuaPositionCache;
   if (cachedPositionObject.IsTable()) {
     cachedPositionObject.SetNumber(1, position.x);
     cachedPositionObject.SetNumber(2, position.y);
     cachedPositionObject.SetNumber(3, position.z);
   } else {
-    const LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, position);
+    const LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, position);
     cachedPositionObject = positionObject;
   }
 
@@ -2877,9 +2877,9 @@ int moho::cfunc_EntityGetPositionXYZL(
   const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-  Wm3::Vec3f position{};
+  moho::math::Vector3f position{};
   if (lua_gettop(rawState) <= 1) {
-    position = entity->GetTransformWm3().pos_;
+    position = entity->GetCurrentTransform().pos_;
   } else {
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, false);
@@ -2934,14 +2934,14 @@ int moho::cfunc_EntityGetCollisionExtentsL(
 
   LuaPlus::LuaObject resultObject(state);
   if (collisionShape) {
-    const Wm3::AxisAlignedBox3f bounds = collisionShape->GetBoundingBox();
+    const moho::math::AxisAlignedBox3f bounds = collisionShape->GetBoundingBox();
 
     resultObject.AssignNewTable(state, 0, 0u);
 
-    const LuaPlus::LuaObject minObject = SCR_ToLua<Wm3::Vector3<float>>(state, bounds.Min);
+    const LuaPlus::LuaObject minObject = SCR_ToLua<moho::math::Vector3<float>>(state, bounds.Min);
     resultObject.SetObject("Min", minObject);
 
-    const LuaPlus::LuaObject maxObject = SCR_ToLua<Wm3::Vector3<float>>(state, bounds.Max);
+    const LuaPlus::LuaObject maxObject = SCR_ToLua<moho::math::Vector3<float>>(state, bounds.Max);
     resultObject.SetObject("Max", maxObject);
   }
 
@@ -3471,7 +3471,7 @@ int moho::cfunc_EntityInitIntelL(
   }
 
   const std::int32_t currentTick = sim->mCurTick;
-  const Wm3::Vec3f position = entity->GetTransformWm3().pos_;
+  const moho::math::Vector3f position = entity->GetCurrentTransform().pos_;
   for (std::size_t index = 0; index < CIntel::kHandleCount; ++index) {
     CIntelPosHandle* const handle = intelManager->mIntelHandles[index].get();
 #if SCFA_ARCH_64BIT
@@ -3648,7 +3648,7 @@ int moho::cfunc_CreatePropL(
   moho::SCR_ExpectExactArgs(state, 2, kCreatePropHelpText);
 
   LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 1));
-  const Wm3::Vec3f location = SCR_FromLuaCopy<Wm3::Vec3f>(locationObject);
+  const moho::math::Vector3f location = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
 
   LuaPlus::LuaStackObject blueprintArg(state, 2);
   const char* const blueprintId = lua_tostring(rawState, 2);
@@ -3822,7 +3822,7 @@ int moho::cfunc_CreateResourceDepositL(
     LuaPlus::LuaStackObject::TypeError(&xArg, "number");
   }
 
-  Wm3::Vec3f position{};
+  moho::math::Vector3f position{};
   position.x = static_cast<float>(lua_tonumber(state->m_state, 2));
   position.y = posY;
   position.z = posZ;
@@ -3842,7 +3842,7 @@ int moho::cfunc_CreateResourceDepositL(
     LuaPlus::LuaStackObject::TypeError(&sizeArg1, "integer");
   }
 
-  Wm3::Vec2i size{};
+  moho::math::Vector2i size{};
   size.x = static_cast<int>(lua_tonumber(state->m_state, 5));
   size.y = sizeY;
 

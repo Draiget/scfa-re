@@ -61,7 +61,7 @@ namespace
     const float length
   ) noexcept
   {
-    Wm3::Vector3f planar{x, 0.0f, z};
+    moho::math::Vector3f planar{x, 0.0f, z};
     fa::ScaleVectorToLengthX87(&planar.x, &planar.x, lengthSq, length);
     x = planar.x;
     z = planar.z;
@@ -74,9 +74,9 @@ namespace
  */
 SteeringParams::SteeringParams(
   Unit* const unit,
-  const Wm3::Vector3f& sourcePosition,
-  const Wm3::Vector3f& destinationPosition,
-  const Wm3::Vector3f& forwardVector,
+  const moho::math::Vector3f& sourcePosition,
+  const moho::math::Vector3f& destinationPosition,
+  const moho::math::Vector3f& forwardVector,
   const float speedLimit,
   const bool skipDynamicLimits
 ) noexcept
@@ -170,16 +170,16 @@ namespace moho
   SteeringParams BuildSteeringParamsFromTransform(
     Unit* const unit,
     const VTransform& transform,
-    const Wm3::Vector3f& destination
+    const moho::math::Vector3f& destination
   ) noexcept
   {
-    const Wm3::Quaternionf& q = transform.orient_;
-    Wm3::Vector3f forward{};
+    const moho::math::Quaternionf& q = transform.orient_;
+    moho::math::Vector3f forward{};
     forward.x = ((q.x * q.z) + (q.w * q.y)) * 2.0f;
     forward.y = ((q.y * q.z) - (q.w * q.x)) * 2.0f;
     forward.z = 1.0f - (((q.x * q.x) + (q.y * q.y)) * 2.0f);
 
-    Wm3::Vector3f source{};
+    moho::math::Vector3f source{};
     source.x = transform.pos_.x;
     source.y = 0.0f;
     source.z = transform.pos_.z;
@@ -244,8 +244,8 @@ namespace moho
   /**
    * Address: 0x006992C0 (FUN_006992C0)
    */
-  Wm3::Vector2f* RotateDirectionTowardTargetLimited(
-    Wm3::Vector2f* const outDirection,
+  moho::math::Vector2f* RotateDirectionTowardTargetLimited(
+    moho::math::Vector2f* const outDirection,
     float maxTurnRadians,
     const float sourceX,
     const float sourceZ,
@@ -287,7 +287,7 @@ namespace moho
       turnSin = -turnSin;
     }
 
-    Wm3::Vector2f turnVector{maxTurnCos, turnSin};
+    moho::math::Vector2f turnVector{maxTurnCos, turnSin};
     if (std::fabs((turnSin * turnSin + maxTurnCos * maxTurnCos) - 1.0f) > kTurnVectorUnitTolerance) {
       (void)turnVector.Normalize();
     }
@@ -304,15 +304,15 @@ namespace moho
   /**
    * Address: 0x00699940 (FUN_00699940)
    */
-  Wm3::Quaternionf* BuildHeadingQuaternionFromDirection2D(
-    const Wm3::Vector2f* const direction,
-    Wm3::Quaternionf* const outOrientation
+  moho::math::Quaternionf* BuildHeadingQuaternionFromDirection2D(
+    const moho::math::Vector2f* const direction,
+    moho::math::Quaternionf* const outOrientation
   ) noexcept
   {
     const float directionX = direction ? direction->x : 0.0f;
     const float negDirectionY = direction ? -direction->y : 0.0f;
 
-    Wm3::Vector3f matrixRows[3]{};
+    moho::math::Vector3f matrixRows[3]{};
     matrixRows[0].x = negDirectionY;
     matrixRows[0].y = 0.0f;
     matrixRows[0].z = -directionX;
@@ -323,7 +323,7 @@ namespace moho
     matrixRows[2].y = 0.0f;
     matrixRows[2].z = negDirectionY;
 
-    Wm3::Quaternionf temp{};
+    moho::math::Quaternionf temp{};
     (void)moho::MatrixToQuat(matrixRows, &temp);
     *outOrientation = temp;
     return outOrientation;
@@ -700,7 +700,7 @@ void moho::ResetCollisionInfo(
 )
 {
   info.mUnit.UnlinkFromOwnerChain();
-  info.mPos = Wm3::Vector3f::Zero();
+  info.mPos = moho::math::Vector3f::Zero();
   info.mCollisionType = COLLISIONTYPE_None;
   info.mTickGate = -1;
 }
@@ -718,7 +718,7 @@ void SCollisionInfo::MemberDeserialize(
 
   const gpg::RRef ownerRef{};
   gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   gpg::RType* const collisionType = ResolveECollisionTypeType();
   GPG_ASSERT(weakUnitType != nullptr);
   GPG_ASSERT(vectorType != nullptr);
@@ -747,14 +747,14 @@ void SCollisionInfo::MemberSerialize(
 
   const gpg::RRef ownerRef{};
   gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   gpg::RType* const collisionType = ResolveECollisionTypeType();
   GPG_ASSERT(weakUnitType != nullptr);
   GPG_ASSERT(vectorType != nullptr);
   GPG_ASSERT(collisionType != nullptr);
 
   archive->Write(weakUnitType, const_cast<WeakPtr<Unit>*>(&mUnit), ownerRef);
-  archive->Write(vectorType, const_cast<Wm3::Vector3f*>(&mPos), ownerRef);
+  archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mPos), ownerRef);
   archive->Write(collisionType, const_cast<ECollisionType*>(&mCollisionType), ownerRef);
   archive->WriteUInt(static_cast<unsigned int>(mTickGate));
 }
@@ -771,7 +771,7 @@ void SContinueInfo::MemberDeserialize(
   }
 
   const gpg::RRef ownerRef{};
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
   GPG_ASSERT(vectorType != nullptr);
   GPG_ASSERT(stateType != nullptr);
@@ -794,14 +794,14 @@ void SContinueInfo::MemberSerialize(
   }
 
   const gpg::RRef ownerRef{};
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
   GPG_ASSERT(vectorType != nullptr);
   GPG_ASSERT(stateType != nullptr);
 
-  archive->Write(vectorType, const_cast<Wm3::Vector3f*>(&mOldPosition), ownerRef);
-  archive->Write(vectorType, const_cast<Wm3::Vector3f*>(&mOldDirection), ownerRef);
-  archive->Write(vectorType, const_cast<Wm3::Vector3f*>(&mOldVelocity), ownerRef);
+  archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mOldPosition), ownerRef);
+  archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mOldDirection), ownerRef);
+  archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mOldVelocity), ownerRef);
   archive->Write(stateType, const_cast<EPathPointState*>(&mState), ownerRef);
 }
 
@@ -812,7 +812,7 @@ CAiPathSpline::CAiPathSpline()
   : mCurrentNodeIndex(0)
   , mNodeCount(0)
   , mPathType(PT_0)
-  , mContinuation{Wm3::Vector3f::Zero(), Wm3::Vector3f::Zero(), Wm3::Vector3f::Zero(), PPS_8}
+  , mContinuation{moho::math::Vector3f::Zero(), moho::math::Vector3f::Zero(), moho::math::Vector3f::Zero(), PPS_8}
   , mTailWord(0)
 {
   ResetNodesToInline();
@@ -908,7 +908,7 @@ int CAiPathSpline::Update(
 
   // The hull's facing, straight from the orientation - not flattened and not
   // renormalised, so a pitched or rolled hull contributes its real heading.
-  const Wm3::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
+  const moho::math::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
 
   CPathPoint point{};
   point.mPosition = unit->GetPosition();
@@ -917,24 +917,25 @@ int CAiPathSpline::Update(
 
   const float speedLimit = unit->mInfoCache.mFormationTopSpeed;
 
-  const Wm3::Vector3f velocity = unit->GetVelocity();
+  const moho::math::Vector3f velocity = unit->GetVelocity();
   const float speed = std::sqrt((velocity.x * velocity.x) + (velocity.y * velocity.y) + (velocity.z * velocity.z));
 
   // Momentum carried into the simulation: the facing scaled to the current
   // speed, so a unit that is stationary but pointed somewhere contributes no
   // travel.
-  Wm3::Vector3f step = forward;
+  moho::math::Vector3f step = forward;
   (void)VecSetLength(&step, speed);
 
   // A stopped unit has no travel direction; the binary marks that with a
   // saturated vector rather than a flag, and every later use is a dot product
   // whose sign is all that matters.
-  Wm3::Vector3f travelDirection{
+  moho::math::Vector3f travelDirection{
     std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max()
   };
   if (speed != 0.0f) {
     const float inverseSpeed = 1.0f / speed;
-    travelDirection = Wm3::Vector3f{velocity.x * inverseSpeed, velocity.y * inverseSpeed, velocity.z * inverseSpeed};
+    travelDirection =
+      moho::math::Vector3f{velocity.x * inverseSpeed, velocity.y * inverseSpeed, velocity.z * inverseSpeed};
   }
 
   const RUnitBlueprintPhysics& physics = unit->GetBlueprint()->Physics;
@@ -946,7 +947,7 @@ int CAiPathSpline::Update(
   const float facingAlignment =
     (travelDirection.y * forward.y) + (travelDirection.z * forward.z) + (travelDirection.x * forward.x);
   if (facingAlignment < 0.0f) {
-    step = Wm3::Vector3f{-step.x, -step.y, -step.z};
+    step = moho::math::Vector3f{-step.x, -step.y, -step.z};
     point.mState = PPS_2;
   }
 
@@ -959,7 +960,7 @@ int CAiPathSpline::Update(
 
     // One unit further along the current heading - enough for the steering
     // build to derive a direction, which is all it is used for here.
-    const Wm3::Vector3f target{
+    const moho::math::Vector3f target{
       point.mPosition.x + travelDirection.x,
       point.mPosition.y + travelDirection.y,
       point.mPosition.z + travelDirection.z
@@ -1002,24 +1003,24 @@ int CAiPathSpline::Update(
       if (((newVelocityZ * newVelocityZ) + (newVelocityX * newVelocityX)) <= 1.0e-6f) {
         // Braked to a standstill - stop advancing, and let the terminal test
         // below decide whether the path ends here.
-        step = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+        step = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
         planarSpeedSq = 0.0f;
       } else {
         point.mPosition.x = newVelocityX + point.mPosition.x;
         point.mPosition.z = -newVelocityZ + point.mPosition.z;
-        step = Wm3::Vector3f{newVelocityX, 0.0f, -newVelocityZ};
+        step = moho::math::Vector3f{newVelocityX, 0.0f, -newVelocityZ};
       }
     }
 
     if (std::isnan(point.mPosition.x) || std::isnan(point.mPosition.y) || std::isnan(point.mPosition.z)) {
       // Diagnostic dump kept as the original wrote it - the operands that
       // produced the NaN are what makes this reproducible.
-      const Wm3::Vector3f& currentPosition = unit->GetPosition();
+      const moho::math::Vector3f& currentPosition = unit->GetPosition();
       gpg::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
       gpg::Logf("curPos = %f, %f, %f\n", currentPosition.x, currentPosition.y, currentPosition.z);
       gpg::Logf("oldVel = %f, %f\n", step.x, -step.z);
       gpg::Logf("v = %f, %f\n", newVelocityX, newVelocityZ);
-      const Wm3::Vector3f& previousVelocity = mContinuation.mOldVelocity;
+      const moho::math::Vector3f& previousVelocity = mContinuation.mOldVelocity;
       gpg::Logf(
         "prevSpeed = %f\n",
         std::sqrt(
@@ -1087,13 +1088,13 @@ namespace
    * yaw-only orientation hides a wrong y/z lane (both forms agree when
    * x = z = 0); a tilted hover unit does not (replay 26935800 beat 513).
    */
-  [[nodiscard]] Wm3::Vector3f HeadingFromOrientation(
-    const Wm3::Quatf& orient
+  [[nodiscard]] moho::math::Vector3f HeadingFromOrientation(
+    const moho::math::Quaternionf& orient
   ) noexcept
   {
-    Wm3::Vector3f forward = moho::QuatForwardAxis(orient);
+    moho::math::Vector3f forward = moho::QuatForwardAxis(orient);
     if (std::fabs(forward.y) > 0.99000001f) {
-      forward = Wm3::Vector3f{0.0f, 0.0f, 1.0f};
+      forward = moho::math::Vector3f{0.0f, 0.0f, 1.0f};
     }
     return forward;
   }
@@ -1102,7 +1103,7 @@ namespace
    * Unit direction of an XZ delta whose length is already known; a zero
    * length yields the FLT_MAX sentinel the binary's inline normalize produces.
    */
-  [[nodiscard]] Wm3::Vector3f DirectionOfDelta(
+  [[nodiscard]] moho::math::Vector3f DirectionOfDelta(
     const float deltaX,
     const float deltaZ,
     const float length
@@ -1110,10 +1111,10 @@ namespace
   {
     if (length == 0.0f) {
       constexpr float kMax = std::numeric_limits<float>::max();
-      return Wm3::Vector3f{kMax, kMax, kMax};
+      return moho::math::Vector3f{kMax, kMax, kMax};
     }
     const float invLength = 1.0f / length;
-    return Wm3::Vector3f{invLength * deltaX, invLength * 0.0f, invLength * deltaZ};
+    return moho::math::Vector3f{invLength * deltaX, invLength * 0.0f, invLength * deltaZ};
   }
 
   /**
@@ -1169,7 +1170,7 @@ namespace
  */
 void CAiPathSpline::Generate(
   Unit* const unit,
-  const Wm3::Vector3f& destination,
+  const moho::math::Vector3f& destination,
   const int pathType,
   const bool allowContinuation
 )
@@ -1195,7 +1196,7 @@ void CAiPathSpline::Generate(
 
   bool doBackup = false;
   const float topSpeed = unit->mInfoCache.mFormationTopSpeed;
-  Wm3::Vector3f forward = HeadingFromOrientation(unit->GetTransform().orient_);
+  moho::math::Vector3f forward = HeadingFromOrientation(unit->GetTransform().orient_);
 
   CPathPoint point{};
   point.mPosition = unit->GetPosition();
@@ -1218,8 +1219,8 @@ void CAiPathSpline::Generate(
   if (distance < 0.001f) {
     return;
   }
-  Wm3::Vector3f toDestination = DirectionOfDelta(deltaX, deltaZ, distance);
-  Wm3::Vector3f oldVelocity = unit->GetVelocity();
+  moho::math::Vector3f toDestination = DirectionOfDelta(deltaX, deltaZ, distance);
+  moho::math::Vector3f oldVelocity = unit->GetVelocity();
   float alignment = (toDestination.z * forward.z) + (toDestination.y * forward.y) + (toDestination.x * forward.x);
   const float currentSpeed =
     std::sqrt(((oldVelocity.x * oldVelocity.x) + (oldVelocity.z * oldVelocity.z)) + (oldVelocity.y * oldVelocity.y));
@@ -1236,7 +1237,7 @@ void CAiPathSpline::Generate(
       state = continuedState;
     }
   } else if (physics.MaxSpeedReverse > 0.0f && physics.RotateOnSpot == 0u) {
-    const Wm3::Vector3f velocity = unit->GetVelocity();
+    const moho::math::Vector3f velocity = unit->GetVelocity();
     const bool movingBackward =
       (((velocity.z * forward.z) + (velocity.y * forward.y)) + (velocity.x * forward.x)) < 0.0f;
     if (alignment < 0.0f && (speedRatio < 0.5f || turnRadiusDominant)) {
@@ -1302,9 +1303,9 @@ void CAiPathSpline::Generate(
     // outside the limit it rotated the destination delta by one tick's worth,
     // landing almost on the goal heading, and inside the limit it returned the
     // current heading unchanged, so small corrections never happened at all.
-    Wm3::Vector2f heading{};
+    moho::math::Vector2f heading{};
     if (doBackup) {
-      Wm3::Vector2f reversed{};
+      moho::math::Vector2f reversed{};
       (void)RotateDirectionTowardTargetLimited(
         &reversed, turnLimit, -0.0f - params.mForwardXZ.x, -0.0f - params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
       );
@@ -1315,16 +1316,16 @@ void CAiPathSpline::Generate(
         &heading, turnLimit, params.mForwardXZ.x, params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
       );
     }
-    forward = Wm3::Vector3f{heading.x, 0.0f, -0.0f - heading.y};
+    forward = moho::math::Vector3f{heading.x, 0.0f, -0.0f - heading.y};
 
-    Wm3::Vector2f driveHeading = heading;
+    moho::math::Vector2f driveHeading = heading;
     if (state == PPS_5 || state == PPS_6 || state == PPS_2) {
       driveHeading.x = -0.0f - heading.x;
       driveHeading.y = -0.0f - heading.y;
     }
     const float driveHeadingLenSq = (driveHeading.x * driveHeading.x) + (driveHeading.y * driveHeading.y);
 
-    Wm3::Vector2f alongHeading{};
+    moho::math::Vector2f alongHeading{};
     if (driveHeadingLenSq > 0.0f) {
       const float projection = ((driveHeading.y * velocityZ) + (driveHeading.x * velocityX)) / driveHeadingLenSq;
       alongHeading.x = projection * driveHeading.x;
@@ -1410,19 +1411,19 @@ void CAiPathSpline::Generate(
     point.mPosition.x = moveX + point.mPosition.x;
     point.mPosition.z = (-0.0f - moveZ) + point.mPosition.z;
     point.mDirection = forward;
-    Wm3::Vector3f moveVec{moveX, 0.0f, -0.0f - moveZ};
+    moho::math::Vector3f moveVec{moveX, 0.0f, -0.0f - moveZ};
     oldVelocity = moveVec;
     speedPerTick = std::sqrt((moveX * moveX) + (moveVec.z * moveVec.z));
     speedRatio = speedPerTick / params.mMaxSpeed;
 
     if (std::isnan(point.mPosition.x) || std::isnan(point.mPosition.y) || std::isnan(point.mPosition.z)) {
       gpg::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
-      const Wm3::Vector3f unitPosition = unit->GetPosition();
+      const moho::math::Vector3f unitPosition = unit->GetPosition();
       gpg::Logf("curPos = %f, %f, %f\n", unitPosition.x, unitPosition.y, unitPosition.z);
       gpg::Logf("oldVel = %f, %f\n", velocityX, velocityZ);
       gpg::Logf("v = %f, %f\n", moveX, moveZ);
       gpg::Logf("moveVec = %f, %f, %f\n", moveX, 0.0f, moveVec.z);
-      const Wm3::Vector3f& prevVel = mContinuation.mOldVelocity;
+      const moho::math::Vector3f& prevVel = mContinuation.mOldVelocity;
       gpg::Logf(
         "prevSpeed = %f\n", std::sqrt(((prevVel.x * prevVel.x) + (prevVel.y * prevVel.y)) + (prevVel.z * prevVel.z))
       );
@@ -1479,7 +1480,7 @@ void CAiPathSpline::Generate(
     case PPS_5: {
       const float brakingDistance = BrakingDistanceFor(physics, speedPerTick);
       (void)VecSetLength(&moveVec, LargerBlueprintExtent(*unit) + brakingDistance);
-      const Wm3::Vector3f probe{
+      const moho::math::Vector3f probe{
         moveVec.x + point.mPosition.x, moveVec.y + point.mPosition.y, moveVec.z + point.mPosition.z
       };
       if (UnitWontFitAt(probe, unit)) {
@@ -1511,7 +1512,7 @@ void CAiPathSpline::Generate(
         break;
       }
       (void)VecSetLength(&moveVec, LargerBlueprintExtent(*unit) + brakingDistance);
-      const Wm3::Vector3f probe{
+      const moho::math::Vector3f probe{
         moveVec.x + point.mPosition.x, moveVec.y + point.mPosition.y, moveVec.z + point.mPosition.z
       };
       if (UnitWontFitAt(probe, unit)) {
@@ -1818,8 +1819,8 @@ void FastVectorCPathPointTypeInfo::SetCount(
 
   auto& vec = *static_cast<gpg::core::FastVectorInline<CPathPoint>*>(obj);
   CPathPoint fill{};
-  fill.mPosition = Wm3::Vector3f{};
-  fill.mDirection = Wm3::Vector3f{};
+  fill.mPosition = moho::math::Vector3f{};
+  fill.mDirection = moho::math::Vector3f{};
   fill.mState = PPS_7;
   vec.resize(static_cast<std::size_t>(count), fill);
 }
@@ -1840,7 +1841,7 @@ void CPathPoint::MemberDeserialize(
   }
 
   gpg::RRef positionOwner{};
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vectorType != nullptr);
   if (vectorType == nullptr) {
     return;
@@ -1878,7 +1879,7 @@ void CPathPoint::MemberSerialize(
   gpg::RRef directionOwner{};
   gpg::RRef stateOwner{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vectorType != nullptr);
   archive->Write(vectorType, &mPosition, positionOwner);
   archive->Write(vectorType, &mDirection, directionOwner);

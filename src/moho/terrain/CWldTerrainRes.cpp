@@ -231,7 +231,7 @@ namespace
     width = 0;
     height = 0;
     if (loaded != nullptr) {
-      Wm3::Vector3f dimensions{};
+      moho::math::Vector3f dimensions{};
       (void)loaded->GetDimensions(&dimensions);
       width = static_cast<std::int32_t>(dimensions.x);
       height = static_cast<std::int32_t>(dimensions.y);
@@ -296,7 +296,7 @@ namespace
    * Builds one terrain tier AABB directly from heightfield min/max words and
    * per-tier world-space step sizes.
    */
-  [[nodiscard]] Wm3::AxisAlignedBox3f BuildTerrainTierBoundsFromHeightfield(
+  [[nodiscard]] moho::math::AxisAlignedBox3f BuildTerrainTierBoundsFromHeightfield(
     const moho::CHeightField& field,
     const std::int32_t tier,
     const std::int32_t tierX,
@@ -319,7 +319,7 @@ namespace
     const float stepX = static_cast<float>(stepXWord);
     const double stepZ = static_cast<double>(stepZWord);
 
-    Wm3::AxisAlignedBox3f out{};
+    moho::math::AxisAlignedBox3f out{};
     out.Min.x = static_cast<float>(tierX) * stepX;
     out.Max.x = static_cast<float>(tierX + 1) * stepX;
     out.Min.z = static_cast<float>(static_cast<double>(tierZ) * stepZ);
@@ -1062,7 +1062,7 @@ namespace
       for (std::int32_t sampleCol = 0; sampleCol < 4; ++sampleCol) {
         const float worldX = static_cast<float>(x + sampleCol) + 0.5f;
         const float worldZ = static_cast<float>(z + sampleRow) + 0.5f;
-        const Wm3::Vec3f normal = field.GetNormal(worldX, worldZ);
+        const moho::math::Vector3f normal = field.GetNormal(worldX, worldZ);
         const std::int32_t sampleIndex = rowOffset + sampleCol;
         block.mNormalX[sampleIndex] = EncodeNormalLaneByte(normal.x);
         block.mNormalZ[sampleIndex] = EncodeNormalLaneByte(normal.z);
@@ -1517,7 +1517,7 @@ namespace moho
    * Returns true when `worldPos` lies within the terrain playable rectangle.
    */
   bool CWldTerrainRes::IsInPlayableRect(
-    const Wm3::Vec3f& worldPos
+    const moho::math::Vector3f& worldPos
   )
   {
     const STIMap* const map = mMap;
@@ -1900,7 +1900,7 @@ namespace moho
    * Returns half-resolution terrain water-map dimensions derived from current
    * heightfield extents.
    */
-  Wm3::Vector2f CWldTerrainRes::GetWaterMapSize() const
+  moho::math::Vector2f CWldTerrainRes::GetWaterMapSize() const
   {
     const CHeightField* const field = mMap->mHeightField.get();
     const std::int32_t waterMapWidth = (field->width - 1) >> 1;
@@ -2095,7 +2095,7 @@ namespace moho
 
     // 0x008A6815-0x008A6825: the water masks are sized from the sheet the driver
     // actually handed back, not from the requested extent.
-    Wm3::Vector3f waterMapDimensions{};
+    moho::math::Vector3f waterMapDimensions{};
     mWaterMapTexture->GetDimensions(&waterMapDimensions);
 
     // 0x008A6827-0x008A691F: fixed lighting / sun / shadow / fog defaults.
@@ -2143,7 +2143,7 @@ namespace moho
     // fresh world bounds with a zero Y origin, its radius being the XZ half-
     // diagonal divided by cos(72 degrees), and its elevation taken from the map's
     // water plane when water is enabled (otherwise the terrain floor).
-    const Wm3::AxisAlignedBox3f bounds = GetWorldBounds();
+    const moho::math::AxisAlignedBox3f bounds = GetWorldBounds();
     const float centerZ = (bounds.Min.z + bounds.Max.z) * 0.5f;
     const float centerX = (bounds.Min.x + bounds.Max.x) * 0.5f;
     const float halfExtentZ = bounds.Max.z - centerZ;
@@ -2159,7 +2159,7 @@ namespace moho
     const STIMap* const map = mMap;
     const float domeElevation = map->mWaterEnabled != 0 ? map->mWaterElevation : bounds.Min.y;
 
-    const Wm3::Vector3f domeOrigin{centerX, 0.0f, centerZ};
+    const moho::math::Vector3f domeOrigin{centerX, 0.0f, centerZ};
     mSkyDome.SetupHorizonAndCirrus(domeOrigin, domeElevation, domeRadius);
 
     return true;
@@ -2171,11 +2171,11 @@ namespace moho
    * What it does:
    * Returns world bounds computed from the terrain heightfield hierarchy.
    */
-  Wm3::AxisAlignedBox3f CWldTerrainRes::GetWorldBounds() const
+  moho::math::AxisAlignedBox3f CWldTerrainRes::GetWorldBounds() const
   {
     const CHeightField* const field = mMap->mHeightField.get();
     if (field == nullptr) {
-      return Wm3::AxisAlignedBox3f{};
+      return moho::math::AxisAlignedBox3f{};
     }
 
     const CHeightFieldTier* const firstTier = field->mGrids.begin();
@@ -2214,13 +2214,13 @@ namespace moho
    * What it does:
    * Returns sun direction vector.
    */
-  Wm3::Vector3f CWldTerrainRes::GetSunDirection() const
+  moho::math::Vector3f CWldTerrainRes::GetSunDirection() const
   {
     // Test aid (ren_SunTestElevation): a sun at a chosen height and compass heading, whatever the map says.
     if (ren_SunTestElevation > 0.0f) {
       const float elevation = ren_SunTestElevation * 0.0174532925f;
       const float azimuth = ren_SunTestAzimuth * 0.0174532925f;
-      Wm3::Vector3f sun;
+      moho::math::Vector3f sun;
       sun.x = std::cos(elevation) * std::sin(azimuth);
       sun.y = std::sin(elevation);
       sun.z = std::cos(elevation) * std::cos(azimuth);
@@ -2236,7 +2236,7 @@ namespace moho
    * Sets sun direction vector.
    */
   void CWldTerrainRes::SetSunDirection(
-    const Wm3::Vector3f& direction
+    const moho::math::Vector3f& direction
   )
   {
     mSunDirection = direction;
@@ -2248,7 +2248,7 @@ namespace moho
    * What it does:
    * Returns sun ambience vector.
    */
-  Wm3::Vector3f CWldTerrainRes::GetSunAmbience() const
+  moho::math::Vector3f CWldTerrainRes::GetSunAmbience() const
   {
     return mSunAmbience;
   }
@@ -2260,7 +2260,7 @@ namespace moho
    * Sets sun ambience vector.
    */
   void CWldTerrainRes::SetSunAmbience(
-    const Wm3::Vector3f& ambience
+    const moho::math::Vector3f& ambience
   )
   {
     mSunAmbience = ambience;
@@ -2348,7 +2348,7 @@ namespace moho
    * What it does:
    * Returns sun color vector.
    */
-  Wm3::Vector3f CWldTerrainRes::GetSunColor() const
+  moho::math::Vector3f CWldTerrainRes::GetSunColor() const
   {
     return mSunColor;
   }
@@ -2360,7 +2360,7 @@ namespace moho
    * Sets sun color vector.
    */
   void CWldTerrainRes::SetSunColor(
-    const Wm3::Vector3f& color
+    const moho::math::Vector3f& color
   )
   {
     mSunColor = color;
@@ -2372,7 +2372,7 @@ namespace moho
    * What it does:
    * Returns shadow-fill color vector.
    */
-  Wm3::Vector3f CWldTerrainRes::GetShadowFillColor() const
+  moho::math::Vector3f CWldTerrainRes::GetShadowFillColor() const
   {
     return mShadowFillColor;
   }
@@ -2384,7 +2384,7 @@ namespace moho
    * Sets shadow-fill color vector.
    */
   void CWldTerrainRes::SetShadowFillColor(
-    const Wm3::Vector3f& color
+    const moho::math::Vector3f& color
   )
   {
     mShadowFillColor = color;
@@ -2735,7 +2735,7 @@ namespace moho
     }
 
     CHeightField* const field = mMap->mHeightField.get();
-    const Wm3::AxisAlignedBox3f cameraAabb = field->ConvexIntersection(camera->CameraGetView().solid2);
+    const moho::math::AxisAlignedBox3f cameraAabb = field->ConvexIntersection(camera->CameraGetView().solid2);
 
     gpg::Rect2i cameraRect{};
     cameraRect.x0 = static_cast<std::int32_t>(std::floor(cameraAabb.Min.x));
@@ -3145,7 +3145,7 @@ namespace moho
       return;
     }
 
-    Wm3::Vector3f dimensions{};
+    moho::math::Vector3f dimensions{};
     (void)sheet->GetDimensions(&dimensions);
 
     const std::int32_t height = static_cast<std::int32_t>(dimensions.y);
@@ -3197,7 +3197,7 @@ namespace moho
       return;
     }
 
-    Wm3::Vector3f dimensions{};
+    moho::math::Vector3f dimensions{};
     (void)sheet->GetDimensions(&dimensions);
     const std::int32_t height = static_cast<std::int32_t>(dimensions.y);
 
@@ -3234,7 +3234,7 @@ namespace moho
       return;
     }
 
-    Wm3::Vector3f dimensions{};
+    moho::math::Vector3f dimensions{};
     (void)sheet->GetDimensions(&dimensions);
     const std::int32_t textureWidth = static_cast<std::int32_t>(dimensions.x);
 
@@ -3281,7 +3281,7 @@ namespace moho
   {
     CD3DDynamicTextureSheet* const sheet = textureSheet.get();
 
-    Wm3::Vector3f dimensions{};
+    moho::math::Vector3f dimensions{};
     (void)sheet->GetDimensions(&dimensions);
     const std::int32_t width = static_cast<std::int32_t>(dimensions.x);
     const std::int32_t height = static_cast<std::int32_t>(dimensions.y);
@@ -3597,7 +3597,7 @@ namespace moho
 
     // 0x008A3E90-0x008A3F2C: the three per-texel water byte planes are sized
     // from the water map's own dimensions.
-    Wm3::Vector3f waterMapDimensions{};
+    moho::math::Vector3f waterMapDimensions{};
     (void)mWaterMapTexture->GetDimensions(&waterMapDimensions);
     const std::size_t waterPlaneBytes =
       static_cast<std::size_t>(static_cast<std::int32_t>(waterMapDimensions.y * waterMapDimensions.x));
@@ -4192,7 +4192,7 @@ namespace moho
     if (version >= 0x3Au) {
       mSkyDome.Load(version, reader);
     } else {
-      const Wm3::AxisAlignedBox3f bounds = GetWorldBounds();
+      const moho::math::AxisAlignedBox3f bounds = GetWorldBounds();
       const float centerX = (bounds.Max.x + bounds.Min.x) * 0.5f;
       const float centerY = (bounds.Min.y + bounds.Max.y) * 0.5f;
       const float centerZ = (bounds.Max.z + bounds.Min.z) * 0.5f;
@@ -4202,7 +4202,7 @@ namespace moho
       const float domeRadius = static_cast<float>(std::sqrt(halfX * halfX + halfY * halfY) / std::cos(0x1.41b2f6p+0));
       const float sunElevation = mMap->mWaterEnabled ? mMap->mWaterElevation : bounds.Min.y;
 
-      const Wm3::Vector3f domeOrigin{centerX, centerY, centerZ};
+      const moho::math::Vector3f domeOrigin{centerX, centerY, centerZ};
       mSkyDome.SetupHorizonAndCirrus(domeOrigin, sunElevation, domeRadius);
     }
   }

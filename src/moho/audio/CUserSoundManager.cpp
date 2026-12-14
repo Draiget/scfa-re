@@ -483,11 +483,11 @@ namespace
    * sounds as if on the horizon (issue #23).
    */
   [[nodiscard]] float ComputeCueAngleDegrees(
-    const Wm3::Vec3f& worldPos,
-    const Wm3::Vec3f& listenerPos
+    const moho::math::Vector3f& worldPos,
+    const moho::math::Vector3f& listenerPos
   )
   {
-    const Wm3::Vec3f delta{
+    const moho::math::Vector3f delta{
       worldPos.x - listenerPos.x,
       worldPos.y - listenerPos.y,
       worldPos.z - listenerPos.z,
@@ -536,7 +536,7 @@ namespace
 
     (void)entity->GetInterpolatedTransform(0.0f);
     const moho::VTransform transform = entity->GetInterpolatedTransform(interpolationAlpha);
-    const Wm3::Vec3f emitterPosition{transform.pos_.x, transform.pos_.y, transform.pos_.z};
+    const moho::math::Vector3f emitterPosition{transform.pos_.x, transform.pos_.y, transform.pos_.z};
     moho::AudioEngine::Calculate3D(&emitterPosition, engine, record->mCue);
 
     if (record->mAngleVariableIndex == 0xFFFFu || record->mCue == nullptr) {
@@ -1257,7 +1257,7 @@ namespace moho
       }
 
       const auto layer = static_cast<ELayer>(entity->mVariableData.mLayerMask);
-      const Wm3::Vector3f& position = entity->mVariableData.mCurTransform.pos_;
+      const moho::math::Vector3f& position = entity->mVariableData.mCurTransform.pos_;
 
       // Ambient loop: the entity's own inline HSndEntityLoop, started once and
       // then held down by its mLoopIndex leaving -1 (0x008ACA2F..0x008ACAE4).
@@ -1478,7 +1478,7 @@ namespace moho
       if (CameraImpl* const camera = camManager->GetCamera(kWorldCameraName); camera != nullptr) {
         VTransform listenerTransform = camera->CameraGetView().tranform;
         const float targetZoom = camera->CameraGetTargetZoom();
-        const Wm3::Vec3f& cameraOffset = camera->CameraGetOffset();
+        const moho::math::Vector3f& cameraOffset = camera->CameraGetOffset();
         listenerTransform.pos_.x = cameraOffset.x;
         listenerTransform.pos_.y = cameraOffset.y + targetZoom;
         listenerTransform.pos_.z = cameraOffset.z;
@@ -2061,7 +2061,7 @@ namespace moho
   CUserSoundManager::EFilterType CUserSoundManager::FilterSound(
     const CSndParams* const params,
     const ELayer layer,
-    const Wm3::Vec3f* const worldPos
+    const moho::math::Vector3f* const worldPos
   ) const
   {
     if (params == nullptr) {

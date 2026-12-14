@@ -79,7 +79,7 @@ namespace gpg::gal
      * Builds one axis-angle rotation matrix through the D3DX lane and
      * returns `outMatrix`.
      */
-    Matrix* rotationAxis(Matrix* outMatrix, const Wm3::Vector3f* axis, float angle);
+    Matrix* rotationAxis(Matrix* outMatrix, const moho::math::Vector3f* axis, float angle);
 
     /**
      * Address: 0x00940750 (FUN_00940750, ?rotationQuaternion@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBUQuaternion@23@@Z)
@@ -88,6 +88,6 @@ namespace gpg::gal
      * Builds one quaternion rotation matrix through the D3DX lane and
      * returns `outMatrix`.
      */
-    Matrix* rotationQuaternion(Matrix* outMatrix, const Wm3::Quaternionf* rotation);
+    Matrix* rotationQuaternion(Matrix* outMatrix, const moho::math::Quaternionf* rotation);
   } // namespace Math
 } // namespace gpg::gal

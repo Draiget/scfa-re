@@ -10,7 +10,7 @@
 #define NOMINMAX
 #endif
 #include <functional>
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 #include <winsock2.h>
 #include <Windows.h>
 

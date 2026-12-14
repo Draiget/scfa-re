@@ -10,8 +10,8 @@
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/math/VMatrix4.h"
 #include "VTransform.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -144,7 +144,7 @@ namespace moho
      * pixel, which is why the minimap drew no camera outline at all.
      */
     [[nodiscard]] GeomLine3 Unproject(
-      const Wm3::Vector2f& screenPoint,
+      const moho::math::Vector2f& screenPoint,
       float viewportX0,
       float viewportX1,
       float viewportY0,
@@ -165,7 +165,7 @@ namespace moho
      * vertical pair is deliberately inverted, exactly as `Project`'s own
      * one-argument wrapper at 0x00471080 inverts it.
      */
-    [[nodiscard]] GeomLine3 Unproject(const Wm3::Vector2f& screenPoint) const;
+    [[nodiscard]] GeomLine3 Unproject(const moho::math::Vector2f& screenPoint) const;
 
     /**
      * Address: 0x00470F60 (FUN_00470F60, Moho::GeomCamera3::Project)
@@ -177,8 +177,8 @@ namespace moho
      * caller-provided screen rectangle bounds.
      */
     [[nodiscard]]
-    Wm3::Vector2f Project(
-      const Wm3::Vector3f& worldPoint,
+    moho::math::Vector2f Project(
+      const moho::math::Vector3f& worldPoint,
       float viewportX0,
       float viewportX1,
       float viewportY0,
@@ -193,7 +193,7 @@ namespace moho
      * What it does:
      * Projects one world point to current camera viewport coordinates.
      */
-    [[nodiscard]] Wm3::Vector2f Project(const Wm3::Vector3f& worldPoint) const;
+    [[nodiscard]] moho::math::Vector2f Project(const moho::math::Vector3f& worldPoint) const;
 
     /**
      * Address: 0x004711C0 (FUN_004711C0, Moho::GeomCamera3::Unproject)
@@ -215,7 +215,7 @@ namespace moho
      * Reorients camera transform to look from `eye` toward `target` using
      * `up` as roll reference, then rebuilds derived matrices/solids.
      */
-    void LookAt(const Wm3::Vector3f& eye, const Wm3::Vector3f& target, const Wm3::Vector3f& up);
+    void LookAt(const moho::math::Vector3f& eye, const moho::math::Vector3f& target, const moho::math::Vector3f& up);
 
     /**
      * Address: 0x00471610 (FUN_00471610, Moho::GeomCamera3::ViewInitOrtho)
@@ -258,8 +258,12 @@ namespace moho
    * Writes a right-handed view matrix built from `eye`/`target`/`up` vectors
    * into `dest` and returns `dest` for chaining callsites.
    */
-  VMatrix4*
-  VEC_LookAtMatrix(const Wm3::Vector3f& eye, const Wm3::Vector3f& target, VMatrix4* dest, const Wm3::Vector3f& up);
+  VMatrix4* VEC_LookAtMatrix(
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
+    VMatrix4* dest,
+    const moho::math::Vector3f& up
+  );
 
   /**
    * Address: 0x004EF930 (FUN_004EF930, ?VEC_LookAtViewMatrix@Moho@@YA?AUVMatrix4@1@ABV?$Vector3@M@Wm3@@00@Z)
@@ -269,8 +273,12 @@ namespace moho
    * orientation rows from `VEC_LookAtMatrix` and composing translated row-3
    * lanes (`-dot(position, basisAxis)`).
    */
-  VMatrix4*
-  VEC_LookAtViewMatrix(const Wm3::Vector3f& eye, const Wm3::Vector3f& target, VMatrix4* dest, const Wm3::Vector3f& up);
+  VMatrix4* VEC_LookAtViewMatrix(
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
+    VMatrix4* dest,
+    const moho::math::Vector3f& up
+  );
 
   /**
    * Address: 0x00858EA1..0x00858FD8 (inlined into Moho::CWldSession::DrawEconomyOverlay)
@@ -318,7 +326,8 @@ namespace moho
    * the first point rather than from infinities, which is why the caller
    * always hands it a full set.
    */
-  Wm3::AxisAlignedBox3f* EncloseCornerSet(Wm3::AxisAlignedBox3f* outBox, const Wm3::Vector3f* corners);
+  moho::math::AxisAlignedBox3f*
+  EncloseCornerSet(moho::math::AxisAlignedBox3f* outBox, const moho::math::Vector3f* corners);
 
   /**
    * Address: 0x007E9AD0 (FUN_007E9AD0, sub_7E9AD0)
@@ -330,7 +339,10 @@ namespace moho
    * box is not a box - transforming only min and max would be wrong for any
    * matrix with rotation or perspective.
    */
-  Wm3::AxisAlignedBox3f*
-  ProjectBoxByMatrix(const VMatrix4* matrix, const Wm3::AxisAlignedBox3f* box, Wm3::AxisAlignedBox3f* outBox);
+  moho::math::AxisAlignedBox3f* ProjectBoxByMatrix(
+    const VMatrix4* matrix,
+    const moho::math::AxisAlignedBox3f* box,
+    moho::math::AxisAlignedBox3f* outBox
+  );
 
 } // namespace moho

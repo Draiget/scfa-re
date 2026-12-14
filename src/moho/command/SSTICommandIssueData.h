@@ -8,7 +8,7 @@
 #include "lua/LuaObject.h"
 #include "moho/sim/SOCellPos.h"
 #include "SSTITarget.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace moho
 {
@@ -109,7 +109,7 @@ namespace moho
     SSTITarget mTarget;                          // +0x10
     SSTITarget mTarget2;                         // +0x24
     int32_t unk38;                               // +0x38
-    Wm3::Quatf mOri;                             // +0x3C
+    moho::math::Quaternionf mOri;                // +0x3C
     float unk4C;                                 // +0x4C
     RUnitBlueprint* mBlueprint;                  // +0x50
     int32_t unk54;                               // +0x54

@@ -41,7 +41,7 @@ namespace moho
   [[nodiscard]] bool MOTION_TakeSurfaceHits(
     const CUnitMotion& motion,
     EEntityType flags,
-    const Wm3::Box3f& box,
+    const moho::math::Box3f& box,
     gpg::core::FastVectorN<CollisionResult, 10>& out
   );
 } // namespace moho

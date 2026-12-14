@@ -106,8 +106,8 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL3_INCLUDE_DIRS "${SCFA_DEPENDENCIES_DIR}/SDL3/include")
 set(SDL3_LIBRARIES SDL3-static)
 add_subdirectory("${SCFA_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
-# FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's and
-# Wild Magic's do on Windows (cmake/ScfaWarnings.cmake).
+# FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's do
+# on Windows (cmake/ScfaWarnings.cmake).
 target_compile_options(FAudio-static PRIVATE -w)
 
 # Lowercase spellings of POSIX stand-in headers the client includes (the file system is
@@ -303,7 +303,7 @@ endforeach()
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
 target_link_libraries(scfa_client_objs PUBLIC scfa_online)
-target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings Wm3Headers zlib123 scfa_monocypher scfa_zstd
+target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_ffmpeg scfa_netlink)
 target_include_directories(scfa_client_objs PRIVATE

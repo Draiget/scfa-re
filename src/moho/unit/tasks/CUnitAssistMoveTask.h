@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/task/CCommandTask.h"
 
@@ -127,7 +127,7 @@ namespace moho
 
     CCommandTask* mDispatchTask;                 // 0x30
     SNavGoal mMoveGoal;                          // 0x34
-    Wm3::Vector3f mMoveGoalWorldPosition;        // 0x58
+    moho::math::Vector3f mMoveGoalWorldPosition; // 0x58
     std::uint8_t mHasPathFindingPickupCandidate; // 0x64
     std::uint8_t mPad65_67[3];                   // 0x65
   };

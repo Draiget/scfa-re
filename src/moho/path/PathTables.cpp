@@ -3769,7 +3769,7 @@ namespace moho
         if (const int logAbove = FLOW_LogLongSearches(); logAbove > 0 && impl.mBase.mExpandCount > logAbove) {
           const auto* const finder = dynamic_cast<const CAiPathFinder*>(impl.mBase.CurrentTraveler());
           if (finder != nullptr && finder->mUnit != nullptr) {
-            const Wm3::Vec3f& pos = finder->mUnit->GetPosition();
+            const moho::math::Vector3f& pos = finder->mUnit->GetPosition();
             gpg::Logf(
               "LONGPATH unit %d at (%.0f,%.0f) goal [%d,%d,%d,%d] inner [%d,%d,%d,%d] fits %u expansions %d reached %d "
               "closest (%d,%d) field %d",

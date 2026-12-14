@@ -143,14 +143,14 @@ namespace scfa::editor
       }
       int reseated = 0;
       if (sim.mOGrid != nullptr && !gNoReseat) {
-        const Wm3::Vector3f centre{
+        const moho::math::Vector3f centre{
           static_cast<float>(area.x0 + area.x1) * 0.5f, 0.0f, static_cast<float>(area.z0 + area.z1) * 0.5f
         };
-        const Wm3::Vector3f extents{
+        const moho::math::Vector3f extents{
           static_cast<float>(area.x1 - area.x0), 100.0f, static_cast<float>(area.z1 - area.z0)
         };
-        const moho::VAxes3 axes{Wm3::Quaternionf(0.0f, 0.0f, 0.0f, 0.0f)};
-        const Wm3::Box3f box{centre, &axes.vX, &extents.x};
+        const moho::VAxes3 axes{moho::math::Quaternionf(0.0f, 0.0f, 0.0f, 0.0f)};
+        const moho::math::Box3f box{centre, &axes.vX, &extents.x};
         gpg::core::FastVectorN<moho::CollisionResult, 10> hits{};
         sim.mOGrid->CollectEntitiesInBox(hits, moho::ENTITYTYPE_Unit, box);
         for (const moho::CollisionResult& hit : hits) {

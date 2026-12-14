@@ -25,7 +25,7 @@ namespace
    */
   void DrawSteeringWaypoints(
     moho::Sim* const sim,
-    const Wm3::Vector3f* const waypoints,
+    const moho::math::Vector3f* const waypoints,
     const int waypointCount
   )
   {
@@ -35,7 +35,7 @@ namespace
 
     moho::CDebugCanvas* const debugCanvas = sim->GetDebugCanvas();
 
-    Wm3::Vector3f up{};
+    moho::math::Vector3f up{};
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
@@ -105,7 +105,7 @@ namespace moho
 
       IAiSteering* const steering = unit->AiSteering;
       if (steering != nullptr) {
-        Wm3::Vector3f waypoints[4]{};
+        moho::math::Vector3f waypoints[4]{};
         const int waypointCount = steering->GetWaypoints(waypoints);
         DrawSteeringWaypoints(sim, waypoints, waypointCount);
       }

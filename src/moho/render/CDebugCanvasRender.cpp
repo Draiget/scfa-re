@@ -268,8 +268,8 @@ void CDebugCanvas::Render(
   primBatcher->SetProjectionMatrix(projection);
   primBatcher->SetViewMatrix(VMatrix4::Identity());
 
-  constexpr Wm3::Vector3f kScreenTextXAxis{1.0f, 0.0f, 0.0f};
-  constexpr Wm3::Vector3f kScreenTextYAxis{0.0f, -1.0f, 0.0f};
+  constexpr moho::math::Vector3f kScreenTextXAxis{1.0f, 0.0f, 0.0f};
+  constexpr moho::math::Vector3f kScreenTextYAxis{0.0f, -1.0f, 0.0f};
   for (const SDebugWorldText& worldEntry : worldText) {
     const float clipX = (worldEntry.position.x * camera.viewProjection.r[0].x) +
       (worldEntry.position.y * camera.viewProjection.r[1].x) + (worldEntry.position.z * camera.viewProjection.r[2].x) +
@@ -286,7 +286,7 @@ void CDebugCanvas::Render(
     const float ndcY = clipY * inverseW;
     const float screenX = ((ndcX - -1.0f) * widthF) * 0.5f;
     const float screenY = (((ndcY - -1.0f) * (-heightF)) * 0.5f) + heightF;
-    const Wm3::Vector3f screenOrigin{
+    const moho::math::Vector3f screenOrigin{
       static_cast<float>(std::floor(screenX)),
       static_cast<float>(std::floor(screenY)),
       0.0f,

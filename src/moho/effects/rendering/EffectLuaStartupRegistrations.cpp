@@ -48,7 +48,7 @@ namespace moho
   int ExecuteAddBeamSimCommand(
     Sim* sim,
     CSimConCommand::ParsedCommandArgs* commandArgs,
-    Wm3::Vector3f* worldPos,
+    moho::math::Vector3f* worldPos,
     CArmyImpl* focusArmy,
     EntitySetTemplate<Unit>* selectedUnits
   );
@@ -110,7 +110,7 @@ namespace
   constexpr const char* kUnknownBeamKindErrorText = "Unknown beam kind: %s";
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormPrevious = nullptr;
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormAnchor = nullptr;
-  Wm3::Vector3f gAddBeamStartPoint{};
+  moho::math::Vector3f gAddBeamStartPoint{};
   bool gAddBeamCaptureStartPending = true;
 
   [[nodiscard]] moho::CScrLuaInitFormSet* FindSimLuaInitFormSet() noexcept
@@ -150,8 +150,8 @@ namespace
     return luaContext->l_G->globalUserData;
   }
 
-  [[nodiscard]] Wm3::Vec3f NormalizeXZ(
-    const Wm3::Vec3f& value
+  [[nodiscard]] moho::math::Vector3f NormalizeXZ(
+    const moho::math::Vector3f& value
   ) noexcept
   {
     const float lengthXZ = std::sqrt((value.x * value.x) + (value.z * value.z));
@@ -177,7 +177,7 @@ namespace
   }
 
   [[nodiscard]] moho::VTransform BuildHeadingTransform(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const float heading
   ) noexcept
   {
@@ -213,7 +213,7 @@ namespace
    */
   [[nodiscard]] moho::CDecalHandle* CreateDecalFromTransform(
     const moho::VTransform& transform,
-    const Wm3::Vec3f& size,
+    const moho::math::Vector3f& size,
     moho::Sim* const sim,
     const float duration,
     const fa::string& textureNamePrimary,
@@ -232,15 +232,15 @@ namespace
     const std::uint32_t startTick = ComputeDecalStartTick(sim, duration);
 
     const moho::VAxes3 orientAxes(transform.orient_);
-    const Wm3::Vec3f forwardXZ = NormalizeXZ(orientAxes.vZ);
-    const Wm3::Vec3f rightXZ = NormalizeXZ(orientAxes.vX);
+    const moho::math::Vector3f forwardXZ = NormalizeXZ(orientAxes.vZ);
+    const moho::math::Vector3f rightXZ = NormalizeXZ(orientAxes.vX);
 
-    Wm3::Vec3f position{};
+    moho::math::Vector3f position{};
     position.x = transform.pos_.x - ((rightXZ.x * size.x) * 0.5f) - ((forwardXZ.x * size.z) * 0.5f);
     position.y = transform.pos_.y - ((rightXZ.y * size.x) * 0.5f) - ((forwardXZ.y * size.z) * 0.5f);
     position.z = transform.pos_.z - ((rightXZ.z * size.x) * 0.5f) - ((forwardXZ.z * size.z) * 0.5f);
 
-    Wm3::Vec3f rotation{};
+    moho::math::Vector3f rotation{};
     const float headingNumerator =
       2.0f * ((transform.orient_.x * transform.orient_.z) + (transform.orient_.w * transform.orient_.y));
     // Forward-axis z is `1 - (y*y + x*x) * 2`, the same column
@@ -1190,8 +1190,8 @@ namespace moho
     params.mAttachEntity = nullptr;
     params.mAttachArmyIndex = -1;
     params.mAttachBoneIndex = -1;
-    params.mStart = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
-    params.mEnd = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+    params.mStart = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
+    params.mEnd = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     params.mLifetime = 1.0f;
     params.mWidth = 1.0f;
     params.mTextureScale = 1.0f;
@@ -1319,8 +1319,8 @@ namespace moho
     params.mAttachEntity = nullptr;
     params.mAttachArmyIndex = -1;
     params.mAttachBoneIndex = -1;
-    params.mStart = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
-    params.mEnd = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+    params.mStart = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
+    params.mEnd = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     params.mLifetime = 1.0f;
     params.mWidth = 1.0f;
     params.mTextureScale = 1.0f;
@@ -1551,7 +1551,7 @@ namespace moho
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, true);
     const VTransform boneTransform = entity->GetBoneWorldTransform(boneIndex);
-    const Wm3::Vector3f bonePosition = boneTransform.pos_;
+    const moho::math::Vector3f bonePosition = boneTransform.pos_;
 
     LuaPlus::LuaObject armyObject(LuaPlus::LuaStackObject(state, 3));
     const int armyIndex = ARMY_IndexFromLuaState(state, armyObject);
@@ -1651,7 +1651,7 @@ namespace moho
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, true);
     const VTransform boneTransform = entity->GetBoneWorldTransform(boneIndex);
-    const Wm3::Vector3f bonePosition = boneTransform.pos_;
+    const moho::math::Vector3f bonePosition = boneTransform.pos_;
 
     LuaPlus::LuaObject armyObject(LuaPlus::LuaStackObject(state, 3));
     const int armyIndex = ARMY_IndexFromLuaState(state, armyObject);
@@ -2000,7 +2000,7 @@ namespace moho
     SEfxCurve curve = *effect->GetCurveParam(curveParamIndex);
     const float oldCurveLength = curve.mBoundsMax.x - curve.mBoundsMin.x;
     const float xScale = (newCurveLength - 0.0f) / oldCurveLength;
-    for (Wm3::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
+    for (moho::math::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
       key->x *= xScale;
     }
 
@@ -2065,7 +2065,7 @@ namespace moho
     const float size = sizeArg.GetNumber();
 
     SEfxCurve curve{};
-    const Wm3::Vector3f key{0.0f, height, size};
+    const moho::math::Vector3f key{0.0f, height, size};
     moho::InsertEmitterCurveKey(curve, key);
     moho::EFFECT_Op(
       moho::EEffectOp::SetCurve, {.effect = effect, .param = curveParamIndex, .curve = &curve}
@@ -2385,7 +2385,7 @@ namespace moho
     lua_settop(rawState, 11);
 
     const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 1));
-    const Wm3::Vec3f position = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+    const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
 
     LuaPlus::LuaStackObject headingArg(state, 2);
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
@@ -2428,7 +2428,7 @@ namespace moho
       sizeZArg.TypeError("number");
     }
     const float sizeZ = lua_tonumber(rawState, 7);
-    const Wm3::Vec3f size{sizeX, 1.0f, sizeZ};
+    const moho::math::Vector3f size{sizeX, 1.0f, sizeZ};
 
     LuaPlus::LuaStackObject lodArg(state, 8);
     if (lua_type(rawState, 8) != LUA_TNUMBER) {
@@ -2530,7 +2530,7 @@ namespace moho
     lua_settop(rawState, 9);
 
     const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 1));
-    const Wm3::Vec3f position = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+    const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
 
     LuaPlus::LuaStackObject headingArg(state, 2);
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
@@ -2557,7 +2557,7 @@ namespace moho
       sizeZArg.TypeError("number");
     }
     const float sizeZ = lua_tonumber(rawState, 5);
-    const Wm3::Vec3f size{sizeX, 1.0f, sizeZ};
+    const moho::math::Vector3f size{sizeX, 1.0f, sizeZ};
 
     LuaPlus::LuaStackObject lodArg(state, 6);
     if (lua_type(rawState, 6) != LUA_TNUMBER) {
@@ -2653,10 +2653,10 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-    Wm3::Vec3f localOffset{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f localOffset{0.0f, 0.0f, 0.0f};
     if (lua_type(rawState, 2) != LUA_TNIL) {
       const LuaPlus::LuaObject offsetObject(LuaPlus::LuaStackObject(state, 2));
-      localOffset = SCR_FromLuaCopy<Wm3::Vec3f>(offsetObject);
+      localOffset = SCR_FromLuaCopy<moho::math::Vector3f>(offsetObject);
     }
 
     LuaPlus::LuaStackObject boneArg(state, 3);
@@ -2681,7 +2681,7 @@ namespace moho
       sizeZArg.TypeError("number");
     }
     const float sizeZ = lua_tonumber(rawState, 6);
-    const Wm3::Vec3f size{sizeX, 1.0f, sizeZ};
+    const moho::math::Vector3f size{sizeX, 1.0f, sizeZ};
 
     LuaPlus::LuaStackObject lodArg(state, 7);
     if (lua_type(rawState, 7) != LUA_TNUMBER) {
@@ -2703,7 +2703,7 @@ namespace moho
     // from the .asm's `call Moho__MultQuadVec`) rotates via Moho::MultQuadVec,
     // not the generic Quaternion::Rotate (upstream WildMagic, .w-scalar
     // ToMat3()) this replaces.
-    Wm3::Vec3f worldOffset{};
+    moho::math::Vector3f worldOffset{};
     MultQuadVec(&worldOffset, &localOffset, &transform.orient_);
     transform.pos_.x += worldOffset.x;
     transform.pos_.y += worldOffset.y;
@@ -2751,7 +2751,7 @@ namespace moho
   int ExecuteAddBeamSimCommand(
     Sim* const sim,
     CSimConCommand::ParsedCommandArgs* const commandArgs,
-    Wm3::Vector3f* const worldPos,
+    moho::math::Vector3f* const worldPos,
     CArmyImpl* const focusArmy,
     EntitySetTemplate<Unit>* const selectedUnits
   )
@@ -2759,7 +2759,7 @@ namespace moho
     (void)focusArmy;
     (void)selectedUnits;
 
-    if (!worldPos || !Wm3::Vector3f::IsntNaN(worldPos)) {
+    if (!worldPos || !moho::math::Vector3f::IsntNaN(worldPos)) {
       return 0;
     }
 

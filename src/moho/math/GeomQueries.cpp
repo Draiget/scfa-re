@@ -1,4 +1,4 @@
-#include "moho/math/Wm3Queries.h"
+#include "moho/math/GeomQueries.h"
 
 #include <cmath>
 
@@ -10,14 +10,15 @@
 // Wild Magic member (Dot, FAbs, Sqrt: IntrSegment3Sphere3<float>::Find stores
 // kDiff.Dot(kDiff) at 0x00A47214 before subtracting the squared radius).
 // Where the binary calls the out-of-line SSE Vector3 operators (operator+
-// 0x00428DB0, scalar * vector 0x005006F0) the code below uses Wild Magic's
-// float operators.
+// 0x00428DB0, scalar * vector 0x005006F0) the code below uses the vector
+// types' float operators (moho/math/Vector3.h), which compute what Wild Magic's
+// did.
 
 namespace
 {
   using fa::X87Float;
-  using Wm3::Vector2f;
-  using Wm3::Vector3f;
+  using moho::math::Vector2f;
+  using moho::math::Vector3f;
 
   /// `fstp dword`.
   [[nodiscard]] float Store(
@@ -91,7 +92,7 @@ namespace
   }
 
   /// Math<float>::FAbs inlined: `fabs` of the stored argument, stored.
-  [[nodiscard]] float FAbs(
+  [[nodiscard]] float BinaryFAbs(
     const float value
   ) noexcept
   {
@@ -100,7 +101,7 @@ namespace
 
   /// Math<float>::Sqrt: `_CIsqrt` (0x00A91000) runs `fsqrt` under 24-bit
   /// precision control, one rounding of the root to a float.
-  [[nodiscard]] float Sqrt(
+  [[nodiscard]] float BinarySqrt(
     const float value
   ) noexcept
   {
@@ -108,11 +109,11 @@ namespace
   }
 
   /// Math<float>::InvSqrt: `fld1; fdivr` of the root on the stack, stored.
-  [[nodiscard]] float InvSqrt(
+  [[nodiscard]] float BinaryInvSqrt(
     const float value
   ) noexcept
   {
-    return Store(X87Float(1.0f) / Sqrt(value));
+    return Store(X87Float(1.0f) / BinarySqrt(value));
   }
 
   /// IntrLine3Box3<float>::Clip (0x00A4FCC0): the products stay on the stack
@@ -153,7 +154,7 @@ namespace
     float t1,
     const Vector3f& origin,
     const Vector3f& direction,
-    const Wm3::Box3f& box,
+    const moho::math::Box3f& box,
     const bool solid,
     Vector3f points[2]
   ) noexcept
@@ -186,7 +187,7 @@ namespace
   /// DistVector2Box2<float>::GetSquared (the closest point is not kept).
   [[nodiscard]] float SquaredDistanceVector2Box2(
     const Vector2f& point,
-    const Wm3::Box2f& box
+    const moho::math::Box2f& box
   ) noexcept
   {
     const Vector2f diff = Sub(point, box.Center);
@@ -205,7 +206,7 @@ namespace
   }
 } // namespace
 
-namespace Wm3
+namespace moho::math
 {
   int FindSegment3Box3(
     const Segment3f& segment,
@@ -240,16 +241,16 @@ namespace Wm3
     // 0x00A472AD..0x00A472BE: the product is compared on the stack - two
     // values a hair either side of the sphere give one past the float range.
     if (X87Float(qm) * qp <= X87Float(0.0f)) {
-      const float root = Sqrt(discr);
+      const float root = BinarySqrt(discr);
       const float t = Store(qm > 0.0f ? -X87Float(a1) - root : -X87Float(a1) + root);
       // 0x00A47308..0x00A4735B: formed inline.
       points[0] = Add(segment.Origin, Scale(t, segment.Direction));
       return 1;
     }
 
-    if (qm > 0.0f && FAbs(a1) < segment.Extent) {
+    if (qm > 0.0f && BinaryFAbs(a1) < segment.Extent) {
       if (discr >= kZeroThreshold) {
-        const float root = Sqrt(discr);
+        const float root = BinarySqrt(discr);
         const float t0 = Store(-X87Float(a1) - root);
         const float t1 = Store(-X87Float(a1) + root);
         // 0x00A473DB..0x00A47424: the SSE operators.
@@ -270,9 +271,9 @@ namespace Wm3
   ) noexcept
   {
     const Vector3f centerDiff = Sub(sphere.Center, box.Center);
-    const float ax = FAbs(Dot(centerDiff, box.Axis[0]));
-    const float ay = FAbs(Dot(centerDiff, box.Axis[1]));
-    const float az = FAbs(Dot(centerDiff, box.Axis[2]));
+    const float ax = BinaryFAbs(Dot(centerDiff, box.Axis[0]));
+    const float ay = BinaryFAbs(Dot(centerDiff, box.Axis[1]));
+    const float az = BinaryFAbs(Dot(centerDiff, box.Axis[2]));
     const float dx = Store(X87Float(ax) - box.Extent[0]);
     const float dy = Store(X87Float(ay) - box.Extent[1]);
     const float dz = Store(X87Float(az) - box.Extent[2]);
@@ -361,7 +362,7 @@ namespace Wm3
   ) noexcept
   {
     Vector3f closest;
-    return Sqrt(SquaredDistanceVector3Segment3(point, segment, closest));
+    return BinarySqrt(SquaredDistanceVector3Segment3(point, segment, closest));
   }
 
   bool TestBox2Box2(
@@ -376,29 +377,29 @@ namespace Wm3
     const Vector2f d = Sub(box1.Center, box0.Center);
 
     float absAdB[2][2];
-    absAdB[0][0] = FAbs(Dot(a[0], b[0]));
-    absAdB[0][1] = FAbs(Dot(a[0], b[1]));
-    float absAdD = FAbs(Dot(a[0], d));
+    absAdB[0][0] = BinaryFAbs(Dot(a[0], b[0]));
+    absAdB[0][1] = BinaryFAbs(Dot(a[0], b[1]));
+    float absAdD = BinaryFAbs(Dot(a[0], d));
     float rSum = Store((X87Float(ea[0]) + X87Float(eb[0]) * absAdB[0][0]) + X87Float(eb[1]) * absAdB[0][1]);
     if (absAdD > rSum) {
       return false;
     }
 
-    absAdB[1][0] = FAbs(Dot(a[1], b[0]));
-    absAdB[1][1] = FAbs(Dot(a[1], b[1]));
-    absAdD = FAbs(Dot(a[1], d));
+    absAdB[1][0] = BinaryFAbs(Dot(a[1], b[0]));
+    absAdB[1][1] = BinaryFAbs(Dot(a[1], b[1]));
+    absAdD = BinaryFAbs(Dot(a[1], d));
     rSum = Store((X87Float(ea[1]) + X87Float(eb[0]) * absAdB[1][0]) + X87Float(eb[1]) * absAdB[1][1]);
     if (absAdD > rSum) {
       return false;
     }
 
-    absAdD = FAbs(Dot(b[0], d));
+    absAdD = BinaryFAbs(Dot(b[0], d));
     rSum = Store((X87Float(eb[0]) + X87Float(ea[0]) * absAdB[0][0]) + X87Float(ea[1]) * absAdB[1][0]);
     if (absAdD > rSum) {
       return false;
     }
 
-    absAdD = FAbs(Dot(b[1], d));
+    absAdD = BinaryFAbs(Dot(b[1], d));
     rSum = Store((X87Float(eb[1]) + X87Float(ea[0]) * absAdB[0][1]) + X87Float(ea[1]) * absAdB[1][1]);
     return !(absAdD > rSum);
   }
@@ -408,7 +409,7 @@ namespace Wm3
     const Circle2f& circle
   ) noexcept
   {
-    return Sqrt(SquaredDistanceVector2Box2(circle.Center, box)) <= circle.Radius;
+    return BinarySqrt(SquaredDistanceVector2Box2(circle.Center, box)) <= circle.Radius;
   }
 
   bool TestLine3Box3(
@@ -421,22 +422,22 @@ namespace Wm3
 
     float awdu[3];
     float absCrossDotAxis[3];
-    awdu[1] = FAbs(Dot(line.Direction, box.Axis[1]));
-    awdu[2] = FAbs(Dot(line.Direction, box.Axis[2]));
-    absCrossDotAxis[0] = FAbs(Dot(dirCrossDiff, box.Axis[0]));
+    awdu[1] = BinaryFAbs(Dot(line.Direction, box.Axis[1]));
+    awdu[2] = BinaryFAbs(Dot(line.Direction, box.Axis[2]));
+    absCrossDotAxis[0] = BinaryFAbs(Dot(dirCrossDiff, box.Axis[0]));
     float rhs = Store(X87Float(box.Extent[1]) * awdu[2] + X87Float(box.Extent[2]) * awdu[1]);
     if (absCrossDotAxis[0] > rhs) {
       return false;
     }
 
-    awdu[0] = FAbs(Dot(line.Direction, box.Axis[0]));
-    absCrossDotAxis[1] = FAbs(Dot(dirCrossDiff, box.Axis[1]));
+    awdu[0] = BinaryFAbs(Dot(line.Direction, box.Axis[0]));
+    absCrossDotAxis[1] = BinaryFAbs(Dot(dirCrossDiff, box.Axis[1]));
     rhs = Store(X87Float(box.Extent[0]) * awdu[2] + X87Float(box.Extent[2]) * awdu[0]);
     if (absCrossDotAxis[1] > rhs) {
       return false;
     }
 
-    absCrossDotAxis[2] = FAbs(Dot(dirCrossDiff, box.Axis[2]));
+    absCrossDotAxis[2] = BinaryFAbs(Dot(dirCrossDiff, box.Axis[2]));
     rhs = Store(X87Float(box.Extent[0]) * awdu[1] + X87Float(box.Extent[1]) * awdu[0]);
     return !(absCrossDotAxis[2] > rhs);
   }
@@ -448,7 +449,7 @@ namespace Wm3
   {
     const Vector3f diff = Sub(point, box.Center);
     for (int i = 0; i < 3; ++i) {
-      if (FAbs(Dot(diff, box.Axis[i])) > box.Extent[i]) {
+      if (BinaryFAbs(Dot(diff, box.Axis[i])) > box.Extent[i]) {
         return false;
       }
     }
@@ -569,7 +570,7 @@ namespace Wm3
       const float vSqr = Store((X87Float(vx) * vx + X87Float(vy) * vy) + X87Float(vz) * vz);
       const float dot = Store((X87Float(dx) * vx + X87Float(dy) * vy) + X87Float(dz) * vz);
       const float diff = Store(((X87Float(dx) * dx + X87Float(dy) * dy) + X87Float(dz) * dz) - rSqr);
-      const float inv = InvSqrt(FAbs(Store(X87Float(dot) * dot - X87Float(vSqr) * diff)));
+      const float inv = BinaryInvSqrt(BinaryFAbs(Store(X87Float(dot) * dot - X87Float(vSqr) * diff)));
       return Store(X87Float(diff) * inv / (X87Float(1.0f) - X87Float(dot) * inv));
     }
 
@@ -584,7 +585,7 @@ namespace Wm3
     {
       const float dot = Store(X87Float(vx) * dx + X87Float(vz) * dz);
       const float diff = Store((X87Float(dx) * dx + X87Float(dz) * dz) - rSqr);
-      const float inv = InvSqrt(FAbs(Store(X87Float(dot) * dot - X87Float(vSqr) * diff)));
+      const float inv = BinaryInvSqrt(BinaryFAbs(Store(X87Float(dot) * dot - X87Float(vSqr) * diff)));
       return Store(X87Float(diff) * inv / (X87Float(1.0f) - X87Float(dot) * inv));
     }
 
@@ -937,4 +938,4 @@ namespace Wm3
     contactPoint = Add(Add(Add(box.Center, alongX), alongY), alongZ);
     return true;
   }
-} // namespace Wm3
+} // namespace moho::math

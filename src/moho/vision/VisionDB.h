@@ -9,9 +9,9 @@
 #include "legacy/containers/Vector.h"
 #include "gpg/core/containers/FastVector.h"
 #include "moho/containers/TDatList.h"
-#include "Wm3Box2.h"
-#include "Wm3Circle2.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Box2.h"
+#include "moho/math/Circle2.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -121,8 +121,8 @@ namespace moho
       Entry* mNext;              // +0x08 next node in this node's own chain
       bool mIsReal;              // +0x0C an emitter held by a Handle, not a quadtree node
       bool mVisible;             // +0x0D the emitter currently grants vision
-      Wm3::Circle2f mPrevCircle; // +0x10
-      Wm3::Circle2f mCurCircle;  // +0x1C
+      moho::math::Circle2f mPrevCircle; // +0x10
+      moho::math::Circle2f mCurCircle;  // +0x1C
     };
     SCFA_LAYOUT_ASSERT(sizeof(Entry) == 0x28, "VisionDB::Entry size must be 0x28");
     SCFA_LAYOUT_ASSERT(offsetof(Entry, mParent) == 0x00, "VisionDB::Entry::mParent offset must be 0x00");
@@ -180,7 +180,8 @@ namespace moho
        * all of them first when the free list is empty - and initialises it
        * with the two circles, the emitter flag, no links and not visible.
        */
-      [[nodiscard]] Entry* NewEntry(const Wm3::Circle2f& previous, const Wm3::Circle2f& current, bool isReal);
+      [[nodiscard]] Entry*
+      NewEntry(const moho::math::Circle2f& previous, const moho::math::Circle2f& current, bool isReal);
 
       /**
        * Address: 0x0081ABF0 (FUN_0081ABF0)
@@ -237,7 +238,7 @@ namespace moho
        * Stores the visibility bit and both circles, then moves the entry back
        * down from the root when its parent no longer contains it.
        */
-      void Update(const Wm3::Vector2f& next, const Wm3::Vector2f& previous, float radius, bool visible);
+      void Update(const moho::math::Vector2f& next, const moho::math::Vector2f& previous, float radius, bool visible);
 
       VisionDB* mDB; // +0x04
       Entry* mEntry; // +0x08
@@ -275,7 +276,7 @@ namespace moho
      * stored circle center, with bounding-circle radius equal to the
      * sub-rectangle's diagonal half-length.
      */
-    void GenerateQuadTree(Entry* parent, const Wm3::Vector2f& size, int level, int maxLevel);
+    void GenerateQuadTree(Entry* parent, const moho::math::Vector2f& size, int level, int maxLevel);
 
     /**
      * Address: 0x0081AFD0 (FUN_0081AFD0, Moho::VisionDB::NewHandle)
@@ -285,7 +286,7 @@ namespace moho
      * (radius 0 until the first `Handle::Update`), puts it in the tree from
      * the root and wraps it in a new `Handle`.
      */
-    [[nodiscard]] Handle* NewHandle(const Wm3::Vector2f& current, const Wm3::Vector2f& previous);
+    [[nodiscard]] Handle* NewHandle(const moho::math::Vector2f& current, const moho::math::Vector2f& previous);
 
     /**
      * Inline capacity of the circle accumulator `RenderFogOfWar` hands to
@@ -328,9 +329,9 @@ namespace moho
      * than 250 circles were in view.
      */
     void TryAdd(
-      gpg::fastvector_n<Wm3::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+      gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
       Entry* entry,
-      const Wm3::Box2f& box,
+      const moho::math::Box2f& box,
       float interpolant
     ) const;
 
@@ -340,16 +341,16 @@ namespace moho
      * circles come out in exactly the order the serial walk appends them.
      */
     void CollectVisibleCircles(
-      gpg::fastvector_n<Wm3::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
-      const Wm3::Box2f& box,
+      gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+      const moho::math::Box2f& box,
       float interpolant
     ) const;
 
     /** Engine addition: one emitter as `CollectEmitters` reports it. */
     struct EmitterCircles
     {
-      Wm3::Circle2f mPrevious;
-      Wm3::Circle2f mCurrent;
+      moho::math::Circle2f mPrevious;
+      moho::math::Circle2f mCurrent;
     };
 
     /**

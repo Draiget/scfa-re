@@ -951,23 +951,23 @@ namespace
     }
   }
 
-  [[nodiscard]] Wm3::Vec3f NormalizeOrDefault(
-    Wm3::Vec3f value,
-    const Wm3::Vec3f& fallback
+  [[nodiscard]] moho::math::Vector3f NormalizeOrDefault(
+    moho::math::Vector3f value,
+    const moho::math::Vector3f& fallback
   )
   {
-    if (Wm3::Vec3f::LengthSq(value) <= 1.0e-8f) {
+    if (moho::math::Vector3f::LengthSq(value) <= 1.0e-8f) {
       return fallback;
     }
 
-    Wm3::Vec3f::Normalize(&value);
+    moho::math::Vector3f::Normalize(&value);
     return value;
   }
 
-  [[nodiscard]] Wm3::Quatf QuaternionFromBasis(
-    const Wm3::Vec3f& right,
-    const Wm3::Vec3f& up,
-    const Wm3::Vec3f& forward
+  [[nodiscard]] moho::math::Quaternionf QuaternionFromBasis(
+    const moho::math::Vector3f& right,
+    const moho::math::Vector3f& up,
+    const moho::math::Vector3f& forward
   )
   {
     const float m00 = right.x;
@@ -981,7 +981,7 @@ namespace
     const float m22 = forward.z;
     const float trace = m00 + m11 + m22;
 
-    Wm3::Quatf out{};
+    moho::math::Quaternionf out{};
     if (trace > 0.0f) {
       const float s = std::sqrt(trace + 1.0f) * 2.0f;
       out.w = 0.25f * s;
@@ -1012,23 +1012,23 @@ namespace
     return out;
   }
 
-  [[nodiscard]] Wm3::Quatf BuildListenerOrientation(
+  [[nodiscard]] moho::math::Quaternionf BuildListenerOrientation(
     const moho::Audio3DListener& listener
   )
   {
-    Wm3::Vec3f forward{listener.mOrientFront.x, listener.mOrientFront.y, listener.mOrientFront.z};
-    Wm3::Vec3f top{listener.mOrientTop.x, listener.mOrientTop.y, listener.mOrientTop.z};
+    moho::math::Vector3f forward{listener.mOrientFront.x, listener.mOrientFront.y, listener.mOrientFront.z};
+    moho::math::Vector3f top{listener.mOrientTop.x, listener.mOrientTop.y, listener.mOrientTop.z};
 
-    forward = NormalizeOrDefault(forward, Wm3::Vec3f{0.0f, 0.0f, 1.0f});
+    forward = NormalizeOrDefault(forward, moho::math::Vector3f{0.0f, 0.0f, 1.0f});
 
     // Binary SetListenerTransform stores the second axis in inverted world-up space.
-    Wm3::Vec3f up{-top.x, -top.y, -top.z};
-    up = NormalizeOrDefault(up, Wm3::Vec3f{0.0f, 1.0f, 0.0f});
+    moho::math::Vector3f up{-top.x, -top.y, -top.z};
+    up = NormalizeOrDefault(up, moho::math::Vector3f{0.0f, 1.0f, 0.0f});
 
-    Wm3::Vec3f right = Wm3::Vec3f::Cross(up, forward);
-    right = NormalizeOrDefault(right, Wm3::Vec3f{1.0f, 0.0f, 0.0f});
-    up = Wm3::Vec3f::Cross(forward, right);
-    up = NormalizeOrDefault(up, Wm3::Vec3f{0.0f, 1.0f, 0.0f});
+    moho::math::Vector3f right = moho::math::Vector3f::Cross(up, forward);
+    right = NormalizeOrDefault(right, moho::math::Vector3f{1.0f, 0.0f, 0.0f});
+    up = moho::math::Vector3f::Cross(forward, right);
+    up = NormalizeOrDefault(up, moho::math::Vector3f{0.0f, 1.0f, 0.0f});
 
     return QuaternionFromBasis(right, up, forward);
   }
@@ -2933,7 +2933,7 @@ namespace moho
    * warned about once per process (FAF hot-patch, see the body).
    */
   void AudioEngine::Calculate3D(
-    const Wm3::Vec3f* const worldPos,
+    const moho::math::Vector3f* const worldPos,
     AudioEngine* const engine,
     IXACTCue* const cue
   )

@@ -14,7 +14,7 @@
 #include "moho/sim/SSTIArmyConstantData.h"
 #include "moho/sim/SSTIArmyVariableData.h"
 #include "moho/misc/WeakSet.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -124,7 +124,7 @@ namespace moho
      * What it does:
      * Converts world position to grid cell and delegates to `CanSeeCell`.
      */
-    [[nodiscard]] bool CanSeePoint(const Wm3::Vec3f& worldPos, EReconGridMask gridMask) const;
+    [[nodiscard]] bool CanSeePoint(const moho::math::Vector3f& worldPos, EReconGridMask gridMask) const;
 
     /**
      * Address: 0x008B2500 (FUN_008B2500)

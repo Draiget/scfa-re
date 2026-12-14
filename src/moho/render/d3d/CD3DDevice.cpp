@@ -62,7 +62,7 @@
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
 #include "moho/render/textures/DeviceExitListener.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace
 {
@@ -824,8 +824,8 @@ namespace moho
    * What it does:
    * Writes one `(width,height)` pair into caller-provided output vector.
    */
-  Wm3::Vector2i* CD3DDevice::GetSize(
-    Wm3::Vector2i* const outSize,
+  moho::math::Vector2i* CD3DDevice::GetSize(
+    moho::math::Vector2i* const outSize,
     const int headIndex
   )
   {
@@ -860,8 +860,8 @@ namespace moho
    * Reads the active viewport and exports origin/size/depth range.
    */
   void CD3DDevice::GetView(
-    Wm3::Vector2i* const outPos,
-    Wm3::Vector2i* const outSize,
+    moho::math::Vector2i* const outPos,
+    moho::math::Vector2i* const outSize,
     float* const outMinZ,
     float* const outMaxZ
   )
@@ -889,8 +889,8 @@ namespace moho
    * Applies one viewport payload onto the active GAL backend.
    */
   void CD3DDevice::SetViewport(
-    Wm3::Vector2i* const pos,
-    Wm3::Vector2i* const size,
+    moho::math::Vector2i* const pos,
+    moho::math::Vector2i* const size,
     const float minZ,
     const float maxZ
   )
@@ -927,7 +927,7 @@ namespace moho
     outSheet.reset();
 
     if (sourceTextureSheet.get() != nullptr) {
-      Wm3::Vector3f dimensions{};
+      moho::math::Vector3f dimensions{};
       sourceTextureSheet->GetDimensions(&dimensions);
 
       ID3DDeviceResources* const resources = GetResources();

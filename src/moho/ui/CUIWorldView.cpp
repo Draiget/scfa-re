@@ -11,8 +11,8 @@
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "legacy/containers/List.h"
-#include "moho/math/Wm3Segment3ScfaExtras.h"
-#include "moho/math/Wm3Queries.h"
+#include "moho/math/Segment3.h"
+#include "moho/math/GeomQueries.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/render/ProjectileArcRenderer.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -166,9 +166,9 @@ namespace moho
    * What it does:
    * Forwards to the camera's positional offset lane.
    */
-  Wm3::Vector3f* CUIWorldView::GetCameraOffset()
+  moho::math::Vector3f* CUIWorldView::GetCameraOffset()
   {
-    return const_cast<Wm3::Vector3f*>(&mCamera->CameraGetOffset());
+    return const_cast<moho::math::Vector3f*>(&mCamera->CameraGetOffset());
   }
 
   /**
@@ -264,20 +264,20 @@ namespace moho
    * farthest-point update (`~Distance` 0x00A38C40 at 0x0082A1EC).
    */
   void SimplifyPathSpan(
-    const fa::vector<Wm3::Vector3f>& points,
+    const fa::vector<moho::math::Vector3f>& points,
     const std::int32_t first,
     const std::int32_t last,
-    fa::list<Wm3::Vector3f>& simplified,
-    const fa::list<Wm3::Vector3f>::iterator insertBefore,
+    fa::list<moho::math::Vector3f>& simplified,
+    const fa::list<moho::math::Vector3f>::iterator insertBefore,
     const float tolerance
   )
   {
-    const Wm3::Segment3f span = Wm3::MakeSegment3fFromEndpoints(points[first], points[last]);
+    const moho::math::Segment3f span = moho::math::MakeSegment3fFromEndpoints(points[first], points[last]);
 
     std::int32_t farthest = -1;
     float farthestDistance = 0.0f;
     for (std::int32_t index = first + 1; index < last; ++index) {
-      const float distance = Wm3::DistanceVector3Segment3(points[index], span);
+      const float distance = moho::math::DistanceVector3Segment3(points[index], span);
       if (distance > farthestDistance) {
         farthestDistance = distance;
         farthest = index;
@@ -288,7 +288,7 @@ namespace moho
       return;
     }
 
-    const fa::list<Wm3::Vector3f>::iterator inserted = simplified.insert(insertBefore, points[farthest]);
+    const fa::list<moho::math::Vector3f>::iterator inserted = simplified.insert(insertBefore, points[farthest]);
     SimplifyPathSpan(points, first, farthest, simplified, inserted, tolerance);
     SimplifyPathSpan(points, farthest, last, simplified, insertBefore, tolerance);
   }
@@ -436,7 +436,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& unitPosition = iunit->GetPosition();
+      const moho::math::Vector3f& unitPosition = iunit->GetPosition();
       if (
         camera->CameraGetView().viewport.ProjectViewportDepthRow1(unitPosition) >=
         buildDrag.mActiveBuildMesh->mIconFadeInZoom
@@ -451,7 +451,7 @@ namespace moho
           continue;
         }
 
-        const Wm3::Vec3f previewPos = previewMesh->GetInterpolatedPos();
+        const moho::math::Vector3f previewPos = previewMesh->GetInterpolatedPos();
         const gpg::Rect2f previewSkirt =
           buildDrag.mBlueprints[i]->GetSkirtRect(SCoordsVec2{previewPos.x, previewPos.z});
         gpg::Rect2f unitSkirt{};
@@ -563,7 +563,7 @@ namespace moho
               batcher,
               0.0f,
               GetIUnitBridge(unit)->GetPosition(),
-              Wm3::Vector3f{0.0f, 1.0f, 0.0f},
+              moho::math::Vector3f{0.0f, 1.0f, 0.0f},
               0.0f,
               0u,
               0u,
@@ -669,10 +669,10 @@ namespace moho
    */
   void EmitHermiteRibbonSegments(
     CD3DPrimBatcher& batcher,
-    const Wm3::Vector3f& p0,
-    const Wm3::Vector3f& p1,
-    const Wm3::Vector3f& t0,
-    const Wm3::Vector3f& t1,
+    const moho::math::Vector3f& p0,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& t0,
+    const moho::math::Vector3f& t1,
     const float width,
     const std::uint32_t color,
     const float uStart,
@@ -687,8 +687,8 @@ namespace moho
     const float halfWidth = width * 0.5f;
     const float step = 1.0f / static_cast<float>(segmentCount - 1);
 
-    Wm3::Vector3f prevPos{0.0f, 0.0f, 0.0f};
-    Wm3::Vector3f prevTangent{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f prevPos{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f prevTangent{0.0f, 0.0f, 0.0f};
     float u = uStart;
 
     for (std::int32_t i = 0; i < segmentCount; ++i) {
@@ -701,7 +701,7 @@ namespace moho
       const float h10 = (t3 - 2.0f * t2) + t;
       const float h11 = t3 - t2;
 
-      const Wm3::Vector3f pos{
+      const moho::math::Vector3f pos{
         (h00 * p0.x + h01 * p1.x) + (h10 * t0.x + h11 * t1.x),
         (h00 * p0.y + h01 * p1.y) + (h10 * t0.y + h11 * t1.y),
         (h00 * p0.z + h01 * p1.z) + (h10 * t0.z + h11 * t1.z),
@@ -712,14 +712,14 @@ namespace moho
       const float dh10 = (3.0f * t2) - (4.0f * t) + 1.0f;
       const float dh11 = (3.0f * t2) - (2.0f * t);
 
-      const Wm3::Vector3f deriv{
+      const moho::math::Vector3f deriv{
         (dh00 * p0.x + dh01 * p1.x) + (dh10 * t0.x + dh11 * t1.x),
         (dh00 * p0.y + dh01 * p1.y) + (dh10 * t0.y + dh11 * t1.y),
         (dh00 * p0.z + dh01 * p1.z) + (dh10 * t0.z + dh11 * t1.z),
       };
 
       const float derivLen = std::sqrt((deriv.x * deriv.x + deriv.z * deriv.z) + deriv.y * deriv.y);
-      Wm3::Vector3f tangent{0.0f, 0.0f, 0.0f};
+      moho::math::Vector3f tangent{0.0f, 0.0f, 0.0f};
       if (derivLen > 0.000001f) {
         const float invLen = 1.0f / derivLen;
         tangent = {deriv.x * invLen, deriv.y * invLen, deriv.z * invLen};
@@ -732,8 +732,8 @@ namespace moho
       u = std::sqrt((dx * dx + dz * dz) + dy * dy) * (1.0f / width) * aspectRatio + u;
 
       if (i != 0) {
-        const Wm3::Vector3f offset{tangent.z * halfWidth, 0.0f, -tangent.x * halfWidth};
-        const Wm3::Vector3f prevOffset{prevTangent.z * halfWidth, 0.0f, -prevTangent.x * halfWidth};
+        const moho::math::Vector3f offset{tangent.z * halfWidth, 0.0f, -tangent.x * halfWidth};
+        const moho::math::Vector3f prevOffset{prevTangent.z * halfWidth, 0.0f, -prevTangent.x * halfWidth};
 
         const CD3DPrimBatcher::Vertex curPlus{pos.x + offset.x, pos.y + offset.y, pos.z + offset.z, color, u, 0.0f};
         const CD3DPrimBatcher::Vertex curMinus{pos.x - offset.x, pos.y - offset.y, pos.z - offset.z, color, u, 1.0f};

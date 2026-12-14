@@ -7,7 +7,7 @@
 
 #include "legacy/containers/String.h"
 #include "moho/particles/CParticleTextureCountedPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -88,9 +88,9 @@ namespace moho
     bool mDragEnabled = false;                // +0x00
     std::uint8_t mPadding01[3]{};             // +0x01
     float mResistance = 0.0f;                 // +0x04
-    Wm3::Vector3<float> mPos;                 // +0x08
-    Wm3::Vector3<float> mDir;                 // +0x14
-    Wm3::Vector3<float> mAccel;               // +0x20
+    moho::math::Vector3<float> mPos;          // +0x08
+    moho::math::Vector3<float> mDir;          // +0x14
+    moho::math::Vector3<float> mAccel;        // +0x20
     float mInterop = 0.0f;                    // +0x2C
     float mLifetime = 0.0f;                   // +0x30
     float mFramerate = 0.0f;                  // +0x34

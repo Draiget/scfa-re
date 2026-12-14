@@ -1619,7 +1619,7 @@ namespace moho
    * Address: 0x00715C60 (FUN_00715C60, ?VectorToCoords@CInfluenceMap@Moho@@AAEHPAV?$Vector3@M@Wm3@@@Z)
    */
   std::int32_t CInfluenceMap::VectorToCoords(
-    const Wm3::Vec3f& pos
+    const moho::math::Vector3f& pos
   ) const
   {
     if (mGridSize <= 0 || mWidth <= 0 || mHeight <= 0) {
@@ -1651,7 +1651,7 @@ namespace moho
    */
   void CInfluenceMap::UpdateBlipPosition(
     const std::uint32_t blipId,
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const RUnitBlueprint* const sourceBlueprint
   )
   {
@@ -1768,8 +1768,8 @@ namespace moho
    * ?GetThreatBetweenPositions@CInfluenceMap@Moho@@QBEMABV?$Vector3@M@Wm3@@0_W4EThreatType@2@H@Z)
    */
   float CInfluenceMap::GetThreatBetweenPositions(
-    const Wm3::Vec3f& pos1,
-    const Wm3::Vec3f& pos2,
+    const moho::math::Vector3f& pos1,
+    const moho::math::Vector3f& pos2,
     const bool ring,
     const EThreatType threatType,
     const int armyIndex
@@ -1843,7 +1843,7 @@ namespace moho
 
   fa::vector<SPositionThreat>* CInfluenceMap::GetThreatsAroundPosition(
     fa::vector<SPositionThreat>& out,
-    const Wm3::Vec3f& pos,
+    const moho::math::Vector3f& pos,
     const int ring,
     const bool restrictToPlayable,
     const EThreatType threatType,
@@ -2205,7 +2205,7 @@ namespace moho
    */
   void CInfluenceMap::InsertEntry(
     const std::uint32_t blipId,
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const RUnitBlueprint* const sourceBlueprint
   )
   {
@@ -2290,7 +2290,7 @@ namespace moho
    * the binary's switch fallthrough.
    */
   void CInfluenceMap::AssignThreatAtPosition(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const EThreatType threatType,
     const float assignedThreat,
     float assignedDecay
@@ -2378,8 +2378,8 @@ namespace moho
    * Initial threat and distance seed is -infinity (the binary's file-static
    * negative-infinity float), so any non-NaN sample wins.
    */
-  Wm3::Vec3f* CInfluenceMap::GetHighestThreatPosition(
-    Wm3::Vec3f* const outPosition,
+  moho::math::Vector3f* CInfluenceMap::GetHighestThreatPosition(
+    moho::math::Vector3f* const outPosition,
     float* const outThreat,
     const int radius,
     const bool onMap,
@@ -2392,7 +2392,7 @@ namespace moho
     // +infinity (0x00F3F7D0) into pInf: the seed is -infinity, not -200.
     constexpr float kInitialThreat = -std::numeric_limits<float>::infinity();
 
-    Wm3::Vector2f armyStart{};
+    moho::math::Vector2f armyStart{};
     mArmy->GetArmyStartPos(armyStart);
     const float startX = armyStart.x;
     const float startZ = armyStart.y;
@@ -2635,7 +2635,7 @@ namespace moho
 
     static gpg::RType* vector3fType = nullptr;
     if (vector3fType == nullptr) {
-      vector3fType = gpg::LookupRType(typeid(Wm3::Vector3f));
+      vector3fType = gpg::LookupRType(typeid(moho::math::Vector3f));
     }
     archive->Read(vector3fType, &lastPosition, ownerRef);
 
@@ -2689,7 +2689,7 @@ namespace moho
 
     static gpg::RType* vector3fType = nullptr;
     if (vector3fType == nullptr) {
-      vector3fType = gpg::LookupRType(typeid(Wm3::Vector3f));
+      vector3fType = gpg::LookupRType(typeid(moho::math::Vector3f));
     }
     archive->Write(vector3fType, &lastPosition, ownerRef);
 

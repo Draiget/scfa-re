@@ -32,7 +32,7 @@ namespace moho
    * original reciprocal-scale and frndint-adjusted floor semantics.
    */
   GridPos::GridPos(
-    Wm3::Vec3f* const wldPos,
+    moho::math::Vector3f* const wldPos,
     const int gridSize
   ) noexcept
     : x(ComputeGridCellCoordinate(wldPos->x, gridSize))

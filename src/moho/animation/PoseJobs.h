@@ -42,10 +42,10 @@ namespace moho
   struct SPoseJobInputs
   {
     const Unit* mUnit = nullptr;
-    Wm3::Quatf mTransformOrient{};  // GetTransform().orient_
-    Wm3::Vec3f mVelocity{};         // GetVelocity()
-    Wm3::Quatf mCurOrient{};        // mVarDat.mCurTransform.orient_
-    Wm3::Quatf mLastOrient{};       // mVarDat.mLastTransform.orient_
+    moho::math::Quaternionf mTransformOrient{}; // GetTransform().orient_
+    moho::math::Vector3f mVelocity{};           // GetVelocity()
+    moho::math::Quaternionf mCurOrient{};       // mVarDat.mCurTransform.orient_
+    moho::math::Quaternionf mLastOrient{};      // mVarDat.mLastTransform.orient_
     bool mBeingBuilt = false;       // IsBeingBuilt()
     bool mDead = false;             // IsDead()
     bool mStunned = false;          // mUnitVarDat.mStunTicks != 0

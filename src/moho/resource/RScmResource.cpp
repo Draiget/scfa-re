@@ -61,7 +61,7 @@ namespace moho
     : mName(resourcePath)
     , mFile(scmFile)
     , mSkeleton(nullptr)
-    , mBounds(Empty<Wm3::AxisAlignedBox3f>())
+    , mBounds(Empty<moho::math::AxisAlignedBox3f>())
     , mSize(0.0f)
   {
     const std::int32_t vertexCount = static_cast<std::int32_t>(mFile->mVertexCount);
@@ -91,7 +91,7 @@ namespace moho
       }
     }
 
-    Wm3::Vector3f axisExtents{};
+    moho::math::Vector3f axisExtents{};
     axisExtents.x = mBounds.Max.x - mBounds.Min.x;
     axisExtents.y = mBounds.Max.y - mBounds.Min.y;
     axisExtents.z = mBounds.Max.z - mBounds.Min.z;

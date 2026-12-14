@@ -91,7 +91,7 @@ namespace
     return static_cast<float>(heightField.data[sampleIndex]) * kHeightWordScale;
   }
 
-  [[nodiscard]] Wm3::AxisAlignedBox3f BuildRegionBoundsFromHeightField(
+  [[nodiscard]] moho::math::AxisAlignedBox3f BuildRegionBoundsFromHeightField(
     const moho::CHeightField& heightField,
     const int x,
     const int z
@@ -105,7 +105,7 @@ namespace
     const float minHeight = std::min(std::min(h00, h01), std::min(h10, h11));
     const float maxHeight = std::max(std::max(h00, h01), std::max(h10, h11));
 
-    Wm3::AxisAlignedBox3f regionBounds{};
+    moho::math::AxisAlignedBox3f regionBounds{};
     regionBounds.Min.x = static_cast<float>(x);
     regionBounds.Min.y = minHeight;
     regionBounds.Min.z = static_cast<float>(z);
@@ -264,7 +264,7 @@ namespace moho
    */
   bool Clutter::IsVisible(
     const GeomCamera3* const camera,
-    const Wm3::AxisAlignedBox3f& regionBox
+    const moho::math::AxisAlignedBox3f& regionBox
   )
   {
     const float centerX = (regionBox.Min.x + regionBox.Max.x) * 0.5f;
@@ -369,7 +369,7 @@ namespace moho
           continue;
         }
 
-        const Wm3::AxisAlignedBox3f regionBounds = BuildRegionBoundsFromHeightField(*heightField, x, z);
+        const moho::math::AxisAlignedBox3f regionBounds = BuildRegionBoundsFromHeightField(*heightField, x, z);
         if (!IsVisible(camera, regionBounds)) {
           continue;
         }
@@ -539,7 +539,7 @@ namespace moho
           continue;
         }
 
-        const Wm3::Vec3f scale(seed.uniformScale, seed.uniformScale, seed.uniformScale);
+        const moho::math::Vector3f scale(seed.uniformScale, seed.uniformScale, seed.uniformScale);
         MeshInstance* const meshInstance =
           meshRenderer->CreateMeshInstance(0, -1, seed.meshBlueprint, scale, false, {});
         if (!meshInstance) {
@@ -596,7 +596,7 @@ namespace moho
   ClutterRegion* Clutter::CreateRegion(
     const int x,
     const int z,
-    const Wm3::AxisAlignedBox3f& box
+    const moho::math::AxisAlignedBox3f& box
   )
   {
     constexpr std::uint32_t kRegionPoolCount = 128u;

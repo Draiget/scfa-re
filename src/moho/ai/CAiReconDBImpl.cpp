@@ -121,7 +121,7 @@ namespace
   // that compares unordered (NaN) counts as inside.
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
-    const Wm3::Vec3f& pos
+    const moho::math::Vector3f& pos
   ) noexcept
   {
     return !(static_cast<float>(rect.x0) > pos.x) && !(pos.x > static_cast<float>(rect.x1)) &&
@@ -278,7 +278,7 @@ namespace
     return blipArmy->mVarDat.mAllies.Contains(static_cast<std::uint32_t>(viewerArmyId));
   }
 
-  [[nodiscard]] Wm3::Vec3f BlipProbePosition(
+  [[nodiscard]] moho::math::Vector3f BlipProbePosition(
     ReconBlip* const blip
   ) noexcept
   {
@@ -291,7 +291,7 @@ namespace
 
   [[nodiscard]] bool DoesBlipSourceCollideBox(
     ReconBlip* const blip,
-    const Wm3::Box3f& box
+    const moho::math::Box3f& box
   ) noexcept
   {
     Unit* const sourceUnit = DecodeBlipSourceUnit(blip);
@@ -398,7 +398,7 @@ namespace
   [[nodiscard]] EReconFlags ReconCanDetectEntity(
     const CAiReconDBImpl* const owner,
     Entity* const entity,
-    const Wm3::Vec3f& pos,
+    const moho::math::Vector3f& pos,
     const EReconFlags oldFlags
   )
   {
@@ -554,7 +554,7 @@ namespace moho
   {
     SReconPointProbe(
       Entity* const entity,
-      const Wm3::Vec3f& pos
+      const moho::math::Vector3f& pos
     ) noexcept
       : mPos(pos)
       , mUnit(entity ? entity->IsUnit() : nullptr)
@@ -604,14 +604,14 @@ namespace moho
         }
       }
 
-      const GridPos cell(const_cast<Wm3::Vec3f*>(&mPos), static_cast<int>(gridSize));
+      const GridPos cell(const_cast<moho::math::Vector3f*>(&mPos), static_cast<int>(gridSize));
       if (mCachedCellCount < mCachedCells.size()) {
         mCachedCells[mCachedCellCount++] = SCachedCell{gridSize, cell};
       }
       return grid->IsVisible(cell.x, cell.z);
     }
 
-    const Wm3::Vec3f& mPos;
+    const moho::math::Vector3f& mPos;
     Unit* const mUnit;
     bool mUsesWaterSenseLane = false;
 
@@ -2139,7 +2139,7 @@ EReconFlags CAiReconDBImpl::ApplyReconCounters(
  */
 EReconFlags CAiReconDBImpl::GetReconFlags(
   Entity* const entity,
-  const Wm3::Vec3f& pos,
+  const moho::math::Vector3f& pos,
   const EReconFlags oldFlags,
   const bool belowWater
 ) const
@@ -2349,7 +2349,7 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
  */
 EReconFlags CAiReconDBImpl::ReconCanDetect(
   Entity* const ent,
-  const Wm3::Vec3f& pos,
+  const moho::math::Vector3f& pos,
   const EReconFlags oldFlags
 ) const
 {
@@ -2388,7 +2388,7 @@ bool CAiReconDBImpl::BeamIsVisible(
     return ReconCanDetect(beam.mCurEnd.pos_, RECON_LOSNow) != RECON_None;
   }
 
-  Wm3::Vec3f beamEndProbe{
+  moho::math::Vector3f beamEndProbe{
     beam.mCurStart.pos_.x + beam.mEnd.x,
     beam.mCurStart.pos_.y + beam.mEnd.y,
     beam.mCurStart.pos_.z + beam.mEnd.z,
@@ -2408,7 +2408,7 @@ bool CAiReconDBImpl::BeamIsVisible(
  *   Moho::EReconFlags oldFlags)
  */
 EReconFlags CAiReconDBImpl::ReconCanDetect(
-  const Wm3::Vec3f& pos,
+  const moho::math::Vector3f& pos,
   const int oldFlags
 ) const
 {
@@ -2424,7 +2424,7 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
  * Appends blips whose source-unit collision primitive overlaps `box`.
  */
 void CAiReconDBImpl::ReconGetBlips(
-  const Wm3::Box3<float>& box,
+  const moho::math::Box3<float>& box,
   gpg::core::FastVector<Entity*>* const outBlips
 ) const
 {
@@ -2446,7 +2446,7 @@ void CAiReconDBImpl::ReconGetBlips(
  * with radius `radius` (3D distance check, no output clear).
  */
 void CAiReconDBImpl::ReconGetBlips(
-  const Wm3::Vec3f& center,
+  const moho::math::Vector3f& center,
   const float radius,
   gpg::core::FastVector<Entity*>* const outBlips
 ) const
@@ -2458,7 +2458,7 @@ void CAiReconDBImpl::ReconGetBlips(
     }
     // 0x005C1683: the probe is the blip's PENDING position (`blip+0x160`), and
     // the squared distance sums x, z, then y (0x005C16AE..0x005C16C7).
-    const Wm3::Vec3f pos = BlipProbePosition(blip);
+    const moho::math::Vector3f pos = BlipProbePosition(blip);
     const float dx = pos.x - center.x;
     const float dz = pos.z - center.z;
     const float dy = pos.y - center.y;
@@ -2655,7 +2655,7 @@ void CAiReconDBImpl::ReconFlushBlipsInRect(
   // record cleared, and `DestroyIfUnused`.
   for (auto it = mTempBlips.begin(); it != mTempBlips.end();) {
     ReconBlip* const blip = *it;
-    if (blip && IsInsideRectXZ(rect, blip->GetPositionWm3())) {
+    if (blip && IsInsideRectXZ(rect, blip->GetCurrentPosition())) {
       it = mTempBlips.erase(it);
       DeleteBlip(blip);
     } else {
@@ -2670,7 +2670,7 @@ void CAiReconDBImpl::ReconFlushBlipsInRect(
     const auto node = it++;
 
     ReconBlip* const blip = node->second;
-    if (!blip || !IsInsideRectXZ(rect, blip->GetPositionWm3()) || blip->GetSourceUnit() == nullptr) {
+    if (!blip || !IsInsideRectXZ(rect, blip->GetCurrentPosition()) || blip->GetSourceUnit() == nullptr) {
       continue;
     }
 
@@ -2785,7 +2785,7 @@ namespace
         return cache.mEntries[index].mFlags;
       }
     }
-    return ReconCanDetectEntity(db, unit, unit->GetPositionWm3(), RECON_AnySense);
+    return ReconCanDetectEntity(db, unit, unit->GetCurrentPosition(), RECON_AnySense);
   }
 
   /// After ReconTick's main loop nothing takes a cached query, and what follows (blip creation,
@@ -2906,7 +2906,7 @@ void moho::RECON_FillQueryCache(
       const std::size_t end = std::min(cache.mEntries.size(), begin + SReconQueryCache::kChunkUnits);
       for (std::size_t i = begin; i < end; ++i) {
         Unit* const unit = cache.mEntries[i].mUnit;
-        cache.mEntries[i].mFlags = ReconCanDetectEntity(db, unit, unit->GetPositionWm3(), RECON_AnySense);
+        cache.mEntries[i].mFlags = ReconCanDetectEntity(db, unit, unit->GetCurrentPosition(), RECON_AnySense);
       }
       cache.mChunkDone[chunk].store(true, std::memory_order_release);
     }

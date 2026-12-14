@@ -8,7 +8,7 @@
 #include "gpg/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/WeakObject.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -141,7 +141,7 @@ namespace moho
      * Slot: 5
      * Demangled: public: virtual class Wm3::Vec3f const near & __thiscall Unit::GetPosition(void)const
      */
-    virtual Wm3::Vec3f const& GetPosition() const = 0;
+    virtual moho::math::Vector3f const& GetPosition() const = 0;
 
     /**
      * Address: 0x006A49C0 (FUN_006A49C0)

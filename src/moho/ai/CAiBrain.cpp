@@ -481,7 +481,7 @@ namespace moho
     CAiBrain* const brain,
     EntitySetTemplate<Unit>* const outUnits,
     const EntityCategorySet* const categorySet,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     const float dist,
     const EAlliance alliance
   )
@@ -546,7 +546,7 @@ namespace moho
   int CountUnitsAroundPointFiltered(
     CAiBrain* const brain,
     const EntityCategorySet* const categorySet,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     const float dist,
     const EAlliance alliance
   )
@@ -631,8 +631,8 @@ namespace moho
      * (0x0057B81A..0x0057B839, 0x0057C53D..0x0057C562, 0x0057C586..0x0057C5BF).
      */
     [[nodiscard]] float DistanceSquared(
-      const Wm3::Vector3f& a,
-      const Wm3::Vector3f& b
+      const moho::math::Vector3f& a,
+      const moho::math::Vector3f& b
     ) noexcept
     {
       const float dx = a.x - b.x;
@@ -646,8 +646,8 @@ namespace moho
      * order of the HighestValue tie-break (0x0057C776..0x0057C7EE).
      */
     [[nodiscard]] float DistanceSquaredXFirst(
-      const Wm3::Vector3f& a,
-      const Wm3::Vector3f& b
+      const moho::math::Vector3f& a,
+      const moho::math::Vector3f& b
     ) noexcept
     {
       const float dx = a.x - b.x;
@@ -685,7 +685,7 @@ namespace moho
     const ECompareType compareType,
     const EAlliance alliance,
     const EntityCategorySet* const category,
-    const Wm3::Vector3f& referencePosition
+    const moho::math::Vector3f& referencePosition
   )
   {
     // The one candidate set this function scores (`[esp+0x24]`).
@@ -733,7 +733,7 @@ namespace moho
 
       switch (compareType) {
       case COMPARE_Closest: {
-        const float score = DistanceSquared(candidate->GetPositionWm3(), referencePosition);
+        const float score = DistanceSquared(candidate->GetCurrentPosition(), referencePosition);
         if (score < bestScore || bestScore < 0.0f) {
           bestCandidate = candidate;
           bestScore = score;
@@ -741,7 +741,7 @@ namespace moho
         break;
       }
       case COMPARE_Furthest: {
-        const float score = DistanceSquared(candidate->GetPositionWm3(), referencePosition);
+        const float score = DistanceSquared(candidate->GetCurrentPosition(), referencePosition);
         if (score > bestScore || bestScore < 0.0f) {
           bestCandidate = candidate;
           bestScore = score;
@@ -762,7 +762,7 @@ namespace moho
         const SFootprint& footprint = candidate->GetFootprint();
         const std::uint8_t footprintExtent = std::max(footprint.mSizeX, footprint.mSizeZ);
         const float scanRadius = static_cast<float>(footprintExtent) * kLeastDefendedFootprintRadiusScale;
-        const Wm3::Vector3f& candidatePos = candidate->GetPositionWm3();
+        const moho::math::Vector3f& candidatePos = candidate->GetCurrentPosition();
 
         // The binary re-derives the scoring brain from the candidate's own
         // army (`[candidate+0x154]` -> army vtable slot GetArmyBrain), so the
@@ -816,7 +816,7 @@ namespace moho
   )
   {
     // Winning attack vector kept as an SPointVector (point=origin, vector=direction).
-    const Wm3::Vector3f zeroVector = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zeroVector = moho::math::Vector3f::Zero();
     SPointVector bestVector{zeroVector, zeroVector};
     float bestScore = kNoBestScoreSentinel;
 
@@ -855,12 +855,12 @@ namespace moho
       }
     }
 
-    Wm3::Vector3f squadCenter{};
+    moho::math::Vector3f squadCenter{};
     (void)matchingSquad->GetCenter(&squadCenter);
 
     // Iterate this brain's attack vectors (origin + direction).
     for (const SPointVector& attackVector : mAttackVectors) {
-      const Wm3::Vector3f candidatePoint{
+      const moho::math::Vector3f candidatePoint{
         attackVector.point.x + attackVector.vector.x,
         attackVector.point.y + attackVector.vector.y,
         attackVector.point.z + attackVector.vector.z
@@ -892,7 +892,8 @@ namespace moho
         } else {
           Entity* const bestEntity =
             CollectAttackCandidateEntities(this, COMPARE_Closest, alliance, category, squadCenter);
-          score = (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetPositionWm3()) : gpg::pInf;
+          score =
+            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
         }
         if (bestScore > score || bestScore < 0.0f) {
           // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
@@ -909,7 +910,8 @@ namespace moho
         } else {
           Entity* const bestEntity =
             CollectAttackCandidateEntities(this, COMPARE_Furthest, alliance, category, squadCenter);
-          score = (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetPositionWm3()) : gpg::pInf;
+          score =
+            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
         }
         if (score > bestScore || bestScore < 0.0f) {
           // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
@@ -1360,12 +1362,12 @@ void CAiBrain::ProcessAttackVectors()
 
     float cellX = halfCell;
     for (std::int32_t col = 0; col < colCount; ++col, cellX += static_cast<float>(kAiDebugGridStep)) {
-      Wm3::Vector3f minBounds{};
+      moho::math::Vector3f minBounds{};
       minBounds.x = cellX - halfCell;
       minBounds.y = 0.0f;
       minBounds.z = cellZ - halfCell;
 
-      Wm3::Vector3f maxBounds{};
+      moho::math::Vector3f maxBounds{};
       maxBounds.x = cellX + halfCell;
       maxBounds.y = 0.0f;
       maxBounds.z = cellZ + halfCell;
@@ -1476,7 +1478,7 @@ CAiBrain* CAiBrain::DrawDebug(
     } while (xLineCount != 0);
   }
 
-  const Wm3::Vector3f upAxis{0.0f, 1.0f, 0.0f};
+  const moho::math::Vector3f upAxis{0.0f, 1.0f, 0.0f};
   for (const SPointVector& attackVector : brain->mAttackVectors) {
     debugCanvas->AddWireCircle(
       upAxis, attackVector.point, kAiDebugAttackRingRadius, kAiDebugAttackRingDepth, kAiDebugAttackRingPrecision
@@ -1504,7 +1506,7 @@ CAiBrain* CAiBrain::DrawDebug(
  */
 EntitySetTemplate<Unit>* CAiBrain::GetAvailableFactories(
   EntitySetTemplate<Unit>* const outSet,
-  const Wm3::Vector3f* const referencePosition,
+  const moho::math::Vector3f* const referencePosition,
   const float maxDistance
 )
 {
@@ -1540,7 +1542,7 @@ EntitySetTemplate<Unit>* CAiBrain::GetAvailableFactories(
     }
 
     if (maxDistance > 0.0f) {
-      const Wm3::Vec3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       const float deltaX = referencePosition->x - unitPosition.x;
       const float deltaZ = referencePosition->z - unitPosition.z;
       const float planarDistance = std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ));
@@ -1669,7 +1671,7 @@ moho::Unit* moho::FindAvailableFactory(
  *     structure skirt overlaps the requested skirt rejects the placement.
  */
 bool moho::CAiBrain::CanBuildStructureAt(
-  const Wm3::Vector3f& pos,
+  const moho::math::Vector3f& pos,
   RUnitBlueprint* const structureBp,
   const EAlliance alliance,
   const int cellX,
@@ -1731,7 +1733,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
   if (structureBp != nullptr) {
     const gpg::Rect2f requestedSkirt = structureBp->GetSkirtRect(worldXZ);
 
-    Wm3::AxisAlignedBox3f queryBox{};
+    moho::math::AxisAlignedBox3f queryBox{};
     queryBox.Min.x = requestedSkirt.x0;
     queryBox.Max.x = requestedSkirt.x1;
     queryBox.Min.y = -1000.0f;
@@ -1800,7 +1802,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
       continue;
     }
 
-    const Wm3::Vec3f reservedPos = command->mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f reservedPos = command->mTarget.GetTargetPosGun(false);
     const SCoordsVec2 reservedXZ{reservedPos.x, reservedPos.z};
     const gpg::Rect2f reservedSkirt = reservedBlueprint->GetSkirtRect(reservedXZ);
 
@@ -1821,8 +1823,8 @@ bool moho::CAiBrain::CanBuildStructureAt(
  * Iterates the brain's structure (non-mobile) army units, sums their world
  * positions, and writes the average into `outPosition`.
  */
-Wm3::Vec3f* moho::CAiBrain::CenterOfArmy(
-  Wm3::Vec3f* const outPosition
+moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
+  moho::math::Vector3f* const outPosition
 )
 {
   outPosition->x = 0.0f;
@@ -1852,7 +1854,7 @@ Wm3::Vec3f* moho::CAiBrain::CenterOfArmy(
       continue;
     }
 
-    const Wm3::Vec3f& unitPosition = candidateUnit->GetPosition();
+    const moho::math::Vector3f& unitPosition = candidateUnit->GetPosition();
     outPosition->x += unitPosition.x;
     outPosition->y += unitPosition.y;
     outPosition->z += unitPosition.z;

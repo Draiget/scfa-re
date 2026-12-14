@@ -41,7 +41,7 @@
 int Sim::BlingBling(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -88,7 +88,7 @@ int Sim::BlingBling(
 int Sim::ZeroExtraStorage(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -126,7 +126,7 @@ int Sim::ZeroExtraStorage(
 int Sim::AddImpulse(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -142,7 +142,7 @@ int Sim::AddImpulse(
     return 0;
   }
 
-  const Wm3::Vector3f impulse{
+  const moho::math::Vector3f impulse{
     static_cast<float>(std::atof(commandArgs->at(1).c_str())),
     static_cast<float>(std::atof(commandArgs->at(2).c_str())),
     static_cast<float>(std::atof(commandArgs->at(3).c_str()))
@@ -168,7 +168,7 @@ int Sim::AddImpulse(
 int Sim::ReconFlush(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -205,7 +205,7 @@ int Sim::ReconFlush(
 int Sim::Purge(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -270,7 +270,7 @@ int Sim::Purge(
 int Sim::KillAll(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -295,7 +295,7 @@ int Sim::KillAll(
 int Sim::DestroyAll(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -333,7 +333,7 @@ int Sim::DestroyAll(
 int Sim::efx_NewEmitter(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -341,7 +341,7 @@ int Sim::efx_NewEmitter(
   (void)focusArmy;
   (void)selectedUnits;
 
-  if (!sim || !worldPos || !Wm3::Vector3f::IsntNaN(worldPos) || !commandArgs) {
+  if (!sim || !worldPos || !moho::math::Vector3f::IsntNaN(worldPos) || !commandArgs) {
     return 0;
   }
 
@@ -370,7 +370,7 @@ int Sim::efx_NewEmitter(
 int Sim::efx_AttachEmitter(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -422,7 +422,7 @@ int Sim::efx_AttachEmitter(
 int Sim::AddLightParticle(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -430,7 +430,7 @@ int Sim::AddLightParticle(
   (void)focusArmy;
   (void)selectedUnits;
 
-  if (!sim || !worldPos || !Wm3::Vector3f::IsntNaN(worldPos)) {
+  if (!sim || !worldPos || !moho::math::Vector3f::IsntNaN(worldPos)) {
     return 0;
   }
 
@@ -476,7 +476,7 @@ int Sim::AddLightParticle(
 int Sim::Log(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -508,7 +508,7 @@ int Sim::Log(
 int Sim::SimWarn(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -545,7 +545,7 @@ int Sim::SimWarn(
 int Sim::SimError(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -580,7 +580,7 @@ int Sim::SimError(
 int Sim::sim_Gravity(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -601,7 +601,7 @@ int Sim::sim_Gravity(
     return 0;
   }
 
-  Wm3::Vector3f& gravity = sim->mPhysConstants->mGravity;
+  moho::math::Vector3f& gravity = sim->mPhysConstants->mGravity;
   if (commandArgs->size() == 1u) {
     sim->Printf("Gravity is %.2f ogrids/(second^2) down.", -gravity.y);
     return 0;
@@ -633,7 +633,7 @@ int Sim::sim_Gravity(
 int Sim::SimAssert(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -655,7 +655,7 @@ int Sim::SimAssert(
 int Sim::SimCrash(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -679,7 +679,7 @@ int Sim::SimCrash(
 int Sim::sim_DebugCrash(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -704,7 +704,7 @@ int Sim::sim_DebugCrash(
 int Sim::sim_TestFunc(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -728,7 +728,7 @@ int Sim::sim_TestFunc(
 int Sim::ScenarioMethod(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -773,7 +773,7 @@ int Sim::ScenarioMethod(
 int Sim::SimLua(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -839,7 +839,7 @@ int Sim::SimLua(
 int Sim::DebugSetPlayableRect(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -886,7 +886,7 @@ int Sim::DebugSetPlayableRect(
 int Sim::DebugMoveCamera(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )

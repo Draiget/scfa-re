@@ -292,6 +292,24 @@ if(EXISTS "${_scfa_sim_math_golden}")
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
+# Golden tests of the engine's geometry types (tests/math_types): every vector,
+# quaternion, box and query result compared bit for bit with Wild Magic 3.8's,
+# which the engine used until December 2026. Built with every build and run right
+# after it, like sim_math. `scfa_math_types_tests --generate <file>` rewrites the
+# golden file (Windows x64 only).
+add_executable(scfa_math_types_tests math_types/MathTypesTests.cpp)
+target_link_libraries(scfa_math_types_tests PRIVATE scfa_engine gtest)
+set_target_properties(scfa_math_types_tests PROPERTIES FOLDER "Tests/Existing")
+set(_scfa_math_types_golden "${CMAKE_CURRENT_SOURCE_DIR}/math_types/golden.txt")
+if(EXISTS "${_scfa_math_types_golden}")
+  add_custom_command(TARGET scfa_math_types_tests POST_BUILD
+    COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
+    COMMENT "Checking the geometry types against tests/math_types/golden.txt"
+    VERBATIM)
+  add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
+  set_tests_properties(math_types PROPERTIES LABELS "Existing")
+endif()
+
 # Engine addition (replay timeline): reading a replay's length leaves the stream as it was
 # (tests/replay).
 add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp)
@@ -527,6 +545,7 @@ set(_scfa_existing_test_targets
   scfa_image_codec_tests
   scfa_texture_quality_tests
   scfa_sim_math_tests
+  scfa_math_types_tests
   scfa_replay_scan_tests
   scfa_prefs_thread_tests
   scfa_zip_offset_tests

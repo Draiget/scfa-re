@@ -31,11 +31,11 @@ SParticleBuffer* Sim::GetParticleBuffer()
  * Computes the center of the current map in terrain grid coordinates from
  * the backing heightfield dimensions and returns a zero-elevation vector.
  */
-Wm3::Vec3f Sim::CenterOfMap() const
+moho::math::Vector3f Sim::CenterOfMap() const
 {
   const CHeightField* const field = mMapData->GetHeightField();
 
-  Wm3::Vec3f center{};
+  moho::math::Vector3f center{};
   center.x = static_cast<float>(field->width - 1) * 0.5f;
   center.y = 0.0f;
   center.z = static_cast<float>(field->height - 1) * 0.5f;

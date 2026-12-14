@@ -346,7 +346,7 @@ namespace moho
         return 10;
       }
 
-      const Wm3::Vec3f& factoryPos = mUnit->GetPosition();
+      const moho::math::Vector3f& factoryPos = mUnit->GetPosition();
       const SCoordsVec2 factoryCoords{factoryPos.x, factoryPos.z};
       gpg::Rect2i footprintRect = mUnit->GetBlueprint()->GetFootprintRect(factoryCoords);
 
@@ -358,7 +358,7 @@ namespace moho
       const std::int32_t layerArg = mBlueprint->Air.CanFly;
       const bool instaBuild = ReadSimConVar(mSim, moho::gSimConVar_ai_InstaBuild);
 
-      const Wm3::Vec3f& spawnPos = mUnit->GetPosition();
+      const moho::math::Vector3f& spawnPos = mUnit->GetPosition();
       SUnitConstructionParams params(layerArg, spawnPos, mUnit->ArmyRef, mBlueprint, mUnit, instaBuild);
 
       Unit* const newUnit = mSim->CreateUnitForScript(params, true);

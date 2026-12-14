@@ -140,7 +140,7 @@ namespace moho
     }
 
     if (mType == EAiTargetType::AITARGET_Ground) {
-      gpg::RType* const vec3Type = gpg::RTypeOf<Wm3::Vec3f>();
+      gpg::RType* const vec3Type = gpg::RTypeOf<moho::math::Vector3f>();
       GPG_ASSERT(vec3Type != nullptr);
       archive->Read(vec3Type, &mPos, nullOwner);
     }
@@ -175,7 +175,7 @@ namespace moho
     }
 
     if (mType == EAiTargetType::AITARGET_Ground) {
-      gpg::RType* const vec3Type = gpg::RTypeOf<Wm3::Vec3f>();
+      gpg::RType* const vec3Type = gpg::RTypeOf<moho::math::Vector3f>();
       GPG_ASSERT(vec3Type != nullptr);
       archive->Write(vec3Type, &mPos, nullOwner);
     }

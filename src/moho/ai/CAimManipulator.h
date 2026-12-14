@@ -12,8 +12,8 @@
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -366,7 +366,7 @@ namespace moho
 
     /// Engine refactor: the arithmetic of `CheckTracking` (0x006309F0) without its store (see the definition).
     [[nodiscard]] STrackedAngle ComputeTrackedAngle(
-      const Wm3::Vector3f& targetDirection,
+      const moho::math::Vector3f& targetDirection,
       const CAniPoseBone* watchBone,
       float minAngleCenter,
       float maxAngleHalfRange,
@@ -377,7 +377,7 @@ namespace moho
     /// Engine addition (sim_PoseSteadySkip): see the definitions.
     [[nodiscard]] bool RotationsMatchAngles() const;
     [[nodiscard]] bool
-    TrackWouldHold(const Wm3::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool& outShared) const;
+    TrackWouldHold(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool& outShared) const;
 
     /**
      * Address: 0x006317B0 (FUN_006317B0, Moho::CAimManipulator::Aim)
@@ -386,7 +386,7 @@ namespace moho
      * Computes one normalized aiming direction from muzzle transform and AI
      * target state, including lead/ballistic prediction paths.
      */
-    [[nodiscard]] Wm3::Vector3f* Aim(Wm3::Vector3f* outDirection, CAiTarget* target);
+    [[nodiscard]] moho::math::Vector3f* Aim(moho::math::Vector3f* outDirection, CAiTarget* target);
 
     /**
      * Address: 0x00630760 (FUN_00630760, Moho::CAimManipulator::Track)
@@ -395,7 +395,7 @@ namespace moho
      * Updates heading/pitch tracking lanes for one target direction and sends
      * start/stop tracking script callbacks based on aim state transitions.
      */
-    [[nodiscard]] bool Track(const Wm3::Vector3f& targetDirection, std::uint8_t trackingModeFlags);
+    [[nodiscard]] bool Track(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags);
 
     /**
      * Address: 0x006309F0 (FUN_006309F0, Moho::CAimManipulator::CheckTracking)
@@ -405,7 +405,7 @@ namespace moho
      * clamps slew/arc lanes, and returns tracking-state bit flags.
      */
     [[nodiscard]] std::uint8_t CheckTracking(
-      const Wm3::Vector3f& targetDirection,
+      const moho::math::Vector3f& targetDirection,
       CAniPoseBone* watchBone,
       float minAngleCenter,
       float maxAngleHalfRange,
@@ -491,8 +491,8 @@ namespace moho
     SCFA_PACKED_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
     SCFA_PACKED_PLACE(std::int32_t mResetPoseTime = 0);                   // +0xE4
     SCFA_PACKED_PLACE(std::int32_t mResetTime = 0);                       // +0xE8
-    SCFA_PACKED_PLACE(Wm3::Quaternionf mHeadingRot{});                    // +0xEC
-    SCFA_PACKED_PLACE(Wm3::Quaternionf mPitchRot{});                      // +0xFC
+    SCFA_PACKED_PLACE(moho::math::Quaternionf mHeadingRot{});             // +0xEC
+    SCFA_PACKED_PLACE(moho::math::Quaternionf mPitchRot{});               // +0xFC
     SCFA_PACKED_PLACE(float mHeadingOffset = 0.0f);                       // +0x10C
     SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
     SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
@@ -521,8 +521,8 @@ namespace moho
     // can re-apply the last one. `mHeadingRot` turns watched bone 0 about Y,
     // `mPitchRot` turns watched bone 1 about X; both are seeded to identity by
     // each constructor.
-    SCFA_RETAIL_PLACE(Wm3::Quaternionf mHeadingRot{}); // +0xEC
-    SCFA_RETAIL_PLACE(Wm3::Quaternionf mPitchRot{});   // +0xFC
+    SCFA_RETAIL_PLACE(moho::math::Quaternionf mHeadingRot{}); // +0xEC
+    SCFA_RETAIL_PLACE(moho::math::Quaternionf mPitchRot{});   // +0xFC
     SCFA_RETAIL_PLACE(float mHeadingOffset = 0.0f);    // +0x10C
   };
 

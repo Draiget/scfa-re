@@ -189,9 +189,7 @@ else()
 endif()
 
 # --- Dependencies -----------------------------------------------------------------------
-# Wild Magic Foundation (the sim's math) and zlib 1.2.3, with the Windows
-# builds' source lists.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/wildmagic" "${CMAKE_BINARY_DIR}/deps/wildmagic")
+# zlib 1.2.3, with the Windows builds' source list.
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
 
 # The net channel (src/remote/net, plan WP10) and its one download, Monocypher, pinned in
@@ -200,10 +198,10 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/de
 # simulation targets build as before.
 option(SCFA_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  # Wild Magic and zlib with their patches (a Linux tree synced from elsewhere has them already;
+  # zlib with its patch (a Linux tree synced from elsewhere has them already;
   # a fresh checkout, as on a Mac, needs them applied here).
   # Mbed TLS for scfa_online (below), which every Linux / macOS build adds, not only the client.
-  set(SCFA_DEPENDENCIES_ONLY WildMagic3p8 zlib-1.2.3 monocypher zstd googletest mbedtls)
+  set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls)
   include(ScfaDependencies)
 endif()
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
@@ -334,7 +332,7 @@ target_include_directories(scfa_sim_settings INTERFACE
   "${CMAKE_BINARY_DIR}/win32-alias"
   "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
 target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
-target_link_libraries(scfa_sim PUBLIC Wm3Headers zlib123 scfa_monocypher scfa_zstd)
+target_link_libraries(scfa_sim PUBLIC zlib123 scfa_monocypher scfa_zstd)
 # The client half of server mode (remote/client/ServerConnect.cpp, /connectserver) holds the channel to the server:
 # every program built from scfa_sim links the net channel, as Windows' server-mode scfa_main does.
 if(TARGET scfa_netchannel)
@@ -444,6 +442,20 @@ if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
     VERBATIM)
 endif()
 add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
+
+# --- scfa_math_types_tests --------------------------------------------------------------
+# The geometry types (src/moho/math) against Wild Magic 3.8's results (tests/math_types), as
+# Windows runs them. The C library's transcendental cases are compared on Windows x64 only.
+add_executable(scfa_math_types_tests "${PROJECT_SOURCE_DIR}/tests/math_types/MathTypesTests.cpp")
+target_link_libraries(scfa_math_types_tests PRIVATE scfa_sim gtest)
+set(_scfa_math_types_golden "${PROJECT_SOURCE_DIR}/tests/math_types/golden.txt")
+if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
+  add_custom_command(TARGET scfa_math_types_tests POST_BUILD
+    COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
+    COMMENT "Checking the geometry types against tests/math_types/golden.txt"
+    VERBATIM)
+endif()
+add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
 
 # --- scfa_math_dump (plan WPR.21) --------------------------------------------------------
 # The difffuzz targets on every scfa_sim object, as Windows builds them on scfa_engine,

@@ -690,7 +690,7 @@ void CAiPathFinder::QueueSearch()
   // 0x005AA3E8..0x005AA47A: the search runs its per-cell footprint-fit test
   // only when the unit currently fits at its own footprint-adjusted cell.
   const SFootprint& footprint = mUnit->GetFootprint();
-  const Wm3::Vec3f& position = mUnit->GetPosition();
+  const moho::math::Vector3f& position = mUnit->GetPosition();
   SOCellPos anchorCell{};
   anchorCell.x =
     static_cast<std::int16_t>(static_cast<int>(std::lrintf(position.x - static_cast<float>(footprint.mSizeX) * 0.5f)));
@@ -1165,7 +1165,7 @@ void CAiPathFinder::UpdatePlayableRectGate()
   }
 
   const gpg::Rect2i& bounds = mSim->mMapData->mPlayableRect;
-  const Wm3::Vec3f& pos = mUnit->GetPosition();
+  const moho::math::Vector3f& pos = mUnit->GetPosition();
   const float span = static_cast<float>(mMaxFootprintSpan);
   mInsidePlayableRect =
     ((static_cast<float>(bounds.x0) <= (pos.x - span)) && (static_cast<float>(bounds.z0) <= (pos.z - span)) &&

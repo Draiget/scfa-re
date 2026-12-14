@@ -7,7 +7,7 @@
 namespace
 {
   std::uint32_t gSimpleRenderWorldViewOffsetInit = 0;
-  Wm3::Vector3f gSimpleRenderWorldViewOffset{};
+  moho::math::Vector3f gSimpleRenderWorldViewOffset{};
 } // namespace
 
 namespace moho
@@ -67,11 +67,11 @@ namespace moho
   /**
    * Address: 0x007F62E0 (FUN_007F62E0, Moho::SimpleRenderWorldView::GetCameraOffset)
    */
-  Wm3::Vector3f* SimpleRenderWorldView::GetCameraOffset()
+  moho::math::Vector3f* SimpleRenderWorldView::GetCameraOffset()
   {
     if ((gSimpleRenderWorldViewOffsetInit & 1u) == 0u) {
       gSimpleRenderWorldViewOffsetInit |= 1u;
-      gSimpleRenderWorldViewOffset = Wm3::Vector3f::Zero();
+      gSimpleRenderWorldViewOffset = moho::math::Vector3f::Zero();
     }
     return &gSimpleRenderWorldViewOffset;
   }

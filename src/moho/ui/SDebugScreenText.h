@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "legacy/containers/String.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -36,9 +36,9 @@ namespace moho
    */
   struct SDebugScreenText
   {
-    Wm3::Vec3f origin;      // +0x00
-    Wm3::Vec3f xAxis;       // +0x0C
-    Wm3::Vec3f yAxis;       // +0x18
+    moho::math::Vector3f origin; // +0x00
+    moho::math::Vector3f xAxis;  // +0x0C
+    moho::math::Vector3f yAxis;  // +0x18
     fa::string text;        // +0x24
     std::int32_t pointSize; // +0x40
     std::uint32_t color;    // +0x44

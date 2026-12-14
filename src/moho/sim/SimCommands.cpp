@@ -371,7 +371,7 @@ void Sim::SetCommandType(
 void Sim::SetCommandCells(
   const CmdId cmdId,
   const gpg::core::FastVector<SOCellPos>& cells,
-  const Wm3::Vector3<float>& targetPosition
+  const moho::math::Vector3<float>& targetPosition
 )
 {
   CUnitCommand* command = FindCommandById(mCommandDB, cmdId);
@@ -453,14 +453,14 @@ void Sim::RemoveCommandFromUnitQueue(
  */
 void Sim::TryParseSimCommand(
   const char* command,
-  const Wm3::Vector3<float>& worldPos,
+  const moho::math::Vector3<float>& worldPos,
   CArmyImpl* focusArmy,
   EntitySetTemplate<Unit>& selectedUnits
 )
 {
   const char* const rawCommandText = command ? command : "";
   fa::string remaining(rawCommandText);
-  Wm3::Vector3<float>* const mutableWorldPos = const_cast<Wm3::Vector3<float>*>(&worldPos);
+  moho::math::Vector3<float>* const mutableWorldPos = const_cast<moho::math::Vector3<float>*>(&worldPos);
 
   while (!remaining.empty()) {
     // 0x00734906: the console's own parser, which splits on spaces and tabs only. A line break stays in its token, so
@@ -519,7 +519,7 @@ void Sim::TryParseSimCommand(
  */
 void Sim::ExecuteDebugCommand(
   const char* command,
-  const Wm3::Vector3<float>& worldPos,
+  const moho::math::Vector3<float>& worldPos,
   const uint32_t focusArmy,
   const BVSet<EntId, EntIdUniverse>& entities
 )

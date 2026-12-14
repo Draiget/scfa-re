@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/gal/Matrix.h"
 #include "moho/math/Vector4f.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -557,13 +557,13 @@ namespace moho
       shaderVars.lightingMultiplier.SetFloat(lightingMultiplier);
     }
 
-    const Wm3::Vector3f sunDirection = terrainRes->GetSunDirection();
+    const moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
     SetShaderVarMem(shaderVars.sunDirection, 3U, &sunDirection.x);
 
-    const Wm3::Vector3f sunAmbience = terrainRes->GetSunAmbience();
+    const moho::math::Vector3f sunAmbience = terrainRes->GetSunAmbience();
     SetShaderVarMem(shaderVars.sunAmbience, 3U, &sunAmbience.x);
 
-    const Wm3::Vector3f sunColor = terrainRes->GetSunColor();
+    const moho::math::Vector3f sunColor = terrainRes->GetSunColor();
     SetShaderVarMem(shaderVars.sunColor, 3U, &sunColor.x);
 
     // Half-angle vector: normalize(sunDirection + inverseView.r[2]).
@@ -599,7 +599,7 @@ namespace moho
     const Vector4f specularColor = terrainRes->GetSpecularColor();
     SetShaderVarMem(shaderVars.specularColor, 4U, &specularColor.x);
 
-    const Wm3::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
+    const moho::math::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
     SetShaderVarMem(shaderVars.shadowFillColor, 3U, &shadowFillColor.x);
 
     if (shadowContext != nullptr) {
@@ -800,7 +800,7 @@ namespace moho
     primBatcher->SetViewMatrix(mCamera->view);
 
     const CHeightField& heightField = ActiveTerrainHeightField(*REN_GetTerrainRes());
-    const Wm3::AxisAlignedBox3f cameraFootprint = heightField.ConvexIntersection(mCamera->solid2);
+    const moho::math::AxisAlignedBox3f cameraFootprint = heightField.ConvexIntersection(mCamera->solid2);
 
     // Four `cvttss2si` at 0x00805FB8-0x00805FDB: the footprint's Y extent is
     // never read, and the XZ extent truncates toward zero rather than flooring.
@@ -1656,7 +1656,7 @@ namespace moho
             if (isFlat) {
               std::uint32_t addedIndexCount = 0;
               (void)mTesselator->EmitCollisionQuad(
-                static_cast<const Wm3::Vector3f*>(&flatnessQuad.mCorner0),
+                static_cast<const moho::math::Vector3f*>(&flatnessQuad.mCorner0),
                 &command.startIndex,
                 &addedIndexCount,
                 &command.startVertex,

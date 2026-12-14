@@ -64,8 +64,8 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::VTransform>(), &mCurEnd, nullOwner);
     archive->Read(gpg::RTypeOf<moho::VTransform>(), &mLastEnd, nullOwner);
     archive->ReadFloat(&mLastInterpolation);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mStart, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mEnd, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mStart, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mEnd, nullOwner);
     archive->ReadFloat(&mWidth);
     archive->Read(gpg::RTypeOf<moho::Vector4f>(), &mStartColor, nullOwner);
     archive->Read(gpg::RTypeOf<moho::Vector4f>(), &mEndColor, nullOwner);
@@ -94,8 +94,8 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::VTransform>(), &mCurEnd, nullOwner);
     archive->Write(gpg::RTypeOf<moho::VTransform>(), &mLastEnd, nullOwner);
     archive->WriteFloat(mLastInterpolation);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mStart, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mEnd, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mStart, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mEnd, nullOwner);
     archive->WriteFloat(mWidth);
     archive->Write(gpg::RTypeOf<moho::Vector4f>(), &mStartColor, nullOwner);
     archive->Write(gpg::RTypeOf<moho::Vector4f>(), &mEndColor, nullOwner);

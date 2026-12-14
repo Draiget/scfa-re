@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "moho/entity/SSTIEntityVariableData.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 // Engine addition, server mode (plan WP4.1, WP4.2): the reference visibility oracle. For any
 // army it answers what a lockstep client focused on that army holds for one entity, from the
@@ -77,7 +77,7 @@ namespace scfa::remote
     std::int32_t vizToNeutrals = 0;
     const moho::ReconBlip* blip = nullptr; // a blip's per-army records, for armies past 63
     std::uint64_t blipNeedsFlush = 0;      // a blip: bit n is army n's `mNeedsFlush`, armies 0..63
-    Wm3::Vec3f pos{};                      // `mVarDat.mCurTransform.pos_`
+    moho::math::Vector3f pos{};            // `mVarDat.mCurTransform.pos_`
     EKind kind = EKind::Plain;
     bool destroyed = false;  // `mOnDestroyDispatched`
     bool underwater = false; // `mVarDat.UsesUnderwaterReconGrid()`
@@ -111,7 +111,7 @@ namespace scfa::remote
    * grids. An observer (-1) sees everything.
    */
   [[nodiscard]] bool
-  ViewCanSeePoint(const moho::Sim& sim, std::int32_t viewArmy, const Wm3::Vec3f& pos, bool underwater);
+  ViewCanSeePoint(const moho::Sim& sim, std::int32_t viewArmy, const moho::math::Vector3f& pos, bool underwater);
 
   /**
    * Whether the entity belongs in `viewArmy`'s view this beat: published, and for a plain

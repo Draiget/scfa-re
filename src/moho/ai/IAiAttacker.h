@@ -5,7 +5,7 @@
 #include <cstddef>
 
 #include "moho/unit/Broadcaster.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -110,8 +110,9 @@ namespace moho
     virtual UnitWeapon* GetTargetWeapon(CAiTarget* target) = 0;                                           // slot 14
     virtual UnitWeapon* GetPrimaryWeapon() = 0;                                                           // slot 15
     virtual float GetMaxWeaponRange() = 0;                                                                // slot 16
-    virtual bool VectorIsWithinWeaponAttackRange(UnitWeapon* weapon, const Wm3::Vector3f* targetPos) = 0; // slot 17
-    virtual bool VectorIsWithinAttackRange(const Wm3::Vector3f* targetPos) = 0;                           // slot 18
+    virtual bool
+    VectorIsWithinWeaponAttackRange(UnitWeapon* weapon, const moho::math::Vector3f* targetPos) = 0;       // slot 17
+    virtual bool VectorIsWithinAttackRange(const moho::math::Vector3f* targetPos) = 0;                    // slot 18
     virtual bool TargetIsWithinWeaponAttackRange(UnitWeapon* weapon, CAiTarget* target) = 0;              // slot 19
     virtual bool TargetIsWithinAttackRange(CAiTarget* target) = 0;                                        // slot 20
     virtual bool IsTooClose(CAiTarget* target) = 0;                                                       // slot 21

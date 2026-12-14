@@ -7,8 +7,8 @@ namespace moho
 {
   struct SDebugLine
   {
-    Wm3::Vec3f p0;
-    Wm3::Vec3f p1;
+    moho::math::Vector3f p0;
+    moho::math::Vector3f p1;
     int32_t depth0;
     int32_t depth1;
   };

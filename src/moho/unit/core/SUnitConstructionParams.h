@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "moho/render/camera/VTransform.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -53,7 +53,7 @@ namespace moho
      */
     SUnitConstructionParams(
       std::int32_t layer,
-      const Wm3::Vector3f& position,
+      const moho::math::Vector3f& position,
       CArmyImpl* army,
       const RUnitBlueprint* blueprint,
       Unit* linkSourceUnit,

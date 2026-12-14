@@ -156,7 +156,7 @@ namespace moho
 
     switch (mTaskState) {
     case TASKSTATE_Preparing: {
-      Wm3::Vector3f targetPos = ferryUnit->GetPosition();
+      moho::math::Vector3f targetPos = ferryUnit->GetPosition();
 
       CArmyImpl* const ownerArmy = mUnit->ArmyRef;
       const bool useWholeMap = (ownerArmy != nullptr) ? ownerArmy->UseWholeMap() : false;

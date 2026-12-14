@@ -2272,7 +2272,7 @@ bool CScApp::CreateAppFrame(
     int clientHeight = 0;
     moho::sMainWindow->GetClientSize(&clientWidth, &clientHeight);
 
-    const Wm3::Vector2i viewportSize{clientWidth, clientHeight};
+    const moho::math::Vector2i viewportSize{clientWidth, clientHeight};
     const bool hasSecondHead = context.GetHeadCount() > 1;
     moho::WD3DViewport* const viewport =
       moho::REN_CreateGameViewport(moho::sMainWindow, title.c_str(), viewportSize, hasSecondHead);

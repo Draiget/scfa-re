@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -50,7 +50,7 @@ namespace moho
      *
      * VFTable SLOT: 1
      */
-    virtual CUnitMotion* SetWaypoints(const Wm3::Vector3f* waypoints, int waypointCount) = 0;
+    virtual CUnitMotion* SetWaypoints(const moho::math::Vector3f* waypoints, int waypointCount) = 0;
 
     /**
      * Address: 0x005D2110 (FUN_005D2110)
@@ -60,7 +60,7 @@ namespace moho
      *
      * VFTable SLOT: 2
      */
-    virtual int GetWaypoints(Wm3::Vector3f* outWaypoints) const = 0;
+    virtual int GetWaypoints(moho::math::Vector3f* outWaypoints) const = 0;
 
     /**
      * Address: 0x005D2170 (FUN_005D2170)
@@ -70,7 +70,7 @@ namespace moho
      *
      * VFTable SLOT: 3
      */
-    virtual Wm3::Vector3f GetWaypoint() const = 0;
+    virtual moho::math::Vector3f GetWaypoint() const = 0;
 
     /**
      * Address: 0x005D21B0 (FUN_005D21B0)
@@ -100,7 +100,7 @@ namespace moho
      *
      * VFTable SLOT: 6
      */
-    virtual void SetCol(ECollisionType type, const Wm3::Vector3f& position) = 0;
+    virtual void SetCol(ECollisionType type, const moho::math::Vector3f& position) = 0;
 
     /**
      * Address: 0x005D21D0 (FUN_005D21D0)

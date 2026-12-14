@@ -174,7 +174,7 @@ namespace moho
     /// tested (bit i of `mSteadyBoneMask` for watch slot i), with `mSteadyWatchCount` watch slots then.
     /// `mSteadyValid` is false when that update returned early, called a script, or had more slots than kept here.
     static constexpr std::uint32_t kSteadyBoneSlots = 8u;
-    Wm3::Vector3f mSteadyBonePos[kSteadyBoneSlots]{};
+    moho::math::Vector3f mSteadyBonePos[kSteadyBoneSlots]{};
     std::uint32_t mSteadyBoneMask = 0u;
     std::uint32_t mSteadyWatchCount = 0u;
     bool mSteadyValid = false;

@@ -457,7 +457,7 @@ CUnitCommand::CUnitCommand()
 {
   mConstDat.cmd = -1;
   mConstDat.mFormationScriptIndex = -1;
-  mConstDat.origin = Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f};
+  mConstDat.origin = moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f};
   mConstDat.unk1 = 0.0f;
   mConstDat.blueprint = nullptr;
   mConstDat.unk2 = fa::string{};
@@ -466,7 +466,7 @@ CUnitCommand::CUnitCommand()
 
   mTarget.targetType = EAiTargetType::AITARGET_None;
   mTarget.targetEntity.ClearLinkState();
-  mTarget.position = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+  mTarget.position = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mTarget.targetPoint = -1;
   mTarget.targetIsMobile = false;
 }
@@ -1046,7 +1046,7 @@ SOCellPos* CUnitCommand::GetPosition(
 
   CAiFormationInstance* const formationInstance = command->mFormationInstance;
   if (command->mUnitSet.mVec.size() <= 1u || !formationInstance) {
-    const Wm3::Vec3f targetPos = command->mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPos = command->mTarget.GetTargetPosGun(false);
     const SFootprint& footprint = unit->GetFootprint();
     dest->x = static_cast<std::int32_t>(std::lrintf(targetPos.x - (static_cast<float>(footprint.mSizeX) * 0.5f)));
     dest->z = static_cast<std::int32_t>(std::lrintf(targetPos.z - (static_cast<float>(footprint.mSizeZ) * 0.5f)));
@@ -1102,7 +1102,7 @@ void CUnitCommand::Move(
     return;
   }
 
-  const Wm3::Vec3f targetPos = command->mTarget.GetTargetPosGun(false);
+  const moho::math::Vector3f targetPos = command->mTarget.GetTargetPosGun(false);
 
   SCoordsVec2 formationCenter{};
   formationCenter.x = targetPos.x;
@@ -1237,7 +1237,7 @@ void CUnitCommand::SetTarget(
   mNeedsUpdate = true;
 
   if (mFormationInstance != nullptr) {
-    const Wm3::Vec3f targetPos = mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPos = mTarget.GetTargetPosGun(false);
     mFormationInstance->SetCoords(SCoordsVec2{targetPos.x, targetPos.z});
   }
 
@@ -1427,7 +1427,7 @@ Unit* CUnitCommand::CreateFerryBeacon(
   const float z
 )
 {
-  SUnitConstructionParams params(0, Wm3::Vector3f{x, y, z}, army, blueprint, nullptr, true);
+  SUnitConstructionParams params(0, moho::math::Vector3f{x, y, z}, army, blueprint, nullptr, true);
   params.mUseLayerOverride = 1u;
 
   Unit* const beacon = new (std::nothrow) Unit(params);

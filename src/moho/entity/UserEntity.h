@@ -15,7 +15,7 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/misc/WeakObject.h"
 #include "moho/vision/VisionDB.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -296,7 +296,7 @@ namespace moho
      * Returns interpolated world-position lanes extracted from
      * `GetInterpolatedTransform(interpolationAlpha)`.
      */
-    [[nodiscard]] Wm3::Vec3f GetInterpolatedPosition(float interpolationAlpha) const;
+    [[nodiscard]] moho::math::Vector3f GetInterpolatedPosition(float interpolationAlpha) const;
 
     /**
      * Address: 0x008B8BC0 (FUN_008B8BC0, ?SetPose@UserEntity@Moho@@QAEXABV?$shared_ptr@VCAniPose@Moho@@@boost@@@Z)

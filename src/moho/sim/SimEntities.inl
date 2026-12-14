@@ -299,7 +299,7 @@ void Sim::CreateUnit(
  */
 void Sim::CreateProp(
   const char* const blueprint,
-  const Wm3::Vec3f& loc
+  const moho::math::Vector3f& loc
 )
 {
   if (!CheatsEnabled()) {
@@ -600,7 +600,7 @@ void Sim::LuaSimCallback(
 int Sim::SetArmyColor(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -655,7 +655,7 @@ int Sim::SetArmyColor(
 int Sim::DamageUnit(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -677,7 +677,7 @@ int Sim::DamageUnit(
   damage.mInstigator.Set(nullptr);
 
   // 0x0064BE01..0x0064BE36: the shared zero vector at 0x00F3D21C.
-  damage.mVector = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+  damage.mVector = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   damage.mType = kDamageUnitDamageType;
   damage.mDamageFriendly = 1u;
 
@@ -703,7 +703,7 @@ int Sim::DamageUnit(
 int Sim::dbg(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -787,7 +787,7 @@ int Sim::dbg(
 int Sim::DebugSetConsumptionActive(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -812,7 +812,7 @@ int Sim::DebugSetConsumptionActive(
 int Sim::DebugSetConsumptionInActive(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -838,7 +838,7 @@ int Sim::DebugSetConsumptionInActive(
 int Sim::DebugSetProductionActive(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -865,7 +865,7 @@ int Sim::DebugSetProductionActive(
 int Sim::DebugSetProductionInActive(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -891,7 +891,7 @@ int Sim::DebugSetProductionInActive(
 int Sim::DebugAIStatesOn(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -917,7 +917,7 @@ int Sim::DebugAIStatesOn(
 int Sim::DebugAIStatesOff(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -944,7 +944,7 @@ int Sim::DebugAIStatesOff(
 int Sim::TrackStats(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -1035,7 +1035,7 @@ namespace
 int Sim::DumpUnits(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -1116,7 +1116,7 @@ int Sim::DumpUnits(
 int Sim::DebugDumpArmyStats(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )
@@ -1151,7 +1151,7 @@ int Sim::DebugDumpArmyStats(
 int Sim::SallyShears(
   Sim* const sim,
   CSimConCommand::ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f* const worldPos,
+  moho::math::Vector3f* const worldPos,
   CArmyImpl* const focusArmy,
   EntitySetTemplate<Unit>* const selectedUnits
 )

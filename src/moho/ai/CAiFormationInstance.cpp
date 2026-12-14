@@ -1190,7 +1190,7 @@ namespace
 
   /// The binary's `quat0`: a function-local `static const Quaternionf(0,0,0,0)`
   /// (guarded init at every reader) that the orientation compares test against.
-  constexpr Wm3::Quatf kZeroQuaternion{0.0f, 0.0f, 0.0f, 0.0f};
+  constexpr moho::math::Quaternionf kZeroQuaternion{0.0f, 0.0f, 0.0f, 0.0f};
 
   /// Formation layer indices into `CFormationInstance::mOffsetInfo`. `GetLayer`
   /// (0x00569BD0) returns exactly one of these, and `UpdateFormation`
@@ -1223,7 +1223,7 @@ namespace
   /// the first is rounded before the subtraction (0x00568FDF..0x00568FFC,
   /// 0x0059B5C7..0x0059B5E8).
   [[nodiscard]] float HeadingDifference(
-    const Wm3::Quatf& q,
+    const moho::math::Quaternionf& q,
     const float dirX,
     const float dirZ
   ) noexcept
@@ -1234,19 +1234,19 @@ namespace
   /// Rotation about the Y axis by `angle`, stored scalar-first: the shape
   /// `UpdateFormation` writes into `mOrientationChange` and `Update` builds
   /// for each unit's heading correction.
-  [[nodiscard]] Wm3::Quatf YawQuaternion(
+  [[nodiscard]] moho::math::Quaternionf YawQuaternion(
     const float angle
   ) noexcept
   {
     const float halfAngle = angle * 0.5f;
     const float sinHalf = fa::sin(halfAngle);
-    return Wm3::Quatf{fa::cos(halfAngle), sinHalf * 0.0f, sinHalf, sinHalf * 0.0f};
+    return moho::math::Quaternionf{fa::cos(halfAngle), sinHalf * 0.0f, sinHalf, sinHalf * 0.0f};
   }
 
   /// Flat (XZ) distance between two positions, `sqrtf(dz*dz + dx*dx)`.
   [[nodiscard]] float FlatDistance(
-    const Wm3::Vec3f& a,
-    const Wm3::Vec3f& b
+    const moho::math::Vector3f& a,
+    const moho::math::Vector3f& b
   ) noexcept
   {
     const float dx = a.x - b.x;
@@ -1393,7 +1393,7 @@ namespace
     const moho::SFootprint& footprint = unit->GetFootprint();
     // FUN_007212B0 converts both coordinates with bare fistp and never calls
     // __ftol, so this rounds to nearest rather than truncating.
-    moho::SOCellPos cell = footprint.ToCellPos(Wm3::Vec3f{position.x, 0.0f, position.z});
+    moho::SOCellPos cell = footprint.ToCellPos(moho::math::Vector3f{position.x, 0.0f, position.z});
     return moho::COORDS_CanMoveAt(&cell, grid, unit, false, nullptr);
   }
 
@@ -1422,7 +1422,7 @@ namespace
       return false;
     }
     if (!formation.mSim->mMapData->IsWithin(
-          Wm3::Vec3f{position.x, 0.0f, position.z}, static_cast<float>(maxSize), useWholeMap
+          moho::math::Vector3f{position.x, 0.0f, position.z}, static_cast<float>(maxSize), useWholeMap
         )) {
       return false;
     }
@@ -1440,8 +1440,8 @@ namespace
   struct SFormationRunScriptUnitDesc
   {
     moho::IUnit* unit;          // +0x00
-    Wm3::Vec3f relative;        // +0x04
-    Wm3::Vec3f relativeRotated; // +0x10
+    moho::math::Vector3f relative;        // +0x04
+    moho::math::Vector3f relativeRotated; // +0x10
     float weight;               // +0x1C (constant 1.0f in the shipped binary)
   };
   SCFA_LAYOUT_ASSERT(sizeof(SFormationRunScriptUnitDesc) == 0x20, "SFormationRunScriptUnitDesc size must be 0x20");
@@ -1475,8 +1475,8 @@ namespace
      */
     SFormationRunScriptCandidate& operator=(const SFormationRunScriptCandidate&) = default;
 
-    Wm3::Vec3f position;              // +0x00
-    Wm3::Vec3f anchorDelta;           // +0x0C
+    moho::math::Vector3f position;    // +0x00
+    moho::math::Vector3f anchorDelta; // +0x0C
     float distanceSq;                 // +0x18 (sort key)
     float weight;                     // +0x1C
     moho::EntityCategorySet category; // +0x20 (0x28 bytes)
@@ -1525,7 +1525,7 @@ namespace moho
   SOffsetInfo::SOffsetInfo()
   {
     mUnitOffsets.clear();
-    mPos = Wm3::Vec3f::ZERO;
+    mPos = moho::math::Vector3f::ZERO;
     mSlotCenter = SCoordsVec2{0.0f, 0.0f};
     mCenter = SCoordsVec2{0.0f, 0.0f};
     mDynamicOffset = SCoordsVec2{0.0f, 0.0f};
@@ -1866,7 +1866,7 @@ namespace moho
       archive->Read(coordsType, &mOffset, ownerRef);
     }
 
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     if (vectorType) {
       archive->Read(vectorType, &mTargetPos, ownerRef);
@@ -1909,7 +1909,7 @@ namespace moho
       archive->Write(coordsType, &mOffset, ownerRef);
     }
 
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     if (vectorType) {
       archive->Write(vectorType, &mTargetPos, ownerRef);
@@ -1945,7 +1945,7 @@ namespace moho
       archive->Write(mapType, &mUnitOffsets, ownerRef);
     }
 
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     if (vectorType) {
       archive->Write(vectorType, &mPos, ownerRef);
@@ -2017,7 +2017,7 @@ namespace moho
       archive->Read(mapType, &mUnitOffsets, ownerRef);
     }
 
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     if (vectorType) {
       archive->Read(vectorType, &mPos, ownerRef);
@@ -2107,9 +2107,9 @@ namespace moho
     WriteFormationField(archive, gpg::RTypeOf<gpg::fastvector<moho::SAssignedLocInfo>>(), &self->mSlots, ownerRef);
     WriteFormationField(archive, gpg::RTypeOf<CoordMap>(), &self->mFormationPosCache, ownerRef);
     WriteFormationField(archive, gpg::RTypeOf<CoordMap>(), &self->mOffsetPosCache, ownerRef);
-    WriteFormationField(archive, gpg::RTypeOf<Wm3::Vector3<float>>(), &self->mForwardVector, ownerRef);
-    WriteFormationField(archive, gpg::RTypeOf<Wm3::Quatf>(), &self->mOrientation, ownerRef);
-    WriteFormationField(archive, gpg::RTypeOf<Wm3::Quatf>(), &self->mOrientationChange, ownerRef);
+    WriteFormationField(archive, gpg::RTypeOf<moho::math::Vector3<float>>(), &self->mForwardVector, ownerRef);
+    WriteFormationField(archive, gpg::RTypeOf<moho::math::Quaternionf>(), &self->mOrientation, ownerRef);
+    WriteFormationField(archive, gpg::RTypeOf<moho::math::Quaternionf>(), &self->mOrientationChange, ownerRef);
 
     archive->WriteString(&self->mScriptName);
     WriteFormationField(archive, gpg::RTypeOf<moho::SCoordsVec2>(), &self->mCoords, ownerRef);
@@ -2150,9 +2150,9 @@ namespace moho
     ReadFormationField(archive, gpg::RTypeOf<gpg::fastvector<moho::SAssignedLocInfo>>(), &mSlots, ownerRef);
     ReadFormationField(archive, gpg::RTypeOf<CoordMap>(), &mFormationPosCache, ownerRef);
     ReadFormationField(archive, gpg::RTypeOf<CoordMap>(), &mOffsetPosCache, ownerRef);
-    ReadFormationField(archive, gpg::RTypeOf<Wm3::Vector3<float>>(), &mForwardVector, ownerRef);
-    ReadFormationField(archive, gpg::RTypeOf<Wm3::Quatf>(), &mOrientation, ownerRef);
-    ReadFormationField(archive, gpg::RTypeOf<Wm3::Quatf>(), &mOrientationChange, ownerRef);
+    ReadFormationField(archive, gpg::RTypeOf<moho::math::Vector3<float>>(), &mForwardVector, ownerRef);
+    ReadFormationField(archive, gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, ownerRef);
+    ReadFormationField(archive, gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientationChange, ownerRef);
 
     archive->ReadString(&mScriptName);
     ReadFormationField(archive, gpg::RTypeOf<moho::SCoordsVec2>(), &mCoords, ownerRef);
@@ -2469,7 +2469,7 @@ namespace moho
     const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
     const char* const name,
     const SCoordsVec2& coords,
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   )
     : CFormationInstance(rules, commandType, state, units, name, coords, orientation)
     , mSim(sim)
@@ -2627,13 +2627,13 @@ namespace moho
     const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
     const char* const name,
     const SCoordsVec2& coords,
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   )
     : mState(state)
     , mGamerules(rules)
     , mCommandType(commandType)
     , mUnits(units)
-    , mForwardVector(Wm3::Vec3f::ZERO)
+    , mForwardVector(moho::math::Vector3f::ZERO)
     , mOrientation(orientation)
     , mOrientationChange(kZeroQuaternion)
     , mScriptName(name)
@@ -2642,7 +2642,7 @@ namespace moho
     , mPlanUpdate(0)
     , mMaxSize(0)
   {
-    const Wm3::Vec3f groundPoint{mCoords.x, 0.0f, mCoords.z};
+    const moho::math::Vector3f groundPoint{mCoords.x, 0.0f, mCoords.z};
     if (!IsValidVector3f(groundPoint)) {
       return;
     }
@@ -2676,7 +2676,7 @@ namespace moho
     const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
     const char* const name,
     const SCoordsVec2& coords,
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   )
   {
     void* const storage = ::operator new(sizeof(CFormationInstance), std::nothrow);
@@ -3171,12 +3171,12 @@ namespace moho
     SCoordsVec2* const dest
   ) const
   {
-    const Wm3::Vec3f scaled{sourceOffset->x * mScale, mScale * 0.0f, sourceOffset->z * mScale};
+    const moho::math::Vector3f scaled{sourceOffset->x * mScale, mScale * 0.0f, sourceOffset->z * mScale};
 
     float rotatedX = scaled.x;
     float rotatedZ = scaled.z;
     if (mOrientation != kZeroQuaternion) {
-      Wm3::Vec3f rotated{};
+      moho::math::Vector3f rotated{};
       (void)MultQuadVec(&rotated, &scaled, &mOrientation);
       rotatedX = rotated.x;
       rotatedZ = rotated.z;
@@ -3304,7 +3304,7 @@ namespace moho
     float meanZ = 0.0f;
     if (!units.empty()) {
       for (const WeakPtr<IUnit>& link : units) {
-        const Wm3::Vec3f& pos = link.GetObjectPtr()->GetPosition();
+        const moho::math::Vector3f& pos = link.GetObjectPtr()->GetPosition();
         meanX += pos.x;
         meanZ += pos.z;
       }
@@ -3328,14 +3328,14 @@ namespace moho
     float groupSpeed = gpg::pInf;
     for (WeakPtr<IUnit>& link : units) {
       IUnit* const unit = link.GetObjectPtr();
-      const Wm3::Vec3f& pos = unit->GetPosition();
+      const moho::math::Vector3f& pos = unit->GetPosition();
 
       SFormationRunScriptUnitDesc desc{};
       desc.unit = unit;
-      desc.relative = Wm3::Vec3f{pos.x - meanX, 0.0f, pos.z - meanZ};
+      desc.relative = moho::math::Vector3f{pos.x - meanX, 0.0f, pos.z - meanZ};
       desc.relativeRotated = desc.relative;
       if (scriptResult.mSuccess && mOrientationChange != kZeroQuaternion) {
-        Wm3::Vec3f rotated{};
+        moho::math::Vector3f rotated{};
         (void)MultQuadVec(&rotated, &desc.relative, &mOrientationChange);
         desc.relativeRotated = rotated;
       }
@@ -3395,10 +3395,10 @@ namespace moho
       ComputeRunScriptOffset(&slot.mOffset, &rotatedOffset);
 
       SFormationRunScriptCandidate candidate{};
-      candidate.position = Wm3::Vec3f{rotatedOffset.x, 0.0f, rotatedOffset.z};
+      candidate.position = moho::math::Vector3f{rotatedOffset.x, 0.0f, rotatedOffset.z};
       const float anchorDx = slot.mOffset.x - firstSlotOffset.x;
       const float anchorDz = slot.mOffset.z - (maxExtent + firstSlotOffset.z);
-      candidate.anchorDelta = Wm3::Vec3f{anchorDx, 0.0f, anchorDz};
+      candidate.anchorDelta = moho::math::Vector3f{anchorDx, 0.0f, anchorDz};
       candidate.distanceSq = anchorDx * anchorDx + anchorDz * anchorDz;
       candidate.weight = slot.mWeight;
       candidate.category = slot.mCategory;
@@ -3455,7 +3455,7 @@ namespace moho
       info.mUnit.Set(bestUnit);
       info.mLeaderPriority = leaderPriority;
       info.mOffset = SCoordsVec2{candidate.position.x, candidate.position.z};
-      info.mTargetPos = Wm3::Vec3f::ZERO;
+      info.mTargetPos = moho::math::Vector3f::ZERO;
       info.mHeadingAngle = gpg::pInf;
       info.mDistToTarget = 0.0f;
       info.mDistFromLeader = 0.0f;
@@ -3520,7 +3520,7 @@ namespace moho
 
       units.push_back(WeakPtr<IUnit>(unit));
 
-      const Wm3::Vec3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
+      const moho::math::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
       forwardXSum += forward.x;
       forwardZSum += forward.z;
 
@@ -3594,7 +3594,7 @@ namespace moho
   {
     RefreshFormationPlanIfRequested(*this);
 
-    const Wm3::Vec3f& unitPos = unit->GetPosition();
+    const moho::math::Vector3f& unitPos = unit->GetPosition();
     SCoordsVec2 position{unitPos.x, unitPos.z};
     if (unit->IsDead()) {
       *dest = position;
@@ -3684,7 +3684,7 @@ namespace moho
   {
     RefreshFormationPlanIfRequested(*this);
 
-    const Wm3::Vec3f& unitPos = unit->GetPosition();
+    const moho::math::Vector3f& unitPos = unit->GetPosition();
     SCoordsVec2 position{unitPos.x, unitPos.z};
     if (unit->IsDead()) {
       *dest = position;
@@ -3726,19 +3726,19 @@ namespace moho
    * `SUnitOffsetInfo::mTargetPos`, falling back to the unit's own position
    * while that is still zero or the unit has no slot in `info`.
    */
-  Wm3::Vec3f* CFormationInstance::GetTargetPosition(
-    Wm3::Vec3f* const out,
+  moho::math::Vector3f* CFormationInstance::GetTargetPosition(
+    moho::math::Vector3f* const out,
     IUnit* const unit,
     SOffsetInfo* info
   )
   {
     if (unit == nullptr || unit->IsDead()) {
-      *out = Wm3::Vec3f::ZERO;
+      *out = moho::math::Vector3f::ZERO;
       return out;
     }
 
     const SUnitOffsetInfo* const unitInfo = info != nullptr ? UnitSlotIn(*this, info, unit->GetEntityId()) : nullptr;
-    if (unitInfo == nullptr || unitInfo->mTargetPos == Wm3::Vec3f::ZERO) {
+    if (unitInfo == nullptr || unitInfo->mTargetPos == moho::math::Vector3f::ZERO) {
       *out = unit->GetPosition();
     } else {
       *out = unitInfo->mTargetPos;
@@ -3941,15 +3941,15 @@ namespace moho
    * What it does:
    * The formation forward vector for a placed unit, zero otherwise.
    */
-  Wm3::Vec3f* CFormationInstance::GetForwardVector(
-    Wm3::Vec3f* const out,
+  moho::math::Vector3f* CFormationInstance::GetForwardVector(
+    moho::math::Vector3f* const out,
     IUnit* const unit
   ) const
   {
     if (Contains(unit, false)) {
       *out = mForwardVector;
     } else {
-      *out = Wm3::Vec3f::ZERO;
+      *out = moho::math::Vector3f::ZERO;
     }
     return out;
   }
@@ -4029,7 +4029,7 @@ namespace moho
    * rebuild.
    */
   void CFormationInstance::SetOrientation(
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   )
   {
     if (orientation == mOrientation) {
@@ -4038,7 +4038,7 @@ namespace moho
 
     mOrientation = orientation;
     if (mOrientation == kZeroQuaternion || mCommandType == EUnitCommandType::UNITCOMMAND_Move) {
-      mForwardVector = Wm3::Vec3f::ZERO;
+      mForwardVector = moho::math::Vector3f::ZERO;
     } else {
       mForwardVector = moho::QuatForwardAxis(mOrientation);
     }
@@ -4051,8 +4051,8 @@ namespace moho
    * What it does:
    * Copies the current orientation into `outOrientation`.
    */
-  Wm3::Quatf* CFormationInstance::GetOrientation(
-    Wm3::Quatf* const outOrientation
+  moho::math::Quaternionf* CFormationInstance::GetOrientation(
+    moho::math::Quaternionf* const outOrientation
   ) const
   {
     *outOrientation = mOrientation;
@@ -4264,7 +4264,7 @@ namespace moho
 
         // The leader's goal (0x0059AEF6-0x0059B033, air tail at 0x0059B5B7).
         const RUnitBlueprint* const leaderBlueprint = leader->GetBlueprint();
-        Wm3::Vec3f leaderGoal = leader->GetPosition();
+        moho::math::Vector3f leaderGoal = leader->GetPosition();
         if (mCommandType == EUnitCommandType::UNITCOMMAND_Guard) {
           leaderGoal = leader->GetPosition();
         } else if (leaderBlueprint->Air.CanFly) {
@@ -4282,13 +4282,13 @@ namespace moho
         }
 
         // Look-ahead from the leader towards its goal, at most 20 long.
-        const Wm3::Vec3f& leaderPos = leader->GetPosition();
-        Wm3::Vec3f lookAhead{leaderGoal.x - leaderPos.x, 0.0f, leaderGoal.z - leaderPos.z};
+        const moho::math::Vector3f& leaderPos = leader->GetPosition();
+        moho::math::Vector3f lookAhead{leaderGoal.x - leaderPos.x, 0.0f, leaderGoal.z - leaderPos.z};
         const float goalDistance = std::sqrt(lookAhead.z * lookAhead.z + lookAhead.x * lookAhead.x);
         if (goalDistance > 0.0f) {
           const float clamped = goalDistance < 20.0f ? goalDistance : 20.0f;
           const float invDistance = 1.0f / goalDistance;
-          lookAhead = Wm3::Vec3f{
+          lookAhead = moho::math::Vector3f{
             clamped * (lookAhead.x * invDistance), (invDistance * 0.0f) * clamped, (lookAhead.z * invDistance) * clamped
           };
         }
@@ -4390,7 +4390,7 @@ namespace moho
             if (leaderOffSlot || mCommandType == EUnitCommandType::UNITCOMMAND_Guard) {
               SCoordsVec2 offsetPos{};
               GetOffsetPosition(&offsetPos, unit, &group);
-              Wm3::Vec3f relative{offsetPos.x - groupCenter.x, 0.0f, offsetPos.z - groupCenter.z};
+              moho::math::Vector3f relative{offsetPos.x - groupCenter.x, 0.0f, offsetPos.z - groupCenter.z};
 
               float heading = 0.0f;
               if (unitInfo.mHeadingAngle != gpg::pInf) {
@@ -4409,19 +4409,19 @@ namespace moho
                 heading = (1.0f - blend) * headingError + unitInfo.mHeadingAngle * blend;
               }
 
-              const Wm3::Quatf correction = YawQuaternion(heading);
-              Wm3::Vec3f rotated{};
+              const moho::math::Quaternionf correction = YawQuaternion(heading);
+              moho::math::Vector3f rotated{};
               (void)MultQuadVec(&rotated, &relative, &correction);
-              relative = Wm3::Vec3f{rotated.x, 0.0f, rotated.z};
+              relative = moho::math::Vector3f{rotated.x, 0.0f, rotated.z};
 
-              const Wm3::Vec3f& lp = leader->GetPosition();
-              const Wm3::Vec3f goal{
+              const moho::math::Vector3f& lp = leader->GetPosition();
+              const moho::math::Vector3f goal{
                 (lp.x + relative.x) + lookAhead.x, lp.y + lookAhead.y, (lp.z + relative.z) + lookAhead.z
               };
               target = SCoordsVec2{goal.x, goal.z};
 
-              if (unitInfo.mTargetPos != Wm3::Vec3f::ZERO) {
-                unitInfo.mTargetPos = Wm3::Vec3f{
+              if (unitInfo.mTargetPos != moho::math::Vector3f::ZERO) {
+                unitInfo.mTargetPos = moho::math::Vector3f{
                   goal.x * 0.1f + unitInfo.mTargetPos.x * 0.89999998f,
                   goal.y * 0.1f + unitInfo.mTargetPos.y * 0.89999998f,
                   goal.z * 0.1f + unitInfo.mTargetPos.z * 0.89999998f,
@@ -4433,7 +4433,7 @@ namespace moho
             } else {
               SOCellPos cell{};
               GetAdjustedFormationPosition(&cell, unit, &group);
-              const Wm3::Vec3f world = COORDS_ToWorldPos(
+              const moho::math::Vector3f world = COORDS_ToWorldPos(
                 mapData,
                 cell,
                 static_cast<ELayer>(blueprint->mFootprint.mOccupancyCaps),
@@ -4446,7 +4446,7 @@ namespace moho
             }
           }
 
-          const Wm3::Vec3f& unitPos = unit->GetPosition();
+          const moho::math::Vector3f& unitPos = unit->GetPosition();
           const float distToTarget = std::sqrt(
             (unitPos.x - target.x) * (unitPos.x - target.x) + (unitPos.z - target.z) * (unitPos.z - target.z)
           );
@@ -4508,7 +4508,7 @@ namespace moho
           SCoordsVec2 formationPos{};
           GetFormationPosition(&formationPos, unit, &group);
           (void)mapData->mHeightField->GetElevation(formationPos.x, formationPos.z);
-          const Wm3::Vec3f& unitPos = unit->GetPosition();
+          const moho::math::Vector3f& unitPos = unit->GetPosition();
           const float distance = std::sqrt(
             (unitPos.z - formationPos.z) * (unitPos.z - formationPos.z) +
             (unitPos.x - formationPos.x) * (unitPos.x - formationPos.x)
@@ -4525,8 +4525,8 @@ namespace moho
             continue;
           }
 
-          if (mForwardVector != Wm3::Vec3f::ZERO) {
-            const Wm3::Quatf& q = unit->GetTransform().orient_;
+          if (mForwardVector != moho::math::Vector3f::ZERO) {
+            const moho::math::Quaternionf& q = unit->GetTransform().orient_;
             const float facing = mForwardVector.z * (1.0f - (q.y * q.y + q.x * q.x) * 2.0f) +
               mForwardVector.y * ((q.z * q.y - q.w * q.x) * 2.0f) + ((q.w * q.y + q.z * q.x) * 2.0f) * mForwardVector.x;
             if (facing < 0.94999999f) {
@@ -4560,7 +4560,7 @@ namespace moho
             }
             SCoordsVec2 formationPos{};
             GetFormationPosition(&formationPos, unit, &group);
-            const Wm3::Vec3f& unitPos = unit->GetPosition();
+            const moho::math::Vector3f& unitPos = unit->GetPosition();
             const float dx = unitPos.x - formationPos.x;
             const float dz = unitPos.z - formationPos.z;
             const float reach = arrivalThreshold * 2.0f;
@@ -4652,7 +4652,7 @@ namespace moho
       return dest;
     }
 
-    const Wm3::Vec3f& unitPos = unit->GetPosition();
+    const moho::math::Vector3f& unitPos = unit->GetPosition();
     dest->x = unitPos.x;
     dest->z = unitPos.z;
     return dest;

@@ -77,12 +77,12 @@ namespace
     return EAiTargetType::AITARGET_None;
   }
 
-  [[nodiscard]] const Wm3::Vec3f& InvalidTargetVector() noexcept
+  [[nodiscard]] const moho::math::Vector3f& InvalidTargetVector() noexcept
   {
     static bool initialized = false;
-    static Wm3::Vec3f invalid{};
+    static moho::math::Vector3f invalid{};
     if (!initialized) {
-      invalid = Wm3::Vec3f::NaN();
+      invalid = moho::math::Vector3f::NaN();
       initialized = true;
     }
     return invalid;
@@ -263,7 +263,7 @@ CAiTarget* CAiTarget::GetLuaTarget(
   }
 
   const LuaPlus::LuaObject positionObject = object.GetByName("Position");
-  const Wm3::Vec3f targetPosition = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+  const moho::math::Vector3f targetPosition = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
   targetType = EAiTargetType::AITARGET_Ground;
   position = targetPosition;
   targetEntity.ClearLinkState();
@@ -384,7 +384,7 @@ bool moho::CAiTargetEntityIsAirLayer(
  * Resolves one weapon-target world position from this target payload and
  * either uses exact live position lanes or selected target-point lanes.
  */
-Wm3::Vec3f CAiTarget::GetTargetPosGun(
+moho::math::Vector3f CAiTarget::GetTargetPosGun(
   const bool useActualPos
 )
 {
@@ -410,7 +410,7 @@ Wm3::Vec3f CAiTarget::GetTargetPosGun(
 
   if (ReconBlip* const reconBlip = entity->IsReconBlip(); reconBlip != nullptr) {
     if (useActualPos) {
-      return reconBlip->GetPositionWm3();
+      return reconBlip->GetCurrentPosition();
     }
     return reconBlip->GetTargetPoint(targetPoint);
   }
@@ -628,7 +628,7 @@ void CAiTarget::EncodeToSSTITarget(
     } else {
       out.mEntityId = kMissingTargetEntityId;
     }
-    out.mPos = Wm3::Vec3f::Zero();
+    out.mPos = moho::math::Vector3f::Zero();
     return;
   }
 
@@ -641,7 +641,7 @@ void CAiTarget::EncodeToSSTITarget(
 
   out.mType = EAiTargetType::AITARGET_None;
   out.mEntityId = kMissingTargetEntityId;
-  out.mPos = Wm3::Vec3f::Zero();
+  out.mPos = moho::math::Vector3f::Zero();
 }
 
 /**
@@ -667,7 +667,7 @@ void moho::SCR_ToLua_CAiTarget(
   }
 
   if (target.targetType == EAiTargetType::AITARGET_Ground) {
-    const LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, target.position);
+    const LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, target.position);
     outObject.SetObject("Position", positionObject);
   }
 }
@@ -729,7 +729,7 @@ namespace moho
     const gpg::RRef nullOwner{};
     archive->Read(gpg::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
     archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &position, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
     archive->ReadInt(&targetPoint);
     archive->ReadBool(&targetIsMobile);
   }
@@ -752,7 +752,7 @@ namespace moho
     const gpg::RRef nullOwner{};
     archive->Write(gpg::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
     archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &position, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
     archive->WriteInt(targetPoint);
     archive->WriteBool(targetIsMobile);
   }

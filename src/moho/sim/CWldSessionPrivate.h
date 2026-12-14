@@ -262,7 +262,8 @@ namespace moho
      * `DragRelease`'s worker in UiRuntimeTypes.cpp) needs `mSession` and
      * `mMapAB0` plus the hash primitives below.
      */
-    friend void ProcessCommandDrag(const Wm3::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
+    friend void
+    ProcessCommandDrag(const moho::math::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
 
     /**
      * `sub_82A030` (`UICommandDragger::OnCurrentDraggerReplaced`'s worker in
@@ -313,7 +314,7 @@ namespace moho
       CmdId mCommandId; // +0x00
       /// The command's issue helper; its chain holds every draw node for it.
       WeakPtr<UserCommandIssueHelper> mHelperLink; // +0x04
-      Wm3::Vector3f mPositionSum;                  // +0x0C
+      moho::math::Vector3f mPositionSum;           // +0x0C
       float mWeight;                               // +0x18
       std::uint8_t mHasResolvedPosition;           // +0x1C
       std::uint8_t mIsChainBoundary;               // +0x1D
@@ -332,8 +333,8 @@ namespace moho
        * uses it in place of the computed from/to tangent whenever it's
        * non-zero.
        */
-      Wm3::Vector3f mOrientationHint;  // +0x28
-      Wm3::Vector3f mPreviousCentroid; // +0x34
+      moho::math::Vector3f mOrientationHint;  // +0x28
+      moho::math::Vector3f mPreviousCentroid; // +0x34
       /**
        * Render scale driven by how busy the node is: `RecomputeDrawNodeOrientation`
        * sets it to `sqrt(units on the busier edge lane)`, and the waypoint and
@@ -1042,7 +1043,7 @@ namespace moho
      * Returns the winning node's command id, or -1 when none qualifies.
      */
     [[nodiscard]] CmdId
-    ResolveCursorHighlightCommandId(const GeomCamera3& camera, const Wm3::Vector2f& cursorScreenPos) const;
+    ResolveCursorHighlightCommandId(const GeomCamera3& camera, const moho::math::Vector2f& cursorScreenPos) const;
 
     /**
      * Engine addition (`ui_QueueReorder`): the order node a dragged order is dropped on - the
@@ -1051,7 +1052,7 @@ namespace moho
      */
     [[nodiscard]] CmdId ResolveDropTargetCommandId(
       const GeomCamera3& camera,
-      const Wm3::Vector2f& cursorScreenPos,
+      const moho::math::Vector2f& cursorScreenPos,
       CmdId draggedCommandId
     ) const;
 
@@ -1060,7 +1061,7 @@ namespace moho
     [[nodiscard]] static bool HitTestOrderNode(
       const GeomCamera3& camera,
       const UICommandGraphDrawNode& drawNode,
-      const Wm3::Vector2f& cursorScreenPos,
+      const moho::math::Vector2f& cursorScreenPos,
       float& outScaledDistance
     );
 
@@ -1289,8 +1290,8 @@ namespace moho
      * 0x008BED50): the named entity's position, the ground position, or the
      * invalid vector. The transient target is released on the way out.
      */
-    [[maybe_unused]] [[nodiscard]] Wm3::Vector3f* ResolveCommandIssueTargetPosition(
-      Wm3::Vector3f* const outPosition,
+    [[maybe_unused]] [[nodiscard]] moho::math::Vector3f* ResolveCommandIssueTargetPosition(
+      moho::math::Vector3f* const outPosition,
       const UserCommandIssueHelper& helper
     )
     {

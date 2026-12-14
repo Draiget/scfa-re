@@ -217,7 +217,7 @@ namespace moho
       ESquadClass squadClass,
       EAlliance alliance,
       bool canAttack,
-      const Wm3::Vector3f& pos
+      const moho::math::Vector3f& pos
     );
 
     /**
@@ -249,7 +249,7 @@ namespace moho
       ESquadClass squadClass,
       EAlliance alliance,
       bool canAttack,
-      const Wm3::Vector3f& center,
+      const moho::math::Vector3f& center,
       float radius
     );
 
@@ -357,7 +357,7 @@ namespace moho
      * units across all squads, issues one `UNITCOMMAND_Ferry` to that ground
      * point, and returns the issued command weak-links.
      */
-    [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>> FerryToLocation(Wm3::Vector3f& targetPos);
+    [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>> FerryToLocation(moho::math::Vector3f& targetPos);
 
     /**
      * Address: 0x00726420 (FUN_00726420, Moho::CPlatoon::Patrol)
@@ -368,7 +368,7 @@ namespace moho
      * formation, otherwise each requested squad class independently. Uses
      * FormPatrol (with the resolved formation script) when applicable, else Patrol.
      */
-    void Patrol(Wm3::Vector3f& target, ESquadClass squadClass);
+    void Patrol(moho::math::Vector3f& target, ESquadClass squadClass);
 
     /**
      * Address: 0x00727F50 (FUN_00727F50, Moho::CPlatoon::AttackTarget)
@@ -414,7 +414,7 @@ namespace moho
      * requested squad class independently. Returns the issued command weak-links.
      */
     [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>>
-    MoveToLocation(Wm3::Vector3f& pos, bool useTransports, ESquadClass squadClass);
+    MoveToLocation(moho::math::Vector3f& pos, bool useTransports, ESquadClass squadClass);
 
     /**
      * Address: 0x00729A70 (FUN_00729A70, Moho::CPlatoon::UseFerryBeacon)
@@ -445,7 +445,7 @@ namespace moho
      * requested squad class (1..5) independently.
      */
     [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>>
-    AggressiveMoveToLocation(Wm3::Vector3f& pos, ESquadClass squadClass);
+    AggressiveMoveToLocation(moho::math::Vector3f& pos, ESquadClass squadClass);
 
     /**
      * Address: 0x007291C0 (FUN_007291C0, Moho::CPlatoon::UnloadUnitsAtLocation)
@@ -457,7 +457,7 @@ namespace moho
      * UNITCOMMAND_TransportUnloadSpecificUnits at that point.
      */
     [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>>
-    UnloadUnitsAtLocation(const EntityCategorySet* category, Wm3::Vector3f& pos);
+    UnloadUnitsAtLocation(const EntityCategorySet* category, moho::math::Vector3f& pos);
 
     /**
      * Address: 0x00729690 (FUN_00729690, Moho::CPlatoon::UnloadAllAtLocation)
@@ -467,7 +467,7 @@ namespace moho
      * `UNITCOMMAND_TransportUnloadUnits` to `targetPos`, returning the issued
      * command weak-links.
      */
-    [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>> UnloadAllAtLocation(const Wm3::Vector3f& targetPos);
+    [[nodiscard]] fa::vector<WeakPtr<CUnitCommand>> UnloadAllAtLocation(const moho::math::Vector3f& targetPos);
 
     /**
      * Address: 0x00729FE0 (FUN_00729FE0, Moho::CPlatoon::SquadsHaveOrders)

@@ -94,7 +94,7 @@ namespace
   // The terrain's height at the cursor's X and Z, under any water (0x0086F143..0x0086F16C).
   [[nodiscard]] float SampleCursorTerrainElevation(
     const moho::CUIWorldView& worldView,
-    const Wm3::Vec3f& cursorWorldPosition
+    const moho::math::Vector3f& cursorWorldPosition
   )
   {
     const auto* const map = worldView.mWldSession->mWldMap->mTerrainRes->mMap;
@@ -106,7 +106,7 @@ namespace
   // comes out as the target zoom's magnitude.
   void StoreCursorLodAndFocusStats(
     moho::CameraImpl& camera,
-    const Wm3::Vec3f& cursorWorldPosition,
+    const moho::math::Vector3f& cursorWorldPosition,
     moho::StatItem*& lodStat,
     const char* const lodStatPath,
     moho::StatItem*& focusStat,
@@ -679,7 +679,7 @@ moho::CursorCell moho::CursorOccupancyCell(
  */
 void moho::UIWorldViewUpdateCursorEngineStats(
   CUIWorldView* const worldView,
-  const Wm3::Vec3f& cursorWorldPosition
+  const moho::math::Vector3f& cursorWorldPosition
 )
 {
   moho::CameraImpl* const camera = worldView->mCamera.get();

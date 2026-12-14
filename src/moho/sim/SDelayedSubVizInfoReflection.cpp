@@ -225,7 +225,7 @@ namespace moho
       return;
     }
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
     gpg::RRef ownerRef{};
     archive->Read(vector3Type, &mLastPos, ownerRef);
     archive->ReadFloat(&mRadius);
@@ -244,7 +244,7 @@ namespace moho
       return;
     }
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
     gpg::RRef ownerRef{};
     archive->Write(vector3Type, &mLastPos, ownerRef);
     archive->WriteFloat(mRadius);

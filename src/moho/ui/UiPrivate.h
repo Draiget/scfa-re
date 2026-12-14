@@ -121,9 +121,9 @@
 #include "moho/ui/SelectionDragger.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
-#include "Wm3Box3.h"
-#include "moho/math/Wm3Queries.h"
-#include "Wm3Line3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/GeomQueries.h"
+#include "moho/math/Line3.h"
 #include "lua/LuaCrashDump.h"
 
 namespace
@@ -742,7 +742,7 @@ namespace
    * as two stack arguments (0x0086E0AE/0x0086E0B1) and `DragMove` turns into
    * `ecx = mCamera + [+0x1C]; call [+0x18]` (0x0086E146..0x0086E18D).
    */
-  using CameraDragDeltaFn = void (moho::CameraImpl::*)(const Wm3::Vector2f&);
+  using CameraDragDeltaFn = void (moho::CameraImpl::*)(const moho::math::Vector2f&);
   SCFA_LAYOUT_ASSERT(sizeof(CameraDragDeltaFn) == 0x8, "a CameraImpl member pointer must be {code, this adjustment}");
 
   /**
@@ -780,7 +780,7 @@ namespace
      */
     CameraDragger(
       moho::CameraImpl* camera,
-      const Wm3::Vector2f& mousePos,
+      const moho::math::Vector2f& mousePos,
       moho::CMauiControl* ownerControl,
       CameraDragDeltaFn dragDelta
     );
@@ -826,7 +826,7 @@ namespace
     void OnCurrentDraggerReplaced() override;
 
     moho::CameraImpl* mCamera = nullptr; // +0x08
-    Wm3::Vector2f mPos{};                // +0x0C
+    moho::math::Vector2f mPos{};         // +0x0C
     // Neither the constructor nor any of the four slots reads or writes it.
     std::uint32_t mUnknown14 = 0; // +0x14
     /**

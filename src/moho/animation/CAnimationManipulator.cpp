@@ -1408,8 +1408,9 @@ namespace moho
         Unit* const unit = manipulator.mGoal.GetObjectPtr();
         // Engine addition (sim_ParallelPose): inside a queued pose job, the inputs copied at queue time.
         const SPoseJobInputs* const jobInputs = POSE_JobInputsFor(unit);
-        const Wm3::Quatf& q = jobInputs != nullptr ? jobInputs->mTransformOrient : unit->GetTransform().orient_;
-        const Wm3::Vec3f velocity = jobInputs != nullptr ? jobInputs->mVelocity : unit->GetVelocity();
+        const moho::math::Quaternionf& q =
+          jobInputs != nullptr ? jobInputs->mTransformOrient : unit->GetTransform().orient_;
+        const moho::math::Vector3f velocity = jobInputs != nullptr ? jobInputs->mVelocity : unit->GetVelocity();
         const float forwardX = 2.0f * (q.x * q.z + q.w * q.y);
         const float forwardY = 2.0f * (q.y * q.z - q.w * q.x);
         const float forwardZ = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);
@@ -1429,12 +1430,12 @@ namespace moho
         } else {
           // Engine addition (sim_ParallelPose): inside a queued pose job, the inputs copied at queue time.
           const SPoseJobInputs* const jobInputs = POSE_JobInputsFor(unit);
-          const Wm3::Vec3f velocity = jobInputs != nullptr ? jobInputs->mVelocity : unit->GetVelocity();
+          const moho::math::Vector3f velocity = jobInputs != nullptr ? jobInputs->mVelocity : unit->GetVelocity();
           const float speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
           const float speedFraction = speed / unit->GetBlueprint()->Physics.MaxSpeed;
-          const Wm3::Quatf& orientation =
+          const moho::math::Quaternionf& orientation =
             jobInputs != nullptr ? jobInputs->mCurOrient : unit->mVarDat.mCurTransform.orient_;
-          const Wm3::Quatf& prevOrientation =
+          const moho::math::Quaternionf& prevOrientation =
             jobInputs != nullptr ? jobInputs->mLastOrient : unit->mVarDat.mLastTransform.orient_;
           // 0x0063FFDE: `0x004F0B40` is a 16-byte memcmp, so this is bitwise
           // inequality (a -0/+0 lane flip counts as turning), which is exactly
@@ -1624,20 +1625,20 @@ namespace moho
           keyTransform.pos_.x = key0.position[0] + (key1.position[0] - key0.position[0]) * frac;
           keyTransform.pos_.y = key0.position[1] + (key1.position[1] - key0.position[1]) * frac;
           keyTransform.pos_.z = key0.position[2] + (key1.position[2] - key0.position[2]) * frac;
-          Wm3::Quatf blended{};
+          moho::math::Quaternionf blended{};
           (void)QuatLERP(&key1.rotation, &key0.rotation, &blended, frac);
           keyTransform.orient_ = blended;
         } else {
           // Raw SCA key floats (on-disk float arrays) loaded into the math types.
-          std::memcpy(static_cast<void*>(&keyTransform.pos_), key1.position, sizeof(keyTransform.pos_));
+          std::memcpy(static_cast<void*>(&keyTransform.pos_), &key1.position, sizeof(keyTransform.pos_));
           // Raw SCA key floats (on-disk float arrays) loaded into the math types.
-          std::memcpy(static_cast<void*>(&keyTransform.orient_), key1.rotation, sizeof(keyTransform.orient_));
+          std::memcpy(static_cast<void*>(&keyTransform.orient_), &key1.rotation, sizeof(keyTransform.orient_));
         }
       } else {
         // Raw SCA key floats (on-disk float arrays) loaded into the math types.
-        std::memcpy(static_cast<void*>(&keyTransform.pos_), key0.position, sizeof(keyTransform.pos_));
+        std::memcpy(static_cast<void*>(&keyTransform.pos_), &key0.position, sizeof(keyTransform.pos_));
         // Raw SCA key floats (on-disk float arrays) loaded into the math types.
-        std::memcpy(static_cast<void*>(&keyTransform.orient_), key0.rotation, sizeof(keyTransform.orient_));
+        std::memcpy(static_cast<void*>(&keyTransform.orient_), &key0.rotation, sizeof(keyTransform.orient_));
       }
 
       CAniPoseBone& bone = poseBones[boneIndex];

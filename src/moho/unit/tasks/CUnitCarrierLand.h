@@ -8,7 +8,7 @@
 
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -105,9 +105,9 @@ namespace moho
     std::uint8_t mPad39_3B[0x03];      // +0x39
     std::int32_t mReservationResult;   // +0x3C
     float mCarrierHeight;              // +0x40
-    Wm3::Vector3f mCarrierAttachPos;   // +0x44
-    Wm3::Vector3f mCarrierAttachDir;   // +0x50
-    Wm3::Vector3f mCarrierApproachPos; // +0x5C
+    moho::math::Vector3f mCarrierAttachPos;   // +0x44
+    moho::math::Vector3f mCarrierAttachDir;   // +0x50
+    moho::math::Vector3f mCarrierApproachPos; // +0x5C
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLand) == 0x68, "CUnitCarrierLand size must be 0x68");

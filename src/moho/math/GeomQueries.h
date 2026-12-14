@@ -1,31 +1,29 @@
 #pragma once
 
-#include "Wm3Box2.h"
-#include "Wm3Box3.h"
-#include "Wm3Circle2.h"
-#include "Wm3Line3.h"
-#include "Wm3Segment3.h"
-#include "Wm3Sphere3.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Box2.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Circle2.h"
+#include "moho/math/Line3.h"
+#include "moho/math/Segment3.h"
+#include "moho/math/Sphere3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
-// Engine addition (dedicated-server plan WPR.21): the Wild Magic 3.8 queries
-// the engine calls, computed as the shipped binary computes them, in place of
-// the compiled Wm3Foundation library.
+// Engine addition (dedicated-server plan WPR.21): the geometry queries the
+// engine calls (intersection, distance and containment of segments, lines,
+// boxes, spheres and circles), computed as the shipped binary computes them.
 //
-// The 2007 engine linked a Wild Magic built for x87, so its queries keep each
+// The 2007 engine linked Wild Magic 3.8 built for x87, so its queries keep each
 // expression on the x87 stack (24-bit significand, wide exponent) and round to
 // float at every store; built from source for SSE, the library's results part
 // from retail where an intermediate leaves the float range (difffuzz, the
 // collision primitives' rows). Moho::CColPrimitive's tests, projectiles and
 // unit steering run in the simulation, so these are ported from the retail
 // functions with fa::X87Float; the vision and pick-ray tests follow the same
-// rules. Algorithms and names are Wild Magic's (Geometric Tools, Inc., Wild
-// Magic 3 license, version 1.0c; dependencies/WildMagic3p8/License).
-//
-// The class templates' headers still declare the query objects; the engine
-// calls these functions instead.
-namespace Wm3
+// rules. The algorithms and the names in the Address lines are Wild Magic's
+// (Geometric Tools, Inc.). tests/math_types checks every query against Wild
+// Magic's results.
+namespace moho::math
 {
   /**
    * Address: 0x00A462A0 (IntrSegment3Box3<float>::Find), with
@@ -120,4 +118,4 @@ namespace Wm3
    * per-lane minimum and maximum.
    */
   [[nodiscard]] Box3f ContAlignedBox3(int quantity, const Vector3f* points) noexcept;
-} // namespace Wm3
+} // namespace moho::math

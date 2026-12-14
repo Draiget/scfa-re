@@ -375,7 +375,7 @@ namespace moho
      * `ICommandSink` slot 7 (vftable 0x00E34714 +0x1C), a cheat command:
      * creates prop `blueprint` at the position, unrotated, via `PROP_Create`.
      */
-    void CreateProp(const char*, const Wm3::Vec3f&) override;
+    void CreateProp(const char*, const moho::math::Vector3f&) override;
 
     /**
      * Address: 0x00748C80 (FUN_00748C80)
@@ -451,7 +451,7 @@ namespace moho
     /**
      * Address: 0x00749860 (FUN_00749860)
      */
-    void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, Wm3::Vector3<float> const&) override;
+    void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) override;
 
     /**
      * Address: 0x00749970 (FUN_00749970)
@@ -480,8 +480,12 @@ namespace moho
      * Builds a temporary selected-unit entity set and forwards the command line
      * to the sim debug-command parser/dispatcher.
      */
-    void
-    ExecuteDebugCommand(const char*, Wm3::Vector3<float> const&, uint32_t, BVSet<EntId, EntIdUniverse> const&) override;
+    void ExecuteDebugCommand(
+      const char*,
+      moho::math::Vector3<float> const&,
+      uint32_t,
+      BVSet<EntId, EntIdUniverse> const&
+    ) override;
 
     /**
      * Address: 0x0070A4C0 (FUN_0070A4C0, Moho::Sim::SetArmyColor)
@@ -501,7 +505,7 @@ namespace moho
     static int SetArmyColor(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -523,7 +527,7 @@ namespace moho
     static int DamageUnit(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -538,7 +542,7 @@ namespace moho
     static int dbg(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -552,7 +556,7 @@ namespace moho
     static int DebugSetConsumptionActive(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -566,7 +570,7 @@ namespace moho
     static int DebugSetConsumptionInActive(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -581,7 +585,7 @@ namespace moho
     static int DebugSetProductionActive(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -596,7 +600,7 @@ namespace moho
     static int DebugSetProductionInActive(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -610,7 +614,7 @@ namespace moho
     static int DebugAIStatesOn(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -627,7 +631,7 @@ namespace moho
     static int path_GeneratePreview(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -642,7 +646,7 @@ namespace moho
     static int DebugAIStatesOff(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -657,7 +661,7 @@ namespace moho
     static int TrackStats(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -672,7 +676,7 @@ namespace moho
     static int DumpUnits(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -694,7 +698,7 @@ namespace moho
     static int DebugDumpArmyStats(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -708,7 +712,7 @@ namespace moho
     static int SallyShears(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -722,7 +726,7 @@ namespace moho
     static int BlingBling(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -736,7 +740,7 @@ namespace moho
     static int ZeroExtraStorage(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -751,7 +755,7 @@ namespace moho
     static int AddImpulse(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -765,7 +769,7 @@ namespace moho
     static int ReconFlush(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -780,7 +784,7 @@ namespace moho
     static int KillAll(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -795,7 +799,7 @@ namespace moho
     static int DestroyAll(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -810,7 +814,7 @@ namespace moho
     static int Purge(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -825,7 +829,7 @@ namespace moho
     static int efx_NewEmitter(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -840,7 +844,7 @@ namespace moho
     static int efx_AttachEmitter(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -855,7 +859,7 @@ namespace moho
     static int AddLightParticle(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -870,7 +874,7 @@ namespace moho
     static int Log(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -885,7 +889,7 @@ namespace moho
     static int SimWarn(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -902,7 +906,7 @@ namespace moho
     static int SimError(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -919,7 +923,7 @@ namespace moho
     static int sim_Gravity(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -933,7 +937,7 @@ namespace moho
     static int SimAssert(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -947,7 +951,7 @@ namespace moho
     static int SimCrash(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -961,7 +965,7 @@ namespace moho
     static int sim_DebugCrash(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -976,7 +980,7 @@ namespace moho
     static int sim_TestFunc(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -991,7 +995,7 @@ namespace moho
     static int ScenarioMethod(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -1007,7 +1011,7 @@ namespace moho
     static int SimLua(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -1028,7 +1032,7 @@ namespace moho
     static int DebugSetPlayableRect(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -1043,7 +1047,7 @@ namespace moho
     static int DebugMoveCamera(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -1359,7 +1363,7 @@ namespace moho
      * Returns the terrain-grid center of the current map using the backing
      * heightfield dimensions, with zero Y.
      */
-    [[nodiscard]] Wm3::Vec3f CenterOfMap() const;
+    [[nodiscard]] moho::math::Vector3f CenterOfMap() const;
 
   private:
     /**
@@ -1377,7 +1381,7 @@ namespace moho
      */
     void TryParseSimCommand(
       const char* command,
-      const Wm3::Vector3<float>& worldPos,
+      const moho::math::Vector3<float>& worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>& selectedUnits
     );

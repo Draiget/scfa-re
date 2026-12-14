@@ -18,7 +18,7 @@ namespace
   [[nodiscard]] bool SelectPlannedFactoryOnOwnOrderClick(
     moho::CWldSession& session,
     const moho::CmdId commandId,
-    const Wm3::Vector3f& surfacePoint,
+    const moho::math::Vector3f& surfacePoint,
     const moho::SMauiEventData& eventData
   )
   {
@@ -31,7 +31,7 @@ namespace
       return false;
     }
     const moho::SFootprint& footprint = proxy->mBlueprint->mFootprint;
-    const Wm3::Vec3f plannedAt{proxy->mPosition.x, proxy->mPosition.y, proxy->mPosition.z};
+    const moho::math::Vector3f plannedAt{proxy->mPosition.x, proxy->mPosition.y, proxy->mPosition.z};
     if (!(footprint.ToCellPos(surfacePoint) == footprint.ToCellPos(plannedAt))) {
       return false;
     }
@@ -353,8 +353,8 @@ void moho::UICommandDragger::DragMove(
   const moho::SMauiEventData* const eventData
 )
 {
-  const Wm3::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
-  const Wm3::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
+  const moho::math::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
+  const moho::math::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
   moho::ProcessCommandDrag(surfacePoint, *mGraph, mCommandId, false);
 }
 
@@ -377,7 +377,7 @@ void moho::UICommandDragger::DragRelease(
   const moho::SMauiEventData* const eventData
 )
 {
-  const Wm3::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
+  const moho::math::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
 
   // Engine addition (`ui_QueueReorder`): Alt held when the order is dropped on another order node
   // reorders the queue instead of moving the order (moho/ui/UserQueueReorder.h). The drag preview
@@ -389,7 +389,7 @@ void moho::UICommandDragger::DragRelease(
   ) {
     moho::ReanchorCommandGraphDrawNode(*mGraph, mCommandId);
   } else {
-    const Wm3::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
+    const moho::math::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
     if (SelectPlannedFactoryOnOwnOrderClick(*mSession, mCommandId, surfacePoint, *eventData)) {
       moho::ReanchorCommandGraphDrawNode(*mGraph, mCommandId);
     } else {

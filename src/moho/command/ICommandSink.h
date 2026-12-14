@@ -178,7 +178,7 @@ namespace moho
      *
      * `Sim`: creates the prop, unrotated, at the position.
      */
-    virtual void CreateProp(const char*, Wm3::Vec3f const&) = 0;
+    virtual void CreateProp(const char*, moho::math::Vector3f const&) = 0;
 
     /**
      * Slot 8 - `CMDST_DestroyEntity` (9): entity id.
@@ -309,7 +309,7 @@ namespace moho
      *
      * `Sim`: replaces the command's cells and re-targets it at the position.
      */
-    virtual void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, Wm3::Vector3<float> const&) = 0;
+    virtual void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) = 0;
 
     /**
      * Slot 18 - `CMDST_RemoveCommandFromQueue` (19): command id + unit id.
@@ -357,8 +357,12 @@ namespace moho
      * `Sim`: runs the text through the sim console parser, with the position
      * and selection as context.
      */
-    virtual void
-    ExecuteDebugCommand(const char*, Wm3::Vector3<float> const&, uint32_t, BVSet<EntId, EntIdUniverse> const&) = 0;
+    virtual void ExecuteDebugCommand(
+      const char*,
+      moho::math::Vector3<float> const&,
+      uint32_t,
+      BVSet<EntId, EntIdUniverse> const&
+    ) = 0;
 
     /**
      * Slot 22 - `CMDST_Advance` (0): beat count.

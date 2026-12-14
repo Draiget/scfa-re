@@ -219,7 +219,7 @@ namespace
    */
 
   [[nodiscard]] bool IsFiniteVector3(
-    const Wm3::Vec3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
@@ -238,7 +238,7 @@ namespace
    */
   [[nodiscard]] moho::ESolutionStatus EvaluateTargetSolutionStatusGun(
     moho::UnitWeapon* const weapon,
-    const Wm3::Vec3f& targetPosition,
+    const moho::math::Vector3f& targetPosition,
     float* const inOutDistanceSq
   )
   {
@@ -250,7 +250,7 @@ namespace
     if (inOutDistanceSq != nullptr && *inOutDistanceSq > 0.0f) {
       distanceSq = *inOutDistanceSq;
     } else {
-      const Wm3::Vec3f& weaponPosition = weapon->mUnit->GetPosition();
+      const moho::math::Vector3f& weaponPosition = weapon->mUnit->GetPosition();
       const float dx = targetPosition.x - weaponPosition.x;
       const float dz = targetPosition.z - weaponPosition.z;
       distanceSq = (dx * dx) + (dz * dz);
@@ -284,7 +284,7 @@ namespace
     }
 
     if (weapon->mWeaponBlueprint != nullptr && weapon->mWeaponBlueprint->HeadingArcRange < 180.0f) {
-      Wm3::Vec3f muzzlePosition = weapon->mUnit->GetPosition();
+      moho::math::Vector3f muzzlePosition = weapon->mUnit->GetPosition();
       if (weapon->mBone >= 0) {
         muzzlePosition = weapon->mUnit->GetBoneWorldTransform(weapon->mBone).pos_;
       }
@@ -293,7 +293,7 @@ namespace
       // unit heading comes from ToAngle (0x00565A30), whose own quaternion
       // operands go straight into `fpatan`, and is subtracted while still on
       // the x87 stack.
-      const Wm3::Quaternionf& unitOrientation = weapon->mUnit->GetTransform().orient_;
+      const moho::math::Quaternionf& unitOrientation = weapon->mUnit->GetTransform().orient_;
       const float headingY = ((unitOrientation.z * unitOrientation.x) + (unitOrientation.w * unitOrientation.y)) * 2.0f;
       const float headingX =
         1.0f - (((unitOrientation.y * unitOrientation.y) + (unitOrientation.x * unitOrientation.x)) * 2.0f);
@@ -544,13 +544,13 @@ namespace
     gpg::WriteRawPointer(&archive, pointerRef, state, ownerRef);
   }
 
-  [[nodiscard]] const Wm3::Vector3f& GetRecoveredInvalidAimingVector() noexcept
+  [[nodiscard]] const moho::math::Vector3f& GetRecoveredInvalidAimingVector() noexcept
   {
     static bool initialized = false;
-    static Wm3::Vector3f invalid{};
+    static moho::math::Vector3f invalid{};
     if (!initialized) {
       const float qnan = std::numeric_limits<float>::quiet_NaN();
-      invalid = Wm3::Vector3f{qnan, qnan, qnan};
+      invalid = moho::math::Vector3f{qnan, qnan, qnan};
       initialized = true;
     }
 
@@ -860,7 +860,7 @@ namespace moho
     UnitWeapon* const weapon = SCR_FromLua_UnitWeapon(weaponObject, state);
 
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f location = SCR_FromLuaCopy<Wm3::Vector3f>(locationObject);
+    const moho::math::Vector3f location = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
 
     CAiTarget groundTarget{};
     groundTarget.position = location;
@@ -1094,7 +1094,7 @@ namespace moho
       lifetimeArg.TypeError("number");
     }
 
-    const Wm3::Quaternionf colorAndGlow{
+    const moho::math::Quaternionf colorAndGlow{
       static_cast<float>(lua_tonumber(rawState, 6)),
       static_cast<float>(lua_tonumber(rawState, 3)),
       static_cast<float>(lua_tonumber(rawState, 4)),
@@ -1143,8 +1143,8 @@ namespace moho
         damage.mInstigator.Set(static_cast<Entity*>(firingUnit));
         damage.mAmount = weapon.mAttributes.GetDamage();
         damage.mType.assign(weapon.mAttributes.GetName(), 0, fa::string::npos);
-        const Wm3::Vec3f& firingPosition = firingUnit->GetPosition();
-        const Wm3::Vec3f& impactPosition = impactEntity->mVarDat.mCurTransform.pos_;
+        const moho::math::Vector3f& firingPosition = firingUnit->GetPosition();
+        const moho::math::Vector3f& impactPosition = impactEntity->mVarDat.mCurTransform.pos_;
         damage.mVector.x = firingPosition.x - impactPosition.x;
         damage.mVector.y = firingPosition.y - impactPosition.y;
         damage.mVector.z = firingPosition.z - impactPosition.z;
@@ -1182,7 +1182,7 @@ namespace moho
    * matching the binary keeping then releasing it.
    */
   void UnitWeapon::DoInstaHit(
-    const Wm3::Quaternionf& colorAndGlow,
+    const moho::math::Quaternionf& colorAndGlow,
     std::int32_t bone,
     float thickness,
     float lifetime,
@@ -1663,13 +1663,13 @@ namespace moho
     const LuaPlus::LuaObject weaponObject(LuaPlus::LuaStackObject(state, 1));
     UnitWeapon* const weapon = SCR_FromLua_UnitWeapon(weaponObject, state);
 
-    const Wm3::Vec3f targetPosition = weapon->mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPosition = weapon->mTarget.GetTargetPosGun(false);
     if (!IsFiniteVector3(targetPosition)) {
       lua_pushnil(rawState);
       return 1;
     }
 
-    LuaPlus::LuaObject targetPositionObject = SCR_ToLua<Wm3::Vector3<float>>(state, targetPosition);
+    LuaPlus::LuaObject targetPositionObject = SCR_ToLua<moho::math::Vector3<float>>(state, targetPosition);
     targetPositionObject.PushStack(state);
     return 1;
   }
@@ -1709,7 +1709,7 @@ namespace moho
       weapon != nullptr && weapon->mTarget.HasTarget() && UnitWeapon::CanFire(weapon, &weapon->mTarget) &&
       weapon->CheckSilo()
     ) {
-      const Wm3::Vec3f targetPosition = weapon->mTarget.GetTargetPosGun(true);
+      const moho::math::Vector3f targetPosition = weapon->mTarget.GetTargetPosGun(true);
       canFire = weapon->TargetSolutionStatusGun(&targetPosition, nullptr) == ESolutionStatus::TRS_Available;
     }
 
@@ -2774,8 +2774,8 @@ namespace moho
    * Writes this weapon world position into caller-provided output storage,
    * using muzzle-bone transform when a valid muzzle bone is configured.
    */
-  Wm3::Vector3f* UnitWeapon::GetTransform(
-    Wm3::Vector3f* const outPosition
+  moho::math::Vector3f* UnitWeapon::GetTransform(
+    moho::math::Vector3f* const outPosition
   ) const
   {
     VTransform transform{};
@@ -3081,7 +3081,7 @@ namespace moho
     if (weaponBlueprint->AboveWaterFireOnly != 0u || weaponBlueprint->BelowWaterFireOnly != 0u) {
       const STIMap* const mapData =
         (ownerUnit->SimulationRef != nullptr) ? ownerUnit->SimulationRef->mMapData : nullptr;
-      Wm3::Vec3f muzzlePosition{};
+      moho::math::Vector3f muzzlePosition{};
       weapon->GetTransform(&muzzlePosition);
       // Engine addition (water bodies): the level at the muzzle.
       const float waterElevation =
@@ -3101,7 +3101,7 @@ namespace moho
     }
 
     if (weaponBlueprint->AutoInitiateAttackCommand != 0u) {
-      const Wm3::Vec3f velocity = ownerUnit->GetVelocity();
+      const moho::math::Vector3f velocity = ownerUnit->GetVelocity();
       const float velocityMagnitude =
         std::sqrt((velocity.x * velocity.x) + (velocity.y * velocity.y) + (velocity.z * velocity.z));
       const float velocityLane = velocityMagnitude * 10.0f;
@@ -3120,28 +3120,28 @@ namespace moho
       return false;
     }
 
-    Wm3::Vec3f targetPosition = targetData->GetTargetPosGun(false);
+    moho::math::Vector3f targetPosition = targetData->GetTargetPosGun(false);
     if (unitBlueprint->Air.PredictAheadForBombDrop > 0.0f && targetData->targetIsMobile) {
       if (Entity* const targetEntity = targetData->GetEntity(); targetEntity != nullptr) {
         // 0x006D4EF3..0x006D4EFA hand `IsUnit()` to PredictAheadBomb unchecked;
         // for a non-unit it answers the shared zero vector (0x0062CD50).
         if (Unit* const targetUnit = targetEntity->IsUnit(); targetUnit != nullptr) {
-          Wm3::Vec3f predictedTargetPosition{};
+          moho::math::Vector3f predictedTargetPosition{};
           targetUnit->PredictAheadBomb(&predictedTargetPosition, unitBlueprint->Air.PredictAheadForBombDrop);
           targetPosition = predictedTargetPosition;
         } else {
-          targetPosition = Wm3::Vector3f::ZERO;
+          targetPosition = moho::math::Vector3f::ZERO;
         }
       }
     }
 
-    Wm3::Vec3f bombDropPosition{};
+    moho::math::Vector3f bombDropPosition{};
     ownerUnit->CalcBombDrop(&bombDropPosition, targetPosition);
     if (!moho::IsValidVector3f(bombDropPosition)) {
       return false;
     }
 
-    const Wm3::Vec3f& unitPosition = ownerUnit->GetPosition();
+    const moho::math::Vector3f& unitPosition = ownerUnit->GetPosition();
     const float bombDx = bombDropPosition.x - unitPosition.x;
     const float bombDz = bombDropPosition.z - unitPosition.z;
     const float bombDropDistance = std::sqrt((bombDx * bombDx) + (bombDz * bombDz));
@@ -3149,7 +3149,7 @@ namespace moho
 
     if (ShouldRenderBombDropZone(ownerUnit->SimulationRef)) {
       if (CDebugCanvas* const debugCanvas = ownerUnit->SimulationRef->GetDebugCanvas(); debugCanvas != nullptr) {
-        const Wm3::Vec3f upAxis{0.0f, 1.0f, 0.0f};
+        const moho::math::Vector3f upAxis{0.0f, 1.0f, 0.0f};
         debugCanvas->AddWireCircle(upAxis, bombDropPosition, bombDropThreshold, kBombDropInnerCircleDepth, 6u);
         debugCanvas->AddWireCircle(upAxis, bombDropPosition, bombDropThreshold * 2.0f, kBombDropOuterCircleDepth, 6u);
       }
@@ -3164,7 +3164,7 @@ namespace moho
       return weapon->mCanFire != 0u;
     }
 
-    const Wm3::Vec3f forward = moho::QuatForwardAxis(ownerUnit->GetTransform().orient_);
+    const moho::math::Vector3f forward = moho::QuatForwardAxis(ownerUnit->GetTransform().orient_);
 
     // In the outer release window, the release point must have been passed
     // while the target remains ahead. FUN_006D4C80 uses release-minus-unit
@@ -3190,15 +3190,15 @@ namespace moho
    * Computes this weapon forward vector from either owner transform or muzzle
    * bone world transform quaternion lanes.
    */
-  Wm3::Vector3f UnitWeapon::GetForwardVector(
+  moho::math::Vector3f UnitWeapon::GetForwardVector(
     const UnitWeapon* const weapon
   )
   {
     if (weapon == nullptr || weapon->mUnit == nullptr) {
-      return Wm3::Vector3f::Zero();
+      return moho::math::Vector3f::Zero();
     }
 
-    Wm3::Quaternionf orientation{};
+    moho::math::Quaternionf orientation{};
     if (weapon->mBone >= 0) {
       orientation = weapon->mUnit->GetBoneWorldTransform(weapon->mBone).orient_;
     } else {
@@ -3210,7 +3210,7 @@ namespace moho
     const float y = orientation.y;
     const float z = orientation.z;
 
-    return Wm3::Vector3f{
+    return moho::math::Vector3f{
       ((w * y) + (x * z)) * 2.0f,
       ((y * z) - (w * x)) * 2.0f,
       1.0f - (((x * x) + (y * y)) * 2.0f),
@@ -3296,7 +3296,7 @@ namespace moho
       return false;
     }
 
-    const Wm3::Vec3f targetPosition = target->GetTargetPosGun(false);
+    const moho::math::Vector3f targetPosition = target->GetTargetPosGun(false);
     STIMap* const mapData = (weapon->mUnit != nullptr && weapon->mUnit->SimulationRef != nullptr)
       ? weapon->mUnit->SimulationRef->mMapData
       : nullptr;
@@ -3324,7 +3324,7 @@ namespace moho
    * solution status.
    */
   ESolutionStatus UnitWeapon::TargetSolutionStatusGun(
-    const Wm3::Vector3f* const targetPosition,
+    const moho::math::Vector3f* const targetPosition,
     float* const inOutDistanceSq
   )
   {
@@ -3353,7 +3353,7 @@ namespace moho
         CollisionResult collisionResult{};
 
         const SFootprint& ownerFootprint = mUnit->GetFootprint();
-        const Wm3::Vec3f& ownerPosition = mUnit->GetPosition();
+        const moho::math::Vector3f& ownerPosition = mUnit->GetPosition();
         const float ownerHalfSizeX = static_cast<float>(ownerFootprint.mSizeX) * 0.5f;
         const float ownerHalfSizeZ = static_cast<float>(ownerFootprint.mSizeZ) * 0.5f;
         // 0x006D58B0 / 0x006D58D5: `fld; fistp` (round to nearest), then the
@@ -3361,18 +3361,18 @@ namespace moho
         const std::int16_t ownerGridMinX = static_cast<std::int16_t>(fa::RoundToInt(ownerPosition.x - ownerHalfSizeX));
         const std::int16_t ownerGridMinZ = static_cast<std::int16_t>(fa::RoundToInt(ownerPosition.z - ownerHalfSizeZ));
 
-        const Wm3::Vec3f probeCenter{
+        const moho::math::Vector3f probeCenter{
           static_cast<float>(ownerGridMinX) + ownerHalfSizeX,
           0.0f,
           static_cast<float>(ownerGridMinZ) + ownerHalfSizeZ,
         };
 
         constexpr float kMeleeProbeHalfHeight = 1000.0f;
-        const Wm3::Box3f outerProbe = BuildAxisAlignedCollisionProbe(
-          probeCenter, Wm3::Vec3f{ownerHalfSizeX + 1.0f, kMeleeProbeHalfHeight, ownerHalfSizeZ + 1.0f}
+        const moho::math::Box3f outerProbe = BuildAxisAlignedCollisionProbe(
+          probeCenter, moho::math::Vector3f{ownerHalfSizeX + 1.0f, kMeleeProbeHalfHeight, ownerHalfSizeZ + 1.0f}
         );
-        const Wm3::Box3f innerProbe = BuildAxisAlignedCollisionProbe(
-          probeCenter, Wm3::Vec3f{ownerHalfSizeX, kMeleeProbeHalfHeight, ownerHalfSizeZ}
+        const moho::math::Box3f innerProbe = BuildAxisAlignedCollisionProbe(
+          probeCenter, moho::math::Vector3f{ownerHalfSizeX, kMeleeProbeHalfHeight, ownerHalfSizeZ}
         );
 
         CColPrimitiveBase* const targetCollisionShape = targetEntity->CollisionExtents;
@@ -3388,12 +3388,12 @@ namespace moho
     }
 
     if (Unit* const targetUnit = targetEntity->IsUnit(); targetUnit != nullptr) {
-      const Wm3::Vec3f& targetPosition = targetEntity->GetPositionWm3();
+      const moho::math::Vector3f& targetPosition = targetEntity->GetCurrentPosition();
       const SCoordsVec2 targetFootprintCenter{targetPosition.x, targetPosition.z};
       const RUnitBlueprint* const targetBlueprint = targetUnit->GetBlueprint();
       const gpg::Rect2i targetFootprintRect = targetBlueprint->GetFootprintRect(targetFootprintCenter);
 
-      const Wm3::Vec3f& ownerPosition = mUnit->GetPosition();
+      const moho::math::Vector3f& ownerPosition = mUnit->GetPosition();
       const SCoordsVec2 ownerFootprintCenter{ownerPosition.x, ownerPosition.z};
       const RUnitBlueprint* const ownerBlueprint = mUnit->GetBlueprint();
       const gpg::Rect2i ownerFootprintRect = ownerBlueprint->GetFootprintRect(ownerFootprintCenter);
@@ -3425,7 +3425,7 @@ namespace moho
       return TargetIsTooCloseMelee(targetEntity);
     }
 
-    const Wm3::Vec3f& targetPosition = targetEntity->GetPositionWm3();
+    const moho::math::Vector3f& targetPosition = targetEntity->GetCurrentPosition();
     return TargetSolutionStatusGun(&targetPosition, nullptr);
   }
 
@@ -3445,7 +3445,7 @@ namespace moho
       }
     }
 
-    const Wm3::Vec3f targetPosition = targetData->GetTargetPosGun(true);
+    const moho::math::Vector3f targetPosition = targetData->GetTargetPosGun(true);
     return TargetSolutionStatusGun(&targetPosition, nullptr);
   }
 
@@ -3655,8 +3655,8 @@ namespace moho
       }
 
       // Actual range to the current target point.
-      const Wm3::Vec3f& unitPosition = unit.GetPosition();
-      const Wm3::Vec3f targetPosition = weapon.mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f& unitPosition = unit.GetPosition();
+      const moho::math::Vector3f targetPosition = weapon.mTarget.GetTargetPosGun(false);
       const float dx = targetPosition.x - unitPosition.x;
       const float dy = targetPosition.y - unitPosition.y;
       const float dz = targetPosition.z - unitPosition.z;
@@ -3948,7 +3948,7 @@ namespace moho
       const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "UnknownUnit";
       gpg::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
       // 0x006D6538..0x006D6592: width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
-      DoInstaHit(Wm3::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
+      DoInstaHit(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
       return nullptr;
     }
 
@@ -3958,13 +3958,13 @@ namespace moho
 
     VTransform launchTransform = mUnit->GetBoneWorldTransform(muzzleBoneIndex);
     if (mProjectileBlueprint->Physics.StraightDownOrdinance != 0u) {
-      launchTransform.orient_ = COORDS_Orient(Wm3::Vector3f{0.0f, -1.0f, 0.0f});
+      launchTransform.orient_ = COORDS_Orient(moho::math::Vector3f{0.0f, -1.0f, 0.0f});
     } else if (mWeaponBlueprint != nullptr && mWeaponBlueprint->UseFiringSolutionInsteadOfAimBone != 0u) {
-      const Wm3::Vector3f& invalidAimingVector = GetRecoveredInvalidAimingVector();
+      const moho::math::Vector3f& invalidAimingVector = GetRecoveredInvalidAimingVector();
       if (mAimingAt != invalidAimingVector) {
         // 0x006D6626 / 0x006D662F: NormalizeVectorInto (zero at length <= 0),
         // then COORDS_Orient unconditionally.
-        Wm3::Vector3f aimDirection{};
+        moho::math::Vector3f aimDirection{};
         (void)NormalizeVectorInto(&aimDirection, mAimingAt);
         launchTransform.orient_ = COORDS_Orient(aimDirection);
       }
@@ -3974,7 +3974,7 @@ namespace moho
       constexpr float kDegreesToRadians = 0.017453292f;
       const float pitchJitter = mSim->mRngState->FRandGaussian() * mFiringRandomness * kDegreesToRadians;
       const float headingJitter = mSim->mRngState->FRandGaussian() * mFiringRandomness * kDegreesToRadians;
-      const Wm3::Quaternionf jitterOrientation = COORDS_Orient(headingJitter, pitchJitter);
+      const moho::math::Quaternionf jitterOrientation = COORDS_Orient(headingJitter, pitchJitter);
       // 0x006D66FF..0x006D672D forms the scalar term as
       // `J0*L0 - J1*L1 - J2*L2 - J3*L3` (positive in lane 0), and
       // 0x006D6731..0x006D675E gives `J0*L1 + J1*L0 + J3*L2 - J2*L3`, whose
@@ -4010,7 +4010,7 @@ namespace moho
     }
 
     if (mWeaponBlueprint != nullptr && mWeaponBlueprint->MuzzleVelocity != 0.0f) {
-      const Wm3::Vec3f targetPosition = mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
       const float deltaX = launchTransform.pos_.x - targetPosition.x;
       const float deltaY = launchTransform.pos_.y - targetPosition.y;
       const float deltaZ = launchTransform.pos_.z - targetPosition.z;
@@ -4018,8 +4018,8 @@ namespace moho
       const float targetDistance = std::sqrt(((deltaZ * deltaZ) + (deltaY * deltaY)) + (deltaX * deltaX));
 
       const float muzzleVelocity = mWeaponBlueprint->GetMuzzleVelocity(targetDistance, mSim->mRngState);
-      Wm3::Vector3f& projectileVelocity = projectile->mVelocity;
-      (void)Wm3::Vector3f::Normalize(&projectileVelocity);
+      moho::math::Vector3f& projectileVelocity = projectile->mVelocity;
+      (void)moho::math::Vector3f::Normalize(&projectileVelocity);
       projectileVelocity.x *= muzzleVelocity;
       projectileVelocity.y *= muzzleVelocity;
       projectileVelocity.z *= muzzleVelocity;
@@ -4087,17 +4087,17 @@ namespace moho
     // Forward (Z) axis of the firing bone, 0x006D6C39..0x006D6CA0, in the
     // binary's operand order.
     const VTransform boneTransform = mUnit->GetBoneWorldTransform(bone);
-    const Wm3::Quaternionf& q = boneTransform.orient_;
-    Wm3::Vector3f forward{
+    const moho::math::Quaternionf& q = boneTransform.orient_;
+    moho::math::Vector3f forward{
       ((q.z * q.x) + (q.y * q.w)) * 2.0f,
       ((q.z * q.y) - (q.x * q.w)) * 2.0f,
       1.0f - (((q.x * q.x) + (q.y * q.y)) * 2.0f),
     };
 
-    const Wm3::Vec3f beamStart = boneTransform.pos_;
+    const moho::math::Vector3f beamStart = boneTransform.pos_;
 
     // Far endpoint at full reach, used to size the swept segment.
-    const Wm3::Vec3f reachEnd{
+    const moho::math::Vector3f reachEnd{
       (forward.x * maxBeamLength) + boneTransform.pos_.x,
       (forward.y * maxBeamLength) + boneTransform.pos_.y,
       (forward.z * maxBeamLength) + boneTransform.pos_.z,
@@ -4121,13 +4121,13 @@ namespace moho
     const float sweepLength = reachScale * maxBeamLength;
 
     // Swept segment end point and beam center-line midpoint.
-    const Wm3::Vec3f sweepEnd{
+    const moho::math::Vector3f sweepEnd{
       (forward.x * sweepLength) + boneTransform.pos_.x,
       boneTransform.pos_.y + (forward.y * sweepLength),
       boneTransform.pos_.z + (forward.z * sweepLength),
     };
 
-    outHelper->mLine.Origin = Wm3::Vector3f{
+    outHelper->mLine.Origin = moho::math::Vector3f{
       ((forward.x * sweepLength) * 0.5f) + boneTransform.pos_.x,
       boneTransform.pos_.y + ((forward.y * sweepLength) * 0.5f),
       boneTransform.pos_.z + ((forward.z * sweepLength) * 0.5f),
@@ -4152,7 +4152,7 @@ namespace moho
         // Distance from the beam start to the contact point (using a per-entity
         // reference position depending on what the beam hit).
         Entity* const boundEntity = outHelper->mEntity.GetObjectPtr();
-        Wm3::Vec3f referencePoint{};
+        moho::math::Vector3f referencePoint{};
         if (boundEntity != nullptr && (static_cast<std::uint32_t>(boundEntity->id_) & 0xF0000000u) == 0x40000000u) {
           referencePoint = closest->position;
         } else if (boundEntity != nullptr && boundEntity->IsUnit() == nullptr) {
@@ -4170,7 +4170,7 @@ namespace moho
 
     // Resolve the terrain/water surface intersection along the centered segment.
     GeomLine3 surfaceLine{};
-    surfaceLine.pos = Wm3::Vec3f{
+    surfaceLine.pos = moho::math::Vector3f{
       outHelper->mLine.Origin.x - (outHelper->mLine.Direction.x * outHelper->mLineScale),
       outHelper->mLine.Origin.y - (outHelper->mLine.Direction.y * outHelper->mLineScale),
       outHelper->mLine.Origin.z - (outHelper->mLine.Direction.z * outHelper->mLineScale),
@@ -4183,7 +4183,7 @@ namespace moho
     surfaceHit.distance = std::numeric_limits<float>::quiet_NaN();
     surfaceHit.v1 = std::numeric_limits<float>::quiet_NaN();
     surfaceHit.hitKind = 0;
-    const Wm3::Vec3f surfacePoint = mSim->mMapData->SurfaceIntersection(surfaceLine, &surfaceHit);
+    const moho::math::Vector3f surfacePoint = mSim->mMapData->SurfaceIntersection(surfaceLine, &surfaceHit);
 
     if (IsValidVector3f(surfacePoint) && outHelper->mBeamLength > surfaceHit.distance) {
       // Surface hit is closer than any entity hit: unbind the entity and adopt
@@ -4350,7 +4350,7 @@ namespace moho
     archive->ReadBool(&unknown174);
     mUnknown174 = unknown174 ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mAimingAt, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->ReadInt(&mShotsAtTarget);
   }
 
@@ -4385,7 +4385,7 @@ namespace moho
     archive->Write(gpg::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
     archive->WriteInt(mUnknown170);
     archive->WriteBool(mUnknown174 != 0u);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mAimingAt, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->WriteInt(mShotsAtTarget);
   }
 } // namespace moho

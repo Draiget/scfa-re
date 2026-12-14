@@ -9,7 +9,7 @@
 #include "moho/entity/Entity.h"
 #include "moho/unit/Broadcaster.h"
 #include "moho/unit/core/Unit.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -240,7 +240,7 @@ namespace moho
      *
      * VFTable SLOT: 21
      */
-    virtual Wm3::Vec3f TransportGetAttachBonePosition(Unit* unit) const = 0;
+    virtual moho::math::Vector3f TransportGetAttachBonePosition(Unit* unit) const = 0;
 
     /**
      * Address: 0x005E7A60 (FUN_005E7A60, CAiTransportImpl::TransportGetAttachBoneTransform)
@@ -254,14 +254,14 @@ namespace moho
      *
      * VFTable SLOT: 23
      */
-    virtual Wm3::Vec3f TransportGetAttachFacing(Unit* unit) const = 0;
+    virtual moho::math::Vector3f TransportGetAttachFacing(Unit* unit) const = 0;
 
     /**
      * Address: 0x005E7BB0 (FUN_005E7BB0, CAiTransportImpl::TransportGetPickupFacing)
      *
      * VFTable SLOT: 24
      */
-    virtual Wm3::Vec3f TransportGetPickupFacing() const = 0;
+    virtual moho::math::Vector3f TransportGetPickupFacing() const = 0;
 
     /**
      * Address: 0x005E7BE0 (FUN_005E7BE0, CAiTransportImpl::TransportAddToStorage)
@@ -303,7 +303,12 @@ namespace moho
      *
      * VFTable SLOT: 30
      */
-    virtual int TransportReserveStorage(Unit* unit, Wm3::Vec3f& outPos, Wm3::Vec3f& outFacing, float& outDropDist) = 0;
+    virtual int TransportReserveStorage(
+      Unit* unit,
+      moho::math::Vector3f& outPos,
+      moho::math::Vector3f& outFacing,
+      float& outDropDist
+    ) = 0;
 
     /**
      * Address: 0x005E8020 (FUN_005E8020, CAiTransportImpl::TransportClearReservation)
@@ -373,7 +378,7 @@ namespace moho
      *
      * VFTable SLOT: 40
      */
-    virtual Wm3::Vec3f TransportGetTeleportDest() const = 0;
+    virtual moho::math::Vector3f TransportGetTeleportDest() const = 0;
 
     /**
      * Address: 0x005E81C0 (FUN_005E81C0, CAiTransportImpl::TransportGetTeleportBeacon)

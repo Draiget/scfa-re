@@ -19,7 +19,7 @@
 #include "moho/audio/IUserSoundManager.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 struct lua_State;
 
@@ -457,7 +457,7 @@ namespace moho
      * What it does:
      * Returns pass/cull reason based on distance and LOS checks.
      */
-    EFilterType FilterSound(const CSndParams* params, ELayer layer, const Wm3::Vec3f* worldPos) const;
+    EFilterType FilterSound(const CSndParams* params, ELayer layer, const moho::math::Vector3f* worldPos) const;
 
   public:
     gpg::fastvector_n<std::uint32_t, 64> mRecentOneShotKeys; // +0x08, 8-aligned behind the vfptr

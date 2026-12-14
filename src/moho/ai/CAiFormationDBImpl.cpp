@@ -694,7 +694,7 @@ CAiFormationInstance* CAiFormationDBImpl::NewFormation(
   // The by-value `Wm3::Quaternionf` argument spreads over four stack slots
   // in tuple (scalar-first) order; the caller-facing floats are its named
   // lanes, so it is reassembled here.
-  const Wm3::Quatf orientation(orientW, orientX, orientY, orientZ);
+  const moho::math::Quaternionf orientation(orientW, orientX, orientY, orientZ);
   auto* const formation = new (std::nothrow) CAiFormationInstance(
     mSim,
     mSim->mRules,

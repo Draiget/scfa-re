@@ -8,7 +8,7 @@
 #include <cstdint>
 
 #include "moho/effects/rendering/CEffectImpl.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -168,7 +168,7 @@ namespace moho
     SCFA_RETAIL_PLACE(float mTotalTicks);         // +0x198
     float mLife;                            // +0x19C
     float mLength;                          // +0x1A0
-    Wm3::Vector3f mSerializedTrailPosition; // +0x1A4
+    moho::math::Vector3f mSerializedTrailPosition; // +0x1A4
     bool mCreated;                          // +0x1B0
     bool mVisible;                          // +0x1B1
     std::uint8_t mPad1B2[0x02];             // +0x1B2

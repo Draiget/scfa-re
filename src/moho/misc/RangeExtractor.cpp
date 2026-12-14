@@ -144,7 +144,7 @@ namespace moho
 
   bool RangeExtractor::StoreRangeAtCenter(
     SRangeExtractionPayload* const outRange,
-    const Wm3::Vec3f& center,
+    const moho::math::Vector3f& center,
     const float outerRadius,
     const float innerRadius
   ) noexcept

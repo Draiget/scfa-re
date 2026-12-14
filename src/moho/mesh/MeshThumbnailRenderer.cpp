@@ -160,7 +160,7 @@ namespace
    */
   [[nodiscard]] moho::GeomCamera3 BuildThumbnailCamera(
     const moho::MeshInstance* const meshInstance,
-    const Wm3::Vec3f& viewOffsetHint
+    const moho::math::Vector3f& viewOffsetHint
   )
   {
     moho::GeomCamera3 camera{};
@@ -168,15 +168,15 @@ namespace
     // A missing or non-finite instance has no bounds to frame; the unit box
     // keeps the derivation below well-defined. The binary reaches this only
     // with a live instance.
-    Wm3::AxisAlignedBox3f bounds{};
-    bounds.Min = Wm3::Vector3f(-0.5f, -0.5f, -0.5f);
-    bounds.Max = Wm3::Vector3f(0.5f, 0.5f, 0.5f);
+    moho::math::AxisAlignedBox3f bounds{};
+    bounds.Min = moho::math::Vector3f(-0.5f, -0.5f, -0.5f);
+    bounds.Max = moho::math::Vector3f(0.5f, 0.5f, 0.5f);
     if (meshInstance != nullptr && HasFiniteBounds(*meshInstance)) {
-      bounds.Min = Wm3::Vector3f(meshInstance->xMin, meshInstance->yMin, meshInstance->zMin);
-      bounds.Max = Wm3::Vector3f(meshInstance->xMax, meshInstance->yMax, meshInstance->zMax);
+      bounds.Min = moho::math::Vector3f(meshInstance->xMin, meshInstance->yMin, meshInstance->zMin);
+      bounds.Max = moho::math::Vector3f(meshInstance->xMax, meshInstance->yMax, meshInstance->zMax);
     }
 
-    const Wm3::Vector3f center(
+    const moho::math::Vector3f center(
       (bounds.Min.X() + bounds.Max.X()) * 0.5f,
       (bounds.Min.Y() + bounds.Max.Y()) * 0.5f,
       (bounds.Min.Z() + bounds.Max.Z()) * 0.5f
@@ -189,14 +189,14 @@ namespace
     const float radius = std::sqrt((dx * dx) + (dy * dy) + (dz * dz));
 
     const float eyeDistance = radius * 10.0f;
-    const Wm3::Vector3f eye(
+    const moho::math::Vector3f eye(
       viewOffsetHint.x * eyeDistance, viewOffsetHint.y * eyeDistance, viewOffsetHint.z * eyeDistance
     );
-    const Wm3::Vector3f up(0.0f, 1.0f, 0.0f);
+    const moho::math::Vector3f up(0.0f, 1.0f, 0.0f);
 
     camera.LookAt(eye, center, up);
 
-    Wm3::AxisAlignedBox3f projected{};
+    moho::math::AxisAlignedBox3f projected{};
     (void)moho::ProjectBoxByMatrix(&camera.view, &bounds, &projected);
 
     const float nearMagnitude = std::fabs(projected.Max.Z());
@@ -217,7 +217,7 @@ namespace
       );
       const float scale = hintLength > 0.0f ? 1.0f / hintLength : 1.0f;
       const float distance = std::max(radius, 0.01f) / std::sin(fov * 0.5f) * 1.05f;
-      const Wm3::Vector3f near3(
+      const moho::math::Vector3f near3(
         center.X() + viewOffsetHint.x * scale * distance,
         center.Y() + viewOffsetHint.y * scale * distance,
         center.Z() + viewOffsetHint.z * scale * distance
@@ -247,9 +247,9 @@ namespace moho
    */
   std::uint32_t REN_RequestThumbnail(
     const RMeshBlueprint* const blueprint,
-    const Wm3::Quatf& orientation,
+    const moho::math::Quaternionf& orientation,
     const std::uint32_t color,
-    const Wm3::Vec3f& viewOffsetHint,
+    const moho::math::Vector3f& viewOffsetHint,
     std::shared_ptr<ID3DTextureSheet> outputSheet,
     const gpg::Rect2f& outputRect
   )
@@ -375,7 +375,7 @@ namespace moho
   std::uint32_t MeshThumbnailRenderer::EnqueuePreparedRequest(
     MeshInstance* const meshInstance,
     const GeomCamera3& camera,
-    const Wm3::Quatf& orientation,
+    const moho::math::Quaternionf& orientation,
     const std::uint32_t color,
     const gpg::Rect2f& outputRect,
     const std::shared_ptr<ID3DTextureSheet>& outputSheet
@@ -396,9 +396,9 @@ namespace moho
    */
   std::uint32_t MeshThumbnailRenderer::PushRequest(
     const RMeshBlueprint* const blueprint,
-    const Wm3::Quatf& orientation,
+    const moho::math::Quaternionf& orientation,
     const std::uint32_t color,
-    const Wm3::Vec3f& viewOffsetHint,
+    const moho::math::Vector3f& viewOffsetHint,
     const std::shared_ptr<ID3DTextureSheet>& outputSheet,
     const gpg::Rect2f& outputRect
   )
@@ -406,7 +406,7 @@ namespace moho
     MeshInstance* meshInstance = nullptr;
     MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
     if (meshRenderer != nullptr && blueprint != nullptr) {
-      const Wm3::Vec3f unitScale{1.0f, 1.0f, 1.0f};
+      const moho::math::Vector3f unitScale{1.0f, 1.0f, 1.0f};
       meshInstance = meshRenderer->CreateMeshInstance(
         0, static_cast<std::int32_t>(color), blueprint, unitScale, false, std::shared_ptr<MeshMaterial>()
       );
@@ -485,7 +485,7 @@ namespace moho
     const std::shared_ptr<ID3DTextureSheet> sheet = request.outputSheet;
     gpg::gal::Device* const gal = gpg::gal::Device::GetInstance();
     if (sheet && mColorTarget && mThumbnailTexture && gal != nullptr) {
-      Wm3::Vector3f dimensions{};
+      moho::math::Vector3f dimensions{};
       (void)sheet->GetDimensions(&dimensions);
       RECT destination{};
       destination.left = static_cast<LONG>(request.outputRect.x0 * dimensions.x);

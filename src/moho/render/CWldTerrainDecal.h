@@ -12,8 +12,8 @@
 #include "moho/misc/CountedObject.h"
 #include "moho/misc/WeakObject.h"
 #include "moho/render/CWldTerrainDecalTYPETypeInfo.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -58,10 +58,10 @@ namespace moho
 
     struct Quad
     {
-      Wm3::Vec3f mCorner0; // +0x00
-      Wm3::Vec3f mCorner1; // +0x0C
-      Wm3::Vec3f mCorner2; // +0x18
-      Wm3::Vec3f mCorner3; // +0x24
+      moho::math::Vector3f mCorner0; // +0x00
+      moho::math::Vector3f mCorner1; // +0x0C
+      moho::math::Vector3f mCorner2; // +0x18
+      moho::math::Vector3f mCorner3; // +0x24
     };
 
     /**
@@ -123,7 +123,7 @@ namespace moho
      * What it does:
      * Updates world scale and immediately refreshes derived bounds/transforms.
      */
-    void SetScale(const Wm3::Vec3f& scale);
+    void SetScale(const moho::math::Vector3f& scale);
 
     /**
      * Address: 0x0089D340 (FUN_0089D340, ?SetPosition@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -132,7 +132,7 @@ namespace moho
      * What it does:
      * Updates world position and immediately refreshes derived bounds/transforms.
      */
-    void SetPosition(const Wm3::Vec3f& position);
+    void SetPosition(const moho::math::Vector3f& position);
 
     /**
      * Address: 0x0089D360 (FUN_0089D360, ?SetOrientation@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -141,7 +141,7 @@ namespace moho
      * What it does:
      * Updates orientation euler lanes and immediately refreshes derived transforms.
      */
-    void SetOrientation(const Wm3::Vec3f& orientation);
+    void SetOrientation(const moho::math::Vector3f& orientation);
 
     /**
      * Address: 0x0089D380 (FUN_0089D380, ?SetParameters@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@00@Z)
@@ -150,7 +150,11 @@ namespace moho
      * What it does:
      * Stores orientation/position/scale lanes in one pass, then refreshes decal state.
      */
-    void SetParameters(const Wm3::Vec3f& orientation, const Wm3::Vec3f& position, const Wm3::Vec3f& scale);
+    void SetParameters(
+      const moho::math::Vector3f& orientation,
+      const moho::math::Vector3f& position,
+      const moho::math::Vector3f& scale
+    );
 
     /**
      * Address: 0x0089DB50 (FUN_0089DB50, Moho::CWldTerrainDecal::GetTexture)
@@ -168,7 +172,7 @@ namespace moho
      * What it does:
      * Projects one decal corner in world space.
      */
-    virtual Wm3::Vec2f ComputeCorner(const Wm3::Vec2f& corner) const;
+    virtual moho::math::Vector2f ComputeCorner(const moho::math::Vector2f& corner) const;
 
     /**
      * Address: 0x0089C890 (Moho::CWldTerrainDecal::EnableFlatOptimization)
@@ -233,9 +237,9 @@ namespace moho
     /// with a dword move (0x00878822), whose default is likewise 1.
     std::int32_t mFidelity;    // +0x20
     fa::string mNames[2];      // +0x24
-    Wm3::Vec3f mScale;         // +0x5C
-    Wm3::Vec3f mPosition;      // +0x68
-    Wm3::Vec3f mOrientation;   // +0x74
+    moho::math::Vector3f mScale;       // +0x5C
+    moho::math::Vector3f mPosition;    // +0x68
+    moho::math::Vector3f mOrientation; // +0x74
     float mCutoffLOD;          // +0x80
     float mNearCutoff;         // +0x84
     std::int32_t mRemoveTick;  // +0x88

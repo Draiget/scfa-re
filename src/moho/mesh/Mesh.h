@@ -20,10 +20,10 @@
 #include "moho/containers/TDatList.h"
 #include "moho/resource/CResourceWatcher.h"
 #include "moho/render/camera/VTransform.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box3.h"
-#include "Wm3Sphere3.h"
-#include "Wm3Vector2.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Sphere3.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -58,7 +58,7 @@ namespace moho
    */
   struct SphereBoundsProbe
   {
-    Wm3::Vector3f center;
+    moho::math::Vector3f center;
     float radius;
   };
 
@@ -474,7 +474,7 @@ namespace moho
      * ??0MeshInstance@Moho@@QAE@PAV?$SpatialDB@VMeshInstance@Moho@@@1@HIV?$shared_ptr@VMesh@Moho@@@boost@@ABV?$Vector3@M@Wm3@@_N@Z)
      */
     MeshInstance(
-      const Wm3::Vec3f& scale,
+      const moho::math::Vector3f& scale,
       SpatialDB<MeshInstance>* spatialDbStorage,
       std::int32_t gameTick,
       std::int32_t color,
@@ -521,7 +521,7 @@ namespace moho
      * What it does:
      * Stores one per-instance render scale vector.
      */
-    void SetScale(const Wm3::Vec3f& scale);
+    void SetScale(const moho::math::Vector3f& scale);
 
     /**
      * Address: 0x007DE8E0 (FUN_007DE8E0, ?SetColor@MeshInstance@Moho@@QAEXI@Z)
@@ -625,7 +625,7 @@ namespace moho
      * What it does:
      * Refreshes interpolation state and returns current interpolated position.
      */
-    [[nodiscard]] Wm3::Vec3f GetInterpolatedPos() const;
+    [[nodiscard]] moho::math::Vector3f GetInterpolatedPos() const;
 
     /**
      * Address: 0x007DE7A0 (FUN_007DE7A0,
@@ -652,7 +652,7 @@ namespace moho
      * Returns cached swept AABB lanes; when stale, rebuilds from start/end
      * stance transforms using scaled mesh-resource bounds.
      */
-    [[nodiscard]] Wm3::AxisAlignedBox3f GetSweptAlignedBox() const;
+    [[nodiscard]] moho::math::AxisAlignedBox3f GetSweptAlignedBox() const;
 
   public:
     // +0x04..+0x0B: the TDatListItem<MeshInstance, void> base.
@@ -666,13 +666,13 @@ namespace moho
     std::uint8_t pad_2A_2B[0x02]{};
     std::int32_t gameTick;               // +0x2C
     float uniformScale;                  // +0x30
-    Wm3::Vec3f scale;                    // +0x34
+    moho::math::Vector3f scale;          // +0x34
     VTransform endTransform;             // +0x40
     VTransform startTransform;           // +0x5C
-    Wm3::Quatf curOrientation;           // +0x78
-    Wm3::Vec3f interpolatedPosition;     // +0x88
-    Wm3::Vec2f scroll1;                  // +0x94
-    Wm3::Vec2f scroll2;                  // +0x9C
+    moho::math::Quaternionf curOrientation;    // +0x78
+    moho::math::Vector3f interpolatedPosition; // +0x88
+    moho::math::Vector2f scroll1;              // +0x94
+    moho::math::Vector2f scroll2;              // +0x9C
     std::uint8_t hasStanceUpdatePending; // +0xA4
     std::uint8_t isStaticPose;           // +0xA5
     std::uint8_t isLocked;               // +0xA6
@@ -702,14 +702,14 @@ namespace moho
     std::uint8_t interpolationStateFresh; // +0xD9
     std::uint8_t pad_DA_DB[0x02]{};
     float currInterpolant;    // +0xDC
-    Wm3::Sphere3f sphere;     // +0xE0
+    moho::math::Sphere3f sphere; // +0xE0
     float xMin;               // +0xF0
     float yMin;               // +0xF4
     float zMin;               // +0xF8
     float xMax;               // +0xFC
     float yMax;               // +0x100
     float zMax;               // +0x104
-    Wm3::Box3f box;           // +0x108
+    moho::math::Box3f box;    // +0x108
     float renderMinX;         // +0x144
     float renderMinY;         // +0x148
     float renderMinZ;         // +0x14C
@@ -952,7 +952,7 @@ namespace moho
     float margin = 0.0f;
 
     [[nodiscard]] bool MayShadow(
-      const Wm3::Sphere3f& sphere
+      const moho::math::Sphere3f& sphere
     ) const noexcept
     {
       if (light[1] > -0.05f) {
@@ -1064,7 +1064,7 @@ namespace moho
       std::int32_t gameTick,
       std::int32_t color,
       const RMeshBlueprint* blueprint,
-      const Wm3::Vec3f& scale,
+      const moho::math::Vector3f& scale,
       bool isStaticPose,
       std::shared_ptr<MeshMaterial> material
     );
@@ -1076,7 +1076,7 @@ namespace moho
     MeshInstance* CreateMeshInstance(
       std::int32_t gameTick,
       std::int32_t color,
-      const Wm3::Vec3f& scale,
+      const moho::math::Vector3f& scale,
       bool isStaticPose,
       std::shared_ptr<Mesh> mesh
     );
@@ -1094,7 +1094,7 @@ namespace moho
       std::int32_t gameTick,
       std::int32_t color,
       std::shared_ptr<RScmResource> resource,
-      const Wm3::Vec3f& scale,
+      const moho::math::Vector3f& scale,
       bool isStaticPose,
       std::shared_ptr<MeshMaterial> material,
       float lodCutoff

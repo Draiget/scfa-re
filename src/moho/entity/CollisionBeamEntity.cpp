@@ -28,7 +28,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 #include "gpg/core/reflection/Reflection.h"
 
 namespace
@@ -72,17 +72,17 @@ namespace
   //
   // `orientation.Rotate()` below is WildMagic's own scalar-first rotate, so it
   // agrees with `Moho::MultQuadVec` on the same input; either spelling works.
-  [[nodiscard]] Wm3::Box3f BuildCollisionBeamDebugBox(
+  [[nodiscard]] moho::math::Box3f BuildCollisionBeamDebugBox(
     const moho::CollisionBeamEntity& entity
   )
   {
-    const Wm3::Quaternionf& orientation = entity.mVarDat.mCurTransform.orient_;
+    const moho::math::Quaternionf& orientation = entity.mVarDat.mCurTransform.orient_;
 
-    const Wm3::Vector3f axisX = orientation.Rotate(Wm3::Vector3f{1.0f, 0.0f, 0.0f});
-    const Wm3::Vector3f axisY = orientation.Rotate(Wm3::Vector3f{0.0f, 1.0f, 0.0f});
-    const Wm3::Vector3f axisZ = orientation.Rotate(Wm3::Vector3f{0.0f, 0.0f, 1.0f});
-    const Wm3::Vector3f extents{1.0f, 1.0f, 1.0f};
-    return Wm3::Box3f(entity.mVarDat.mCurTransform.pos_, axisX, axisY, axisZ, extents);
+    const moho::math::Vector3f axisX = orientation.Rotate(moho::math::Vector3f{1.0f, 0.0f, 0.0f});
+    const moho::math::Vector3f axisY = orientation.Rotate(moho::math::Vector3f{0.0f, 1.0f, 0.0f});
+    const moho::math::Vector3f axisZ = orientation.Rotate(moho::math::Vector3f{0.0f, 0.0f, 1.0f});
+    const moho::math::Vector3f extents{1.0f, 1.0f, 1.0f};
+    return moho::math::Box3f(entity.mVarDat.mCurTransform.pos_, axisX, axisY, axisZ, extents);
   }
 
   [[nodiscard]] std::uint32_t BuildCollisionBeamFamilySourceBits(
@@ -365,18 +365,18 @@ namespace moho
     }
 
     if (dbg_CollisionBeam) {
-      const Wm3::Vec3f forwardOffset{
+      const moho::math::Vector3f forwardOffset{
         beam.mLine.Direction.x * beam.mLineScale,
         beam.mLine.Direction.y * beam.mLineScale,
         beam.mLine.Direction.z * beam.mLineScale,
       };
       SDebugLine line{};
-      line.p0 = Wm3::Vec3f{
+      line.p0 = moho::math::Vector3f{
         beam.mLine.Origin.x - forwardOffset.x,
         beam.mLine.Origin.y - forwardOffset.y,
         beam.mLine.Origin.z - forwardOffset.z,
       };
-      line.p1 = Wm3::Vec3f{
+      line.p1 = moho::math::Vector3f{
         beam.mLine.Origin.x + forwardOffset.x,
         beam.mLine.Origin.y + forwardOffset.y,
         beam.mLine.Origin.z + forwardOffset.z,
@@ -439,7 +439,7 @@ namespace moho
     }
 
     if (dbg_CollisionBeam) {
-      const Wm3::Box3f debugBox = BuildCollisionBeamDebugBox(*this);
+      const moho::math::Box3f debugBox = BuildCollisionBeamDebugBox(*this);
       const std::uint32_t debugColor = ResolveCollisionBeamDebugColor(mEnabled != 0u);
       CDebugCanvas* const debugCanvas = SimulationRef->GetDebugCanvas();
       debugCanvas->AddWireBox(debugBox, debugColor);

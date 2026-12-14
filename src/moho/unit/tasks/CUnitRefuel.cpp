@@ -76,12 +76,12 @@ namespace
    * have no copy in this TU (its initializers run 0x00BD1880 Stats,
    * 0x00BD1890 type info, 0x00BD18B0, with no yaw quaternion between).
    */
-  [[nodiscard]] Wm3::Vec3f OrientationForwardAxis(
-    const Wm3::Quatf& orientation
+  [[nodiscard]] moho::math::Vector3f OrientationForwardAxis(
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
-    const Wm3::Quatf& q = orientation;
-    return Wm3::Vec3f{
+    const moho::math::Quaternionf& q = orientation;
+    return moho::math::Vector3f{
       ((q.x * q.z) + (q.w * q.y)) * 2.0f,
       ((q.y * q.z) - (q.w * q.x)) * 2.0f,
       1.0f - (((q.x * q.x) + (q.y * q.y)) * 2.0f),
@@ -89,8 +89,8 @@ namespace
   }
 
   [[nodiscard]] float DotProduct(
-    const Wm3::Vec3f& lhs,
-    const Wm3::Vec3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     // 0x00621D22..0x00621D42: summed z, y, then x.
@@ -102,7 +102,7 @@ namespace
    * (the moving unit's own footprint, never the platform's).
    */
   [[nodiscard]] moho::SNavGoal SingleCellGoalAt(
-    const Wm3::Vec3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const moho::SFootprint& footprint
   )
   {
@@ -402,7 +402,9 @@ namespace moho
           return 10;
         }
 
-        VTransform launchTransform{Wm3::Vec3f{0.0f, 0.0f, 0.0f}, Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f}};
+        VTransform launchTransform{
+          moho::math::Vector3f{0.0f, 0.0f, 0.0f}, moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f}
+        };
         if (transport != nullptr) {
           transport->TransportRemoveFromStorage(unit, launchTransform);
         }
@@ -411,9 +413,9 @@ namespace moho
         unit->AdvanceCoords();
         unit->AdvanceCoords();
 
-        const Wm3::Vec3f launchDirection = OrientationForwardAxis(launchTransform.orient_);
+        const moho::math::Vector3f launchDirection = OrientationForwardAxis(launchTransform.orient_);
         const float launchSpeed = unit->GetBlueprint()->Air.MaxAirspeed;
-        const Wm3::Vec3f launchVelocity{
+        const moho::math::Vector3f launchVelocity{
           launchDirection.x * launchSpeed, launchDirection.y * launchSpeed, launchDirection.z * launchSpeed
         };
 
@@ -477,8 +479,8 @@ namespace moho
         return -1;
       }
 
-      const Wm3::Vec3f attachPosition = transport->TransportGetAttachBonePosition(unit);
-      const Wm3::Vec3f attachFacing = transport->TransportGetAttachFacing(unit);
+      const moho::math::Vector3f attachPosition = transport->TransportGetAttachBonePosition(unit);
+      const moho::math::Vector3f attachFacing = transport->TransportGetAttachFacing(unit);
       if (!IsValidVector3f(attachPosition)) {
         return -1;
       }
@@ -504,7 +506,7 @@ namespace moho
         return -1;
       }
 
-      const Wm3::Vec3f attachFacing = transport->TransportGetAttachFacing(unit);
+      const moho::math::Vector3f attachFacing = transport->TransportGetAttachFacing(unit);
       if (unit->UnitMotion != nullptr) {
         unit->UnitMotion->SetFacing(attachFacing);
       }
@@ -512,7 +514,7 @@ namespace moho
       const float alignment = DotProduct(attachFacing, OrientationForwardAxis(unit->GetTransform().orient_));
       if (alignment > kAttachFacingAlignment || unit->mVarDat.mLayerMask == LAYER_Land) {
         if (unit->UnitMotion != nullptr) {
-          unit->UnitMotion->SetFacing(Wm3::Vec3f{0.0f, 0.0f, 0.0f});
+          unit->UnitMotion->SetFacing(moho::math::Vector3f{0.0f, 0.0f, 0.0f});
           unit->UnitMotion->mHeight = gpg::pInf;
         }
 

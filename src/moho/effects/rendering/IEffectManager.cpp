@@ -27,7 +27,7 @@ namespace moho
     , mWidth(1.0f)
     , mTextureScale(1.0f)
     , mTexture()
-    , mSpawnTransform{{1.0f, 1.0f, 1.0f, 0.0f}, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f)}
+    , mSpawnTransform{{1.0f, 1.0f, 1.0f, 0.0f}, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f)}
     , mBlendMode(3)
   {}
 

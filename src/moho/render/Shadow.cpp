@@ -306,30 +306,30 @@ namespace moho
      * convention): each point three planes meet at that no plane excludes. Empty when the region is.
      */
     void ConvexRegionCorners(
-      const Wm3::Plane3f* const planes,
+      const moho::math::Plane3f* const planes,
       const std::size_t count,
-      std::vector<Wm3::Vector3f>& corners
+      std::vector<moho::math::Vector3f>& corners
     )
     {
       corners.clear();
-      const auto cross = [](const Wm3::Vector3f& a, const Wm3::Vector3f& b) {
-        return Wm3::Vector3f(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+      const auto cross = [](const moho::math::Vector3f& a, const moho::math::Vector3f& b) {
+        return moho::math::Vector3f(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
       };
-      const auto dot = [](const Wm3::Vector3f& a, const Wm3::Vector3f& b) {
+      const auto dot = [](const moho::math::Vector3f& a, const moho::math::Vector3f& b) {
         return a.x * b.x + a.y * b.y + a.z * b.z;
       };
       for (std::size_t a = 0U; a < count; ++a) {
         for (std::size_t b = a + 1U; b < count; ++b) {
-          const Wm3::Vector3f bc = cross(planes[a].Normal, planes[b].Normal);
+          const moho::math::Vector3f bc = cross(planes[a].Normal, planes[b].Normal);
           for (std::size_t c = b + 1U; c < count; ++c) {
-            const Wm3::Vector3f cb = cross(planes[b].Normal, planes[c].Normal);
+            const moho::math::Vector3f cb = cross(planes[b].Normal, planes[c].Normal);
             const float determinant = dot(planes[a].Normal, cb);
             if (std::fabs(determinant) < 1.0e-6f) {
               continue;
             }
-            const Wm3::Vector3f ca = cross(planes[c].Normal, planes[a].Normal);
+            const moho::math::Vector3f ca = cross(planes[c].Normal, planes[a].Normal);
             const float scale = 1.0f / determinant;
-            const Wm3::Vector3f point(
+            const moho::math::Vector3f point(
               (planes[a].Constant * cb.x + planes[b].Constant * ca.x + planes[c].Constant * bc.x) * scale,
               (planes[a].Constant * cb.y + planes[b].Constant * ca.y + planes[c].Constant * bc.y) * scale,
               (planes[a].Constant * cb.z + planes[b].Constant * ca.z + planes[c].Constant * bc.z) * scale
@@ -373,22 +373,22 @@ namespace moho
    */
   gpg::gal::Matrix* MatrixLookAtRH(
     gpg::gal::Matrix* const outMatrix,
-    const Wm3::Vector3f* const eye,
-    const Wm3::Vector3f* const target,
-    const Wm3::Vector3f* const up
+    const moho::math::Vector3f* const eye,
+    const moho::math::Vector3f* const target,
+    const moho::math::Vector3f* const up
   )
   {
-    Wm3::Vector3f zAxis{eye->x - target->x, eye->y - target->y, eye->z - target->z};
+    moho::math::Vector3f zAxis{eye->x - target->x, eye->y - target->y, eye->z - target->z};
     const float zScale = 1.0f / std::sqrt(zAxis.x * zAxis.x + zAxis.y * zAxis.y + zAxis.z * zAxis.z);
     zAxis = {zAxis.x * zScale, zAxis.y * zScale, zAxis.z * zScale};
 
-    Wm3::Vector3f xAxis{
+    moho::math::Vector3f xAxis{
       up->y * zAxis.z - up->z * zAxis.y, up->z * zAxis.x - up->x * zAxis.z, up->x * zAxis.y - up->y * zAxis.x
     };
     const float xScale = 1.0f / std::sqrt(xAxis.x * xAxis.x + xAxis.y * xAxis.y + xAxis.z * xAxis.z);
     xAxis = {xAxis.x * xScale, xAxis.y * xScale, xAxis.z * xScale};
 
-    const Wm3::Vector3f yAxis{
+    const moho::math::Vector3f yAxis{
       zAxis.y * xAxis.z - zAxis.z * xAxis.y,
       zAxis.z * xAxis.x - zAxis.x * xAxis.z,
       zAxis.x * xAxis.y - zAxis.y * xAxis.x
@@ -634,8 +634,8 @@ namespace moho
       const CHeightField* field = nullptr;
       std::uint64_t terrainRevision = 0U;
       std::uint32_t planeCount = 0U;
-      Wm3::Plane3f planes[kPlanes]{};
-      Wm3::AxisAlignedBox3f volume{};
+      moho::math::Plane3f planes[kPlanes]{};
+      moho::math::AxisAlignedBox3f volume{};
     };
     ShadowVolumeMemo sShadowVolume;
 
@@ -676,9 +676,9 @@ namespace moho
 
     void PrepareCascades(
       int shadowSize,
-      const Wm3::Vector3f& cameraForward,
+      const moho::math::Vector3f& cameraForward,
       const CGeomSolid3& shadowFrustum,
-      const Wm3::AxisAlignedBox3f& volume,
+      const moho::math::AxisAlignedBox3f& volume,
       const gpg::gal::Matrix& lightView,
       float nearDepth,
       float farDepth,
@@ -690,7 +690,7 @@ namespace moho
 
   bool Shadow::PrepareLightCamera(
     const GeomCamera3& viewCamera,
-    const Wm3::Vector3f& sunDirection,
+    const moho::math::Vector3f& sunDirection,
     const float zoom
   )
   {
@@ -712,22 +712,22 @@ namespace moho
 
     // The light travels along -sunDirection; the camera forward axis is
     // inverseView.r[2], also negated.
-    const Wm3::Vector3f lightDirection(-sunDirection.X(), -sunDirection.Y(), -sunDirection.Z());
+    const moho::math::Vector3f lightDirection(-sunDirection.X(), -sunDirection.Y(), -sunDirection.Z());
     const Vector4f& cameraBasisZ = viewCamera.inverseView.r[2];
-    const Wm3::Vector3f cameraForward(-cameraBasisZ.x, -cameraBasisZ.y, -cameraBasisZ.z);
+    const moho::math::Vector3f cameraForward(-cameraBasisZ.x, -cameraBasisZ.y, -cameraBasisZ.z);
 
-    Wm3::Vector3f lightUp(0.0f, 0.0f, -1.0f);
+    moho::math::Vector3f lightUp(0.0f, 0.0f, -1.0f);
     const float alignment = (cameraForward.X() * lightDirection.X()) + (cameraForward.Y() * lightDirection.Y()) +
       (cameraForward.Z() * lightDirection.Z());
     if (alignment < 0.99f) {
-      Wm3::Vector3f lightRight(
+      moho::math::Vector3f lightRight(
         (cameraForward.Z() * lightDirection.Y()) - (cameraForward.Y() * lightDirection.Z()),
         (cameraForward.X() * lightDirection.Z()) - (cameraForward.Z() * lightDirection.X()),
         (cameraForward.Y() * lightDirection.X()) - (cameraForward.X() * lightDirection.Y())
       );
       lightRight.Normalize();
 
-      lightUp = Wm3::Vector3f(
+      lightUp = moho::math::Vector3f(
         (lightRight.Y() * lightDirection.Z()) - (lightRight.Z() * lightDirection.Y()),
         (lightRight.Z() * lightDirection.X()) - (lightRight.X() * lightDirection.Z()),
         (lightRight.X() * lightDirection.Y()) - (lightRight.Y() * lightDirection.X())
@@ -741,14 +741,15 @@ namespace moho
 
     // Engine change (ren_ShadowVolumeCache): the same frustum and terrain give the same box, and this
     // walk of the height field's tiers was 2 % of a frame at near zoom.
-    Wm3::AxisAlignedBox3f volume{};
+    moho::math::AxisAlignedBox3f volume{};
     const std::uint64_t terrainRevision = HeightFieldRevision(heightField);
     const std::uint32_t planeCount = static_cast<std::uint32_t>(shadowFrustum.planes_.Size());
     bool cached = ren_ShadowVolumeCache && sShadowVolume.valid && sShadowVolume.field == heightField &&
       sShadowVolume.terrainRevision == terrainRevision && sShadowVolume.planeCount == planeCount &&
       planeCount <= ShadowVolumeMemo::kPlanes;
     for (std::uint32_t index = 0U; cached && index < planeCount; ++index) {
-      cached = std::memcmp(&sShadowVolume.planes[index], &shadowFrustum.planes_[index], sizeof(Wm3::Plane3f)) == 0;
+      cached =
+        std::memcmp(&sShadowVolume.planes[index], &shadowFrustum.planes_[index], sizeof(moho::math::Plane3f)) == 0;
     }
     if (cached) {
       volume = sShadowVolume.volume;
@@ -780,14 +781,14 @@ namespace moho
     // sets the light's up axis above, and panning doesn't change it, so a pan leaves this light
     // space where it is. Zooming or turning the camera re-fits it, as the original always does.
     const bool stableFit = ShadowStableFitEnabled();
-    const Wm3::Vector3f center = stableFit ? Wm3::Vector3f(0.0f, 0.0f, 0.0f)
-                                           : Wm3::Vector3f(
-                                               (volume.Min.X() + volume.Max.X()) * 0.5f,
-                                               (volume.Min.Y() + volume.Max.Y()) * 0.5f,
-                                               (volume.Min.Z() + volume.Max.Z()) * 0.5f
-                                             );
+    const moho::math::Vector3f center = stableFit ? moho::math::Vector3f(0.0f, 0.0f, 0.0f)
+                                                  : moho::math::Vector3f(
+                                                      (volume.Min.X() + volume.Max.X()) * 0.5f,
+                                                      (volume.Min.Y() + volume.Max.Y()) * 0.5f,
+                                                      (volume.Min.Z() + volume.Max.Z()) * 0.5f
+                                                    );
     const float eyeDistance = stableFit ? 20000.0f : 10000.0f;
-    const Wm3::Vector3f eye(
+    const moho::math::Vector3f eye(
       center.X() - (lightDirection.X() * eyeDistance),
       center.Y() - (lightDirection.Y() * eyeDistance),
       center.Z() - (lightDirection.Z() * eyeDistance)
@@ -796,7 +797,7 @@ namespace moho
     gpg::gal::Matrix lightView{};
     (void)MatrixLookAtRH(&lightView, &eye, &center, &lightUp);
 
-    Wm3::AxisAlignedBox3f lightSpaceVolume{};
+    moho::math::AxisAlignedBox3f lightSpaceVolume{};
     (void)ProjectBoxByMatrix(&lightView, &volume, &lightSpaceVolume);
 
     const float nearMagnitude = std::fabs(lightSpaceVolume.Max.Z());
@@ -836,7 +837,7 @@ namespace moho
       );
       if (planeCount <= ShadowCasterRegion::kMaxPlanes && lightLength > 0.0f) {
         for (std::uint32_t index = 0U; index < planeCount; ++index) {
-          const Wm3::Plane3f& plane = shadowFrustum.planes_[index];
+          const moho::math::Plane3f& plane = shadowFrustum.planes_[index];
           sCasterRegion.planes[index][0] = plane.Normal.x;
           sCasterRegion.planes[index][1] = plane.Normal.y;
           sCasterRegion.planes[index][2] = plane.Normal.z;
@@ -874,9 +875,9 @@ namespace moho
      */
     void PrepareCascades(
       const int shadowSize,
-      const Wm3::Vector3f& cameraForward,
+      const moho::math::Vector3f& cameraForward,
       const CGeomSolid3& shadowFrustum,
-      const Wm3::AxisAlignedBox3f& volume,
+      const moho::math::AxisAlignedBox3f& volume,
       const gpg::gal::Matrix& lightView,
       const float nearDepth,
       const float farDepth,
@@ -889,19 +890,19 @@ namespace moho
 
       // The frustum the map shadows, between the terrain's lowest and highest point in it.
       constexpr std::size_t kMaxPlanes = 16U;
-      Wm3::Plane3f planes[kMaxPlanes]{};
+      moho::math::Plane3f planes[kMaxPlanes]{};
       std::size_t planeCount = 0U;
       for (std::size_t index = 0U; index < shadowFrustum.planes_.Size() && planeCount + 3U < kMaxPlanes; ++index) {
         planes[planeCount++] = shadowFrustum.planes_[index];
       }
-      planes[planeCount].Normal = Wm3::Vector3f(0.0f, 1.0f, 0.0f);
+      planes[planeCount].Normal = moho::math::Vector3f(0.0f, 1.0f, 0.0f);
       planes[planeCount++].Constant = volume.Max.Y();
-      planes[planeCount].Normal = Wm3::Vector3f(0.0f, -1.0f, 0.0f);
+      planes[planeCount].Normal = moho::math::Vector3f(0.0f, -1.0f, 0.0f);
       planes[planeCount++].Constant = -volume.Min.Y();
 
-      std::vector<Wm3::Vector3f> corners;
+      std::vector<moho::math::Vector3f> corners;
       ConvexRegionCorners(planes, planeCount, corners);
-      const auto depthOf = [&](const Wm3::Vector3f& point) {
+      const auto depthOf = [&](const moho::math::Vector3f& point) {
         return point.x * cameraForward.x + point.y * cameraForward.y + point.z * cameraForward.z;
       };
       float nearest = 0.0f;
@@ -928,7 +929,7 @@ namespace moho
           }
           ShadowStableBox raw{};
           for (std::size_t index = 0U; index < corners.size(); ++index) {
-            const Wm3::Vector3f& p = corners[index];
+            const moho::math::Vector3f& p = corners[index];
             const float x = p.x * lightView.r[0].x + p.y * lightView.r[1].x + p.z * lightView.r[2].x + lightView.r[3].x;
             const float y = p.x * lightView.r[0].y + p.y * lightView.r[1].y + p.z * lightView.r[2].y + lightView.r[3].y;
             raw.minX = (index == 0U) ? x : std::min(raw.minX, x);
@@ -1049,8 +1050,8 @@ namespace moho
 
     gpg::gal::RenderTargetContext targetContext{};
 
-    Wm3::Vector2i savedPos{};
-    Wm3::Vector2i savedSize{};
+    moho::math::Vector2i savedPos{};
+    moho::math::Vector2i savedSize{};
     float savedMinDepth = 0.0f;
     float savedMaxDepth = 1.0f;
 
@@ -1066,8 +1067,8 @@ namespace moho
         return;
       }
 
-      Wm3::Vector2i borderPos{1, 1};
-      Wm3::Vector2i borderSize{
+      moho::math::Vector2i borderPos{1, 1};
+      moho::math::Vector2i borderSize{
         static_cast<std::int32_t>(context->width_) - 2, static_cast<std::int32_t>(context->height_) - 2
       };
       device->SetViewport(&borderPos, &borderSize, savedMinDepth, savedMaxDepth);
@@ -1100,7 +1101,7 @@ namespace moho
     const auto submitRays = [&](const GeomCamera3& tileCamera) {
       if (rays) {
         // The map's sun direction points towards the sun (PrepareLightCamera's light travels along its negative).
-        const Wm3::Vector3f sun = rayTerrainRes->GetSunDirection();
+        const moho::math::Vector3f sun = rayTerrainRes->GetSunDirection();
         const float sunDirection[3] = {sun.X(), sun.Y(), sun.Z()};
         rays = RayScene::Instance().Submit(
           *meshRenderer, meshRenderer->meshes, rayHeightField, mCamera, viewCamera, sunDirection
@@ -1122,8 +1123,8 @@ namespace moho
         int originX = 0;
         int originY = 0;
         CascadeTileOrigin(tile, mShadowSize, originX, originY);
-        Wm3::Vector2i tilePos{originX + kCascadeGutter, originY + kCascadeGutter};
-        Wm3::Vector2i tileSize{content, content};
+        moho::math::Vector2i tilePos{originX + kCascadeGutter, originY + kCascadeGutter};
+        moho::math::Vector2i tileSize{content, content};
         device->SetViewport(&tilePos, &tileSize, savedMinDepth, savedMaxDepth);
         const GeomCamera3& camera = (tile == 0) ? mCamera : sCascadeFrame.cameras[tile - 1];
         if (terrainInMap) {
@@ -1227,7 +1228,7 @@ namespace moho
     // up to two texels at the far edge.
     const CascadeAtlas* const atlas = FindCascadeAtlas(*this);
     ID3DVertexSheet* blurQuad = mQuadVertexSheet.get();
-    Wm3::Vector2i blurSize{ShadowTextureSize(*this), ShadowTextureSize(*this)};
+    moho::math::Vector2i blurSize{ShadowTextureSize(*this), ShadowTextureSize(*this)};
     if (atlas != nullptr && atlas->firstTileQuad && atlas->topRowQuad && sCascadeFrame.finer < 2) {
       blurQuad = (sCascadeFrame.finer == 0) ? atlas->firstTileQuad.get() : atlas->topRowQuad.get();
       blurSize.x = (sCascadeFrame.finer == 0) ? mShadowSize : 2 * mShadowSize;
@@ -1243,7 +1244,7 @@ namespace moho
       device->SetRenderTarget1(target.get(), mDepthStencil.get(), true, -1, 1.0f, 0);
       if (atlas != nullptr) {
         device->GetView(&savedPos, &savedSize, &savedMinDepth, &savedMaxDepth);
-        Wm3::Vector2i blurPos{0, 0};
+        moho::math::Vector2i blurPos{0, 0};
         device->SetViewport(&blurPos, &blurSize, savedMinDepth, savedMaxDepth);
       } else {
         bindTargetWithBorder(target);
@@ -1325,7 +1326,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vector3f sunDirection = terrainRes->GetSunDirection();
+    const moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
     const bool cameraValid = PrepareLightCamera(viewCamera, sunDirection, zoom);
     if (!cameraValid) {
       // Engine addition (ren_ShadowCascades): no tiles this frame, so no lookup follows last frame's.

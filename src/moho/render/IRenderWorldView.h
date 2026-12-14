@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -90,7 +90,7 @@ namespace moho
      * What it does:
      * Returns camera positional offset used by this world-view lane.
      */
-    [[nodiscard]] virtual Wm3::Vector3f* GetCameraOffset() = 0;
+    [[nodiscard]] virtual moho::math::Vector3f* GetCameraOffset() = 0;
 
     /**
      * Address: 0x00A82547 (_purecall)

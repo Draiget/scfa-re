@@ -186,12 +186,12 @@ namespace moho
   /**
    * Address: 0x006542B0 (FUN_006542B0, Moho::IEffect::GetVectorParam)
    */
-  Wm3::Vector3f* IEffect::GetVectorParam(
-    Wm3::Vector3f* const outValue,
+  moho::math::Vector3f* IEffect::GetVectorParam(
+    moho::math::Vector3f* const outValue,
     const std::int32_t
   )
   {
-    *outValue = Wm3::Vector3f::Zero();
+    *outValue = moho::math::Vector3f::Zero();
     return outValue;
   }
 
@@ -225,7 +225,7 @@ namespace moho
    */
   void IEffect::SetVectorParam(
     const std::int32_t,
-    const Wm3::Vector3f*
+    const moho::math::Vector3f*
   )
   {}
 

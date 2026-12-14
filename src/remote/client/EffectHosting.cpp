@@ -68,14 +68,14 @@ namespace scfa::remote::client
     out.mAttachEntity = nullptr; // the caller attaches the client's target
     out.mAttachBoneIndex = op.bone;
     out.mAttachArmyIndex = op.army;
-    out.mStart = Wm3::Vector3<float>(v[0], v[1], v[2]);
-    out.mEnd = Wm3::Vector3<float>(v[3], v[4], v[5]);
+    out.mStart = moho::math::Vector3<float>(v[0], v[1], v[2]);
+    out.mEnd = moho::math::Vector3<float>(v[3], v[4], v[5]);
     out.mLifetime = v[6];
     out.mWidth = v[7];
     out.mTextureScale = v[8];
     if (const float* const spawn = Values(op, 9, 7); spawn != nullptr) {
       out.mSpawnTransform.mOrientation = {spawn[0], spawn[1], spawn[2], spawn[3]};
-      out.mSpawnTransform.mPosition = Wm3::Vector3<float>(spawn[4], spawn[5], spawn[6]);
+      out.mSpawnTransform.mPosition = moho::math::Vector3<float>(spawn[4], spawn[5], spawn[6]);
     }
     if (texture != nullptr) {
       out.mTexture.assign_owned(texture->c_str());
@@ -161,7 +161,7 @@ namespace scfa::remote::client
       local.orient_.x = 0.0f;
       local.orient_.y = 0.0f;
       local.orient_.z = 0.0f;
-      local.pos_ = Wm3::Vec3f(0.0f, 0.0f, bone == 1 ? mBeamLength : 0.0f);
+      local.pos_ = moho::math::Vector3f(0.0f, 0.0f, bone == 1 ? mBeamLength : 0.0f);
       return local;
     }
     // `Entity::GetBoneLocalTransform` (0x00679E20), shared with the sim.
@@ -274,7 +274,7 @@ namespace scfa::remote::client
   }
 
   bool CClientEffects::FocusArmyDetects(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
     // The focus army's sight as the view's grid lane gives it: its grids and its allies', each a bit per cell. Under
@@ -289,7 +289,7 @@ namespace scfa::remote::client
         continue;
       }
       anyGrid = true;
-      Wm3::Vec3f cellPosition = position;
+      moho::math::Vector3f cellPosition = position;
       const moho::GridPos cell(&cellPosition, static_cast<int>(slot.gridSize));
       if (
         cell.x >= 0 && cell.z >= 0 && static_cast<std::uint32_t>(cell.x) < slot.bits.width &&
@@ -473,7 +473,7 @@ namespace scfa::remote::client
       const float* const at = Values(op, 0, 3);
       known = emitter(bp) && at != nullptr;
       if (known) {
-        effect = mManager->HostEmitterAt(Wm3::Vector3<float>(at[0], at[1], at[2]), bp, op.army);
+        effect = mManager->HostEmitterAt(moho::math::Vector3<float>(at[0], at[1], at[2]), bp, op.army);
       }
       break;
     }
@@ -590,7 +590,7 @@ namespace scfa::remote::client
       return;
     case EEffectOp::SetVector:
       if (fits(3u)) {
-        const Wm3::Vector3f value(op.values[0], op.values[1], op.values[2]);
+        const moho::math::Vector3f value(op.values[0], op.values[1], op.values[2]);
         effect->SetVectorParam(op.param, &value);
       }
       return;
@@ -609,10 +609,10 @@ namespace scfa::remote::client
         return;
       }
       moho::SEfxCurve curve;
-      curve.mBoundsMin = Wm3::Vector2f(op.values[0], op.values[1]);
-      curve.mBoundsMax = Wm3::Vector2f(op.values[2], op.values[3]);
+      curve.mBoundsMin = moho::math::Vector2f(op.values[0], op.values[1]);
+      curve.mBoundsMax = moho::math::Vector2f(op.values[2], op.values[3]);
       for (std::size_t at = 4u; at + 2u < op.values.size(); at += 3u) {
-        curve.mKeys.push_back(Wm3::Vector3f(op.values[at], op.values[at + 1u], op.values[at + 2u]));
+        curve.mKeys.push_back(moho::math::Vector3f(op.values[at], op.values[at + 1u], op.values[at + 2u]));
       }
       effect->SetCurveParam(op.param, &curve);
       return;
@@ -680,7 +680,9 @@ namespace scfa::remote::client
     if (ramp != nullptr) {
       secondary.assign_owned(ramp->c_str());
     }
-    mManager->CreateLightParticle(Wm3::Vector3<float>(v[0], v[1], v[2]), primary, secondary, v[3], v[4], op.army);
+    mManager->CreateLightParticle(
+      moho::math::Vector3<float>(v[0], v[1], v[2]), primary, secondary, v[3], v[4], op.army
+    );
     ++mCounts.lights;
   }
 } // namespace scfa::remote::client

@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -17,10 +17,10 @@ namespace moho
    */
   struct SDebugDecal
   {
-    Wm3::Vec3f corner0;  // +0x00
-    Wm3::Vec3f corner1;  // +0x0C
-    Wm3::Vec3f corner2;  // +0x18
-    Wm3::Vec3f corner3;  // +0x24
+    moho::math::Vector3f corner0; // +0x00
+    moho::math::Vector3f corner1; // +0x0C
+    moho::math::Vector3f corner2; // +0x18
+    moho::math::Vector3f corner3; // +0x24
     std::uint32_t color; // +0x30
   };
 

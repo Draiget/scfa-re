@@ -47,7 +47,7 @@ namespace
   void QueueMoveOnto(
     moho::CCommandTask& task,
     moho::Unit& unit,
-    const Wm3::Vec3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const moho::ELayer layer
   )
   {

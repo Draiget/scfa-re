@@ -1277,7 +1277,7 @@ namespace scfa::editor
       return sky;
     }
     const moho::SkyDome& dome = static_cast<const moho::IWldTerrainRes&>(*mMap->mTerrainRes).GetSkyDome();
-    const auto three = [](const Wm3::Vector3f& v, float (&out)[3]) {
+    const auto three = [](const moho::math::Vector3f& v, float (&out)[3]) {
       out[0] = v.x;
       out[1] = v.y;
       out[2] = v.z;
@@ -1323,13 +1323,13 @@ namespace scfa::editor
     moho::SkyDome& dome = mMap->mTerrainRes->GetSkyDome();
     // As SkyDome::Load: its GPU resources dropped first, so the next frame builds the dome from these.
     dome.Reset();
-    dome.mDomeOrigin = Wm3::Vector3f(sky.position[0], sky.position[1], sky.position[2]);
-    dome.mDomeShapeParams = Wm3::Vector3f(sky.horizonHeight, sky.scale, sky.subtractHeight);
+    dome.mDomeOrigin = moho::math::Vector3f(sky.position[0], sky.position[1], sky.position[2]);
+    dome.mDomeShapeParams = moho::math::Vector3f(sky.horizonHeight, sky.scale, sky.subtractHeight);
     dome.mWidth = sky.subdivisionsAxis;
     dome.mHeight = sky.subdivisionsHeight;
     dome.mHorizonSize = sky.zenithHeight;
-    dome.mHorizonColor = Wm3::Vector3f(sky.horizonColor[0], sky.horizonColor[1], sky.horizonColor[2]);
-    dome.mSkyColor = Wm3::Vector3f(sky.zenithColor[0], sky.zenithColor[1], sky.zenithColor[2]);
+    dome.mHorizonColor = moho::math::Vector3f(sky.horizonColor[0], sky.horizonColor[1], sky.horizonColor[2]);
+    dome.mSkyColor = moho::math::Vector3f(sky.zenithColor[0], sky.zenithColor[1], sky.zenithColor[2]);
     dome.mHorizonBlend = sky.decalGlow;
     dome.mAtmosphereTexPath.assign(sky.albedo.c_str());
     dome.mAtmosphereTexPath2.assign(sky.glow.c_str());
@@ -1379,7 +1379,7 @@ namespace scfa::editor
       return lighting;
     }
     const moho::IWldTerrainRes& terrain = *mMap->mTerrainRes;
-    const auto three = [](const Wm3::Vector3f& v, float (&out)[3]) {
+    const auto three = [](const moho::math::Vector3f& v, float (&out)[3]) {
       out[0] = v.x;
       out[1] = v.y;
       out[2] = v.z;
@@ -1426,7 +1426,7 @@ namespace scfa::editor
   )
   {
     const auto vec = [](const float (&v)[3]) {
-      return Wm3::Vector3f(v[0], v[1], v[2]);
+      return moho::math::Vector3f(v[0], v[1], v[2]);
     };
     terrain.SetLightingMultiplier(lighting.multiplier);
     terrain.SetSunDirection(vec(lighting.sunDirection));

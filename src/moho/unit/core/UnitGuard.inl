@@ -213,12 +213,13 @@ void Unit::UpdateGuardFormation()
     return;
   }
 
-  const Wm3::Vec3f& position = GetPosition();
+  const moho::math::Vector3f& position = GetPosition();
   SCoordsVec2 formationCenter{};
   formationCenter.x = position.x;
   formationCenter.z = position.z;
 
-  const Wm3::Quatf formationOrientation = IsMobile() ? GetTransform().orient_ : Zeroed<Wm3::Quaternionf>();
+  const moho::math::Quaternionf formationOrientation =
+    IsMobile() ? GetTransform().orient_ : Zeroed<moho::math::Quaternionf>();
 
   CAiFormationInstance* const newFormation = formationDB->NewFormation(
     &GuardedByList,
@@ -527,8 +528,8 @@ Unit::Unit(
     // spawn perfectly aligned; everything else faces the default direction.
     if (blueprint.Display.SpawnRandomRotation != 0 && blueprint.IsMobile()) {
       const float yaw = sim->mRngState->FRand(-kRandomSpawnYawLimit, kRandomSpawnYawLimit);
-      const Wm3::Vector3f yawAxis{0.0f, 1.0f, 0.0f};
-      Wm3::Quatf spawnRotation{};
+      const moho::math::Vector3f yawAxis{0.0f, 1.0f, 0.0f};
+      moho::math::Quaternionf spawnRotation{};
       (void)EulerRollToQuat(&yawAxis, &spawnRotation, yaw);
       spawnTransform.orient_ = spawnRotation;
     } else {
@@ -579,8 +580,8 @@ Unit::Unit(
   AdvanceCoords();
   AdvanceCoords();
 
-  AniActor->GetPriorPoseShared()->SetWorldTransform(GetTransformWm3());
-  AniActor->GetPoseShared()->SetWorldTransform(GetTransformWm3());
+  AniActor->GetPriorPoseShared()->SetWorldTransform(GetCurrentTransform());
+  AniActor->GetPoseShared()->SetWorldTransform(GetCurrentTransform());
   VarDat().mPriorSharedPose = AniActor->GetPriorPoseShared();
   VarDat().mSharedPose = AniActor->GetPoseShared();
 
@@ -623,7 +624,7 @@ Unit::Unit(
     if (IsInCategory("FACTORY")) {
       AiBuilder->BuilderSetIsFactory(true);
       if (UnitMotion == nullptr) {
-        const Wm3::Vector3f& position = GetPosition();
+        const moho::math::Vector3f& position = GetPosition();
         const SCoordsVec2 origin{position.x, position.z};
         ReserveOgridRect(SkirtRectToOgridRect(GetBlueprint()->GetSkirtRect(origin)));
       }

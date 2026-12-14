@@ -461,7 +461,7 @@ namespace moho
   )
   {
     fa::string blueprintPath;
-    Wm3::Vec3f location{};
+    moho::math::Vector3f location{};
     reader.ReadString(&blueprintPath);
     reader.ReadExact(location);
     mSink->CreateProp(blueprintPath.c_str(), location);
@@ -624,7 +624,7 @@ namespace moho
   {
     CmdId commandId = 0;
     gpg::core::FastVectorN<SOCellPos, 2> cells{};
-    Wm3::Vec3f targetPosition{};
+    moho::math::Vector3f targetPosition{};
 
     reader.ReadExact(commandId);
     DecodeCells(reader, cells);
@@ -684,7 +684,7 @@ namespace moho
   )
   {
     fa::string command;
-    Wm3::Vec3f worldPos{};
+    moho::math::Vector3f worldPos{};
     std::uint8_t focusArmy = 0;
 
     reader.ReadString(&command);
@@ -848,7 +848,7 @@ namespace moho
 
     SSTITarget target{};
     target.mEntityId = kNoTargetEntityId;
-    target.mPos = Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+    target.mPos = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
 
     switch (targetType) {
     case 0:

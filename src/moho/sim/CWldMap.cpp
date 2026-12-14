@@ -124,8 +124,8 @@ namespace
   {
     moho::CWldPropEntry defaultEntry{};
     defaultEntry.mBlueprintPath.tidy(false, 0U);
-    defaultEntry.mTransform.orient_ = Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f};
-    defaultEntry.mTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+    defaultEntry.mTransform.orient_ = moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f};
+    defaultEntry.mTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     return defaultEntry;
   }
 
@@ -257,8 +257,8 @@ namespace moho
       reader.ReadExact(transform.pos_.y);
       reader.ReadExact(transform.pos_.z);
 
-      Wm3::Vector3f matrixRows[3]{};
-      for (Wm3::Vector3f& row : matrixRows) {
+      moho::math::Vector3f matrixRows[3]{};
+      for (moho::math::Vector3f& row : matrixRows) {
         reader.ReadExact(row.x);
         reader.ReadExact(row.y);
         reader.ReadExact(row.z);
@@ -272,7 +272,7 @@ namespace moho
       reader.ReadExact(ignoredLane2);
 
       MatrixToQuat(matrixRows, &transform.orient_);
-      Wm3::Quatf& orientation = transform.orient_;
+      moho::math::Quaternionf& orientation = transform.orient_;
       // This map-loader normalization sums z/y/x/w, unlike the shared
       // NormalizeQuatInPlace path. Keep the original rounding order.
       const float magnitude = std::sqrt(
@@ -286,7 +286,7 @@ namespace moho
         orientation.y *= inverseMagnitude;
         orientation.z *= inverseMagnitude;
       } else {
-        orientation = Wm3::Quatf{0.0f, 0.0f, 0.0f, 0.0f};
+        orientation = moho::math::Quaternionf{0.0f, 0.0f, 0.0f, 0.0f};
       }
 
       PackWldPropEntry(mEntries[index], transform, blueprintPath);
@@ -362,7 +362,7 @@ namespace moho
    */
   RWldMapPreviewChunk::RWldMapPreviewChunk(
     std::shared_ptr<ID3DTextureSheet> textureSheet,
-    const Wm3::Vector2f& previewSize,
+    const moho::math::Vector2f& previewSize,
     const char* const previewName
   )
     : mPreviewTexture(textureSheet)

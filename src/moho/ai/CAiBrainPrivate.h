@@ -71,7 +71,7 @@
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/STIMap.h"
 #include "moho/math/Vector3f.h"
-#include "moho/math/Wm3Segment3ScfaExtras.h"
+#include "moho/math/Segment3.h"
 #include "platform/Platform.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/CUnitCommandQueue.h"
@@ -121,7 +121,7 @@ namespace moho
    * Records one `(builder, command)` weak reservation pair in
    * `brain->mBuildStructureMap` at `where`.
    */
-  void func_ScheduleBuildStructure(Unit* builder, CAiBrain* brain, CUnitCommand* command, Wm3::Vector2i where);
+  void func_ScheduleBuildStructure(Unit* builder, CAiBrain* brain, CUnitCommand* command, moho::math::Vector2i where);
 } // namespace moho
 
 namespace
@@ -185,7 +185,7 @@ namespace
   {
     static gpg::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(Wm3::Vector2i));
+      type = gpg::LookupRType(typeid(moho::math::Vector2i));
       if (!type) {
         type = gpg::REF_FindFirstTypeNamed({"Wm3::IVector2<int>", "Wm3::Vector2i", "Vector2i"});
       }
@@ -313,7 +313,7 @@ namespace
 
       const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
       for (unsigned int i = 0u; i < count; ++i) {
-        Wm3::Vector2i key{};
+        moho::math::Vector2i key{};
         moho::SBuildReserveInfo value{};
         archive->Read(keyType, &key, owner);
         archive->Read(valueType, &value, owner);
@@ -358,7 +358,7 @@ namespace
 
       const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
       for (auto it = mapObject->begin(); it != mapObject->end(); ++it) {
-        Wm3::Vector2i key = it->first;
+        moho::math::Vector2i key = it->first;
         moho::SBuildReserveInfo value = it->second;
         archive->Write(keyType, &key, owner);
         archive->Write(valueType, &value, owner);

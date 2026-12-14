@@ -165,7 +165,7 @@ namespace moho
     }
 
     const LuaPlus::LuaObject originObject(LuaPlus::LuaStackObject(state, 2));
-    damage.mOrigin = SCR_FromLuaCopy<Wm3::Vec3f>(originObject);
+    damage.mOrigin = SCR_FromLuaCopy<moho::math::Vector3f>(originObject);
 
     const LuaPlus::LuaObject targetObject(LuaPlus::LuaStackObject(state, 3));
     Entity* const target = SCR_FromLua_Entity(targetObject, state);
@@ -272,7 +272,7 @@ namespace moho
     }
 
     const LuaPlus::LuaObject originObject(LuaPlus::LuaStackObject(state, 2));
-    damage.mOrigin = SCR_FromLuaCopy<Wm3::Vec3f>(originObject);
+    damage.mOrigin = SCR_FromLuaCopy<moho::math::Vector3f>(originObject);
 
     LuaPlus::LuaStackObject radiusArg(state, 3);
     if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
@@ -383,7 +383,7 @@ namespace moho
     }
 
     const LuaPlus::LuaObject originObject(LuaPlus::LuaStackObject(state, 2));
-    damage.mOrigin = SCR_FromLuaCopy<Wm3::Vec3f>(originObject);
+    damage.mOrigin = SCR_FromLuaCopy<moho::math::Vector3f>(originObject);
 
     LuaPlus::LuaStackObject minRadiusArg(state, 3);
     if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
@@ -762,7 +762,7 @@ namespace moho
     }
 
     const LuaPlus::LuaObject originObject(LuaPlus::LuaStackObject(state, 2));
-    damage.mOrigin = SCR_FromLuaCopy<Wm3::Vec3f>(originObject);
+    damage.mOrigin = SCR_FromLuaCopy<moho::math::Vector3f>(originObject);
 
     LuaPlus::LuaStackObject radiusArg(state, 3);
     if (lua_type(state->m_state, 3) != LUA_TNUMBER) {

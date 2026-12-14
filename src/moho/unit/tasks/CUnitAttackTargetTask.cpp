@@ -47,7 +47,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 
 } // namespace moho
 
@@ -234,7 +235,7 @@ namespace moho
     mTarget.targetIsMobile = false;
     mTarget.PickTargetPoint();
 
-    mTargetPosition = Wm3::Vector3f::Zero();
+    mTargetPosition = moho::math::Vector3f::Zero();
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = 0u;
     mIsGrounded = 1u;
@@ -265,14 +266,14 @@ namespace moho
 
     mTarget.targetType = EAiTargetType::AITARGET_None;
     mTarget.targetEntity.ClearLinkState();
-    mTarget.position = Wm3::Vector3f::Zero();
+    mTarget.position = moho::math::Vector3f::Zero();
     mTarget.targetPoint = -1;
     mTarget.targetIsMobile = false;
     if (target != nullptr) {
       mTarget = *target;
     }
 
-    mTargetPosition = Wm3::Vector3f::Zero();
+    mTargetPosition = moho::math::Vector3f::Zero();
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = ignoreFormation ? 1u : 0u;
     mIsGrounded = 1u;
@@ -430,7 +431,7 @@ namespace moho
    * `IAiNavigator`.
    */
   void CUnitAttackTargetTask::SetWeaponGoal(
-    const Wm3::Vector3f& targetPosition,
+    const moho::math::Vector3f& targetPosition,
     UnitWeapon* const weapon
   )
   {
@@ -507,7 +508,7 @@ namespace moho
    * routes it through `SetPosGoal`.
    */
   void CUnitAttackTargetTask::SetPosGoalFromWorldPosition(
-    const Wm3::Vector3f& position
+    const moho::math::Vector3f& position
   )
   {
     const SFootprint& footprint = static_cast<moho::CCommandTask*>(this)->mUnit->GetFootprint();
@@ -529,12 +530,12 @@ namespace moho
     const float distance
   ) const
   {
-    const Wm3::Vector3f unitPos = static_cast<const moho::CCommandTask*>(this)->mUnit->GetPosition();
+    const moho::math::Vector3f unitPos = static_cast<const moho::CCommandTask*>(this)->mUnit->GetPosition();
 
     float deltaX = 0.0f;
     float deltaZ = 0.0f;
     if (mTarget.HasTarget()) {
-      const Wm3::Vector3f targetPos = const_cast<moho::CAiTarget&>(mTarget).GetTargetPosGun(false);
+      const moho::math::Vector3f targetPos = const_cast<moho::CAiTarget&>(mTarget).GetTargetPosGun(false);
       deltaX = unitPos.x - targetPos.x;
       deltaZ = unitPos.z - targetPos.z;
     } else {
@@ -593,7 +594,7 @@ namespace moho
 
     if (mFormation != nullptr) {
       SCoordsVec2 targetCoords{};
-      const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
       targetCoords.x = targetPosition.x;
       targetCoords.z = targetPosition.z;
       mFormation->SetCoords(targetCoords);
@@ -664,7 +665,7 @@ namespace moho
       if (mHasMobileTarget != 0u) {
         UpdatePos();
 
-        const Wm3::Vector3f targetPosition = mTargetPosition;
+        const moho::math::Vector3f targetPosition = mTargetPosition;
         SCoordsVec2 formationCenter{};
         formationCenter.x = targetPosition.x;
         formationCenter.z = targetPosition.z;
@@ -702,7 +703,7 @@ namespace moho
             SCoordsVec2 formationPosition{};
             mFormation->GetFormationPosition(&formationPosition, unit, nullptr);
 
-            const Wm3::Vector3f weaponGoalPosition{formationPosition.x, 0.0f, formationPosition.z};
+            const moho::math::Vector3f weaponGoalPosition{formationPosition.x, 0.0f, formationPosition.z};
             SetWeaponGoal(weaponGoalPosition, attacker->GetTargetWeapon(&mTarget));
           } else {
             SOCellPos adjustedPosition{};
@@ -715,7 +716,8 @@ namespace moho
           SetPosGoal(adjustedPosition);
         }
       } else {
-        const Wm3::Vector3f targetPosition = mTarget.HasTarget() ? mTarget.GetTargetPosGun(false) : mTargetPosition;
+        const moho::math::Vector3f targetPosition =
+          mTarget.HasTarget() ? mTarget.GetTargetPosGun(false) : mTargetPosition;
         SetPosGoalFromWorldPosition(targetPosition);
       }
     } else {
@@ -725,14 +727,15 @@ namespace moho
       // and 0x005F32D5 asks for the weapon again for SetWeaponGoal (one more
       // CanAttackTarget random draw, as in the formation branch).
       if (mIsGrounded != 0u && attacker != nullptr && attacker->GetTargetWeapon(&mTarget) != nullptr) {
-        const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
         SetWeaponGoal(targetPosition, attacker->GetTargetWeapon(&mTarget));
         mIsGrounded = 0u;
         return;
       }
 
       if (mHasMobileTarget == 0u) {
-        const Wm3::Vector3f targetPosition = mTarget.HasTarget() ? mTarget.GetTargetPosGun(false) : mTargetPosition;
+        const moho::math::Vector3f targetPosition =
+          mTarget.HasTarget() ? mTarget.GetTargetPosGun(false) : mTargetPosition;
         SetPosGoalFromWorldPosition(targetPosition);
       } else {
         // 0x005F32EF tests `CAiTarget::HasTarget` *before* looking at the entity
@@ -997,7 +1000,7 @@ namespace moho
 
     archive->ReadPointer(&mWeapon, &ownerRef);
     archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
 
     bool hasMobileTarget = (mHasMobileTarget != 0u);
     archive->ReadBool(&hasMobileTarget);
@@ -1051,7 +1054,7 @@ namespace moho
     gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
 
     archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
     archive->WriteBool(mHasMobileTarget != 0u);
     archive->WriteBool(mIgnoreFormationUpdates != 0u);
     archive->WriteBool(mIsGrounded != 0u);
@@ -1164,13 +1167,13 @@ namespace moho
       }
 
       {
-        const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
-        Wm3::Vector3f moveOffset = unit->GetPosition() - targetPosition;
+        const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+        moho::math::Vector3f moveOffset = unit->GetPosition() - targetPosition;
         if (blueprint != nullptr) {
           (void)VecSetLength(&moveOffset, blueprint->AI.GuardScanRadius);
         }
 
-        Wm3::Vector3f movePosition = mTarget.GetTargetPosGun(false) + moveOffset;
+        moho::math::Vector3f movePosition = mTarget.GetTargetPosGun(false) + moveOffset;
         gpg::Rect2f moveSkirt{};
         const bool useWholeMap = (unit->ArmyRef != nullptr) ? unit->ArmyRef->UseWholeMap() : false;
         (void)PrepareMove(0, unit, &movePosition, &moveSkirt, useWholeMap);
@@ -1237,7 +1240,7 @@ namespace moho
         }
 
         if (mHasMobileTarget != 0u) {
-          const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
           const float deltaX = mTargetPosition.x - targetPosition.x;
           const float deltaY = mTargetPosition.y - targetPosition.y;
           const float deltaZ = mTargetPosition.z - targetPosition.z;
@@ -1246,7 +1249,7 @@ namespace moho
           const float threshold = (blueprint != nullptr && blueprint->Air.CanFly != 0u) ? 2.0f : 10.0f;
 
           if (distance > threshold) {
-            const Wm3::Vector3f candidatePosition = mTarget.GetTargetPosGun(false);
+            const moho::math::Vector3f candidatePosition = mTarget.GetTargetPosGun(false);
             if (!UnitWontFitAt(candidatePosition, unit)) {
               RefreshNavigationGoal();
               UpdatePos();
@@ -1305,7 +1308,7 @@ namespace moho
 
         // 0x005F3CD4: `NormalizeVectorInto` (0x0044F7E0) -- zero only when the
         // length is not positive, where `Vector3f::Normalize` zeroes at 1e-6.
-        Wm3::Vector3f toTarget{};
+        moho::math::Vector3f toTarget{};
         (void)NormalizeVectorInto(&toTarget, mTarget.GetTargetPosGun(false) - unit->GetPosition());
 
         float rollRadians = blueprint->AI.AttackAngle * 0.017453292f;
@@ -1314,11 +1317,11 @@ namespace moho
           rollRadians = -rollRadians;
         }
 
-        const Wm3::Vector3f rollAxis{0.0f, 1.0f, 0.0f};
-        Wm3::Quaternionf rollRotation{};
+        const moho::math::Vector3f rollAxis{0.0f, 1.0f, 0.0f};
+        moho::math::Quaternionf rollRotation{};
         (void)EulerRollToQuat(&rollAxis, &rollRotation, rollRadians);
 
-        Wm3::Vector3f facing{};
+        moho::math::Vector3f facing{};
         (void)MultQuadVec(&facing, &toTarget, &rollRotation);
         if (unit->UnitMotion != nullptr) {
           unit->UnitMotion->SetFacing(facing);

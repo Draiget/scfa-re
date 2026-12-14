@@ -9,9 +9,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/containers/ReadArchive.h"
 #include "gpg/core/containers/WriteArchive.h"
 #include "gpg/core/reflection/Reflection.h"
@@ -45,7 +45,7 @@ namespace
 
   /// World up, the reference `targetNormal` the rest orientation is measured
   /// against (stored to the stack at 0x0064A70B-0x0064A71D as `{0, 1, 0}`).
-  constexpr Wm3::Vector3f kWorldUp{0.0f, 1.0f, 0.0f};
+  constexpr moho::math::Vector3f kWorldUp{0.0f, 1.0f, 0.0f};
 
   /// Fraction of the way the thrust direction eases toward its target each
   /// tick is not a constant here -- see `mTurnSpeed`, which bounds the step in
@@ -203,7 +203,7 @@ namespace moho
     // takes as they are. Nothing is written between them and the turn.
     const VTransform boneWorldTransform = unit->GetBoneWorldTransform(mThrustBoneIndex);
     const VTransform& compositeTransform = watchedBone->GetCompositeTransform();
-    const Wm3::Quaternionf blendedOrientation =
+    const moho::math::Quaternionf blendedOrientation =
       NextThrustOrientation(*unit, boneWorldTransform.pos_, compositeTransform.orient_);
 #if SCFA_ARCH_64BIT
     // Engine addition (sim_PoseSteadySkip): what this update read from the pose.
@@ -222,38 +222,38 @@ namespace moho
    * update stores and turns the watched bone by. Its own function (engine refactor) so that `EvaluatePoseStep`
    * predicts the turn with the same instructions. `unit.UnitMotion` is set.
    */
-  Wm3::Quaternionf CThrustManipulator::NextThrustOrientation(
+  moho::math::Quaternionf CThrustManipulator::NextThrustOrientation(
     const Unit& unit,
-    const Wm3::Vector3f& boneWorldPos,
-    const Wm3::Quaternionf& compositeOrient
+    const moho::math::Vector3f& boneWorldPos,
+    const moho::math::Quaternionf& compositeOrient
   ) const
   {
-    Wm3::Vector3f desiredDirection = unit.UnitMotion->mForce;
+    moho::math::Vector3f desiredDirection = unit.UnitMotion->mForce;
 
     // The unit's yaw swings the nozzle bone through an arc; the thrust has to
     // account for where the bone is being swung to, scaled by mTurnForceMult.
     // `mTorque.y` is the body-local yaw lane `ComputeAirControl` stashes
     // before inertia scaling -- see the field's comment in CUnitMotion.h, the
     // frame it carries depends on who wrote it last.
-    Wm3::Quaternionf yawRotation{};
+    moho::math::Quaternionf yawRotation{};
     (void)EulerRollToQuat(&kWorldUp, &yawRotation, unit.UnitMotion->mTorque.y);
 
     const VTransform& unitTransform = unit.GetTransform();
-    Wm3::Vector3f boneOffset{
+    moho::math::Vector3f boneOffset{
       boneWorldPos.x - unitTransform.pos_.x,
       boneWorldPos.y - unitTransform.pos_.y,
       boneWorldPos.z - unitTransform.pos_.z,
     };
 
-    Wm3::Vector3f swungOffset{};
+    moho::math::Vector3f swungOffset{};
     (void)MultQuadVec(&swungOffset, &boneOffset, &yawRotation);
     desiredDirection.x += (swungOffset.x - boneOffset.x) * mTurnForceMult;
     desiredDirection.y += (swungOffset.y - boneOffset.y) * mTurnForceMult;
     desiredDirection.z += (swungOffset.z - boneOffset.z) * mTurnForceMult;
 
     // Into bone-local space, where the caps are expressed.
-    Wm3::Vector3f localDesired{};
-    const Wm3::Quaternionf inverseComposite = ConjugateQuat(compositeOrient);
+    moho::math::Vector3f localDesired{};
+    const moho::math::Quaternionf inverseComposite = ConjugateQuat(compositeOrient);
     (void)MultQuadVec(&localDesired, &desiredDirection, &inverseComposite);
 
     // Deliberately not `std::clamp`: the binary raises to `mCapMin` and then
@@ -269,12 +269,12 @@ namespace moho
     localDesired.x = capLane(localDesired.x, mCapMin.x, mCapMax.x);
     localDesired.y = capLane(localDesired.y, mCapMin.y, mCapMax.y);
     localDesired.z = capLane(localDesired.z, mCapMin.z, mCapMax.z);
-    (void)Wm3::Vector3f::Normalize(&localDesired);
+    (void)moho::math::Vector3f::Normalize(&localDesired);
 
-    Wm3::Quaternionf targetOrientation{};
+    moho::math::Quaternionf targetOrientation{};
     (void)BuildTiltShortestArcDelta(localDesired, &targetOrientation, mRestDirection);
 
-    Wm3::Quaternionf blendedOrientation{};
+    moho::math::Quaternionf blendedOrientation{};
     // 0x0064AAD8..0x0064AAF4: the freshly built tilt goes in `ebx` (the
     // helper's first operand) and `&mOrientation` is the stack operand, so the
     // step is `mOrientation * clamp(goal * conj(mOrientation))`, and a rejected
@@ -312,8 +312,8 @@ namespace moho
     }
 #if SCFA_ARCH_64BIT
     if (mSteadyValid) {
-      const Wm3::Quaternionf blended = NextThrustOrientation(*unit, mSteadyBoneWorldPos, mSteadyCompositeOrient);
-      outSteady = std::memcmp(&blended, &mOrientation, sizeof(Wm3::Quaternionf)) == 0;
+      const moho::math::Quaternionf blended = NextThrustOrientation(*unit, mSteadyBoneWorldPos, mSteadyCompositeOrient);
+      outSteady = std::memcmp(&blended, &mOrientation, sizeof(moho::math::Quaternionf)) == 0;
     }
 #endif
     return kPoseWriteTurn;
@@ -336,12 +336,12 @@ namespace moho
     archive->ReadString(&mLabel);
     archive->ReadInt(&mThrustBoneIndex);
     archive->ReadBool(&mThrusting);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCapMin, owner);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCapMax, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
     archive->ReadFloat(&mTurnForceMult);
     archive->ReadFloat(&mTurnSpeed);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mRestDirection, owner);
-    archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &mOrientation, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
   }
 
   /**
@@ -361,12 +361,12 @@ namespace moho
     archive->WriteString(const_cast<fa::string*>(&mLabel));
     archive->WriteInt(mThrustBoneIndex);
     archive->WriteBool(mThrusting);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCapMin, owner);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCapMax, owner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
     archive->WriteFloat(mTurnForceMult);
     archive->WriteFloat(mTurnSpeed);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mRestDirection, owner);
-    archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &mOrientation, owner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
+    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
   }
 
   /**

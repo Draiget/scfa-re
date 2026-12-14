@@ -11,7 +11,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 struct lua_State;
 
@@ -118,7 +118,7 @@ namespace moho
      * What it does:
      * Converts world position to current-cell position using active footprint.
      */
-    void SetCurrentPosition(const Wm3::Vector3f& position);
+    void SetCurrentPosition(const moho::math::Vector3f& position);
 
     /**
      * Address: 0x005AE2D0 (FUN_005AE2D0)
@@ -126,7 +126,7 @@ namespace moho
      * What it does:
      * Main path tick update: progresses state, formation-follow, and repath gates.
      */
-    void UpdateCurrentPosition(const Wm3::Vector3f& position);
+    void UpdateCurrentPosition(const moho::math::Vector3f& position);
 
     /**
      * Address: 0x005AD800 (FUN_005AD800)
@@ -138,13 +138,13 @@ namespace moho
      * Address: 0x005AD8B0 (FUN_005AD8B0)
      */
     [[nodiscard]]
-    Wm3::Vector3f GetTargetPos() const;
+    moho::math::Vector3f GetTargetPos() const;
 
     /**
      * Address: 0x005ADAD0 (FUN_005ADAD0 callsite from FUN_005A3CD0)
      */
     [[nodiscard]]
-    bool CanPathTo(const SAiNavigatorGoal& goal, Wm3::Vector3f* outTargetPos) const;
+    bool CanPathTo(const SAiNavigatorGoal& goal, moho::math::Vector3f* outTargetPos) const;
 
     /**
      * Address: 0x005B0F10 (FUN_005B0F10, Moho::CAiPathNavigator::MemberDeserialize)
@@ -215,7 +215,7 @@ namespace moho
     SCFA_PACKED_PLACE(std::int32_t mLastRepathTick);             // +0x70
     SCFA_PACKED_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
     SCFA_PACKED_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
-    SCFA_PACKED_PLACE(Wm3::Vector3f mLeaderTargetPos);           // +0x84
+    SCFA_PACKED_PLACE(moho::math::Vector3f mLeaderTargetPos);    // +0x84
     SCFA_PACKED_PLACE(std::uint8_t mIsInFormation);              // +0x90
     SCFA_PACKED_PLACE(std::uint8_t mLeaderBusy);                 // +0x91 (leader builder busy gate)
     SCFA_PACKED_PLACE(std::uint8_t mHasLeaderTargetPos);         // +0x92
@@ -245,7 +245,7 @@ namespace moho
     SCFA_RETAIL_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
     SCFA_RETAIL_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
     WeakPtr<Unit> mLeaderLink;                // +0x7C
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mLeaderTargetPos);     // +0x84
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mLeaderTargetPos); // +0x84
     SCFA_RETAIL_PLACE(std::uint8_t mIsInFormation);        // +0x90
     SCFA_RETAIL_PLACE(std::uint8_t mLeaderBusy);           // +0x91 (leader builder busy gate)
     SCFA_RETAIL_PLACE(std::uint8_t mHasLeaderTargetPos);   // +0x92

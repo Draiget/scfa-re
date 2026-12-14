@@ -9,7 +9,7 @@
 #include "gpg/gal/CursorContext.hpp"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3IVector2.h"
+#include "moho/math/IVector2.h"
 
 struct tagRECT;
 using RECT = tagRECT;
@@ -187,7 +187,7 @@ namespace moho
      * What it does:
      * Writes one `(width,height)` pair into caller-provided output vector.
      */
-    virtual Wm3::Vector2i* GetSize(Wm3::Vector2i* outSize, int headIndex);
+    virtual moho::math::Vector2i* GetSize(moho::math::Vector2i* outSize, int headIndex);
 
     /**
      * Address: 0x0042EA90 (FUN_0042EA90)
@@ -236,7 +236,7 @@ namespace moho
      * What it does:
      * Reads current viewport position/size/depth range from the active GAL device.
      */
-    virtual void GetView(Wm3::Vector2i* outPos, Wm3::Vector2i* outSize, float* outMinZ, float* outMaxZ);
+    virtual void GetView(moho::math::Vector2i* outPos, moho::math::Vector2i* outSize, float* outMinZ, float* outMaxZ);
 
     /**
      * Address: 0x0042EDE0 (FUN_0042EDE0)
@@ -248,7 +248,7 @@ namespace moho
      * What it does:
      * Applies one viewport payload to the active GAL device.
      */
-    virtual void SetViewport(Wm3::Vector2i* pos, Wm3::Vector2i* size, float minZ, float maxZ);
+    virtual void SetViewport(moho::math::Vector2i* pos, moho::math::Vector2i* size, float minZ, float maxZ);
 
     /**
      * Address: 0x0042EE70

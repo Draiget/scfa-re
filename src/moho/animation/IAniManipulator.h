@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/misc/WeakPtr.h"
@@ -360,7 +360,7 @@ namespace moho
     /// Engine addition (sim_PoseSteadySkip), never saved: the foot bone's position the last update solved from
     /// (its composite before this manipulator's writes) and the ground height it sampled there (height field plus
     /// the raised platform's distance); `mSteadyValid` false until an update with a live goal unit ran.
-    Wm3::Vector3f mSteadyFootPos{};
+    moho::math::Vector3f mSteadyFootPos{};
     float mSteadyGround = 0.0f;
     bool mSteadyValid = false;
 #endif
@@ -506,7 +506,7 @@ namespace moho
      *   classes at once: this `mPivot`, and `CBuilderArmManipulator`'s
      *   `mHeading`/`mPitch` at `+0x88`/`+0x8C`. Zero callers, unreachable.)
      */
-    Wm3::Vector3f mPivot; // +0x94
+    moho::math::Vector3f mPivot; // +0x94
 
   private:
     /**

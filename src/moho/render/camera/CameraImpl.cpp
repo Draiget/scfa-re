@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/lua/CScrLuaInitForm.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "legacy/math/X87Math.h"
 
@@ -311,7 +311,7 @@ namespace
   }
 
   [[nodiscard]] float HeadingFromEntityOrientation(
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
     const float headingNumerator = ((orientation.z * orientation.x) + (orientation.y * orientation.w)) * 2.0f;
@@ -320,7 +320,7 @@ namespace
   }
 
   [[nodiscard]] float PitchFromEntityOrientation(
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
     float pitchCarrier = ((orientation.w * orientation.z) - (orientation.y * orientation.x)) * -2.0f;
@@ -343,9 +343,9 @@ namespace
    * Builds one per-frame camera shake offset from center/range/time/magnitude
    * lanes and scales it by `cam_ShakeMult`.
    */
-  Wm3::Vector3f* func_CameraImplUpdateShake(
-    const Wm3::Vector3f* const cameraOffset,
-    Wm3::Vector3f* const outShakeOffset,
+  moho::math::Vector3f* func_CameraImplUpdateShake(
+    const moho::math::Vector3f* const cameraOffset,
+    moho::math::Vector3f* const outShakeOffset,
     moho::SCamShakeState* const shakeParams
   )
   {
@@ -356,17 +356,17 @@ namespace
       return outShakeOffset;
     }
 
-    Wm3::Vector3f shakeDirection{};
+    moho::math::Vector3f shakeDirection{};
     shakeDirection.x = shakeParams->mCenter.x - cameraOffset->x;
     shakeDirection.y = 0.0f;
     shakeDirection.z = shakeParams->mCenter.z - cameraOffset->z;
 
-    const float centerDistance = Wm3::Vector3f::Normalize(&shakeDirection);
+    const float centerDistance = moho::math::Vector3f::Normalize(&shakeDirection);
     if (centerDistance < 10.0f) {
       shakeDirection.x = static_cast<float>(moho::MathGlobalRandomRange(-1.0f, 1.0f));
       shakeDirection.y = 0.0f;
       shakeDirection.z = static_cast<float>(moho::MathGlobalRandomRange(-1.0f, 1.0f));
-      (void)Wm3::Vector3f::Normalize(&shakeDirection);
+      (void)moho::math::Vector3f::Normalize(&shakeDirection);
     }
 
     float distanceFactor = centerDistance / shakeParams->mMaxRange;
@@ -532,15 +532,15 @@ moho::CameraImpl::CameraImpl(
   mLastFrameTime = 0.0f;
 
   // Timed-move / Hermite transition delta lanes (all zero at construction).
-  mTimedMoveOffset = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+  mTimedMoveOffset = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mTimedMoveZoom = 0.0f;
   mTimedMoveDuration = 0.0f;
   mTimedMoveTransitionParam = 0.0f;
   mTimedMoveStartTime = 0.0f;
   mTimedMovePitch = 0.0f;
   mTimedMoveHeading = 0.0f;
-  mHermiteOffsetStartDelta = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
-  mHermiteOffsetEndDelta = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+  mHermiteOffsetStartDelta = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+  mHermiteOffsetEndDelta = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mHermiteHeadingStartDelta = 0.0f;
   mHermiteHeadingEndDelta = 0.0f;
   mHermitePitchStartDelta = 0.0f;
@@ -550,7 +550,7 @@ moho::CameraImpl::CameraImpl(
 
   // Camera-shake parameter block: zero every field, seed the shake scale to 1.0
   // (+0x448, byte-verified `a7` = 1.0 in .rdata).
-  mCamShakeParams.mCenter = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+  mCamShakeParams.mCenter = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mCamShakeParams.mMaxRange = 0.0f;
   mCamShakeParams.mMagnitudeAtCenter = 0.0f;
   mCamShakeParams.mMagnitudeAtMaxRange = 0.0f;
@@ -594,8 +594,8 @@ moho::CameraImpl::CameraImpl(
   }
 
   // Default unit viewport (origin {0,0}, extent {1,1}) then snap the basis.
-  const Wm3::Vector2f viewportOrigin{0.0f, 0.0f};
-  const Wm3::Vector2f viewportSize{1.0f, 1.0f};
+  const moho::math::Vector2f viewportOrigin{0.0f, 0.0f};
+  const moho::math::Vector2f viewportSize{1.0f, 1.0f};
   CameraSetViewport(viewportOrigin, viewportSize);
   CameraReset();
 }
@@ -715,7 +715,7 @@ void moho::CameraImpl::CameraSetAccType(
  * zoom metric scale, then normalizes heading and clamps pitch.
  */
 void moho::CameraImpl::CameraSpin(
-  const Wm3::Vector2f& spinDelta
+  const moho::math::Vector2f& spinDelta
 )
 {
   // 0x007A6CFB divides `cam_SpinSpeed` by `[this+0x32C]`. `mCam` sits at +0x070 and
@@ -852,7 +852,7 @@ void moho::CameraImpl::CameraRevertRotation()
  * reads it, so this is modelled as returning `void`.
  */
 void moho::CameraImpl::CameraSetPivot(
-  const Wm3::Vector2f& pivot
+  const moho::math::Vector2f& pivot
 )
 {
   mPivot.x = pivot.X();
@@ -995,8 +995,8 @@ const moho::GeomCamera3& moho::CameraImpl::CameraGetView() const
  * camera zoom metric scale from viewport aspect ratio.
  */
 void moho::CameraImpl::CameraSetViewport(
-  const Wm3::Vector2f& viewportOrigin,
-  const Wm3::Vector2f& viewportSize
+  const moho::math::Vector2f& viewportOrigin,
+  const moho::math::Vector2f& viewportSize
 )
 {
   VMatrix4& viewport = mCam.viewport;
@@ -1061,8 +1061,8 @@ bool moho::CameraImpl::CameraIsOrtho()
  * Returns current camera viewport origin and viewport size lanes.
  */
 void moho::CameraImpl::CameraGetViewport(
-  Wm3::Vector2f& viewportOrigin,
-  Wm3::Vector2f& viewportSize
+  moho::math::Vector2f& viewportOrigin,
+  moho::math::Vector2f& viewportSize
 ) const
 {
   const VMatrix4& viewport = mCam.viewport;
@@ -1126,8 +1126,8 @@ bool moho::CameraImpl::CameraIsRotated() const
  * Projects one world-space point through the embedded camera view and
  * returns screen-space coordinates.
  */
-Wm3::Vector2f moho::CameraImpl::Project(
-  const Wm3::Vector3f& worldPoint
+moho::math::Vector2f moho::CameraImpl::Project(
+  const moho::math::Vector3f& worldPoint
 ) const
 {
   return mCam.Project(worldPoint);
@@ -1141,7 +1141,7 @@ Wm3::Vector2f moho::CameraImpl::Project(
  * camera view/projection/viewport lanes.
  */
 moho::GeomLine3 moho::CameraImpl::Unproject(
-  const Wm3::Vector2f& screenPoint
+  const moho::math::Vector2f& screenPoint
 ) const
 {
   return mCam.Unproject(screenPoint);
@@ -1155,8 +1155,8 @@ moho::GeomLine3 moho::CameraImpl::Unproject(
  * Unprojects one screen-space point and resolves the terrain/water surface
  * intersection point on the active map.
  */
-Wm3::Vector3f moho::CameraImpl::CameraScreenToSurface(
-  const Wm3::Vector2f& screenPoint
+moho::math::Vector3f moho::CameraImpl::CameraScreenToSurface(
+  const moho::math::Vector2f& screenPoint
 ) const
 {
   const GeomLine3 worldRay = Unproject(screenPoint);
@@ -1244,7 +1244,7 @@ moho::UserEntity* moho::CameraImpl::GetTargetEntity() const
  * What it does:
  * Returns current target-position lane by value.
  */
-Wm3::Vector3f moho::CameraImpl::GetTargetPosition() const
+moho::math::Vector3f moho::CameraImpl::GetTargetPosition() const
 {
   return mTargetLocation;
 }
@@ -1282,7 +1282,7 @@ gpg::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::
  * What it does:
  * Returns one read-only camera target/offset vector lane.
  */
-const Wm3::Vec3f& moho::CameraImpl::CameraGetOffset() const
+const moho::math::Vector3f& moho::CameraImpl::CameraGetOffset() const
 {
   return mOffset;
 }
@@ -1347,7 +1347,7 @@ float moho::CameraImpl::GetMaxZoom() const
  * Projects one offset vector into the camera viewport LOD-metric row.
  */
 float moho::CameraImpl::LODMetric(
-  const Wm3::Vec3f& offset
+  const moho::math::Vector3f& offset
 ) const
 {
   const Vector4f& row = CameraGetView().viewport.r[1];
@@ -1390,11 +1390,11 @@ void moho::CameraImpl::SetMaxZoomMult(
  * Builds one target-centered AABB using half of current near-zoom for X/Z
  * extent while preserving the target Y lane in both min/max bounds.
  */
-Wm3::AxisAlignedBox3f moho::CameraImpl::GetViewBox() const
+moho::math::AxisAlignedBox3f moho::CameraImpl::GetViewBox() const
 {
   const float halfZoom = mNearZoom * 0.5f;
 
-  Wm3::AxisAlignedBox3f viewBox{};
+  moho::math::AxisAlignedBox3f viewBox{};
   viewBox.Min.x = mTargetLocation.x - halfZoom;
   viewBox.Min.y = mTargetLocation.y;
   viewBox.Min.z = mTargetLocation.z - halfZoom;
@@ -1624,7 +1624,7 @@ void moho::CameraImpl::ClampFocusPos()
   line.dir.z = cosPitch * std::cos(mHeading);
 
   moho::CColHitResult hit{};
-  const Wm3::Vec3f clampedFocus = stiMap->SurfaceIntersection(line, &hit);
+  const moho::math::Vector3f clampedFocus = stiMap->SurfaceIntersection(line, &hit);
   if (std::isfinite(clampedFocus.x) && std::isfinite(clampedFocus.y) && std::isfinite(clampedFocus.z)) {
     mOffset = clampedFocus;
   }
@@ -1748,7 +1748,7 @@ void moho::CameraImpl::UpdateBasis(
 
     moho::CColHitResult hit{};
     if (STIMap* const stiMap = mTerrainMap; stiMap != nullptr) {
-      const Wm3::Vec3f pivotSurfacePoint = stiMap->SurfaceIntersection(pivotRay, &hit);
+      const moho::math::Vector3f pivotSurfacePoint = stiMap->SurfaceIntersection(pivotRay, &hit);
       if (moho::IsValidVector3f(pivotSurfacePoint)) {
         float zoomScale = mTargetZoom;
         if (startTargetZoom <= zoomScale) {
@@ -1778,7 +1778,7 @@ void moho::CameraImpl::UpdateBasis(
   if (targetTypeAfterFov == kCameraTargetTypeNoseCam) {
     UserEntity* const noseTarget = GetTargetEntity();
     const VTransform interpolated = noseTarget->GetInterpolatedTransform(interpolationAlpha);
-    const Wm3::Quaternionf orient = interpolated.orient_;
+    const moho::math::Quaternionf orient = interpolated.orient_;
 
     // Heading is the Y-axis yaw extracted from the quaternion:
     //   atan2(2*(w*y + x*z), 1 - 2*(x*x + y*y))
@@ -1921,7 +1921,7 @@ void moho::CameraImpl::UpdateTargets(
       // the standard quaternion yaw and wrapping it relative to
       // `mTimedMoveHeading` so the camera does not flip orientation across
       // the +/-pi boundary.
-      const Wm3::Quaternionf& orient = interpolated.orient_;
+      const moho::math::Quaternionf& orient = interpolated.orient_;
       mCurrentPitch = moho::COORDS_Pitch(orient) + mNoseCamPitchAdjust;
 
       const float orientX = orient.x;
@@ -2202,7 +2202,7 @@ void moho::CameraImpl::InterpolateBasis(
   line.dir.z = cosPitch * std::cos(mHeading);
 
   moho::CColHitResult hit{};
-  const Wm3::Vec3f surfacePoint = stiMap->SurfaceIntersection(line, &hit);
+  const moho::math::Vector3f surfacePoint = stiMap->SurfaceIntersection(line, &hit);
   if (moho::IsValidVector3f(surfacePoint)) {
     mOffset = surfacePoint;
   }
@@ -2239,7 +2239,7 @@ void moho::CameraImpl::InterpolateBasis(
  * current target zoom, the inverse viewport width, and `cam_PanSpeed`.
  */
 void moho::CameraImpl::CameraPan(
-  const Wm3::Vector2f& panDelta
+  const moho::math::Vector2f& panDelta
 )
 {
   // Skip panning entirely while the UI is in NIS (non-interactive scripted)
@@ -2262,11 +2262,11 @@ void moho::CameraImpl::CameraPan(
   const Vector4f& rightAxis = cam.inverseView.r[0];
   const Vector4f& forwardRow = cam.inverseView.r[1];
 
-  Wm3::Vector3f flattenedForward{};
+  moho::math::Vector3f flattenedForward{};
   flattenedForward.x = forwardRow.x;
   flattenedForward.y = 0.0f;
   flattenedForward.z = forwardRow.z;
-  (void)Wm3::Vector3f::Normalize(&flattenedForward);
+  (void)moho::math::Vector3f::Normalize(&flattenedForward);
 
   // X delta moves along the (negated) right axis.
   const float panX = (mTargetZoom * inverseViewportWidth) * moho::cam_PanSpeed * panDelta.x;
@@ -2429,11 +2429,11 @@ namespace
    * (lane 0 is the scalar; see `QuatToMatrix` at 0x00452FD0, whose diagonals
    * pair only lanes 1..3).
    */
-  [[nodiscard]] Wm3::Quaternionf ViewOrientFromLook(
-    const Wm3::Quaternionf& look
+  [[nodiscard]] moho::math::Quaternionf ViewOrientFromLook(
+    const moho::math::Quaternionf& look
   ) noexcept
   {
-    Wm3::Quaternionf orient{};
+    moho::math::Quaternionf orient{};
     orient.w = -look.y;
     orient.x = -look.z;
     orient.y = look.w;
@@ -2497,10 +2497,10 @@ void moho::CameraImpl::UpdateCoords(
     // metric-scaled vertical extent.
     const float verticalExtent = targetZoom / mVerticalZoomMetricScale;
 
-    const Wm3::Quaternionf look = moho::COORDS_Orient(kPi, kHalfPi);
+    const moho::math::Quaternionf look = moho::COORDS_Orient(kPi, kHalfPi);
     viewTransform.orient_ = ViewOrientFromLook(look);
 
-    const Wm3::Vector3f eyeAxis = moho::QuatForwardAxis(viewTransform.orient_);
+    const moho::math::Vector3f eyeAxis = moho::QuatForwardAxis(viewTransform.orient_);
     viewTransform.pos_.x = mOffset.x + (eyeAxis.x * eyeDistance);
     viewTransform.pos_.y = mOffset.y + (eyeAxis.y * eyeDistance);
     viewTransform.pos_.z = mOffset.z + (eyeAxis.z * eyeDistance);
@@ -2522,19 +2522,19 @@ void moho::CameraImpl::UpdateCoords(
     projection.r[3].w = 1.0f;
   } else {
     // Perspective mode: build the orientation quaternion from heading/pitch.
-    const Wm3::Quaternionf orient = moho::COORDS_Orient(mHeading, mFarPitch);
+    const moho::math::Quaternionf orient = moho::COORDS_Orient(mHeading, mFarPitch);
     viewTransform.orient_ = ViewOrientFromLook(orient);
 
     // Eye position = offset + rotated forward axis (from the quaternion) scaled
     // by the eye distance, before shake.
-    const Wm3::Vector3f eyeAxis = moho::QuatForwardAxis(viewTransform.orient_);
+    const moho::math::Vector3f eyeAxis = moho::QuatForwardAxis(viewTransform.orient_);
     const float eyeX = mOffset.x + (eyeAxis.x * eyeDistance);
     const float eyeY = mOffset.y + (eyeAxis.y * eyeDistance);
     const float eyeZ = mOffset.z + (eyeAxis.z * eyeDistance);
 
     // Apply per-frame camera shake to the eye position.
-    Wm3::Vector3f shakeOffset{};
-    Wm3::Vector3f* const shake = func_CameraImplUpdateShake(&mOffset, &shakeOffset, &mCamShakeParams);
+    moho::math::Vector3f shakeOffset{};
+    moho::math::Vector3f* const shake = func_CameraImplUpdateShake(&mOffset, &shakeOffset, &mCamShakeParams);
     viewTransform.pos_.x = shake->x + eyeX;
     viewTransform.pos_.y = shake->y + eyeY;
     viewTransform.pos_.z = shake->z + eyeZ;
@@ -2575,7 +2575,7 @@ void moho::CameraImpl::TargetNothing()
  * immediate focus/FOV update when `seconds == 0`.
  */
 void moho::CameraImpl::TargetLocation(
-  const Wm3::Vec3f& position,
+  const moho::math::Vector3f& position,
   const float seconds
 )
 {
@@ -2608,7 +2608,7 @@ void moho::CameraImpl::TargetLocation(
  * and optionally applies immediate focus+FOV clamping.
  */
 void moho::CameraImpl::TargetBox(
-  const Wm3::AxisAlignedBox3f& targetBox,
+  const moho::math::AxisAlignedBox3f& targetBox,
   const float seconds
 )
 {
@@ -2659,18 +2659,18 @@ void moho::CameraImpl::TargetEntityBox(
   const float seconds
 )
 {
-  const Wm3::Box3f* sourceBox = nullptr;
+  const moho::math::Box3f* sourceBox = nullptr;
   if (
     MeshInstance* const meshInstance = (entity != nullptr) ? entity->mMeshInstance : nullptr; meshInstance != nullptr
   ) {
     meshInstance->UpdateInterpolatedFields();
     sourceBox = &meshInstance->box;
   } else {
-    sourceBox = &Invalid<Wm3::Box3f>();
+    sourceBox = &Invalid<moho::math::Box3f>();
   }
 
-  const Wm3::Box3f orientedBox(*sourceBox);
-  Wm3::AxisAlignedBox3f expandedBox{};
+  const moho::math::Box3f orientedBox(*sourceBox);
+  moho::math::AxisAlignedBox3f expandedBox{};
   expandedBox = moho::AxisAlignedBoundsFromBox(orientedBox);
 
   expandedBox.Max.x += cam_EntityBoxExpand;
@@ -2849,7 +2849,7 @@ void moho::CameraImpl::TargetNoseCam(
  * applies the result immediately or seeds Hermite transition state.
  */
 void moho::CameraImpl::TargetManual(
-  const Wm3::Vec3f& position,
+  const moho::math::Vector3f& position,
   const float heading,
   const float pitch,
   const float zoom,
@@ -3007,10 +3007,10 @@ int moho::cfunc_CameraImplSnapToL(
   CameraImpl* const camera = SCR_FromLua_CameraImpl(cameraObject, state);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vec3f targetPosition = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+  const moho::math::Vector3f targetPosition = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
 
   const LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 3));
-  const Wm3::Vec3f orientationHpr = SCR_FromLuaCopy<Wm3::Vec3f>(orientationObject);
+  const moho::math::Vector3f orientationHpr = SCR_FromLuaCopy<moho::math::Vector3f>(orientationObject);
 
   const LuaPlus::LuaStackObject zoomArg(state, 4);
   if (lua_type(rawState, 4) != LUA_TNUMBER) {
@@ -3117,7 +3117,7 @@ int moho::cfunc_CameraImplMoveToRegionL(
   const float startElevation = heightField->GetElevation(startX, startZ);
   const float endElevation = heightField->GetElevation(endX, endZ);
 
-  Wm3::AxisAlignedBox3f targetBox{};
+  moho::math::AxisAlignedBox3f targetBox{};
   targetBox.Min.x = startX;
   targetBox.Min.y = startElevation;
   targetBox.Min.z = startZ;
@@ -3146,10 +3146,10 @@ int moho::cfunc_CameraImplMoveToL(
   CameraImpl* const camera = SCR_FromLua_CameraImpl(cameraObject, state);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vec3f targetPosition = SCR_FromLuaCopy<Wm3::Vec3f>(positionObject);
+  const moho::math::Vector3f targetPosition = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
 
   const LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 3));
-  const Wm3::Vec3f orientationHpr = SCR_FromLuaCopy<Wm3::Vec3f>(orientationObject);
+  const moho::math::Vector3f orientationHpr = SCR_FromLuaCopy<moho::math::Vector3f>(orientationObject);
 
   const LuaPlus::LuaStackObject zoomObject(state, 4);
   if (lua_type(state->m_state, 4) != LUA_TNUMBER) {
@@ -4024,7 +4024,7 @@ int moho::cfunc_CameraImplGetFocusPositionL(
 
   const LuaPlus::LuaObject cameraObject(LuaPlus::LuaStackObject(state, 1));
   CameraImpl* const camera = SCR_FromLua_CameraImpl(cameraObject, state);
-  LuaPlus::LuaObject focusPositionObject = SCR_ToLua<Wm3::Vector3<float>>(state, camera->CameraGetOffset());
+  LuaPlus::LuaObject focusPositionObject = SCR_ToLua<moho::math::Vector3<float>>(state, camera->CameraGetOffset());
   focusPositionObject.PushStack(state);
   return 1;
 }
@@ -4081,7 +4081,7 @@ int moho::cfunc_CameraImplSaveSettingsL(
   LuaPlus::LuaObject settingsObject;
   settingsObject.AssignNewTable(state, 0, 0);
 
-  LuaPlus::LuaObject focusObject = SCR_ToLua<Wm3::Vector3<float>>(state, camera->CameraGetOffset());
+  LuaPlus::LuaObject focusObject = SCR_ToLua<moho::math::Vector3<float>>(state, camera->CameraGetOffset());
   settingsObject.SetObject("Focus", focusObject);
   settingsObject.SetNumber("Zoom", camera->CameraGetTargetZoom());
   settingsObject.SetNumber("Pitch", camera->mFarPitch);
@@ -4172,7 +4172,7 @@ int moho::cfunc_CameraImplRestoreSettingsL(
   }
   const float heading = static_cast<float>(lua_tonumber(rawState, headingIndex));
 
-  const Wm3::Vec3f focus = SCR_FromLuaCopy<Wm3::Vec3f>(focusObject);
+  const moho::math::Vector3f focus = SCR_FromLuaCopy<moho::math::Vector3f>(focusObject);
   camera->TargetManual(focus, heading, pitch, zoom, 0.0f);
   camera->TargetNothing();
   camera->CameraRevertRotation();

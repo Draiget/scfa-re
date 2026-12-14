@@ -201,7 +201,7 @@ namespace scfa::remote
 
   void CCommandIdRewriter::CreateProp(
     const char* const id,
-    const Wm3::Vec3f& loc
+    const moho::math::Vector3f& loc
   )
   {
     ++mCommands;
@@ -326,7 +326,7 @@ namespace scfa::remote
   void CCommandIdRewriter::SetCommandCells(
     const moho::CmdId id,
     const gpg::core::FastVector<moho::SOCellPos>& cells,
-    const Wm3::Vector3<float>& target
+    const moho::math::Vector3<float>& target
   )
   {
     ++mCommands;
@@ -497,7 +497,7 @@ namespace scfa::remote
 
   void CCommandIdRewriter::ExecuteDebugCommand(
     const char* const command,
-    const Wm3::Vector3<float>& position,
+    const moho::math::Vector3<float>& position,
     const uint32_t army,
     const EntitySet& entities
   )

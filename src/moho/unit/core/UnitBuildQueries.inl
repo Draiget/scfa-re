@@ -59,7 +59,7 @@ RUnitBlueprint const* Unit::GetBlueprint() const
  */
 gpg::Rect2f Unit::GetSkirtRect() const
 {
-  const Wm3::Vec3f& unitPosition = GetPosition();
+  const moho::math::Vector3f& unitPosition = GetPosition();
   const SCoordsVec2 unitPos2d{unitPosition.x, unitPosition.z};
   const RUnitBlueprint* const blueprint = GetBlueprint();
   return blueprint->GetSkirtRect(unitPos2d);
@@ -73,7 +73,7 @@ gpg::Rect2f Unit::GetSkirtRect() const
  * Forwards one recoil impulse into `UnitMotion` when present.
  */
 void Unit::AddRecoilImpulse(
-  const Wm3::Vec3f& impulse
+  const moho::math::Vector3f& impulse
 )
 {
   CUnitMotion* const unitMotion = UnitMotion;
@@ -90,7 +90,7 @@ void Unit::AddRecoilImpulse(
  * Forwards one world impulse to `UnitMotion` when present.
  */
 void Unit::AddImpulse(
-  const Wm3::Vec3f& impulse
+  const moho::math::Vector3f& impulse
 )
 {
   CUnitMotion* const unitMotion = UnitMotion;
@@ -108,8 +108,8 @@ void Unit::AddImpulse(
  * impulse integration, non-air units feed unit-motion impulse blending.
  */
 void Unit::AddLocalImpulse(
-  const Wm3::Vec3f& localImpulse,
-  const Wm3::Vec3f& localPoint
+  const moho::math::Vector3f& localImpulse,
+  const moho::math::Vector3f& localPoint
 )
 {
   CUnitMotion* const unitMotion = UnitMotion;
@@ -246,7 +246,7 @@ bool Unit::PickTargetPointBelowWater(
  * blueprint target-bone bounds and falling back to root bone (`-1`) when the
  * request is negative.
  */
-Wm3::Vec3f Unit::GetTargetPoint(
+moho::math::Vector3f Unit::GetTargetPoint(
   std::int32_t targetPoint
 ) const
 {
@@ -321,7 +321,7 @@ void Unit::SetMesh(
     }
     varDat.mSharedPose.reset(newPose);
   }
-  varDat.mSharedPose->SetWorldTransform(GetTransformWm3());
+  varDat.mSharedPose->SetWorldTransform(GetCurrentTransform());
   varDat.mPriorSharedPose = varDat.mSharedPose;
 
   CAniActor* const newActor = new CAniActor(varDat.mSharedPose, varDat.mPriorSharedPose);
@@ -517,15 +517,15 @@ float Unit::GetUniformScale() const
  * layers; otherwise computes per-tick position delta scaled by
  * `mVelocityScale`.
  */
-Wm3::Vec3f Unit::GetVelocity() const
+moho::math::Vector3f Unit::GetVelocity() const
 {
   if (UnitMotion != nullptr && mVarDat.mLayerMask != LAYER_Air) {
-    Wm3::Vec3f velocity{};
+    moho::math::Vector3f velocity{};
     (void)UnitMotion->GetVelocity(&velocity);
     return velocity;
   }
 
-  Wm3::Vec3f velocity{};
+  moho::math::Vector3f velocity{};
   velocity.x = (mVarDat.mCurTransform.pos_.x - mVarDat.mLastTransform.pos_.x) * mVarDat.mCurImpactValue;
   velocity.y = (mVarDat.mCurTransform.pos_.y - mVarDat.mLastTransform.pos_.y) * mVarDat.mCurImpactValue;
   velocity.z = (mVarDat.mCurTransform.pos_.z - mVarDat.mLastTransform.pos_.z) * mVarDat.mCurImpactValue;
@@ -557,7 +557,7 @@ void Unit::AdjustHealth(
  * changes.
  */
 void Unit::UpdateTerrainType(
-  const Wm3::Vector3f& position
+  const moho::math::Vector3f& position
 )
 {
   STIMap* const mapData = SimulationRef->mMapData;

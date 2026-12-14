@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "moho/math/Wm3Queries.h"
+#include "moho/math/GeomQueries.h"
 #include "moho/app/UserWorkerPool.h"
 #include "moho/console/CConCommand.h"
 
@@ -43,8 +43,8 @@ namespace
    * inlines it once per circle.
    */
   [[nodiscard]] bool CircleContains(
-    const Wm3::Circle2f& outer,
-    const Wm3::Circle2f& inner
+    const moho::math::Circle2f& outer,
+    const moho::math::Circle2f& inner
   ) noexcept
   {
     if (inner.Radius > outer.Radius) {
@@ -62,14 +62,14 @@ namespace
    * keeps an uncalled out-of-line copy at 0x0081A840; `VisionDB::TryAdd`
    * inlines it.
    */
-  [[nodiscard]] Wm3::Circle2f InterpolateCircle(
-    const Wm3::Circle2f& from,
-    const Wm3::Circle2f& to,
+  [[nodiscard]] moho::math::Circle2f InterpolateCircle(
+    const moho::math::Circle2f& from,
+    const moho::math::Circle2f& to,
     const float t
   ) noexcept
   {
-    return Wm3::Circle2f{
-      Wm3::Vector2f{
+    return moho::math::Circle2f{
+      moho::math::Vector2f{
         from.Center.x + ((to.Center.x - from.Center.x) * t), from.Center.y + ((to.Center.y - from.Center.y) * t)
       },
       ((to.Radius - from.Radius) * t) + from.Radius
@@ -90,9 +90,9 @@ namespace
    */
   [[nodiscard]] EVisionEntryResult EvaluateVisionEntry(
     const VisionDB::Entry& entry,
-    const Wm3::Box2f& box,
+    const moho::math::Box2f& box,
     const float interpolant,
-    Wm3::Circle2f& sampled
+    moho::math::Circle2f& sampled
   )
   {
     sampled = InterpolateCircle(entry.mPrevCircle, entry.mCurCircle, interpolant);
@@ -100,7 +100,7 @@ namespace
     // The binary's `Wm3::IntrBox2Circle2f` keeps references to the two stack
     // temporaries it builds at 0x0081B4F2/0x0081B504 before the ctor call at
     // 0x0081B52C; Wm3::TestBox2Circle2 is that query's Test.
-    if (!Wm3::TestBox2Circle2(box, sampled)) {
+    if (!moho::math::TestBox2Circle2(box, sampled)) {
       return EVisionEntryResult::Outside;
     }
     return (entry.mIsReal && entry.mVisible) ? EVisionEntryResult::Circle : EVisionEntryResult::Descend;
@@ -111,11 +111,11 @@ namespace
   void AccumulateVisibleCircles(
     Accumulator& accumulator,
     const VisionDB::Entry* const entry,
-    const Wm3::Box2f& box,
+    const moho::math::Box2f& box,
     const float interpolant
   )
   {
-    Wm3::Circle2f sampled{};
+    moho::math::Circle2f sampled{};
     switch (EvaluateVisionEntry(*entry, box, interpolant, sampled)) {
     case EVisionEntryResult::Outside:
       return;
@@ -229,8 +229,8 @@ namespace
   }
 
   [[nodiscard]] bool SameCircle(
-    const Wm3::Circle2f& lhs,
-    const Wm3::Circle2f& rhs
+    const moho::math::Circle2f& lhs,
+    const moho::math::Circle2f& rhs
   ) noexcept
   {
     return lhs.Center.x == rhs.Center.x && lhs.Center.y == rhs.Center.y && lhs.Radius == rhs.Radius;
@@ -289,8 +289,8 @@ VisionDB::Entry::Entry() noexcept
   , mNext(nullptr)
   , mIsReal(false)
   , mVisible(false)
-  , mPrevCircle(Wm3::Vector2f{}, 0.0f)
-  , mCurCircle(Wm3::Vector2f{}, 0.0f)
+  , mPrevCircle(moho::math::Vector2f{}, 0.0f)
+  , mCurCircle(moho::math::Vector2f{}, 0.0f)
 {}
 
 bool VisionDB::Entry::Contains(
@@ -498,8 +498,8 @@ VisionDB::Pool::~Pool()
  * circles, the emitter flag, no links and not visible.
  */
 VisionDB::Entry* VisionDB::Pool::NewEntry(
-  const Wm3::Circle2f& previous,
-  const Wm3::Circle2f& current,
+  const moho::math::Circle2f& previous,
+  const moho::math::Circle2f& current,
   const bool isReal
 )
 {
@@ -581,14 +581,14 @@ VisionDB::Handle::~Handle()
  * from the root when its parent no longer contains it.
  */
 void VisionDB::Handle::Update(
-  const Wm3::Vector2f& next,
-  const Wm3::Vector2f& previous,
+  const moho::math::Vector2f& next,
+  const moho::math::Vector2f& previous,
   const float radius,
   const bool visible
 )
 {
-  const Wm3::Circle2f previousCircle{previous, radius};
-  const Wm3::Circle2f currentCircle{next, radius};
+  const moho::math::Circle2f previousCircle{previous, radius};
+  const moho::math::Circle2f currentCircle{next, radius};
   // Engine addition, see gVisionEntryEdits.
   if (
     mEntry->mVisible != visible || !SameCircle(mEntry->mPrevCircle, previousCircle) ||
@@ -639,11 +639,11 @@ void VisionDB::Init(
   NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
   ForgetChainHints();   // engine addition, see gChainTails
 
-  const Wm3::Vector2f halfSize{width * 0.5f, height * 0.5f};
+  const moho::math::Vector2f halfSize{width * 0.5f, height * 0.5f};
   const float halfDiag = std::sqrt((halfSize.x * halfSize.x) + (halfSize.y * halfSize.y));
 
   // The root covers the whole area; the binary stores the doubled radius.
-  const Wm3::Circle2f rootCircle{halfSize, halfDiag * 2.0f};
+  const moho::math::Circle2f rootCircle{halfSize, halfDiag * 2.0f};
   Entry* const root = pool_.NewEntry(rootCircle, rootCircle, false);
   rootNode_ = root;
 
@@ -664,7 +664,7 @@ void VisionDB::Init(
  */
 void VisionDB::GenerateQuadTree(
   Entry* const parent,
-  const Wm3::Vector2f& size,
+  const moho::math::Vector2f& size,
   const int level,
   const int maxLevel
 )
@@ -673,13 +673,13 @@ void VisionDB::GenerateQuadTree(
     return;
   }
 
-  const Wm3::Vector2f halfSize{size.x * 0.5f, size.y * 0.5f};
+  const moho::math::Vector2f halfSize{size.x * 0.5f, size.y * 0.5f};
   const float halfDiag = std::sqrt((halfSize.x * halfSize.x) + (halfSize.y * halfSize.y));
   const float parentX = parent->mPrevCircle.Center.x;
   const float parentY = parent->mPrevCircle.Center.y;
 
   const auto addQuadrant = [&](const float centerX, const float centerY) {
-    const Wm3::Circle2f quadrant{Wm3::Vector2f{centerX, centerY}, halfDiag};
+    const moho::math::Circle2f quadrant{moho::math::Vector2f{centerX, centerY}, halfDiag};
     Entry* const child = pool_.NewEntry(quadrant, quadrant, false);
     parent->AddContained(child);
     GenerateQuadTree(child, halfSize, level + 1, maxLevel);
@@ -700,11 +700,11 @@ void VisionDB::GenerateQuadTree(
  * root and wraps it in a new `Handle`.
  */
 VisionDB::Handle* VisionDB::NewHandle(
-  const Wm3::Vector2f& current,
-  const Wm3::Vector2f& previous
+  const moho::math::Vector2f& current,
+  const moho::math::Vector2f& previous
 )
 {
-  Entry* const entry = pool_.NewEntry(Wm3::Circle2f{previous, 0.0f}, Wm3::Circle2f{current, 0.0f}, true);
+  Entry* const entry = pool_.NewEntry(moho::math::Circle2f{previous, 0.0f}, moho::math::Circle2f{current, 0.0f}, true);
 
   // Engine addition (see gLastNewEntry): with no edit since the last insertion, an identical
   // entry would walk to that entry and become its first child.
@@ -761,9 +761,9 @@ VisionDB::~VisionDB()
  * header for what the plain base type did.
  */
 void VisionDB::TryAdd(
-  gpg::fastvector_n<Wm3::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+  gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
   Entry* const entry,
-  const Wm3::Box2f& box,
+  const moho::math::Box2f& box,
   const float interpolant
 ) const
 {
@@ -771,8 +771,8 @@ void VisionDB::TryAdd(
 }
 
 void VisionDB::CollectVisibleCircles(
-  gpg::fastvector_n<Wm3::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
-  const Wm3::Box2f& box,
+  gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+  const moho::math::Box2f& box,
   const float interpolant
 ) const
 {
@@ -787,18 +787,18 @@ void VisionDB::CollectVisibleCircles(
   struct Task
   {
     const Entry* mSubtree; // null: `mCircle` is an already resolved circle
-    Wm3::Circle2f mCircle;
+    moho::math::Circle2f mCircle;
   };
 
   // Scratch kept across frames (the fog pass runs on the main thread every frame), so the large
   // vectors do not regrow each time.
   thread_local std::vector<Task> taskScratch;
   thread_local std::vector<Task> expandedScratch;
-  thread_local std::vector<std::vector<Wm3::Circle2f>> partScratch;
+  thread_local std::vector<std::vector<moho::math::Circle2f>> partScratch;
   // Plain references: the worker lambdas below must reach this thread's scratch, not their own.
   std::vector<Task>& tasks = taskScratch;
   std::vector<Task>& expanded = expandedScratch;
-  std::vector<std::vector<Wm3::Circle2f>>& parts = partScratch;
+  std::vector<std::vector<moho::math::Circle2f>>& parts = partScratch;
   // The chains under the root and under its children are the long ones (the root holds the four
   // quadrant nodes, which hold most emitters); take them from the array copies.
   static VisionTopChains sTopChains;
@@ -837,7 +837,7 @@ void VisionDB::CollectVisibleCircles(
         continue;
       }
 
-      Wm3::Circle2f sampled{};
+      moho::math::Circle2f sampled{};
       switch (EvaluateVisionEntry(*task.mSubtree, box, interpolant, sampled)) {
       case EVisionEntryResult::Outside:
         break;
@@ -876,7 +876,7 @@ void VisionDB::CollectVisibleCircles(
   }
   CUserWorkerPool::Get().ParallelFor(
     tasks.size(), kVisionParallelGrain, [&](const std::size_t begin, const std::size_t end) {
-    std::vector<Wm3::Circle2f>& part = parts[begin / kVisionParallelGrain];
+    std::vector<moho::math::Circle2f>& part = parts[begin / kVisionParallelGrain];
     part.clear();
     for (std::size_t i = begin; i < end; ++i) {
       runTask(part, tasks[i]);
@@ -885,7 +885,7 @@ void VisionDB::CollectVisibleCircles(
   );
 
   for (std::size_t chunk = 0; chunk < chunkCount; ++chunk) {
-    for (const Wm3::Circle2f& circle : parts[chunk]) {
+    for (const moho::math::Circle2f& circle : parts[chunk]) {
       accumulator.push_back(circle);
     }
   }

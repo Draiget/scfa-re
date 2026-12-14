@@ -29,16 +29,16 @@ struct UpVal;
 struct Proto;
 struct CClosure;
 
-namespace Wm3
+namespace moho::math
 {
   template <class Real>
-  class Box3;
+  struct Box3;
   template <class Real>
-  class Sphere3;
-  template <class T>
-  class Vector3;
+  struct Sphere3;
+  template <class Real>
+  struct Vector3;
   using Vector3f = Vector3<float>;
-} // namespace Wm3
+} // namespace moho::math
 
 namespace moho
 {

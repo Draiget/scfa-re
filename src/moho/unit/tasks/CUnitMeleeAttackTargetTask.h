@@ -189,7 +189,7 @@ namespace moho
      * Converts one world-space destination to footprint-origin cell
      * coordinates, then routes through `SetDestinationCellGoal`.
      */
-    void SetDestinationGoalFromWorldPosition(const Wm3::Vector3f& worldPosition);
+    void SetDestinationGoalFromWorldPosition(const moho::math::Vector3f& worldPosition);
 
     /**
      * Address: 0x00615A70 (FUN_00615A70, Moho::CUnitMeleeAttackTargetTask::SetDestUnit)
@@ -284,7 +284,7 @@ namespace moho
     CUnitCommand* mCommand;           // +0x54
     CAiFormationInstance* mFormation; // +0x58
     CAiTarget mTarget;                // +0x5C
-    Wm3::Vector3f mTargetPosition;    // +0x7C
+    moho::math::Vector3f mTargetPosition; // +0x7C
     SOCellPos mDestination;           // +0x88
     bool mHasMobileTarget;            // +0x8C
     bool mIgnoreFormationUpdates;     // +0x8D

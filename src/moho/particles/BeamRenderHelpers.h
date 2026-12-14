@@ -15,7 +15,7 @@
 #include "moho/particles/SWorldTrail.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/resource/CParticleTexture.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -161,8 +161,8 @@ namespace moho
    */
   struct SBeamVertex
   {
-    Wm3::Vector3<float> worldPosition; // +0x00
-    Wm3::Vector3<float> axis;          // +0x0C
+    moho::math::Vector3<float> worldPosition; // +0x00
+    moho::math::Vector3<float> axis;          // +0x0C
     float width;                       // +0x18
     Vector4f color;                    // +0x1C
     float sideSign;                    // +0x2C

@@ -27,7 +27,7 @@
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/ui/UiStateTypes.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 #include "platform/shell/Shell.h"
 #include "platform/shell/event.h"
@@ -934,8 +934,8 @@ namespace moho
     // (its +0x00 lane) here at 0x00852C9C and gates the whole preview on it
     // being COMMOD_Build (2) or COMMOD_BuildAnchored (3) at 0x00852CAB.
     ECommandMode mActiveCommandMode = COMMOD_None; // +0x40
-    Wm3::Vector3f mStart{};                        // +0x44
-    Wm3::Vector3f mEnd{};                          // +0x50
+    moho::math::Vector3f mStart{};                 // +0x44
+    moho::math::Vector3f mEnd{};                   // +0x50
     bool mPreviewInvalid = false;                  // +0x5C
     /// Whether the ghosts at queued build orders are hidden: `DrawCommandGraph`
     /// (0x00853E10..0x00853E2F) latches it to "a command graph exists" and,
@@ -1084,8 +1084,8 @@ namespace moho
     CWldSession* mWldSession = nullptr;    // +0x08
     CBuildDragPreview* mWldView = nullptr; // +0x0C
     CameraImpl* mCam = nullptr;            // +0x10
-    Wm3::Vector3f mStart{};                // +0x14
-    Wm3::Vector3f mEnd{};                  // +0x20
+    moho::math::Vector3f mStart{};         // +0x14
+    moho::math::Vector3f mEnd{};           // +0x20
   };
 
   SCFA_RUNTIME_LAYOUT_ASSERT(
@@ -3438,7 +3438,7 @@ namespace moho
      * its only caller, `cfunc_CMauiMeshSetOrientationL` (0x0079E930); the
      * binary has no out-of-line copy.
      */
-    void SetOrientation(const Wm3::Quaternionf& orientation);
+    void SetOrientation(const moho::math::Quaternionf& orientation);
 
     /**
      * Address: 0x0079DC10 (FUN_0079DC10, Moho::CMauiMesh::GetClass)
@@ -3495,7 +3495,7 @@ namespace moho
     /// and clears it.
     bool mThumbnailDirty = false;             // +0x124
     RMeshBlueprint* mMeshBlueprint = nullptr; // +0x128
-    Wm3::Quaternionf mOrientation{};          // +0x12C
+    moho::math::Quaternionf mOrientation{};   // +0x12C
     /// `REN_RequestThumbnail`'s color argument; the constructor sets
     /// 0xFFFFFFFF and nothing writes it afterwards.
     std::uint32_t mThumbnailColor = 0; // +0x13C
@@ -4161,7 +4161,7 @@ namespace moho
     const CHeightField* heightField,
     const RUnitBlueprint* blueprint,
     const GeomCamera3& camera,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     CWldSession* session,
     CD3DPrimBatcher* batcher,
     std::uint32_t color
@@ -4339,7 +4339,7 @@ namespace moho
      * the nearest mass/hydro deposit when one is queued, and finally
      * persists the resolved cursor state into `mWldSession->CursorInfo()`.
      */
-    void UpdateSelection(const Wm3::Vector2f& mouseScreenPos);
+    void UpdateSelection(const moho::math::Vector2f& mouseScreenPos);
 
     /**
      * Address: 0x00871140 (FUN_00871140, Moho::CUIWorldView::Frame)
@@ -4428,7 +4428,7 @@ namespace moho
      * Address: 0x0086EC00 (FUN_0086EC00, Moho::CUIWorldView::GetCameraOffset)
      * Slot: 5
      */
-    [[nodiscard]] Wm3::Vector3f* GetCameraOffset() override;
+    [[nodiscard]] moho::math::Vector3f* GetCameraOffset() override;
 
     /**
      * Address: 0x0086EC10 (FUN_0086EC10, Moho::CUIWorldView::CameraGetTargetZoom)
@@ -4514,7 +4514,7 @@ namespace moho
     /// Cursor position the last rotation frame sampled, so the next frame can
     /// hand `CameraSpin` a delta. Read at 0x008709DE / 0x008709F1 and rewritten
     /// at 0x00870A5F / 0x00870A68.
-    Wm3::Vector2f mLastCursorScreenPos; // +0x278
+    moho::math::Vector2f mLastCursorScreenPos; // +0x278
     fa::string mCameraTrack;            // +0x280
     /// The selection dragger this view has posted and draws each frame
     /// (`ISelectionDragger::Render`, from `DoRender`). A weak link, so it
@@ -9395,7 +9395,7 @@ namespace moho
    * Publishes the cursor's engine stats (`Camera_Cursor_*`, `Camera_FocusDistance`, `Minimap_*`) for the
    * world view's camera. `CUIWorldView::UpdateSelection` calls it with the cursor it resolved.
    */
-  void UIWorldViewUpdateCursorEngineStats(CUIWorldView* worldView, const Wm3::Vec3f& cursorWorldPosition);
+  void UIWorldViewUpdateCursorEngineStats(CUIWorldView* worldView, const moho::math::Vector3f& cursorWorldPosition);
 
   /**
    * Address: 0x00872830 (FUN_00872830, cfunc_CUIWorldViewGetScreenPos)

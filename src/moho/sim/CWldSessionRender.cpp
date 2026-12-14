@@ -572,8 +572,8 @@ namespace moho
       const REntityBlueprint* mBlueprint = nullptr;
       const RMeshBlueprint* mMesh = nullptr;
       /// `GetInterpolatedTransform`'s inputs.
-      Wm3::Vector3f mLastPosition{};
-      Wm3::Vector3f mCurrentPosition{};
+      moho::math::Vector3f mLastPosition{};
+      moho::math::Vector3f mCurrentPosition{};
       float mImpact = 0.0f;
       /// The icon `PickUnitStrategicIconTexture` picks for an unhovered unit, unselected and selected.
       const std::shared_ptr<CD3DBatchTexture>* mIcon = nullptr;
@@ -872,7 +872,7 @@ namespace moho
     [[nodiscard]] bool ResolveCommandSplatAnchorPosition(
       UserEntity& entity,
       const std::int32_t boneIndex,
-      Wm3::Vector3f& outPosition
+      moho::math::Vector3f& outPosition
     )
     {
       if (boneIndex < 0) {
@@ -938,7 +938,7 @@ namespace moho
      */
     void DrawCommandSplatIcon(
       CD3DPrimBatcher& batcher,
-      const Wm3::Vector3f& worldPosition
+      const moho::math::Vector3f& worldPosition
     )
     {
       constexpr std::uint32_t kIconColor = 0xFFFFFFFFu;
@@ -1018,8 +1018,8 @@ namespace moho
     primBatcher->SetViewProjMatrix(*camera);
     primBatcher->SetTexture(CD3DBatchTexture::FromSolidColor(0xFFFFFFFFu));
 
-    fa::vector<Wm3::Vector3f> attackIconPositions{};
-    fa::vector<Wm3::Vector3f> teleportIconPositions{};
+    fa::vector<moho::math::Vector3f> attackIconPositions{};
+    fa::vector<moho::math::Vector3f> teleportIconPositions{};
 
     // `mSyncExtraUnitData` is the per-beat extra-unit-data run
     // `CWldSession::DoBeat` copies wholesale from `beat.mSyncExtraUnitData`
@@ -1044,48 +1044,49 @@ namespace moho
           continue;
         }
 
-        Wm3::Vector3f sourcePosition{};
+        moho::math::Vector3f sourcePosition{};
         if (!ResolveCommandSplatAnchorPosition(*source, boneIndex, sourcePosition)) {
           continue;
         }
 
-        const Wm3::Vector3f targetPosition = target->GetInterpolatedTransform(0.0f).pos_;
+        const moho::math::Vector3f targetPosition = target->GetInterpolatedTransform(0.0f).pos_;
 
         // Direction from source to target, normalized (zero vector when the
         // two points coincide) - 0x00851A37..0x00851AE9.
-        Wm3::Vector3f direction{
+        moho::math::Vector3f direction{
           targetPosition.x - sourcePosition.x, targetPosition.y - sourcePosition.y, targetPosition.z - sourcePosition.z
         };
         const float distance =
           std::sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
         if (distance > 0.0f) {
           const float inverseDistance = 1.0f / distance;
-          direction =
-            Wm3::Vector3f{direction.x * inverseDistance, direction.y * inverseDistance, direction.z * inverseDistance};
+          direction = moho::math::Vector3f{
+            direction.x * inverseDistance, direction.y * inverseDistance, direction.z * inverseDistance
+          };
         } else {
-          direction = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+          direction = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
         }
 
         // Perpendicular bevel offset: the direction rotated 90 degrees
         // about Y, scaled to the ribbon half-width (0x00851B8C..0x00851BA6).
-        const Wm3::Vector3f bevel{
+        const moho::math::Vector3f bevel{
           direction.z * kCommandSplatLineHalfWidth, 0.0f, -direction.x * kCommandSplatLineHalfWidth
         };
 
         // The line ribbon runs from one unit short of the source to one
         // unit short of the target (0x00851AE9..0x00851C50), offset to one
         // side by `bevel`.
-        const Wm3::Vector3f nearSource{
+        const moho::math::Vector3f nearSource{
           sourcePosition.x + direction.x, sourcePosition.y + direction.y, sourcePosition.z + direction.z
         };
-        const Wm3::Vector3f nearTarget{
+        const moho::math::Vector3f nearTarget{
           targetPosition.x - direction.x, targetPosition.y - direction.y, targetPosition.z - direction.z
         };
 
-        const Wm3::Vector3f topLeft{nearSource.x + bevel.x, nearSource.y + bevel.y, nearSource.z + bevel.z};
-        const Wm3::Vector3f& topRight = nearSource;
-        const Wm3::Vector3f& bottomRight = nearTarget;
-        const Wm3::Vector3f bottomLeft{nearTarget.x + bevel.x, nearTarget.y + bevel.y, nearTarget.z + bevel.z};
+        const moho::math::Vector3f topLeft{nearSource.x + bevel.x, nearSource.y + bevel.y, nearSource.z + bevel.z};
+        const moho::math::Vector3f& topRight = nearSource;
+        const moho::math::Vector3f& bottomRight = nearTarget;
+        const moho::math::Vector3f bottomLeft{nearTarget.x + bevel.x, nearTarget.y + bevel.y, nearTarget.z + bevel.z};
 
         const bool sameArmy = source->mArmy != nullptr && source->mArmy == target->mArmy;
         const bool isTeleportBeacon = sameArmy && target->IsInCategory(kCommandSplatTeleportBeaconCategory);
@@ -1102,12 +1103,12 @@ namespace moho
     }
 
     BindCommandSplatIconTexture(*primBatcher, "/textures/ui/common/game/waypoints/attack_btn_up.dds");
-    for (const Wm3::Vector3f& iconPosition : attackIconPositions) {
+    for (const moho::math::Vector3f& iconPosition : attackIconPositions) {
       DrawCommandSplatIcon(*primBatcher, iconPosition);
     }
 
     BindCommandSplatIconTexture(*primBatcher, "/textures/ui/common/game/waypoints/teleport_btn_up.dds");
-    for (const Wm3::Vector3f& iconPosition : teleportIconPositions) {
+    for (const moho::math::Vector3f& iconPosition : teleportIconPositions) {
       DrawCommandSplatIcon(*primBatcher, iconPosition);
     }
 
@@ -1176,7 +1177,7 @@ namespace moho
 
             // Park the ghost on the terrain: surface height under the slot,
             // plus the unit's own half-height and its blueprint elevation.
-            Wm3::Vec3f position{slot.x, 0.0f, slot.z};
+            moho::math::Vector3f position{slot.x, 0.0f, slot.z};
             position.y = GetSTIMap()->GetSurface(position) + blueprint->mSizeY + blueprint->Physics.Elevation;
 
             gFormationPreviews.push_back(SFormationPreviewGhost{});
@@ -1198,11 +1199,18 @@ namespace moho
 
             const float uniformScale = blueprint->Display.UniformScale;
             preview.mMesh = std::shared_ptr<MeshInstance>(renderer->CreateMeshInstance(
-              0, 0, meshBlueprint, Wm3::Vec3f{uniformScale, uniformScale, uniformScale}, false, preview.mMaterial
+              0,
+              0,
+              meshBlueprint,
+              moho::math::Vector3f{uniformScale, uniformScale, uniformScale},
+              false,
+              preview.mMaterial
             ));
 
             if (preview.mMesh) {
-              VTransform stance{Wm3::Vec3f{0.0f, 0.0f, 0.0f}, Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f}};
+              VTransform stance{
+                moho::math::Vector3f{0.0f, 0.0f, 0.0f}, moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f}
+              };
               stance.orient_ = formation->mDirection;
               stance.pos_ = position;
 
@@ -1263,9 +1271,9 @@ namespace moho
      * `DrawUnitCustomNameLabel`'s early-outs hand it back: the first inlines
      * the guard (0x0085E33F), the second calls this body (0x0085E0F5).
      */
-    [[nodiscard]] const Wm3::Vector2f& InvalidScreenPoint()
+    [[nodiscard]] const moho::math::Vector2f& InvalidScreenPoint()
     {
-      static const Wm3::Vector2f sentinel{
+      static const moho::math::Vector2f sentinel{
         std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()
       };
       return sentinel;
@@ -1282,7 +1290,7 @@ namespace moho
      * component is NaN. This is the read side of `InvalidScreenPoint()`.
      */
     [[nodiscard]] bool IsValidScreenPoint(
-      const Wm3::Vector2f& point
+      const moho::math::Vector2f& point
     )
     {
       return !std::isnan(point.X()) && !std::isnan(point.Y());
@@ -1331,10 +1339,10 @@ namespace moho
     )
     {
       primBatcher.DrawQuad(
-        Wm3::Vector3f(left, top, 0.0f),
-        Wm3::Vector3f(left, bottom, 0.0f),
-        Wm3::Vector3f(right, bottom, 0.0f),
-        Wm3::Vector3f(right, top, 0.0f),
+        moho::math::Vector3f(left, top, 0.0f),
+        moho::math::Vector3f(left, bottom, 0.0f),
+        moho::math::Vector3f(right, bottom, 0.0f),
+        moho::math::Vector3f(right, top, 0.0f),
         color
       );
     }
@@ -1384,7 +1392,7 @@ namespace moho
      */
     void DrawUnitLifebars(
       const UnitIconData& icon,
-      Wm3::Vector2f& labelCursor,
+      moho::math::Vector2f& labelCursor,
       const StrategicIconAux& aux
     )
     {
@@ -1393,7 +1401,7 @@ namespace moho
 
       const GeomCamera3& camera = *aux.mCamera;
       const REntityBlueprint& blueprint = *icon.mBlueprint;
-      const Wm3::Vector3f worldPosition{icon.mWorldX, icon.mWorldY, icon.mWorldZ};
+      const moho::math::Vector3f worldPosition{icon.mWorldX, icon.mWorldY, icon.mWorldZ};
 
       // Row 2 of the viewport matrix is the perspective-correct width factor;
       // dividing by it keeps the bar a constant on-screen size as the camera
@@ -1543,7 +1551,7 @@ namespace moho
         }
       }
 
-      labelCursor = Wm3::Vector2f(barLeft + halfBarWidth, lastRowTop + barHeight);
+      labelCursor = moho::math::Vector2f(barLeft + halfBarWidth, lastRowTop + barHeight);
 
       // Then the coloured fills, inset one pixel inside their backdrops.
       const float fillTrackWidth = barWidth - 1.0f;
@@ -1602,10 +1610,10 @@ namespace moho
      * text is snapped to whole pixels and drawn twice, an opaque black copy
      * one pixel down-right first so it stays readable over terrain.
      */
-    [[nodiscard]] Wm3::Vector2f DrawUnitCustomNameLabel(
+    [[nodiscard]] moho::math::Vector2f DrawUnitCustomNameLabel(
       const UnitIconData& icon,
       const StrategicIconAux& aux,
-      const Wm3::Vector2f& labelCursor,
+      const moho::math::Vector2f& labelCursor,
       const bool isMiniMap
     )
     {
@@ -1636,8 +1644,12 @@ namespace moho
         textLeft = labelCursor.X() - (textWidth * 0.5f);
         textBaseline = labelCursor.Y();
       } else {
-        const Wm3::Vector2f projected = aux.mCamera->Project(
-          Wm3::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ), 0.0f, aux.mViewportWidth, aux.mViewportHeight, 0.0f
+        const moho::math::Vector2f projected = aux.mCamera->Project(
+          moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+          0.0f,
+          aux.mViewportWidth,
+          aux.mViewportHeight,
+          0.0f
         );
         textLeft = projected.X() - (textWidth * 0.5f);
         textBaseline = (icon.mBlueprint->mLifeBarOffset + projected.Y()) + ui_LifebarOffset;
@@ -1647,8 +1659,8 @@ namespace moho
       const float snappedLeft = std::floor(textLeft);
       const float snappedBaseline = std::floor(textBaseline);
 
-      const Wm3::Vector2f shadowOrigin{snappedLeft + kLabelShadowOffset, snappedBaseline + kLabelShadowOffset};
-      const Wm3::Vector2f textOrigin{snappedLeft, snappedBaseline};
+      const moho::math::Vector2f shadowOrigin{snappedLeft + kLabelShadowOffset, snappedBaseline + kLabelShadowOffset};
+      const moho::math::Vector2f textOrigin{snappedLeft, snappedBaseline};
 
       // The trailing glyph-scale / max-advance pair is not passed at either
       // call site - `Render2D` materialises its own axis constants on entry
@@ -1698,10 +1710,10 @@ namespace moho
      * - the binary does not trim the trailing separator, so this preserves
      * that exactly rather than "fixing" it.
      */
-    [[nodiscard]] Wm3::Vector2f DrawUnitSelectionSetNameLabel(
+    [[nodiscard]] moho::math::Vector2f DrawUnitSelectionSetNameLabel(
       const UnitIconData& icon,
       const StrategicIconAux& aux,
-      const Wm3::Vector2f& labelCursor,
+      const moho::math::Vector2f& labelCursor,
       const bool isMiniMap
     )
     {
@@ -1738,8 +1750,12 @@ namespace moho
         textLeft = labelCursor.X() - (textWidth * 0.5f);
         textBaseline = labelCursor.Y();
       } else {
-        const Wm3::Vector2f projected = aux.mCamera->Project(
-          Wm3::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ), 0.0f, aux.mViewportWidth, aux.mViewportHeight, 0.0f
+        const moho::math::Vector2f projected = aux.mCamera->Project(
+          moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+          0.0f,
+          aux.mViewportWidth,
+          aux.mViewportHeight,
+          0.0f
         );
         textLeft = projected.X() - (textWidth * 0.5f);
         textBaseline = (icon.mBlueprint->mLifeBarOffset + projected.Y()) + ui_LifebarOffset;
@@ -1749,8 +1765,8 @@ namespace moho
       const float snappedLeft = std::floor(textLeft);
       const float snappedBaseline = std::floor(textBaseline);
 
-      const Wm3::Vector2f shadowOrigin{snappedLeft + kLabelShadowOffset, snappedBaseline + kLabelShadowOffset};
-      const Wm3::Vector2f textOrigin{snappedLeft, snappedBaseline};
+      const moho::math::Vector2f shadowOrigin{snappedLeft + kLabelShadowOffset, snappedBaseline + kLabelShadowOffset};
+      const moho::math::Vector2f textOrigin{snappedLeft, snappedBaseline};
 
       font->Render2D(joinedNames.c_str(), aux.mBatcher, shadowOrigin, kLabelShadowColor, 1.0f, gpg::NaN);
       font->Render2D(joinedNames.c_str(), aux.mBatcher, textOrigin, ui_SelectionSetNamesColor, 1.0f, gpg::NaN);
@@ -1782,10 +1798,10 @@ namespace moho
       const float halfHeight = static_cast<float>(texture.mHeight >> 1) * ui_StrategicIconScale;
 
       primBatcher.DrawQuad(
-        Wm3::Vector3f(centerX - halfWidth, centerY - halfHeight, 0.0f),
-        Wm3::Vector3f(centerX + halfWidth, centerY - halfHeight, 0.0f),
-        Wm3::Vector3f(centerX + halfWidth, centerY + halfHeight, 0.0f),
-        Wm3::Vector3f(centerX - halfWidth, centerY + halfHeight, 0.0f),
+        moho::math::Vector3f(centerX - halfWidth, centerY - halfHeight, 0.0f),
+        moho::math::Vector3f(centerX + halfWidth, centerY - halfHeight, 0.0f),
+        moho::math::Vector3f(centerX + halfWidth, centerY + halfHeight, 0.0f),
+        moho::math::Vector3f(centerX - halfWidth, centerY + halfHeight, 0.0f),
         color
       );
     }
@@ -1833,8 +1849,12 @@ namespace moho
     {
       UnitIconPlacement placement{};
 
-      const Wm3::Vector2f screenPoint = aux.mCamera->Project(
-        Wm3::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ), 0.0f, aux.mViewportWidth, aux.mViewportHeight, 0.0f
+      const moho::math::Vector2f screenPoint = aux.mCamera->Project(
+        moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+        0.0f,
+        aux.mViewportWidth,
+        aux.mViewportHeight,
+        0.0f
       );
       placement.mScreenX = std::floor(screenPoint.X());
       placement.mScreenY = std::floor(screenPoint.Y());
@@ -2763,7 +2783,7 @@ namespace moho
 
         // `GetInterpolatedTransform`'s position, from the endpoints the record holds.
         const float alpha = std::clamp(source.mImpact * tickFraction, 0.0f, 1.0f);
-        Wm3::Vector3f position;
+        moho::math::Vector3f position;
         position.x = source.mLastPosition.x + (source.mCurrentPosition.x - source.mLastPosition.x) * alpha;
         position.y = source.mLastPosition.y + (source.mCurrentPosition.y - source.mLastPosition.y) * alpha;
         position.z = source.mLastPosition.z + (source.mCurrentPosition.z - source.mLastPosition.z) * alpha;
@@ -3535,7 +3555,7 @@ namespace moho
     // "Current zoom" scalar used below as the mesh-fade-in comparison
     // baseline: the camera target position projected through row 1 of the
     // viewport matrix (0x0085BA1E..0x0085BA93 in the binary).
-    const Wm3::Vector3f targetPosition = camera->GetTargetPosition();
+    const moho::math::Vector3f targetPosition = camera->GetTargetPosition();
     const float currentZoomValue = (view.viewport.r[1].x * targetPosition.x) +
       (view.viewport.r[1].y * targetPosition.y) + (view.viewport.r[1].z * targetPosition.z) + view.viewport.r[1].w;
 
@@ -3601,7 +3621,7 @@ namespace moho
       }
       // The bar pass always writes both components before returning, on every
       // path; it is the label pass that may decline.
-      Wm3::Vector2f labelCursor{};
+      moho::math::Vector2f labelCursor{};
       DrawUnitLifebars(lifebarIcon, labelCursor, aux);
 
       // Props and wrecks get bars but never labels - only a real unit can
@@ -3614,14 +3634,14 @@ namespace moho
       // A label that declined to draw returns the NaN sentinel, which leaves
       // the cursor where the bars left it so the next label still stacks
       // correctly (the caller-side isnan pair at 0x0085C973/0x0085C989).
-      const Wm3::Vector2f afterCustomName = DrawUnitCustomNameLabel(lifebarIcon, aux, labelCursor, isMiniMap);
+      const moho::math::Vector2f afterCustomName = DrawUnitCustomNameLabel(lifebarIcon, aux, labelCursor, isMiniMap);
       if (IsValidScreenPoint(afterCustomName)) {
         labelCursor = afterCustomName;
       }
 
       // The selection-set name label stacks under the custom name label,
       // same cursor protocol (0x0085C990..0x0085C9DB).
-      const Wm3::Vector2f afterSelectionSetNames =
+      const moho::math::Vector2f afterSelectionSetNames =
         DrawUnitSelectionSetNameLabel(lifebarIcon, aux, labelCursor, isMiniMap);
       if (IsValidScreenPoint(afterSelectionSetNames)) {
         labelCursor = afterSelectionSetNames;
@@ -3704,7 +3724,7 @@ namespace moho
     struct ProjectileIconTest
     {
       const RProjectileBlueprint* mBlueprint = nullptr; // null: no icon
-      Wm3::Vec3f mPosition{};
+      moho::math::Vector3f mPosition{};
     };
     const auto testProjectile = [&](UserEntity* const entity, ProjectileIconTest& out) {
       out = ProjectileIconTest{};
@@ -3726,7 +3746,7 @@ namespace moho
         return;
       }
 
-      const Wm3::Vec3f worldPosition = entity->GetInterpolatedTransform(tickFraction).pos_;
+      const moho::math::Vector3f worldPosition = entity->GetInterpolatedTransform(tickFraction).pos_;
 
       // Own and allied projectiles are always drawn; everyone else's have to be
       // under recon cover, and an underwater projectile is checked against the
@@ -3772,7 +3792,7 @@ namespace moho
         continue;
       }
       const RProjectileBlueprint* const blueprint = tested.mBlueprint;
-      const Wm3::Vec3f worldPosition = tested.mPosition;
+      const moho::math::Vector3f worldPosition = tested.mPosition;
 
       std::shared_ptr<CD3DBatchTexture> icon{};
       float halfWidth = 0.0f;
@@ -3825,7 +3845,7 @@ namespace moho
 
       const bool drawsGlow = usesIconTexture && UI_RenProjectileGlow;
       if (iconsOnGpu && !drawsGlow) {
-        const Wm3::Vector2f projected = view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
+        const moho::math::Vector2f projected = view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
         gpuIcons.Add(icon, std::floor(projected.x), std::floor(projected.y), halfWidth, halfHeight);
         continue;
       }
@@ -3836,7 +3856,7 @@ namespace moho
 
       primBatcher->SetTexture(icon);
 
-      const Wm3::Vector2f projected = view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
+      const moho::math::Vector2f projected = view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
       // Snapped to whole pixels so the icon samples its texels 1:1.
       const float centerX = std::floor(projected.x);
       const float centerY = std::floor(projected.y);
@@ -3932,7 +3952,7 @@ namespace moho
     void DrawResourceSplats(
       CD3DPrimBatcher& primBatcher,
       const std::shared_ptr<CD3DBatchTexture>& splat,
-      const gpg::fastvector<Wm3::Vector2f>& screenPoints
+      const gpg::fastvector<moho::math::Vector2f>& screenPoints
     )
     {
       if (!splat) {
@@ -3946,7 +3966,7 @@ namespace moho
         static_cast<float>(splat->mHeight >> kResourceSplatHalfExtentShift) * ui_DepositIconScale;
       primBatcher.SetTexture(splat);
 
-      for (const Wm3::Vector2f& centre : screenPoints) {
+      for (const moho::math::Vector2f& centre : screenPoints) {
         const float left = centre.X() - halfWidth;
         const float right = centre.X() + halfWidth;
         const float top = centre.Y() - halfHeight;
@@ -4031,8 +4051,8 @@ namespace moho
     // Declaration order is the binary's: the tail destroys the query output
     // first (0x008634DB), then the hydrocarbon bucket (0x00863512), then the
     // mass bucket (0x00863549).
-    gpg::fastvector_n<Wm3::Vector2f, 64> massPoints;
-    gpg::fastvector_n<Wm3::Vector2f, 16> hydrocarbonPoints;
+    gpg::fastvector_n<moho::math::Vector2f, 64> massPoints;
+    gpg::fastvector_n<moho::math::Vector2f, 16> hydrocarbonPoints;
 
     // The binary hands `DepositCollides` a 64-deposit inline fastvector. This
     // tree's `CSimResources::DepositCollides` takes the plain
@@ -4064,7 +4084,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f centre{centreX, heightField->GetElevation(centreX, centreZ), centreZ};
+      const moho::math::Vector3f centre{centreX, heightField->GetElevation(centreX, centreZ), centreZ};
 
       // Row 1 of the viewport matrix carries the renderer's LOD depth; splats
       // stop drawing past the cutoff (0x00862E15..0x00862E6F).
@@ -4076,11 +4096,11 @@ namespace moho
       // over a viewport anchored at the origin with a flipped Y axis: x maps
       // onto [0, width] and y onto [height, -0]. The two zero terms fold away
       // in the emission, which is why no `sub`/`add` against them survives.
-      const Wm3::Vector2f projected = camera->Project(centre, 0.0f, viewportWidth, viewportHeight, -0.0f);
+      const moho::math::Vector2f projected = camera->Project(centre, 0.0f, viewportWidth, viewportHeight, -0.0f);
 
       // Splats snap to whole pixels so the texture samples 1:1 (two `floor`
       // calls at 0x00862F81 / 0x00862F91).
-      const Wm3::Vector2f screenPoint{std::floor(projected.X()), std::floor(projected.Y())};
+      const moho::math::Vector2f screenPoint{std::floor(projected.X()), std::floor(projected.Y())};
 
       if (deposit.depositType == kMass) {
         massPoints.push_back(screenPoint);
@@ -4256,7 +4276,7 @@ namespace moho
       const std::uint32_t color
     )
     {
-      const Wm3::Vector2f origin{x, y};
+      const moho::math::Vector2f origin{x, y};
       font.Render2D(text.c_str(), &primBatcher, origin, color, 0.0f, 0.0f);
     }
   } // namespace
@@ -4361,8 +4381,9 @@ namespace moho
       // Not a parameter: the binary reads a frame local at -4 that is stored
       // once from a zeroed ebx (0x00858DAF -> 0x00858E0E) and never rewritten,
       // so the overlay always samples the untick-interpolated position.
-      const Wm3::Vector3f worldPosition = entity->GetInterpolatedPosition(0.0f);
-      const Wm3::Vector2f screenPosition = view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
+      const moho::math::Vector3f worldPosition = entity->GetInterpolatedPosition(0.0f);
+      const moho::math::Vector2f screenPosition =
+        view.Project(worldPosition, 0.0f, viewportWidth, viewportHeight, 0.0f);
 
       fa::string energyText{};
       fa::string massText{};

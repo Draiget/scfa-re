@@ -1,7 +1,6 @@
 # Code generation every object linked into the engine is built with: the
-# engine itself and each static library under cmake/deps (Wild Magic's math is
-# used by the simulation; zlib and the image codecs get the same rules so no
-# object differs by accident).
+# engine itself and each static library under cmake/deps (zlib and the image
+# codecs get the same rules so no object differs by accident).
 #
 # The simulation must compute bit for bit what the 2007 engine computed (replays
 # carry every player's per-beat checksum; any difference is a desync). The MSVC

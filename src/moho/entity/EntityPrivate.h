@@ -164,9 +164,10 @@ namespace moho
 
 namespace moho
 {
-  Wm3::Vector3f* CopyEntityDrawScaleToVector(Wm3::Vector3f* const outScale, const Entity* const entity) noexcept;
+  moho::math::Vector3f*
+  CopyEntityDrawScaleToVector(moho::math::Vector3f* const outScale, const Entity* const entity) noexcept;
   TDatListItem<Entity, EntityDirtyList>*
-  SetEntityDrawScaleAndRelinkCoordNode(Entity* const entity, const Wm3::Vector3f* const drawScale) noexcept;
+  SetEntityDrawScaleAndRelinkCoordNode(Entity* const entity, const moho::math::Vector3f* const drawScale) noexcept;
   CScrLuaInitForm* func__c_CreateEntity_LuaFuncDef();
   CScrLuaInitForm* func_EntityFallDown_LuaFuncDef();
   CScrLuaInitForm* func_EntitySinkAway_LuaFuncDef();

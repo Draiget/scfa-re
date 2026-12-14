@@ -53,9 +53,9 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/WeakObject.h"
 #include "moho/sim/COGrid.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/collision/CColPrimitiveBox3f.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -397,7 +397,7 @@ namespace
   void PackFormCommandOrientationLanes(
     moho::SSTICommandIssueData& commandIssueData,
     const std::int32_t formationScriptIndex,
-    const Wm3::Quatf& orientation
+    const moho::math::Quaternionf& orientation
   )
   {
     // 0x006F2FE5..0x006F3016 (IssueFormMove; the same in IssueFormAttack,
@@ -459,8 +459,8 @@ namespace
     }
     const float rollRadians = static_cast<float>(lua_tonumber(rawState, 4)) * kDegreesToRadians;
 
-    constexpr Wm3::Vector3f kYawAxis{0.0f, 1.0f, 0.0f};
-    Wm3::Quatf orientation{};
+    constexpr moho::math::Vector3f kYawAxis{0.0f, 1.0f, 0.0f};
+    moho::math::Quaternionf orientation{};
     (void)moho::EulerRollToQuat(&kYawAxis, &orientation, rollRadians);
 
     if (!hasEligibleUnits) {
@@ -547,8 +547,8 @@ namespace
     }
     const float rollRadians = static_cast<float>(lua_tonumber(rawState, 4)) * kDegreesToRadians;
 
-    constexpr Wm3::Vector3f kYawAxis{0.0f, 1.0f, 0.0f};
-    Wm3::Quatf orientation{};
+    constexpr moho::math::Vector3f kYawAxis{0.0f, 1.0f, 0.0f};
+    moho::math::Quaternionf orientation{};
     (void)moho::EulerRollToQuat(&kYawAxis, &orientation, rollRadians);
 
     if (!hasEligibleUnits) {
@@ -2548,7 +2548,7 @@ namespace moho
 
     CAiTarget target{};
     target.SetTarget(state, kIssueTransportUnloadHelpText, LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vec3f groundPosition = target.GetTargetPosGun(false);
+    const moho::math::Vector3f groundPosition = target.GetTargetPosGun(false);
 
     Sim* const sim = lua_getglobaluserdata(rawState);
 
@@ -3097,7 +3097,7 @@ namespace moho
     // its weak entity link at scope exit (the .c tail weak-list loop is that dtor).
     CAiTarget target{};
     (void)target.SetTarget(state, kIssueBuildMobileName, LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vec3f targetPos = target.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPos = target.GetTargetPosGun(false);
 
     // arg3: blueprint to build.
     RUnitBlueprint* const blueprint =
@@ -3112,12 +3112,12 @@ namespace moho
 
     // NaN sentinel: a real closest unit's squared distance always beats an
     // invalid sentinel via IsValidVector3f. Matches the binary's invalid_vec.
-    static const Wm3::Vector3f kInvalidVec(gpg::NaN, gpg::NaN, gpg::NaN);
+    static const moho::math::Vector3f kInvalidVec(gpg::NaN, gpg::NaN, gpg::NaN);
 
     Unit* closestUnit = nullptr;
-    Wm3::Vector3f closestDelta = kInvalidVec;
+    moho::math::Vector3f closestDelta = kInvalidVec;
     for (Unit* const candidate : candidateUnits) {
-      const Wm3::Vec3f& unitPos = candidate->GetPosition();
+      const moho::math::Vector3f& unitPos = candidate->GetPosition();
       const bool buildable = candidate->CanBuild(blueprint);
 
       const float dx = unitPos.x - targetPos.x;
@@ -3131,7 +3131,7 @@ namespace moho
       if (
         buildable && IsValidVector3f(unitPos) && (!IsValidVector3f(closestDelta) || candidateDistSq < closestDistSq)
       ) {
-        closestDelta = Wm3::Vector3f(dx, dy, dz);
+        closestDelta = moho::math::Vector3f(dx, dy, dz);
         closestUnit = candidate;
       }
     }
@@ -4173,7 +4173,7 @@ namespace moho
     // `IssueAttack({unit}, unit:GetPosition())`) died on GetString() of a nil
     // `Type` field instead of issuing the order.
     unloadTarget.SetTarget(state, "IssueTransportUnloadSpecific", LuaPlus::LuaStackObject(state, 3));
-    const Wm3::Vec3f targetPosition = unloadTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPosition = unloadTarget.GetTargetPosGun(false);
 
     SSTICommandIssueData commandIssueData(EUnitCommandType::UNITCOMMAND_TransportUnloadSpecificUnits);
     commandIssueData.mTarget.mType = EAiTargetType::AITARGET_Ground;

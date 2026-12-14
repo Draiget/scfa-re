@@ -37,7 +37,7 @@ namespace
   }
 
   void ExtendBoundsWithTerrainCorner(
-    Wm3::AxisAlignedBox3f& bounds,
+    moho::math::AxisAlignedBox3f& bounds,
     const moho::CHeightField& field,
     const int worldX,
     const int worldZ
@@ -127,7 +127,7 @@ namespace moho
     const CHeightField& field
   ) const
   {
-    Wm3::AxisAlignedBox3f bounds{
+    moho::math::AxisAlignedBox3f bounds{
       {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max()},
       {-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()}
     };

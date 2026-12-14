@@ -353,7 +353,7 @@ namespace moho
     }
     const float roll = static_cast<float>(lua_tonumber(rawState, 7)) * kDegreesToRadians;
 
-    Wm3::Vector3f rotationMatrix[3];
+    moho::math::Vector3f rotationMatrix[3];
     (void)BuildRotationMatrixFromEulerHPR(rotationMatrix, heading, pitch, roll);
 
     VTransform transform{};
@@ -630,7 +630,7 @@ namespace moho
       // named transcription this replaced was correct only under the old
       // x-is-lane-0 convention and rotated every lane after the scalar-first
       // conversion.
-      float* const q = invTransform.orient_.m_afTuple;
+      float* const q = invTransform.orient_.data();
       const float l0 = q[0];
       const float l1 = q[1];
       const float l2 = q[2];
@@ -644,14 +644,14 @@ namespace moho
       q[2] = new2;
       q[3] = new3;
 
-      const VTransform composed = VTransform::Compose(invTransform, original->GetTransformWm3());
+      const VTransform composed = VTransform::Compose(invTransform, original->GetCurrentTransform());
       Prop* const child = Prop::CreateFromBlueprintResolved(original->SimulationRef, childBlueprint, composed);
 
       if (const std::shared_ptr<RScmResource> childMeshResource = child->GetMesh()) {
         const RScmResource* const childMesh = childMeshResource.get();
 
         // Per-axis child scale = source-bone-bounds extent / child-mesh-box extent.
-        Wm3::Vector3f childScale{};
+        moho::math::Vector3f childScale{};
         childScale.x =
           ((bone.mBoundsMaxX - bone.mBoundsMinX) * scaleX) / (childMesh->mBounds.Max.x - childMesh->mBounds.Min.x);
         childScale.y =
@@ -666,12 +666,12 @@ namespace moho
             const SAniSkelBone* const rootBone = childSkeleton->GetBone(0);
             // Root-bone local translation ("dir" == mBoneTransform.pos_), y negated,
             // scaled per-axis, rotated by the composed orientation.
-            Wm3::Vector3f localOffset{};
+            moho::math::Vector3f localOffset{};
             localOffset.x = childScale.x * rootBone->mBoneTransform.pos_.x;
             localOffset.y = childScale.y * rootBone->mBoneTransform.pos_.z;
             localOffset.z = childScale.z * (-0.0f - rootBone->mBoneTransform.pos_.y);
 
-            Wm3::Vector3f rotatedOffset{};
+            moho::math::Vector3f rotatedOffset{};
             MultQuadVec(&rotatedOffset, &localOffset, &composed.orient_);
 
             VTransform warpTransform{};

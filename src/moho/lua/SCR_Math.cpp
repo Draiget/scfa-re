@@ -50,12 +50,12 @@ namespace
    * `__index`) are read with `lua_tonumber`, so a missing or non-numeric
    * component is 0 and a numeric string converts. Leaves the stack as found.
    */
-  [[nodiscard]] Wm3::Vec3f ReadLuaVector3OrZero(
+  [[nodiscard]] moho::math::Vector3f ReadLuaVector3OrZero(
     lua_State* const luaState,
     const int stackIndex
   )
   {
-    Wm3::Vec3f vector{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f vector{0.0f, 0.0f, 0.0f};
     if (!lua_istable(luaState, stackIndex)) {
       return vector;
     }
@@ -101,11 +101,11 @@ int moho::cfunc_OrientFromDirL(
 
   LuaPlus::LuaStackObject argument(state, 1);
   LuaPlus::LuaObject directionObject(argument);
-  Wm3::Vec3f direction{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&directionObject, &direction);
+  moho::math::Vector3f direction{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&directionObject, &direction);
 
-  const Wm3::Quatf orientation = moho::COORDS_Orient(direction);
-  LuaPlus::LuaObject luaOrientation = SCR_ToLua<Wm3::Quaternion<float>>(state, orientation);
+  const moho::math::Quaternionf orientation = moho::COORDS_Orient(direction);
+  LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, orientation);
   luaOrientation.PushStack(state);
   return 1;
 }
@@ -181,8 +181,8 @@ int moho::cfunc_EulerToQuaternionL(
   const float yaw = static_cast<float>(lua_tonumber(state->m_state, 3));
 
   const VEulers3 eulerAngles{roll, pitch, yaw};
-  const Wm3::Quatf orientation = moho::EulerToQuaternion(eulerAngles);
-  LuaPlus::LuaObject luaOrientation = SCR_ToLua<Wm3::Quaternion<float>>(state, orientation);
+  const moho::math::Quaternionf orientation = moho::EulerToQuaternion(eulerAngles);
+  LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, orientation);
   luaOrientation.PushStack(state);
   return 1;
 }
@@ -252,18 +252,18 @@ int moho::cfunc_MinLerpL(
 
   LuaPlus::LuaStackObject leftArg(state, 2);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Quatf left{};
-  SCR_FromLuaCopy<Wm3::Quaternion<float>>(&leftObject, &left);
+  moho::math::Quaternionf left{};
+  SCR_FromLuaCopy<moho::math::Quaternion<float>>(&leftObject, &left);
 
   LuaPlus::LuaStackObject rightArg(state, 3);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Quatf right{};
-  SCR_FromLuaCopy<Wm3::Quaternion<float>>(&rightObject, &right);
+  moho::math::Quaternionf right{};
+  SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
   // 0x0050D8D1..0x0050D8E3: func_QuatLERP(q1@eax = R, q2@ecx = L, out@ebx, alpha).
-  Wm3::Quatf interpolated{};
+  moho::math::Quaternionf interpolated{};
   (void)moho::QuatLERP(&right, &left, &interpolated, alpha);
-  LuaPlus::LuaObject luaOrientation = SCR_ToLua<Wm3::Quaternion<float>>(state, interpolated);
+  LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);
   luaOrientation.PushStack(state);
   return 1;
 }
@@ -327,18 +327,18 @@ int moho::cfunc_MinSlerpL(
 
   LuaPlus::LuaStackObject leftArg(state, 2);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Quatf left{};
-  SCR_FromLuaCopy<Wm3::Quaternion<float>>(&leftObject, &left);
+  moho::math::Quaternionf left{};
+  SCR_FromLuaCopy<moho::math::Quaternion<float>>(&leftObject, &left);
 
   LuaPlus::LuaStackObject rightArg(state, 3);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Quatf right{};
-  SCR_FromLuaCopy<Wm3::Quaternion<float>>(&rightObject, &right);
+  moho::math::Quaternionf right{};
+  SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
   // 0x0050DAF1..0x0050DB03: Moho::SLERP(q2@eax = R, q1@ecx = L, out@ebx, alpha).
-  Wm3::Quatf interpolated{};
+  moho::math::Quaternionf interpolated{};
   (void)moho::SLERP(&right, &left, &interpolated, alpha);
-  LuaPlus::LuaObject luaOrientation = SCR_ToLua<Wm3::Quaternion<float>>(state, interpolated);
+  LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);
   luaOrientation.PushStack(state);
   return 1;
 }
@@ -411,7 +411,7 @@ int moho::cfunc_VectorL(
   }
   const float z = static_cast<float>(lua_tonumber(state->m_state, 3));
 
-  const Wm3::Vec3f vector{x, y, z};
+  const moho::math::Vector3f vector{x, y, z};
   LuaPlus::LuaObject vectorObject = SCR_ToLua(state, vector);
   vectorObject.PushStack(state);
   return 1;
@@ -477,10 +477,10 @@ int moho::cfunc_Vector2L(
     LuaPlus::LuaStackObject::TypeError(&yArg, "number");
   }
 
-  const Wm3::Vector2<float> vector2{
+  const moho::math::Vector2<float> vector2{
     static_cast<float>(lua_tonumber(state->m_state, 1)), static_cast<float>(lua_tonumber(state->m_state, 2))
   };
-  LuaPlus::LuaObject vectorObject = SCR_ToLua<Wm3::Vector2<float>>(state, vector2);
+  LuaPlus::LuaObject vectorObject = SCR_ToLua<moho::math::Vector2<float>>(state, vector2);
   vectorObject.PushStack(state);
   return 1;
 }
@@ -703,8 +703,8 @@ int moho::cfunc_VDist3L(
     return 0;
   }
 
-  const Wm3::Vec3f left = ReadLuaVector3OrZero(luaState, 1);
-  const Wm3::Vec3f right = ReadLuaVector3OrZero(luaState, 2);
+  const moho::math::Vector3f left = ReadLuaVector3OrZero(luaState, 1);
+  const moho::math::Vector3f right = ReadLuaVector3OrZero(luaState, 2);
 
   const float dx = left.x - right.x;
   const float dy = left.y - right.y;
@@ -765,13 +765,13 @@ int moho::cfunc_VDist3SqL(
 
   LuaPlus::LuaStackObject rightArg(state, 2);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Vec3f right{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&rightObject, &right);
+  moho::math::Vector3f right{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&rightObject, &right);
 
   LuaPlus::LuaStackObject leftArg(state, 1);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Vec3f left{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&leftObject, &left);
+  moho::math::Vector3f left{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&leftObject, &left);
 
   const float dx = left.x - right.x;
   const float dy = left.y - right.y;
@@ -998,13 +998,13 @@ int moho::cfunc_VDotL(
 
   LuaPlus::LuaStackObject rightArg(state, 2);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Vec3f right{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&rightObject, &right);
+  moho::math::Vector3f right{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&rightObject, &right);
 
   LuaPlus::LuaStackObject leftArg(state, 1);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Vec3f left{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&leftObject, &left);
+  moho::math::Vector3f left{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&leftObject, &left);
 
   // 0x004D1776..0x004D178C sums on x87 (24-bit precision control) from the
   // z lane down: ((z*z' + y*y') + x*x'). Summing x first rounds differently.
@@ -1066,16 +1066,16 @@ int moho::cfunc_VDiffL(
 
   LuaPlus::LuaStackObject rightArg(state, 2);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Vec3f right{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&rightObject, &right);
+  moho::math::Vector3f right{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&rightObject, &right);
 
   LuaPlus::LuaStackObject leftArg(state, 1);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Vec3f left{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&leftObject, &left);
+  moho::math::Vector3f left{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&leftObject, &left);
 
-  const Wm3::Vec3f result{left.x - right.x, left.y - right.y, left.z - right.z};
-  LuaPlus::LuaObject luaResult = SCR_ToLua<Wm3::Vector3<float>>(state, result);
+  const moho::math::Vector3f result{left.x - right.x, left.y - right.y, left.z - right.z};
+  LuaPlus::LuaObject luaResult = SCR_ToLua<moho::math::Vector3<float>>(state, result);
   luaResult.PushStack(state);
   return 1;
 }
@@ -1132,16 +1132,16 @@ int moho::cfunc_VAddL(
 
   LuaPlus::LuaStackObject rightArg(state, 2);
   LuaPlus::LuaObject rightObject(rightArg);
-  Wm3::Vec3f right{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&rightObject, &right);
+  moho::math::Vector3f right{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&rightObject, &right);
 
   LuaPlus::LuaStackObject leftArg(state, 1);
   LuaPlus::LuaObject leftObject(leftArg);
-  Wm3::Vec3f left{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&leftObject, &left);
+  moho::math::Vector3f left{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&leftObject, &left);
 
-  const Wm3::Vec3f result{left.x + right.x, left.y + right.y, left.z + right.z};
-  LuaPlus::LuaObject luaResult = SCR_ToLua<Wm3::Vector3<float>>(state, result);
+  const moho::math::Vector3f result{left.x + right.x, left.y + right.y, left.z + right.z};
+  LuaPlus::LuaObject luaResult = SCR_ToLua<moho::math::Vector3<float>>(state, result);
   luaResult.PushStack(state);
   return 1;
 }
@@ -1198,8 +1198,8 @@ int moho::cfunc_VMultL(
 
   LuaPlus::LuaStackObject vectorArg(state, 1);
   LuaPlus::LuaObject vectorObject(vectorArg);
-  Wm3::Vec3f vector{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&vectorObject, &vector);
+  moho::math::Vector3f vector{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&vectorObject, &vector);
 
   LuaPlus::LuaStackObject scalarArg(state, 2);
   if (lua_type(state->m_state, 2) != LUA_TNUMBER) {
@@ -1207,8 +1207,8 @@ int moho::cfunc_VMultL(
   }
 
   const float scalar = static_cast<float>(lua_tonumber(state->m_state, 2));
-  const Wm3::Vec3f result{vector.x * scalar, vector.y * scalar, vector.z * scalar};
-  LuaPlus::LuaObject luaResult = SCR_ToLua<Wm3::Vector3<float>>(state, result);
+  const moho::math::Vector3f result{vector.x * scalar, vector.y * scalar, vector.z * scalar};
+  LuaPlus::LuaObject luaResult = SCR_ToLua<moho::math::Vector3<float>>(state, result);
   luaResult.PushStack(state);
   return 1;
 }
@@ -1266,13 +1266,13 @@ int moho::cfunc_VPerpDotL(
 
   LuaPlus::LuaStackObject secondVectorArg(state, 2);
   LuaPlus::LuaObject secondVectorObject(secondVectorArg);
-  Wm3::Vec3f secondVector{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&secondVectorObject, &secondVector);
+  moho::math::Vector3f secondVector{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&secondVectorObject, &secondVector);
 
   LuaPlus::LuaStackObject firstVectorArg(state, 1);
   LuaPlus::LuaObject firstVectorObject(firstVectorArg);
-  Wm3::Vec3f firstVector{};
-  SCR_FromLuaCopy<Wm3::Vector3<float>>(&firstVectorObject, &firstVector);
+  moho::math::Vector3f firstVector{};
+  SCR_FromLuaCopy<moho::math::Vector3<float>>(&firstVectorObject, &firstVector);
 
   const float perpDot = (firstVector.x * secondVector.z) - (secondVector.x * firstVector.z);
   lua_pushnumber(state->m_state, perpDot);

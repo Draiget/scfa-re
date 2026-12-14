@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -28,7 +28,7 @@ namespace moho
      * Converts world `x/z` into integer grid-cell indices using reciprocal
      * scale plus the binary's frndint-and-adjust floor lane.
      */
-    GridPos(Wm3::Vec3f* wldPos, int gridSize) noexcept;
+    GridPos(moho::math::Vector3f* wldPos, int gridSize) noexcept;
   };
 
   /**

@@ -7,7 +7,7 @@
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/ai/EAiTargetType.h"
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -101,7 +101,7 @@ namespace moho
      * Resolves one weapon-target world position from this target payload and
      * either uses exact live position lanes or selected target-point lanes.
      */
-    [[nodiscard]] Wm3::Vec3f GetTargetPosGun(bool useActualPos);
+    [[nodiscard]] moho::math::Vector3f GetTargetPosGun(bool useActualPos);
 
     /**
      * Address: 0x005E2A10 (FUN_005E2A10, Moho::CAiTarget::HasTarget)
@@ -236,7 +236,7 @@ namespace moho
     // there; `targetPoint` is set by the owners that need it.
     EAiTargetType targetType = EAiTargetType::AITARGET_None;
     WeakPtr<Entity> targetEntity;
-    Wm3::Vec3f position;
+    moho::math::Vector3f position;
     std::int32_t targetPoint;
     bool targetIsMobile = false;
   };

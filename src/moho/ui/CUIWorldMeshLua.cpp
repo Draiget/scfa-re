@@ -571,14 +571,14 @@ int moho::cfunc_CUIWorldMeshSetStanceL(
     );
   }
 
-  Wm3::Quaternionf orientation = Wm3::Quaternionf::Identity();
+  moho::math::Quaternionf orientation = moho::math::Quaternionf::Identity();
   if (lua_gettop(state->m_state) >= 3) {
     LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 3));
-    orientation = SCR_FromLuaCopy<Wm3::Quaternionf>(orientationObject);
+    orientation = SCR_FromLuaCopy<moho::math::Quaternionf>(orientationObject);
   }
 
   LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3f>(positionObject);
+  const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
 
   LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
@@ -797,7 +797,7 @@ int moho::cfunc_CUIWorldMeshSetScaleL(
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
   LuaPlus::LuaObject scaleObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f scale = SCR_FromLuaCopy<Wm3::Vector3f>(scaleObject);
+  const moho::math::Vector3f scale = SCR_FromLuaCopy<moho::math::Vector3f>(scaleObject);
 
   MeshInstance* const meshInstance = worldMesh->mMeshInstance;
   if (meshInstance != nullptr) {
@@ -855,7 +855,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedPositionL(
   const LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
-  Wm3::Vector3f interpolatedPosition{};
+  moho::math::Vector3f interpolatedPosition{};
   if (worldMesh != nullptr) {
     MeshInstance* const meshInstance = worldMesh->mMeshInstance;
     if (meshInstance != nullptr) {
@@ -864,7 +864,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedPositionL(
     }
   }
 
-  LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3f>(state, interpolatedPosition);
+  LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3f>(state, interpolatedPosition);
   positionObject.PushStack(state);
   return 1;
 }
@@ -921,18 +921,18 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphereL(
   // The owner accessor at 0x0086AF80 does exactly this -- refresh the mesh
   // instance's interpolated lanes and hand back its world sphere -- so call it
   // by name instead of reaching through a CUIWorldMesh at +0x34.
-  Wm3::Sphere3f sphere{};
-  sphere.Center = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+  moho::math::Sphere3f sphere{};
+  sphere.Center = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   sphere.Radius = 0.0f;
   if (worldMesh != nullptr) {
     (void)worldMesh->GetWorldSphere(sphere);
   }
-  const Wm3::Vector3f center = sphere.Center;
+  const moho::math::Vector3f center = sphere.Center;
   const float radius = sphere.Radius;
 
   LuaPlus::LuaObject sphereObject;
   sphereObject.AssignNewTable(state, 2, 0);
-  LuaPlus::LuaObject centerObject = SCR_ToLua<Wm3::Vector3f>(state, center);
+  LuaPlus::LuaObject centerObject = SCR_ToLua<moho::math::Vector3f>(state, center);
   sphereObject.SetObject("vector", centerObject);
   sphereObject.SetNumber("radius", radius);
   sphereObject.PushStack(state);
@@ -990,9 +990,9 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL(
 
   // Same story as the sphere lane: 0x0086AFC0 is the owner accessor for these
   // six floats, so call it rather than re-reading MeshInstance through a view.
-  Wm3::AxisAlignedBox3f bounds{};
-  bounds.Min = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
-  bounds.Max = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+  moho::math::AxisAlignedBox3f bounds{};
+  bounds.Min = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+  bounds.Max = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   if (worldMesh != nullptr) {
     (void)worldMesh->GetWorldBounds(bounds);
   }
@@ -1066,7 +1066,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedOrientedBoxL(
   const LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
-  Wm3::Box3f box{};
+  moho::math::Box3f box{};
   if (worldMesh != nullptr) {
     MeshInstance* const meshInstance = worldMesh->mMeshInstance;
     if (meshInstance != nullptr) {
@@ -1075,24 +1075,24 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedOrientedBoxL(
     }
   }
 
-  const Wm3::Vector3f center(box.Center[0], box.Center[1], box.Center[2]);
-  const Wm3::Vector3f xAxis(box.Axis[0][0], box.Axis[0][1], box.Axis[0][2]);
-  const Wm3::Vector3f yAxis(box.Axis[1][0], box.Axis[1][1], box.Axis[1][2]);
-  const Wm3::Vector3f zAxis(box.Axis[2][0], box.Axis[2][1], box.Axis[2][2]);
+  const moho::math::Vector3f center(box.Center[0], box.Center[1], box.Center[2]);
+  const moho::math::Vector3f xAxis(box.Axis[0][0], box.Axis[0][1], box.Axis[0][2]);
+  const moho::math::Vector3f yAxis(box.Axis[1][0], box.Axis[1][1], box.Axis[1][2]);
+  const moho::math::Vector3f zAxis(box.Axis[2][0], box.Axis[2][1], box.Axis[2][2]);
 
   LuaPlus::LuaObject orientedBoxObject;
   orientedBoxObject.AssignNewTable(state, 7, 0);
 
-  LuaPlus::LuaObject centerObject = SCR_ToLua<Wm3::Vector3f>(state, center);
+  LuaPlus::LuaObject centerObject = SCR_ToLua<moho::math::Vector3f>(state, center);
   orientedBoxObject.SetObject("center", centerObject);
 
-  LuaPlus::LuaObject xAxisObject = SCR_ToLua<Wm3::Vector3f>(state, xAxis);
+  LuaPlus::LuaObject xAxisObject = SCR_ToLua<moho::math::Vector3f>(state, xAxis);
   orientedBoxObject.SetObject("xAxis", xAxisObject);
 
-  LuaPlus::LuaObject yAxisObject = SCR_ToLua<Wm3::Vector3f>(state, yAxis);
+  LuaPlus::LuaObject yAxisObject = SCR_ToLua<moho::math::Vector3f>(state, yAxis);
   orientedBoxObject.SetObject("yAxis", yAxisObject);
 
-  LuaPlus::LuaObject zAxisObject = SCR_ToLua<Wm3::Vector3f>(state, zAxis);
+  LuaPlus::LuaObject zAxisObject = SCR_ToLua<moho::math::Vector3f>(state, zAxis);
   orientedBoxObject.SetObject("zAxis", zAxisObject);
 
   orientedBoxObject.SetNumber("xExtent", box.Extent[0]);
@@ -1151,7 +1151,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedScrollL(
   const LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
-  Wm3::Vector2f interpolatedScroll{};
+  moho::math::Vector2f interpolatedScroll{};
   if (worldMesh != nullptr) {
     MeshInstance* const meshInstance = worldMesh->mMeshInstance;
     if (meshInstance != nullptr) {
@@ -1161,7 +1161,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedScrollL(
     }
   }
 
-  LuaPlus::LuaObject interpolatedScrollObject = SCR_ToLua<Wm3::Vector2f>(state, interpolatedScroll);
+  LuaPlus::LuaObject interpolatedScrollObject = SCR_ToLua<moho::math::Vector2f>(state, interpolatedScroll);
   interpolatedScrollObject.PushStack(state);
   return 1;
 }

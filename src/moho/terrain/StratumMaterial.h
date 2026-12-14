@@ -7,7 +7,7 @@
 
 #include "gpg/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -60,7 +60,7 @@ namespace moho
      * Loads the texture sheet for one layer when needed, then scales the layer
      * against the provided `(width,height)` bounds.
      */
-    static void SetSize(const Wm3::Vector2f& maxSize, CStratumMaterial& material);
+    static void SetSize(const moho::math::Vector2f& maxSize, CStratumMaterial& material);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CStratumMaterial) == 0x38, "CStratumMaterial size must be 0x38");

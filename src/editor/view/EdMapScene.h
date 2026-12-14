@@ -1041,7 +1041,7 @@ namespace scfa::editor
     {
       std::string army;
       std::string name;
-      Wm3::Vec3f position;
+      moho::math::Vector3f position;
       float orientation[3];
       std::string type; // the blueprint id, lower case
     };
@@ -1057,7 +1057,7 @@ namespace scfa::editor
     bool mUnitsMoved = false;
     float mUnitDragFromX = 0.0f;
     float mUnitDragFromZ = 0.0f;
-    std::vector<Wm3::Vec3f> mUnitDragStart;
+    std::vector<moho::math::Vector3f> mUnitDragStart;
     EdDocument::SaveSnapshot mUnitBefore;
     std::uint32_t mUnitSeed = 0x2545F491u;
     /** The nearest unit to (x, z) within reach of the cursor (an index of mUnitRefs), or -1. */
@@ -1090,7 +1090,7 @@ namespace scfa::editor
     mutable std::string mDetails;
     /** Props inside the brush at (x, z) and its copies removed. */
     void EraseProps(float x, float z);
-    void MovePropTo(int index, const Wm3::Vec3f& position);
+    void MovePropTo(int index, const moho::math::Vector3f& position);
     void TurnSelection(float radians);
     void DeleteSelection();
     std::vector<int> mSelection;
@@ -1101,7 +1101,7 @@ namespace scfa::editor
     bool mDragSelection = false;
     float mDragFromX = 0.0f;
     float mDragFromZ = 0.0f;
-    std::vector<Wm3::Vec3f> mDragStart;
+    std::vector<moho::math::Vector3f> mDragStart;
     float mScatterDue = 0.0f;
     std::uint32_t mScatterSeed = 12345U;
     /** A stroke's props painted from the paint list, by blueprint (for the log). */
@@ -1248,13 +1248,13 @@ namespace scfa::editor
     [[nodiscard]] bool FollowOn() const;
     [[nodiscard]] std::vector<std::vector<int>> PropPartners() const;
     [[nodiscard]] std::vector<std::vector<std::string>> MarkerPartners() const;
-    void FollowPropMove(std::size_t selected, const Wm3::Vec3f& position);
+    void FollowPropMove(std::size_t selected, const moho::math::Vector3f& position);
     void FollowMarkerMove(std::size_t selected, float x, float z);
     /** Units by type (the copies may be in another army); decals by texture, matched at their middles. */
     [[nodiscard]] std::vector<std::vector<std::pair<std::string, std::string>>> UnitPartners() const;
     [[nodiscard]] std::vector<std::vector<int>> DecalPartners() const;
-    void FollowUnitMove(std::size_t selected, const Wm3::Vec3f& position);
-    void FollowDecalMove(std::size_t selected, const Wm3::Vec3f& corner);
+    void FollowUnitMove(std::size_t selected, const moho::math::Vector3f& position);
+    void FollowDecalMove(std::size_t selected, const moho::math::Vector3f& corner);
     /** For a drag that starts now: follow on, unless the drag moves a Shift copy (the originals keep their copies). */
     [[nodiscard]] bool FollowDrag();
     std::vector<std::vector<int>> mPropFollow;
@@ -1569,7 +1569,7 @@ namespace scfa::editor
      * move projected on the arrow on screen; a corner, by the cursor's move split along its two arms on screen.
      */
     /** The selection's middle, where the gizmo stands; false when nothing it moves is selected. */
-    [[nodiscard]] bool GizmoOrigin(Wm3::Vec3f& origin) const;
+    [[nodiscard]] bool GizmoOrigin(moho::math::Vector3f& origin) const;
     /** The arms' length in world units: about the same on screen at any zoom. */
     [[nodiscard]] float GizmoLength() const noexcept
     {
@@ -1580,15 +1580,19 @@ namespace scfa::editor
     /** Starts a gizmo drag of `part` from the cursor at `at`. */
     void BeginGizmoDrag(GizmoPart part, POINT at);
     /** The drag's move so far, as a displacement in the world. */
-    [[nodiscard]] Wm3::Vec3f GizmoDisplacement(POINT at) const;
+    [[nodiscard]] moho::math::Vector3f GizmoDisplacement(POINT at) const;
     /** Where an object that started at `start` goes for `move`: snapped, on or above the ground. */
-    [[nodiscard]] Wm3::Vec3f
-    GizmoPlace(const Wm3::Vec3f& start, const Wm3::Vec3f& move, bool resource, bool unit = false) const;
+    [[nodiscard]] moho::math::Vector3f GizmoPlace(
+      const moho::math::Vector3f& start,
+      const moho::math::Vector3f& move,
+      bool resource,
+      bool unit = false
+    ) const;
     /** Where a unit rests at (x, z): the ground, or the sea's surface over it (the game's saves keep ships there). */
     [[nodiscard]] float UnitRestHeight(float x, float z) const;
     GizmoPart mGizmoDrag = GizmoPart::None;
     POINT mGizmoFrom{};
-    Wm3::Vec3f mGizmoStart{};
+    moho::math::Vector3f mGizmoStart{};
     float mGizmoDragLength = 1.0f;
     float mGizmoGroundX = 0.0f;
     float mGizmoGroundZ = 0.0f;

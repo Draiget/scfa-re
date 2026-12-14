@@ -80,9 +80,9 @@ namespace moho
     // Address: 0x006FFCB0 (FUN_006FFCB0)
     virtual void GenerateArmyStart() = 0;
     // Address: 0x006FDCC0 (FUN_006FDCC0)
-    virtual void SetArmyStart(const Wm3::Vector2f& startPosition) = 0;
+    virtual void SetArmyStart(const moho::math::Vector2f& startPosition) = 0;
     // Address: 0x006FDCE0 (FUN_006FDCE0)
-    virtual void GetArmyStartPos(Wm3::Vector2f& outStartPosition) = 0;
+    virtual void GetArmyStartPos(moho::math::Vector2f& outStartPosition) = 0;
     // Address: 0x006FDF30 (FUN_006FDF30)
     virtual void SetAlliance(std::uint32_t armyId, int relationIndex) = 0;
     // Address: 0x00700FC0 (FUN_00700FC0)
@@ -135,8 +135,8 @@ namespace moho
     virtual int GetNumPlatoonWithPlan(const char* planName) = 0;
     // Address: 0x00700A00 (FUN_00700A00)
     virtual int CountUnitsInBoundsXZ(
-      const Wm3::Vector3f& minBounds,
-      const Wm3::Vector3f& maxBounds,
+      const moho::math::Vector3f& minBounds,
+      const moho::math::Vector3f& maxBounds,
       const EntitySetTemplate<Unit>& unitSet
     ) = 0;
     // Address: 0x00700A70 (FUN_00700A70)

@@ -292,14 +292,14 @@ namespace scfa::remote::client
     std::unordered_map<std::uint32_t, moho::SSTIUnitVariableData> unitData;
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
     // Each own unit's place as the data last gave it (`units` holds the led place the session was given).
-    std::unordered_map<std::uint32_t, Wm3::Vec3f> dataPlace;
+    std::unordered_map<std::uint32_t, moho::math::Vector3f> dataPlace;
     // The walk clip of each led unit that walks (docs/CLIENT_SERVER.md "Own units on the client"): its time on the
     // screen, and the data's as read from the views whose bones it was shown with.
     struct SWalkLead
     {
       CWalkPhase phase;
       std::int32_t dataBeat = -1; // the view whose bones were read last
-      Wm3::Vec3f dataPos{};       // the unit's place in that view
+      moho::math::Vector3f dataPos{}; // the unit's place in that view
       bool dataWalking = false;
       float dataTime = 0.0f; // the data's clip time there, from the distance it walked
     };
@@ -725,7 +725,7 @@ namespace scfa::remote::client
       SSynthTransform last;
       SSynthTransform cur;
       if (mPredict.Display(id, last, cur)) {
-        const Wm3::Vec3f dataPos = entry.mVariableData.mCurTransform.pos_;
+        const moho::math::Vector3f dataPos = entry.mVariableData.mCurTransform.pos_;
         FromSynth(last, entry.mVariableData.mLastTransform);
         FromSynth(cur, entry.mVariableData.mCurTransform);
         led.insert_or_assign(id, std::pair{entry.mVariableData.mLastTransform, entry.mVariableData.mCurTransform});
@@ -748,7 +748,7 @@ namespace scfa::remote::client
         return; // the session holds this already
       }
       const auto data = mOwnDelivered->dataPlace.find(id);
-      const Wm3::Vec3f dataPos =
+      const moho::math::Vector3f dataPos =
         data != mOwnDelivered->dataPlace.end() ? data->second : held->second.mCurTransform.pos_;
       FromSynth(last, held->second.mLastTransform);
       FromSynth(cur, held->second.mCurTransform);
@@ -971,7 +971,7 @@ namespace scfa::remote::client
 
   void CNetworkSimDriver::LeadWalk(
     const std::uint32_t id,
-    const Wm3::Vec3f& dataPos,
+    const moho::math::Vector3f& dataPos,
     const std::int32_t dataBeat,
     const std::pair<moho::VTransform, moho::VTransform>& at,
     moho::CAniPose& pose
@@ -993,7 +993,7 @@ namespace scfa::remote::client
       return;
     }
     SOwnDelivered::SWalkLead& lead = mOwnDelivered->walk[id];
-    const auto flat = [](const Wm3::Vec3f& a, const Wm3::Vec3f& b) {
+    const auto flat = [](const moho::math::Vector3f& a, const moho::math::Vector3f& b) {
       const float dx = a.x - b.x;
       const float dz = a.z - b.z;
       return std::sqrt(dx * dx + dz * dz);
@@ -1966,7 +1966,7 @@ namespace scfa::remote::client
 
   moho::CmdId CNetworkSimDriver::CreateProp(
     const char* const id,
-    const Wm3::Vec3f& loc
+    const moho::math::Vector3f& loc
   )
   {
     mMarshaller.CreateProp(id, loc);
@@ -2079,7 +2079,7 @@ namespace scfa::remote::client
   moho::CmdId CNetworkSimDriver::SetCommandCells(
     const moho::CmdId id,
     const gpg::core::FastVector<moho::SOCellPos>& cells,
-    const Wm3::Vector3<float>& target
+    const moho::math::Vector3<float>& target
   )
   {
     mMarshaller.SetCommandCells(id, cells, target);
@@ -2116,7 +2116,7 @@ namespace scfa::remote::client
 
   moho::CmdId CNetworkSimDriver::ExecuteDebugCommand(
     const char* const command,
-    const Wm3::Vector3<float>& worldPos,
+    const moho::math::Vector3<float>& worldPos,
     const uint32_t focusArmy,
     const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
   )

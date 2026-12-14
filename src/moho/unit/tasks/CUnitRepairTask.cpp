@@ -37,7 +37,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -236,7 +236,7 @@ namespace moho
     // Clear the owner unit's cached work-progress and builder aim target.
     mUnit->mUnitVarDat.mWorkProgress = 0.0f;
     if (IAiBuilder* const builder = mUnit->AiBuilder; builder != nullptr) {
-      builder->BuilderSetAimTarget(Wm3::Vector3f::Zero());
+      builder->BuilderSetAimTarget(moho::math::Vector3f::Zero());
     }
 
     // Release the reserved ogrid footprint if we were still preparing and had
@@ -298,8 +298,8 @@ namespace moho
     // footprint extent and the target blueprint's skirt extent (the binary's
     // "build gap" used against Economy.MaxBuildDistance).
     [[nodiscard]] float BuildRangeGap(
-      const Wm3::Vec3f& builderPos,
-      const Wm3::Vec3f& targetPos,
+      const moho::math::Vector3f& builderPos,
+      const moho::math::Vector3f& targetPos,
       const SFootprint& builderFootprint,
       const RUnitBlueprint& targetBlueprint
     ) noexcept
@@ -415,7 +415,7 @@ namespace moho
       // If not yet in position, reserve the build footprint and, when the site
       // does not fit or the target is out of build range, path into range.
       if (!mInPosition && target != nullptr) {
-        const Wm3::Vec3f& builderPos = mUnit->GetPosition();
+        const moho::math::Vector3f& builderPos = mUnit->GetPosition();
         const SCoordsVec2 builderCoords{builderPos.x, builderPos.z};
         const bool fits =
           mUnit->GetFootprint().FitsAt(builderCoords, *mUnit->SimulationRef->mOGrid) != static_cast<EOccupancyCaps>(0u);
@@ -431,8 +431,8 @@ namespace moho
           skirt.x1 += 1.0f;
           skirt.z1 += 1.0f;
 
-          const Wm3::Vec3f& targetPos = target->GetPosition();
-          Wm3::Vector3f moveTarget{targetPos.x, targetPos.y, targetPos.z};
+          const moho::math::Vector3f& targetPos = target->GetPosition();
+          moho::math::Vector3f moveTarget{targetPos.x, targetPos.y, targetPos.z};
           const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
           const bool spread = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing);
           // Engine addition, flow-field pathing: the spot is at the edge of build range, nearest this engineer,
@@ -515,19 +515,19 @@ namespace moho
       const VAxes3 axes{transform.orient_};
       // 0x005F9A82: the flattened forward goes through `NormalizeVectorInto`
       // (0x0044F7E0, zero only at length 0), not Wm3 `Normalize`.
-      const Wm3::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
-      Wm3::Vector3f forward{};
+      const moho::math::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
+      moho::math::Vector3f forward{};
       (void)NormalizeVectorInto(&forward, flatForward);
 
-      const Wm3::Vec3f& builderPos = mUnit->GetPosition();
-      const Wm3::Vec3f& targetPos = target->GetPosition();
-      Wm3::Vector3f toTarget{targetPos.x - builderPos.x, 0.0f, targetPos.z - builderPos.z};
+      const moho::math::Vector3f& builderPos = mUnit->GetPosition();
+      const moho::math::Vector3f& targetPos = target->GetPosition();
+      moho::math::Vector3f toTarget{targetPos.x - builderPos.x, 0.0f, targetPos.z - builderPos.z};
       (void)toTarget.Normalize();
 
       // 0x005F9AD0..0x005F9AF8 sums the dot as `(z*z' + y*y') + x*x'`.
       const float dot = ((forward.z * toTarget.z) + (forward.y * toTarget.y)) + (forward.x * toTarget.x);
       if (dot > 0.94999999f) {
-        mUnit->UnitMotion->SetFacing(Wm3::Vector3f::Zero());
+        mUnit->UnitMotion->SetFacing(moho::math::Vector3f::Zero());
         mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
         return 0;
       }

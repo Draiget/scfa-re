@@ -1694,7 +1694,7 @@ int moho::cfunc_UserUnitGetInterpolatedPositionL(
   // position as a plain {x, y, z} array, without the vector metatable.
   MeshInstance* const meshInstance = userUnit->mMeshInstance;
   meshInstance->UpdateInterpolatedFields();
-  const Wm3::Vec3f& position = meshInstance->interpolatedPosition;
+  const moho::math::Vector3f& position = meshInstance->interpolatedPosition;
   lua_newtable(rawState);
   lua_pushnumber(rawState, position.x);
   lua_rawseti(rawState, -2, 1);
@@ -2335,9 +2335,9 @@ int moho::cfunc_UserUnitGetPositionL(
 
   const LuaPlus::LuaObject userUnitObject(LuaPlus::LuaStackObject(state, 1));
   UserUnit* const userUnit = SCR_FromLua_UserUnit(userUnitObject, state);
-  const Wm3::Vec3f& unitPosition = GetIUnitBridge(userUnit)->GetPosition();
+  const moho::math::Vector3f& unitPosition = GetIUnitBridge(userUnit)->GetPosition();
 
-  LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, unitPosition);
+  LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, unitPosition);
   positionObject.PushStack(state);
   return 1;
 }
@@ -2547,8 +2547,8 @@ int moho::cfunc_UserUnitGetCommandQueueL(
       const fa::string commandTypeLexical = commandTypeRef.GetLexical();
       row.SetString(kCommandQueueTypeKey, commandTypeLexical.c_str());
 
-      const Wm3::Vector3<float> commandPosition = ResolveHelperTargetPosition(*helper, session);
-      LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, commandPosition);
+      const moho::math::Vector3<float> commandPosition = ResolveHelperTargetPosition(*helper, session);
+      LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, commandPosition);
       row.SetObject(kCommandQueuePositionKey, positionObject);
 
       // Engine addition (`ui_TransportPreOrders`): an unload of picked cargo names the units it drops, as
@@ -2582,13 +2582,13 @@ int moho::cfunc_UserUnitGetCommandQueueL(
       const fa::string commandTypeLexical = commandTypeRef.GetLexical();
       row.SetString(kCommandQueueTypeKey, commandTypeLexical.c_str());
 
-      Wm3::Vector3<float> commandPosition = order.mTarget.mPos;
+      moho::math::Vector3<float> commandPosition = order.mTarget.mPos;
       if (order.mTarget.mType == EAiTargetType::AITARGET_Entity && session != nullptr) {
         if (UserEntity* const targetEntity = session->LookupEntityId(static_cast<EntId>(order.mTarget.mEntityId))) {
           commandPosition = targetEntity->mVariableData.mCurTransform.pos_;
         }
       }
-      LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3<float>>(state, commandPosition);
+      LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3<float>>(state, commandPosition);
       row.SetObject(kCommandQueuePositionKey, positionObject);
 
       queueTable.SetObject(tableIndex++, row);
@@ -2927,7 +2927,7 @@ int moho::cfunc_UserUnitSetSelectionBracketPositionOverrideL(
   UserUnit* const userUnit = SCR_FromLua_UserUnit(userUnitObject, state);
   if (userUnit != nullptr) {
     const LuaPlus::LuaObject posObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f pos = moho::SCR_FromLuaCopy<Wm3::Vector3f>(posObject);
+    const moho::math::Vector3f pos = moho::SCR_FromLuaCopy<moho::math::Vector3f>(posObject);
     userUnit->SetSelectionBracketPositionOverride(pos);
   }
   return 0;

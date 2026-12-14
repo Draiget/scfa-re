@@ -15,7 +15,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitCarrierLand.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 #include <limits>
 
@@ -168,9 +168,9 @@ namespace moho
     archive->ReadBool(&mHasLoadedIntoCarrier);
     archive->ReadInt(&mReservationResult);
     archive->ReadFloat(&mCarrierHeight);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierAttachPos, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierAttachDir, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierApproachPos, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
   }
 
   /**
@@ -194,9 +194,9 @@ namespace moho
     archive->WriteBool(mHasLoadedIntoCarrier);
     archive->WriteInt(mReservationResult);
     archive->WriteFloat(mCarrierHeight);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierAttachPos, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierAttachDir, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCarrierApproachPos, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
   }
 
   /**

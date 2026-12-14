@@ -106,7 +106,7 @@ namespace
   }
 
   DVec Rotate(
-    const Wm3::Quatf& q,
+    const moho::math::Quaternionf& q,
     const DVec v
   )
   {
@@ -115,8 +115,8 @@ namespace
   }
 
   double SideDelta(
-    const Wm3::Quatf& last,
-    const Wm3::Quatf& cur
+    const moho::math::Quaternionf& last,
+    const moho::math::Quaternionf& cur
   )
   {
     const DVec side = Add(Rotate(cur, {1, 0, 0}), Mul(Rotate(last, {1, 0, 0}), -1));

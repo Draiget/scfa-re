@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -71,7 +71,7 @@ namespace moho
     virtual int Run(
       Sim* sim,
       ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     ) = 0;

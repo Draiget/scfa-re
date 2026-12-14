@@ -183,7 +183,7 @@
 #include "moho/unit/tasks/CFireWeaponTask.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "lua/LuaObject.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
 #include "gpg/core/reflection/Reflection.h"
 

@@ -122,28 +122,28 @@ TEST(
   Matrix actual{};
 
   math::rotationAxisZ(&expected, angle);
-  const Wm3::Vector3f longZ(0.0f, 0.0f, 2.0f); // not unit length: normalised first
+  const moho::math::Vector3f longZ(0.0f, 0.0f, 2.0f); // not unit length: normalised first
   math::rotationAxis(&actual, &longZ, angle);
   ExpectSame(actual, expected, kTolerance);
 
   math::rotationAxisX(&expected, angle);
-  const Wm3::Vector3f x(1.0f, 0.0f, 0.0f);
+  const moho::math::Vector3f x(1.0f, 0.0f, 0.0f);
   math::rotationAxis(&actual, &x, angle);
   ExpectSame(actual, expected, kTolerance);
 
   math::rotationAxisY(&expected, -angle);
-  const Wm3::Vector3f negativeY(0.0f, -3.0f, 0.0f);
+  const moho::math::Vector3f negativeY(0.0f, -3.0f, 0.0f);
   math::rotationAxis(&actual, &negativeY, angle);
   ExpectSame(actual, expected, kTolerance);
 
   // The quaternion's four floats in D3DX order x, y, z, w (Wm3's constructor stores its
   // arguments in that order of lanes): a rotation by `angle` about z.
   math::rotationAxisZ(&expected, angle);
-  const Wm3::Quaternionf aboutZ(0.0f, 0.0f, std::sin(angle * 0.5f), std::cos(angle * 0.5f));
+  const moho::math::Quaternionf aboutZ(0.0f, 0.0f, std::sin(angle * 0.5f), std::cos(angle * 0.5f));
   math::rotationQuaternion(&actual, &aboutZ);
   ExpectSame(actual, expected, kTolerance);
 
-  const Wm3::Quaternionf none(0.0f, 0.0f, 0.0f, 1.0f);
+  const moho::math::Quaternionf none(0.0f, 0.0f, 0.0f, 1.0f);
   math::rotationQuaternion(&actual, &none);
   ExpectMatrix(actual, kIdentity);
 }

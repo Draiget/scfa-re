@@ -385,8 +385,8 @@ namespace
         continue;
       }
 
-      const Wm3::Vec3f& targetPos = targetUnit->GetPosition();
-      const Wm3::Vec3f& candidatePos = candidate->GetPosition();
+      const moho::math::Vector3f& targetPos = targetUnit->GetPosition();
+      const moho::math::Vector3f& candidatePos = candidate->GetPosition();
       const float dx = candidatePos.x - targetPos.x;
       const float dz = candidatePos.z - targetPos.z;
       float score = std::sqrt((dx * dx) + (dz * dz));
@@ -632,10 +632,10 @@ namespace
     const float heading
   )
   {
-    const Wm3::Vec3f headingAxis{0.0f, 1.0f, 0.0f};
-    Wm3::Quatf orientation{};
+    const moho::math::Vector3f headingAxis{0.0f, 1.0f, 0.0f};
+    moho::math::Quaternionf orientation{};
     (void)EulerRollToQuat(&headingAxis, &orientation, heading);
-    const Wm3::Vec3f worldPosition{pos.x, 0.0f, pos.z};
+    const moho::math::Vector3f worldPosition{pos.x, 0.0f, pos.z};
     return VTransform(worldPosition, orientation);
   }
 
@@ -1037,8 +1037,8 @@ namespace
    * Chooses one terminal target position from queued command-target handles
    * (walking newest-to-oldest), then falls back to the unit position lane.
    */
-  Wm3::Vector3f* PathPreviewResolveEndPosition(
-    Wm3::Vector3f* const outPos,
+  moho::math::Vector3f* PathPreviewResolveEndPosition(
+    moho::math::Vector3f* const outPos,
     Unit* const unit
   )
   {
@@ -1051,7 +1051,7 @@ namespace
           continue;
         }
 
-        const Wm3::Vec3f targetPos = command->mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPos = command->mTarget.GetTargetPosGun(false);
         outPos->x = targetPos.x;
         outPos->y = targetPos.y;
         outPos->z = targetPos.z;
@@ -1059,7 +1059,7 @@ namespace
       }
     }
 
-    const Wm3::Vec3f& unitPos = unit->GetPosition();
+    const moho::math::Vector3f& unitPos = unit->GetPosition();
     outPos->x = unitPos.x;
     outPos->y = unitPos.y;
     outPos->z = unitPos.z;
@@ -1092,7 +1092,7 @@ namespace moho
   int Sim::path_GeneratePreview(
     Sim* const sim,
     CSimConCommand::ParsedCommandArgs* const commandArgs,
-    Wm3::Vector3f* const worldPos,
+    moho::math::Vector3f* const worldPos,
     CArmyImpl* const focusArmy,
     EntitySetTemplate<Unit>* const selectedUnits
   )
@@ -1127,9 +1127,9 @@ namespace moho
         focusArmy->SetUnknownSharedRef(&armySlot);
       }
 
-      Wm3::Vector3f resolvedEndPos{};
+      moho::math::Vector3f resolvedEndPos{};
       const bool wantsEndPosition = commandArgs->size() > 1 && (*commandArgs)[1] == "end";
-      const Wm3::Vector3f& sourcePos =
+      const moho::math::Vector3f& sourcePos =
         wantsEndPosition ? *PathPreviewResolveEndPosition(&resolvedEndPos, unit) : unit->GetPosition();
 
       const RUnitBlueprint* const blueprint = unit->GetBlueprint();

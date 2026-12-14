@@ -105,7 +105,7 @@ namespace moho
     COGrid* const grid = sim->mOGrid;
     SOccupationResult occupation{};
 
-    Wm3::Vector3f initialProbe{};
+    moho::math::Vector3f initialProbe{};
     initialProbe.x = tryPos->x;
     initialProbe.y = 0.0f;
     initialProbe.z = tryPos->z;
@@ -151,7 +151,7 @@ namespace moho
             candidate.x = curX + tryPos->x;
             candidate.z = static_cast<float>(border * j) + tryPos->z;
 
-            Wm3::Vector3f probe{};
+            moho::math::Vector3f probe{};
             probe.x = tryPos->x;
             probe.y = 0.0f;
             probe.z = tryPos->z;
@@ -193,7 +193,8 @@ namespace moho
   }
 
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -211,7 +212,7 @@ namespace
   }
 
   [[nodiscard]] bool IsZeroVector(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     return value.x == 0.0f && value.y == 0.0f && value.z == 0.0f;
@@ -231,7 +232,7 @@ namespace
 
   [[nodiscard]] gpg::Rect2i BuildOgridRectFromWorldPos(
     const moho::Unit* const unit,
-    const Wm3::Vector3f& worldPos
+    const moho::math::Vector3f& worldPos
   ) noexcept
   {
     const moho::SFootprint& footprint = unit->GetFootprint();
@@ -270,7 +271,7 @@ namespace moho
    * lanes, and resets target-point/mobile flags.
    */
   CAiTarget CUnitCallTeleport::BuildGroundTeleportTarget(
-    const Wm3::Vector3f& worldPos
+    const moho::math::Vector3f& worldPos
   ) noexcept
   {
     CAiTarget target{};
@@ -305,7 +306,7 @@ namespace moho
     }
 
     IAiTransport* const transport = transportUnit->AiTransport;
-    Wm3::Vector3f teleportDestination = transport->TransportGetTeleportDest();
+    moho::math::Vector3f teleportDestination = transport->TransportGetTeleportDest();
     if (IsZeroVector(teleportDestination)) {
       return FailTeleportCallTaskTick(this);
     }
@@ -327,7 +328,7 @@ namespace moho
 
     case TASKSTATE_Waiting: {
       if (!isAssignedForPickup) {
-        Wm3::Vector3f pickupPos = transportUnit->GetPosition();
+        moho::math::Vector3f pickupPos = transportUnit->GetPosition();
         gpg::Rect2f moveSkirt = ZeroRect2f();
         const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
         if (!PrepareMove(0, mUnit, &pickupPos, &moveSkirt, useWholeMap)) {
@@ -577,7 +578,7 @@ namespace moho
       return -1;
     }
 
-    const Wm3::Vector3f teleportTargetPos = mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f teleportTargetPos = mTarget.GetTargetPosGun(false);
     SCoordsVec2 tryPos{};
     tryPos.x = teleportTargetPos.x;
     tryPos.z = teleportTargetPos.z;
@@ -600,14 +601,14 @@ namespace moho
     }
 
     const LuaPlus::LuaObject orientationObject =
-      SCR_ToLua<Wm3::Quaternion<float>>(mUnit->SimulationRef->mLuaState, mOrientation);
+      SCR_ToLua<moho::math::Quaternion<float>>(mUnit->SimulationRef->mLuaState, mOrientation);
 
-    Wm3::Vector3f teleportScriptPos{};
+    moho::math::Vector3f teleportScriptPos{};
     teleportScriptPos.x = tryPos.x;
     teleportScriptPos.y = 0.0f;
     teleportScriptPos.z = tryPos.z;
     const LuaPlus::LuaObject positionObject =
-      SCR_ToLua<Wm3::Vector3<float>>(mUnit->SimulationRef->mLuaState, teleportScriptPos);
+      SCR_ToLua<moho::math::Vector3<float>>(mUnit->SimulationRef->mLuaState, teleportScriptPos);
     const LuaPlus::LuaObject beaconObject = beaconUnit->GetLuaObject();
 
     mUnit->RunScriptOnTeleportUnit(beaconObject, positionObject, orientationObject);
@@ -644,7 +645,7 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
     archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Quaternion<float>>(), &mOrientation, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
   }
 
   /**
@@ -676,7 +677,7 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
     archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Quaternion<float>>(), &mOrientation, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
   }
 
   /**

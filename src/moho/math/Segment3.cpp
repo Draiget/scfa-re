@@ -1,8 +1,8 @@
-#include "moho/math/Wm3Segment3ScfaExtras.h"
+#include "moho/math/Segment3.h"
 
 #include <cmath>
 
-namespace Wm3
+namespace moho::math
 {
   /**
    * Address: 0x004FE130 (FUN_004FE130)
@@ -36,4 +36,4 @@ namespace Wm3
     segment.Extent = extent;
     return segment;
   }
-} // namespace Wm3
+} // namespace moho::math

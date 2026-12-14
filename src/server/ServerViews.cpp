@@ -413,7 +413,7 @@ namespace scfa::server
         }
         mEffectRoutes->TakeBeat(mEffectBeat, mPlayerViews, watching, [this, &sim](const std::array<float, 3>& at) {
           std::uint32_t views = 0u;
-          const Wm3::Vec3f point(at[0], at[1], at[2]);
+          const moho::math::Vector3f point(at[0], at[1], at[2]);
           for (const auto& [army, uid] : mPlayers) {
             if (army < 32u && remote::ViewCanSeePoint(sim, static_cast<std::int32_t>(army), point, false)) {
               views |= std::uint32_t{1} << army;

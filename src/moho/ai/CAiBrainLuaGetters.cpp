@@ -994,7 +994,7 @@ int moho::cfunc_CAiBrainGetArmyStartPosL(
   const LuaPlus::LuaObject brainObject(LuaPlus::LuaStackObject(state, 1));
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
-  Wm3::Vector2f startPosition{};
+  moho::math::Vector2f startPosition{};
   (void)lua_getglobaluserdata(rawState);
   brain->mArmy->GetArmyStartPos(startPosition);
 
@@ -1095,7 +1095,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
 
   // Optional override position (args 8 = X, 9 = Z).
   bool hasOverridePos = false;
-  Wm3::Vector3f overridePos(0.0f, 0.0f, 0.0f);
+  moho::math::Vector3f overridePos(0.0f, 0.0f, 0.0f);
   if (numArgs >= 9 && lua_type(state->m_state, 8) != 0 && lua_type(state->m_state, 9) != 0) {
     hasOverridePos = true;
     overridePos.x = static_cast<float>(LuaPlus::LuaStackObject(state, 8).GetNumber());
@@ -1119,9 +1119,9 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
 
   CSimResources* const resources = sim->mSimResources.get();
 
-  Wm3::Vector2f armyStart;
+  moho::math::Vector2f armyStart;
   mArmy->GetArmyStartPos(armyStart);
-  Wm3::Vector3f startingPos;
+  moho::math::Vector3f startingPos;
   startingPos.x = armyStart.x;
   startingPos.z = armyStart.y;
   const float armyStartZ = armyStart.y;
@@ -1194,7 +1194,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
         }
       }
 
-      const Wm3::Vector3f buildPos(candidate.centerX, 0.0f, candidate.centerZ);
+      const moho::math::Vector3f buildPos(candidate.centerX, 0.0f, candidate.centerZ);
       if (aiBrain->CanBuildStructureAt(buildPos, structureBp, optIgnoreAlliance, cellWorldX, cellWorldZ)) {
         float resultX = candidate.centerX;
         float resultZ = candidate.centerZ;
@@ -1218,7 +1218,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   }
 
   // ---- General building-types path ----------------------------------------
-  Wm3::Vector3f targetPos(startingPos.x, 0.0f, armyStartZ);
+  moho::math::Vector3f targetPos(startingPos.x, 0.0f, armyStartZ);
   if (builderUnit != nullptr) {
     targetPos = builderUnit->GetPosition();
   }
@@ -1263,7 +1263,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
       LuaPlus::LuaObject positionEntry = buildingGroup[posIndex];
       LuaPlus::LuaObject entryX = positionEntry[1];
       LuaPlus::LuaObject entryZ = positionEntry[2];
-      Wm3::Vector3f position;
+      moho::math::Vector3f position;
       position.x = static_cast<float>(entryX.GetNumber());
       position.z = static_cast<float>(entryZ.GetNumber());
 
@@ -1285,7 +1285,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
         continue;
       }
 
-      const Wm3::Vector3f buildPos(worldX, 0.0f, worldZ);
+      const moho::math::Vector3f buildPos(worldX, 0.0f, worldZ);
       if (!aiBrain->CanBuildStructureAt(
             buildPos, structureBp, optIgnoreAlliance, static_cast<int>(worldX), static_cast<int>(worldZ)
           )) {
@@ -2258,11 +2258,11 @@ int moho::cfunc_CAiBrainGetAvailableFactoriesL(
   const LuaPlus::LuaObject brainObject(LuaPlus::LuaStackObject(state, 1));
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
-  Wm3::Vector3f referencePosition{};
+  moho::math::Vector3f referencePosition{};
   float maxDistance = 0.0f;
   if (argumentCount > 2) {
     const LuaPlus::LuaObject referenceObject(LuaPlus::LuaStackObject(state, 2));
-    referencePosition = SCR_FromLuaCopy<Wm3::Vector3<float>>(referenceObject);
+    referencePosition = SCR_FromLuaCopy<moho::math::Vector3<float>>(referenceObject);
     LuaPlus::LuaStackObject distanceStackObject(state, 3);
     if (lua_type(rawState, 3) != LUA_TNUMBER) {
       distanceStackObject.TypeError("number");
@@ -2348,7 +2348,7 @@ int moho::cfunc_CAiBrainGetThreatAtPositionL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+  const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
 
   LuaPlus::LuaStackObject ringStackObject(state, 3);
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
@@ -2465,12 +2465,12 @@ int moho::cfunc_CAiBrainGetThreatBetweenPositionsL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   const LuaPlus::LuaObject positionAObject(LuaPlus::LuaStackObject(state, 2));
-  Wm3::Vector3f positionA{};
-  positionA = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionAObject);
+  moho::math::Vector3f positionA{};
+  positionA = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionAObject);
 
   const LuaPlus::LuaObject positionBObject(LuaPlus::LuaStackObject(state, 3));
-  Wm3::Vector3f positionB{};
-  positionB = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionBObject);
+  moho::math::Vector3f positionB{};
+  positionB = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionBObject);
 
   LuaPlus::LuaStackObject ringStackObject(state, 4);
   const bool useRingMode = ringStackObject.GetBoolean();
@@ -2595,7 +2595,7 @@ int moho::cfunc_CAiBrainGetThreatsAroundPositionL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+  const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
 
   LuaPlus::LuaStackObject ringStackObject(state, 3);
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
@@ -2718,7 +2718,7 @@ int moho::cfunc_CAiBrainCanBuildStructureAtL(
   RUnitBlueprint* const blueprint = brain->mSim->mRules->GetUnitBlueprint(lookupId);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 3));
-  const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+  const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
 
   const bool canBuild = brain->CanBuildStructureAt(
     position, blueprint, ALLIANCE_None, static_cast<int>(position.x), static_cast<int>(position.z)
@@ -2807,12 +2807,12 @@ int moho::cfunc_CAiBrainGetHighestThreatPositionL(
     }
   }
 
-  Wm3::Vector3f outPosition{};
+  moho::math::Vector3f outPosition{};
   float outThreat = 0.0f;
   CInfluenceMap* const influenceGrid = brain->mArmy->GetIGrid();
   influenceGrid->GetHighestThreatPosition(&outPosition, &outThreat, radius, restrictToOnMap, threatType, armyIndex);
 
-  LuaPlus::LuaObject positionResult = moho::SCR_ToLua<Wm3::Vector3<float>>(state, outPosition);
+  LuaPlus::LuaObject positionResult = moho::SCR_ToLua<moho::math::Vector3<float>>(state, outPosition);
   positionResult.PushStack(state);
   lua_pushnumber(rawState, outThreat);
   return 2;
@@ -3395,7 +3395,7 @@ int moho::cfunc_CAiBrainFindClosestArmyWithBaseL(
   }
   SCR_GetEnum(state, allianceName, enumRef);
 
-  Wm3::Vec3f searchPosition{};
+  moho::math::Vector3f searchPosition{};
   brain->CenterOfArmy(&searchPosition);
 
   CArmyImpl* closestArmy = nullptr;
@@ -3434,7 +3434,7 @@ int moho::cfunc_CAiBrainFindClosestArmyWithBaseL(
       continue;
     }
 
-    const Wm3::Vec3f& unitPosition = sourceUnit->GetPosition();
+    const moho::math::Vector3f& unitPosition = sourceUnit->GetPosition();
     const float dx = searchPosition.x - unitPosition.x;
     const float dy = searchPosition.y - unitPosition.y;
     const float dz = searchPosition.z - unitPosition.z;
@@ -3489,8 +3489,8 @@ int moho::cfunc_CAiBrainGetUnitsAroundPointL(
   EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 3));
-  Wm3::Vector3f point{};
-  (void)SCR_FromLuaCopy<Wm3::Vector3<float>>(&positionObject, &point);
+  moho::math::Vector3f point{};
+  (void)SCR_FromLuaCopy<moho::math::Vector3<float>>(&positionObject, &point);
 
   LuaPlus::LuaStackObject radiusArg(state, 4);
   if (lua_type(rawState, 4) != LUA_TNUMBER) {
@@ -3635,8 +3635,8 @@ int moho::cfunc_CAiBrainGetNumUnitsAroundPointL(
   EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 3));
-  Wm3::Vector3f point{};
-  (void)SCR_FromLuaCopy<Wm3::Vector3<float>>(&positionObject, &point);
+  moho::math::Vector3f point{};
+  (void)SCR_FromLuaCopy<moho::math::Vector3<float>>(&positionObject, &point);
 
   LuaPlus::LuaStackObject radiusArg(state, 4);
   if (lua_type(rawState, 4) != LUA_TNUMBER) {

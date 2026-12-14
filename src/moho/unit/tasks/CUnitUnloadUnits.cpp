@@ -33,7 +33,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -298,7 +299,7 @@ namespace moho
 
       if (!mIsStagingPlatform && mUnit->mIsAir) {
         if (CUnitMotion* const motion = mUnit->UnitMotion; motion != nullptr) {
-          const Wm3::Vector3f zeroSteering{0.0f, 0.0f, 0.0f};
+          const moho::math::Vector3f zeroSteering{0.0f, 0.0f, 0.0f};
           motion->SetTarget(mUnit->GetPosition(), zeroSteering, LAYER_Air);
         }
 
@@ -337,7 +338,7 @@ namespace moho
           foundMeleeSpace = detachedUnit->HasMeleeSpaceAroundSmallTarget(mUnit, &unloadCell);
         }
 
-        Wm3::Vector3f unloadWorldPos{};
+        moho::math::Vector3f unloadWorldPos{};
         if (foundMeleeSpace) {
           unloadWorldPos = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, unloadCell, detachedUnit->GetFootprint());
         } else {
@@ -374,7 +375,7 @@ namespace moho
           static_cast<std::int16_t>(mUnloadGoal.minZ),
         };
         const SFootprint& footprint = mUnit->GetFootprint();
-        const Wm3::Vector3f unloadWorldPos = COORDS_ToWorldPos(
+        const moho::math::Vector3f unloadWorldPos = COORDS_ToWorldPos(
           mUnit->SimulationRef->mMapData,
           unloadCell,
           static_cast<ELayer>(footprint.mOccupancyCaps),
@@ -389,7 +390,7 @@ namespace moho
         // 0x006269A3-0x006269E6: unk38 = 0, mOri = the zero quaternion
         // (lazy static at 0x010C7A58), unk4C = 1.0f.
         commandIssueData.unk38 = 0;
-        commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+        commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
         commandIssueData.unk4C = 1.0f;
 
         // 0x006269EB-0x006269FC: UNIT_IssueCommand (0x006F12C0) on the

@@ -50,7 +50,7 @@ namespace moho
     [[nodiscard]] const IEffectFollowTarget* Follows(const IEffect& effect, bool beamEnd) const noexcept;
 
     /** `CreateEmitter`: placed at a point. */
-    IEffect* HostEmitterAt(const Wm3::Vector3<float>& position, const REmitterBlueprint* blueprint, int army);
+    IEffect* HostEmitterAt(const moho::math::Vector3<float>& position, const REmitterBlueprint* blueprint, int army);
     /** `CreateAttachedEmitter`: follows `target`'s bone. */
     IEffect* HostAttachedEmitter(Target target, int bone, const REmitterBlueprint* blueprint, int army);
     /** `CreateEmitterAtBone`: placed once at the bone's world transform. */

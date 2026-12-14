@@ -66,8 +66,8 @@ namespace
 
   void ApplyWorldImpulseToBody(
     moho::SPhysBody& body,
-    const Wm3::Vector3f& impulse,
-    const Wm3::Vector3f& applicationPoint
+    const moho::math::Vector3f& impulse,
+    const moho::math::Vector3f& applicationPoint
   ) noexcept
   {
     const float mass = body.mMass;
@@ -489,12 +489,12 @@ namespace
     return &sim->mOGrid->mEntityOccupationManager;
   }
 
-  [[nodiscard]] Wm3::Vector3f RotateVectorByQuaternion(
-    const Wm3::Quatf& quaternion,
-    const Wm3::Vector3f& v
+  [[nodiscard]] moho::math::Vector3f RotateVectorByQuaternion(
+    const moho::math::Quaternionf& quaternion,
+    const moho::math::Vector3f& v
   ) noexcept
   {
-    Wm3::Vector3f out{};
+    moho::math::Vector3f out{};
     // Ground truth (FUN_00679CE0.c) rotates via
     // Moho::MultQuadVec(&v13, &v12, &this->mVarDat.mCurTransform.orient), not
     // the generic Wm3::MultiplyQuaternionVector -- same quaternion-convention
@@ -568,11 +568,11 @@ namespace
     RefreshCollisionBoundsSnapshot(entity);
   }
 
-  [[nodiscard]] Wm3::Box3f BuildBlueprintCollisionBox(
+  [[nodiscard]] moho::math::Box3f BuildBlueprintCollisionBox(
     const moho::REntityBlueprint& blueprint
   )
   {
-    Wm3::Box3f localBox{};
+    moho::math::Box3f localBox{};
     localBox.Center[0] = blueprint.mCollisionOffsetX;
     localBox.Center[1] = blueprint.mCollisionOffsetY + blueprint.mSizeY * 0.5f;
     localBox.Center[2] = blueprint.mCollisionOffsetZ;
@@ -684,13 +684,13 @@ namespace
     out.orient_.y = outY;
     out.orient_.z = outZ;
 
-    const Wm3::Vector3f negChildPos{
+    const moho::math::Vector3f negChildPos{
       -childLocalTransform.pos_.x,
       -childLocalTransform.pos_.y,
       -childLocalTransform.pos_.z,
     };
 
-    Wm3::Vector3f rotatedNegChildPos{};
+    moho::math::Vector3f rotatedNegChildPos{};
     moho::MultQuadVec(&rotatedNegChildPos, &negChildPos, &out.orient_);
     out.pos_.x = rotatedNegChildPos.x + parentComposedTransform.pos_.x;
     out.pos_.y = rotatedNegChildPos.y + parentComposedTransform.pos_.y;
@@ -1054,7 +1054,7 @@ namespace moho
 
     (void)archive->ReadPointerOwned(&mMotor, &owner);
 
-    archive->Read(gpg::RTypeOf<Wm3::AxisAlignedBox3f>(), &mAABox, owner);
+    archive->Read(gpg::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Engine addition (replay keyframes): Entity:GetPosition() returns this one table and updates it
     // in place, so Lua holding it keeps seeing the entity move.
@@ -1162,7 +1162,7 @@ namespace moho
     archive->WritePointer<moho::Motor>(mMotor, gpg::TrackedPointerState::Owned, owner);
 
     // Collision AABB (+0x240): min/max modeled split, first field is min.
-    archive->Write(gpg::RTypeOf<Wm3::AxisAlignedBox3f>(), &mAABox, owner);
+    archive->Write(gpg::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Engine addition (replay keyframes): see MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
@@ -1679,7 +1679,7 @@ namespace moho
    * map water elevation and terrain elevation at spawn coordinates.
    */
   ELayer Entity::GetStartingLayer(
-    const Wm3::Vec3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const ELayer desiredLayer
   ) const
   {
@@ -2064,9 +2064,9 @@ namespace moho
    * What it does:
    * Returns frame velocity from current/previous positions scaled by mVelocityScale.
    */
-  Wm3::Vec3f Entity::GetVelocity() const
+  moho::math::Vector3f Entity::GetVelocity() const
   {
-    Wm3::Vec3f velocity{};
+    moho::math::Vector3f velocity{};
     velocity.x = (mVarDat.mCurTransform.pos_.x - mVarDat.mLastTransform.pos_.x) * mVarDat.mCurImpactValue;
     velocity.y = (mVarDat.mCurTransform.pos_.y - mVarDat.mLastTransform.pos_.y) * mVarDat.mCurImpactValue;
     velocity.z = (mVarDat.mCurTransform.pos_.z - mVarDat.mLastTransform.pos_.z) * mVarDat.mCurImpactValue;
@@ -2187,12 +2187,12 @@ namespace moho
     }
 
     if (boneIndex == -1 && BluePrint != nullptr) {
-      const Wm3::Vector3f localAnchor{
+      const moho::math::Vector3f localAnchor{
         BluePrint->mCollisionOffsetX,
         BluePrint->mCollisionOffsetY + BluePrint->mSizeY * 0.5f,
         BluePrint->mCollisionOffsetZ,
       };
-      const Wm3::Vector3f rotatedAnchor = RotateVectorByQuaternion(curTransform.orient_, localAnchor);
+      const moho::math::Vector3f rotatedAnchor = RotateVectorByQuaternion(curTransform.orient_, localAnchor);
 
       VTransform anchorTransform = curTransform;
       anchorTransform.pos_.x += rotatedAnchor.x;
@@ -2238,7 +2238,7 @@ namespace moho
 
   VTransform ENTITY_BoneLocalTransform(
     RScmResource* const mesh,
-    const Wm3::Vector3f& scale,
+    const moho::math::Vector3f& scale,
     const REntityBlueprint* const blueprint,
     const int boneIndex
   )
@@ -2410,7 +2410,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vec3f probePosition{
+    const moho::math::Vector3f probePosition{
       mVarDat.mCurTransform.pos_.x,
       mVarDat.mCurTransform.pos_.y + 1.0f,
       mVarDat.mCurTransform.pos_.z,
@@ -2439,8 +2439,8 @@ namespace moho
 
     SPhysBodyParams physicsParams{
       1.0f,
-      Wm3::Vector3f{1.0f, 1.0f, 1.0f},
-      Wm3::Vector3f{0.0f, 0.0f, 0.0f},
+      moho::math::Vector3f{1.0f, 1.0f, 1.0f},
+      moho::math::Vector3f{0.0f, 0.0f, 0.0f},
     };
     if (BluePrint != nullptr) {
       physicsParams.collisionOffset.x = BluePrint->mCollisionOffsetX;
@@ -2475,8 +2475,8 @@ namespace moho
    * this entity's cached physics-body lane when present.
    */
   void Entity::AddWorldImpulse(
-    const Wm3::Vec3f& impulse,
-    const Wm3::Vec3f& worldPoint
+    const moho::math::Vector3f& impulse,
+    const moho::math::Vector3f& worldPoint
   )
   {
     SPhysBody* const body = mPhysBody;
@@ -2496,8 +2496,8 @@ namespace moho
    * body lane when present.
    */
   void Entity::AddLocalImpulse(
-    const Wm3::Vec3f& localImpulse,
-    const Wm3::Vec3f& localPoint
+    const moho::math::Vector3f& localImpulse,
+    const moho::math::Vector3f& localPoint
   )
   {
     SPhysBody* const body = mPhysBody;
@@ -2523,8 +2523,8 @@ namespace moho
     AdvanceCoords();
 
     if (mIntelManager && SimulationRef) {
-      const Wm3::Vec3f& position = mVarDat.mCurTransform.pos_;
-      const Wm3::Vec3f probePosition{
+      const moho::math::Vector3f& position = mVarDat.mCurTransform.pos_;
+      const moho::math::Vector3f probePosition{
         position.x,
         position.y + 1.0f,
         position.z,
@@ -3194,7 +3194,7 @@ namespace moho
    * On hit, stamps this entity as the collision source lane in `outResult`.
    */
   bool Entity::Intersects(
-    const Wm3::Sphere3f& sphere,
+    const moho::math::Sphere3f& sphere,
     CollisionResult* const outResult
   )
   {
@@ -3215,7 +3215,7 @@ namespace moho
    * On hit, stamps this entity as the collision source lane in `outResult`.
    */
   bool Entity::Intersects(
-    const Wm3::Box3f& box,
+    const moho::math::Box3f& box,
     CollisionResult* const outResult
   )
   {
@@ -3238,8 +3238,8 @@ namespace moho
    * `outResult`.
    */
   bool Entity::Intersects(
-    const Wm3::Vec3f& lineStart,
-    const Wm3::Vec3f& lineEnd,
+    const moho::math::Vector3f& lineStart,
+    const moho::math::Vector3f& lineEnd,
     CollisionSegmentResult* const outResult
   )
   {
@@ -3259,10 +3259,10 @@ namespace moho
    * Builds a box collision primitive from supplied local box and installs it.
    */
   void Entity::SetCollisionBoxShape(
-    const Wm3::Box3f& localBox
+    const moho::math::Box3f& localBox
   )
   {
-    InstallCollisionPrimitiveAndRefresh(*this, new CColPrimitive<Wm3::Box3f>(localBox));
+    InstallCollisionPrimitiveAndRefresh(*this, new CColPrimitive<moho::math::Box3f>(localBox));
   }
 
   /**
@@ -3272,11 +3272,11 @@ namespace moho
    * Builds a sphere collision primitive from local center/radius and installs it.
    */
   void Entity::SetCollisionSphereShape(
-    const Wm3::Vec3f& localCenter,
+    const moho::math::Vector3f& localCenter,
     const float radius
   )
   {
-    InstallCollisionPrimitiveAndRefresh(*this, new CColPrimitive<Wm3::Sphere3f>(localCenter, radius));
+    InstallCollisionPrimitiveAndRefresh(*this, new CColPrimitive<moho::math::Sphere3f>(localCenter, radius));
   }
 
   /**
@@ -3320,7 +3320,7 @@ namespace moho
       // that same radius -- not `mSizeY * 0.5` -- that is added to
       // `mCollisionOffsetY` to lift the centre off the ground.
       const float radius = BluePrint->mSizeX * 0.5f;
-      const Wm3::Vec3f localCenter{
+      const moho::math::Vector3f localCenter{
         BluePrint->mCollisionOffsetX,
         BluePrint->mCollisionOffsetY + radius,
         BluePrint->mCollisionOffsetZ,
@@ -3344,8 +3344,8 @@ namespace moho
    * What it does:
    * Copies this entity's draw-scale triple `(x,y,z)` into caller storage.
    */
-  Wm3::Vector3f* CopyEntityDrawScaleToVector(
-    Wm3::Vector3f* const outScale,
+  moho::math::Vector3f* CopyEntityDrawScaleToVector(
+    moho::math::Vector3f* const outScale,
     const Entity* const entity
   ) noexcept
   {
@@ -3364,7 +3364,7 @@ namespace moho
    */
   TDatListItem<Entity, EntityDirtyList>* SetEntityDrawScaleAndRelinkCoordNode(
     Entity* const entity,
-    const Wm3::Vector3f* const drawScale
+    const moho::math::Vector3f* const drawScale
   ) noexcept
   {
     entity->mVarDat.mScale.x = drawScale->x;
@@ -3563,12 +3563,12 @@ namespace moho
     return mVarDat.mUnderlayTexture;
   }
 
-  Wm3::Vec3f const& Entity::GetPositionWm3() const noexcept
+  moho::math::Vector3f const& Entity::GetCurrentPosition() const noexcept
   {
     return mVarDat.mCurTransform.pos_;
   }
 
-  VTransform const& Entity::GetTransformWm3() const noexcept
+  VTransform const& Entity::GetCurrentTransform() const noexcept
   {
     return mVarDat.mCurTransform;
   }
@@ -3637,8 +3637,8 @@ namespace moho
     }
 
     if (mIntelManager && SimulationRef) {
-      const Wm3::Vec3f& position = mVarDat.mCurTransform.pos_;
-      const Wm3::Vec3f probePosition{
+      const moho::math::Vector3f& position = mVarDat.mCurTransform.pos_;
+      const moho::math::Vector3f probePosition{
         position.x,
         position.y + 1.0f,
         position.z,
@@ -3684,8 +3684,8 @@ namespace moho
     CollisionShapeBase::ApplyDeferredRelink(relink);
 
     if (mIntelManager && SimulationRef) {
-      const Wm3::Vec3f& position = mVarDat.mCurTransform.pos_;
-      const Wm3::Vec3f probePosition{
+      const moho::math::Vector3f& position = mVarDat.mCurTransform.pos_;
+      const moho::math::Vector3f probePosition{
         position.x,
         position.y + 1.0f,
         position.z,
@@ -3940,7 +3940,7 @@ namespace moho
    *             = (cH*sP, cP*sH, -sH*sP)
    * which is an independent confirmation of the lane order above.
    */
-  Wm3::Quaternionf COORDS_Orient(
+  moho::math::Quaternionf COORDS_Orient(
     const float heading,
     const float pitch
   ) noexcept
@@ -3953,7 +3953,7 @@ namespace moho
     const float cosPitch = fa::cos(halfPitch);
     const float sinPitch = fa::sin(halfPitch);
 
-    Wm3::Quaternionf orientation{};
+    moho::math::Quaternionf orientation{};
     orientation.w = cosHeading * cosPitch;
     orientation.x = sinPitch * cosHeading;
     orientation.y = sinHeading * cosPitch;
@@ -3968,17 +3968,17 @@ namespace moho
    * Builds an orientation quaternion whose forward axis follows `direction`,
    * with fixed fallback quaternions for zero-length and vertical vectors.
    */
-  Wm3::Quaternionf COORDS_Orient(
-    const Wm3::Vector3f& direction
+  moho::math::Quaternionf COORDS_Orient(
+    const moho::math::Vector3f& direction
   ) noexcept
   {
-    Wm3::Vector3f forward = direction;
-    if (Wm3::Vector3f::Normalize(&forward) == 0.0f) {
-      return Wm3::Quaternionf::Identity();
+    moho::math::Vector3f forward = direction;
+    if (moho::math::Vector3f::Normalize(&forward) == 0.0f) {
+      return moho::math::Quaternionf::Identity();
     }
 
-    Wm3::Vector3f right{forward.z, 0.0f, -forward.x};
-    if (Wm3::Vector3f::Normalize(&right) == 0.0f) {
+    moho::math::Vector3f right{forward.z, 0.0f, -forward.x};
+    if (moho::math::Vector3f::Normalize(&right) == 0.0f) {
       // Straight up / straight down: a quarter turn about X, whose sign
       // follows the vertical direction. Memory lanes are
       // {kHalfSqrtTwo, +-kHalfSqrtTwo, 0, 0} - scalar first, matching
@@ -3988,10 +3988,10 @@ namespace moho
       // instead of up/down.
       constexpr float kHalfSqrtTwo = 0.70710677f;
       const float pitchLane = direction.y > 0.0f ? -kHalfSqrtTwo : kHalfSqrtTwo;
-      return Wm3::Quaternionf{kHalfSqrtTwo, pitchLane, 0.0f, 0.0f};
+      return moho::math::Quaternionf{kHalfSqrtTwo, pitchLane, 0.0f, 0.0f};
     }
 
-    const Wm3::Vector3f up{
+    const moho::math::Vector3f up{
       (forward.y * right.z) - (forward.z * right.y),
       (forward.z * right.x) - (right.z * forward.x),
       (right.y * forward.x) - (forward.y * right.x),
@@ -4002,8 +4002,8 @@ namespace moho
     // (x = m12 - m21, y = m20 - m02, z = m01 - m10). The previous inline
     // trace conversion used the column-vector signs and produced the conjugate,
     // so every unit faced the mirror of its path heading while walking.
-    const Wm3::Vector3f rows[3] = {right, up, forward};
-    Wm3::Quaternionf orientation{};
+    const moho::math::Vector3f rows[3] = {right, up, forward};
+    moho::math::Quaternionf orientation{};
     (void)MatrixToQuat(rows, &orientation);
     return orientation;
   }
@@ -4016,7 +4016,7 @@ namespace moho
    * aim and sound lanes from a 3D velocity vector.
    */
   [[nodiscard]] float COORDS_Pitch(
-    const Wm3::Vector3f& velocity
+    const moho::math::Vector3f& velocity
   ) noexcept
   {
     const float length = std::sqrt((velocity.x * velocity.x) + (velocity.y * velocity.y) + (velocity.z * velocity.z));
@@ -4035,7 +4035,7 @@ namespace moho
    * clamped fast-asin polynomial path.
    */
   [[nodiscard]] float COORDS_Pitch(
-    const Wm3::Quaternionf& orientation
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
     float clamped = ((orientation.w * orientation.z) - (orientation.y * orientation.x)) * -2.0f;
@@ -4068,8 +4068,8 @@ namespace moho
    * this helper.
    */
   void COORDS_Tilt(
-    Wm3::Quaternionf* const orientation,
-    Wm3::Vector3f surfaceNormal
+    moho::math::Quaternionf* const orientation,
+    moho::math::Vector3f surfaceNormal
   ) noexcept
   {
     if (orientation == nullptr) {
@@ -4078,27 +4078,27 @@ namespace moho
 
     // 0x0050B829: Wm3 `Vector3::Normalize` (0x00452AF0); 0x0050B836 `jbe`
     // exits on `len <= 0` AND on an unordered (NaN) length.
-    if (!(Wm3::Vector3f::Normalize(&surfaceNormal) > 0.0f)) {
+    if (!(moho::math::Vector3f::Normalize(&surfaceNormal) > 0.0f)) {
       return;
     }
 
-    const Wm3::Quaternionf oldOrientation = *orientation;
-    const Wm3::Vector3f currentUp{
+    const moho::math::Quaternionf oldOrientation = *orientation;
+    const moho::math::Vector3f currentUp{
       ((oldOrientation.y * oldOrientation.x) - (oldOrientation.w * oldOrientation.z)) * 2.0f,
       1.0f - (((oldOrientation.z * oldOrientation.z) + (oldOrientation.x * oldOrientation.x)) * 2.0f),
       ((oldOrientation.z * oldOrientation.y) + (oldOrientation.w * oldOrientation.x)) * 2.0f,
     };
 
-    Wm3::Quaternionf tiltDelta{};
+    moho::math::Quaternionf tiltDelta{};
     (void)BuildTiltShortestArcDelta(surfaceNormal, &tiltDelta, currentUp);
 
     // 0x0050B8DA..0x0050B9C4 inlines `tiltDelta * oldOrientation` with its own
     // accumulation order, which differs from `MultiplyQuat`'s
     // (CAniPoseBone::Rotate's emission) in the x and z lanes. Float addition
     // does not associate, so the grouping is kept exactly.
-    const Wm3::Quaternionf& d = tiltDelta;
-    const Wm3::Quaternionf& q = oldOrientation;
-    Wm3::Quaternionf tilted{};
+    const moho::math::Quaternionf& d = tiltDelta;
+    const moho::math::Quaternionf& q = oldOrientation;
+    moho::math::Quaternionf tilted{};
     tilted.w = ((q.w * d.w - q.x * d.x) - q.y * d.y) - q.z * d.z;
     tilted.x = ((q.z * d.y + q.x * d.w) + q.w * d.x) - q.y * d.z;
     tilted.y = ((q.w * d.y + q.x * d.z) + q.y * d.w) - q.z * d.x;
@@ -4194,7 +4194,7 @@ namespace moho
    * Converts one footprint-origin cell position into world center position and
    * samples terrain/water elevation by requested layer.
    */
-  Wm3::Vector3f COORDS_ToWorldPos(
+  moho::math::Vector3f COORDS_ToWorldPos(
     const STIMap* const map,
     const SOCellPos& cellPos,
     const ELayer layer,
@@ -4202,7 +4202,7 @@ namespace moho
     const int sizeZ
   ) noexcept
   {
-    Wm3::Vector3f outPos{};
+    moho::math::Vector3f outPos{};
     const float worldX = static_cast<float>(cellPos.x) + (static_cast<float>(sizeX) * 0.5f);
     const float worldZ = static_cast<float>(cellPos.z) + (static_cast<float>(sizeZ) * 0.5f);
     outPos.x = worldX;
@@ -4229,7 +4229,7 @@ namespace moho
    * Convenience overload that converts one cell position using a footprint's
    * layer and dimensions.
    */
-  Wm3::Vector3f COORDS_ToWorldPos(
+  moho::math::Vector3f COORDS_ToWorldPos(
     const STIMap* const map,
     const SOCellPos& cellPos,
     const SFootprint& footprint
@@ -4252,13 +4252,13 @@ namespace moho
    * Builds one world-space vector from raw XZ coordinates and samples
    * elevation using footprint occupancy and water rules.
    */
-  Wm3::Vector3f COORDS_ToWorldPos(
+  moho::math::Vector3f COORDS_ToWorldPos(
     const STIMap* const map,
     const SCoordsVec2& worldPos,
     const SFootprint& footprint
   ) noexcept
   {
-    Wm3::Vector3f outPos{};
+    moho::math::Vector3f outPos{};
     outPos.x = worldPos.x;
     outPos.z = worldPos.z;
 
@@ -4286,7 +4286,7 @@ namespace moho
    * Snaps one world XZ center to footprint-origin cell coordinates and returns
    * the corresponding world-aligned snapped position.
    */
-  Wm3::Vector3f COORDS_GridSnap(
+  moho::math::Vector3f COORDS_GridSnap(
     const STIMap* const map,
     const SCoordsVec2& worldPos,
     const SFootprint& footprint,

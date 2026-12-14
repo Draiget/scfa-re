@@ -2785,7 +2785,7 @@ namespace
     {}
     void CreateProp(
       const char*,
-      const Wm3::Vec3f&
+      const moho::math::Vector3f&
     ) override
     {}
     void DestroyEntity(
@@ -2849,7 +2849,7 @@ namespace
     void SetCommandCells(
       moho::CmdId,
       const gpg::core::FastVector<moho::SOCellPos>&,
-      const Wm3::Vector3<float>&
+      const moho::math::Vector3<float>&
     ) override
     {}
     void RemoveCommandFromUnitQueue(
@@ -2876,7 +2876,7 @@ namespace
     }
     void ExecuteDebugCommand(
       const char*,
-      const Wm3::Vector3<float>&,
+      const moho::math::Vector3<float>&,
       uint32_t,
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>&
     ) override

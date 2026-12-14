@@ -782,7 +782,7 @@ namespace moho
     archive->Write(ResolveUnitSerializerType<WeakPtr<Unit>>(), &GuardedUnitRef, ownerRef);
 
     // Guarded-position vector and guarded-by unit set.
-    archive->Write(ResolveUnitSerializerType<Wm3::Vector3f>(), &GuardedPos, ownerRef);
+    archive->Write(ResolveUnitSerializerType<moho::math::Vector3f>(), &GuardedPos, ownerRef);
     archive->Write(ResolveUnitSerializerType<EntitySetTemplate<Unit>>(), &GuardedByList, ownerRef);
 
     // Owned formation instance.
@@ -950,7 +950,7 @@ namespace moho
     archive->Read(ResolveUnitSerializerType<WeakPtr<Unit>>(), &GuardedUnitRef, ownerRef);
 
     // Guarded-position vector and guarded-by unit set.
-    archive->Read(ResolveUnitSerializerType<Wm3::Vector3f>(), &GuardedPos, ownerRef);
+    archive->Read(ResolveUnitSerializerType<moho::math::Vector3f>(), &GuardedPos, ownerRef);
     archive->Read(ResolveUnitSerializerType<EntitySetTemplate<Unit>>(), &GuardedByList, ownerRef);
 #if SCFA_ARCH_64BIT
     mGuardedByHint = 1u; // sim_HotHints

@@ -15,8 +15,8 @@
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/SMinMax.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Vector2.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Vector2.h"
 #include "moho/sim/WaterBodies.h"
 
 namespace moho
@@ -69,15 +69,15 @@ namespace moho
 
   struct GeomLine3
   {
-    Wm3::Vec3f pos; // +0x00
-    Wm3::Vec3f dir; // +0x0C
+    moho::math::Vector3f pos; // +0x00
+    moho::math::Vector3f dir; // +0x0C
     float closest;  // +0x18
     float farthest; // +0x1C
   };
 
   struct VecDist
   {
-    Wm3::Vec3f dir; // +0x00
+    moho::math::Vector3f dir; // +0x00
     float dist;     // +0x0C
   };
 
@@ -114,7 +114,8 @@ namespace moho
    * that file's existing internal call sites. Callers outside `STIMap.cpp`
    * (e.g. the terrain decal-clip pipeline) should use this one.
    */
-  [[nodiscard]] Wm3::Vec3f PlaneIntersection(const GeomLine3& line, const VecDist& plane, CGeomHitResult* outHit);
+  [[nodiscard]] moho::math::Vector3f
+  PlaneIntersection(const GeomLine3& line, const VecDist& plane, CGeomHitResult* outHit);
 
   /**
    * Engine addition, not in the shipped binary: a counter every height field
@@ -225,7 +226,7 @@ namespace moho
      * a live field.
      */
     [[nodiscard]]
-    Wm3::Vec3f GetClampedSamplePoint(std::int32_t x, std::int32_t z) const;
+    moho::math::Vector3f GetClampedSamplePoint(std::int32_t x, std::int32_t z) const;
 
     /**
      * Address: 0x00478470 (FUN_00478470, Moho::CHeightField::GetArrayAt)
@@ -263,7 +264,7 @@ namespace moho
      * gradient normal, and normalizes the output vector.
      */
     [[nodiscard]]
-    Wm3::Vec3f GetNormal(float x, float z) const;
+    moho::math::Vector3f GetNormal(float x, float z) const;
 
     /**
      * Address: 0x00476260 (FUN_00476260, Moho::CHeightField::UpdateError)
@@ -354,7 +355,7 @@ namespace moho
      * Returns tier-cell min/max heights scaled into world units (`x=min`, `y=max`).
      */
     [[nodiscard]]
-    Wm3::Vec2f GetTierBounds(std::int32_t x, std::int32_t z, std::int32_t tier) const;
+    moho::math::Vector2f GetTierBounds(std::int32_t x, std::int32_t z, std::int32_t tier) const;
 
     /**
      * Address: 0x00475BF0 (FUN_00475BF0)
@@ -395,7 +396,7 @@ namespace moho
      * Builds clamped world-space AABB for one tier cell with min/max sampled heights.
      */
     [[nodiscard]]
-    Wm3::AxisAlignedBox3f GetTierBox(std::int32_t x, std::int32_t z, std::int32_t tier) const;
+    moho::math::AxisAlignedBox3f GetTierBox(std::int32_t x, std::int32_t z, std::int32_t tier) const;
 
     /**
      * Address: 0x00577660 (FUN_00577660, Moho::CHeightField::GetBounds3D)
@@ -405,7 +406,7 @@ namespace moho
      * `GetTierBox(0, 0, tierCount)`.
      */
     [[nodiscard]]
-    Wm3::AxisAlignedBox3f GetBounds3D() const;
+    moho::math::AxisAlignedBox3f GetBounds3D() const;
 
     /**
      * Address: 0x00478280 (FUN_00478280, Moho::CHeightField::ConvexIntersection)
@@ -417,7 +418,7 @@ namespace moho
      * convex solid.
      */
     [[nodiscard]]
-    Wm3::AxisAlignedBox3f ConvexIntersection(const CGeomSolid3& solid) const;
+    moho::math::AxisAlignedBox3f ConvexIntersection(const CGeomSolid3& solid) const;
 
     /**
      * Address: 0x004776E0 (FUN_004776E0)
@@ -432,7 +433,8 @@ namespace moho
      * Clips `[min,max]` segment parameter range to map XY bounds and top-height ceiling.
      */
     [[nodiscard]]
-    bool ClipSegmentToWorld(const Wm3::Vec3f& pos, const Wm3::Vec3f& dir, float& min, float& max) const;
+    bool
+    ClipSegmentToWorld(const moho::math::Vector3f& pos, const moho::math::Vector3f& dir, float& min, float& max) const;
 
     /**
      * Address: 0x00476F30 (FUN_00476F30)
@@ -447,7 +449,7 @@ namespace moho
      * Intersects segment line with terrain surface and returns hit point or NaN vector.
      */
     [[nodiscard]]
-    Wm3::Vec3f Intersection(const GeomLine3& line, CGeomHitResult* res) const;
+    moho::math::Vector3f Intersection(const GeomLine3& line, CGeomHitResult* res) const;
 
   private:
     /**
@@ -481,8 +483,13 @@ namespace moho
      * the first terrain-triangle intersection distance.
      */
     [[nodiscard]]
-    bool
-    DoIntersection(const Wm3::Vec3f& pos, const Wm3::Vec3f& dir, float start, float end, CGeomHitResult* res) const;
+    bool DoIntersection(
+      const moho::math::Vector3f& pos,
+      const moho::math::Vector3f& dir,
+      float start,
+      float end,
+      CGeomHitResult* res
+    ) const;
 
     /**
      * Address: 0x004778F0 (FUN_004778F0)
@@ -500,10 +507,10 @@ namespace moho
      */
     [[nodiscard]]
     bool DoIntersectionLL(
-      const Wm3::Vec3f& pos,
-      const Wm3::Vec3f& dir,
-      const Wm3::Vec3f& p1,
-      const Wm3::Vec3f& p2,
+      const moho::math::Vector3f& pos,
+      const moho::math::Vector3f& dir,
+      const moho::math::Vector3f& p1,
+      const moho::math::Vector3f& p2,
       std::int32_t x,
       std::int32_t z,
       float def,
@@ -525,10 +532,10 @@ namespace moho
      */
     [[nodiscard]]
     bool DoIntersectionUR(
-      const Wm3::Vec3f& pos,
-      const Wm3::Vec3f& dir,
-      const Wm3::Vec3f& p1,
-      const Wm3::Vec3f& p2,
+      const moho::math::Vector3f& pos,
+      const moho::math::Vector3f& dir,
+      const moho::math::Vector3f& p1,
+      const moho::math::Vector3f& p2,
       std::int32_t x,
       std::int32_t z,
       float def,
@@ -739,7 +746,7 @@ namespace moho
      * Forwards terrain-normal sampling to the height-field normal helper.
      */
     [[nodiscard]]
-    Wm3::Vec3f GetTerrainNormal(float x, float z) const;
+    moho::math::Vector3f GetTerrainNormal(float x, float z) const;
 
     /**
      * Address: 0x00577B60 (FUN_00577B60)
@@ -752,7 +759,7 @@ namespace moho
      * Returns map world bounds from the coarsest height tier and lifts top Y to water level when enabled.
      */
     [[nodiscard]]
-    Wm3::AxisAlignedBox3f GetBounds3D() const;
+    moho::math::AxisAlignedBox3f GetBounds3D() const;
 
     /**
      * Address: 0x00577BC0 (FUN_00577BC0)
@@ -767,7 +774,7 @@ namespace moho
      * Intersects segment against terrain/water surface and returns hit point.
      */
     [[nodiscard]]
-    Wm3::Vec3f SurfaceIntersection(const GeomLine3& line, CColHitResult* res) const;
+    moho::math::Vector3f SurfaceIntersection(const GeomLine3& line, CColHitResult* res) const;
 
     /**
      * Address: 0x005ADC20 (FUN_005ADC20)
@@ -779,7 +786,7 @@ namespace moho
      * water plane (or above `-10000.0f` when water is disabled).
      */
     [[nodiscard]]
-    bool AboveWater(const Wm3::Vec3f& position) const;
+    bool AboveWater(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x0086DA60 (FUN_0086DA60)
@@ -792,7 +799,7 @@ namespace moho
      * `mPlayableRect` using `[min,max)` bounds.
      */
     [[nodiscard]]
-    bool IsPlayable(const Wm3::Vec3f& position) const;
+    bool IsPlayable(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x0050ACE0 (FUN_0050ACE0)
@@ -813,7 +820,7 @@ namespace moho
      * Returns max(terrain elevation, water elevation when water is enabled).
      */
     [[nodiscard]]
-    float GetSurface(const Wm3::Vec3f& position) const;
+    float GetSurface(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x0062D620 (FUN_0062D620, Moho::STIMap::LookAheadForMaxTerrain)
@@ -823,7 +830,7 @@ namespace moho
      * bounds for long lookahead distances, then applies water-floor rules.
      */
     [[nodiscard]]
-    float LookAheadForMaxTerrain(const Wm3::Vec3f& position, bool flyInWater, float lookahead) const;
+    float LookAheadForMaxTerrain(const moho::math::Vector3f& position, bool flyInWater, float lookahead) const;
 
     /**
      * Address: 0x0062CA60 (FUN_0062CA60, Moho::STIMap::IsWithin)
@@ -833,7 +840,7 @@ namespace moho
      * the whole terrain bounds or the playable-rect bounds.
      */
     [[nodiscard]]
-    bool IsWithin(const Wm3::Vec3f& position, float border, bool wholeMap) const;
+    bool IsWithin(const moho::math::Vector3f& position, float border, bool wholeMap) const;
 
     /**
      * Address: 0x007F7B00 (FUN_007F7B00, Moho::STIMap::GetHeightField)
@@ -898,7 +905,8 @@ namespace moho
 
   private:
     /// Engine addition: `SurfaceIntersection` with water bodies (STIMap.cpp).
-    [[nodiscard]] Wm3::Vec3f SurfaceIntersectionWithWaterBodies(const GeomLine3& line, CColHitResult* res) const;
+    [[nodiscard]] moho::math::Vector3f
+    SurfaceIntersectionWithWaterBodies(const GeomLine3& line, CColHitResult* res) const;
 
   public:
     /**

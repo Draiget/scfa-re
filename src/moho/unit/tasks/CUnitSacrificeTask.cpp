@@ -312,7 +312,7 @@ namespace moho
     case TASKSTATE_Preparing: {
       // Drop any aim the build arm still holds, then walk to the recipient.
       if (IAiBuilder* const builder = owner.AiBuilder; builder != nullptr) {
-        builder->BuilderSetAimTarget(Wm3::Vector3f(0.0f, 0.0f, 0.0f));
+        builder->BuilderSetAimTarget(moho::math::Vector3f(0.0f, 0.0f, 0.0f));
       }
 
       Unit* approachTarget = target;
@@ -334,7 +334,7 @@ namespace moho
 
       // PrepareMove nudges the destination onto a cell the owner may legally
       // occupy, keeping clear of the recipient's skirt.
-      Wm3::Vector3f movePos = approachTarget->GetPosition();
+      moho::math::Vector3f movePos = approachTarget->GetPosition();
       const bool useWholeMap = owner.ArmyRef->UseWholeMap();
       gpg::Rect2f skirtRect = approachTarget->GetSkirtRect();
       (void)owner.PrepareMove(1, &movePos, &skirtRect, useWholeMap);
@@ -354,8 +354,8 @@ namespace moho
     case TASKSTATE_Waiting: {
       // Range is measured edge to edge, so both footprints come off the
       // centre-to-centre distance.
-      const Wm3::Vec3f& targetPos = target->GetPosition();
-      const Wm3::Vec3f& ownerPos = owner.GetPosition();
+      const moho::math::Vector3f& targetPos = target->GetPosition();
+      const moho::math::Vector3f& ownerPos = owner.GetPosition();
       const float deltaX = ownerPos.x - targetPos.x;
       const float deltaZ = ownerPos.z - targetPos.z;
       const float gap = std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ)) - FootprintExtent(owner.GetFootprint()) -

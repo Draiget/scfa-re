@@ -7,7 +7,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/SOCellPos.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -153,7 +153,7 @@ namespace moho
      *
      * VFTable SLOT: 15
      */
-    virtual void BuilderSetAimTarget(Wm3::Vector3f target) = 0;
+    virtual void BuilderSetAimTarget(moho::math::Vector3f target) = 0;
 
     /**
      * Address: 0x0059F650 (FUN_0059F650, ?BuilderGetAimTarget@CAiBuilderImpl@Moho@@UBE?AV?$Vector3@M@Wm3@@XZ)
@@ -161,7 +161,7 @@ namespace moho
      * VFTable SLOT: 16
      */
     [[nodiscard]]
-    virtual Wm3::Vector3f BuilderGetAimTarget() const = 0;
+    virtual moho::math::Vector3f BuilderGetAimTarget() const = 0;
 
     /**
      * Address: 0x0059F670 (FUN_0059F670, ?BuilderSetOnTarget@CAiBuilderImpl@Moho@@UAEX_N@Z)

@@ -48,7 +48,7 @@ namespace gpg
 namespace moho
 {
   VAxes3::VAxes3(
-    const Wm3::Quaternionf&
+    const moho::math::Quaternionf&
   )
   {
     NoEngineDefinition("moho::VAxes3::VAxes3(quat) (MathReflection.cpp)");

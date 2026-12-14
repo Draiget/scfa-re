@@ -15,13 +15,13 @@ namespace moho
    * Expands `quat` into a row-major rotation matrix and multiplies `vec` by
    * its three rows, storing the rotated vector in `dest`.
    */
-  Wm3::Vector3f* MultQuadVec(
-    Wm3::Vector3f* const dest,
-    const Wm3::Vector3f* const vec,
-    const Wm3::Quaternionf* const quat
+  moho::math::Vector3f* MultQuadVec(
+    moho::math::Vector3f* const dest,
+    const moho::math::Vector3f* const vec,
+    const moho::math::Quaternionf* const quat
   )
   {
-    Wm3::Vector3f rows[3]{};
+    moho::math::Vector3f rows[3]{};
     QuatToMatrix(quat, rows);
 
     float* const output = &dest->x;
@@ -45,12 +45,12 @@ namespace moho
    * single trailing subtraction. Float addition does not associate, so the
    * grouping is kept rather than normalised.
    */
-  Wm3::Quaternionf MultiplyQuat(
-    const Wm3::Quaternionf& a,
-    const Wm3::Quaternionf& b
+  moho::math::Quaternionf MultiplyQuat(
+    const moho::math::Quaternionf& a,
+    const moho::math::Quaternionf& b
   ) noexcept
   {
-    Wm3::Quaternionf result{};
+    moho::math::Quaternionf result{};
     result.w = ((a.w * b.w - a.x * b.x) - a.y * b.y) - a.z * b.z;
     result.x = ((a.x * b.w + a.y * b.z) + a.w * b.x) - a.z * b.y;
     result.y = ((a.z * b.x + a.y * b.w) + a.w * b.y) - a.x * b.z;
@@ -64,11 +64,11 @@ namespace moho
    * Scalar-first conjugate: keep `.w`, negate `.x`/`.y`/`.z`, exactly as
    * `VTransform::Inverse` (0x0046FBF0) does at 0x0046FBFB..0x0046FC12.
    */
-  Wm3::Quaternionf ConjugateQuat(
-    const Wm3::Quaternionf& q
+  moho::math::Quaternionf ConjugateQuat(
+    const moho::math::Quaternionf& q
   ) noexcept
   {
-    Wm3::Quaternionf result{};
+    moho::math::Quaternionf result{};
     result.w = q.w;
     result.x = -q.x;
     result.y = -q.y;
@@ -129,16 +129,16 @@ namespace moho
    * What it does:
    * Rotates one vector by the conjugate of one raw quaternion lane set.
    */
-  Wm3::Vector3f* RotateVectorByConjugateQuaternionLanes(
+  moho::math::Vector3f* RotateVectorByConjugateQuaternionLanes(
     const float* const quaternionLanes,
-    Wm3::Vector3f* const outVector,
-    const Wm3::Vector3f* const sourceVector
+    moho::math::Vector3f* const outVector,
+    const moho::math::Vector3f* const sourceVector
   )
   {
     // 0x0062FBA3 copies `[eax+0]` verbatim and 0x0062FBB8 / 0x0062FBC7 /
     // 0x0062FBCC subtract `[eax+4]`, `[eax+8]` and `[eax+0Ch]` from the zero
     // constant `dword_E4F748`: keep lane 0, negate lanes 1-3.
-    Wm3::Quaternionf conjugate{};
+    moho::math::Quaternionf conjugate{};
     conjugate.w = quaternionLanes[0];
     conjugate.x = -quaternionLanes[1];
     conjugate.y = -quaternionLanes[2];
@@ -156,9 +156,9 @@ namespace moho
    * Extracts the quaternion-derived Y-axis matrix column
    * `(m01, m11, m21)` into `outAxis` for one `(w,x,y,z)` quaternion lane.
    */
-  Wm3::Vector3f* QuaternionExtractYAxisColumn(
-    Wm3::Vector3f* const outAxis,
-    const Wm3::Quaternionf* const quaternion
+  moho::math::Vector3f* QuaternionExtractYAxisColumn(
+    moho::math::Vector3f* const outAxis,
+    const moho::math::Quaternionf* const quaternion
   ) noexcept
   {
     const float x = quaternion->x;
@@ -183,8 +183,8 @@ namespace moho
    * corresponding lane in rhs.
    */
   bool QuatsNearEqual(
-    const Wm3::Quaternionf& lhs,
-    const Wm3::Quaternionf& rhs
+    const moho::math::Quaternionf& lhs,
+    const moho::math::Quaternionf& rhs
   ) noexcept
   {
     constexpr float kEps = 1.0e-6f;
@@ -204,7 +204,7 @@ namespace moho
    * the binary precisely.
    */
   void NormalizeQuatInPlace(
-    Wm3::Quaternionf* const quat
+    moho::math::Quaternionf* const quat
   ) noexcept
   {
     constexpr float kEps = 1.0e-6f;
@@ -241,13 +241,13 @@ namespace moho
    * Converts one 3x3 basis matrix (three row vectors) into a quaternion using
    * the binary trace/max-diagonal branch logic.
    */
-  Wm3::Quaternionf* MatrixToQuat(
-    const Wm3::Vector3f* const matrixRows,
-    Wm3::Quaternionf* const out
+  moho::math::Quaternionf* MatrixToQuat(
+    const moho::math::Vector3f* const matrixRows,
+    moho::math::Quaternionf* const out
   ) noexcept
   {
     const auto lane = [matrixRows](const int row, const int col) noexcept -> float {
-      const Wm3::Vector3f& r = matrixRows[row];
+      const moho::math::Vector3f& r = matrixRows[row];
       if (col == 0) {
         return r.x;
       }
@@ -301,13 +301,13 @@ namespace moho
    * Converts one 3x3 basis matrix (row lanes) into quaternion output using
    * the canonical trace/dominant-axis branch variant.
    */
-  Wm3::Quaternionf* MatrixRowsToQuatCanonical(
-    const Wm3::Vector3f* const matrixRows,
-    Wm3::Quaternionf* const out
+  moho::math::Quaternionf* MatrixRowsToQuatCanonical(
+    const moho::math::Vector3f* const matrixRows,
+    moho::math::Quaternionf* const out
   ) noexcept
   {
     const auto lane = [matrixRows](const int row, const int col) noexcept -> float {
-      const Wm3::Vector3f& r = matrixRows[row];
+      const moho::math::Vector3f& r = matrixRows[row];
       if (col == 0) {
         return r.x;
       }
@@ -362,12 +362,12 @@ namespace moho
    * Transposes one 3x3 matrix from column lanes into row lanes, then converts
    * the transposed rows with `MatrixRowsToQuatCanonical`.
    */
-  Wm3::Quaternionf* MatrixColumnsToQuatCanonical(
-    const Wm3::Vector3f* const matrixColumns,
-    Wm3::Quaternionf* const out
+  moho::math::Quaternionf* MatrixColumnsToQuatCanonical(
+    const moho::math::Vector3f* const matrixColumns,
+    moho::math::Quaternionf* const out
   ) noexcept
   {
-    Wm3::Vector3f rows[3]{};
+    moho::math::Vector3f rows[3]{};
     rows[0] = {matrixColumns[0].x, matrixColumns[1].x, matrixColumns[2].x};
     rows[1] = {matrixColumns[0].y, matrixColumns[1].y, matrixColumns[2].y};
     rows[2] = {matrixColumns[0].z, matrixColumns[1].z, matrixColumns[2].z};
@@ -389,10 +389,10 @@ namespace moho
    * hemisphere, performs normalized linear interpolation, and writes into
    * `out`.
    */
-  Wm3::Quaternionf* QuatLERP(
-    const Wm3::Quaternionf* const q1,
-    const Wm3::Quaternionf* const q2,
-    Wm3::Quaternionf* const out,
+  moho::math::Quaternionf* QuatLERP(
+    const moho::math::Quaternionf* const q1,
+    const moho::math::Quaternionf* const q2,
+    moho::math::Quaternionf* const out,
     float amount
   ) noexcept
   {
@@ -450,10 +450,10 @@ namespace moho
    * small or the sin is non-finite. Coincident inputs short-circuit to a copy
    * of q1 into the output. Writes the result into *out and returns it.
    */
-  Wm3::Quaternionf* SLERP(
-    const Wm3::Quaternionf* const q2,
-    const Wm3::Quaternionf* const q1,
-    Wm3::Quaternionf* const out,
+  moho::math::Quaternionf* SLERP(
+    const moho::math::Quaternionf* const q2,
+    const moho::math::Quaternionf* const q1,
+    moho::math::Quaternionf* const out,
     const float t
   ) noexcept
   {
@@ -476,7 +476,7 @@ namespace moho
       tClamped = 0.0f;
     }
 
-    Wm3::Quaternionf rhs{q2->w, q2->x, q2->y, q2->z};
+    moho::math::Quaternionf rhs{q2->w, q2->x, q2->y, q2->z};
     // 0x004EBC80..0x004EBCA6 sums the dot in storage order, w first.
     float dot = (((q1->w * q2->w) + (q1->x * q2->x)) + (q1->y * q2->y)) + (q1->z * q2->z);
 
@@ -514,7 +514,7 @@ namespace moho
     }
 
     // Linear blend + normalize fallback (small angle or non-finite sin).
-    Wm3::Quaternionf blended{
+    moho::math::Quaternionf blended{
       (q1->w * oneMinusT) + (rhs.w * tClamped),
       (q1->x * oneMinusT) + (rhs.x * tClamped),
       (q1->y * oneMinusT) + (rhs.y * tClamped),
@@ -537,7 +537,7 @@ namespace moho
    * unchanged if the half-angle exceeds pi/2 or the axis component is too short.
    */
   bool RotateQuatByAngle(
-    Wm3::Quaternionf* quat,
+    moho::math::Quaternionf* quat,
     float rads
   )
   {
@@ -565,8 +565,8 @@ namespace moho
     }
 
     // Normalize the axis portion
-    Wm3::Vector3f axis{qx, qy, qz};
-    Wm3::Vector3f::Normalize(&axis);
+    moho::math::Vector3f axis{qx, qy, qz};
+    moho::math::Vector3f::Normalize(&axis);
 
     // Apply the partial rotation
     quat->x = axis.x * sinHalf;
@@ -607,15 +607,15 @@ namespace moho
    * (0x0044F880) now does too, and this body consumes both that way.
    */
   void QuatFromVecRot(
-    Wm3::Quaternionf* quat,
-    const Wm3::Vector3f* refAxis,
+    moho::math::Quaternionf* quat,
+    const moho::math::Vector3f* refAxis,
     float rads
   )
   {
-    const Wm3::Vector3f refVec{refAxis->x, refAxis->y, refAxis->z};
+    const moho::math::Vector3f refVec{refAxis->x, refAxis->y, refAxis->z};
 
     // Third column of the rotation matrix - the forward axis.
-    Wm3::Vector3f forwardAxis;
+    moho::math::Vector3f forwardAxis;
     forwardAxis.x = ((quat->x * quat->z) + (quat->w * quat->y)) * 2.0f;
     forwardAxis.y = ((quat->y * quat->z) - (quat->w * quat->x)) * 2.0f;
     forwardAxis.z = 1.0f - ((quat->x * quat->x) + (quat->y * quat->y)) * 2.0f;
@@ -623,7 +623,7 @@ namespace moho
     // Build a delta quaternion that rotates forwardAxis toward refVec; the
     // fallback axis for opposed inputs is +Y (0x0069AA6F/0x0069AA78/0x0069AA87
     // store (0,1,0) at the slot `edi` points to at 0x0069AAF3).
-    Wm3::Quaternionf delta;
+    moho::math::Quaternionf delta;
     (void)QuatCrossAdd(&delta, forwardAxis, refVec, {0.0f, 1.0f, 0.0f});
 
     // Apply partial rotation to the delta quaternion; 0x0069AB15 ignores the
@@ -656,8 +656,8 @@ namespace moho
    * normalized axis in `axisOut` and angle (radians) in `angleRadiansOut`.
    */
   void QuatToAxisAndAngle(
-    const Wm3::Quaternionf& quaternion,
-    Wm3::Vector3f* const axisOut,
+    const moho::math::Quaternionf& quaternion,
+    moho::math::Vector3f* const axisOut,
     float* const angleRadiansOut
   ) noexcept
   {
@@ -701,12 +701,12 @@ namespace moho
    * Converts one axis-angle vector into a quaternion. The vector direction is
    * normalized to become the axis and the magnitude becomes the rotation angle.
    */
-  Wm3::Quaternionf* QuatFromAxisAngleVector(
-    Wm3::Quaternionf* const quat,
-    Wm3::Vector3f axisAngle
+  moho::math::Quaternionf* QuatFromAxisAngleVector(
+    moho::math::Quaternionf* const quat,
+    moho::math::Vector3f axisAngle
   ) noexcept
   {
-    const float angle = Wm3::Vector3f::Normalize(&axisAngle);
+    const float angle = moho::math::Vector3f::Normalize(&axisAngle);
     const float halfAngle = angle * 0.5f;
     const float sinHalfAngle = fa::sinf(halfAngle);
 
@@ -738,12 +738,12 @@ namespace moho
    * lane order exactly. Shared by `CSlaveManipulator::ManipulatorUpdate` and
    * `CThrustManipulator::MoveManipulator` for max-rate-limited reorientation.
    */
-  Wm3::Quaternionf* BlendOrientationDeltaByMaxAngle(
-    const Wm3::Quaternionf& goalOrientation,
-    const Wm3::Quaternionf& currentOrientation,
+  moho::math::Quaternionf* BlendOrientationDeltaByMaxAngle(
+    const moho::math::Quaternionf& goalOrientation,
+    const moho::math::Quaternionf& currentOrientation,
     const float turnStepRadians,
     bool* const outNoStep,
-    Wm3::Quaternionf* const outOrientation
+    moho::math::Quaternionf* const outOrientation
   ) noexcept
   {
     if (outOrientation == nullptr) {
@@ -753,14 +753,14 @@ namespace moho
     // Scalar-first lanes, as stored: [0]=w, [1]=x, [2]=y, [3]=z
     // (0x004EB83F..0x004EB885 read `current` at ebx+0..0xC and `target` at
     // ebp+0..0xC; the conjugate keeps lane 0 and forms lanes 1-3 as `-0.0 - t`).
-    const Wm3::Quaternionf& c = goalOrientation;
-    const Wm3::Quaternionf& t = currentOrientation;
+    const moho::math::Quaternionf& c = goalOrientation;
+    const moho::math::Quaternionf& t = currentOrientation;
     const float tcx = -t.x;
     const float tcy = -t.y;
     const float tcz = -t.z;
 
     // delta = current * conj(target), 0x004EB865..0x004EB942.
-    Wm3::Quaternionf delta{};
+    moho::math::Quaternionf delta{};
     delta.w = ((c.w * t.w - c.x * tcx) - c.y * tcy) - c.z * tcz;
     delta.x = ((c.z * tcy + c.x * t.w) + c.w * tcx) - c.y * tcz;
     delta.y = ((c.y * t.w + c.x * tcz) + c.w * tcy) - c.z * tcx;
@@ -776,7 +776,7 @@ namespace moho
     }
 
     // out = target * clampedDelta, 0x004EB985..0x004EBA48.
-    const Wm3::Quaternionf& d = delta;
+    const moho::math::Quaternionf& d = delta;
     outOrientation->w = ((t.w * d.w - t.x * d.x) - t.y * d.y) - t.z * d.z;
     outOrientation->x = ((t.y * d.z + t.x * d.w) + t.w * d.x) - t.z * d.y;
     outOrientation->y = ((t.z * d.x + t.y * d.w) + t.w * d.y) - t.x * d.z;
@@ -797,10 +797,10 @@ namespace moho
    * Multiplies two row-major 3x3 matrices (`result = a * b`), each stored as three
    * consecutive `Wm3::Vector3f` rows. `result` must not alias `a` or `b`.
    */
-  Wm3::Vector3f* Multiply3x3RowMatrices(
-    Wm3::Vector3f* const result,
-    const Wm3::Vector3f* const a,
-    const Wm3::Vector3f* const b
+  moho::math::Vector3f* Multiply3x3RowMatrices(
+    moho::math::Vector3f* const result,
+    const moho::math::Vector3f* const a,
+    const moho::math::Vector3f* const b
   ) noexcept
   {
     // 0x006D26D2..0x006D26FA: each element starts from a `+0.0` accumulator
@@ -830,8 +830,8 @@ namespace moho
    * Builds a row-major 3x3 rotation matrix (three `Wm3::Vector3f` rows) from
    * heading/pitch/roll Euler angles in radians: `outMatrix = headingY * pitchX * rollZ`.
    */
-  Wm3::Vector3f* BuildRotationMatrixFromEulerHPR(
-    Wm3::Vector3f* const outMatrix,
+  moho::math::Vector3f* BuildRotationMatrixFromEulerHPR(
+    moho::math::Vector3f* const outMatrix,
     const float heading,
     const float pitch,
     const float roll
@@ -844,17 +844,17 @@ namespace moho
     const float cr = fa::cosf(roll);
     const float sr = fa::sinf(roll);
 
-    const Wm3::Vector3f headingMatrix[3] = {
-      Wm3::Vector3f{ch, 0.0f, sh}, Wm3::Vector3f{0.0f, 1.0f, 0.0f}, Wm3::Vector3f{-sh, 0.0f, ch}
+    const moho::math::Vector3f headingMatrix[3] = {
+      moho::math::Vector3f{ch, 0.0f, sh}, moho::math::Vector3f{0.0f, 1.0f, 0.0f}, moho::math::Vector3f{-sh, 0.0f, ch}
     };
-    const Wm3::Vector3f pitchMatrix[3] = {
-      Wm3::Vector3f{1.0f, 0.0f, 0.0f}, Wm3::Vector3f{0.0f, cp, -sp}, Wm3::Vector3f{0.0f, sp, cp}
+    const moho::math::Vector3f pitchMatrix[3] = {
+      moho::math::Vector3f{1.0f, 0.0f, 0.0f}, moho::math::Vector3f{0.0f, cp, -sp}, moho::math::Vector3f{0.0f, sp, cp}
     };
-    const Wm3::Vector3f rollMatrix[3] = {
-      Wm3::Vector3f{cr, -sr, 0.0f}, Wm3::Vector3f{sr, cr, 0.0f}, Wm3::Vector3f{0.0f, 0.0f, 1.0f}
+    const moho::math::Vector3f rollMatrix[3] = {
+      moho::math::Vector3f{cr, -sr, 0.0f}, moho::math::Vector3f{sr, cr, 0.0f}, moho::math::Vector3f{0.0f, 0.0f, 1.0f}
     };
 
-    Wm3::Vector3f pitchRoll[3];
+    moho::math::Vector3f pitchRoll[3];
     (void)Multiply3x3RowMatrices(pitchRoll, pitchMatrix, rollMatrix);
     (void)Multiply3x3RowMatrices(outMatrix, headingMatrix, pitchRoll);
     return outMatrix;
@@ -894,9 +894,9 @@ namespace moho
    * Float addition does not associate; the diagonal sums keep the binary's
    * operand order (`zz+yy`, `zz+xx`, `yy+xx`).
    */
-  Wm3::Vector3f* QuatToMatrix(
-    const Wm3::Quaternionf* const quat,
-    Wm3::Vector3f* const outMatrix
+  moho::math::Vector3f* QuatToMatrix(
+    const moho::math::Quaternionf* const quat,
+    moho::math::Vector3f* const outMatrix
   ) noexcept
   {
     const float w = quat->w;
@@ -997,22 +997,22 @@ namespace moho
    * never stored, so it keeps the x87 exponent range until the lane stores
    * (see `CoordsScaleByInvSqrt`).
    */
-  Wm3::Quaternionf* BuildTiltShortestArcDelta(
-    const Wm3::Vector3f& targetNormal,
-    Wm3::Quaternionf* const outDelta,
-    const Wm3::Vector3f& currentUp
+  moho::math::Quaternionf* BuildTiltShortestArcDelta(
+    const moho::math::Vector3f& targetNormal,
+    moho::math::Quaternionf* const outDelta,
+    const moho::math::Vector3f& currentUp
   ) noexcept
   {
     if (outDelta == nullptr) {
       return nullptr;
     }
 
-    Wm3::Vector3f halfAxis{
+    moho::math::Vector3f halfAxis{
       currentUp.x + targetNormal.x,
       currentUp.y + targetNormal.y,
       currentUp.z + targetNormal.z,
     };
-    (void)Wm3::Vector3f::Normalize(&halfAxis);
+    (void)moho::math::Vector3f::Normalize(&halfAxis);
 
     // 0x0050CBC4..0x0050CBDA sums the dot as `(z*z' + x*x') + y*y'`; float
     // addition does not associate, so the x-first order lands an ULP away.

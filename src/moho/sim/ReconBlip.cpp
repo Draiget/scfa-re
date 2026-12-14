@@ -146,7 +146,7 @@ namespace
     return static_cast<EntId>(sim->mEntityDB->DoReserveId(requestBits));
   }
 
-  [[nodiscard]] Wm3::Vec3f ComputeJamOffset(
+  [[nodiscard]] moho::math::Vector3f ComputeJamOffset(
     Unit* const sourceUnit,
     Sim* const sim
   )
@@ -176,13 +176,13 @@ namespace
     // `Vector3f(FRandGaussian(), 0, FRandGaussian())` arguments right to left.
     const float zGaussian = rng.FRandGaussian();
     const float xGaussian = rng.FRandGaussian();
-    const Wm3::Vec3f spread{xGaussian, 0.0f, zGaussian};
+    const moho::math::Vector3f spread{xGaussian, 0.0f, zGaussian};
 
     const float randomScale = CMersenneTwister::ToUnitFloat(rng.twister.NextUInt32()) * radius;
 
     // 0x005BEA95: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0,
     // not WildMagic's 1e-6 tolerance.
-    Wm3::Vec3f direction{};
+    moho::math::Vector3f direction{};
     (void)NormalizeVectorInto(&direction, spread);
     return {direction.x * randomScale, direction.y * randomScale, direction.z * randomScale};
   }
@@ -956,12 +956,12 @@ const RUnitBlueprint* ReconBlip::GetBlueprint() const
  * Resolves one blip target point: source-unit target point plus jam offset
  * when linked, otherwise root-bone position with blueprint collision-y offset.
  */
-Wm3::Vec3f ReconBlip::GetTargetPoint(
+moho::math::Vector3f ReconBlip::GetTargetPoint(
   const std::int32_t targetPoint
 )
 {
   if (Unit* const sourceUnit = mCreator.GetObjectPtr(); sourceUnit != nullptr) {
-    const Wm3::Vec3f sourceTargetPoint = sourceUnit->GetTargetPoint(targetPoint);
+    const moho::math::Vector3f sourceTargetPoint = sourceUnit->GetTargetPoint(targetPoint);
     return {
       sourceTargetPoint.x + mJamOffset.x,
       sourceTargetPoint.y + mJamOffset.y,
@@ -996,7 +996,7 @@ bool ReconBlip::PickTargetPointAboveWater(
 
   outTargetPoint = -1;
   const STIMap* const mapData = SimulationRef->mMapData;
-  const Wm3::Vec3f position = GetPositionWm3();
+  const moho::math::Vector3f position = GetCurrentPosition();
   const float waterElevation = mapData->GetWaterElevationAt(position.x, position.z); // engine addition: per position
   return position.y > waterElevation;
 }
@@ -1018,7 +1018,7 @@ bool ReconBlip::PickTargetPointBelowWater(
 
   outTargetPoint = -1;
   const STIMap* const mapData = SimulationRef->mMapData;
-  const Wm3::Vec3f position = GetPositionWm3();
+  const moho::math::Vector3f position = GetCurrentPosition();
   const float waterElevation = mapData->GetWaterElevationAt(position.x, position.z); // engine addition: per position
   // 0x005BF5D6: `comiss y,water` / `jbe` -> true, so an unordered (NaN) height
   // reads as below water.

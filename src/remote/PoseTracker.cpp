@@ -325,9 +325,9 @@ namespace scfa::remote
       if (unit == nullptr) {
         return rate * 0.1f;
       }
-      const Wm3::Vec3f velocity = unit->GetVelocity();
+      const moho::math::Vector3f velocity = unit->GetVelocity();
       if (animation.mDirectionalAnim) {
-        const Wm3::Quatf& q = unit->GetTransform().orient_;
+        const moho::math::Quaternionf& q = unit->GetTransform().orient_;
         const float forwardX = 2.0f * (q.x * q.z + q.w * q.y);
         const float forwardY = 2.0f * (q.y * q.z - q.w * q.x);
         const float forwardZ = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);

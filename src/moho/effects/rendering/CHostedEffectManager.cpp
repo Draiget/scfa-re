@@ -69,7 +69,7 @@ namespace moho
   }
 
   IEffect* CHostedEffectManager::HostEmitterAt(
-    const Wm3::Vector3<float>& position,
+    const moho::math::Vector3<float>& position,
     const REmitterBlueprint* const blueprint,
     const int army
   )
@@ -90,7 +90,7 @@ namespace moho
   )
   {
     CEffectImpl* const effect =
-      Link(new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
+      Link(new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
     if (effect == nullptr) {
       return nullptr;
     }
@@ -107,7 +107,7 @@ namespace moho
   )
   {
     CEffectImpl* const effect =
-      Link(new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
+      Link(new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
     if (effect == nullptr) {
       return nullptr;
     }
@@ -126,7 +126,7 @@ namespace moho
   )
   {
     CEffectImpl* const effect =
-      Link(new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
+      Link(new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
     if (effect == nullptr) {
       return nullptr;
     }
@@ -144,7 +144,7 @@ namespace moho
   )
   {
     CEffectImpl* const effect =
-      Link(new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
+      Link(new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), army, blueprint));
     if (effect == nullptr) {
       return nullptr;
     }

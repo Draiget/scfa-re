@@ -57,7 +57,7 @@ namespace moho
       const UserEntity& entity
     ) noexcept
     {
-      const Wm3::Vec3f& pos = entity.mVariableData.mCurTransform.pos_;
+      const moho::math::Vector3f& pos = entity.mVariableData.mCurTransform.pos_;
       return Vector3f{pos.x, pos.y, pos.z};
     }
 
@@ -152,8 +152,8 @@ namespace moho
       const PlannedUnitProxy& proxy
     )
     {
-      const Wm3::Vec3f pos{proxy.mPosition.x, proxy.mPosition.y, proxy.mPosition.z};
-      const Wm3::Quatf identity{0.0f, 0.0f, 0.0f, 1.0f};
+      const moho::math::Vector3f pos{proxy.mPosition.x, proxy.mPosition.y, proxy.mPosition.z};
+      const moho::math::Quaternionf identity{0.0f, 0.0f, 0.0f, 1.0f};
       unit.mTransform.pos_ = pos;
       unit.mTransform.orient_ = identity;
       unit.mVariableData.mCurTransform.pos_ = pos;
@@ -164,7 +164,7 @@ namespace moho
       float halfX = 0.0f;
       float halfZ = 0.0f;
       FootprintHalfSize(proxy.mBlueprint, halfX, halfZ);
-      Wm3::AxisAlignedBox3f bounds;
+      moho::math::AxisAlignedBox3f bounds;
       bounds.Min = {pos.x - halfX, pos.y - 1.0f, pos.z - halfZ};
       bounds.Max = {pos.x + halfX, pos.y + 4.0f, pos.z + halfZ};
       unit.mSpatialDbEntry.UpdateBounds(bounds);
@@ -661,7 +661,7 @@ namespace moho
     case EUnitCommandType::UNITCOMMAND_FormPatrol:
       data.mTarget.mType = EAiTargetType::AITARGET_Ground;
       data.mTarget.mEnt = static_cast<std::int32_t>(ToRaw(EEntityIdSentinel::Invalid));
-      data.mTarget.mPos = Wm3::Vec3f{proxy->mPosition.x, proxy->mPosition.y, proxy->mPosition.z};
+      data.mTarget.mPos = moho::math::Vector3f{proxy->mPosition.x, proxy->mPosition.y, proxy->mPosition.z};
       return true;
     default:
       return false;
@@ -904,7 +904,7 @@ namespace moho
     for (const RallyPointOrder& rally : proxy.mRallyOrders) {
       SSTICommandIssueData command(rally.commandType);
       command.mTarget.mType = rally.targetType;
-      command.mTarget.mPos = Wm3::Vec3f{rally.position.x, rally.position.y, rally.position.z};
+      command.mTarget.mPos = moho::math::Vector3f{rally.position.x, rally.position.y, rally.position.z};
       if (rally.targetType == EAiTargetType::AITARGET_Entity) {
         // The entity may be gone, or be another planned factory: then the order goes to where it was.
         UserEntity* const targetEntity = IsClientOnlyUnitId(rally.targetEntityId)
@@ -1095,7 +1095,7 @@ namespace moho
       if (w <= 0.001f) {
         continue;
       }
-      const Wm3::Vector2f screen = camera.Project(Wm3::Vector3f{p.x, p.y, p.z});
+      const moho::math::Vector2f screen = camera.Project(moho::math::Vector3f{p.x, p.y, p.z});
       const float dx = screen.x - screenX;
       const float dy = screen.y - screenY;
       const float distSq = (dx * dx) + (dy * dy);

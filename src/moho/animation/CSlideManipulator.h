@@ -8,7 +8,7 @@
 #include "moho/animation/IAniManipulator.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -79,7 +79,7 @@ namespace moho
     /// The position, speed and signal one update step leaves.
     struct SSlideStep
     {
-      Wm3::Vector3f mPosition;
+      moho::math::Vector3f mPosition;
       float mSpeed;
       bool mSignal;
     };
@@ -132,8 +132,8 @@ namespace moho
 
     static gpg::RType* sType;
 
-    Wm3::Vector3f mCurrentPosition{}; // +0x80
-    Wm3::Vector3f mGoal{};            // +0x8C
+    moho::math::Vector3f mCurrentPosition{}; // +0x80
+    moho::math::Vector3f mGoal{};            // +0x8C
     float mSpeed = 0.0f;              // +0x98
     float mCurrentSpeed = 0.0f;       // +0x9C
     float mAcceleration = 0.0f;       // +0xA0

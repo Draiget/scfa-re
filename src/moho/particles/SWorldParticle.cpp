@@ -72,9 +72,9 @@ namespace moho
     const gpg::RRef nullOwner{};
     archive->ReadBool(&mDragEnabled);
     archive->ReadFloat(&mResistance);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mPos, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mDir, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mAccel, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mDir, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mAccel, nullOwner);
     archive->ReadFloat(&mInterop);
     archive->ReadFloat(&mLifetime);
     archive->ReadFloat(&mFramerate);
@@ -109,9 +109,9 @@ namespace moho
     const gpg::RRef nullOwner{};
     archive->WriteBool(mDragEnabled);
     archive->WriteFloat(mResistance);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mPos, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mDir, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mAccel, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mDir, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mAccel, nullOwner);
     archive->WriteFloat(mInterop);
     archive->WriteFloat(mLifetime);
     archive->WriteFloat(mFramerate);

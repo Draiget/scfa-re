@@ -1047,9 +1047,9 @@ void moho::CMauiItemList::DoRender(
       rowHeight * static_cast<float>(static_cast<std::uint32_t>(visibleRow)) + font->mAscent + top;
 
     const fa::string& itemText = itemStorage[itemIndex];
-    const Wm3::Vector3f origin{left, baselineY, 0.0f};
-    const Wm3::Vector3f xAxis{1.0f, 0.0f, 0.0f};
-    const Wm3::Vector3f yAxis{0.0f, -1.0f, 0.0f};
+    const moho::math::Vector3f origin{left, baselineY, 0.0f};
+    const moho::math::Vector3f xAxis{1.0f, 0.0f, 0.0f};
+    const moho::math::Vector3f yAxis{0.0f, -1.0f, 0.0f};
     (void)mFont->Render(itemText.c_str(), primBatcher, origin, xAxis, yAxis, textColor, 1.0f, maxAdvance);
   }
 }

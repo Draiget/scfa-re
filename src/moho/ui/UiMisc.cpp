@@ -2657,7 +2657,7 @@ namespace moho
     const CHeightField* const heightField,
     const RUnitBlueprint* const blueprint,
     const GeomCamera3& camera,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     CWldSession* const session,
     CD3DPrimBatcher* const batcher,
     const std::uint32_t color
@@ -2691,9 +2691,9 @@ namespace moho
       thicknessScale = ui_FootprintMinThickness;
     }
 
-    const Wm3::Vector3f topLeft{skirt.x0, skirtY, skirt.z0};
-    const Wm3::Vector3f widthAxis{skirt.x1 - skirt.x0, 0.0f, 0.0f};
-    const Wm3::Vector3f depthAxis{0.0f, 0.0f, skirt.z1 - skirt.z0};
+    const moho::math::Vector3f topLeft{skirt.x0, skirtY, skirt.z0};
+    const moho::math::Vector3f widthAxis{skirt.x1 - skirt.x0, 0.0f, 0.0f};
+    const moho::math::Vector3f depthAxis{0.0f, 0.0f, skirt.z1 - skirt.z0};
 
     DRAW_Rect(batcher, viewDepth * thicknessScale, depthAxis, widthAxis, topLeft, color, heightField, waterElevation);
   }
@@ -2745,7 +2745,7 @@ namespace moho
       gpg::RRef blueprintRef{};
       blueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
 
-      const Wm3::Vector3f position = ResolveCommandIssueHelperAnchorPosition(*helper);
+      const moho::math::Vector3f position = ResolveCommandIssueHelperAnchorPosition(*helper);
 
       const gpg::RRef unitBlueprintRef = gpg::REF_UpcastPtr(blueprintRef, RUnitBlueprint::StaticGetClass());
       DrawUnitSkirt(

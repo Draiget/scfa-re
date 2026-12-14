@@ -14,7 +14,7 @@
 #include "moho/animation/CAniPose.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/resource/SScmFile.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "legacy/algorithms/Sort.h"
 
 namespace
@@ -214,10 +214,10 @@ namespace moho
       // Convert the on-disk 3x4 basis to a quaternion. The binary passes the
       // three rows (first three floats of each) as the "columns" argument of
       // MatrixColumnsToQuatCanonical (FUN_004F0AE0), which transposes them.
-      const Wm3::Vector3f basisColumns[3] = {
-        Wm3::Vector3f{record.mBasisRow0[0], record.mBasisRow0[1], record.mBasisRow0[2]},
-        Wm3::Vector3f{record.mBasisRow1[0], record.mBasisRow1[1], record.mBasisRow1[2]},
-        Wm3::Vector3f{record.mBasisRow2[0], record.mBasisRow2[1], record.mBasisRow2[2]},
+      const moho::math::Vector3f basisColumns[3] = {
+        moho::math::Vector3f{record.mBasisRow0[0], record.mBasisRow0[1], record.mBasisRow0[2]},
+        moho::math::Vector3f{record.mBasisRow1[0], record.mBasisRow1[1], record.mBasisRow1[2]},
+        moho::math::Vector3f{record.mBasisRow2[0], record.mBasisRow2[1], record.mBasisRow2[2]},
       };
       (void)MatrixColumnsToQuatCanonical(basisColumns, &bone.mBoneTransform.orient_);
 
@@ -482,8 +482,8 @@ namespace moho
       }
 
       SAniSkelBone& bone = boneStart[boneIndex];
-      const Wm3::Vec3f localPosition{vertex.mLocalPositionX, vertex.mLocalPositionY, vertex.mLocalPositionZ};
-      Wm3::Vec3f rotatedPosition{};
+      const moho::math::Vector3f localPosition{vertex.mLocalPositionX, vertex.mLocalPositionY, vertex.mLocalPositionZ};
+      moho::math::Vector3f rotatedPosition{};
       MultQuadVec(&rotatedPosition, &localPosition, &bone.mBoneTransform.orient_);
 
       const float mappedX = bone.mBoneTransform.pos_.x + rotatedPosition.x;

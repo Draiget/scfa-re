@@ -478,7 +478,7 @@ namespace moho
    * motion-type occupancy-cap requirement.
    */
   bool CSquad::FitsAt(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
     COGrid* const occupancyGrid = mSim->mOGrid;
@@ -559,8 +559,8 @@ namespace moho
    * immediately; the fallback max-float lane only appears if the slot count
    * collapses to zero after traversal.
    */
-  Wm3::Vector3f* CSquad::GetCenter(
-    Wm3::Vector3f* const outPos
+  moho::math::Vector3f* CSquad::GetCenter(
+    moho::math::Vector3f* const outPos
   ) const
   {
     const std::ptrdiff_t slotCount = mUnits.mVec.end() - mUnits.mVec.begin();
@@ -573,7 +573,7 @@ namespace moho
 
     for (Entity* const* slot = mUnits.mVec.begin(); slot != mUnits.mVec.end(); ++slot) {
       Unit* const unit = static_cast<Unit*>(*slot);
-      const Wm3::Vec3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       outPos->x += unitPosition.x;
       outPos->y += unitPosition.y;
       outPos->z += unitPosition.z;

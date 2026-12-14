@@ -9,7 +9,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptObject.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -80,14 +80,14 @@ namespace moho
     WeakPtr<Entity> mTarget;      // +0x40
     float mRadius;                // +0x48
     float mMaxRadius;             // +0x4C
-    Wm3::Vec3f mOrigin;           // +0x50
+    moho::math::Vector3f mOrigin; // +0x50
     float mAmount;                // +0x5C
     fa::string mType;             // +0x60
     std::uint8_t mDamageFriendly; // +0x7C
     std::uint8_t mDamageNeutral;  // +0x7D
     std::uint8_t mDamageSelf;     // +0x7E
     std::uint8_t pad_7F;          // +0x7F
-    Wm3::Vec3f mVector;           // +0x80
+    moho::math::Vector3f mVector; // +0x80
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CDamage) == 0x8C, "CDamage size must be 0x8C");

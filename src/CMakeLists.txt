@@ -106,7 +106,7 @@ target_compile_definitions(scfa_engine PUBLIC
 target_include_directories(scfa_engine PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}"
   "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
-target_link_libraries(scfa_engine PUBLIC scfa_codegen Wm3Headers)
+target_link_libraries(scfa_engine PUBLIC scfa_codegen)
 # The application shell (src/platform/shell) over SDL3, and the developer windows' Dear ImGui
 # (issues #407, #412).
 target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl)
@@ -383,7 +383,7 @@ target_include_directories(scfa_sim_settings INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}"
   "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
 target_compile_options(scfa_sim_settings INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:${_scfa_main_options}>")
-target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen Wm3Headers)
+target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 
 # MatrixPortable.cpp (scfa_main has its own object of it) is compiled by each program that links
 # scfa_sim, so its object (it has a static initialiser) links after the program's own, as

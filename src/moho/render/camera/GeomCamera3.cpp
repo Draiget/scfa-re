@@ -20,7 +20,8 @@ namespace moho
   // Declared in moho/math/QuaternionMath.h; that header is not included here
   // because its header-scope yaw constants would add dynamic initializers to
   // this translation unit.
-  Wm3::Quaternionf* MatrixColumnsToQuatCanonical(const Wm3::Vector3f* matrixColumns, Wm3::Quaternionf* out) noexcept;
+  moho::math::Quaternionf*
+  MatrixColumnsToQuatCanonical(const moho::math::Vector3f* matrixColumns, moho::math::Quaternionf* out) noexcept;
 
   // Address: 0x00F58E4C (cam_DefaultLOD). Engine addition (dedicated-server plan WPL.4):
   // defined here, beside the camera that reads it, rather than in
@@ -189,7 +190,7 @@ namespace
     };
   }
 
-  [[nodiscard]] Wm3::Plane3f BuildNormalizedPlane(
+  [[nodiscard]] moho::math::Plane3f BuildNormalizedPlane(
     const moho::Vector4f& clipPlane,
     const moho::VMatrix4& matrix
   ) noexcept
@@ -275,35 +276,35 @@ namespace
     moho::GeomCamera3* const camera
   )
   {
-    const Wm3::Plane3f defaultPlane{};
+    const moho::math::Plane3f defaultPlane{};
     camera->solid1.ResizePlanes(kFrustumPlaneCount, defaultPlane);
     camera->solid2.ResizePlanes(kFrustumPlaneCount, defaultPlane);
   }
 
   [[nodiscard]] moho::VMatrix4 BuildLookAtMatrix(
-    const Wm3::Vector3f& eye,
-    const Wm3::Vector3f& target,
-    const Wm3::Vector3f& up
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
+    const moho::math::Vector3f& up
   ) noexcept
   {
     // 0x004EF6E3..0x004EF71D: `[ecx] - [eax]`, and GeomCamera3::LookAt (0x00471540) hands the eye in ECX and the
     // target in EAX (MeshThumbnailRenderer's call at 0x007EB31C..0x007EB34B): the axis points from the target back to
     // the eye, so what the camera looks at lies along its -Z, as ViewInitOrtho's depth lane expects.
-    Wm3::Vector3f forward{eye.x - target.x, eye.y - target.y, eye.z - target.z};
-    if (Wm3::Vector3f::Normalize(&forward) == 0.0f) {
+    moho::math::Vector3f forward{eye.x - target.x, eye.y - target.y, eye.z - target.z};
+    if (moho::math::Vector3f::Normalize(&forward) == 0.0f) {
       forward = {0.0f, 0.0f, 1.0f};
     }
 
-    Wm3::Vector3f right = Wm3::Vector3f::Cross(up, forward);
-    if (Wm3::Vector3f::Normalize(&right) == 0.0f) {
+    moho::math::Vector3f right = moho::math::Vector3f::Cross(up, forward);
+    if (moho::math::Vector3f::Normalize(&right) == 0.0f) {
       // Matches the binary fallback lane when up is collinear with forward.
       right.x = (forward.z * forward.z) - ((-0.0f - forward.x) * forward.y);
       right.y = ((-0.0f - forward.x) * forward.x) - (forward.y * forward.z);
       right.z = (forward.y * forward.y) - (forward.z * forward.x);
-      Wm3::Vector3f::Normalize(&right);
+      moho::math::Vector3f::Normalize(&right);
     }
 
-    const Wm3::Vector3f correctedUp = Wm3::Vector3f::Cross(forward, right);
+    const moho::math::Vector3f correctedUp = moho::math::Vector3f::Cross(forward, right);
 
     moho::VMatrix4 matrix{};
     matrix.r[0] = {right.x, right.y, right.z, 0.0f};
@@ -378,7 +379,7 @@ namespace moho
   GeomCamera3::GeomCamera3()
     : lodScale(1.0f)
   {
-    tranform.orient_ = Wm3::Quatf::Identity();
+    tranform.orient_ = moho::math::Quaternionf::Identity();
     tranform.pos_ = {0.0f, 0.0f, 0.0f};
     viewport = VMatrix4::Identity();
     viewport.r[3] = {0.0f, 0.0f, 1.0f, 1.0f};
@@ -407,7 +408,7 @@ namespace moho
   )
     : lodScale(1.0f)
   {
-    tranform.orient_ = Wm3::Quatf::Identity();
+    tranform.orient_ = moho::math::Quaternionf::Identity();
     tranform.pos_ = {0.0f, 0.0f, 0.0f};
     viewport = VMatrix4::Identity();
     viewport.r[3] = {0.0f, 0.0f, 1.0f, 1.0f};
@@ -558,7 +559,7 @@ namespace moho
    * rectangle into a world-space ray.
    */
   GeomLine3 GeomCamera3::Unproject(
-    const Wm3::Vector2f& screenPoint,
+    const moho::math::Vector2f& screenPoint,
     const float viewportX0,
     const float viewportX1,
     const float viewportY0,
@@ -578,7 +579,7 @@ namespace moho
       farPoint.y - nearPoint.y,
       farPoint.z - nearPoint.z,
     };
-    line.farthest = Wm3::Vector3f::Normalize(&line.dir);
+    line.farthest = moho::math::Vector3f::Normalize(&line.dir);
     line.closest = 0.0f;
     return line;
   }
@@ -592,7 +593,7 @@ namespace moho
    * Unprojects one point expressed in this camera's own viewport pixels.
    */
   GeomLine3 GeomCamera3::Unproject(
-    const Wm3::Vector2f& screenPoint
+    const moho::math::Vector2f& screenPoint
   ) const
   {
     return Unproject(
@@ -613,8 +614,8 @@ namespace moho
    * Projects one world point through view-projection and maps NDC into the
    * caller-provided viewport bounds.
    */
-  Wm3::Vector2f GeomCamera3::Project(
-    const Wm3::Vector3f& worldPoint,
+  moho::math::Vector2f GeomCamera3::Project(
+    const moho::math::Vector3f& worldPoint,
     const float viewportX0,
     const float viewportX1,
     const float viewportY0,
@@ -646,8 +647,8 @@ namespace moho
    * What it does:
    * Projects one world point into current camera viewport coordinates.
    */
-  Wm3::Vector2f GeomCamera3::Project(
-    const Wm3::Vector3f& worldPoint
+  moho::math::Vector2f GeomCamera3::Project(
+    const moho::math::Vector3f& worldPoint
   ) const
   {
     return Project(
@@ -687,7 +688,7 @@ namespace moho
     };
 
     CGeomSolid3 solid;
-    solid.ResizePlanes(kFrustumPlaneCount, Wm3::Plane3f{});
+    solid.ResizePlanes(kFrustumPlaneCount, moho::math::Plane3f{});
     for (std::size_t planeIndex = 0; planeIndex < kFrustumPlaneCount; ++planeIndex) {
       solid.planes_[planeIndex] = BuildNormalizedPlane(clipRectFrustumPlanes[planeIndex], viewProjection);
     }
@@ -722,10 +723,10 @@ namespace moho
    * result into `dest` and returns it for expression chaining.
    */
   VMatrix4* VEC_LookAtMatrix(
-    const Wm3::Vector3f& eye,
-    const Wm3::Vector3f& target,
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
     VMatrix4* const dest,
-    const Wm3::Vector3f& up
+    const moho::math::Vector3f& up
   )
   {
     *dest = BuildLookAtMatrix(eye, target, up);
@@ -741,10 +742,10 @@ namespace moho
    * lanes (`-dot(position, basisAxis)`).
    */
   VMatrix4* VEC_LookAtViewMatrix(
-    const Wm3::Vector3f& eye,
-    const Wm3::Vector3f& target,
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
     VMatrix4* const dest,
-    const Wm3::Vector3f& up
+    const moho::math::Vector3f& up
   )
   {
     VMatrix4 lookAt{};
@@ -796,9 +797,9 @@ namespace moho
    * derived camera state using current projection.
    */
   void GeomCamera3::LookAt(
-    const Wm3::Vector3f& eye,
-    const Wm3::Vector3f& target,
-    const Wm3::Vector3f& up
+    const moho::math::Vector3f& eye,
+    const moho::math::Vector3f& target,
+    const moho::math::Vector3f& up
   )
   {
     const VMatrix4 lookAtMatrix = BuildLookAtMatrix(eye, target, up);
@@ -807,7 +808,7 @@ namespace moho
     // handed to `MatrixColumnsToQuatCanonical` (0x004F0AE0), which transposes
     // them and runs the shared trace/dominant-axis conversion (0x004F0CB0).
     VTransform viewTransform{};
-    const Wm3::Vector3f basis[3] = {
+    const moho::math::Vector3f basis[3] = {
       {lookAtMatrix.r[0].x, lookAtMatrix.r[0].y, lookAtMatrix.r[0].z},
       {lookAtMatrix.r[1].x, lookAtMatrix.r[1].y, lookAtMatrix.r[1].z},
       {lookAtMatrix.r[2].x, lookAtMatrix.r[2].y, lookAtMatrix.r[2].z},
@@ -890,9 +891,9 @@ namespace moho
    * What it does:
    * Encloses eight points in one axis-aligned box.
    */
-  Wm3::AxisAlignedBox3f* EncloseCornerSet(
-    Wm3::AxisAlignedBox3f* const outBox,
-    const Wm3::Vector3f* const corners
+  moho::math::AxisAlignedBox3f* EncloseCornerSet(
+    moho::math::AxisAlignedBox3f* const outBox,
+    const moho::math::Vector3f* const corners
   )
   {
     // Seeded from corner 0, exactly as the binary does - there is no
@@ -901,7 +902,7 @@ namespace moho
     outBox->Max = corners[0];
 
     for (int index = 1; index < kProjectedCornerCount; ++index) {
-      const Wm3::Vector3f& corner = corners[index];
+      const moho::math::Vector3f& corner = corners[index];
       outBox->Min.X() = std::min(outBox->Min.X(), corner.X());
       outBox->Min.Y() = std::min(outBox->Min.Y(), corner.Y());
       outBox->Min.Z() = std::min(outBox->Min.Z(), corner.Z());
@@ -930,20 +931,20 @@ namespace moho
    * `r[0][c] * x + r[1][c] * y + r[2][c] * z + r[3][c]`, and the fourth is
    * the perspective divisor.
    */
-  Wm3::AxisAlignedBox3f* ProjectBoxByMatrix(
+  moho::math::AxisAlignedBox3f* ProjectBoxByMatrix(
     const VMatrix4* const matrix,
-    const Wm3::AxisAlignedBox3f* const box,
-    Wm3::AxisAlignedBox3f* const outBox
+    const moho::math::AxisAlignedBox3f* const box,
+    moho::math::AxisAlignedBox3f* const outBox
   )
   {
-    Wm3::Vector3f corners[kProjectedCornerCount]{};
+    moho::math::Vector3f corners[kProjectedCornerCount]{};
     for (int index = 0; index < kProjectedCornerCount; ++index) {
       const float x = ((index & 1) != 0) ? box->Max.X() : box->Min.X();
       const float y = ((index & 2) != 0) ? box->Max.Y() : box->Min.Y();
       const float z = ((index & 4) != 0) ? box->Max.Z() : box->Min.Z();
 
       const ProjectionPoint projected = ProjectFromMatrix(*matrix, x, y, z);
-      corners[index] = Wm3::Vector3f(projected.x, projected.y, projected.z);
+      corners[index] = moho::math::Vector3f(projected.x, projected.y, projected.z);
     }
 
     return EncloseCornerSet(outBox, corners);

@@ -13,8 +13,8 @@
 #include "moho/script/CScriptEvent.h"
 #include "moho/misc/WeakSet.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Vector3.h"
 
 struct lua_State;
 
@@ -39,7 +39,7 @@ namespace moho
 
   struct SCamShakeParams
   {
-    Wm3::Vec3f mCenter{};   // +0x00
+    moho::math::Vector3f mCenter{}; // +0x00
     float mMaxRange = 0.0f; // +0x0C
     /// Shake magnitude at the epicentre. Named `mMinMagnitude` until the
     /// falloff at 0x007A67C0 was read: `(field@0x14 - field@0x10) * (dist /
@@ -169,19 +169,20 @@ namespace moho
     [[nodiscard]] virtual const GeomCamera3& CameraGetView() const = 0;
 
     /// Slot 3.
-    virtual void CameraSetViewport(const Wm3::Vector2f& viewportOrigin, const Wm3::Vector2f& viewportSize) = 0;
+    virtual void
+    CameraSetViewport(const moho::math::Vector2f& viewportOrigin, const moho::math::Vector2f& viewportSize) = 0;
 
     /// Slot 4.
-    virtual void CameraGetViewport(Wm3::Vector2f& viewportOrigin, Wm3::Vector2f& viewportSize) const = 0;
+    virtual void CameraGetViewport(moho::math::Vector2f& viewportOrigin, moho::math::Vector2f& viewportSize) const = 0;
 
     /// Slot 5.
-    [[nodiscard]] virtual Wm3::Vector2f Project(const Wm3::Vector3f& worldPoint) const = 0;
+    [[nodiscard]] virtual moho::math::Vector2f Project(const moho::math::Vector3f& worldPoint) const = 0;
 
     /// Slot 6.
-    [[nodiscard]] virtual GeomLine3 Unproject(const Wm3::Vector2f& screenPoint) const = 0;
+    [[nodiscard]] virtual GeomLine3 Unproject(const moho::math::Vector2f& screenPoint) const = 0;
 
     /// Slot 7.
-    [[nodiscard]] virtual Wm3::Vector3f CameraScreenToSurface(const Wm3::Vector2f& screenPoint) const = 0;
+    [[nodiscard]] virtual moho::math::Vector3f CameraScreenToSurface(const moho::math::Vector2f& screenPoint) const = 0;
 
     /// Slot 8.
     virtual void CameraReset() = 0;
@@ -190,7 +191,7 @@ namespace moho
     virtual void TargetNothing() = 0;
 
     /// Slot 10.
-    virtual void TargetLocation(const Wm3::Vec3f& position, float seconds) = 0;
+    virtual void TargetLocation(const moho::math::Vector3f& position, float seconds) = 0;
 
     /// Slot 11.
     virtual void TargetEntityBox(UserEntity* entity, float seconds) = 0;
@@ -199,10 +200,11 @@ namespace moho
     virtual void TargetEntities(const WeakSet<UserEntity>& entities, bool trackEntities, float zoom, float seconds) = 0;
 
     /// Slot 13.
-    virtual void TargetBox(const Wm3::AxisAlignedBox3f& targetBox, float seconds) = 0;
+    virtual void TargetBox(const moho::math::AxisAlignedBox3f& targetBox, float seconds) = 0;
 
     /// Slot 14.
-    virtual void TargetManual(const Wm3::Vec3f& position, float heading, float pitch, float zoom, float seconds) = 0;
+    virtual void
+    TargetManual(const moho::math::Vector3f& position, float heading, float pitch, float zoom, float seconds) = 0;
 
     /// Slot 15.
     [[nodiscard]] virtual UserEntity* GetTargetEntity() const = 0;
@@ -214,7 +216,7 @@ namespace moho
     virtual void TargetNextEntity() = 0;
 
     /// Slot 18.
-    [[nodiscard]] virtual const Wm3::Vec3f& CameraGetOffset() const = 0;
+    [[nodiscard]] virtual const moho::math::Vector3f& CameraGetOffset() const = 0;
 
     /// Slot 19.
     [[nodiscard]] virtual float CameraGetTargetZoom() const = 0;
@@ -241,7 +243,7 @@ namespace moho
     virtual void CameraSetHeading(float headingRadians) = 0;
 
     /// Slot 27.
-    virtual void CameraSpin(const Wm3::Vector2f& spinDelta) = 0;
+    virtual void CameraSpin(const moho::math::Vector2f& spinDelta) = 0;
 
     /// Slot 28.
     [[nodiscard]] virtual bool CameraIsRotated() const = 0;
@@ -250,13 +252,13 @@ namespace moho
     virtual void CameraRevertRotation() = 0;
 
     /// Slot 30.
-    virtual void CameraSetPivot(const Wm3::Vector2f& pivot) = 0;
+    virtual void CameraSetPivot(const moho::math::Vector2f& pivot) = 0;
 
     /// Slot 31.
     virtual void CameraZoom(float zoomDelta) = 0;
 
     /// Slot 32.
-    virtual void CameraPan(const Wm3::Vector2f& panDelta) = 0;
+    virtual void CameraPan(const moho::math::Vector2f& panDelta) = 0;
 
     /// Slot 33.
     virtual void CameraSetOrtho(bool enabled) = 0;
@@ -265,7 +267,7 @@ namespace moho
     [[nodiscard]] virtual bool CameraIsOrtho() = 0;
 
     /// Slot 35.
-    [[nodiscard]] virtual float LODMetric(const Wm3::Vec3f& offset) const = 0;
+    [[nodiscard]] virtual float LODMetric(const moho::math::Vector3f& offset) const = 0;
 
     /// Slot 36.
     virtual void SetLODScale(float scale) = 0;
@@ -286,10 +288,10 @@ namespace moho
     [[nodiscard]] virtual gpg::core::FastVectorInline<WeakPtr<UserEntity>>* GetArmyUnitsInFrustum() = 0;
 
     /// Slot 42.
-    [[nodiscard]] virtual Wm3::AxisAlignedBox3f GetViewBox() const = 0;
+    [[nodiscard]] virtual moho::math::AxisAlignedBox3f GetViewBox() const = 0;
 
     /// Slot 43.
-    [[nodiscard]] virtual Wm3::Vector3f GetTargetPosition() const = 0;
+    [[nodiscard]] virtual moho::math::Vector3f GetTargetPosition() const = 0;
 
   protected:
     /**
@@ -521,7 +523,8 @@ namespace moho
      * Updates camera viewport origin/size lanes, rebuilds viewport row-2
      * normalization from row-1, and refreshes zoom-metric aspect scaling.
      */
-    void CameraSetViewport(const Wm3::Vector2f& viewportOrigin, const Wm3::Vector2f& viewportSize) override;
+    void
+    CameraSetViewport(const moho::math::Vector2f& viewportOrigin, const moho::math::Vector2f& viewportSize) override;
     /**
      * Address: 0x007A6B20 (FUN_007A6B20, Moho::CameraImpl::CameraGetViewport)
      * Mangled: ?CameraGetViewport@CameraImpl@Moho@@UBEXAAV?$Vector2@M@Wm3@@0@Z
@@ -529,7 +532,7 @@ namespace moho
      * What it does:
      * Returns current camera viewport origin and viewport size lanes.
      */
-    void CameraGetViewport(Wm3::Vector2f& viewportOrigin, Wm3::Vector2f& viewportSize) const override;
+    void CameraGetViewport(moho::math::Vector2f& viewportOrigin, moho::math::Vector2f& viewportSize) const override;
     /**
      * Address: 0x007A6B50 (FUN_007A6B50, ?Project@CameraImpl@Moho@@UBE?AV?$Vector2@M@Wm3@@ABV?$Vector3@M@4@@Z)
      *
@@ -537,7 +540,7 @@ namespace moho
      * Projects one world-space point through the embedded camera view and
      * returns screen-space coordinates.
      */
-    [[nodiscard]] Wm3::Vector2f Project(const Wm3::Vector3f& worldPoint) const override;
+    [[nodiscard]] moho::math::Vector2f Project(const moho::math::Vector3f& worldPoint) const override;
     /**
      * Address: 0x007A6B70 (FUN_007A6B70, ?Unproject@CameraImpl@Moho@@UBE?AU?$GeomLine3@M@2@ABV?$Vector2@M@Wm3@@@Z)
      *
@@ -545,7 +548,7 @@ namespace moho
      * Builds one world-space ray from a screen-space point using the embedded
      * camera view/projection/viewport lanes.
      */
-    [[nodiscard]] GeomLine3 Unproject(const Wm3::Vector2f& screenPoint) const override;
+    [[nodiscard]] GeomLine3 Unproject(const moho::math::Vector2f& screenPoint) const override;
     /**
      * Address: 0x007A6BB0 (FUN_007A6BB0,
      * ?CameraScreenToSurface@CameraImpl@Moho@@UBE?AV?$Vector3@M@Wm3@@ABV?$Vector2@M@4@@Z)
@@ -554,7 +557,7 @@ namespace moho
      * Unprojects one screen-space point and resolves the terrain/water surface
      * intersection point on the active map.
      */
-    [[nodiscard]] Wm3::Vector3f CameraScreenToSurface(const Wm3::Vector2f& screenPoint) const override;
+    [[nodiscard]] moho::math::Vector3f CameraScreenToSurface(const moho::math::Vector2f& screenPoint) const override;
     /**
      * Address: 0x007A80A0 (FUN_007A80A0, Moho::CameraImpl::CameraReset)
      * Mangled: ?CameraReset@CameraImpl@Moho@@UAEXXZ
@@ -580,7 +583,7 @@ namespace moho
      * Targets one world-space location with optional timed transition and
      * immediate focus/FOV update when `seconds == 0`.
      */
-    void TargetLocation(const Wm3::Vec3f& position, float seconds) override;
+    void TargetLocation(const moho::math::Vector3f& position, float seconds) override;
     /**
      * Address: 0x007A8580 (FUN_007A8580, Moho::CameraImpl::TargetEntityBox)
      * Mangled: ?TargetEntityBox@CameraImpl@Moho@@UAEXPAVUserEntity@2@M@Z
@@ -609,7 +612,7 @@ namespace moho
      * Targets one world-space AABB, derives focus/near-zoom lanes from box
      * bounds, and optionally applies immediate focus+FOV clamping.
      */
-    void TargetBox(const Wm3::AxisAlignedBox3f& targetBox, float seconds) override;
+    void TargetBox(const moho::math::AxisAlignedBox3f& targetBox, float seconds) override;
     /**
      * Address: 0x007A8D40 (FUN_007A8D40, Moho::CameraImpl::TargetManual)
      * Mangled: ?TargetManual@CameraImpl@Moho@@UAEXABV?$Vector3@M@Wm3@@MMMM@Z
@@ -618,7 +621,8 @@ namespace moho
      * Targets one world-space location plus heading/pitch/zoom lanes and
      * either applies the result immediately or seeds Hermite transition state.
      */
-    void TargetManual(const Wm3::Vec3f& position, float heading, float pitch, float zoom, float seconds) override;
+    void
+    TargetManual(const moho::math::Vector3f& position, float heading, float pitch, float zoom, float seconds) override;
     /**
      * Address: 0x007A7290 (FUN_007A7290, Moho::CameraImpl::GetTargetEntity)
      * Mangled: ?GetTargetEntity@CameraImpl@Moho@@UBEPAVUserEntity@2@XZ
@@ -652,7 +656,7 @@ namespace moho
      * What it does:
      * Returns the world-camera offset vector used by listener metric updates.
      */
-    [[nodiscard]] const Wm3::Vec3f& CameraGetOffset() const override;
+    [[nodiscard]] const moho::math::Vector3f& CameraGetOffset() const override;
     /**
      * Address: 0x007A6CA0 (Moho::CameraImpl::CameraGetTargetZoom)
      * Slot: 19
@@ -719,7 +723,7 @@ namespace moho
      * Applies heading/pitch spin deltas from one 2D input vector using
      * zoom-scaled spin speed and clamps pitch to valid camera limits.
      */
-    void CameraSpin(const Wm3::Vector2f& spinDelta) override;
+    void CameraSpin(const moho::math::Vector2f& spinDelta) override;
     /**
      * Address: 0x007A6E30 (FUN_007A6E30, Moho::CameraImpl::CameraIsRotated)
      * Mangled: ?CameraIsRotated@CameraImpl@Moho@@UBE_NXZ
@@ -753,7 +757,7 @@ namespace moho
      * (CameraImpl.cpp). The `Wm3::Vector2f*` return is just the incoming
      * argument left in `eax`; no caller reads it.
      */
-    void CameraSetPivot(const Wm3::Vector2f& pivot) override;
+    void CameraSetPivot(const moho::math::Vector2f& pivot) override;
     /**
      * Address: 0x007A8260 (FUN_007A8260, Moho::CameraImpl::CameraZoom)
      * Mangled: ?CameraZoom@CameraImpl@Moho@@UAEXM@Z
@@ -780,7 +784,7 @@ namespace moho
      * Panning first clears any active entity target through the virtual
      * `TargetNothing` lane.
      */
-    void CameraPan(const Wm3::Vector2f& panDelta) override;
+    void CameraPan(const moho::math::Vector2f& panDelta) override;
     /**
      * Address: 0x007A6A10 (FUN_007A6A10, Moho::CameraImpl::CameraSetOrtho)
      * Mangled: ?CameraSetOrtho@CameraImpl@Moho@@UAEX_N@Z
@@ -801,7 +805,7 @@ namespace moho
      * Address: 0x007A72C0 (FUN_007A72C0, Moho::CameraImpl::LODMetric)
      * Slot: 45
      */
-    [[nodiscard]] float LODMetric(const Wm3::Vec3f& offset) const override;
+    [[nodiscard]] float LODMetric(const moho::math::Vector3f& offset) const override;
     /**
      * Address: 0x007A72F0 (FUN_007A72F0, ?SetLODScale@CameraImpl@Moho@@UAEXM@Z)
      *
@@ -895,7 +899,7 @@ namespace moho
      * Returns an axis-aligned box centered on the target location with half
      * extents derived from half of the current near-zoom lane.
      */
-    [[nodiscard]] Wm3::AxisAlignedBox3f GetViewBox() const override;
+    [[nodiscard]] moho::math::AxisAlignedBox3f GetViewBox() const override;
     /**
      * Address: 0x007A73E0 (FUN_007A73E0, Moho::CameraImpl::GetTargetPosition)
      * Mangled: ?GetTargetPosition@CameraImpl@Moho@@UBE?AV?$Vector3@M@Wm3@@XZ
@@ -903,7 +907,7 @@ namespace moho
      * What it does:
      * Returns current target-position lane by value.
      */
-    [[nodiscard]] Wm3::Vector3f GetTargetPosition() const override;
+    [[nodiscard]] moho::math::Vector3f GetTargetPosition() const override;
 
     /**
      * Address: 0x007A6DE0 (FUN_007A6DE0, Moho::CameraImpl::CameraHoldRotation)
@@ -1022,13 +1026,13 @@ namespace moho
     float mTargetZoom = 0.0f;              // +0x354
     float mNearZoom = 0.0f;                // +0x358
     float mZoom = 0.0f;                    // +0x35C
-    Wm3::Vec3f mOffset{};                  // +0x360
-    Wm3::Vector2f mPivot{};                // +0x36C
+    moho::math::Vector3f mOffset{};        // +0x360
+    moho::math::Vector2f mPivot{};         // +0x36C
     float mHeadingRate = 0.0f;             // +0x374
     float mZoomRate = 0.0f;                // +0x378
     std::int32_t mTargetType = 0;          // +0x37C
-    Wm3::Vec3f mTargetLocation{};          // +0x380
-    Wm3::AxisAlignedBox3f mTargetBox{};    // +0x38C
+    moho::math::Vector3f mTargetLocation{};    // +0x380
+    moho::math::AxisAlignedBox3f mTargetBox{}; // +0x38C
     /// The entities the camera is framing or following. Each node's value is a
     /// `WeakPtr` pushed onto its entity's chain: `push_back` 0x007AE4E0,
     /// `clear` 0x007AE580, the head bought through 0x007AEFA0.
@@ -1044,15 +1048,15 @@ namespace moho
     std::uint8_t mEnableEaseInOut = 0;                     // +0x3CC
     std::uint8_t mPadding0x3CD_[3]{};                      // +0x3CD
     float mNoseCamPitchAdjust = 0.0f;                      // +0x3D0
-    Wm3::Vec3f mTimedMoveOffset{};                         // +0x3D4
+    moho::math::Vector3f mTimedMoveOffset{};               // +0x3D4
     float mTimedMoveZoom = 0.0f;                           // +0x3E0
     float mTimedMoveDuration = 0.0f;                       // +0x3E4
     float mTimedMoveTransitionParam = 0.0f;                // +0x3E8
     float mTimedMoveStartTime = 0.0f;                      // +0x3EC
     float mTimedMovePitch = 0.0f;                          // +0x3F0
     float mTimedMoveHeading = 0.0f;                        // +0x3F4
-    Wm3::Vec3f mHermiteOffsetStartDelta{};                 // +0x3F8
-    Wm3::Vec3f mHermiteOffsetEndDelta{};                   // +0x404
+    moho::math::Vector3f mHermiteOffsetStartDelta{};       // +0x3F8
+    moho::math::Vector3f mHermiteOffsetEndDelta{};         // +0x404
     float mHermiteHeadingStartDelta = 0.0f;                // +0x410
     float mHermiteHeadingEndDelta = 0.0f;                  // +0x414
     float mHermitePitchStartDelta = 0.0f;                  // +0x418

@@ -206,8 +206,8 @@ namespace moho
   /**
    * Address: 0x006545B0 (FUN_006545B0, Moho::CEffectImpl::GetVectorParam)
    */
-  Wm3::Vector3f* CEffectImpl::GetVectorParam(
-    Wm3::Vector3f* const outValue,
+  moho::math::Vector3f* CEffectImpl::GetVectorParam(
+    moho::math::Vector3f* const outValue,
     const std::int32_t paramIndex
   )
   {
@@ -262,7 +262,7 @@ namespace moho
    */
   void CEffectImpl::SetVectorParam(
     const std::int32_t paramIndex,
-    const Wm3::Vector3f* const value
+    const moho::math::Vector3f* const value
   )
   {
     EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first

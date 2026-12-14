@@ -9,7 +9,7 @@
 
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 namespace mirror
 {
@@ -50,7 +50,7 @@ namespace mirror
     float mHeadingOffset; // CAimManipulator only
   };
 
-  float COORDS_Pitch(const Wm3::Vector3f& velocity) noexcept;
+  float COORDS_Pitch(const moho::math::Vector3f& velocity) noexcept;
   void AimSetFiringArc(AimArcLanes& self, AimFiringArc arc);
   void BuilderArmSetAimingArc(
     BuilderArmArcLanes& self,
@@ -63,7 +63,7 @@ namespace mirror
   );
   std::uint8_t BuilderArmUpdateTrackingAxis(
     TrackLanes& self,
-    const Wm3::Vector3f& targetDirection,
+    const moho::math::Vector3f& targetDirection,
     float angleCenter,
     float angleHalfArc,
     float maxSlew,
@@ -71,7 +71,7 @@ namespace mirror
   );
   std::uint8_t AimCheckTracking(
     TrackLanes& self,
-    const Wm3::Vector3f& targetDirection,
+    const moho::math::Vector3f& targetDirection,
     float minAngleCenter,
     float maxAngleHalfRange,
     float maxAngleSlew,
@@ -91,11 +91,11 @@ namespace mirror
   /// box: Center[3], Axis[3][3], Extent[3] (Wm3::Box3f's layout).
   void ProjectBoxOntoAxis(const float* box, const float* axis, float* outMin, float* outMax) noexcept;
   /// moho::VAxes3::VAxes3(quat) into vX, vY, vZ (9 floats).
-  void VAxes3FromQuat(float* outAxes, const Wm3::Quaternionf& orientation);
+  void VAxes3FromQuat(float* outAxes, const moho::math::Quaternionf& orientation);
   /// moho::VMatrix4::Set(quat, vec) into r[4] (16 floats).
-  void VMatrix4Set(float* outRows, const Wm3::Quaternionf& quat, const Wm3::Vector3f& vec);
+  void VMatrix4Set(float* outRows, const moho::math::Quaternionf& quat, const moho::math::Vector3f& vec);
   /// moho::AxisAlignedBoundsFromBox with Wm3::ContAlignedBox inlined.
-  void AxisAlignedBoundsFromBox(const Wm3::Box3f& box, float* outMin, float* outMax);
+  void AxisAlignedBoundsFromBox(const moho::math::Box3f& box, float* outMin, float* outMax);
 
   // Sixth wave (scfa_math_dump calls the engine's own definitions).
   /// moho::CHeightField::GetElevation on the field's data, width and height.

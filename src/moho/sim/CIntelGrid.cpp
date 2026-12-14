@@ -321,7 +321,7 @@ namespace moho
    * Checks one integer grid cell directly against bounds and visibility storage.
    */
   bool CIntelGrid::IsVisible(
-    const Wm3::Vector2i& gridCell
+    const moho::math::Vector2i& gridCell
   ) const
   {
     const std::uint32_t x = static_cast<std::uint32_t>(gridCell.x);
@@ -349,10 +349,10 @@ namespace moho
    * integer-grid visibility lane.
    */
   bool CIntelGrid::IsVisible(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
-    const GridPos gridPosition(const_cast<Wm3::Vec3f*>(&position), static_cast<int>(mGridSize));
+    const GridPos gridPosition(const_cast<moho::math::Vector3f*>(&position), static_cast<int>(mGridSize));
     return IsVisible(gridPosition.x, gridPosition.z);
   }
 
@@ -414,7 +414,7 @@ namespace moho
    * Address: 0x00507670 (FUN_00507670, ?AddCircle@CIntelGrid@Moho@@QAEXABV?$Vector3@M@Wm3@@I@Z)
    */
   void CIntelGrid::AddCircle(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const std::uint32_t radius
   )
   {
@@ -426,7 +426,7 @@ namespace moho
    * Address: 0x00507690 (FUN_00507690, ?SubtractCircle@CIntelGrid@Moho@@QAEXABV?$Vector3@M@Wm3@@I@Z)
    */
   void CIntelGrid::SubtractCircle(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const std::uint32_t radius
   )
   {
@@ -510,14 +510,14 @@ namespace moho
     };
 
     [[nodiscard]] CircleFrame FrameCircle(
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       const std::uint32_t radiusInCells,
       const std::uint32_t gridSize,
       const std::int32_t width
     ) noexcept
     {
       CircleFrame frame;
-      Wm3::Vec3f mutablePos = position;
+      moho::math::Vector3f mutablePos = position;
       frame.gridPos = GridPos(&mutablePos, static_cast<std::int32_t>(gridSize));
       frame.radius = static_cast<std::int32_t>(radiusInCells);
 
@@ -691,7 +691,7 @@ namespace moho
    * Address: 0x00507540 (FUN_00507540, ?Raster@CIntelGrid@Moho@@AAEXABV?$Vector3@M@Wm3@@I_N@Z)
    */
   void CIntelGrid::Raster(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const std::uint32_t radiusInCells,
     const bool doAdd
   )
@@ -748,8 +748,8 @@ namespace moho
   }
 
   void CIntelGrid::MoveCircle(
-    const Wm3::Vec3f& from,
-    const Wm3::Vec3f& to,
+    const moho::math::Vector3f& from,
+    const moho::math::Vector3f& to,
     const std::uint32_t radius
   )
   {
@@ -801,8 +801,8 @@ namespace moho
   }
 
   void CIntelGrid::MoveCircleDiff(
-    const Wm3::Vec3f& from,
-    const Wm3::Vec3f& to,
+    const moho::math::Vector3f& from,
+    const moho::math::Vector3f& to,
     const std::uint32_t radius
   )
   {

@@ -369,10 +369,10 @@ namespace
   }
 
   [[nodiscard]] bool IsValidTargetPosition(
-    const Wm3::Vec3f& targetPosition
+    const moho::math::Vector3f& targetPosition
   ) noexcept
   {
-    return Wm3::Vector3fIsntNaN(&targetPosition);
+    return moho::math::Vector3fIsntNaN(&targetPosition);
   }
 
   [[nodiscard]] bool IsDuplicateSuppressionCommand(
@@ -541,7 +541,7 @@ namespace
           sameTarget = commandIssueData.mTarget.mEntityId == currentCommand->mVarDat.mTarget1.mEntityId;
           break;
         case EAiTargetType::AITARGET_Ground: {
-          const Wm3::Vec3f& currentTargetPos = currentCommand->mVarDat.mTarget1.mPos;
+          const moho::math::Vector3f& currentTargetPos = currentCommand->mVarDat.mTarget1.mPos;
           const float dx = commandIssueData.mTarget.mPos.x - currentTargetPos.x;
           const float dy = commandIssueData.mTarget.mPos.y - currentTargetPos.y;
           const float dz = commandIssueData.mTarget.mPos.z - currentTargetPos.z;
@@ -562,7 +562,7 @@ namespace
     }
 
     if (commandIssueData.mTarget.mType != EAiTargetType::AITARGET_None) {
-      const Wm3::Vec3f targetPosition =
+      const moho::math::Vector3f targetPosition =
         targetEntity != nullptr ? targetEntity->mVarDat.mCurTransform.pos_ : commandIssueData.mTarget.mPos;
       CArmyImpl* const army = unit->ArmyRef;
 

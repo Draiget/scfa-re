@@ -869,15 +869,15 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       if (session == nullptr || session->FocusArmy < 0) {
         return true;
       }
-      static const Wm3::Vector2f kAxes[2] = {Wm3::Vector2f{1.0f, 0.0f}, Wm3::Vector2f{0.0f, 1.0f}};
-      Wm3::Box2f box;
+      static const moho::math::Vector2f kAxes[2] = {moho::math::Vector2f{1.0f, 0.0f}, moho::math::Vector2f{0.0f, 1.0f}};
+      moho::math::Box2f box;
       box.Center.x = x;
       box.Center.y = z;
       box.Axis[0] = kAxes[0];
       box.Axis[1] = kAxes[1];
       box.Extent[0] = 0.5f;
       box.Extent[1] = 0.5f;
-      gpg::fastvector_n<Wm3::Circle2f, VisionDB::kVisibleCircleInlineCapacity> circles;
+      gpg::fastvector_n<moho::math::Circle2f, VisionDB::kVisibleCircleInlineCapacity> circles;
       session->mVisionDb.CollectVisibleCircles(circles, box, std::min(std::max(REN_GetSimDeltaSeconds(), 0.0f), 1.0f));
       for (std::size_t i = 0; i < circles.size(); ++i) {
         const float dx = x - circles[i].Center.x;
@@ -1604,7 +1604,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     // the window follows the point of the water the middle of the view looks at
     const float w = camera.viewport.r[3].z;
     const float h = camera.viewport.r[3].w;
-    const GeomLine3 ray = camera.Unproject(Wm3::Vector2f(w * 0.5f, h * 0.5f));
+    const GeomLine3 ray = camera.Unproject(moho::math::Vector2f(w * 0.5f, h * 0.5f));
     float centreX = s.centreX;
     float centreZ = s.centreZ;
     if (s.hasBodies && ren_WaterDomains != 0 && s.field != nullptr) {

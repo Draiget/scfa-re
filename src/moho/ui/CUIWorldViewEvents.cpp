@@ -77,13 +77,13 @@ namespace
    * Converts one normalized device coordinate point into viewport pixel space
    * and floors X/Y lanes to match Lua-facing screen position semantics.
    */
-  [[nodiscard]] Wm3::Vector3f ProjectNormalizedScreenPointToViewportFloor(
-    const Wm3::Vector2f& normalizedPoint,
+  [[nodiscard]] moho::math::Vector3f ProjectNormalizedScreenPointToViewportFloor(
+    const moho::math::Vector2f& normalizedPoint,
     const float viewportWidth,
     const float viewportHeight
   ) noexcept
   {
-    Wm3::Vector3f screenPoint{};
+    moho::math::Vector3f screenPoint{};
     screenPoint.x = std::floor(((normalizedPoint.x - -1.0f) * viewportWidth) * 0.5f);
     screenPoint.y = std::floor(((-viewportHeight * (normalizedPoint.y - -1.0f)) * 0.5f) + viewportHeight);
     screenPoint.z = 0.0f;
@@ -181,7 +181,7 @@ int moho::cfunc_CUIWorldViewProjectMultipleL(
   const GeomCamera3& view = camera->CameraGetView();
 
   const auto readVector = [L](const int index) {
-    Wm3::Vector3f vector{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f vector{0.0f, 0.0f, 0.0f};
     if (lua_istable(L, index)) {
       float* const components[3] = {&vector.x, &vector.y, &vector.z};
       for (int component = 0; component < 3; ++component) {
@@ -198,7 +198,7 @@ int moho::cfunc_CUIWorldViewProjectMultipleL(
   const int resultIndex = lua_gettop(L);
   lua_pushnil(L);
   while (lua_next(L, 2) != 0) {
-    const Wm3::Vector2f screen = view.Project(readVector(lua_gettop(L)));
+    const moho::math::Vector2f screen = view.Project(readVector(lua_gettop(L)));
     lua_pushvalue(L, -2);
     lua_newtable(L);
     lua_pushnumber(L, screen.x);
@@ -253,8 +253,8 @@ int moho::cfunc_CUIWorldViewIsInViewL(
   bool inView = false;
   if (camera != nullptr) {
     const LuaPlus::LuaObject worldPointObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f worldPoint = SCR_FromLuaCopy<Wm3::Vector3f>(worldPointObject);
-    inView = camera->CameraGetView().solid2.Intersects(Wm3::Sphere3f(worldPoint, 1.0f));
+    const moho::math::Vector3f worldPoint = SCR_FromLuaCopy<moho::math::Vector3f>(worldPointObject);
+    inView = camera->CameraGetView().solid2.Intersects(moho::math::Sphere3f(worldPoint, 1.0f));
   }
   lua_pushboolean(state->m_state, inView ? 1 : 0);
   return 1;
@@ -333,8 +333,8 @@ void moho::UIBuildDragger::ReleaseDrag(
     if (dragBuildSnapshot.ContainsBit(blueprintOrdinal)) {
       // Blueprint participates in DRAGBUILD: refresh the drag-end to the
       // current surface intersection of the event's screen-space cursor.
-      const Wm3::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
-      const Wm3::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
+      const moho::math::Vector2f mousePos(eventData->mMousePos.x, eventData->mMousePos.y);
+      const moho::math::Vector3f surfacePoint = mCam->CameraScreenToSurface(mousePos);
       if (IsValidVector3f(surfacePoint)) {
         mEnd = surfacePoint;
         mWldView->mStart = mStart;
@@ -462,7 +462,7 @@ std::shared_ptr<moho::MeshInstance> moho::CBuildDragPreview::CreateBuildPreviewM
 
   moho::RMeshBlueprint* const meshBlueprint = mSession->mRules->GetMeshBlueprint(blueprint->Display.MeshBlueprint);
   const float uniformScale = blueprint->Display.UniformScale;
-  const Wm3::Vector3f previewScale(uniformScale, uniformScale, uniformScale);
+  const moho::math::Vector3f previewScale(uniformScale, uniformScale, uniformScale);
 
   moho::MeshInstance* const meshInstance = moho::MeshRenderer::GetInstance()->CreateMeshInstance(
     moho::WLD_GetActiveSession()->mGameTick,
@@ -685,7 +685,7 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
       );
 
       const float uniformScale = unitBlueprint->Display.UniformScale;
-      const Wm3::Vector3f ghostScale(uniformScale, uniformScale, uniformScale);
+      const moho::math::Vector3f ghostScale(uniformScale, uniformScale, uniformScale);
       ghost.reset(
         moho::MeshRenderer::GetInstance()->CreateMeshInstance(
           session->mGameTick, kQueuedBuildGhostColor, meshBlueprint, ghostScale, false, ghostMaterial
@@ -699,7 +699,7 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
     // Ghosts never rotate - the stance is the identity orientation at the
     // order's own anchor, and start == end so nothing interpolates.
     moho::VTransform stance;
-    stance.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
+    stance.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     stance.pos_ = moho::ResolveCommandIssueHelperAnchorPosition(*helper);
     ghost->SetStance(stance, stance);
   }
@@ -781,9 +781,9 @@ namespace
   /// publishes into both world-view preview lanes (0x00823BEF sources the same
   /// quiet NaN into x/y/z; the guard word at 0x010C7AB0 is MSVC's magic-static
   /// machinery, which C++ provides for free).
-  [[nodiscard]] const Wm3::Vector3f& InvalidBuildDragVector() noexcept
+  [[nodiscard]] const moho::math::Vector3f& InvalidBuildDragVector() noexcept
   {
-    static const Wm3::Vector3f sInvalid(
+    static const moho::math::Vector3f sInvalid(
       std::numeric_limits<float>::quiet_NaN(),
       std::numeric_limits<float>::quiet_NaN(),
       std::numeric_limits<float>::quiet_NaN()
@@ -1020,7 +1020,7 @@ void moho::UIBuildDragger::DragRelease(
   ReleaseDrag(eventData);
   IssueBuildDragOrders(this, eventData);
 
-  const Wm3::Vector3f& invalid = InvalidBuildDragVector();
+  const moho::math::Vector3f& invalid = InvalidBuildDragVector();
   mWldView->mStart = invalid;
   mWldView->mEnd = invalid;
 
@@ -1086,8 +1086,8 @@ void moho::CBuildDragPreview::UpdateDragPreview()
 
   // An invalid drag start means "no drag yet" - the preview collapses onto the
   // cursor cell.
-  Wm3::Vector3f dragStart = mStart;
-  Wm3::Vector3f dragEnd = mEnd;
+  moho::math::Vector3f dragStart = mStart;
+  moho::math::Vector3f dragEnd = mEnd;
   if (!moho::IsValidVector3f(dragStart)) {
     dragStart = mode.mMouseDragStart.mMouseWorldPos;
     dragEnd = dragStart;
@@ -1157,10 +1157,10 @@ void moho::CBuildDragPreview::UpdateDragPreview()
       };
       // A template stamp is placed relative to a plain 1x1 cell origin; each
       // entry carries its own offset and its own blueprint.
-      const Wm3::Vector3f stampOrigin = moho::COORDS_ToWorldPos(map, cell, moho::LAYER_None, 1, 1);
+      const moho::math::Vector3f stampOrigin = moho::COORDS_ToWorldPos(map, cell, moho::LAYER_None, 1, 1);
 
       for (const moho::SBuildTemplateInfo& entry : buildTemplate) {
-        const Wm3::Vector3f entryPosition{
+        const moho::math::Vector3f entryPosition{
           stampOrigin.x + entry.mPos.x, stampOrigin.y + entry.mPos.y, stampOrigin.z + entry.mPos.z
         };
 
@@ -1177,8 +1177,8 @@ void moho::CBuildDragPreview::UpdateDragPreview()
         }
 
         moho::VTransform stance;
-        stance.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
-        stance.pos_ = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+        stance.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
+        stance.pos_ = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
         const std::uint32_t previewColor =
           moho::EvaluateBuildTemplatePlacementPreview(entryPosition, entryBlueprint, *mSession, stance);
 
@@ -1208,7 +1208,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
         static_cast<std::int16_t>(static_cast<std::int32_t>(step.mX)),
         static_cast<std::int16_t>(static_cast<std::int32_t>(step.mZ))
       };
-      const Wm3::Vector3f cellPosition = moho::COORDS_ToWorldPos(
+      const moho::math::Vector3f cellPosition = moho::COORDS_ToWorldPos(
         map, cell, static_cast<moho::ELayer>(footprint.mOccupancyCaps), footprint.mSizeX, footprint.mSizeZ
       );
 
@@ -1221,8 +1221,8 @@ void moho::CBuildDragPreview::UpdateDragPreview()
       }
 
       moho::VTransform stance;
-      stance.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
-      stance.pos_ = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+      stance.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
+      stance.pos_ = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
       const std::uint32_t previewColor =
         moho::EvaluateCommandModeBuildPlacementPreview(mode, cellPosition, *mSession, stance);
 
@@ -1782,7 +1782,7 @@ int moho::cfunc_CUIWorldViewZoomScaleL(
       LuaPlus::LuaStackObject::TypeError(&xArg, "number");
     }
     float zoomAnchor[2] = {static_cast<float>(lua_tonumber(state->m_state, 2)), y};
-    camera->CameraSetPivot(Wm3::Vector2f(zoomAnchor[0], zoomAnchor[1]));
+    camera->CameraSetPivot(moho::math::Vector2f(zoomAnchor[0], zoomAnchor[1]));
 
     moho::CameraImpl* const wheelCamera = worldView->GetCamera();
     LuaPlus::LuaStackObject wheelDeltaArg(state, 5);
@@ -1847,10 +1847,10 @@ int moho::cfunc_UnProjectL(
   moho::CameraImpl* const camera = worldView->GetCamera();
 
   const LuaPlus::LuaObject screenPointObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector2f screenPoint = SCR_FromLuaCopy<Wm3::Vector2f>(screenPointObject);
+  const moho::math::Vector2f screenPoint = SCR_FromLuaCopy<moho::math::Vector2f>(screenPointObject);
 
-  const Wm3::Vector3f worldPoint = camera->CameraScreenToSurface(screenPoint);
-  LuaPlus::LuaObject worldPointObject = SCR_ToLua<Wm3::Vector3f>(state, worldPoint);
+  const moho::math::Vector3f worldPoint = camera->CameraScreenToSurface(screenPoint);
+  LuaPlus::LuaObject worldPointObject = SCR_ToLua<moho::math::Vector3f>(state, worldPoint);
   worldPointObject.PushStack(state);
   return 1;
 }
@@ -1911,13 +1911,13 @@ int moho::cfunc_CUIWorldViewProjectL(
   }
 
   const LuaPlus::LuaObject worldPointObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f worldPoint = SCR_FromLuaCopy<Wm3::Vector3f>(worldPointObject);
+  const moho::math::Vector3f worldPoint = SCR_FromLuaCopy<moho::math::Vector3f>(worldPointObject);
 
   const float height = CScriptLazyVar_float::GetValue(&worldView->mHeightLV);
   const float width = CScriptLazyVar_float::GetValue(&worldView->mWidthLV);
 
-  const Wm3::Vector2f projectedPoint = camera->CameraGetView().Project(worldPoint, 0.0f, width, height, 0.0f);
-  LuaPlus::LuaObject projectedPointObject = SCR_ToLua<Wm3::Vector2f>(state, projectedPoint);
+  const moho::math::Vector2f projectedPoint = camera->CameraGetView().Project(worldPoint, 0.0f, width, height, 0.0f);
+  LuaPlus::LuaObject projectedPointObject = SCR_ToLua<moho::math::Vector2f>(state, projectedPoint);
   projectedPointObject.PushStack(state);
   return 1;
 }
@@ -2719,7 +2719,7 @@ void moho::CUIWorldView::DoRender(
         // control extent, not its right/bottom edges. The invented `right - left` /
         // `bottom - top` gave the minimap a 228x19 viewport - a sliver a few pixels
         // tall - instead of its real 253x211.
-        camera->CameraSetViewport(Wm3::Vector2f(left, top), Wm3::Vector2f(width, height));
+        camera->CameraSetViewport(moho::math::Vector2f(left, top), moho::math::Vector2f(width, height));
       }
     }
     return;
@@ -2758,7 +2758,7 @@ void moho::CUIWorldView::DoRender(
  * both flagged at their call sites.
  */
 void moho::CUIWorldView::UpdateSelection(
-  const Wm3::Vector2f& mouseScreenPos
+  const moho::math::Vector2f& mouseScreenPos
 )
 {
   MouseInfo hit;
@@ -2848,9 +2848,9 @@ void moho::CUIWorldView::UpdateSelection(
           // Tight zoom on a mobile unit: exact oriented-mesh pick test
           // against the camera's screen-point pick ray.
           const GeomLine3 pickRay = cameraView.Unproject(mouseScreenPos);
-          const Wm3::Line3f wmPickRay(pickRay.pos, pickRay.dir);
+          const moho::math::Line3f wmPickRay(pickRay.pos, pickRay.dir);
           mesh->UpdateInterpolatedFields();
-          if (!Wm3::TestLine3Box3(wmPickRay, mesh->box)) {
+          if (!moho::math::TestLine3Box3(wmPickRay, mesh->box)) {
             continue;
           }
         } else {
@@ -2882,7 +2882,7 @@ void moho::CUIWorldView::UpdateSelection(
             boxZMin = centerZ - halfZ;
           }
 
-          const Wm3::AxisAlignedBox3f selectionBounds{{boxXMin, boxYMin, boxZMin}, {boxXMax, boxYMax, boxZMax}};
+          const moho::math::AxisAlignedBox3f selectionBounds{{boxXMin, boxYMin, boxZMin}, {boxXMax, boxYMax, boxZMax}};
           if (!selectionSolid.Intersects(selectionBounds)) {
             continue;
           }
@@ -2891,8 +2891,8 @@ void moho::CUIWorldView::UpdateSelection(
 
       // Interpolation alpha reads the still-zero (from entry) `mIsDragger`
       // scratch slot - i.e. always 0.0f (last-known/non-interpolated pose).
-      const Wm3::Vec3f interpolatedPosition = candidate->GetInterpolatedPosition(0.0f);
-      const Wm3::Vector2f projected = cameraView.Project(interpolatedPosition);
+      const moho::math::Vector3f interpolatedPosition = candidate->GetInterpolatedPosition(0.0f);
+      const moho::math::Vector2f projected = cameraView.Project(interpolatedPosition);
       const float dx = projected.x - mouseScreenPos.x;
       const float dy = projected.y - mouseScreenPos.y;
       const float distSq = (dx * dx) + (dy * dy);
@@ -2964,7 +2964,7 @@ void moho::CUIWorldView::UpdateSelection(
           if (candidate->mArmy != mWldSession->GetFocusUserArmy()) {
             continue;
           }
-          const Wm3::Vector2f projected = cameraView.Project(holoPos);
+          const moho::math::Vector2f projected = cameraView.Project(holoPos);
           const float dx = projected.x - mouseScreenPos.x;
           const float dy = projected.y - mouseScreenPos.y;
           const float distSq = (dx * dx) + (dy * dy);
@@ -3027,7 +3027,7 @@ void moho::CUIWorldView::UpdateSelection(
         // Search center: the raycast hit position, inset by half the
         // building's footprint so the deposit search starts from the
         // building's own placement anchor rather than its cursor corner.
-        Wm3::Vec3f searchCenter = hit.mMouseWorldPos;
+        moho::math::Vector3f searchCenter = hit.mMouseWorldPos;
         searchCenter.z = searchCenter.z - (static_cast<float>(buildBlueprint->mFootprint.mSizeZ) * 0.5f);
         searchCenter.x = searchCenter.x - (static_cast<float>(buildBlueprint->mFootprint.mSizeX) * 0.5f);
 
@@ -3121,7 +3121,7 @@ namespace
    * (0x00870787 / 0x0087082C).
    */
   [[nodiscard]] moho::SMauiMousePos ToHintBannerPos(
-    const Wm3::Vector2f& screenPos
+    const moho::math::Vector2f& screenPos
   ) noexcept
   {
     return moho::SMauiMousePos{screenPos.x, screenPos.y};
@@ -3261,7 +3261,7 @@ bool moho::CUIWorldView::HandleEvent(
   }
 
   if (sMouseIsScrubbing == 0u) {
-    UpdateSelection(Wm3::Vector2f(eventData.mMousePos.x, eventData.mMousePos.y));
+    UpdateSelection(moho::math::Vector2f(eventData.mMousePos.x, eventData.mMousePos.y));
   }
 
   MouseInfo& cursorInfo = mWldSession->CursorInfo();
@@ -3384,7 +3384,7 @@ bool moho::CUIWorldView::HandleEvent(
           // With cursor fixing on, the pointer is pinned to the scrub anchor
           // and the accumulated scrub delta is the motion; with it off, the
           // delta is measured against the previous sample.
-          Wm3::Vector2f spinDelta;
+          moho::math::Vector2f spinDelta;
           if (ui_DisableCursorFixing) {
             spinDelta.x = cursorInfo.mMouseScreenPos.x - mLastCursorScreenPos.x;
             spinDelta.y = cursorInfo.mMouseScreenPos.y - mLastCursorScreenPos.y;
@@ -3763,7 +3763,7 @@ int moho::cfunc_CUIWorldViewGetScreenPosL(
   meshInstance->UpdateInterpolatedFields();
 
   const GeomCamera3& cameraView = camera->CameraGetView();
-  const Wm3::AxisAlignedBox3f meshBounds{
+  const moho::math::AxisAlignedBox3f meshBounds{
     {meshInstance->xMin, meshInstance->yMin, meshInstance->zMin},
     {meshInstance->xMax, meshInstance->yMax, meshInstance->zMax},
   };
@@ -3773,12 +3773,12 @@ int moho::cfunc_CUIWorldViewGetScreenPosL(
     return 1;
   }
 
-  const Wm3::Vec3f& unitPosition = static_cast<const IUnit*>(userUnit)->GetPosition();
-  const Wm3::Vector2f normalizedPoint = cameraView.Project(unitPosition, -1.0f, 1.0f, -1.0f, 1.0f);
+  const moho::math::Vector3f& unitPosition = static_cast<const IUnit*>(userUnit)->GetPosition();
+  const moho::math::Vector2f normalizedPoint = cameraView.Project(unitPosition, -1.0f, 1.0f, -1.0f, 1.0f);
 
   const float viewportWidth = cameraView.viewport.r[3].z;
   const float viewportHeight = cameraView.viewport.r[3].w;
-  const Wm3::Vector3f screenPoint =
+  const moho::math::Vector3f screenPoint =
     ProjectNormalizedScreenPointToViewportFloor(normalizedPoint, viewportWidth, viewportHeight);
 
   if (screenPoint.x < 0.0f || screenPoint.x > viewportWidth || screenPoint.y < 0.0f || screenPoint.y > viewportHeight) {
@@ -3787,8 +3787,8 @@ int moho::cfunc_CUIWorldViewGetScreenPosL(
     return 1;
   }
 
-  const Wm3::Vector2f screenPoint2{screenPoint.x, screenPoint.y};
-  LuaPlus::LuaObject screenPointObject = SCR_ToLua<Wm3::Vector2f>(state, screenPoint2);
+  const moho::math::Vector2f screenPoint2{screenPoint.x, screenPoint.y};
+  LuaPlus::LuaObject screenPointObject = SCR_ToLua<moho::math::Vector2f>(state, screenPoint2);
   screenPointObject.PushStack(state);
   return 1;
 }
@@ -3995,7 +3995,8 @@ int moho::cfunc_AddCommandFeedbackBlipL(
     return 0;
   }
 
-  const Wm3::Vector3f worldPosition = SCR_FromLuaCopy<Wm3::Vector3f>(meshDescriptor.GetByName("Position"));
+  const moho::math::Vector3f worldPosition =
+    SCR_FromLuaCopy<moho::math::Vector3f>(meshDescriptor.GetByName("Position"));
 
   const fa::string textureName(LuaStringOrEmpty(meshDescriptor.GetByName("TextureName")));
   const fa::string shaderName(LuaStringOrEmpty(meshDescriptor.GetByName("ShaderName")));
@@ -4006,7 +4007,7 @@ int moho::cfunc_AddCommandFeedbackBlipL(
   );
 
   MeshRenderer* const renderer = MeshRenderer::GetInstance();
-  const Wm3::Vector3f meshScale{uniformScale, uniformScale, uniformScale};
+  const moho::math::Vector3f meshScale{uniformScale, uniformScale, uniformScale};
   // 0x008581BB..0x008581F6: the resource/material overload (0x007DF710) with
   // a LOD cutoff of FLT_MAX (0x00E4F798 = 0x7F7FFFFF), so the blip is never
   // LOD-culled. The `CommandFeedback` vertex shader grows the mesh with
@@ -4089,7 +4090,7 @@ moho::CScrLuaInitForm* moho::func_AddCommandFeedbackBlip_LuaFuncDef()
  */
 CameraDragger::CameraDragger(
   moho::CameraImpl* const camera,
-  const Wm3::Vector2f& mousePos,
+  const moho::math::Vector2f& mousePos,
   moho::CMauiControl* const ownerControl,
   const CameraDragDeltaFn dragDelta
 )
@@ -4131,14 +4132,14 @@ void CameraDragger::DragMove(
   func_ProcessMouseScrubbing();
 #endif
   if (moho::ui_DisableCursorFixing) {
-    const Wm3::Vector2f currentMousePos(eventData->mMousePos.x, eventData->mMousePos.y);
-    const Wm3::Vector2f dragDelta(currentMousePos.x - mPos.x, currentMousePos.y - mPos.y);
+    const moho::math::Vector2f currentMousePos(eventData->mMousePos.x, eventData->mMousePos.y);
+    const moho::math::Vector2f dragDelta(currentMousePos.x - mPos.x, currentMousePos.y - mPos.y);
     (mCamera->*mDragDelta)(dragDelta);
     mPos = currentMousePos;
     return;
   }
 
-  const Wm3::Vector2f dragDelta(static_cast<float>(sMouseScrubDelta.x), static_cast<float>(sMouseScrubDelta.y));
+  const moho::math::Vector2f dragDelta(static_cast<float>(sMouseScrubDelta.x), static_cast<float>(sMouseScrubDelta.y));
   (mCamera->*mDragDelta)(dragDelta);
   sMouseScrubDelta.x = 0;
   sMouseScrubDelta.y = 0;

@@ -145,11 +145,16 @@ namespace scfa::editor
     // Heading about the vertical, then pitch about the across axis (w, x, y, z); an icon by its own recipe.
     const float h = 0.5f * (mIconRequest ? mIconHeading : mHeading) * 3.14159265f / 180.0f;
     const float p = 0.5f * (mIconRequest ? mIconPitch : mPitch) * 3.14159265f / 180.0f;
-    const Wm3::Quatf heading(std::cos(h), 0.0f, std::sin(h), 0.0f);
-    const Wm3::Quatf tilt(std::cos(p), std::sin(p), 0.0f, 0.0f);
+    const moho::math::Quaternionf heading(std::cos(h), 0.0f, std::sin(h), 0.0f);
+    const moho::math::Quaternionf tilt(std::cos(p), std::sin(p), 0.0f, 0.0f);
     moho::ren_ThumbnailFov = mIconRequest ? mIconFov : 0.0f;
     (void)moho::REN_RequestThumbnail(
-      mesh, tilt * heading, 0xFFFFFFFFu, Wm3::Vec3f{1.0f, 1.0f, 1.0f}, sheet, gpg::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
+      mesh,
+      tilt * heading,
+      0xFFFFFFFFu,
+      moho::math::Vector3f{1.0f, 1.0f, 1.0f},
+      sheet,
+      gpg::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
     );
     moho::ren_ThumbnailFov = 0.0f;
     return true;

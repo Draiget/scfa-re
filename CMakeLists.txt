@@ -148,7 +148,6 @@ function(scfa_apply_external_launch_link)
 endfunction()
 
 # --- Dependencies (built here, /MT, read-only sources) ----------------------------------
-add_subdirectory(cmake/deps/wildmagic)
 add_subdirectory(cmake/deps/libjuice)
 add_subdirectory(cmake/deps/libdatachannel)
 add_subdirectory(cmake/deps/zlib)

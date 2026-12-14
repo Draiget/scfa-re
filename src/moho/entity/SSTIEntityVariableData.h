@@ -11,8 +11,8 @@
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/entity/EntityAttributes.h"
 #include "moho/render/camera/VTransform.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -194,16 +194,16 @@ namespace moho
     SCFA_PACKED_PLACE(float mCurImpactValue);
     SCFA_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
     SCFA_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
-    SCFA_PACKED_PLACE(Wm3::Vec3f mScale);
-    SCFA_PACKED_PLACE(Wm3::Vector2f mScrollBeatStart);
-    SCFA_PACKED_PLACE(Wm3::Vector2f mScrollBeatEnd);
+    SCFA_PACKED_PLACE(moho::math::Vector3f mScale);
+    SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatStart);
+    SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatEnd);
     SCFA_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
     SCFA_PACKED_PLACE(gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector);
     SCFA_PACKED_PLACE(CSndParams* mAmbientSound);
     SCFA_PACKED_PLACE(CSndParams* mRumbleSound);
     SCFA_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource); // 0x00
     SCFA_RETAIL_PLACE(const RMeshBlueprint* mMeshBlueprint);       // 0x08
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mScale);                          // 0x0C
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mScale);                // 0x0C
     SCFA_RETAIL_PLACE(float mHealth);                              // 0x18
     SCFA_RETAIL_PLACE(float mMaxHealth);                           // 0x1C
     SCFA_RETAIL_PLACE(std::uint8_t mIsBeingBuilt);                 // 0x20
@@ -223,8 +223,8 @@ namespace moho
      * `start + (end - start) * alpha`, which is why every `Entity` mutator
      * shifts the end lane into the start lane before writing a new end.
      */
-    SCFA_RETAIL_PLACE(Wm3::Vector2f mScrollBeatStart); // 0x80
-    SCFA_RETAIL_PLACE(Wm3::Vector2f mScrollBeatEnd);   // 0x88
+    SCFA_RETAIL_PLACE(moho::math::Vector2f mScrollBeatStart); // 0x80
+    SCFA_RETAIL_PLACE(moho::math::Vector2f mScrollBeatEnd);   // 0x88
     SCFA_RETAIL_PLACE(CSndParams* mAmbientSound);      // 0x90
     SCFA_RETAIL_PLACE(CSndParams* mRumbleSound);       // 0x94
     // FUN_00558760 names this lane as "mNotVisibility"; semantics are still
@@ -242,7 +242,7 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   // The short record's members end at byte 152 (see the 64-bit order above).
-  static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(Wm3::Vector2f) == 152);
+  static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) == 152);
 #endif
 
 #if SCFA_ARCH_64BIT
@@ -256,14 +256,14 @@ namespace moho
   {
     VTransform mCurTransform;
     VTransform mLastTransform;
-    Wm3::Vec3f mScale;
+    moho::math::Vector3f mScale;
     float mHealth = 0.0f;
     float mMaxHealth = 0.0f;
     float mCurImpactValue = 0.0f;
     float mFractionComplete = 0.0f;
     std::uint32_t mAttachmentParentRef = 0;
-    Wm3::Vector2f mScrollBeatStart;
-    Wm3::Vector2f mScrollBeatEnd;
+    moho::math::Vector2f mScrollBeatStart;
+    moho::math::Vector2f mScrollBeatEnd;
     ELayer mLayerMask{};
     EUserEntityVisibilityMode mVisibilityMode{};
     std::uint8_t mIsBeingBuilt = 0;

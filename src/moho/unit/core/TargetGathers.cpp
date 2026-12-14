@@ -38,7 +38,7 @@ namespace moho
     {
       const Unit* mUnit = nullptr;
       float mRadius = 0.0f;
-      Wm3::Vector3f mCenter{};
+      moho::math::Vector3f mCenter{};
       std::uint64_t mSkipArmies = 0u; // sim_TargetSkipAllyCells: the ally mask the gather skipped with
       gpg::core::FastVectorN<CollisionResult, 10> mHits;
     };
@@ -126,7 +126,7 @@ namespace moho
   const gpg::core::FastVectorN<CollisionResult, 10>* GATHER_TakeTargets(
     const Unit& unit,
     const float radius,
-    const Wm3::Vector3f& center
+    const moho::math::Vector3f& center
   )
   {
     if (sGatherCount == 0u || sGrid != unit.SimulationRef->mOGrid || sTick != unit.SimulationRef->mCurTick) {

@@ -8,8 +8,8 @@
 
 #include "gpg/core/containers/String.h"
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Plane3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Plane3.h"
+#include "moho/math/Quaternion.h"
 
 namespace gpg
 {
@@ -36,8 +36,8 @@ namespace moho
     // shape used by `SPointVector::sType`/`ResourceDeposit::sType`.
     static gpg::RType* sType;
 
-    Wm3::Quatf orient_; // 0x00 (w,x,y,z)
-    Wm3::Vec3f pos_;    // 0x10
+    moho::math::Quaternionf orient_; // 0x00 (w,x,y,z)
+    moho::math::Vector3f pos_;       // 0x10
 
     /// Byte copies of both lanes (`Wm3::System::Memcpy` copies bytes too, so NaN payloads survive).
     void CopyLanesFrom(
@@ -76,7 +76,7 @@ namespace moho
      * What it does:
      * Initializes orientation and translation lanes in binary storage order.
      */
-    VTransform(const Wm3::Vec3f& position, const Wm3::Quatf& orientation) noexcept;
+    VTransform(const moho::math::Vector3f& position, const moho::math::Quaternionf& orientation) noexcept;
 
     /**
      * Address: 0x004F0440 (FUN_004F0440)
@@ -165,7 +165,7 @@ namespace moho
      * Rotates one input vector by orientation, adds translation, and writes
      * the transformed point to caller output.
      */
-    Wm3::Vec3f* Apply(const Wm3::Vec3f& source, Wm3::Vec3f* outPoint) const noexcept;
+    moho::math::Vector3f* Apply(const moho::math::Vector3f& source, moho::math::Vector3f* outPoint) const noexcept;
 
     /**
      * Address: 0x00549C20 (FUN_00549C20)
@@ -209,7 +209,7 @@ namespace moho
    * What it does:
    * Formats one 3D vector lane as `x=...,y=...,z=...`.
    */
-  [[nodiscard]] fa::string ToString(const Wm3::Vec3f& value);
+  [[nodiscard]] fa::string ToString(const moho::math::Vector3f& value);
 
   /**
    * Address: 0x004ECF10 (FUN_004ECF10)
@@ -217,7 +217,7 @@ namespace moho
    * What it does:
    * Formats one quaternion in scalar/vector form (`v=(x,y,z),s=w`).
    */
-  [[nodiscard]] fa::string ToString(const Wm3::Quatf& value);
+  [[nodiscard]] fa::string ToString(const moho::math::Quaternionf& value);
 
   /**
    * Address: 0x004F04E0 (FUN_004F04E0)
@@ -276,23 +276,24 @@ namespace moho
    * transformed plane is `N' = R*N`, `C' = C + Dot(N', p)`.
    */
   template <class T>
-  Wm3::Plane3<T> ApplyTransform(
-    const Wm3::Plane3<T>& plane,
+  moho::math::Plane3<T> ApplyTransform(
+    const moho::math::Plane3<T>& plane,
     const VTransform& transform
   )
   {
     static_assert(std::is_floating_point_v<T>, "ApplyTransform requires floating-point T");
 
-    const Wm3::Vec3f normalF{
+    const moho::math::Vector3f normalF{
       static_cast<float>(plane.Normal.x),
       static_cast<float>(plane.Normal.y),
       static_cast<float>(plane.Normal.z),
     };
 
-    Wm3::Plane3<float> transformed{};
-    const Wm3::Vec3f rotatedNormal = transform.orient_.Rotate(normalF);
+    moho::math::Plane3<float> transformed{};
+    const moho::math::Vector3f rotatedNormal = transform.orient_.Rotate(normalF);
     transformed.Normal = rotatedNormal;
-    transformed.Constant = static_cast<float>(plane.Constant) + Wm3::Vec3f::Dot(rotatedNormal, transform.pos_);
-    return Wm3::Plane3<T>::From(transformed);
+    transformed.Constant =
+      static_cast<float>(plane.Constant) + moho::math::Vector3f::Dot(rotatedNormal, transform.pos_);
+    return moho::math::Plane3<T>::From(transformed);
   }
 } // namespace moho

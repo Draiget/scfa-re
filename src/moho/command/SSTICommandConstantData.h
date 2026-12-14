@@ -6,7 +6,7 @@
 
 #include "gpg/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace moho
 {
@@ -29,7 +29,7 @@ namespace moho
      * the variable-data payload instead.
      */
     int32_t mFormationScriptIndex;
-    Wm3::Quatf origin;
+    moho::math::Quaternionf origin;
     float unk1;
     REntityBlueprint* blueprint;
     fa::string unk2;

@@ -57,7 +57,7 @@ namespace moho
       return outTransform;
     }
 
-    Wm3::Vec3f rotatedOffset{};
+    moho::math::Vector3f rotatedOffset{};
     MultQuadVec(&rotatedOffset, &body->mCollisionOffset, &body->mOrientation);
 
     outTransform->orient_ = body->mOrientation;
@@ -91,9 +91,9 @@ namespace moho
    * Writes reciprocal lanes for one source vector (`1/x`, `1/y`, `1/z`) into
    * `out`.
    */
-  [[nodiscard]] Wm3::Vec3f* ReciprocalVectorLanes(
-    Wm3::Vec3f* const out,
-    const Wm3::Vec3f* const source
+  [[nodiscard]] moho::math::Vector3f* ReciprocalVectorLanes(
+    moho::math::Vector3f* const out,
+    const moho::math::Vector3f* const source
   ) noexcept
   {
     out->x = 1.0f / source->x;
@@ -154,7 +154,7 @@ namespace moho
     body->mMass = params->mass;
 
     const float massScale = params->mass;
-    const Wm3::Vec3f scaledInertia{
+    const moho::math::Vector3f scaledInertia{
       params->inertiaTensor.x * massScale, params->inertiaTensor.y * massScale, params->inertiaTensor.z * massScale
     };
     (void)ReciprocalVectorLanes(&body->mInvInertiaTensor, &scaledInertia);
@@ -204,7 +204,7 @@ namespace moho
   {
     mOrientation = transform.orient_;
 
-    Wm3::Vec3f rotatedOffset{};
+    moho::math::Vector3f rotatedOffset{};
     MultQuadVec(&rotatedOffset, &mCollisionOffset, &transform.orient_);
 
     mPos.x = rotatedOffset.x + transform.pos_.x;
@@ -234,8 +234,8 @@ namespace moho
    * way (it constructs `VAxes3` and reads its members directly), so no
    * code change was needed once the constructor itself was corrected.
    */
-  Wm3::Vec3f* SPhysBody::GetImpulse(
-    Wm3::Vec3f* const out
+  moho::math::Vector3f* SPhysBody::GetImpulse(
+    moho::math::Vector3f* const out
   ) const
   {
     if (!out) {
@@ -243,14 +243,14 @@ namespace moho
     }
 
     const moho::VAxes3 axes(mOrientation);
-    const Wm3::Vec3f& basisX = axes.vX;
-    const Wm3::Vec3f& basisY = axes.vY;
-    const Wm3::Vec3f& basisZ = axes.vZ;
+    const moho::math::Vector3f& basisX = axes.vX;
+    const moho::math::Vector3f& basisY = axes.vY;
+    const moho::math::Vector3f& basisZ = axes.vZ;
 
     // Summation order follows 0x00697E99..0x00697F68: the X projection adds
     // x, y, z; the Y and Z projections add z, y, x; and every output lane
     // adds the Z, Y, then X basis terms.
-    const Wm3::Vec3f& w = mWorldImpulse;
+    const moho::math::Vector3f& w = mWorldImpulse;
     const float impulseX = mInvInertiaTensor.x * (((w.x * basisX.x) + (w.y * basisX.y)) + (w.z * basisX.z));
     const float impulseY = mInvInertiaTensor.y * (((w.z * basisY.z) + (w.y * basisY.y)) + (w.x * basisY.x));
     const float impulseZ = mInvInertiaTensor.z * (((w.z * basisZ.z) + (w.y * basisZ.y)) + (w.x * basisZ.x));
@@ -271,8 +271,8 @@ namespace moho
    */
   SPhysBody* ApplyWorldImpulseAtWorldPoint(
     SPhysBody* const body,
-    const Wm3::Vec3f& worldImpulse,
-    const Wm3::Vec3f& worldPoint
+    const moho::math::Vector3f& worldImpulse,
+    const moho::math::Vector3f& worldPoint
   )
   {
     // Inlined Wm3 `worldImpulse / mMass` (0x00697C20..0x00697C65): a zero mass
@@ -292,7 +292,9 @@ namespace moho
     body->mVelocity.y += velocityDeltaY;
     body->mVelocity.z += velocityDeltaZ;
 
-    const Wm3::Vec3f lever{worldPoint.x - body->mPos.x, worldPoint.y - body->mPos.y, worldPoint.z - body->mPos.z};
+    const moho::math::Vector3f lever{
+      worldPoint.x - body->mPos.x, worldPoint.y - body->mPos.y, worldPoint.z - body->mPos.z
+    };
 
     body->mWorldImpulse.x += (lever.y * worldImpulse.z) - (lever.z * worldImpulse.y);
     body->mWorldImpulse.y += (lever.z * worldImpulse.x) - (lever.x * worldImpulse.z);
@@ -318,20 +320,20 @@ namespace moho
    * that `BuildTransformFromSPhysBody` folds into its transform's position.
    */
   void SPhysBody::AddLocalImpulse(
-    const Wm3::Vec3f& localImpulse,
-    const Wm3::Vec3f& localPoint
+    const moho::math::Vector3f& localImpulse,
+    const moho::math::Vector3f& localPoint
   )
   {
     VTransform transform{};
     BuildTransformFromSPhysBody(&transform, this);
 
-    Wm3::Vec3f rotatedPoint{};
+    moho::math::Vector3f rotatedPoint{};
     MultQuadVec(&rotatedPoint, &localPoint, &transform.orient_);
-    const Wm3::Vec3f worldPoint{
+    const moho::math::Vector3f worldPoint{
       rotatedPoint.x + transform.pos_.x, rotatedPoint.y + transform.pos_.y, rotatedPoint.z + transform.pos_.z
     };
 
-    Wm3::Vec3f worldImpulse{};
+    moho::math::Vector3f worldImpulse{};
     MultQuadVec(&worldImpulse, &localImpulse, &transform.orient_);
     (void)ApplyWorldImpulseAtWorldPoint(this, worldImpulse, worldPoint);
   }
@@ -349,12 +351,12 @@ namespace moho
    * old/new velocity average, then tail-calls `IntegrateAngularImpulse`.
    */
   void SPhysBody::IntegrateFreefallStep(
-    const Wm3::Vec3f& force,
+    const moho::math::Vector3f& force,
     const float dt,
-    const Wm3::Vec3f& angularImpulse
+    const moho::math::Vector3f& angularImpulse
   )
   {
-    const Wm3::Vec3f oldVelocity = mVelocity;
+    const moho::math::Vector3f oldVelocity = mVelocity;
     const float dtOverMass = dt / mMass;
 
     mVelocity.x += (force.x * dtOverMass) + (mConstants->mGravity.x * dt);
@@ -394,30 +396,30 @@ namespace moho
    * formula as `Multiply`).
    */
   void SPhysBody::IntegrateAngularImpulse(
-    const Wm3::Vec3f& angularImpulse,
+    const moho::math::Vector3f& angularImpulse,
     const float dt
   )
   {
-    const Wm3::Vec3f oldWorldImpulse = mWorldImpulse;
+    const moho::math::Vector3f oldWorldImpulse = mWorldImpulse;
     mWorldImpulse.x += angularImpulse.x * dt;
     mWorldImpulse.y += angularImpulse.y * dt;
     mWorldImpulse.z += angularImpulse.z * dt;
 
     const float halfDt = dt * 0.5f;
-    const Wm3::Vec3f avgWorldImpulse{
+    const moho::math::Vector3f avgWorldImpulse{
       (mWorldImpulse.x + oldWorldImpulse.x) * halfDt,
       (mWorldImpulse.y + oldWorldImpulse.y) * halfDt,
       (mWorldImpulse.z + oldWorldImpulse.z) * halfDt
     };
 
-    const Wm3::Quaternionf conjugateOrientation = ConjugateQuat(mOrientation);
-    Wm3::Vec3f localImpulse{};
+    const moho::math::Quaternionf conjugateOrientation = ConjugateQuat(mOrientation);
+    moho::math::Vector3f localImpulse{};
     MultQuadVec(&localImpulse, &avgWorldImpulse, &conjugateOrientation);
-    const Wm3::Vec3f scaledImpulse{
+    const moho::math::Vector3f scaledImpulse{
       mInvInertiaTensor.x * localImpulse.x, mInvInertiaTensor.y * localImpulse.y, mInvInertiaTensor.z * localImpulse.z
     };
 
-    Wm3::Quaternionf deltaOrientation{};
+    moho::math::Quaternionf deltaOrientation{};
     QuatFromAxisAngleVector(&deltaOrientation, scaledImpulse);
 
     // 0x006979F0..0x00697A38 forms the scalar term as `o0*d0 - o1*d1 - o2*d2 -
@@ -427,7 +429,7 @@ namespace moho
     // operand.
     // Preserve this integration lane's SSE accumulation order. The generic
     // product helper groups the same terms differently and changes sim bits.
-    const Wm3::Quaternionf orientation = mOrientation;
+    const moho::math::Quaternionf orientation = mOrientation;
     mOrientation.w =
       ((orientation.w * deltaOrientation.w - orientation.x * deltaOrientation.x) - orientation.y * deltaOrientation.y) -
       orientation.z * deltaOrientation.z;
@@ -602,12 +604,12 @@ namespace moho
 
     const gpg::RRef nullOwner{};
     archive->ReadFloat(&mMass);
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mInvInertiaTensor, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mCollisionOffset, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mPos, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &mOrientation, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mVelocity, nullOwner);
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mWorldImpulse, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
   }
 
   /**
@@ -623,12 +625,12 @@ namespace moho
 
     const gpg::RRef nullOwner{};
     archive->WriteFloat(mMass);
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mInvInertiaTensor, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mCollisionOffset, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mPos, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &mOrientation, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mVelocity, nullOwner);
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mWorldImpulse, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
   }
 } // namespace moho
 

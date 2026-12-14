@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/misc/Listener.h"
 #include "moho/misc/WeakPtr.h"
@@ -170,7 +170,7 @@ namespace moho
      * Computes and reserves one guard move-anchor world position when the
      * cached move-anchor lane is still zero, then returns that lane.
      */
-    [[nodiscard]] Wm3::Vector3f EnsureReservedGuardMoveAnchorPosition();
+    [[nodiscard]] moho::math::Vector3f EnsureReservedGuardMoveAnchorPosition();
 
     /**
      * Address: 0x00611F30 (FUN_00611F30)
@@ -179,7 +179,7 @@ namespace moho
      * Resolves one rebuilder guard anchor from queued guard commands, caches
      * it into the secondary guard-anchor lane, and reserves owner ogrid space.
      */
-    [[nodiscard]] Wm3::Vector3f ResolveRebuilderGuardQueueAnchorPosition();
+    [[nodiscard]] moho::math::Vector3f ResolveRebuilderGuardQueueAnchorPosition();
 
     /**
      * Address: 0x00612220 (FUN_00612220)
@@ -188,7 +188,7 @@ namespace moho
      * Resolves the current guard reference world position from guarded-unit,
      * rebuilder queue, or queue-head command lanes.
      */
-    [[nodiscard]] Wm3::Vector3f ResolveGuardReferencePosition();
+    [[nodiscard]] moho::math::Vector3f ResolveGuardReferencePosition();
 
     /**
      * Address: 0x00612480 (FUN_00612480)
@@ -351,8 +351,8 @@ namespace moho
     SCFA_RETAIL_PLACE(bool mUnknown7A);                    // +0x7A (v14c)
     SCFA_RETAIL_PLACE(std::uint8_t mPad007B);              // +0x7B
     SCFA_RETAIL_PLACE(WeakPtr<Unit> mSecondaryUnit);       // +0x7C
-    Wm3::Vector3f mGuardDirection;            // +0x84 (v17)
-    Wm3::Vector3f mGuardMoveAnchorPosition;   // +0x90 (v20)
+    moho::math::Vector3f mGuardDirection;                  // +0x84 (v17)
+    moho::math::Vector3f mGuardMoveAnchorPosition;         // +0x90 (v20)
     SNavGoal mGuardGoal;                      // +0x9C (v23)
   };
 

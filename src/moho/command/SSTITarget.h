@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "moho/ai/EAiTargetType.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -42,7 +42,7 @@ namespace moho
       std::uint32_t mEntityId; // +0x04 (serialized raw id for AITARGET_Entity)
       std::uint32_t mEnt;      // legacy alias used by recovered callsites
     };
-    Wm3::Vec3f mPos; // +0x08
+    moho::math::Vector3f mPos; // +0x08
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SSTITarget, mType) == 0x00, "SSTITarget::mType offset must be 0x00");

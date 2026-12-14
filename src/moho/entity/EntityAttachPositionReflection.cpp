@@ -172,8 +172,8 @@ namespace
 
   struct ScaledDirectionLane
   {
-    Wm3::Vector3f base;      // +0x00
-    Wm3::Vector3f direction; // +0x0C
+    moho::math::Vector3f base;      // +0x00
+    moho::math::Vector3f direction; // +0x0C
     float scale;             // +0x18
   };
 

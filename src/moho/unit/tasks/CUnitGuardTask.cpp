@@ -47,7 +47,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -189,8 +190,8 @@ namespace
   }
 
   [[nodiscard]] float DistanceSquared(
-    const Wm3::Vector3f& lhs,
-    const Wm3::Vector3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   )
   {
     const float deltaX = lhs.x - rhs.x;
@@ -261,10 +262,10 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, secondaryUnitOwnerRef);
 
     const gpg::RRef guardDirectionOwnerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mGuardDirection, guardDirectionOwnerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, guardDirectionOwnerRef);
 
     const gpg::RRef secondaryDirectionOwnerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mGuardMoveAnchorPosition, secondaryDirectionOwnerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, secondaryDirectionOwnerRef);
 
     const gpg::RRef guardGoalOwnerRef{};
     archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mGuardGoal, guardGoalOwnerRef);
@@ -306,9 +307,9 @@ namespace moho
     archive->WriteBool(mUnknown7A);
 
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mGuardDirection, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, ownerRef);
 
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mGuardMoveAnchorPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, ownerRef);
 
     archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mGuardGoal, ownerRef);
   }
@@ -344,13 +345,13 @@ namespace moho
     , mUnknown7A(false)
     , mPad007B(0)
     , mSecondaryUnit{}
-    , mGuardDirection(Wm3::Vector3f::Zero())
-    , mGuardMoveAnchorPosition(Wm3::Vector3f::Zero())
+    , mGuardDirection(moho::math::Vector3f::Zero())
+    , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())
     , mGuardGoal{}
   {
     mTarget.targetType = EAiTargetType::AITARGET_None;
     mTarget.targetEntity.ClearLinkState();
-    mTarget.position = Wm3::Vector3f::Zero();
+    mTarget.position = moho::math::Vector3f::Zero();
     mTarget.targetPoint = -1;
     mTarget.targetIsMobile = false;
 
@@ -401,8 +402,8 @@ namespace moho
     , mUnknown7A(false)
     , mPad007B(0)
     , mSecondaryUnit{}
-    , mGuardDirection(Wm3::Vector3f::Zero())
-    , mGuardMoveAnchorPosition(Wm3::Vector3f::Zero())
+    , mGuardDirection(moho::math::Vector3f::Zero())
+    , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())
     , mGuardGoal{}
   {
 
@@ -563,7 +564,7 @@ namespace moho
 
       // Release the guarded-unit association and zero the cached guard pos.
       unit->SetGuardedUnit(nullptr);
-      unit->GuardedPos = Wm3::Vector3f::Zero();
+      unit->GuardedPos = moho::math::Vector3f::Zero();
     }
 
     // If we still hold a linked command, detach the embedded command-event
@@ -583,7 +584,7 @@ namespace moho
       // Release the ogrid footprint reservation when a guard move-anchor was
       // staked (non-zero indicates an active reservation). Both tests below are
       // `Vector3<float>::CompareArrays` calls (0x00611934, 0x00611962): exact.
-      const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+      const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
       if (mGuardMoveAnchorPosition != zero) {
         unit->FreeOgridRect();
       }
@@ -654,7 +655,7 @@ namespace moho
       }
     }
 
-    const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
     mGuardDirection = targetPosition;
     if (mUnit != nullptr) {
       mUnit->GuardedPos = targetPosition;
@@ -735,9 +736,9 @@ namespace moho
    * Computes and reserves one guard move-anchor world position when the
    * cached move-anchor lane is still zero, then returns that lane.
    */
-  Wm3::Vector3f CUnitGuardTask::EnsureReservedGuardMoveAnchorPosition()
+  moho::math::Vector3f CUnitGuardTask::EnsureReservedGuardMoveAnchorPosition()
   {
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition == zero) {
       if (Unit* const guardedUnit = mSecondaryUnit.GetObjectPtr(); guardedUnit != nullptr) {
         mGuardMoveAnchorPosition = guardedUnit->GetPosition();
@@ -776,16 +777,16 @@ namespace moho
    * Resolves one rebuilder guard anchor from queued guard commands, caches it
    * into the secondary guard-anchor lane, and reserves owner ogrid space.
    */
-  Wm3::Vector3f CUnitGuardTask::ResolveRebuilderGuardQueueAnchorPosition()
+  moho::math::Vector3f CUnitGuardTask::ResolveRebuilderGuardQueueAnchorPosition()
   {
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition == zero) {
       if (mUnit == nullptr) {
         return mGuardMoveAnchorPosition;
       }
 
-      const Wm3::Vector3f ownerPosition = mUnit->GetPosition();
-      Wm3::Vector3f nearestGuardTarget = zero;
+      const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
+      moho::math::Vector3f nearestGuardTarget = zero;
       float nearestDistance = gpg::pInf;
 
       if (CUnitCommandQueue* const commandQueue = mUnit->CommandQueue; commandQueue != nullptr) {
@@ -796,7 +797,7 @@ namespace moho
             continue;
           }
 
-          const Wm3::Vector3f targetPosition = command->mTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f targetPosition = command->mTarget.GetTargetPosGun(false);
           const float deltaX = targetPosition.x - ownerPosition.x;
           const float deltaZ = targetPosition.z - ownerPosition.z;
           const float distance = std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ));
@@ -837,7 +838,7 @@ namespace moho
    * Resolves the current guard reference world position from guarded-unit,
    * rebuilder queue, or queue-head command lanes.
    */
-  Wm3::Vector3f CUnitGuardTask::ResolveGuardReferencePosition()
+  moho::math::Vector3f CUnitGuardTask::ResolveGuardReferencePosition()
   {
     if (mUnit == nullptr) {
       return mGuardDirection;
@@ -918,8 +919,8 @@ namespace moho
       }
     }
 
-    const Wm3::Vector3f guardReferencePosition = ResolveGuardReferencePosition();
-    const Wm3::Vector3f ownerPosition = mUnit->GetPosition();
+    const moho::math::Vector3f guardReferencePosition = ResolveGuardReferencePosition();
+    const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
     const float deltaX = ownerPosition.x - guardReferencePosition.x;
     const float deltaY = ownerPosition.y - guardReferencePosition.y;
     const float deltaZ = ownerPosition.z - guardReferencePosition.z;
@@ -944,7 +945,7 @@ namespace moho
     }
 
     const SFootprint& footprint = mUnit->GetFootprint();
-    const Wm3::Vector3f ownerPosition = mUnit->GetPosition();
+    const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
     const int ownerMinZ = static_cast<int>(std::lrintf(ownerPosition.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
     const int ownerMinX = static_cast<int>(std::lrintf(ownerPosition.x - static_cast<float>(footprint.mSizeX) * 0.5f));
 
@@ -985,11 +986,11 @@ namespace moho
     Unit* const guardedUnit = mSecondaryUnit.GetObjectPtr();
     const bool engineerWithGuardedUnit = mUnit->IsInCategory("ENGINEER") && guardedUnit != nullptr;
     if (engineerWithGuardedUnit) {
-      const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+      const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
       const bool guardedUnitMoving =
         guardedUnit->mVarDat.mCurTransform.pos_ != guardedUnit->mVarDat.mLastTransform.pos_;
       const bool hasReservedAnchor = mGuardMoveAnchorPosition != zero;
-      const Wm3::Vector3f guardedPosition = guardedUnit->GetPosition();
+      const moho::math::Vector3f guardedPosition = guardedUnit->GetPosition();
 
       float deltaX = 0.0f;
       float deltaZ = 0.0f;
@@ -997,7 +998,7 @@ namespace moho
         deltaX = mGuardMoveAnchorPosition.x - guardedPosition.x;
         deltaZ = mGuardMoveAnchorPosition.z - guardedPosition.z;
       } else {
-        const Wm3::Vector3f ownerPosition = mUnit->GetPosition();
+        const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
         deltaX = ownerPosition.x - guardedPosition.x;
         deltaZ = ownerPosition.z - guardedPosition.z;
       }
@@ -1014,11 +1015,11 @@ namespace moho
       }
     }
 
-    Wm3::Vector3f desiredPosition = ResolveGuardReferencePosition();
+    moho::math::Vector3f desiredPosition = ResolveGuardReferencePosition();
 
     gpg::Rect2f guardedSkirt{};
     if (guardedUnit != nullptr) {
-      const Wm3::Vector3f guardedPosition = guardedUnit->GetPosition();
+      const moho::math::Vector3f guardedPosition = guardedUnit->GetPosition();
       const SCoordsVec2 guardedPos2d{guardedPosition.x, guardedPosition.z};
       guardedSkirt = guardedUnit->GetBlueprint()->GetSkirtRect(guardedPos2d);
     }
@@ -1260,7 +1261,7 @@ namespace moho
         break;
       }
 
-      const Wm3::Vector3f buildTargetPosition = currentCommand->mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f buildTargetPosition = currentCommand->mTarget.GetTargetPosGun(false);
       outBuildCellPos = blueprint->mFootprint.ToCellPos(buildTargetPosition);
       return blueprint;
     }
@@ -1287,7 +1288,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vector3f buildWorldPos = COORDS_ToWorldPos(
+    const moho::math::Vector3f buildWorldPos = COORDS_ToWorldPos(
       mUnit->SimulationRef->mMapData,
       buildCellPos,
       static_cast<ELayer>(buildBlueprint->mFootprint.mOccupancyCaps),
@@ -1295,8 +1296,8 @@ namespace moho
       buildBlueprint->mFootprint.mSizeZ
     );
 
-    const Wm3::Quatf buildOrientation{1.0f, 0.0f, 0.0f, 0.0f};
-    const Wm3::Vector3f completionMoveOffset = Wm3::Vector3f::Zero();
+    const moho::math::Quaternionf buildOrientation{1.0f, 0.0f, 0.0f, 0.0f};
+    const moho::math::Vector3f completionMoveOffset = moho::math::Vector3f::Zero();
     (void)CUnitMobileBuildTask::Create(this, buildBlueprint, buildWorldPos, buildOrientation, completionMoveOffset);
   }
 
@@ -1315,7 +1316,7 @@ namespace moho
       return false;
     }
 
-    const Wm3::Vector3f candidatePosition = candidateUnit->GetPosition();
+    const moho::math::Vector3f candidatePosition = candidateUnit->GetPosition();
     fa::vector<WeakPtr<CUnitCommand>>& builderQueue = mUnit->AiBuilder->BuilderGetFactoryCommandQueue();
     for (WeakPtr<CUnitCommand>& commandRef : builderQueue) {
       const CUnitCommand* const command = commandRef.GetObjectPtr();
@@ -1323,7 +1324,8 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f commandTargetPosition = const_cast<moho::CAiTarget&>(command->mTarget).GetTargetPosGun(false);
+      const moho::math::Vector3f commandTargetPosition =
+        const_cast<moho::CAiTarget&>(command->mTarget).GetTargetPosGun(false);
       const float deltaX = commandTargetPosition.x - candidatePosition.x;
       const float deltaZ = commandTargetPosition.z - candidatePosition.z;
       if ((deltaX * deltaX) + (deltaZ * deltaZ) < 0.000001f) {
@@ -1437,7 +1439,7 @@ namespace moho
     // 0x0061353B..0x006135D7: sphere {mGuardDirection, GuardScanRadius}, unit
     // mask 0x100, through COGrid::ForAllEntitiesIterator (0x00721FB0). The
     // binary's hit buffer is a fastvector_n of 20; the recovered signature takes 10.
-    const Wm3::Sphere3f scanSphere{mGuardDirection, ownerBlueprint->AI.GuardScanRadius};
+    const moho::math::Sphere3f scanSphere{mGuardDirection, ownerBlueprint->AI.GuardScanRadius};
     gpg::core::FastVectorN<CollisionResult, 10> scanHits{};
     mUnit->SimulationRef->mOGrid->ForAllEntitiesIterator(scanHits, ENTITYTYPE_Unit, scanSphere);
 
@@ -1649,7 +1651,7 @@ namespace moho
 
     // 0x00612B52..0x00612B91: a new enemy drops the reserved guard-move anchor
     // (+0x90) and its ogrid reservation, so the next follow move re-anchors.
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition != zero) {
       mGuardMoveAnchorPosition = zero;
       unit->FreeOgridRect();
@@ -1763,7 +1765,7 @@ namespace moho
     switch (mTaskState) {
     case TASKSTATE_Preparing: {
       const SFootprint& footprint = mUnit->GetFootprint();
-      const Wm3::Vector3f moveAnchorPosition = EnsureReservedGuardMoveAnchorPosition();
+      const moho::math::Vector3f moveAnchorPosition = EnsureReservedGuardMoveAnchorPosition();
       const SOCellPos moveTargetCell = footprint.ToCellPos(moveAnchorPosition);
       NewMoveTask(SNavGoal(moveTargetCell), mCommandTask, 0, nullptr, 0);
       mTaskState = TASKSTATE_Waiting;
@@ -1827,7 +1829,7 @@ namespace moho
         const RUnitBlueprint* const buildBlueprint = TryResolveGuardBuildBlueprint(buildCellPos);
         buildBlueprint != nullptr
       ) {
-        mGuardMoveAnchorPosition = Wm3::Vector3f::Zero();
+        mGuardMoveAnchorPosition = moho::math::Vector3f::Zero();
         AbortMove();
         DispatchMobileBuildTask(buildBlueprint, buildCellPos);
         break;

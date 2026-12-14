@@ -78,9 +78,9 @@ LuaPlus::LuaObject moho::SCR_ToLua<gpg::Rect2<int>>(
  * and attaches the shared vector metatable.
  */
 template <>
-LuaPlus::LuaObject moho::SCR_ToLua<Wm3::Quaternion<float>>(
+LuaPlus::LuaObject moho::SCR_ToLua<moho::math::Quaternion<float>>(
   LuaPlus::LuaState* const state,
-  const Wm3::Quaternion<float>& value
+  const moho::math::Quaternion<float>& value
 )
 {
   LuaPlus::LuaObject result;
@@ -103,9 +103,9 @@ LuaPlus::LuaObject moho::SCR_ToLua<Wm3::Quaternion<float>>(
  * the shared vector metatable.
  */
 template <>
-LuaPlus::LuaObject moho::SCR_ToLua<Wm3::Vector2<float>>(
+LuaPlus::LuaObject moho::SCR_ToLua<moho::math::Vector2<float>>(
   LuaPlus::LuaState* const state,
-  const Wm3::Vector2<float>& value
+  const moho::math::Vector2<float>& value
 )
 {
   LuaPlus::LuaObject result;
@@ -126,9 +126,9 @@ LuaPlus::LuaObject moho::SCR_ToLua<Wm3::Vector2<float>>(
  * the shared vector metatable.
  */
 template <>
-LuaPlus::LuaObject moho::SCR_ToLua<Wm3::Vector3<float>>(
+LuaPlus::LuaObject moho::SCR_ToLua<moho::math::Vector3<float>>(
   LuaPlus::LuaState* const state,
-  const Wm3::Vector3<float>& value
+  const moho::math::Vector3<float>& value
 )
 {
   LuaPlus::LuaObject result;

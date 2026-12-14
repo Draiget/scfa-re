@@ -9,7 +9,7 @@
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/CResourceWatcher.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -148,7 +148,7 @@ namespace moho
      * Restores cirrus scalar/vector context lanes, releases the previous
      * cirrus texture handle, and stores the new texture path.
      */
-    void SetCirrusContext(float speed, const Wm3::Vector3f& direction, const fa::string& texturePath);
+    void SetCirrusContext(float speed, const moho::math::Vector3f& direction, const fa::string& texturePath);
 
     /**
      * Address: 0x00815230 (FUN_00815230, ?SetupHorizonAndCirrus@SkyDome@Moho@@...)
@@ -160,7 +160,7 @@ namespace moho
      * runtime table into the dome's cirrus-data lane. Invoked by
      * CWldTerrainRes::Load/Reset after the terrain map bounds are known.
      */
-    void SetupHorizonAndCirrus(const Wm3::Vector3f& domeOrigin, float waterElevation, float domeRadius);
+    void SetupHorizonAndCirrus(const moho::math::Vector3f& domeOrigin, float waterElevation, float domeRadius);
 
     /**
      * Address: 0x008177B0 (FUN_008177B0, ?CreateRenderAbility@SkyDome@Moho@@AAEXXZ)
@@ -283,7 +283,7 @@ namespace moho
      * origin/shape lanes, and restores default tessellation lanes (`16x6`) plus
      * the default start-angle lane (`1.2566371f`).
      */
-    void ResetDomeShape(const Wm3::Vector3f& domeOrigin, float domeHeight, float domeRadius) noexcept;
+    void ResetDomeShape(const moho::math::Vector3f& domeOrigin, float domeHeight, float domeRadius) noexcept;
 
     /**
      * Address: 0x008154A0 (FUN_008154A0)
@@ -300,9 +300,9 @@ namespace moho
      * ignored parameter so the caller keeps the original temporary lifetime).
      */
     void ResetHorizonContext(
-      const Wm3::Vector3f& skyColor,
+      const moho::math::Vector3f& skyColor,
       float horizonSize,
-      const Wm3::Vector3f& horizonColor,
+      const moho::math::Vector3f& horizonColor,
       const fa::string& horizonLookupPath
     ) noexcept;
 
@@ -372,13 +372,13 @@ namespace moho
   public:
     // --- Layout from constructor ASM evidence ---
     // +0x00..+0x20 is the `CResourceWatcher` base.
-    Wm3::Vector3f mDomeOrigin{0.0f, 0.0f, 0.0f};              // +0x20
-    Wm3::Vector3f mDomeShapeParams{0.0f, 512.0f, 1.2566371f}; // +0x2C (height/radius/start-angle)
+    moho::math::Vector3f mDomeOrigin{0.0f, 0.0f, 0.0f};              // +0x20
+    moho::math::Vector3f mDomeShapeParams{0.0f, 512.0f, 1.2566371f}; // +0x2C (height/radius/start-angle)
     std::int32_t mWidth = 16;                                 // +0x38
     std::int32_t mHeight = 6;                                 // +0x3C
     float mHorizonSize = 44.0f;                               // +0x40
-    Wm3::Vector3f mHorizonColor{0.5608f, 0.6706f, 0.8857f};   // +0x44
-    Wm3::Vector3f mSkyColor{0.1804f, 0.4039f, 0.7245f};       // +0x50
+    moho::math::Vector3f mHorizonColor{0.5608f, 0.6706f, 0.8857f}; // +0x44
+    moho::math::Vector3f mSkyColor{0.1804f, 0.4039f, 0.7245f};     // +0x50
     fa::string mHorizonLookupPath;                            // +0x5C
     float mHorizonBlend = 0.1f;                               // +0x78
     fa::string mAtmosphereTexPath;                            // +0x7C

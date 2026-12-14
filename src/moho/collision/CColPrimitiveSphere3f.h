@@ -6,7 +6,7 @@
 
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/collision/CColPrimitiveBase.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/Sphere3.h"
 
 namespace moho
 {
@@ -71,5 +71,5 @@ namespace moho
    * Returns process-lifetime singleton invalid Sphere3f (center/radius set to NaN).
    */
   template <>
-  [[nodiscard]] const Wm3::Sphere3f& Invalid<Wm3::Sphere3f>();
+  [[nodiscard]] const moho::math::Sphere3f& Invalid<moho::math::Sphere3f>();
 } // namespace moho

@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "Wm3Vector3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Vector3.h"
+#include "moho/math/Quaternion.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -68,8 +68,8 @@ namespace moho
 
   struct SScaAnimKey
   {
-    Wm3::Vector3f position; // +0x00
-    Wm3::Quatf rotation;    // +0x0C (w, x, y, z)
+    moho::math::Vector3f position;    // +0x00
+    moho::math::Quaternionf rotation; // +0x0C (w, x, y, z)
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SScaAnimKey) == 0x1C);

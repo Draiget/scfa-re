@@ -39,7 +39,7 @@ namespace moho
     struct SSlot
     {
       const CUnitMotion* mMotion = nullptr;
-      Wm3::Box3f mBox{};
+      moho::math::Box3f mBox{};
       EEntityType mFlags = ENTITYTYPE_Unit;
       gpg::core::FastVectorN<CollisionResult, 10> mHits;
     };
@@ -74,7 +74,7 @@ namespace moho
         return;
       }
       // CUnitMotion::MotionTick's gate in front of ProcessSurfaceCollisionFromLastMove.
-      if (!(Wm3::Vector3f::LengthSq(motion->mVelocity) > 0.000001f || motion->mProcessSurfaceCollision)) {
+      if (!(moho::math::Vector3f::LengthSq(motion->mVelocity) > 0.000001f || motion->mProcessSurfaceCollision)) {
         return;
       }
       if (!motion->SurfaceCollisionQuery(slot.mBox, slot.mFlags)) {
@@ -155,7 +155,7 @@ namespace moho
   bool MOTION_TakeSurfaceHits(
     const CUnitMotion& motion,
     const EEntityType flags,
-    const Wm3::Box3f& box,
+    const moho::math::Box3f& box,
     gpg::core::FastVectorN<CollisionResult, 10>& out
   )
   {
@@ -215,7 +215,7 @@ namespace moho
   bool MOTION_TakeSurfaceHits(
     const CUnitMotion&,
     const EEntityType,
-    const Wm3::Box3f&,
+    const moho::math::Box3f&,
     gpg::core::FastVectorN<CollisionResult, 10>&
   )
   {

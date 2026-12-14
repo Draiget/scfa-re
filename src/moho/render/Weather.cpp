@@ -97,11 +97,11 @@ namespace moho
       if (terrain == nullptr) {
         return light;
       }
-      Wm3::Vector3f sun = terrain->GetSunDirection();
+      moho::math::Vector3f sun = terrain->GetSunDirection();
       sun.Normalize();
       const float multiplier = std::max(terrain->GetLightingMultiplier(), 0.0f);
-      const Wm3::Vector3f sunColor = terrain->GetSunColor();
-      const Wm3::Vector3f ambience = terrain->GetSunAmbience();
+      const moho::math::Vector3f sunColor = terrain->GetSunColor();
+      const moho::math::Vector3f ambience = terrain->GetSunAmbience();
       const SkyDome& dome = terrain->GetSkyDome();
       light.sun[0] = sun.X();
       light.sun[1] = sun.Y();

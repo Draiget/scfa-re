@@ -47,7 +47,7 @@ namespace moho
    */
   SUnitConstructionParams::SUnitConstructionParams(
     const std::int32_t layer,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     CArmyImpl* const army,
     const RUnitBlueprint* const blueprint,
     Unit* const linkSourceUnit,
@@ -64,7 +64,7 @@ namespace moho
     , mComplete(complete ? 1u : 0u)
     , pad_31{0, 0, 0}
   {
-    mTransform.orient_ = Wm3::Quatf::Identity();
+    mTransform.orient_ = moho::math::Quaternionf::Identity();
     mTransform.pos_ = position;
     if (layer == 0) {
       mFixElevation = 0;

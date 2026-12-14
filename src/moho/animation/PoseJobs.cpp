@@ -320,11 +320,11 @@ namespace moho
     ) noexcept
     {
       return std::memcmp(&a.mTransform, &b.mTransform, sizeof(VTransform)) == 0 &&
-        std::memcmp(&a.mLastOrient, &b.mLastOrient, sizeof(Wm3::Quatf)) == 0 &&
-        std::memcmp(&a.mVelocity, &b.mVelocity, sizeof(Wm3::Vec3f)) == 0 &&
-        std::memcmp(&a.mMotionForce, &b.mMotionForce, sizeof(Wm3::Vector3f)) == 0 &&
+        std::memcmp(&a.mLastOrient, &b.mLastOrient, sizeof(moho::math::Quaternionf)) == 0 &&
+        std::memcmp(&a.mVelocity, &b.mVelocity, sizeof(moho::math::Vector3f)) == 0 &&
+        std::memcmp(&a.mMotionForce, &b.mMotionForce, sizeof(moho::math::Vector3f)) == 0 &&
         std::memcmp(&a.mMotionYawTorque, &b.mMotionYawTorque, sizeof(float)) == 0 &&
-        std::memcmp(&a.mBuilderAim, &b.mBuilderAim, sizeof(Wm3::Vector3f)) == 0 && a.mUnitBits == b.mUnitBits &&
+        std::memcmp(&a.mBuilderAim, &b.mBuilderAim, sizeof(moho::math::Vector3f)) == 0 && a.mUnitBits == b.mUnitBits &&
         a.mBuilderOnTarget == b.mBuilderOnTarget;
     }
 #endif

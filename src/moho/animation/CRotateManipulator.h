@@ -7,7 +7,7 @@
 
 #include "moho/animation/IAniManipulator.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
 struct lua_State;
@@ -46,7 +46,7 @@ namespace moho
      * Builds a rotate manipulator bound to one owner actor/bone with one
      * configured axis lane.
      */
-    CRotateManipulator(const Wm3::Vector3f& axis, Sim* sim, CAniActor* ownerActor, int watchedBoneIndex);
+    CRotateManipulator(const moho::math::Vector3f& axis, Sim* sim, CAniActor* ownerActor, int watchedBoneIndex);
 
     /**
      * Address: 0x006436B0 (FUN_006436B0, Moho::CRotateManipulator::dtr)
@@ -140,7 +140,7 @@ namespace moho
     std::uint8_t mHasGoal = 0;     // +0x80
     std::uint8_t mSpinDown = 0;    // +0x81
     std::uint8_t mPad82[0x02]{};   // +0x82
-    Wm3::Vector3f mAxis{};         // +0x84
+    moho::math::Vector3f mAxis{};  // +0x84
     float mCurrentAngle = 0.0f;    // +0x90
     float mGoalAngle = 0.0f;       // +0x94
     float mSpeed = 0.0f;           // +0x98

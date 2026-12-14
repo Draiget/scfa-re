@@ -793,12 +793,12 @@ namespace moho
     LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
 
-    Wm3::Vector3f targetPosition(0.0f, 0.0f, 0.0f);
+    moho::math::Vector3f targetPosition(0.0f, 0.0f, 0.0f);
     if (projectile->mTargetPosData.targetType != EAiTargetType::AITARGET_None) {
       targetPosition = projectile->mTargetPosData.GetTargetPosGun(false);
     }
 
-    LuaPlus::LuaObject targetPositionObject = SCR_ToLua<Wm3::Vector3<float>>(state, targetPosition);
+    LuaPlus::LuaObject targetPositionObject = SCR_ToLua<moho::math::Vector3<float>>(state, targetPosition);
     targetPositionObject.PushStack(state);
     return 1;
   }
@@ -906,7 +906,7 @@ namespace moho
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
 
     LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f location = SCR_FromLuaCopy<Wm3::Vector3f>(locationObject);
+    const moho::math::Vector3f location = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
 
     CAiTarget newTarget{};
     newTarget.position = location;
@@ -1040,7 +1040,7 @@ namespace moho
     const LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
 
-    Wm3::Vector3f targetPosition(0.0f, 0.0f, 0.0f);
+    moho::math::Vector3f targetPosition(0.0f, 0.0f, 0.0f);
     if (projectile->mTargetPosData.targetType != EAiTargetType::AITARGET_None) {
       targetPosition = projectile->mTargetPosData.GetTargetPosGun(false);
     }
@@ -1421,7 +1421,7 @@ namespace moho
 
     LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
-    Wm3::Vector3f& ballisticAcceleration = projectile->mBallisticAcceleration;
+    moho::math::Vector3f& ballisticAcceleration = projectile->mBallisticAcceleration;
 
     switch (argumentCount) {
     case 1: {
@@ -1635,7 +1635,7 @@ namespace moho
     LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
 
-    const Wm3::Vector3f velocity = projectile->GetVelocity();
+    const moho::math::Vector3f velocity = projectile->GetVelocity();
     // 0x006A2846..0x006A2861: the squares, their (z^2 + y^2) + x^2 sum and the
     // `fsqrt` stay on the x87 stack and are stored once, so lanes too small
     // (or too large) to square in float still give retail's speed.
@@ -1714,7 +1714,7 @@ namespace moho
 
     LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
-    const Wm3::Vector3f velocity = projectile->GetVelocity();
+    const moho::math::Vector3f velocity = projectile->GetVelocity();
 
     lua_pushnumber(rawState, velocity.x);
     (void)lua_gettop(rawState);
@@ -1768,7 +1768,7 @@ namespace moho
 
     LuaPlus::LuaObject projectileObject(LuaPlus::LuaStackObject(state, 1));
     Projectile* const projectile = SCR_FromLua_Projectile(projectileObject, state);
-    Wm3::Vector3f& velocity = projectile->mVelocity;
+    moho::math::Vector3f& velocity = projectile->mVelocity;
 
     LuaPlus::LuaStackObject speedOrXArg(state, 2);
     if (argumentCount == 2) {
@@ -1777,7 +1777,7 @@ namespace moho
       }
 
       const float speed = static_cast<float>(lua_tonumber(rawState, 2));
-      Wm3::Vector3f::Normalize(&velocity);
+      moho::math::Vector3f::Normalize(&velocity);
       velocity.x *= speed;
       velocity.y *= speed;
       velocity.z *= speed;
@@ -2461,7 +2461,7 @@ namespace moho
       blueprint,
       sourceProjectile->GetArmyOwner(),
       sourceProjectile,
-      sourceProjectile->GetTransformWm3(),
+      sourceProjectile->GetCurrentTransform(),
       sourceProjectile->mDamage,
       sourceProjectile->mDamageRadius,
       copiedDamageTypeName,
@@ -2550,7 +2550,7 @@ namespace moho
     constexpr float kInvTwoTo32 = 2.3283064365386963e-10f;
     constexpr float kUpScale = 2.2118911e-10f; // 0x2F733333
     constexpr float kUpBias = 0.05f;           // 0x3D4CCCCD
-    Wm3::Vector3f randomDirection{};
+    moho::math::Vector3f randomDirection{};
     randomDirection.x = fa::MulTwisterWord(kInvTwoTo32, random->twister.NextUInt32());
     randomDirection.y = fa::MulTwisterWord(kUpScale, random->twister.NextUInt32()) + kUpBias;
     randomDirection.z = fa::MulTwisterWord(kInvTwoTo32, random->twister.NextUInt32());

@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -63,7 +63,7 @@ namespace moho
      * What it does:
      * Converts world-space center coordinates to footprint-origin grid cell.
      */
-    [[nodiscard]] SOCellPos ToCellPos(const Wm3::Vec3f& worldPos) const;
+    [[nodiscard]] SOCellPos ToCellPos(const moho::math::Vector3f& worldPos) const;
 
     /**
      * Address: 0x0050D090 (FUN_0050D090, Moho::SFootprint::MemberDeserialize)
@@ -97,7 +97,7 @@ namespace moho
   struct SOccupationResult
   {
     std::int32_t layers; // +0x00 (ELayer bitmask)
-    Wm3::Vec3f pos;      // +0x04
+    moho::math::Vector3f pos; // +0x04
   };
   SCFA_LAYOUT_ASSERT(offsetof(SOccupationResult, layers) == 0x00, "SOccupationResult::layers offset must be 0x00");
   SCFA_LAYOUT_ASSERT(offsetof(SOccupationResult, pos) == 0x04, "SOccupationResult::pos offset must be 0x04");

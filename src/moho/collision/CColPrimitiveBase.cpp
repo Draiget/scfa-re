@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/collision/CColPrimitiveBase.h"
 
 #include <array>
@@ -14,23 +14,23 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
 #include "moho/render/camera/VTransform.h"
-#include "moho/math/Wm3Queries.h"
-#include "moho/math/Wm3Segment3ScfaExtras.h"
+#include "moho/math/GeomQueries.h"
+#include "moho/math/Segment3.h"
 
 namespace
 {
   constexpr float kAxisLengthSqEpsilon = 1.0e-6f;
   constexpr float kSupportSelectionEpsilon = 1.0e-3f;
 
-  [[nodiscard]] Wm3::Vec3f BuildBoxCenter(
-    const Wm3::Box3f& box
+  [[nodiscard]] moho::math::Vector3f BuildBoxCenter(
+    const moho::math::Box3f& box
   ) noexcept
   {
     return {box.Center[0], box.Center[1], box.Center[2]};
   }
 
-  [[nodiscard]] Wm3::Vec3f BoxAxis(
-    const Wm3::Box3f& box,
+  [[nodiscard]] moho::math::Vector3f BoxAxis(
+    const moho::math::Box3f& box,
     const int axisIndex
   ) noexcept
   {
@@ -56,13 +56,13 @@ namespace
    * overlap normalisation does.
    */
   void ProjectBoxOntoAxis(
-    const Wm3::Box3f& box,
-    const Wm3::Vec3f& axis,
+    const moho::math::Box3f& box,
+    const moho::math::Vector3f& axis,
     float* outMin,
     float* outMax
   ) noexcept
   {
-    const Wm3::Vec3f center = BuildBoxCenter(box);
+    const moho::math::Vector3f center = BuildBoxCenter(box);
 
     // 0x00475585..0x004755B9: the centre's projection is SSE, (y, z) then x.
     const float centerProjection = (axis.y * center.y + axis.z * center.z) + axis.x * center.x;
@@ -91,14 +91,14 @@ namespace
    * inside the dead band contributes nothing, so a direction parallel to a
    * face yields a point on that face rather than an arbitrary corner.
    */
-  [[nodiscard]] Wm3::Vec3f ComputeSupportPointAgainstDirection(
-    const Wm3::Box3f& box,
-    const Wm3::Vec3f& direction
+  [[nodiscard]] moho::math::Vector3f ComputeSupportPointAgainstDirection(
+    const moho::math::Box3f& box,
+    const moho::math::Vector3f& direction
   ) noexcept
   {
-    Wm3::Vec3f support = BuildBoxCenter(box);
+    moho::math::Vector3f support = BuildBoxCenter(box);
     for (int axisIndex = 0; axisIndex < 3; ++axisIndex) {
-      const Wm3::Vec3f axis = BoxAxis(box, axisIndex);
+      const moho::math::Vector3f axis = BoxAxis(box, axisIndex);
       const float projection = (axis.y * direction.y + axis.z * direction.z) + axis.x * direction.x;
       const float extent = box.Extent[axisIndex];
       if (projection < -kSupportSelectionEpsilon) {
@@ -112,9 +112,9 @@ namespace
 
   struct BoxBoxContactManifold
   {
-    Wm3::Vec3f pointOnA;          // +0x00
-    Wm3::Vec3f pointOnB;          // +0x0C
-    Wm3::Vec3f penetrationNormal; // +0x18
+    moho::math::Vector3f pointOnA;          // +0x00
+    moho::math::Vector3f pointOnB;          // +0x0C
+    moho::math::Vector3f penetrationNormal; // +0x18
     float penetrationDepth;       // +0x24
   };
   SCFA_LAYOUT_ASSERT(sizeof(BoxBoxContactManifold) == 0x28, "BoxBoxContactManifold size must be 0x28");
@@ -128,17 +128,17 @@ namespace
    * those lanes at zero, as in the original.
    */
   [[nodiscard]] bool ComputeBoxBoxContactManifold(
-    const Wm3::Box3f& lhs,
-    const Wm3::Box3f& rhs,
+    const moho::math::Box3f& lhs,
+    const moho::math::Box3f& rhs,
     BoxBoxContactManifold* outManifold
   ) noexcept
   {
-    outManifold->penetrationNormal = Wm3::Vector3f::ZERO;
+    outManifold->penetrationNormal = moho::math::Vector3f::ZERO;
     outManifold->penetrationDepth = 0.0f;
-    const Wm3::Vec3f lhsAxes[3] = {BoxAxis(lhs, 0), BoxAxis(lhs, 2), BoxAxis(lhs, 1)};
-    const Wm3::Vec3f rhsAxes[3] = {BoxAxis(rhs, 0), BoxAxis(rhs, 2), BoxAxis(rhs, 1)};
+    const moho::math::Vector3f lhsAxes[3] = {BoxAxis(lhs, 0), BoxAxis(lhs, 2), BoxAxis(lhs, 1)};
+    const moho::math::Vector3f rhsAxes[3] = {BoxAxis(rhs, 0), BoxAxis(rhs, 2), BoxAxis(rhs, 1)};
 
-    std::array<Wm3::Vec3f, 15> candidateAxes{};
+    std::array<moho::math::Vector3f, 15> candidateAxes{};
     std::array<float, 15> overlapAlongAxis{};
     int axisCount = 0;
     for (int axisIndex = 0; axisIndex < 3; ++axisIndex) {
@@ -149,7 +149,7 @@ namespace
     }
     for (int lhsAxisIndex = 0; lhsAxisIndex < 3; ++lhsAxisIndex) {
       for (int rhsAxisIndex = 0; rhsAxisIndex < 3; ++rhsAxisIndex) {
-        candidateAxes[axisCount++] = Wm3::Vector3f::Cross(lhsAxes[lhsAxisIndex], rhsAxes[rhsAxisIndex]);
+        candidateAxes[axisCount++] = moho::math::Vector3f::Cross(lhsAxes[lhsAxisIndex], rhsAxes[rhsAxisIndex]);
       }
     }
 
@@ -174,18 +174,18 @@ namespace
 
     constexpr float kMaximumContactDepth = 1.0e9f;
     float bestDepth = kMaximumContactDepth;
-    Wm3::Vec3f bestAxis{};
+    moho::math::Vector3f bestAxis{};
     int bestAxisIndex = -1;
     bool hasBestAxis = false;
     for (int axisIndex = 0; axisIndex < axisCount; ++axisIndex) {
-      const Wm3::Vec3f axis = candidateAxes[axisIndex];
-      const float axisLengthSq = Wm3::Vector3f::LengthSq(axis);
+      const moho::math::Vector3f axis = candidateAxes[axisIndex];
+      const float axisLengthSq = moho::math::Vector3f::LengthSq(axis);
       // 0x00474EA0: `comiss eps, lengthSq; ja skip` -- an unordered compare is kept.
       if (kAxisLengthSqEpsilon > axisLengthSq) {
         continue;
       }
 
-      const float invAxisLength = 1.0f / Wm3::SqrtfBinary(axisLengthSq);
+      const float invAxisLength = 1.0f / moho::math::SqrtfBinary(axisLengthSq);
       const float normalizedOverlap = overlapAlongAxis[axisIndex] * invAxisLength;
       if (normalizedOverlap < bestDepth) {
         bestDepth = normalizedOverlap;
@@ -201,7 +201,7 @@ namespace
       return false;
     }
 
-    const Wm3::Vec3f centerDelta = BuildBoxCenter(rhs) - BuildBoxCenter(lhs);
+    const moho::math::Vector3f centerDelta = BuildBoxCenter(rhs) - BuildBoxCenter(lhs);
     if ((centerDelta.z * bestAxis.z + centerDelta.x * bestAxis.x) + centerDelta.y * bestAxis.y > 0.0f) {
       bestAxis = bestAxis * -1.0f;
     }
@@ -209,7 +209,7 @@ namespace
     if (bestAxisIndex <= 2) {
       outManifold->penetrationNormal = bestAxis;
       outManifold->penetrationDepth = bestDepth;
-      const Wm3::Vec3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis * -1.0f);
+      const moho::math::Vector3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis * -1.0f);
       outManifold->pointOnB = supportOnA;
       outManifold->pointOnA = supportOnA - bestAxis * bestDepth;
       return true;
@@ -218,7 +218,7 @@ namespace
     if (bestAxisIndex <= 5) {
       outManifold->penetrationNormal = bestAxis;
       outManifold->penetrationDepth = bestDepth;
-      const Wm3::Vec3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis);
+      const moho::math::Vector3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis);
       outManifold->pointOnA = supportOnA;
       outManifold->pointOnB = supportOnA + bestAxis * bestDepth;
       return true;
@@ -230,12 +230,12 @@ namespace
     const int lhsEdgeIndex = edgeAxisIndex / 3;
     const int rhsEdgeIndex = edgeAxisIndex % 3;
 
-    const Wm3::Vec3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis);
-    const Wm3::Vec3f supportOnB = ComputeSupportPointAgainstDirection(rhs, bestAxis * -1.0f);
+    const moho::math::Vector3f supportOnA = ComputeSupportPointAgainstDirection(lhs, bestAxis);
+    const moho::math::Vector3f supportOnB = ComputeSupportPointAgainstDirection(rhs, bestAxis * -1.0f);
 
-    const Wm3::Vec3f lineAxisLhs = lhsAxes[lhsEdgeIndex];
-    const Wm3::Vec3f lineAxisRhs = rhsAxes[rhsEdgeIndex];
-    const Wm3::Vec3f crossNormalAndRhs = Wm3::Vector3f::Cross(bestAxis, lineAxisRhs);
+    const moho::math::Vector3f lineAxisLhs = lhsAxes[lhsEdgeIndex];
+    const moho::math::Vector3f lineAxisRhs = rhsAxes[rhsEdgeIndex];
+    const moho::math::Vector3f crossNormalAndRhs = moho::math::Vector3f::Cross(bestAxis, lineAxisRhs);
     const float denominator =
       (lineAxisLhs.z * crossNormalAndRhs.z + lineAxisLhs.y * crossNormalAndRhs.y) + lineAxisLhs.x * crossNormalAndRhs.x;
     if (std::fabs(denominator) < kAxisLengthSqEpsilon) {
@@ -270,8 +270,8 @@ namespace moho
    * What it does:
    * Initializes box primitive state from local box and stores local-center copy.
    */
-  CColPrimitive<Wm3::Box3f>::CColPrimitive(
-    const Wm3::Box3f& localBox
+  CColPrimitive<moho::math::Box3f>::CColPrimitive(
+    const moho::math::Box3f& localBox
   )
     : mShape(localBox)
     , mLocalCenter(localBox.Center[0], localBox.Center[1], localBox.Center[2])
@@ -286,7 +286,7 @@ namespace moho
    * What it does:
    * Computes the world-space AABB from center/basis/extents.
    */
-  Wm3::AxisAlignedBox3f CColPrimitive<Wm3::Box3f>::GetBoundingBox() const
+  moho::math::AxisAlignedBox3f CColPrimitive<moho::math::Box3f>::GetBoundingBox() const
   {
     return moho::AxisAlignedBoundsFromBox(mShape);
   }
@@ -297,7 +297,7 @@ namespace moho
    * What it does:
    * Box primitive has no sphere view and returns null.
    */
-  const Wm3::Sphere3f* CColPrimitive<Wm3::Box3f>::GetSphere() const
+  const moho::math::Sphere3f* CColPrimitive<moho::math::Box3f>::GetSphere() const
   {
     return nullptr;
   }
@@ -308,7 +308,7 @@ namespace moho
    * What it does:
    * Returns pointer to box payload at +0x04.
    */
-  const Wm3::Box3f* CColPrimitive<Wm3::Box3f>::GetBox() const
+  const moho::math::Box3f* CColPrimitive<moho::math::Box3f>::GetBox() const
   {
     return &mShape;
   }
@@ -325,11 +325,11 @@ namespace moho
    * `VAxes3::VAxes3(orient)` (0x004EC590), exactly the two calls the binary
    * makes; they used to be open-coded here as a private basis build.
    */
-  void CColPrimitive<Wm3::Box3f>::SetTransform(
+  void CColPrimitive<moho::math::Box3f>::SetTransform(
     const VTransform& transform
   )
   {
-    Wm3::Vec3f rotatedCenter{};
+    moho::math::Vector3f rotatedCenter{};
     MultQuadVec(&rotatedCenter, &mLocalCenter, &transform.orient_);
     mShape.Center.x = rotatedCenter.x + transform.pos_.x;
     mShape.Center.y = transform.pos_.y + rotatedCenter.y;
@@ -364,8 +364,8 @@ namespace moho
    * and the angular impulse it accumulated grew by four orders of magnitude in
    * a single contact instead of damping.
    */
-  Wm3::Vec3f* CColPrimitive<Wm3::Box3f>::GetCenter(
-    Wm3::Vec3f* outCenter
+  moho::math::Vector3f* CColPrimitive<moho::math::Box3f>::GetCenter(
+    moho::math::Vector3f* outCenter
   ) const
   {
     *outCenter = mLocalCenter;
@@ -382,8 +382,8 @@ namespace moho
    * `mLocalCenter`, the same lane `GetCenter` reads. The world-space
    * `mShape.Center` is derived from it by `SetTransform`, never written here.
    */
-  const Wm3::Vec3f* CColPrimitive<Wm3::Box3f>::SetCenter(
-    const Wm3::Vec3f* center
+  const moho::math::Vector3f* CColPrimitive<moho::math::Box3f>::SetCenter(
+    const moho::math::Vector3f* center
   )
   {
     mLocalCenter = *center;
@@ -402,24 +402,24 @@ namespace moho
    * Wm3::FindSegment3Box3. The outputs are written direction, distance,
    * position, in that order.
    */
-  bool CColPrimitive<Wm3::Box3f>::CollideLine(
-    const Wm3::Vec3f* lineStart,
-    const Wm3::Vec3f* lineEnd,
+  bool CColPrimitive<moho::math::Box3f>::CollideLine(
+    const moho::math::Vector3f* lineStart,
+    const moho::math::Vector3f* lineEnd,
     CollisionSegmentResult* outResult
   ) const
   {
-    const Wm3::Segment3f segment = Wm3::MakeSegment3fFromEndpoints(*lineStart, *lineEnd);
-    Wm3::Vector3f points[2];
-    if (Wm3::FindSegment3Box3(segment, mShape, false, points) == 0) {
+    const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(*lineStart, *lineEnd);
+    moho::math::Vector3f points[2];
+    if (moho::math::FindSegment3Box3(segment, mShape, false, points) == 0) {
       return false;
     }
-    const Wm3::Vec3f& hit = points[0];
+    const moho::math::Vector3f& hit = points[0];
 
     // 0x004FF36E: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0.
-    Wm3::Vec3f direction{};
+    moho::math::Vector3f direction{};
     NormalizeVectorInto(&direction, BuildBoxCenter(mShape) - hit);
     outResult->direction = direction;
-    outResult->distanceFromLineStart = Wm3::SqrtfBinary(Wm3::Vector3f::LengthSq(hit - *lineStart));
+    outResult->distanceFromLineStart = moho::math::SqrtfBinary(moho::math::Vector3f::LengthSq(hit - *lineStart));
     outResult->position = hit;
     return true;
   }
@@ -431,8 +431,8 @@ namespace moho
    * Runs OBB-vs-OBB SAT and copies its contact normal/depth, including the
    * original zero-valued edge-axis contact result.
    */
-  bool CColPrimitive<Wm3::Box3f>::CollideBox(
-    const Wm3::Box3f* box,
+  bool CColPrimitive<moho::math::Box3f>::CollideBox(
+    const moho::math::Box3f* box,
     CollisionResult* outResult
   ) const
   {
@@ -455,25 +455,25 @@ namespace moho
    * Wild Magic's `DistVector3Box3f` on the stack: ctor 0x00A45730,
    * `GetSquared` 0x00A45C00, `~Distance` 0x00A38C40 (Wm3::SquaredDistanceVector3Box3).
    */
-  bool CColPrimitive<Wm3::Box3f>::CollideSphere(
-    const Wm3::Sphere3f* sphere,
+  bool CColPrimitive<moho::math::Box3f>::CollideSphere(
+    const moho::math::Sphere3f* sphere,
     CollisionResult* outResult
   ) const
   {
-    Wm3::Vector3f closestOnBox;
-    const float squaredDistance = Wm3::SquaredDistanceVector3Box3(sphere->Center, mShape, closestOnBox);
+    moho::math::Vector3f closestOnBox;
+    const float squaredDistance = moho::math::SquaredDistanceVector3Box3(sphere->Center, mShape, closestOnBox);
     // 0x004FF1A3: `comiss r*r, squared; jbe miss` -- an unordered compare misses.
     if (!(sphere->Radius * sphere->Radius > squaredDistance)) {
       return false;
     }
 
-    const Wm3::Vec3f center = BuildBoxCenter(mShape);
-    const Wm3::Vec3f sphereToBox = sphere->Center - center;
-    Wm3::Vec3f direction{};
+    const moho::math::Vector3f center = BuildBoxCenter(mShape);
+    const moho::math::Vector3f sphereToBox = sphere->Center - center;
+    moho::math::Vector3f direction{};
     NormalizeVectorInto(&direction, sphereToBox);
 
     outResult->direction = direction;
-    outResult->penetrationDepth = sphere->Radius - Wm3::SqrtfBinary(squaredDistance);
+    outResult->penetrationDepth = sphere->Radius - moho::math::SqrtfBinary(squaredDistance);
     return true;
   }
 
@@ -486,11 +486,11 @@ namespace moho
    * Calls Wild Magic's `InBox<float>` (0x00A3BC10, Wm3ContBox3.cpp) with the
    * point and `mShape` (Wm3::PointInBox3).
    */
-  bool CColPrimitive<Wm3::Box3f>::PointInShape(
-    const Wm3::Vec3f* point
+  bool CColPrimitive<moho::math::Box3f>::PointInShape(
+    const moho::math::Vector3f* point
   ) const
   {
-    return Wm3::PointInBox3(*point, mShape);
+    return moho::math::PointInBox3(*point, mShape);
   }
 
   /**
@@ -499,8 +499,8 @@ namespace moho
    * What it does:
    * Initializes sphere primitive state from local center/radius.
    */
-  CColPrimitive<Wm3::Sphere3f>::CColPrimitive(
-    const Wm3::Vec3f& localCenter,
+  CColPrimitive<moho::math::Sphere3f>::CColPrimitive(
+    const moho::math::Vector3f& localCenter,
     const float radius
   )
     : mShape(localCenter, radius)
@@ -516,12 +516,12 @@ namespace moho
    * What it does:
    * Returns the axis-aligned bounds of `{center, radius}`.
    */
-  Wm3::AxisAlignedBox3f CColPrimitive<Wm3::Sphere3f>::GetBoundingBox() const
+  moho::math::AxisAlignedBox3f CColPrimitive<moho::math::Sphere3f>::GetBoundingBox() const
   {
     const float radius = mShape.Radius;
     return {
-      Wm3::Vec3f{mShape.Center.x - radius, mShape.Center.y - radius, mShape.Center.z - radius},
-      Wm3::Vec3f{mShape.Center.x + radius, mShape.Center.y + radius, mShape.Center.z + radius},
+      moho::math::Vector3f{mShape.Center.x - radius, mShape.Center.y - radius, mShape.Center.z - radius},
+      moho::math::Vector3f{mShape.Center.x + radius, mShape.Center.y + radius, mShape.Center.z + radius},
     };
   }
 
@@ -531,7 +531,7 @@ namespace moho
    * What it does:
    * Returns pointer to sphere payload at +0x04.
    */
-  const Wm3::Sphere3f* CColPrimitive<Wm3::Sphere3f>::GetSphere() const
+  const moho::math::Sphere3f* CColPrimitive<moho::math::Sphere3f>::GetSphere() const
   {
     return &mShape;
   }
@@ -542,7 +542,7 @@ namespace moho
    * What it does:
    * Sphere primitive has no box view and returns null.
    */
-  const Wm3::Box3f* CColPrimitive<Wm3::Sphere3f>::GetBox() const
+  const moho::math::Box3f* CColPrimitive<moho::math::Sphere3f>::GetBox() const
   {
     return nullptr;
   }
@@ -557,11 +557,11 @@ namespace moho
    * Rotates the local center by the orientation (`MultQuadVec`, 0x00452D40)
    * and adds the world position.
    */
-  void CColPrimitive<Wm3::Sphere3f>::SetTransform(
+  void CColPrimitive<moho::math::Sphere3f>::SetTransform(
     const VTransform& transform
   )
   {
-    Wm3::Vec3f rotatedCenter{};
+    moho::math::Vector3f rotatedCenter{};
     MultQuadVec(&rotatedCenter, &mLocalCenter, &transform.orient_);
     mShape.Center.x = transform.pos_.x + rotatedCenter.x;
     mShape.Center.y = transform.pos_.y + rotatedCenter.y;
@@ -579,8 +579,8 @@ namespace moho
    * written by `SetTransform`; see the box primitive's `GetCenter` for the
    * full evidence and for what reading the world lane here costs.
    */
-  Wm3::Vec3f* CColPrimitive<Wm3::Sphere3f>::GetCenter(
-    Wm3::Vec3f* outCenter
+  moho::math::Vector3f* CColPrimitive<moho::math::Sphere3f>::GetCenter(
+    moho::math::Vector3f* outCenter
   ) const
   {
     *outCenter = mLocalCenter;
@@ -596,8 +596,8 @@ namespace moho
    * 0x004FF986/8C/92 store to `[ecx+14h]`, `[ecx+18h]`, `[ecx+1Ch]` --
    * `mLocalCenter`, the same lane `GetCenter` reads.
    */
-  const Wm3::Vec3f* CColPrimitive<Wm3::Sphere3f>::SetCenter(
-    const Wm3::Vec3f* center
+  const moho::math::Vector3f* CColPrimitive<moho::math::Sphere3f>::SetCenter(
+    const moho::math::Vector3f* center
   )
   {
     mLocalCenter = *center;
@@ -614,24 +614,24 @@ namespace moho
    * `Find` 0x00A471C0, `GetPoint(0)` 0x00A46940 once per output), here
    * Wm3::FindSegment3Sphere3; the same shape as the box primitive's line test.
    */
-  bool CColPrimitive<Wm3::Sphere3f>::CollideLine(
-    const Wm3::Vec3f* lineStart,
-    const Wm3::Vec3f* lineEnd,
+  bool CColPrimitive<moho::math::Sphere3f>::CollideLine(
+    const moho::math::Vector3f* lineStart,
+    const moho::math::Vector3f* lineEnd,
     CollisionSegmentResult* outResult
   ) const
   {
-    const Wm3::Segment3f segment = Wm3::MakeSegment3fFromEndpoints(*lineStart, *lineEnd);
-    Wm3::Vector3f points[2];
-    if (Wm3::FindSegment3Sphere3(segment, mShape, points) == 0) {
+    const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(*lineStart, *lineEnd);
+    moho::math::Vector3f points[2];
+    if (moho::math::FindSegment3Sphere3(segment, mShape, points) == 0) {
       return false;
     }
-    const Wm3::Vec3f& hit = points[0];
+    const moho::math::Vector3f& hit = points[0];
 
     // 0x004FEA75: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0.
-    Wm3::Vec3f direction{};
+    moho::math::Vector3f direction{};
     NormalizeVectorInto(&direction, mShape.Center - hit);
     outResult->direction = direction;
-    outResult->distanceFromLineStart = Wm3::SqrtfBinary(Wm3::Vector3f::LengthSq(hit - *lineStart));
+    outResult->distanceFromLineStart = moho::math::SqrtfBinary(moho::math::Vector3f::LengthSq(hit - *lineStart));
     outResult->position = hit;
     return true;
   }
@@ -650,28 +650,31 @@ namespace moho
    * `Vector3<float>::ZERO` (0x00F3D21C). Here Wm3::TestBox3Sphere3 and
    * Wm3::FindBox3Sphere3.
    */
-  bool CColPrimitive<Wm3::Sphere3f>::CollideBox(
-    const Wm3::Box3f* box,
+  bool CColPrimitive<moho::math::Sphere3f>::CollideBox(
+    const moho::math::Box3f* box,
     CollisionResult* outResult
   ) const
   {
-    if (!Wm3::TestBox3Sphere3(*box, mShape)) {
+    if (!moho::math::TestBox3Sphere3(*box, mShape)) {
       return false;
     }
 
-    const Wm3::Vec3f boxCenter{box->Center[0], box->Center[1], box->Center[2]};
-    const Wm3::Vec3f boxToSphere = boxCenter - mShape.Center;
-    Wm3::Vec3f direction{};
+    const moho::math::Vector3f boxCenter{box->Center[0], box->Center[1], box->Center[2]};
+    const moho::math::Vector3f boxToSphere = boxCenter - mShape.Center;
+    moho::math::Vector3f direction{};
     NormalizeVectorInto(&direction, boxToSphere);
     outResult->direction = direction;
 
     float contactTime = 0.0f;
-    Wm3::Vector3f contactPoint;
+    moho::math::Vector3f contactPoint;
     if (
-      Wm3::FindBox3Sphere3(*box, mShape, gpg::pInf, Wm3::Vector3f::ZERO, Wm3::Vector3f::ZERO, contactTime, contactPoint)
+      moho::math::FindBox3Sphere3(
+        *box, mShape, gpg::pInf, moho::math::Vector3f::ZERO, moho::math::Vector3f::ZERO, contactTime, contactPoint
+      )
     ) {
-      const Wm3::Vec3f sphereToContact = contactPoint - mShape.Center;
-      outResult->penetrationDepth = mShape.Radius - Wm3::SqrtfBinary(Wm3::Vector3f::LengthSq(sphereToContact));
+      const moho::math::Vector3f sphereToContact = contactPoint - mShape.Center;
+      outResult->penetrationDepth =
+        mShape.Radius - moho::math::SqrtfBinary(moho::math::Vector3f::LengthSq(sphereToContact));
     }
     return true;
   }
@@ -682,12 +685,12 @@ namespace moho
    * What it does:
    * Tests sphere-vs-sphere overlap and fills penetration direction/depth.
    */
-  bool CColPrimitive<Wm3::Sphere3f>::CollideSphere(
-    const Wm3::Sphere3f* sphere,
+  bool CColPrimitive<moho::math::Sphere3f>::CollideSphere(
+    const moho::math::Sphere3f* sphere,
     CollisionResult* outResult
   ) const
   {
-    const Wm3::Vec3f delta = sphere->Center - mShape.Center;
+    const moho::math::Vector3f delta = sphere->Center - mShape.Center;
     const float combinedRadius = sphere->Radius + mShape.Radius;
     // 0x004FE7C9..0x004FE7EB: summed `z*z + x*x`, then `+ y*y`.
     const float squaredDistance = (delta.z * delta.z + delta.x * delta.x) + delta.y * delta.y;
@@ -696,10 +699,10 @@ namespace moho
       return false;
     }
 
-    Wm3::Vec3f direction{};
+    moho::math::Vector3f direction{};
     NormalizeVectorInto(&direction, delta);
     outResult->direction = direction;
-    outResult->penetrationDepth = combinedRadius - Wm3::SqrtfBinary(squaredDistance);
+    outResult->penetrationDepth = combinedRadius - moho::math::SqrtfBinary(squaredDistance);
     return true;
   }
 
@@ -709,11 +712,11 @@ namespace moho
    * What it does:
    * Returns true when point lies strictly inside sphere.
    */
-  bool CColPrimitive<Wm3::Sphere3f>::PointInShape(
-    const Wm3::Vec3f* point
+  bool CColPrimitive<moho::math::Sphere3f>::PointInShape(
+    const moho::math::Vector3f* point
   ) const
   {
-    const Wm3::Vec3f delta = *point - mShape.Center;
+    const moho::math::Vector3f delta = *point - mShape.Center;
     // 0x004FEB86..0x004FEB9F: summed `x*x + z*z`, then `+ y*y`.
     const float squaredDistance = (delta.x * delta.x + delta.z * delta.z) + delta.y * delta.y;
     return mShape.Radius * mShape.Radius > squaredDistance;

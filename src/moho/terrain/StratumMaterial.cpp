@@ -77,7 +77,7 @@ namespace moho
    * the provided map bounds.
    */
   void CStratumMaterial::SetSize(
-    const Wm3::Vector2f& maxSize,
+    const moho::math::Vector2f& maxSize,
     CStratumMaterial& material
   )
   {
@@ -237,7 +237,7 @@ namespace moho
 
     const float maxX = static_cast<float>(map->mHeightField->width - 1);
     const float maxY = static_cast<float>(map->mHeightField->height - 1);
-    const Wm3::Vector2f maxSize{maxX, maxY};
+    const moho::math::Vector2f maxSize{maxX, maxY};
 
     auto applyIfConfigured = [&maxSize](CStratumMaterial& material) {
       if (!material.mPath.empty()) {

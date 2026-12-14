@@ -371,7 +371,7 @@ namespace moho
     if (visionGrid == nullptr) {
       return true;
     }
-    const Wm3::Vector3f place(position[0], position[1], position[2]);
+    const moho::math::Vector3f place(position[0], position[1], position[2]);
     const auto sees = [&place](const CIntelGrid* const grid) {
       return grid != nullptr && grid->IsVisible(place);
     };

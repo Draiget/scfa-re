@@ -10961,7 +10961,7 @@ namespace scfa::editor
               if (
                 moho::CameraImpl* const camera = moho::CAM_GetManager()->GetCamera("WorldCamera"); camera != nullptr
               ) {
-                const Wm3::Vector3f at = camera->GetTargetPosition();
+                const moho::math::Vector3f at = camera->GetTargetPosition();
                 gpg::Logf(
                   "editor: the game's camera %s: at %.1f,%.1f, zoom %.1f",
                   when,
@@ -11187,13 +11187,13 @@ namespace scfa::editor
                 }
               }
             } else if (step == 1 && now >= stepAt && play != nullptr) {
-              const Wm3::Vector3f sunBefore = play->GetSunColor();
+              const moho::math::Vector3f sunBefore = play->GetSunColor();
               LightingState lighting = mDocument.LightingNow();
               lighting.sunColor[0] = 2.0f;
               lighting.sunColor[1] = 0.4f;
               lighting.sunColor[2] = 0.3f;
               mDocument.ApplyLighting(lighting);
-              const Wm3::Vector3f sun = play->GetSunColor();
+              const moho::math::Vector3f sun = play->GetSunColor();
               gpg::Logf(
                 "editor: look test: the play's sun colour %.2f,%.2f,%.2f -> %.2f,%.2f,%.2f",
                 static_cast<double>(sunBefore.x),

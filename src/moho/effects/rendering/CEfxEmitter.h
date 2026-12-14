@@ -14,7 +14,7 @@
 #include "moho/effects/rendering/SEfxCurve.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/render/EmitterType.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -228,7 +228,7 @@ namespace moho
      */
     CEfxEmitter(
       CEffectManagerImpl* manager,
-      const Wm3::Vector3<float>& position,
+      const moho::math::Vector3<float>& position,
       int scriptObjectToken,
       const REmitterBlueprint* blueprint
     );
@@ -273,7 +273,7 @@ namespace moho
     bool mVisible;                                            // +0x6E4
     [[maybe_unused]] std::uint8_t mPad6E5[0x03];              // +0x6E5
     std::uint32_t mLastUpdate;                                // +0x6E8
-    Wm3::Vec3f mPos;                                          // +0x6EC
+    moho::math::Vector3f mPos;                                // +0x6EC
   };
 
   struct CEfxEmitterLayoutVerifier

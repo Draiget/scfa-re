@@ -1145,8 +1145,8 @@ void Sim::UpdateChecksum()
 
     entityChecksum.Update(&entity->mVarDat.mCurTransform.orient_, 0x1Cu);
     if (syncLog) {
-      const Wm3::Vec3f& pos = entity->mVarDat.mCurTransform.pos_;
-      const Wm3::Quatf& rot = entity->mVarDat.mCurTransform.orient_;
+      const moho::math::Vector3f& pos = entity->mVarDat.mCurTransform.pos_;
+      const moho::math::Quaternionf& rot = entity->mVarDat.mCurTransform.orient_;
       Logf(
         "    pos: <%7.2f,%7.2f,%7.2f> [0x%08x 0x%08x 0x%08x]\n",
         pos[0],
@@ -1171,7 +1171,7 @@ void Sim::UpdateChecksum()
       logChecksumDigest();
     }
 
-    Wm3::Vec3f velocity{};
+    moho::math::Vector3f velocity{};
     ReadEntityVelocity(entity, &velocity);
     entityChecksum.Update(&velocity, sizeof(velocity));
     if (syncLog) {

@@ -38,7 +38,7 @@ namespace moho
      * those three should migrate onto this member.
      */
     [[nodiscard]] float ProjectViewportDepthRow1(
-      const Wm3::Vector3f& point
+      const moho::math::Vector3f& point
     ) const noexcept
     {
       return (point.x * r[1].x) + (point.y * r[1].y) + (point.z * r[1].z) + r[1].w;
@@ -52,7 +52,7 @@ namespace moho
      * keep on-screen size roughly constant with distance.
      */
     [[nodiscard]] float ProjectViewportWidthRow2(
-      const Wm3::Vector3f& point
+      const moho::math::Vector3f& point
     ) const noexcept
     {
       return (point.x * r[2].x) + (point.y * r[2].y) + (point.z * r[2].z) + r[2].w;
@@ -81,7 +81,7 @@ namespace moho
      * Rebuilds the rotation rows from a quaternion payload and writes
      * translation to row 3 (`x,y,z,1`) in row-vector matrix convention.
      */
-    void Set(const Wm3::Quaternionf& quat, const Wm3::Vector3f& vec);
+    void Set(const moho::math::Quaternionf& quat, const moho::math::Vector3f& vec);
 
     /** Identity. */
     static VMatrix4 Identity()

@@ -752,7 +752,7 @@ namespace moho
     /**
      * Address: 0x0073C8F0 (FUN_0073C8F0)
      */
-    CmdId CreateProp(const char* id, const Wm3::Vec3f& loc) override;
+    CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     /**
      * Address: 0x0073C990 (FUN_0073C990)
      */
@@ -800,7 +800,7 @@ namespace moho
     CmdId SetCommandCells(
       CmdId id,
       const gpg::core::FastVector<SOCellPos>& cells,
-      const Wm3::Vector3<float>& target
+      const moho::math::Vector3<float>& target
     ) override;
     /**
      * Address: 0x0073CFD0 (FUN_0073CFD0)
@@ -823,7 +823,7 @@ namespace moho
      */
     CmdId ExecuteDebugCommand(
       const char* command,
-      const Wm3::Vector3<float>& worldPos,
+      const moho::math::Vector3<float>& worldPos,
       uint32_t focusArmy,
       const BVSet<EntId, EntIdUniverse>& entities
     ) override;

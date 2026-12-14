@@ -82,7 +82,7 @@ namespace moho
   EImpactType ENT_GetImpactType(
     Sim* const sim,
     Entity* const entity,
-    const Wm3::Vector3f& hitPosition
+    const moho::math::Vector3f& hitPosition
   )
   {
     static constexpr std::uint32_t kShieldEntityMask = 0xF0000000u;

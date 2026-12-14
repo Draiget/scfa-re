@@ -50,7 +50,7 @@ namespace moho
      * target position snapshot, then seeds economy/request and command-listener
      * lanes.
      */
-    CUnitReclaimTask(CCommandTask* parentTask, Entity* targetEntity, const Wm3::Vector3f& targetPos);
+    CUnitReclaimTask(CCommandTask* parentTask, Entity* targetEntity, const moho::math::Vector3f& targetPos);
 
     /**
      * Address: 0x00620280 (FUN_00620280, Moho::CUnitReclaimTask::~CUnitReclaimTask)
@@ -110,14 +110,14 @@ namespace moho
     SCFA_PACKED_PLACE(WeakPtr<Entity> mTargetEntity); // +0x44
     SCFA_PACKED_PLACE(bool mTargetHasNoMotor);        // +0x4C
     SCFA_PACKED_PLACE(std::uint8_t mPad4D[0x03]);     // +0x4D
-    SCFA_PACKED_PLACE(Wm3::Vector3f mTargetPosition); // +0x50
+    SCFA_PACKED_PLACE(moho::math::Vector3f mTargetPosition); // +0x50
     SCFA_PACKED_PLACE(float mReclaimRate);            // +0x64
     SCFA_PACKED_PLACE(SEconValue mReclaimPerSecond);  // +0x68
     CUnitCommand* mCommand;         // +0x40
     SCFA_RETAIL_PLACE(WeakPtr<Entity> mTargetEntity); // +0x44
     SCFA_RETAIL_PLACE(bool mTargetHasNoMotor);        // +0x4C
     SCFA_RETAIL_PLACE(std::uint8_t mPad4D[0x03]);     // +0x4D
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mTargetPosition); // +0x50
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mTargetPosition); // +0x50
     bool mHasStarted;               // +0x5C
     std::uint8_t mPad5D[0x03];      // +0x5D
     CEconRequest* mConsumptionData; // +0x60

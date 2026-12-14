@@ -14,7 +14,7 @@
 #include "ESquadClass.h"
 #include "SimArmy.h"
 #include "STIMap.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace LuaPlus
 {
@@ -142,9 +142,9 @@ namespace moho
     /** Address: 0x006FFCB0 (FUN_006FFCB0, Moho::CArmyImpl::GenerateArmyStart) */
     void GenerateArmyStart() override;
     /** Address: 0x006FDCC0 (FUN_006FDCC0, Moho::CArmyImpl::SetArmyStart) */
-    void SetArmyStart(const Wm3::Vector2f& startPosition) override;
+    void SetArmyStart(const moho::math::Vector2f& startPosition) override;
     /** Address: 0x006FDCE0 (FUN_006FDCE0, Moho::CArmyImpl::GetArmyStartPos) */
-    void GetArmyStartPos(Wm3::Vector2f& outStartPosition) override;
+    void GetArmyStartPos(moho::math::Vector2f& outStartPosition) override;
     /** Address: 0x006FDF30 (FUN_006FDF30, Moho::CArmyImpl::SetAlliance) */
     void SetAlliance(std::uint32_t armyId, int relationIndex) override;
 
@@ -240,8 +240,8 @@ namespace moho
     int GetNumPlatoonWithPlan(const char* planName) override;
     /** Address: 0x00700A00 (FUN_00700A00, Moho::CArmyImpl::CountUnitsInBoundsXZ) */
     int CountUnitsInBoundsXZ(
-      const Wm3::Vector3f& minBounds,
-      const Wm3::Vector3f& maxBounds,
+      const moho::math::Vector3f& minBounds,
+      const moho::math::Vector3f& maxBounds,
       const EntitySetTemplate<Unit>& unitSet
     ) override;
     /** Address: 0x00700A70 (FUN_00700A70, Moho::CArmyImpl::UpdateAIDebugPlatoonStats) */

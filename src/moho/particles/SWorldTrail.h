@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "moho/particles/CParticleTextureCountedPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -59,10 +59,10 @@ namespace moho
      */
 
     /// Ribbon start, the trail point interpolated at `(tick, 0.0)`.
-    Wm3::Vector3<float> mStartPos; // +0x00
+    moho::math::Vector3<float> mStartPos; // +0x00
 
     /// Ribbon end, the trail point interpolated at `(tick, interpScale)`.
-    Wm3::Vector3<float> mEndPos; // +0x0C
+    moho::math::Vector3<float> mEndPos; // +0x0C
 
     /**
      * Ribbon tangent at `mStartPos`: the *previous* segment's normalized
@@ -72,10 +72,10 @@ namespace moho
      * quad and plain for the other, which is what makes it a tangent and not a
      * position.
      */
-    Wm3::Vector3<float> mStartTangent; // +0x18
+    moho::math::Vector3<float> mStartTangent; // +0x18
 
     /// Ribbon tangent at `mEndPos`: this segment's normalized direction.
-    Wm3::Vector3<float> mEndTangent; // +0x24
+    moho::math::Vector3<float> mEndTangent; // +0x24
 
     /**
      * Age in frames of each ribbon end, counted from the segment's emission:

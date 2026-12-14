@@ -4,10 +4,10 @@
 #include <cstdint>
 
 #include "gpg/core/containers/FastVector.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box3.h"
-#include "Wm3Plane3.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Plane3.h"
+#include "moho/math/Sphere3.h"
 
 namespace moho
 {
@@ -25,7 +25,7 @@ namespace moho
      * Builds six clipping planes from one oriented box center/axis/extent
      * representation.
      */
-    explicit CGeomSolid3(const Wm3::Box3f& box);
+    explicit CGeomSolid3(const moho::math::Box3f& box);
 
     /**
      * Address: 0x004718F0 (FUN_004718F0, Moho::CGeomSolid3::CGeomSolid3)
@@ -60,9 +60,9 @@ namespace moho
      * Resizes the clipping plane array and fills appended entries with
      * `fillPlane`.
      */
-    void ResizePlanes(std::uint32_t planeCount, const Wm3::Plane3f& fillPlane);
+    void ResizePlanes(std::uint32_t planeCount, const moho::math::Plane3f& fillPlane);
 
-    gpg::core::FastVectorN<Wm3::Plane3f, 6> planes_;
+    gpg::core::FastVectorN<moho::math::Plane3f, 6> planes_;
 
     /**
      * Address: 0x00473610 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$AxisAlignedBox3@M@Wm3@@@Z)
@@ -72,7 +72,7 @@ namespace moho
      * What it does:
      * Returns true when the AABB is not wholly outside any clipping plane.
      */
-    [[nodiscard]] bool Intersects(const Wm3::AxisAlignedBox3f& bounds) const;
+    [[nodiscard]] bool Intersects(const moho::math::AxisAlignedBox3f& bounds) const;
 
     /**
      * Address: 0x004733A0 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$Box3@M@Wm3@@@Z)
@@ -83,7 +83,7 @@ namespace moho
      * Projects this solid into the oriented-box basis and tests against an
      * axis-aligned box in that local space.
      */
-    [[nodiscard]] bool Intersects(const Wm3::Box3f& box) const;
+    [[nodiscard]] bool Intersects(const moho::math::Box3f& box) const;
 
     /**
      * Address: 0x00654010 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$Sphere3@M@Wm3@@@Z)
@@ -94,7 +94,7 @@ namespace moho
      * Returns true when the sphere center stays within all clipping planes by
      * at most its radius.
      */
-    [[nodiscard]] bool Intersects(const Wm3::Sphere3f& sphere) const;
+    [[nodiscard]] bool Intersects(const moho::math::Sphere3f& sphere) const;
 
     /**
      * Address: 0x00473660 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$AxisAlignedBox3@M@Wm3@@PAI@Z)
@@ -105,7 +105,7 @@ namespace moho
      * Plane-mask variant of AABB intersection; clears mask bits for planes
      * where the box is fully inside and early-outs on first outside plane.
      */
-    [[nodiscard]] bool Intersects(const Wm3::AxisAlignedBox3f& bounds, std::uint32_t* activePlaneMask) const;
+    [[nodiscard]] bool Intersects(const moho::math::AxisAlignedBox3f& bounds, std::uint32_t* activePlaneMask) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CGeomSolid3) == 0x70, "CGeomSolid3 size must be 0x70");

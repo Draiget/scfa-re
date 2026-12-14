@@ -68,7 +68,7 @@ namespace moho
      * Applies one local quaternion delta to this bone and invalidates cached
      * composite transform lanes for recomputation.
      */
-    void Rotate(const Wm3::Quaternionf& rotation);
+    void Rotate(const moho::math::Quaternionf& rotation);
 
     /**
      * Address: 0x0054BDD0 (FUN_0054BDD0)

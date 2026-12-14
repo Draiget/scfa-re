@@ -14,7 +14,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SMinMax.h"
 #include "moho/ui/SDebugDecal.h"
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 
 #include <algorithm>
 #include <bit>
@@ -235,7 +235,7 @@ namespace
     const int cellZEnd = std::min(z + span, hf->height - 1);
     const int cellXEnd = std::min(x + span, hf->width - 1);
 
-    Wm3::AxisAlignedBox3f bounds{};
+    moho::math::AxisAlignedBox3f bounds{};
     bounds.Min.x = static_cast<float>(x);
     bounds.Min.y = minHeight;
     bounds.Min.z = static_cast<float>(z);

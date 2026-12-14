@@ -614,7 +614,7 @@ namespace difffuzz
       moho::CGeomHitResult res{};
       std::memcpy(&res, &kCanary, 4);
       std::memcpy(&res.v1, &kCanary, 4);
-      const Wm3::Vec3f point = field.Intersection(line, &res);
+      const moho::math::Vector3f point = field.Intersection(line, &res);
       std::memcpy(out, &point, 12);
       std::memcpy(out + 3, &res, 8);
     }
@@ -652,7 +652,7 @@ namespace difffuzz
     {
       moho::CHeightField field(static_cast<int>(in[0]), static_cast<int>(in[1]));
       BuildOurField(field, in);
-      const Wm3::Vec3f normal = field.GetNormal(F(in, 4), F(in, 5));
+      const moho::math::Vector3f normal = field.GetNormal(F(in, 4), F(in, 5));
       std::memcpy(out, &normal, 12);
     }
 #endif
@@ -696,8 +696,8 @@ namespace difffuzz
     {
       moho::CHeightField field(static_cast<int>(in[0]), static_cast<int>(in[1]));
       BuildOurField(field, in);
-      Wm3::Vec3f pos;
-      Wm3::Vec3f dir;
+      moho::math::Vector3f pos;
+      moho::math::Vector3f dir;
       std::memcpy(static_cast<void*>(&pos), in + 4, 12);
       std::memcpy(static_cast<void*>(&dir), in + 7, 12);
       float min = F(in, 10);
@@ -774,7 +774,7 @@ namespace difffuzz
     {
       moho::CHeightField field(static_cast<int>(in[0]), static_cast<int>(in[1]));
       BuildOurField(field, in);
-      const Wm3::Vec2f bounds =
+      const moho::math::Vector2f bounds =
         field.GetTierBounds(static_cast<int>(in[4]), static_cast<int>(in[5]), static_cast<int>(in[6]));
       out[0] = Bits(bounds.x);
       out[1] = Bits(bounds.y);
@@ -1040,8 +1040,8 @@ namespace difffuzz
       u32* out
     )
     {
-      Wm3::Vector3f up;
-      Wm3::Vector3f forward;
+      moho::math::Vector3f up;
+      moho::math::Vector3f forward;
       std::memcpy(static_cast<void*>(&up), in, 12);
       std::memcpy(static_cast<void*>(&forward), in + 3, 12);
       moho::VAxes3 axes;
@@ -1412,7 +1412,7 @@ namespace difffuzz
       moho::SOCellPos pos;
       pos.x = static_cast<std::int16_t>(in[6]);
       pos.z = static_cast<std::int16_t>(in[7]);
-      const Wm3::Vector3f world = moho::COORDS_ToWorldPos(
+      const moho::math::Vector3f world = moho::COORDS_ToWorldPos(
         &map, pos, static_cast<moho::ELayer>(in[8] & 0xFFu), static_cast<int>(in[9]), static_cast<int>(in[10])
       );
       std::memcpy(out, &world, 12);
@@ -1866,7 +1866,7 @@ namespace difffuzz
       map.mPlayableRect.z0 = static_cast<int>(in[3]);
       map.mPlayableRect.x1 = static_cast<int>(in[4]);
       map.mPlayableRect.z1 = static_cast<int>(in[5]);
-      const Wm3::Vec3f pos{F(in, 6), F(in, 7), F(in, 8)};
+      const moho::math::Vector3f pos{F(in, 6), F(in, 7), F(in, 8)};
       out[0] = map.IsWithin(pos, F(in, 9), in[10] != 0u) ? 1u : 0u;
     }
 #endif
@@ -2203,14 +2203,14 @@ namespace difffuzz
       u32* out
     )
     {
-      Wm3::AxisAlignedBox3f box;
+      moho::math::AxisAlignedBox3f box;
       std::memcpy(static_cast<void*>(&box), in, 24);
       moho::CollisionDBRect rect{0x1111, 0x2222, 0x3333, 0x4444};
       moho::func_AABoxToRect(&rect, box);
       out[0] = rect.mStartX | (static_cast<u32>(rect.mStartZ) << 16);
       out[1] = rect.mWidth | (static_cast<u32>(rect.mHeight) << 16);
     }
-    static_assert(sizeof(Wm3::AxisAlignedBox3f) == 24);
+    static_assert(sizeof(moho::math::AxisAlignedBox3f) == 24);
 #endif
 
     // ---- Lua table lookups (lua/LuaObject.cpp) -----------------------------------

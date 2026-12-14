@@ -49,8 +49,8 @@ namespace
   }
 
   [[nodiscard]] float HorizontalDistanceXZ(
-    const Wm3::Vector3f& lhs,
-    const Wm3::Vector3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     const float dx = lhs.x - rhs.x;
@@ -187,14 +187,14 @@ namespace moho
         return 1;
       }
 
-      const Wm3::Vector3f attachBonePosition = transport->TransportGetAttachBonePosition(mUnit);
+      const moho::math::Vector3f attachBonePosition = transport->TransportGetAttachBonePosition(mUnit);
       const float distanceToAttachPoint = HorizontalDistanceXZ(mUnit->GetPosition(), attachBonePosition);
 
       const SFootprint& transportFootprint = transportUnit->GetFootprint();
       const float transportExtent = static_cast<float>(std::max(transportFootprint.mSizeX, transportFootprint.mSizeZ));
       // 0x005FFF56 `comiss` + `jbe`: a NaN distance counts as near enough.
       if (!(distanceToAttachPoint > (transportExtent * 2.0f))) {
-        static constexpr Wm3::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
+        static constexpr moho::math::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
         mUnit->UnitMotion->SetFacing(kZeroFacing);
         mUnit->UnitMotion->mHeight = gpg::pInf;
 
@@ -267,10 +267,10 @@ namespace moho
     mTargetTransportUnit.ClearLinkState();
     mHasBeamupDestination = false;
     mBeamupTime = 0.0f;
-    mSourceTransform.orient_ = Wm3::Quatf::Identity();
-    mSourceTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
-    mDestinationTransform.orient_ = Wm3::Quatf::Identity();
-    mDestinationTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+    mSourceTransform.orient_ = moho::math::Quaternionf::Identity();
+    mSourceTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+    mDestinationTransform.orient_ = moho::math::Quaternionf::Identity();
+    mDestinationTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mArrivalTickOrSequence = 0;
   }
 
@@ -297,10 +297,10 @@ namespace moho
       mSourceTransform = transform;
       mDestinationTransform = transform;
     } else {
-      mSourceTransform.orient_ = Wm3::Quatf::Identity();
-      mSourceTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
-      mDestinationTransform.orient_ = Wm3::Quatf::Identity();
-      mDestinationTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+      mSourceTransform.orient_ = moho::math::Quaternionf::Identity();
+      mSourceTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+      mDestinationTransform.orient_ = moho::math::Quaternionf::Identity();
+      mDestinationTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     }
 
     mArrivalTickOrSequence = 0;

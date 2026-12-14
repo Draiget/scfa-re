@@ -13,7 +13,7 @@ namespace moho
    * Returns true when both `x` and `y` lanes are not NaN.
    */
   bool IsValidVector2f(
-    const Wm3::Vector2f& value
+    const moho::math::Vector2f& value
   ) noexcept
   {
     return !std::isnan(value.x) && !std::isnan(value.y);
@@ -26,8 +26,8 @@ namespace moho
    * Returns squared Euclidean 2D distance between two Vector2f points.
    */
   float DistanceSquared2D(
-    const Wm3::Vector2f& from,
-    const Wm3::Vector2f& to
+    const moho::math::Vector2f& from,
+    const moho::math::Vector2f& to
   ) noexcept
   {
     const float dx = to.x - from.x;
@@ -42,8 +42,8 @@ namespace moho
    * Returns Euclidean 2D distance between two Vector2f points.
    */
   float Distance2D(
-    const Wm3::Vector2f& from,
-    const Wm3::Vector2f& to
+    const moho::math::Vector2f& from,
+    const moho::math::Vector2f& to
   ) noexcept
   {
     return std::sqrt(DistanceSquared2D(from, to));

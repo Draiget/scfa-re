@@ -18,7 +18,7 @@ void Unit::UpdateCollision()
 
   CollisionExtents->SetTransform(mVarDat.mCurTransform);
   if (CollisionExtents->GetBox() != nullptr) {
-    Wm3::Box3f expandedBox(*CollisionExtents->GetBox());
+    moho::math::Box3f expandedBox(*CollisionExtents->GetBox());
     const RUnitBlueprint* const blueprint = GetBlueprint();
     if (blueprint != nullptr) {
       const float skirtExtentX = std::fabs(blueprint->Physics.SkirtOffsetX) + blueprint->Physics.SkirtSizeX;
@@ -119,8 +119,8 @@ bool Unit::DetachFrom(
  * `Wm3::MultiplyQuaternionVector` -- same quaternion-convention
  * mismatch as the other `MultQuadVec` consumers in this bug class.
  */
-Wm3::Vec3f* Unit::PredictAheadBomb(
-  Wm3::Vec3f* const out,
+moho::math::Vector3f* Unit::PredictAheadBomb(
+  moho::math::Vector3f* const out,
   const float precision
 ) const
 {
@@ -128,7 +128,7 @@ Wm3::Vec3f* Unit::PredictAheadBomb(
     return nullptr;
   }
 
-  Wm3::Vec3f predicted = GetPosition();
+  moho::math::Vector3f predicted = GetPosition();
   if (UnitMotion == nullptr) {
     *out = predicted;
     return out;
@@ -140,19 +140,19 @@ Wm3::Vec3f* Unit::PredictAheadBomb(
     return out;
   }
 
-  Wm3::Vec3f impulse = Wm3::Vec3f::Zero();
+  moho::math::Vector3f impulse = moho::math::Vector3f::Zero();
   physBody->GetImpulse(&impulse);
 
   // 0x0062CDDE: a virtual call through the entity vtable (+0x3C), so a unit
   // off the air layer predicts from its motion velocity (Unit::GetVelocity).
-  Wm3::Vec3f velocity = GetVelocity();
-  const Wm3::Vec3f upAxis(0.0f, 1.0f, 0.0f);
-  Wm3::Quaternionf rollRotation{};
+  moho::math::Vector3f velocity = GetVelocity();
+  const moho::math::Vector3f upAxis(0.0f, 1.0f, 0.0f);
+  moho::math::Quaternionf rollRotation{};
   (void)EulerRollToQuat(&upAxis, &rollRotation, impulse.y * 0.1f);
 
   float stepsRemaining = precision * 10.0f;
   while (stepsRemaining > 0.0f) {
-    Wm3::Vec3f rotatedVelocity = Wm3::Vec3f::Zero();
+    moho::math::Vector3f rotatedVelocity = moho::math::Vector3f::Zero();
     MultQuadVec(&rotatedVelocity, &velocity, &rollRotation);
     velocity = rotatedVelocity;
 
@@ -179,13 +179,13 @@ Wm3::Vec3f* Unit::PredictAheadBomb(
  * Scales current world velocity by ten ticks and resolves one ballistic
  * drop-point lane against `targetPosition` using sim gravity.
  */
-Wm3::Vec3f* Unit::CalcBombDrop(
-  Wm3::Vec3f* const out,
-  const Wm3::Vec3f& targetPosition
+moho::math::Vector3f* Unit::CalcBombDrop(
+  moho::math::Vector3f* const out,
+  const moho::math::Vector3f& targetPosition
 ) const
 {
   // 0x006D3A67: virtual, like PredictAheadBomb.
-  Wm3::Vec3f velocity = GetVelocity();
+  moho::math::Vector3f velocity = GetVelocity();
   velocity.x *= 10.0f;
   velocity.y *= 10.0f;
   velocity.z *= 10.0f;

@@ -68,11 +68,11 @@ gpg::Rect2<int> moho::SCR_FromLuaCopy<gpg::Rect2<int>>(
  * copied quaternion where slots map to `(x,y,z,w)`.
  */
 template <>
-Wm3::Quaternion<float> moho::SCR_FromLuaCopy<Wm3::Quaternion<float>>(
+moho::math::Quaternion<float> moho::SCR_FromLuaCopy<moho::math::Quaternion<float>>(
   const LuaPlus::LuaObject& object
 )
 {
-  Wm3::Quaternion<float> out{};
+  moho::math::Quaternion<float> out{};
 
   LuaPlus::LuaObject xObject = object[1];
   out.x = xObject.GetNumber();
@@ -97,11 +97,11 @@ Wm3::Quaternion<float> moho::SCR_FromLuaCopy<Wm3::Quaternion<float>>(
  * copied `Wm3::Vector2f`.
  */
 template <>
-Wm3::Vector2<float> moho::SCR_FromLuaCopy<Wm3::Vector2<float>>(
+moho::math::Vector2<float> moho::SCR_FromLuaCopy<moho::math::Vector2<float>>(
   const LuaPlus::LuaObject& object
 )
 {
-  Wm3::Vector2<float> out{};
+  moho::math::Vector2<float> out{};
 
   LuaPlus::LuaObject xObject = object[1];
   out.x = xObject.GetNumber();
@@ -120,11 +120,11 @@ Wm3::Vector2<float> moho::SCR_FromLuaCopy<Wm3::Vector2<float>>(
  * returns one copied `Wm3::Vector3f`.
  */
 template <>
-Wm3::Vector3<float> moho::SCR_FromLuaCopy<Wm3::Vector3<float>>(
+moho::math::Vector3<float> moho::SCR_FromLuaCopy<moho::math::Vector3<float>>(
   const LuaPlus::LuaObject& object
 )
 {
-  Wm3::Vector3<float> out{};
+  moho::math::Vector3<float> out{};
 
   LuaPlus::LuaObject xObject = object[1];
   out.x = xObject.GetNumber();

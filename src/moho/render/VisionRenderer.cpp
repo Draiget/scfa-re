@@ -37,11 +37,11 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
 #include "moho/vision/VisionDB.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box2.h"
-#include "Wm3Circle2.h"
-#include "moho/math/Wm3Queries.h"
-#include "Wm3Vector2.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box2.h"
+#include "moho/math/Circle2.h"
+#include "moho/math/GeomQueries.h"
+#include "moho/math/Vector2.h"
 
 namespace
 {
@@ -98,7 +98,7 @@ namespace
   [[nodiscard]] bool LockVisionInstanceRange(
     moho::VisionRenderer& renderer,
     const std::uint32_t circleCount,
-    Wm3::Circle2f*& outMapped,
+    moho::math::Circle2f*& outMapped,
     std::uint32_t& outBaseInstance
   )
   {
@@ -106,7 +106,7 @@ namespace
 
     const std::uint32_t cursor = renderer.mInstanceRingCursor;
     if ((cursor + circleCount) < kVisionInstanceRingCapacity) {
-      outMapped = static_cast<Wm3::Circle2f*>(
+      outMapped = static_cast<moho::math::Circle2f*>(
         renderer.mVertexBuffer2->Lock(kCircleStride * cursor, kCircleStride * circleCount, kVisionRingAppendLock)
       );
       if (outMapped == nullptr) {
@@ -124,8 +124,9 @@ namespace
 
     renderer.mInstanceRingCursor = circleCount;
     outBaseInstance = 0u;
-    outMapped =
-      static_cast<Wm3::Circle2f*>(renderer.mVertexBuffer2->Lock(0u, kCircleStride * circleCount, kVisionRingWrapLock));
+    outMapped = static_cast<moho::math::Circle2f*>(
+      renderer.mVertexBuffer2->Lock(0u, kCircleStride * circleCount, kVisionRingWrapLock)
+    );
     return outMapped != nullptr;
   }
 
@@ -161,11 +162,15 @@ namespace
     [[nodiscard]] bool Prepare(moho::VisionRenderer& renderer, const moho::VisionDB& db);
 
     /** How many emitters `TryAdd` would emit for `box` and `interpolant` (the `Vision_Total` stat). */
-    [[nodiscard]] std::int32_t CountVisible(const Wm3::Box2f& box, float interpolant) const;
+    [[nodiscard]] std::int32_t CountVisible(const moho::math::Box2f& box, float interpolant) const;
 
     /** Stencils the prepared emitters as CastVision does. */
-    void
-    Cast(moho::VisionRenderer& renderer, const moho::GeomCamera3& camera, const Wm3::Box2f& box, float interpolant);
+    void Cast(
+      moho::VisionRenderer& renderer,
+      const moho::GeomCamera3& camera,
+      const moho::math::Box2f& box,
+      float interpolant
+    );
 
   private:
     [[nodiscard]] bool RefreshCylinder(moho::VisionRenderer& renderer);
@@ -322,7 +327,7 @@ namespace
   }
 
   std::int32_t GpuVisionCaster::CountVisible(
-    const Wm3::Box2f& box,
+    const moho::math::Box2f& box,
     const float interpolant
   ) const
   {
@@ -331,14 +336,14 @@ namespace
       for (std::size_t index = begin; index < end; ++index) {
         const moho::VisionDB::EmitterCircles& emitter = mEmitters[index];
         // `EvaluateVisionEntry`'s interpolation and test (VisionDB.cpp).
-        const Wm3::Circle2f sampled{
-          Wm3::Vector2f{
+        const moho::math::Circle2f sampled{
+          moho::math::Vector2f{
             emitter.mPrevious.Center.x + ((emitter.mCurrent.Center.x - emitter.mPrevious.Center.x) * interpolant),
             emitter.mPrevious.Center.y + ((emitter.mCurrent.Center.y - emitter.mPrevious.Center.y) * interpolant)
           },
           ((emitter.mCurrent.Radius - emitter.mPrevious.Radius) * interpolant) + emitter.mPrevious.Radius
         };
-        if (Wm3::TestBox2Circle2(box, sampled)) {
+        if (moho::math::TestBox2Circle2(box, sampled)) {
           ++visible;
         }
       }
@@ -366,7 +371,7 @@ namespace
   void GpuVisionCaster::Cast(
     moho::VisionRenderer& renderer,
     const moho::GeomCamera3& camera,
-    const Wm3::Box2f& box,
+    const moho::math::Box2f& box,
     const float interpolant
   )
   {
@@ -603,7 +608,7 @@ namespace moho
      * solids and recomputed only when the solid's planes or the height field change (most frames
      * the camera has not moved). The walk is the most expensive step of the fog pass.
      */
-    [[nodiscard]] Wm3::AxisAlignedBox3f TerrainFootprintOf(
+    [[nodiscard]] moho::math::AxisAlignedBox3f TerrainFootprintOf(
       const CHeightField& field,
       const CGeomSolid3& solid
     )
@@ -615,8 +620,8 @@ namespace moho
       {
         const CHeightField* mField = nullptr;
         std::uint64_t mRevision = ~0ULL;
-        std::vector<Wm3::Plane3f> mPlanes;
-        Wm3::AxisAlignedBox3f mFootprint{};
+        std::vector<moho::math::Plane3f> mPlanes;
+        moho::math::AxisAlignedBox3f mFootprint{};
       };
       static Entry sEntries[4];
       static std::uint32_t sNext = 0U;
@@ -626,7 +631,7 @@ namespace moho
         if (
           entry.mField == &field && entry.mRevision == revision && entry.mPlanes.size() == planeCount &&
           (planeCount == 0U ||
-           std::memcmp(entry.mPlanes.data(), &*solid.planes_.begin(), planeCount * sizeof(Wm3::Plane3f)) == 0)
+           std::memcmp(entry.mPlanes.data(), &*solid.planes_.begin(), planeCount * sizeof(moho::math::Plane3f)) == 0)
         ) {
           return entry.mFootprint;
         }
@@ -662,11 +667,13 @@ namespace moho
     // plane: the box the vision tree is queried with is axis-aligned, so the two
     // axes are the unit basis vectors the shipped body caches in a guarded
     // function-local static (`dword_1104458` guard at 0x0081C731).
-    const Wm3::AxisAlignedBox3f terrainFootprint = TerrainFootprintOf(*heightField, camera.solid2);
+    const moho::math::AxisAlignedBox3f terrainFootprint = TerrainFootprintOf(*heightField, camera.solid2);
 
-    static const Wm3::Vector2f kUnitBoxAxes[2] = {Wm3::Vector2f{1.0f, 0.0f}, Wm3::Vector2f{0.0f, 1.0f}};
+    static const moho::math::Vector2f kUnitBoxAxes[2] = {
+      moho::math::Vector2f{1.0f, 0.0f}, moho::math::Vector2f{0.0f, 1.0f}
+    };
 
-    Wm3::Box2f footprintBox;
+    moho::math::Box2f footprintBox;
     footprintBox.Center.x = (terrainFootprint.Min.x + terrainFootprint.Max.x) * 0.5f;
     footprintBox.Center.y = (terrainFootprint.Min.z + terrainFootprint.Max.z) * 0.5f;
     footprintBox.Axis[0] = kUnitBoxAxes[0];
@@ -679,7 +686,7 @@ namespace moho
     GpuVisionCaster& gpuCaster = GpuVisionCaster::Get();
     const bool castOnGpu = gpuCaster.IsActive() && gpuCaster.Prepare(renderer, visionDb);
 
-    gpg::fastvector_n<Wm3::Circle2f, VisionDB::kVisibleCircleInlineCapacity> visibleCircles;
+    gpg::fastvector_n<moho::math::Circle2f, VisionDB::kVisibleCircleInlineCapacity> visibleCircles;
     std::int32_t visibleCircleCount = 0;
     if (castOnGpu) {
       visibleCircleCount = gpuCaster.CountVisible(footprintBox, interpolant);
@@ -730,7 +737,7 @@ namespace moho
         batchSize = 0;
       }
 
-      Wm3::Circle2f* mappedInstances = nullptr;
+      moho::math::Circle2f* mappedInstances = nullptr;
       std::uint32_t baseInstance = 0u;
       if (LockVisionInstanceRange(renderer, static_cast<std::uint32_t>(batchSize), mappedInstances, baseInstance)) {
         // Raw GPU upload: circle instance blob into the mapped instances buffer.

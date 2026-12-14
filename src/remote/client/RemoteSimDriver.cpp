@@ -309,7 +309,7 @@ namespace scfa::remote::client
 
   moho::CmdId CRemoteSimDriver::CreateProp(
     const char* const id,
-    const Wm3::Vec3f& loc
+    const moho::math::Vector3f& loc
   )
   {
     return SendCommand([&] {
@@ -412,7 +412,7 @@ namespace scfa::remote::client
   moho::CmdId CRemoteSimDriver::SetCommandCells(
     const moho::CmdId id,
     const gpg::core::FastVector<moho::SOCellPos>& cells,
-    const Wm3::Vector3<float>& target
+    const moho::math::Vector3<float>& target
   )
   {
     return SendCommand([&] {
@@ -453,7 +453,7 @@ namespace scfa::remote::client
 
   moho::CmdId CRemoteSimDriver::ExecuteDebugCommand(
     const char* const command,
-    const Wm3::Vector3<float>& worldPos,
+    const moho::math::Vector3<float>& worldPos,
     const uint32_t focusArmy,
     const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
   )
@@ -494,7 +494,7 @@ namespace scfa::remote::client
   moho::ISTIDriver* WrapForLoopback(
     moho::ISTIDriver* const driver,
     moho::RRuleGameRules& rules,
-    const Wm3::AxisAlignedBox3f& mapBounds,
+    const moho::math::AxisAlignedBox3f& mapBounds,
     const bool multiplayer
   )
   {

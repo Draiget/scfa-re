@@ -152,9 +152,9 @@ namespace moho
    * decal metadata fields.
    */
   SDecalInfo::SDecalInfo(
-    const Wm3::Vec3f& size,
-    const Wm3::Vec3f& position,
-    const Wm3::Vec3f& rotation,
+    const moho::math::Vector3f& size,
+    const moho::math::Vector3f& position,
+    const moho::math::Vector3f& rotation,
     const fa::string& textureNamePrimary,
     const fa::string& textureNameSecondary,
     const bool isSplat,
@@ -194,7 +194,7 @@ namespace moho
       return;
     }
 
-    gpg::RType* const vector3fType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
     gpg::RRef ownerRef{};
     archive->Read(vector3fType, &mPos, ownerRef);
     archive->Read(vector3fType, &mSize, ownerRef);
@@ -237,7 +237,7 @@ namespace moho
       return;
     }
 
-    gpg::RType* const vector3fType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
     gpg::RRef ownerRef{};
     archive->Write(vector3fType, &mPos, ownerRef);
     archive->Write(vector3fType, &mSize, ownerRef);

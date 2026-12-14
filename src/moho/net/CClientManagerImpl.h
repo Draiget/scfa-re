@@ -114,7 +114,7 @@ namespace moho
      * What it does:
      * Marshals `CMDST_CreateProp` (blueprint id string and world position).
      */
-    void CreateProp(const char* blueprintPath, const Wm3::Vec3f& pos) override;
+    void CreateProp(const char* blueprintPath, const moho::math::Vector3f& pos) override;
 
     /**
      * Address: 0x006E6320 (FUN_006E6320)
@@ -215,7 +215,7 @@ namespace moho
     void SetCommandCells(
       CmdId cmdId,
       const gpg::core::FastVector<SOCellPos>& cells,
-      const Wm3::Vector3<float>& pos
+      const moho::math::Vector3<float>& pos
     ) override;
 
     /**
@@ -258,7 +258,7 @@ namespace moho
      */
     void ExecuteDebugCommand(
       const char* commandText,
-      const Wm3::Vector3<float>& worldPos,
+      const moho::math::Vector3<float>& worldPos,
       uint32_t armyIndex,
       const BVSet<EntId, EntIdUniverse>& entities
     ) override;

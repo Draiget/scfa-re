@@ -139,7 +139,7 @@ TEST_F(
 )
 {
   ASSERT_EQ(mTesselator->AddRect(RectAt(1, 1)), 0u); // something before, so the starts are not zero
-  const Wm3::Vector3f corners[4] = {
+  const moho::math::Vector3f corners[4] = {
     {10.0f, 1.5f, 20.0f}, {11.0f, 2.0f, 20.0f}, {10.0f, 2.5f, 21.0f}, {11.0f, 3.0f, 21.0f}
   };
   std::int32_t indexStart = -1;

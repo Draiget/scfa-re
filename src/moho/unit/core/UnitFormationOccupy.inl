@@ -9,9 +9,9 @@
  * Resolves one unit movement vector from formation runtime lanes, with
  * air-leader fallback to leader forward heading when applicable.
  */
-Wm3::Vector3f Unit::GetFormationVector() const
+moho::math::Vector3f Unit::GetFormationVector() const
 {
-  Wm3::Vector3f result{0.0f, 0.0f, 0.0f};
+  moho::math::Vector3f result{0.0f, 0.0f, 0.0f};
 
   if (
     IsUnitState(UNITSTATE_TransportLoading) || IsUnitState(UNITSTATE_Refueling) || mInfoCache.mFormationLayer == nullptr
@@ -98,7 +98,7 @@ void Unit::UpdateInfoCache()
     Unit* const formationLead = formation->GetLeader(this, offsetInfo);
     mInfoCache.mFormationLeadRef.Set(formationLead);
 
-    Wm3::Vec3f headingHint{};
+    moho::math::Vector3f headingHint{};
     formation->GetTargetPosition(&headingHint, this, offsetInfo);
     mInfoCache.mFormationHeadingHint = headingHint;
     mInfoCache.mFormationDistanceMetric = formation->GetDistFromLeader(this, offsetInfo);
@@ -256,7 +256,7 @@ bool Unit::IsHigherPriorityThan(
 [[nodiscard]] bool PrepareMove(
   int moveFlags,
   Unit* unit,
-  Wm3::Vector3f* inOutPos,
+  moho::math::Vector3f* inOutPos,
   gpg::Rect2f* outSkirtRect,
   bool useWholeMap
 )
@@ -272,7 +272,7 @@ namespace moho
   [[nodiscard]] bool PrepareMove(
     int moveFlags,
     Unit* unit,
-    Wm3::Vector3f* inOutPos,
+    moho::math::Vector3f* inOutPos,
     gpg::Rect2f* outSkirtRect,
     bool useWholeMap
   )
@@ -335,7 +335,7 @@ bool Unit::HasMeleeSpaceAroundSmallTarget(
 
     for (int x = minX; x <= maxX; x += stepX) {
       const SOCellPos candidateCell{static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
-      const Wm3::Vec3f candidateWorldPos{
+      const moho::math::Vector3f candidateWorldPos{
         static_cast<float>(x) + moverHalfSizeX,
         0.0f,
         static_cast<float>(z) + moverHalfSizeZ,
@@ -349,7 +349,7 @@ bool Unit::HasMeleeSpaceAroundSmallTarget(
         continue;
       }
 
-      const Wm3::Vec3f unitPos = GetPosition();
+      const moho::math::Vector3f unitPos = GetPosition();
       const float deltaX = candidateWorldPos.x - unitPos.x;
       const float deltaZ = candidateWorldPos.z - unitPos.z;
       const float distanceSq = (deltaX * deltaX) + (deltaZ * deltaZ);
@@ -411,11 +411,11 @@ bool Unit::HasMeleeSpaceAroundLargeTarget(
   const float outerHalfExtentZ = innerHalfExtentZ + 1.0f;
 
   constexpr float kMeleeProbeHalfHeight = 1000.0f;
-  Wm3::Box3f outerProbe = BuildAxisAlignedCollisionProbe(
-    Wm3::Vec3f::Zero(), Wm3::Vec3f(outerHalfExtentX, kMeleeProbeHalfHeight, outerHalfExtentZ)
+  moho::math::Box3f outerProbe = BuildAxisAlignedCollisionProbe(
+    moho::math::Vector3f::Zero(), moho::math::Vector3f(outerHalfExtentX, kMeleeProbeHalfHeight, outerHalfExtentZ)
   );
-  Wm3::Box3f innerProbe = BuildAxisAlignedCollisionProbe(
-    Wm3::Vec3f::Zero(), Wm3::Vec3f(innerHalfExtentX, kMeleeProbeHalfHeight, innerHalfExtentZ)
+  moho::math::Box3f innerProbe = BuildAxisAlignedCollisionProbe(
+    moho::math::Vector3f::Zero(), moho::math::Vector3f(innerHalfExtentX, kMeleeProbeHalfHeight, innerHalfExtentZ)
   );
   CollisionResult collisionResult{};
 
@@ -438,7 +438,7 @@ bool Unit::HasMeleeSpaceAroundLargeTarget(
   for (int z = minZ; z <= maxZ; ++z) {
     for (int x = minX; x <= maxX; ++x) {
       const SOCellPos candidateCell{static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
-      const Wm3::Vec3f candidateWorldPos{
+      const moho::math::Vector3f candidateWorldPos{
         static_cast<float>(x) + moverHalfSizeX,
         0.0f,
         static_cast<float>(z) + moverHalfSizeZ,
@@ -466,7 +466,7 @@ bool Unit::HasMeleeSpaceAroundLargeTarget(
         continue;
       }
 
-      const Wm3::Vec3f unitPos = GetPosition();
+      const moho::math::Vector3f unitPos = GetPosition();
       const float deltaX = candidateWorldPos.x - unitPos.x;
       const float deltaZ = candidateWorldPos.z - unitPos.z;
       const float distanceSq = (deltaX * deltaX) + (deltaZ * deltaZ);
@@ -505,7 +505,7 @@ void Unit::ExecuteOccupyGround()
 
   const auto& occupyRects = blueprint->Physics.OccupyRects;
   if (occupyRects.empty()) {
-    const Wm3::Vec3f& unitPos = GetPosition();
+    const moho::math::Vector3f& unitPos = GetPosition();
     const SOCellPos origin{
       static_cast<std::int16_t>(std::lrintf(unitPos.x - static_cast<float>(footprint.mSizeX) * 0.5f)),
       static_cast<std::int16_t>(std::lrintf(unitPos.z - static_cast<float>(footprint.mSizeZ) * 0.5f)),
@@ -514,7 +514,7 @@ void Unit::ExecuteOccupyGround()
     return;
   }
 
-  const Wm3::Vec3f& unitPos = GetPosition();
+  const moho::math::Vector3f& unitPos = GetPosition();
   for (const RUnitBlueprintOccupyRect& occupyRect : occupyRects) {
     gpg::Rect2i rect{};
     // 0x006A7819-0x006A78FC: min edges are `(center + pos) - half`, max edges
@@ -543,7 +543,7 @@ void Unit::ReleaseOccupyGround()
   // 0x006A7AC9-0x006A7AF7: the blueprint's main footprint (`bp+0xD8`), not
   // `GetFootprint()` -- the alternate footprint is never consulted here.
   const SFootprint& footprint = GetBlueprint()->mFootprint;
-  const Wm3::Vec3f& unitPos = GetPosition();
+  const moho::math::Vector3f& unitPos = GetPosition();
   const SOCellPos origin{
     static_cast<std::int16_t>(std::lrintf(unitPos.x - static_cast<float>(footprint.mSizeX) * 0.5f)),
     static_cast<std::int16_t>(std::lrintf(unitPos.z - static_cast<float>(footprint.mSizeZ) * 0.5f)),

@@ -47,7 +47,7 @@ namespace moho
     float mCenterZ;                            // +0x0C
     ShoreCellPoint2 mPoints[5];                // +0x10
     SpatialDBEntry<ShoreCell> mSpatialDbEntry; // +0x38
-    Wm3::AxisAlignedBox3f mBounds;             // +0x40
+    moho::math::AxisAlignedBox3f mBounds;      // +0x40
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(ShoreCell, mType) == 0x04, "ShoreCell::mType offset must be 0x04");

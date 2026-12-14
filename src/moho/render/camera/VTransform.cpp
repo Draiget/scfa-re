@@ -17,7 +17,7 @@
 #include "gpg/core/streams/BinaryReader.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/VMatrix4.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
 
 namespace
@@ -44,8 +44,8 @@ namespace moho
    * Initializes orientation and translation lanes in binary storage order.
    */
   VTransform::VTransform(
-    const Wm3::Vec3f& position,
-    const Wm3::Quatf& orientation
+    const moho::math::Vector3f& position,
+    const moho::math::Quaternionf& orientation
   ) noexcept
     : orient_(orientation)
     , pos_(position)
@@ -197,7 +197,7 @@ namespace moho
     inverted.orient_.y = -orient_.y;
     inverted.orient_.z = -orient_.z;
 
-    const Wm3::Vec3f negatedPosition{
+    const moho::math::Vector3f negatedPosition{
       -pos_.x,
       -pos_.y,
       -pos_.z,
@@ -220,16 +220,16 @@ namespace moho
    * `.x`-is-scalar-vs-`.w`-is-scalar convention mismatch as `Inverse()`
    * above (`orient_` is always `VMatrix4::Set`-convention here).
    */
-  Wm3::Vec3f* VTransform::Apply(
-    const Wm3::Vec3f& source,
-    Wm3::Vec3f* const outPoint
+  moho::math::Vector3f* VTransform::Apply(
+    const moho::math::Vector3f& source,
+    moho::math::Vector3f* const outPoint
   ) const noexcept
   {
     if (outPoint == nullptr) {
       return nullptr;
     }
 
-    Wm3::Vec3f rotated{};
+    moho::math::Vector3f rotated{};
     MultQuadVec(&rotated, &source, &orient_);
     outPoint->x = pos_.x + rotated.x;
     outPoint->y = pos_.y + rotated.y;
@@ -289,14 +289,14 @@ namespace moho
     // first sum, so it is not `MultiplyQuat`'s (CAniPoseBone::Rotate's)
     // grouping; on a near-cancelling lane (a factory-held unit's yaw residual,
     // replay 26935800 beat 453) the two land on different tiny values.
-    const Wm3::Quaternionf& l = lhs.orient_;
-    const Wm3::Quaternionf& r = rhs.orient_;
+    const moho::math::Quaternionf& l = lhs.orient_;
+    const moho::math::Quaternionf& r = rhs.orient_;
     out.orient_.w = ((l.w * r.w - l.x * r.x) - l.y * r.y) - l.z * r.z;
     out.orient_.x = ((l.z * r.y + l.w * r.x) + l.x * r.w) - l.y * r.z;
     out.orient_.y = ((l.x * r.z + l.w * r.y) + l.y * r.w) - l.z * r.x;
     out.orient_.z = ((l.y * r.x + l.w * r.z) + l.z * r.w) - l.x * r.y;
 
-    Wm3::Vec3f rotatedPosition{};
+    moho::math::Vector3f rotatedPosition{};
     MultQuadVec(&rotatedPosition, &lhs.pos_, &rhs.orient_);
     out.pos_.x = rhs.pos_.x + rotatedPosition.x;
     out.pos_.y = rhs.pos_.y + rotatedPosition.y;
@@ -335,7 +335,7 @@ namespace moho
    * Formats one 3D vector lane as `x=...,y=...,z=...`.
    */
   fa::string ToString(
-    const Wm3::Vec3f& value
+    const moho::math::Vector3f& value
   )
   {
     return gpg::STR_Printf("x=%f,y=%f,z=%f", value.x, value.y, value.z);
@@ -348,10 +348,10 @@ namespace moho
    * Formats one quaternion in scalar/vector form (`v=(x,y,z),s=w`).
    */
   fa::string ToString(
-    const Wm3::Quatf& value
+    const moho::math::Quaternionf& value
   )
   {
-    const Wm3::Vec3f vectorLane{value.x, value.y, value.z};
+    const moho::math::Vector3f vectorLane{value.x, value.y, value.z};
     const fa::string vectorText = ToString(vectorLane);
     return gpg::STR_Printf("v=(%s),s=%f", vectorText.c_str(), value.w);
   }
@@ -403,8 +403,8 @@ namespace moho
   {
     size_ = sizeof(VTransform);
     gpg::RType::Init();
-    AddField<Wm3::Vector3f>("t", offsetof(VTransform, pos_));
-    AddField<Wm3::Quaternionf>("r", offsetof(VTransform, orient_));
+    AddField<moho::math::Vector3f>("t", offsetof(VTransform, pos_));
+    AddField<moho::math::Quaternionf>("r", offsetof(VTransform, orient_));
     Finish();
   }
 
@@ -417,8 +417,8 @@ namespace moho
   {
     GPG_ASSERT(archive != nullptr);
     const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &pos_, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &orient_, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
   }
 
   /**
@@ -430,8 +430,8 @@ namespace moho
   {
     GPG_ASSERT(archive != nullptr);
     const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &pos_, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &orient_, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
   }
 
   /**

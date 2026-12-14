@@ -20,7 +20,7 @@
 #include "moho/render/d3d/CD3DFont.h"
 #include "moho/render/d3d/WD3DViewport.h"
 #include "moho/sim/CDebugCanvas.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 class ShellMouseEvent;
 
@@ -501,9 +501,9 @@ namespace moho
     CBloomRenderer mBloomRenderers[2];        // +0x0128
     CRenFrame mFrame;                         // +0x0280
     CDebugCanvas mDebugCanvas;                // +0x02C8
-    Wm3::Vector2i mScreenPos;                 // +0x0308
-    Wm3::Vector2i mScreenSize;                // +0x0310
-    Wm3::Vector2i mFullScreen;                // +0x0318
+    moho::math::Vector2i mScreenPos;          // +0x0308
+    moho::math::Vector2i mScreenSize;         // +0x0310
+    moho::math::Vector2i mFullScreen;         // +0x0318
     std::int32_t mHead;                       // +0x0320
     bool mHasSecondaryHead;                   // +0x0324
     std::int32_t mNumHeads;                   // +0x0328
@@ -634,7 +634,7 @@ namespace moho
    * Wm3::Vector2i.
    */
   [[nodiscard]] WD3DViewport*
-  REN_CreateGameViewport(ShellWindow* parent, gpg::StrArg title, const Wm3::Vector2i& size, bool hasSecondHead);
+  REN_CreateGameViewport(ShellWindow* parent, gpg::StrArg title, const moho::math::Vector2i& size, bool hasSecondHead);
 
   /**
    * Address: 0x007F6530 (FUN_007F6530)

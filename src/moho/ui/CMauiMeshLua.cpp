@@ -177,7 +177,7 @@ int moho::cfunc_CMauiMeshSetOrientationL(
   CMauiMesh* const mesh = SCR_FromLua_CMauiMesh(meshObject, state);
 
   const LuaPlus::LuaObject orientationObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Quaternionf orientation = SCR_FromLuaCopy<Wm3::Quaternionf>(orientationObject);
+  const moho::math::Quaternionf orientation = SCR_FromLuaCopy<moho::math::Quaternionf>(orientationObject);
   mesh->SetOrientation(orientation);
 
   lua_settop(state->m_state, 1);

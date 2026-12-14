@@ -9,7 +9,7 @@
 #include "gpg/core/containers/Rect2.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/Vector.h"
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 
 namespace moho
 {
@@ -46,7 +46,7 @@ namespace moho
   template <class T>
   struct SpatialEntry
   {
-    Wm3::AxisAlignedBox3f mBox;      // +0x00
+    moho::math::AxisAlignedBox3f mBox; // +0x00
     std::uint32_t mEntityType;       // +0x18
     SpatialShardData<T>* mShardData; // +0x1C
     float mFadeOut;                  // +0x20
@@ -116,7 +116,7 @@ namespace moho
     std::int32_t mProjectileCount;          // +0x1C
     std::int32_t mPropCount;                // +0x20
     std::int32_t mEntityCount;              // +0x24
-    Wm3::AxisAlignedBox3f mBounds;          // +0x28
+    moho::math::AxisAlignedBox3f mBounds;   // +0x28
     fa::vector<SpatialShard<T>*> mShards;   // +0x40, the 4x4 children while mLevel > 0
     fa::vector<SpatialShardData<T>*> mData; // +0x50, the 4x4 leaf lanes once mLevel <= 0
 
@@ -204,7 +204,7 @@ namespace moho
      */
     std::uint8_t mUnknown_04_13[0x10];
     std::int32_t mTimeSinceRecalc; // +0x14
-    Wm3::AxisAlignedBox3f mBounds; // +0x18
+    moho::math::AxisAlignedBox3f mBounds; // +0x18
     SpatialMap<T> mMapUnits;       // +0x30
     SpatialMap<T> mMapProjectiles; // +0x3C
     SpatialMap<T> mMapProps;       // +0x48
@@ -290,7 +290,7 @@ namespace moho
     static void CollectInBox(
       SpatialShard<T>* shard,
       EEntityType type,
-      const Wm3::AxisAlignedBox3f& bounds,
+      const moho::math::AxisAlignedBox3f& bounds,
       gpg::fastvector<T*>& destination
     );
 
@@ -300,7 +300,11 @@ namespace moho
      * What it does:
      * Collects selected leaf-map entities intersecting one AABB query.
      */
-    void CollectInBoxFromData(const Wm3::AxisAlignedBox3f& bounds, EEntityType type, gpg::fastvector<T*>& destination);
+    void CollectInBoxFromData(
+      const moho::math::AxisAlignedBox3f& bounds,
+      EEntityType type,
+      gpg::fastvector<T*>& destination
+    );
 
     /**
      * Address: 0x00503DB0 (FUN_00503DB0, Moho::SpatialShardData<T>::CollectInVolume)
@@ -368,7 +372,7 @@ namespace moho
      */
     static void FindInVolumeFromData(
       const Vector4f& fadePlane,
-      const Wm3::Vector3f& supportSelector,
+      const moho::math::Vector3f& supportSelector,
       SpatialShardData<T>* data,
       EEntityType type,
       CGeomSolid3* volume,
@@ -386,7 +390,7 @@ namespace moho
       SpatialShard<T>* shard,
       EEntityType type,
       CGeomSolid3* volume,
-      const Wm3::Vector3f& supportSelector,
+      const moho::math::Vector3f& supportSelector,
       const Vector4f& fadePlane,
       gpg::fastvector<T*>& destination
     );
@@ -469,7 +473,7 @@ namespace moho
     /** Address: 0x00503F80 */
     std::int32_t Collect(gpg::fastvector<T*>& dest, EEntityType type);
     /** Address: 0x00504040 */
-    std::int32_t CollectInBox(gpg::fastvector<T*>& dest, const Wm3::AxisAlignedBox3f& bounds);
+    std::int32_t CollectInBox(gpg::fastvector<T*>& dest, const moho::math::AxisAlignedBox3f& bounds);
     /** Address: 0x005040E0 */
     std::int32_t CollectInSphere(gpg::fastvector<T*>& dest, EEntityType type, const SphereBoundsProbe& probe);
     /** Address: 0x00504130 */
@@ -478,7 +482,7 @@ namespace moho
     std::int32_t CollectAllInVolume(
       gpg::fastvector<T*>& dest,
       CGeomSolid3* volume,
-      const Wm3::Vector3f& supportSelector,
+      const moho::math::Vector3f& supportSelector,
       const Vector4f& fadePlane
     );
     /** Address: 0x005041E0 */
@@ -549,7 +553,7 @@ namespace moho
     void UpdateDissolveCutoff(float cutoff);
 
     /** Address: 0x00501C10 -- republishes bounds, re-seating the entry if needed. */
-    void UpdateBounds(const Wm3::AxisAlignedBox3f& bounds);
+    void UpdateBounds(const moho::math::AxisAlignedBox3f& bounds);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SpatialDBEntry<UserEntity>) == 0x08, "SpatialDBEntry size must be 0x08");

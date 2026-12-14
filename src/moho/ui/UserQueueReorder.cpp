@@ -372,7 +372,7 @@ namespace moho
     if (!CanEditQueues(session)) {
       return false;
     }
-    const CmdId targetId = graph.ResolveDropTargetCommandId(camera, Wm3::Vector2f{screenX, screenY}, movedId);
+    const CmdId targetId = graph.ResolveDropTargetCommandId(camera, moho::math::Vector2f{screenX, screenY}, movedId);
     return targetId != -1 && QUEUE_MoveCommandToTarget(session, movedId, targetId);
   }
 

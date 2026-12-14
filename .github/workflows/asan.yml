@@ -50,7 +50,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-      - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;googletest;zstd;monocypher" -P cmake/ScfaDependencies.cmake
+      - run: cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;googletest;zstd;monocypher" -P cmake/ScfaDependencies.cmake
       - run: cmake --preset linux-clang-x64-asan
       # The default build, every GoogleTest program (scfa_tests, cmake/ScfaTests.cmake) and headless.
       - run: cmake --build build/linux-clang-x64-asan --target all scfa_tests headless

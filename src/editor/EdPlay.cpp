@@ -1559,9 +1559,9 @@ end
     }
     for (const moho::WeakPtr<moho::UserUnit>& avatar : army->GetAvatars()) {
       if (moho::UserUnit* const unit = avatar.GetObjectPtr(); unit != nullptr) {
-        const Wm3::Vec3f at = static_cast<moho::UserEntity*>(unit)->GetInterpolatedPosition(1.0f);
+        const moho::math::Vector3f at = static_cast<moho::UserEntity*>(unit)->GetInterpolatedPosition(1.0f);
         constexpr float kMargin = 20.0f; // UIZoomTo's
-        Wm3::AxisAlignedBox3f box{};
+        moho::math::AxisAlignedBox3f box{};
         box.Min.x = at.x - kMargin;
         box.Min.y = at.y - kMargin;
         box.Min.z = at.z - kMargin;

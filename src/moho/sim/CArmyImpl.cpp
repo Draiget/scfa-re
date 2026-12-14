@@ -1619,7 +1619,7 @@ namespace moho
    * Address: 0x006FDCC0 (FUN_006FDCC0, Moho::CArmyImpl::SetArmyStart)
    */
   void CArmyImpl::SetArmyStart(
-    const Wm3::Vector2f& startPosition
+    const moho::math::Vector2f& startPosition
   )
   {
     mVarDat.mArmyStart = startPosition;
@@ -1629,7 +1629,7 @@ namespace moho
    * Address: 0x006FDCE0 (FUN_006FDCE0, Moho::CArmyImpl::GetArmyStartPos)
    */
   void CArmyImpl::GetArmyStartPos(
-    Wm3::Vector2f& outStartPosition
+    moho::math::Vector2f& outStartPosition
   )
   {
     outStartPosition = mVarDat.mArmyStart;
@@ -1724,10 +1724,10 @@ namespace moho
 
     const gpg::Rect2i& playableRect = mapData->mPlayableRect;
 
-    const Wm3::Vector2f lowerLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z0)};
-    const Wm3::Vector2f upperLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z1)};
-    const Wm3::Vector2f upperRight{static_cast<float>(playableRect.x1), static_cast<float>(playableRect.z1)};
-    const Wm3::Vector2f lowerRight{static_cast<float>(playableRect.x1), static_cast<float>(playableRect.z0)};
+    const moho::math::Vector2f lowerLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z0)};
+    const moho::math::Vector2f upperLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z1)};
+    const moho::math::Vector2f upperRight{static_cast<float>(playableRect.x1), static_cast<float>(playableRect.z1)};
+    const moho::math::Vector2f lowerRight{static_cast<float>(playableRect.x1), static_cast<float>(playableRect.z0)};
 
     constexpr std::uint32_t kPlayableRectColor = 0xFF7F7F7Fu;
     debugCanvas->AddContouredLine(upperLeft, lowerLeft, kPlayableRectColor, *heightField);
@@ -2340,8 +2340,8 @@ namespace moho
    * Address: 0x00700A00 (FUN_00700A00, Moho::CArmyImpl::CountUnitsInBoundsXZ)
    */
   int CArmyImpl::CountUnitsInBoundsXZ(
-    const Wm3::Vector3f& minBounds,
-    const Wm3::Vector3f& maxBounds,
+    const moho::math::Vector3f& minBounds,
+    const moho::math::Vector3f& maxBounds,
     const EntitySetTemplate<Unit>& unitSet
   )
   {
@@ -2352,7 +2352,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& pos = unit->GetPosition();
+      const moho::math::Vector3f& pos = unit->GetPosition();
       if (minBounds.x <= pos.x && pos.x <= maxBounds.x && minBounds.z <= pos.z && pos.z <= maxBounds.z) {
         ++count;
       }

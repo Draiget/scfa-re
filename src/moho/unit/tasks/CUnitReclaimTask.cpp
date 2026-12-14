@@ -42,7 +42,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -212,7 +213,7 @@ namespace moho
   CUnitReclaimTask::CUnitReclaimTask(
     CCommandTask* const parentTask,
     Entity* const targetEntity,
-    const Wm3::Vector3f& targetPos
+    const moho::math::Vector3f& targetPos
   )
     : CCommandTask(parentTask)
     , Listener<ECommandEvent>()
@@ -286,7 +287,7 @@ namespace moho
     }
 
     if (mUnit != nullptr && mUnit->AiBuilder != nullptr) {
-      mUnit->AiBuilder->BuilderSetAimTarget(Wm3::Vector3f::Zero());
+      mUnit->AiBuilder->BuilderSetAimTarget(moho::math::Vector3f::Zero());
     }
 
     SetReclaimScriptActive(false);
@@ -393,11 +394,12 @@ namespace moho
     targetEntity = mTargetEntity.GetObjectPtr();
     targetUnit = (targetEntity != nullptr) ? targetEntity->IsUnit() : nullptr;
 
-    const Wm3::Vector3f targetPosition = (targetEntity != nullptr) ? targetEntity->GetPositionWm3() : mTargetPosition;
+    const moho::math::Vector3f targetPosition =
+      (targetEntity != nullptr) ? targetEntity->GetCurrentPosition() : mTargetPosition;
     const SFootprint targetFootprint =
       (targetEntity != nullptr) ? targetEntity->GetFootprint() : FallbackReclaimFootprint();
 
-    const Wm3::Vector3f& unitPosition = mUnit->GetPosition();
+    const moho::math::Vector3f& unitPosition = mUnit->GetPosition();
     const float distanceX = unitPosition.x - targetPosition.x;
     const float distanceZ = unitPosition.z - targetPosition.z;
     const float rawDistance = std::sqrt((distanceX * distanceX) + (distanceZ * distanceZ));
@@ -421,7 +423,7 @@ namespace moho
         }
       }
 
-      Wm3::Vector3f moveTargetPosition = targetPosition;
+      moho::math::Vector3f moveTargetPosition = targetPosition;
       const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
       if (contactDistance > blueprint->Economy.MaxBuildDistance || rawDistance < 1.0f) {
         const SCoordsVec2 goalXZ{moveTargetPosition.x, moveTargetPosition.z};
@@ -478,7 +480,7 @@ namespace moho
       }
 
       if (IAiBuilder* const builder = mUnit->AiBuilder; builder != nullptr && targetEntity != nullptr) {
-        builder->BuilderSetAimTarget(targetEntity->GetPositionWm3());
+        builder->BuilderSetAimTarget(targetEntity->GetCurrentPosition());
       }
 
       SetReclaimScriptActive(true);
@@ -680,7 +682,7 @@ namespace moho
     archive->ReadPointer(&mCommand, &nullOwner);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
     archive->ReadBool(&mTargetHasNoMotor);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
     archive->ReadBool(&mHasStarted);
 
     CEconRequest* loadedRequest = nullptr;
@@ -716,7 +718,7 @@ namespace moho
 
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
     archive->WriteBool(mTargetHasNoMotor);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
     archive->WriteBool(mHasStarted);
 
     archive->WritePointer<moho::CEconRequest>(mConsumptionData, gpg::TrackedPointerState::Owned, nullOwner);
@@ -785,7 +787,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vec3f targetPos = const_cast<CAiTarget&>(target).GetTargetPosGun(false);
+    const moho::math::Vector3f targetPos = const_cast<CAiTarget&>(target).GetTargetPosGun(false);
     (void)new (std::nothrow) CUnitReclaimTask(parentTask, targetEntity, targetPos);
   }
 } // namespace moho

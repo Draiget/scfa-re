@@ -168,7 +168,7 @@ namespace
   }
 
   [[nodiscard]] SAiNavigatorGoal BuildSingleCellGoalFromWorldPos(
-    const Wm3::Vector3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const SFootprint& footprint
   ) noexcept
   {
@@ -221,7 +221,7 @@ int moho::cfunc_CAiNavigatorImplSetGoalL(
   CAiNavigatorImpl* const navigator = SCR_FromLua_CAiNavigatorImpl(navigatorObject, state);
 
   const LuaPlus::LuaObject targetPosObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f targetPos = SCR_FromLuaCopy<Wm3::Vector3<float>>(targetPosObject);
+  const moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3<float>>(targetPosObject);
 
   const SAiNavigatorGoal goal = BuildSingleCellGoalFromWorldPos(targetPos, navigator->GetUnit()->GetFootprint());
   navigator->SetGoal(goal);
@@ -487,8 +487,8 @@ int moho::cfunc_CAiNavigatorImplGetCurrentTargetPosL(
   const LuaPlus::LuaObject navigatorObject(LuaPlus::LuaStackObject(state, 1));
   CAiNavigatorImpl* const navigator = SCR_FromLua_CAiNavigatorImpl(navigatorObject, state);
 
-  const Wm3::Vector3f currentTargetPos = navigator->GetCurrentTargetPos();
-  const LuaPlus::LuaObject currentTargetPosObject = SCR_ToLua<Wm3::Vector3<float>>(state, currentTargetPos);
+  const moho::math::Vector3f currentTargetPos = navigator->GetCurrentTargetPos();
+  const LuaPlus::LuaObject currentTargetPosObject = SCR_ToLua<moho::math::Vector3<float>>(state, currentTargetPos);
   currentTargetPosObject.PushStack(state);
   return 1;
 }
@@ -541,8 +541,8 @@ int moho::cfunc_CAiNavigatorImplGetGoalPosL(
   const LuaPlus::LuaObject navigatorObject(LuaPlus::LuaStackObject(state, 1));
   CAiNavigatorImpl* const navigator = SCR_FromLua_CAiNavigatorImpl(navigatorObject, state);
 
-  const Wm3::Vector3f goalPos = navigator->GetGoalPos();
-  const LuaPlus::LuaObject goalPosObject = SCR_ToLua<Wm3::Vector3<float>>(state, goalPos);
+  const moho::math::Vector3f goalPos = navigator->GetGoalPos();
+  const LuaPlus::LuaObject goalPosObject = SCR_ToLua<moho::math::Vector3<float>>(state, goalPos);
   goalPosObject.PushStack(state);
   return 1;
 }
@@ -928,7 +928,7 @@ int moho::cfunc_CAiNavigatorImplCanPathToGoalL(
   CAiNavigatorImpl* const navigator = SCR_FromLua_CAiNavigatorImpl(navigatorObject, state);
 
   const LuaPlus::LuaObject goalPosObject(LuaPlus::LuaStackObject(state, 2));
-  Wm3::Vector3f goalPos = SCR_FromLuaCopy<Wm3::Vector3<float>>(goalPosObject);
+  moho::math::Vector3f goalPos = SCR_FromLuaCopy<moho::math::Vector3<float>>(goalPosObject);
   const SAiNavigatorGoal goal = BuildSingleCellGoalFromWorldPos(goalPos, navigator->GetUnit()->GetFootprint());
 
   // Slot-15 lane writes its target-lane probe back into the goal-position

@@ -16,9 +16,9 @@
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/camera/VTransform.h"
 #include "gpg/core/containers/Rect2.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -177,7 +177,7 @@ namespace moho
      */
     RWldMapPreviewChunk(
       std::shared_ptr<ID3DTextureSheet> textureSheet,
-      const Wm3::Vector2f& previewSize,
+      const moho::math::Vector2f& previewSize,
       const char* previewName
     );
 
@@ -227,7 +227,7 @@ namespace moho
     [[nodiscard]] bool Save(gpg::BinaryWriter& writer);
 
     std::shared_ptr<ID3DTextureSheet> mPreviewTexture;   // +0x00
-    Wm3::Vector2f mPreviewSize;                          // +0x08
+    moho::math::Vector2f mPreviewSize;                   // +0x08
     fa::string mPreviewName;                             // +0x10
   };
   SCFA_LAYOUT_ASSERT(
@@ -483,14 +483,14 @@ namespace moho
     virtual void SetImagerElevationOffset(float elevationOffset) = 0;
     [[nodiscard]] virtual float GetImagerElevationOffset() const = 0;
     virtual bool Reset(SChartSize chartSize, LuaPlus::LuaState* state) = 0;
-    [[nodiscard]] virtual Wm3::AxisAlignedBox3f GetWorldBounds() const = 0;
+    [[nodiscard]] virtual moho::math::AxisAlignedBox3f GetWorldBounds() const = 0;
     [[nodiscard]] virtual StratumMaterial& GetStratumMaterial() = 0;
     [[nodiscard]] virtual WaveSystem* GetWaveSystem() = 0;
     virtual void UpdateWaveSystem(const GeomCamera3& camera, float elapsedSeconds, std::int32_t tick) = 0;
     [[nodiscard]] virtual std::shared_ptr<ID3DTextureSheet> GetWaterMap() const = 0;
     virtual void UpdateWaterMap(const gpg::Rect2i& rect) = 0;
     virtual void UpdateWaterMap() = 0;
-    [[nodiscard]] virtual Wm3::Vector2f GetWaterMapSize() const = 0;
+    [[nodiscard]] virtual moho::math::Vector2f GetWaterMapSize() const = 0;
     virtual void UpdateNormalMap(const gpg::Rect2i& rect) = 0;
     virtual void NotifyMapChange(const gpg::Rect2i& rect) = 0;
     [[nodiscard]] virtual gpg::BitArray2D* GetDebugDirtyTerrain() = 0;
@@ -509,14 +509,14 @@ namespace moho
     virtual void GetStratumMask(std::int32_t stratumIndex, std::uint8_t* outMask) = 0;
     [[nodiscard]] virtual float GetLightingMultiplier() const = 0;
     virtual void SetLightingMultiplier(const float& multiplier) = 0;
-    [[nodiscard]] virtual Wm3::Vector3f GetSunDirection() const = 0;
-    virtual void SetSunDirection(const Wm3::Vector3f& direction) = 0;
-    [[nodiscard]] virtual Wm3::Vector3f GetSunAmbience() const = 0;
-    virtual void SetSunAmbience(const Wm3::Vector3f& ambience) = 0;
-    [[nodiscard]] virtual Wm3::Vector3f GetSunColor() const = 0;
-    virtual void SetSunColor(const Wm3::Vector3f& color) = 0;
-    [[nodiscard]] virtual Wm3::Vector3f GetShadowFillColor() const = 0;
-    virtual void SetShadowFillColor(const Wm3::Vector3f& color) = 0;
+    [[nodiscard]] virtual moho::math::Vector3f GetSunDirection() const = 0;
+    virtual void SetSunDirection(const moho::math::Vector3f& direction) = 0;
+    [[nodiscard]] virtual moho::math::Vector3f GetSunAmbience() const = 0;
+    virtual void SetSunAmbience(const moho::math::Vector3f& ambience) = 0;
+    [[nodiscard]] virtual moho::math::Vector3f GetSunColor() const = 0;
+    virtual void SetSunColor(const moho::math::Vector3f& color) = 0;
+    [[nodiscard]] virtual moho::math::Vector3f GetShadowFillColor() const = 0;
+    virtual void SetShadowFillColor(const moho::math::Vector3f& color) = 0;
     [[nodiscard]] virtual Vector4f GetSpecularColor() const = 0;
     virtual void SetSpecularColor(const Vector4f& color) = 0;
     [[nodiscard]] virtual float GetBloom() const = 0;
@@ -529,7 +529,7 @@ namespace moho
     virtual void SetWaterElevationAbyss(float elevation) = 0;
     [[nodiscard]] virtual bool SetPlayableMapRect(const gpg::Rect2i& rect) = 0;
     [[nodiscard]] virtual const gpg::Rect2i* GetPlayableMapRect(gpg::Rect2i& outRect) const = 0;
-    [[nodiscard]] virtual bool IsInPlayableRect(const Wm3::Vec3f& worldPos) = 0;
+    [[nodiscard]] virtual bool IsInPlayableRect(const moho::math::Vector3f& worldPos) = 0;
     virtual void SetWaterShaderProperties(const CWaterShaderProperties& properties) = 0;
     [[nodiscard]] virtual CWaterShaderProperties* GetWaterShaderProperties() = 0;
     [[nodiscard]] virtual std::uint8_t* GetWaterFoam() = 0;

@@ -63,7 +63,7 @@ namespace
   // the epsilon only ever existed in a recovery-era patch to Wm3Vector3.h.)
   [[nodiscard]] bool PositionChanged(
     const moho::CIntelPosHandle& handle,
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) noexcept
   {
     return position != handle.mLastPos;
@@ -191,7 +191,7 @@ namespace moho
   );
 
   void CIntel::ForceUpdate(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const std::int32_t tick
   )
   {
@@ -248,7 +248,7 @@ namespace moho
    * per-handle tick stamps.
    */
   void CIntel::Update(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const std::int32_t tick
   )
   {

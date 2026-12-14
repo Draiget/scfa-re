@@ -9,7 +9,7 @@
 #include <memory>
 #include "gpg/core/containers/DList.h"
 #include "gpg/core/containers/String.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -53,8 +53,11 @@ namespace moho
      * Lazily creates one dynamic texture sheet for this batch texture, uploads
      * pixels through `BuildTextureData`, and returns UV scale/border factors.
      */
-    TextureSheetHandle&
-    GetTextureSheet(TextureSheetHandle& outTextureSheet, Wm3::Vector2f& outUvScale, Wm3::Vector2f& outUvBorder);
+    TextureSheetHandle& GetTextureSheet(
+      TextureSheetHandle& outTextureSheet,
+      moho::math::Vector2f& outUvScale,
+      moho::math::Vector2f& outUvBorder
+    );
 
     /**
      * Address: 0x00447120 (FUN_00447120)

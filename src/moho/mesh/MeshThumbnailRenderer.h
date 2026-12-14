@@ -8,7 +8,7 @@
 #include <memory>
 #include "gpg/core/containers/Rect2.h"
 #include "moho/mesh/MeshThumbnail.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg::gal
 {
@@ -68,7 +68,7 @@ namespace moho
     [[nodiscard]] std::uint32_t EnqueuePreparedRequest(
       MeshInstance* meshInstance,
       const GeomCamera3& camera,
-      const Wm3::Quatf& orientation,
+      const moho::math::Quaternionf& orientation,
       std::uint32_t color,
       const gpg::Rect2f& outputRect,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet
@@ -83,9 +83,9 @@ namespace moho
      */
     [[nodiscard]] std::uint32_t PushRequest(
       const RMeshBlueprint* blueprint,
-      const Wm3::Quatf& orientation,
+      const moho::math::Quaternionf& orientation,
       std::uint32_t color,
-      const Wm3::Vec3f& viewOffsetHint,
+      const moho::math::Vector3f& viewOffsetHint,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet,
       const gpg::Rect2f& outputRect
     );
@@ -153,9 +153,9 @@ namespace moho
    */
   [[nodiscard]] std::uint32_t REN_RequestThumbnail(
     const RMeshBlueprint* blueprint,
-    const Wm3::Quatf& orientation,
+    const moho::math::Quaternionf& orientation,
     std::uint32_t color,
-    const Wm3::Vec3f& viewOffsetHint,
+    const moho::math::Vector3f& viewOffsetHint,
     std::shared_ptr<ID3DTextureSheet> outputSheet,
     const gpg::Rect2f& outputRect
   );

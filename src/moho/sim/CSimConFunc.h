@@ -18,7 +18,7 @@ namespace moho
     using Callback = int(__cdecl*)(
       Sim* sim,
       ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     );
@@ -40,7 +40,7 @@ namespace moho
     int Run(
       Sim* sim,
       ParsedCommandArgs* commandArgs,
-      Wm3::Vector3f* worldPos,
+      moho::math::Vector3f* worldPos,
       CArmyImpl* focusArmy,
       EntitySetTemplate<Unit>* selectedUnits
     ) override;

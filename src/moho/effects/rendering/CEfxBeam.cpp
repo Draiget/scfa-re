@@ -24,7 +24,7 @@
 #include "moho/resource/blueprints/RBeamBlueprint.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/Sphere3.h"
 
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
@@ -56,26 +56,26 @@ namespace
 
   [[nodiscard]] float ProjectViewportDepthRow1(
     const moho::VMatrix4& viewport,
-    const Wm3::Vec3f& point
+    const moho::math::Vector3f& point
   ) noexcept
   {
     return (point.x * viewport.r[1].x) + (point.y * viewport.r[1].y) + (point.z * viewport.r[1].z) + viewport.r[1].w;
   }
 
-  [[nodiscard]] Wm3::Sphere3f MakeSphere(
-    const Wm3::Vec3f& center,
+  [[nodiscard]] moho::math::Sphere3f MakeSphere(
+    const moho::math::Vector3f& center,
     const float radius
   ) noexcept
   {
-    Wm3::Sphere3f sphere{};
+    moho::math::Sphere3f sphere{};
     sphere.Center = center;
     sphere.Radius = radius;
     return sphere;
   }
 
-  [[nodiscard]] Wm3::Vec3f Midpoint(
-    const Wm3::Vec3f& a,
-    const Wm3::Vec3f& b
+  [[nodiscard]] moho::math::Vector3f Midpoint(
+    const moho::math::Vector3f& a,
+    const moho::math::Vector3f& b
   ) noexcept
   {
     return {
@@ -85,12 +85,12 @@ namespace
     };
   }
 
-  [[nodiscard]] Wm3::Sphere3f BuildSegmentMidpointSphere(
-    const Wm3::Vec3f& start,
-    const Wm3::Vec3f& end
+  [[nodiscard]] moho::math::Sphere3f BuildSegmentMidpointSphere(
+    const moho::math::Vector3f& start,
+    const moho::math::Vector3f& end
   ) noexcept
   {
-    const Wm3::Vec3f center = Midpoint(start, end);
+    const moho::math::Vector3f center = Midpoint(start, end);
     const float dx = end.x - center.x;
     const float dy = end.y - center.y;
     const float dz = end.z - center.z;
@@ -104,22 +104,22 @@ namespace
     return !attached || attached.Dying();
   }
 
-  [[nodiscard]] Wm3::Vec3f FetchVectorParam(
+  [[nodiscard]] moho::math::Vector3f FetchVectorParam(
     moho::CEfxBeam& beam,
     const std::int32_t paramIndex
   )
   {
-    Wm3::Vec3f value{};
+    moho::math::Vector3f value{};
     beam.GetVectorParam(&value, paramIndex);
     return value;
   }
 
-  [[nodiscard]] Wm3::Vec3f ApplyPoint(
+  [[nodiscard]] moho::math::Vector3f ApplyPoint(
     const moho::VTransform& transform,
-    const Wm3::Vec3f& point
+    const moho::math::Vector3f& point
   )
   {
-    Wm3::Vec3f out{};
+    moho::math::Vector3f out{};
     transform.Apply(point, &out);
     return out;
   }
@@ -314,8 +314,8 @@ namespace moho
     // start/end colour both read the single mSpawnTransform.mOrientation lane, and
     // the mSpawnTransform.mPosition lane carries UV-shift / repeat-rate.
     SetFloatParam(BEAM_LODCUTOFF, 150.0f);
-    SetNParam(BEAM_POSITION, static_cast<const float*>(params.mStart), 3);
-    SetNParam(BEAM_ENDPOSITION, static_cast<const float*>(params.mEnd), 3);
+    SetNParam(BEAM_POSITION, params.mStart.data(), 3);
+    SetNParam(BEAM_ENDPOSITION, params.mEnd.data(), 3);
     SetFloatParam(BEAM_LENGTH, params.mTextureScale);
     SetNParam(BEAM_STARTCOLOR, params.mSpawnTransform.mOrientation.data(), 4);
     SetNParam(BEAM_ENDCOLOR, params.mSpawnTransform.mOrientation.data(), 4);
@@ -485,9 +485,11 @@ namespace moho
         }
       }
 
-      const Wm3::Sphere3f currentBeamSphere = BuildSegmentMidpointSphere(mBeam.mCurStart.pos_, mBeam.mCurEnd.pos_);
+      const moho::math::Sphere3f currentBeamSphere =
+        BuildSegmentMidpointSphere(mBeam.mCurStart.pos_, mBeam.mCurEnd.pos_);
       if (!camera->solid2.Intersects(currentBeamSphere)) {
-        const Wm3::Sphere3f lastBeamSphere = BuildSegmentMidpointSphere(mBeam.mLastStart.pos_, mBeam.mLastEnd.pos_);
+        const moho::math::Sphere3f lastBeamSphere =
+          BuildSegmentMidpointSphere(mBeam.mLastStart.pos_, mBeam.mLastEnd.pos_);
         if (!camera->solid2.Intersects(lastBeamSphere)) {
           mLastUpdate = 0u;
           return false;
@@ -608,11 +610,11 @@ namespace moho
         mBeam.mLastEnd = endEntity.Pending();
 
         const VTransform sourceBoneTransform = sourceEntity.BoneLocal(mEntityInfo.mParentBoneIndex);
-        const Wm3::Vec3f localStart = FetchVectorParam(*this, 0);
+        const moho::math::Vector3f localStart = FetchVectorParam(*this, 0);
         mBeam.mStart = ApplyPoint(sourceBoneTransform, localStart);
 
         const VTransform endBoneTransform = endEntity.BoneLocal(mEnd.mParentBoneIndex);
-        const Wm3::Vec3f localEnd = FetchVectorParam(*this, 3);
+        const moho::math::Vector3f localEnd = FetchVectorParam(*this, 3);
         mBeam.mEnd = ApplyPoint(endBoneTransform, localEnd);
 
         mBeam.mLastInterpolation = sourceEntity.PendingVelocityScale();
@@ -726,9 +728,9 @@ namespace moho
 
     // Start-cap segment: current vs last start-cap world points, each computed
     // as transform.pos + rotate(mStart, transform.orient).
-    Wm3::Vector3f lastStartOffset{};
+    moho::math::Vector3f lastStartOffset{};
     (void)MultQuadVec(&lastStartOffset, &mBeam.mStart, &mBeam.mLastStart.orient_);
-    Wm3::Vector3f curStartOffset{};
+    moho::math::Vector3f curStartOffset{};
     (void)MultQuadVec(&curStartOffset, &mBeam.mStart, &mBeam.mCurStart.orient_);
     SDebugLine startLine{};
     startLine.p0.x = mBeam.mCurStart.pos_.x + curStartOffset.x;
@@ -745,9 +747,9 @@ namespace moho
     // the beam grows from its start or its own end transforms.
     const VTransform& lastEndTransform = mBeam.mFromStart ? mBeam.mLastEnd : mBeam.mLastStart;
     const VTransform& curEndTransform = mBeam.mFromStart ? mBeam.mCurEnd : mBeam.mCurStart;
-    Wm3::Vector3f lastEndOffset{};
+    moho::math::Vector3f lastEndOffset{};
     (void)MultQuadVec(&lastEndOffset, &mBeam.mEnd, &lastEndTransform.orient_);
-    Wm3::Vector3f curEndOffset{};
+    moho::math::Vector3f curEndOffset{};
     (void)MultQuadVec(&curEndOffset, &mBeam.mEnd, &curEndTransform.orient_);
     SDebugLine endLine{};
     endLine.p0.x = curEndTransform.pos_.x + curEndOffset.x;

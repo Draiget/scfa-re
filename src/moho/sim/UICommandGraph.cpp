@@ -854,7 +854,7 @@ namespace moho
     }
 
     const float uniformScale = unitBlueprint->Display.UniformScale;
-    const Wm3::Vec3f previewScale{uniformScale, uniformScale, uniformScale};
+    const moho::math::Vector3f previewScale{uniformScale, uniformScale, uniformScale};
 
     // 0x008273F1 loads `mLods.first_` once and addresses the LOD's texture
     // names off it (+0x1C/+0x38/+0x54) with no empty-vector guard - a mesh
@@ -885,9 +885,9 @@ namespace moho
     // storing the centroid straight into the transform's translation lane - so
     // the zero vector here is the constructor argument the original passed, not
     // a placeholder.
-    VTransform stance{Wm3::Vec3f{0.0f, 0.0f, 0.0f}, Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f}};
+    VTransform stance{moho::math::Vector3f{0.0f, 0.0f, 0.0f}, moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f}};
     const float invWeight = 1.0f / drawNode.mWeight;
-    stance.pos_ = Wm3::Vec3f{
+    stance.pos_ = moho::math::Vector3f{
       drawNode.mPositionSum.x * invWeight, drawNode.mPositionSum.y * invWeight, drawNode.mPositionSum.z * invWeight
     };
 
@@ -1110,7 +1110,7 @@ namespace moho
     for (auto& entry : mMapAB1) {
       entry.second.mLaneA.ResetStorageToInline();
       entry.second.mLaneB.ResetStorageToInline();
-      entry.second.mPositionSum = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+      entry.second.mPositionSum = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
       entry.second.mWeight = 0.0f;
     }
   }
@@ -1142,7 +1142,7 @@ namespace moho
      */
     struct DrawNodeOrientationAccumulator
     {
-      Wm3::Vector3f mDirectionSum{0.0f, 0.0f, 0.0f};
+      moho::math::Vector3f mDirectionSum{0.0f, 0.0f, 0.0f};
       std::int32_t mUnitTotal = 0;
     };
 
@@ -1150,12 +1150,12 @@ namespace moho
      * The node's centroid: draw nodes accumulate a position *sum* plus a weight
      * so several units sharing one queue average into a single anchor.
      */
-    [[nodiscard]] Wm3::Vector3f DrawNodeCentroid(
+    [[nodiscard]] moho::math::Vector3f DrawNodeCentroid(
       const moho::UICommandGraph::UICommandGraphDrawNode& drawNode
     ) noexcept
     {
       const float inverseWeight = 1.0f / drawNode.mWeight;
-      return Wm3::Vector3f{
+      return moho::math::Vector3f{
         drawNode.mPositionSum.x * inverseWeight,
         drawNode.mPositionSum.y * inverseWeight,
         drawNode.mPositionSum.z * inverseWeight
@@ -1185,7 +1185,7 @@ namespace moho
   )
   {
     const std::int32_t maxNodeUnits = ui_CommandGraphMaxNodeUnits;
-    const Wm3::Vector3f centroid = DrawNodeCentroid(drawNode);
+    const moho::math::Vector3f centroid = DrawNodeCentroid(drawNode);
 
     // Lane A holds the edges this node is the *destination* of, so the far
     // endpoint is each edge's `mFromNode` and the direction points inbound.
@@ -1195,7 +1195,7 @@ namespace moho
       const float laneSpan = static_cast<float>(count) - 1.0f;
       for (std::int32_t index = 0; index < count; ++index) {
         auto* const edge = drawNode.mLaneA[static_cast<std::size_t>(index)];
-        const Wm3::Vector3f farCentroid = DrawNodeCentroid(*edge->mFromNode);
+        const moho::math::Vector3f farCentroid = DrawNodeCentroid(*edge->mFromNode);
 
         float dx = centroid.x - farCentroid.x;
         float dy = centroid.y - farCentroid.y;
@@ -1230,7 +1230,7 @@ namespace moho
       const float laneSpan = static_cast<float>(count) - 1.0f;
       for (std::int32_t index = 0; index < count; ++index) {
         auto* const edge = drawNode.mLaneB[static_cast<std::size_t>(index)];
-        const Wm3::Vector3f farCentroid = DrawNodeCentroid(*edge->mToNode);
+        const moho::math::Vector3f farCentroid = DrawNodeCentroid(*edge->mToNode);
 
         float dx = farCentroid.x - centroid.x;
         float dy = farCentroid.y - centroid.y;
@@ -1265,10 +1265,11 @@ namespace moho
 
     const float length = std::sqrt(((totalZ * totalZ) + (totalY * totalY)) + (totalX * totalX));
     if (length <= kCommandGraphOrientationEpsilon) {
-      drawNode.mOrientationHint = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+      drawNode.mOrientationHint = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     } else {
       const float inverseLength = 1.0f / length;
-      drawNode.mOrientationHint = Wm3::Vector3f{totalX * inverseLength, totalY * inverseLength, totalZ * inverseLength};
+      drawNode.mOrientationHint =
+        moho::math::Vector3f{totalX * inverseLength, totalY * inverseLength, totalZ * inverseLength};
     }
 
     const std::int32_t busierLaneUnits = (laneA.mUnitTotal < laneB.mUnitTotal) ? laneB.mUnitTotal : laneA.mUnitTotal;
@@ -1432,7 +1433,7 @@ namespace moho
     }
 
     const float invWeight = 1.0f / drawNode.mWeight;
-    const Wm3::Vector3f avg{
+    const moho::math::Vector3f avg{
       drawNode.mPositionSum.x * invWeight, drawNode.mPositionSum.y * invWeight, drawNode.mPositionSum.z * invWeight
     };
 
@@ -1468,12 +1469,12 @@ namespace moho
   bool UICommandGraph::HitTestOrderNode(
     const GeomCamera3& camera,
     const UICommandGraphDrawNode& drawNode,
-    const Wm3::Vector2f& cursorScreenPos,
+    const moho::math::Vector2f& cursorScreenPos,
     float& outScaledDistance
   )
   {
     const float invWeight = 1.0f / drawNode.mWeight;
-    const Wm3::Vector3f avg{
+    const moho::math::Vector3f avg{
       drawNode.mPositionSum.x * invWeight, drawNode.mPositionSum.y * invWeight, drawNode.mPositionSum.z * invWeight
     };
 
@@ -1498,7 +1499,7 @@ namespace moho
     // builds a `UICommandDragger` never ran, and no issued order could be
     // picked up and dragged anywhere.
     bool culledByFrustum = false;
-    for (const Wm3::Plane3f& plane : camera.solid2.planes_) {
+    for (const moho::math::Plane3f& plane : camera.solid2.planes_) {
       const float signedDistance =
         ((plane.Normal.x * avg.x) + (plane.Normal.y * avg.y) + (plane.Normal.z * avg.z)) - plane.Constant;
       if (signedDistance > 0.0f) {
@@ -1510,7 +1511,7 @@ namespace moho
       return false;
     }
 
-    const Wm3::Vector2f screenPos = camera.Project(avg);
+    const moho::math::Vector2f screenPos = camera.Project(avg);
     const float dx = screenPos.x - cursorScreenPos.x;
     const float dy = screenPos.y - cursorScreenPos.y;
     const float pixelDistance = std::sqrt((dx * dx) + (dy * dy));
@@ -1553,7 +1554,7 @@ namespace moho
    */
   CmdId UICommandGraph::ResolveCursorHighlightCommandId(
     const GeomCamera3& camera,
-    const Wm3::Vector2f& cursorScreenPos
+    const moho::math::Vector2f& cursorScreenPos
   ) const
   {
     if (mMapAB0.empty() && (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders())) {
@@ -1606,7 +1607,7 @@ namespace moho
           if (order.nextCommandId > 0 && !testedCommandIds.insert(order.nextCommandId).second) {
             continue;
           }
-          Wm3::Vector3f targetPos = order.mTarget.mPos;
+          moho::math::Vector3f targetPos = order.mTarget.mPos;
           if (order.mTarget.mType == EAiTargetType::AITARGET_Entity) {
             if (UserEntity* const targetEnt = mSession->LookupEntityId(static_cast<EntId>(order.mTarget.mEntityId))) {
               const UserUnit* const targetUnit = targetEnt->IsUserUnit();
@@ -1619,7 +1620,7 @@ namespace moho
           }
 
           bool culledByFrustum = false;
-          for (const Wm3::Plane3f& plane : camera.solid2.planes_) {
+          for (const moho::math::Plane3f& plane : camera.solid2.planes_) {
             const float signedDistance =
               ((plane.Normal.x * targetPos.x) + (plane.Normal.y * targetPos.y) + (plane.Normal.z * targetPos.z)) -
               plane.Constant;
@@ -1632,7 +1633,7 @@ namespace moho
             continue;
           }
 
-          const Wm3::Vector2f screenPos = camera.Project(targetPos);
+          const moho::math::Vector2f screenPos = camera.Project(targetPos);
           const float dx = screenPos.x - cursorScreenPos.x;
           const float dy = screenPos.y - cursorScreenPos.y;
           const float pixelDistance = std::sqrt((dx * dx) + (dy * dy));
@@ -1661,7 +1662,7 @@ namespace moho
 
   CmdId UICommandGraph::ResolveDropTargetCommandId(
     const GeomCamera3& camera,
-    const Wm3::Vector2f& cursorScreenPos,
+    const moho::math::Vector2f& cursorScreenPos,
     const CmdId draggedCommandId
   ) const
   {
@@ -1717,7 +1718,7 @@ namespace moho
       return;
     }
 
-    Wm3::Vector3f anchor{};
+    moho::math::Vector3f anchor{};
     const RUnitBlueprint* unitBlueprint = nullptr;
 
     if (drawNode.mHasResolvedPosition) {
@@ -1735,7 +1736,7 @@ namespace moho
       anchor = ResolveCommandGraphAnchorWorldPosition(*helper);
     }
 
-    const VTransform transform{anchor, Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f}};
+    const VTransform transform{anchor, moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f}};
     drawNode.mMeshInstance->SetStance(transform, transform);
 
     if (unitBlueprint == nullptr) {
@@ -1803,7 +1804,7 @@ namespace moho
     const CommandGraphNode& node = mNodes[static_cast<std::size_t>(commandType)];
 
     const float invWeight = 1.0f / drawNode.mWeight;
-    const Wm3::Vector3f avg{
+    const moho::math::Vector3f avg{
       drawNode.mPositionSum.x * invWeight, drawNode.mPositionSum.y * invWeight, drawNode.mPositionSum.z * invWeight
     };
 
@@ -1833,9 +1834,9 @@ namespace moho
     const auto truncSeconds = static_cast<std::int32_t>(std::trunc(seconds));
     const fa::string label = gpg::STR_Printf("ETA: %d.%02d", truncSeconds / 60, truncSeconds % 60);
 
-    const Wm3::Vector3f textAnchor{avg.x + glyphScale, avg.y, avg.z - glyphScale};
-    const Wm3::Vector2f projected = camera.Project(textAnchor);
-    const Wm3::Vector2f screenPos{
+    const moho::math::Vector3f textAnchor{avg.x + glyphScale, avg.y, avg.z - glyphScale};
+    const moho::math::Vector2f projected = camera.Project(textAnchor);
+    const moho::math::Vector2f screenPos{
       static_cast<float>(static_cast<std::int32_t>(projected.x + 1.0f)),
       static_cast<float>(static_cast<std::int32_t>(projected.y - (mDebugFont.tex->mDescent + 1.0f)))
     };
@@ -1903,13 +1904,13 @@ namespace moho
     }
 
     const float fromInvWeight = 1.0f / fromNode->mWeight;
-    const Wm3::Vector3f fromPos{
+    const moho::math::Vector3f fromPos{
       fromNode->mPositionSum.x * fromInvWeight,
       fromNode->mPositionSum.y * fromInvWeight,
       fromNode->mPositionSum.z * fromInvWeight
     };
     const float toInvWeight = 1.0f / toNode->mWeight;
-    const Wm3::Vector3f toPos{
+    const moho::math::Vector3f toPos{
       toNode->mPositionSum.x * toInvWeight, toNode->mPositionSum.y * toInvWeight, toNode->mPositionSum.z * toInvWeight
     };
 
@@ -1917,17 +1918,17 @@ namespace moho
     const float widthToDepth = camera.viewport.ProjectViewportWidthRow2(toPos) * 2.0f;
     const float width = (edge.mBaseWidth + std::max(widthFromDepth, widthToDepth)) * ui_WaypointLineScale;
 
-    Wm3::Vector3f direction{toPos.x - fromPos.x, toPos.y - fromPos.y, toPos.z - fromPos.z};
+    moho::math::Vector3f direction{toPos.x - fromPos.x, toPos.y - fromPos.y, toPos.z - fromPos.z};
     direction.Normalize();
 
-    Wm3::Vector3f fromTangent = direction;
+    moho::math::Vector3f fromTangent = direction;
     if (
       fromNode->mOrientationHint.x != 0.0f || fromNode->mOrientationHint.y != 0.0f ||
       fromNode->mOrientationHint.z != 0.0f
     ) {
       fromTangent = fromNode->mOrientationHint;
     }
-    Wm3::Vector3f toTangent = direction;
+    moho::math::Vector3f toTangent = direction;
     if (
       toNode->mOrientationHint.x != 0.0f || toNode->mOrientationHint.y != 0.0f || toNode->mOrientationHint.z != 0.0f
     ) {
@@ -1975,8 +1976,8 @@ namespace moho
       batcher,
       fromPos,
       toPos,
-      Wm3::Vector3f{fromTangent.x * smoothRadius, fromTangent.y * smoothRadius, fromTangent.z * smoothRadius},
-      Wm3::Vector3f{toTangent.x * smoothRadius, toTangent.y * smoothRadius, toTangent.z * smoothRadius},
+      moho::math::Vector3f{fromTangent.x * smoothRadius, fromTangent.y * smoothRadius, fromTangent.z * smoothRadius},
+      moho::math::Vector3f{toTangent.x * smoothRadius, toTangent.y * smoothRadius, toTangent.z * smoothRadius},
       width,
       color,
       uStart,
@@ -2116,7 +2117,7 @@ namespace moho
   CmdId ResolveCommandGraphCursorHighlightIfPresent(
     UICommandGraph* const graph,
     const GeomCamera3& camera,
-    const Wm3::Vector2f& cursorScreenPos
+    const moho::math::Vector2f& cursorScreenPos
   )
   {
     if (graph == nullptr) {
@@ -2132,7 +2133,8 @@ namespace moho
   // conventionally forward-declares per-TU rather than sharing a header for
   // (`MultQuadVec`, matching the same one-line declaration already repeated
   // in a dozen other .cpp files that call it).
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
   /**
    * Address: 0x0082A380 (FUN_0082A380, sub_82A380)
@@ -2181,7 +2183,7 @@ namespace moho
     // fresh/never-populated army leaves it null.
     const SFootprint* const footprint = preview.mFootprint;
 
-    fa::list<Wm3::Vector3f> simplifiedPath{};
+    fa::list<moho::math::Vector3f> simplifiedPath{};
     float capWidthSeed = 0.0f;
 
     if (ui_PathPreview) {
@@ -2201,7 +2203,7 @@ namespace moho
       // `vector(count, value)` (FUN_007E3730 -> FUN_007E4370 -> FUN_007E6460,
       // Vector.h). Every slot is overwritten by the loop immediately below,
       // so the broadcast fill value never survives to be observed.
-      fa::vector<Wm3::Vector3f> worldPts(cellCount);
+      fa::vector<moho::math::Vector3f> worldPts(cellCount);
       for (std::size_t i = 0; i < cellCount; ++i) {
         worldPts[i] = COORDS_ToWorldPos(
           stiMap, cellPositions[i], static_cast<ELayer>(footprint->mOccupancyCaps), footprint->mSizeX, footprint->mSizeZ
@@ -2231,7 +2233,7 @@ namespace moho
       // its descriptor. It was a raw `[216]` byte index into the blueprint.
       capWidthSeed = static_cast<float>(subjectBridge->GetBlueprint()->mFootprint.mSizeX);
 
-      Wm3::Vector3f endPos = subjectBridge->GetPosition();
+      moho::math::Vector3f endPos = subjectBridge->GetPosition();
       if (MAUI_KeyIsDown(MKEY_SHIFT)) {
         // The unit's most recently queued command-issue helper.
         const UserCommandIssueHelper* const anchorHelper = GetLastQueuedUserCommandAnchor(subject);
@@ -2303,8 +2305,8 @@ namespace moho
         break;
       }
 
-      Wm3::Vector3f p0 = *it;
-      Wm3::Vector3f p1 = *next;
+      moho::math::Vector3f p0 = *it;
+      moho::math::Vector3f p1 = *next;
       const bool isLastSegment = [&] {
         auto afterNext = next;
         ++afterNext;
@@ -2312,9 +2314,9 @@ namespace moho
       }();
 
       if (isLastSegment && hasArrowhead) {
-        Wm3::Vector3f direction{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+        moho::math::Vector3f direction{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
         direction.Normalize();
-        p1 = Wm3::Vector3f{
+        p1 = moho::math::Vector3f{
           p1.x + direction.x * finalWidth, p1.y + direction.y * finalWidth, p1.z + direction.z * finalWidth
         };
       }
@@ -2328,24 +2330,24 @@ namespace moho
       ++afterNext;
       const bool hasAfterNext = (afterNext != simplifiedPath.end());
 
-      Wm3::Vector3f t0{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+      moho::math::Vector3f t0{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
       if (hasPrevOfIt) {
-        t0 = Wm3::Vector3f{p1.x - prevOfIt->x, p1.y - prevOfIt->y, p1.z - prevOfIt->z};
+        t0 = moho::math::Vector3f{p1.x - prevOfIt->x, p1.y - prevOfIt->y, p1.z - prevOfIt->z};
       }
       const float t0Len = std::sqrt(t0.x * t0.x + t0.y * t0.y + t0.z * t0.z);
       if (t0Len > ui_PathSmoothness && t0Len > 0.0f) {
         const float scale = ui_PathSmoothness / t0Len;
-        t0 = Wm3::Vector3f{t0.x * scale, t0.y * scale, t0.z * scale};
+        t0 = moho::math::Vector3f{t0.x * scale, t0.y * scale, t0.z * scale};
       }
 
-      Wm3::Vector3f t1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+      moho::math::Vector3f t1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
       if (hasAfterNext) {
-        t1 = Wm3::Vector3f{afterNext->x - p0.x, afterNext->y - p0.y, afterNext->z - p0.z};
+        t1 = moho::math::Vector3f{afterNext->x - p0.x, afterNext->y - p0.y, afterNext->z - p0.z};
       }
       const float t1Len = std::sqrt(t1.x * t1.x + t1.y * t1.y + t1.z * t1.z);
       if (t1Len > ui_PathSmoothness && t1Len > 0.0f) {
         const float scale = ui_PathSmoothness / t1Len;
-        t1 = Wm3::Vector3f{t1.x * scale, t1.y * scale, t1.z * scale};
+        t1 = moho::math::Vector3f{t1.x * scale, t1.y * scale, t1.z * scale};
       }
 
       EmitHermiteRibbonSegments(
@@ -2357,23 +2359,23 @@ namespace moho
         batcher.Flush();
         batcher.SetTexture(node.mArrowheadTexture);
 
-        Wm3::Vector3f direction{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+        moho::math::Vector3f direction{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
         direction.Normalize();
-        const Wm3::Vector3f capCenter{
+        const moho::math::Vector3f capCenter{
           p1.x + direction.x * capOffset, p1.y + direction.y * capOffset, p1.z + direction.z * capOffset
         };
-        const Wm3::Quaternionf orient = COORDS_Orient(direction);
+        const moho::math::Quaternionf orient = COORDS_Orient(direction);
 
-        Wm3::Vector3f corners[4] = {
+        moho::math::Vector3f corners[4] = {
           {-finalWidth, 0.0f, -finalWidth},
           {-finalWidth, 0.0f, finalWidth},
           {finalWidth, 0.0f, finalWidth},
           {finalWidth, 0.0f, -finalWidth}
         };
-        for (Wm3::Vector3f& corner : corners) {
-          Wm3::Vector3f rotated{};
+        for (moho::math::Vector3f& corner : corners) {
+          moho::math::Vector3f rotated{};
           (void)MultQuadVec(&rotated, &corner, &orient);
-          corner = Wm3::Vector3f{capCenter.x + rotated.x, capCenter.y + rotated.y, capCenter.z + rotated.z};
+          corner = moho::math::Vector3f{capCenter.x + rotated.x, capCenter.y + rotated.y, capCenter.z + rotated.z};
         }
 
         batcher.DrawQuad(
@@ -2572,8 +2574,8 @@ namespace moho
     // Both endpoints accumulate a position *sum* plus a weight so several units
     // sharing one queue average into a single anchor; each side divides by its
     // own weight before the separation is taken.
-    const Wm3::Vector3f fromCentroid = DrawNodeCentroid(*edge.mFromNode);
-    const Wm3::Vector3f toCentroid = DrawNodeCentroid(*edge.mToNode);
+    const moho::math::Vector3f fromCentroid = DrawNodeCentroid(*edge.mFromNode);
+    const moho::math::Vector3f toCentroid = DrawNodeCentroid(*edge.mToNode);
 
     const float deltaX = fromCentroid.x - toCentroid.x;
     const float deltaY = fromCentroid.y - toCentroid.y;
@@ -2788,11 +2790,11 @@ namespace moho
    * FUN_0081CFD0's resolve-target / target-to-position / release trio straight
    * into the skirt loop (asm 0x0085AE88..0x0085AEB7).
    */
-  Wm3::Vector3f ResolveCommandIssueHelperAnchorPosition(
+  moho::math::Vector3f ResolveCommandIssueHelperAnchorPosition(
     UserCommandIssueHelper& helper
   )
   {
-    Wm3::Vector3f out{};
+    moho::math::Vector3f out{};
     (void)ResolveCommandIssueTargetPosition(&out, helper);
     return out;
   }
@@ -2855,11 +2857,11 @@ namespace moho
    * `UICommandGraph::DrawPositionNodeMesh` (a different TU) can resolve a
    * command's world-space anchor.
    */
-  Wm3::Vector3f ResolveCommandGraphAnchorWorldPosition(
+  moho::math::Vector3f ResolveCommandGraphAnchorWorldPosition(
     UserCommandIssueHelper& helper
   ) noexcept
   {
-    Wm3::Vector3f position{};
+    moho::math::Vector3f position{};
     (void)ResolveCommandIssueTargetPosition(&position, helper);
     return position;
   }
@@ -3130,7 +3132,7 @@ namespace moho
       return counts;
     }
 
-    [[nodiscard]] Wm3::Vector3f ResolvePreOrderStartPosition(
+    [[nodiscard]] moho::math::Vector3f ResolvePreOrderStartPosition(
       const UserEntity& entity,
       UserUnit& unit
     )
@@ -3218,7 +3220,7 @@ namespace moho
         continue;
       }
 
-      Wm3::Vector3f prevPos = ResolvePreOrderStartPosition(*entity, *unit);
+      moho::math::Vector3f prevPos = ResolvePreOrderStartPosition(*entity, *unit);
       std::int32_t prevCommandId = -1;
 
       for (std::size_t orderIndex = 0; orderIndex < orders.size(); ++orderIndex) {
@@ -3229,7 +3231,7 @@ namespace moho
         }
         const CommandGraphNode& node = mNodes[static_cast<std::size_t>(commandType)];
 
-        Wm3::Vector3f targetPos = order.mTarget.mPos;
+        moho::math::Vector3f targetPos = order.mTarget.mPos;
         if (order.mTarget.mType == EAiTargetType::AITARGET_Entity) {
           if (UserEntity* const targetEnt = mSession->LookupEntityId(static_cast<EntId>(order.mTarget.mEntityId))) {
             const UserUnit* const targetUnit = targetEnt->IsUserUnit();
@@ -3297,7 +3299,7 @@ namespace moho
         const float widthToDepth = camera.viewport.ProjectViewportWidthRow2(targetPos) * 2.0f;
         const float width = (baseWidth + std::max(widthFromDepth, widthToDepth)) * ui_WaypointLineScale;
 
-        Wm3::Vector3f direction{targetPos.x - prevPos.x, targetPos.y - prevPos.y, targetPos.z - prevPos.z};
+        moho::math::Vector3f direction{targetPos.x - prevPos.x, targetPos.y - prevPos.y, targetPos.z - prevPos.z};
         direction.Normalize();
 
         const float smoothRadius = std::min(segmentLength * 0.25f, ui_CurveSmoothness * width);
@@ -3308,8 +3310,8 @@ namespace moho
           batcher,
           prevPos,
           targetPos,
-          Wm3::Vector3f{direction.x * smoothRadius, direction.y * smoothRadius, direction.z * smoothRadius},
-          Wm3::Vector3f{direction.x * smoothRadius, direction.y * smoothRadius, direction.z * smoothRadius},
+          moho::math::Vector3f{direction.x * smoothRadius, direction.y * smoothRadius, direction.z * smoothRadius},
+          moho::math::Vector3f{direction.x * smoothRadius, direction.y * smoothRadius, direction.z * smoothRadius},
           width,
           color,
           uStart,
@@ -3371,7 +3373,7 @@ namespace moho
         }
         batcher.SetTexture(texture);
 
-        Wm3::Vector3f targetPos = order.mTarget.mPos;
+        moho::math::Vector3f targetPos = order.mTarget.mPos;
         if (order.mTarget.mType == EAiTargetType::AITARGET_Entity) {
           if (UserEntity* const targetEnt = mSession->LookupEntityId(static_cast<EntId>(order.mTarget.mEntityId))) {
             const UserUnit* const targetUnit = targetEnt->IsUserUnit();
@@ -3480,12 +3482,12 @@ namespace moho
         }
         activeKeys.insert(key);
 
-        Wm3::Quatf orientation = order.mOri;
+        moho::math::Quaternionf orientation = order.mOri;
         if (
           std::abs(orientation.w) < 1e-4f && std::abs(orientation.x) < 1e-4f && std::abs(orientation.y) < 1e-4f &&
           std::abs(orientation.z) < 1e-4f
         ) {
-          orientation = Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f};
+          orientation = moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f};
         }
         const VTransform stance{order.mTarget.mPos, orientation};
 
@@ -3510,7 +3512,7 @@ namespace moho
         }
 
         const float uniformScale = unitBlueprint->Display.UniformScale;
-        const Wm3::Vec3f previewScale{uniformScale, uniformScale, uniformScale};
+        const moho::math::Vector3f previewScale{uniformScale, uniformScale, uniformScale};
         const RMeshBlueprintLOD* const lod = meshBlueprint->mLods.begin();
 
         const std::shared_ptr<MeshMaterial> material = MeshMaterial::Create(

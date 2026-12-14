@@ -231,7 +231,7 @@ namespace moho
   };
   using CountedPtr_CParticleTexture = CountedPtr<CParticleTexture>;
 } // namespace moho
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 namespace gpg
 {
   class ReadArchive;
@@ -540,10 +540,11 @@ namespace
     }
   };
 
-  static_assert(!std::is_trivially_copyable_v<SWorldParticle>);
-  static_assert(!std::is_nothrow_move_constructible_v<SWorldParticle>); // legacy Vector3 declaration
-  static_assert(!std::is_nothrow_move_assignable_v<SWorldParticle>);    // audited scalar-only Vector3 body
-  static_assert(!std::is_nothrow_swappable_v<SWorldParticle>);
+  static_assert(!std::is_trivially_copyable_v<SWorldParticle>); // owning texture and tag members
+  // The vector members are plain trivially copyable floats (moho/math/Vector3.h), so the
+  // particle's move assignment is as noexcept as its owning members' (production checks those).
+  static_assert(std::is_trivially_copyable_v<moho::math::Vector3<float>>);
+  static_assert(std::is_nothrow_move_assignable_v<SWorldParticle>);
   static_assert(std::is_nothrow_destructible_v<SWorldParticle>);
   void Seed(
     SParticleRenderBucket& bucket,

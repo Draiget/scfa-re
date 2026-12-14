@@ -12,7 +12,7 @@
 #include "moho/entity/SSTIEntityVariableData.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/unit/core/Unit.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/reflection/StaticInitPhase.h"
 
 namespace gpg
@@ -376,7 +376,7 @@ namespace gpg
   SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<fa::string>) == 0x68, "RFastVectorType<fa::string> size must be 0x68");
 
   template <>
-  class RFastVectorType<Wm3::Vector3f> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::math::Vector3f> final : public gpg::RType, public gpg::RIndexed
   {
   public:
     /**
@@ -407,7 +407,10 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<Wm3::Vector3f>) == 0x68, "RFastVectorType<Vector3f> size must be 0x68");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(RFastVectorType<moho::math::Vector3f>) == 0x68,
+    "RFastVectorType<Vector3f> size must be 0x68"
+  );
 } // namespace gpg
 
 namespace
@@ -717,7 +720,7 @@ namespace
     }
   }
 
-  using FastVectorVector3fType = gpg::RFastVectorType<Wm3::Vector3f>;
+  using FastVectorVector3fType = gpg::RFastVectorType<moho::math::Vector3f>;
 
   /**
    * Address: 0x00BF2B80 (FUN_00BF2B80, atexit destructor of the FastVectorVector3fType object)
@@ -788,12 +791,12 @@ namespace
   }
 
   void FastVectorVector3fResize(
-    const Wm3::Vector3f* fillValue,
+    const moho::math::Vector3f* fillValue,
     const unsigned int newSize,
     void* objectStorage
   )
   {
-    auto& elements = *static_cast<gpg::core::FastVectorInline<Wm3::Vector3f>*>(objectStorage);
+    auto& elements = *static_cast<gpg::core::FastVectorInline<moho::math::Vector3f>*>(objectStorage);
     elements.resize(newSize, *fillValue);
   }
 
@@ -822,11 +825,11 @@ namespace
     unsigned int count = 0;
     archive->ReadUInt(&count);
 
-    const Wm3::Vector3f fill{};
+    const moho::math::Vector3f fill{};
     FastVectorVector3fResize(&fill, count, storage);
 
-    auto& elements = *static_cast<gpg::core::FastVectorInline<Wm3::Vector3f>*>(storage);
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>();
+    auto& elements = *static_cast<gpg::core::FastVectorInline<moho::math::Vector3f>*>(storage);
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(vector3Type, elements.Data() + (i), owner);
@@ -891,11 +894,11 @@ namespace
       return;
     }
 
-    const auto& elements = *static_cast<const gpg::core::FastVectorInline<Wm3::Vector3f>*>(storage);
+    const auto& elements = *static_cast<const gpg::core::FastVectorInline<moho::math::Vector3f>*>(storage);
     const unsigned int count = elements.Data() ? static_cast<unsigned int>(elements.Size()) : 0u;
     archive->WriteUInt(count);
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(vector3Type, elements.Data() + (i), owner);
@@ -2090,7 +2093,7 @@ namespace gpg
   gpg::RType* preregister_FastVectorVector3fType()
   {
     FastVectorVector3fType* const type = AcquireFastVectorVector3fType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<Wm3::Vector3f>), type);
+    gpg::PreRegisterRType(typeid(gpg::fastvector<moho::math::Vector3f>), type);
     return type;
   }
 
@@ -2110,7 +2113,7 @@ namespace gpg
 /**
  * Address: 0x00517510 (FUN_00517510, gpg::RFastVectorType_Vector3f::dtr)
  */
-gpg::RFastVectorType<Wm3::Vector3f>::~RFastVectorType() = default;
+gpg::RFastVectorType<moho::math::Vector3f>::~RFastVectorType() = default;
 
 /**
  * Address: 0x00515920 (FUN_00515920, gpg::RFastVectorType_Vector3f::GetName)
@@ -2119,9 +2122,9 @@ gpg::RFastVectorType<Wm3::Vector3f>::~RFastVectorType() = default;
  * What it does:
  * Builds `fastvector<Vector3f>` once and returns it.
  */
-const char* gpg::RFastVectorType<Wm3::Vector3f>::GetName() const
+const char* gpg::RFastVectorType<moho::math::Vector3f>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<Wm3::Vector3f>()->GetName());
+  static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::math::Vector3f>()->GetName());
   return sName.c_str();
 }
 
@@ -2132,7 +2135,7 @@ const char* gpg::RFastVectorType<Wm3::Vector3f>::GetName() const
  * Returns base lexical text plus reflected vector size for one
  * `fastvector<Wm3::Vector3f>` instance.
  */
-fa::string gpg::RFastVectorType<Wm3::Vector3f>::GetLexical(
+fa::string gpg::RFastVectorType<moho::math::Vector3f>::GetLexical(
   const gpg::RRef& ref
 ) const
 {
@@ -2143,7 +2146,7 @@ fa::string gpg::RFastVectorType<Wm3::Vector3f>::GetLexical(
 /**
  * Address: 0x005173B0 family
  */
-const gpg::RIndexed* gpg::RFastVectorType<Wm3::Vector3f>::IsIndexed() const
+const gpg::RIndexed* gpg::RFastVectorType<moho::math::Vector3f>::IsIndexed() const
 {
   return this;
 }
@@ -2151,13 +2154,13 @@ const gpg::RIndexed* gpg::RFastVectorType<Wm3::Vector3f>::IsIndexed() const
 /**
  * Alias of FUN_005173B0 (non-canonical helper lane).
  */
-void gpg::RFastVectorType<Wm3::Vector3f>::Init()
+void gpg::RFastVectorType<moho::math::Vector3f>::Init()
 {
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorInline<Wm3::Vector3f>) == 0x10,
-    "gpg::core::FastVectorInline<Wm3::Vector3f> is 0x10 bytes on x86"
+    sizeof(gpg::core::FastVectorInline<moho::math::Vector3f>) == 0x10,
+    "gpg::core::FastVectorInline<moho::math::Vector3f> is 0x10 bytes on x86"
   );
-  size_ = sizeof(gpg::core::FastVectorInline<Wm3::Vector3f>);
+  size_ = sizeof(gpg::core::FastVectorInline<moho::math::Vector3f>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorVector3f;
   serSaveFunc_ = &SaveFastVectorVector3f;
@@ -2166,7 +2169,7 @@ void gpg::RFastVectorType<Wm3::Vector3f>::Init()
 /**
  * Alias of FUN_005173B0 (non-canonical helper lane).
  */
-gpg::RRef gpg::RFastVectorType<Wm3::Vector3f>::SubscriptIndex(
+gpg::RRef gpg::RFastVectorType<moho::math::Vector3f>::SubscriptIndex(
   void* obj,
   const int ind
 ) const
@@ -2175,17 +2178,17 @@ gpg::RRef gpg::RFastVectorType<Wm3::Vector3f>::SubscriptIndex(
   GPG_ASSERT(obj != nullptr);
   if (!obj) {
     gpg::RRef out{};
-    out.mType = gpg::RTypeOf<Wm3::Vector3f>();
+    out.mType = gpg::RTypeOf<moho::math::Vector3f>();
     out.mObj = nullptr;
     return out;
   }
 
-  auto& elements = *static_cast<gpg::core::FastVectorInline<Wm3::Vector3f>*>(obj);
+  auto& elements = *static_cast<gpg::core::FastVectorInline<moho::math::Vector3f>*>(obj);
   GPG_ASSERT(elements.Data() != nullptr);
   GPG_ASSERT(static_cast<std::size_t>(ind) < GetCount(obj));
 
   gpg::RRef out{};
-  out.mType = gpg::RTypeOf<Wm3::Vector3f>();
+  out.mType = gpg::RTypeOf<moho::math::Vector3f>();
   if (ind < 0 || !elements.Data() || static_cast<std::size_t>(ind) >= GetCount(obj)) {
     out.mObj = nullptr;
     return out;
@@ -2198,7 +2201,7 @@ gpg::RRef gpg::RFastVectorType<Wm3::Vector3f>::SubscriptIndex(
 /**
  * Alias of FUN_005173B0 (non-canonical helper lane).
  */
-size_t gpg::RFastVectorType<Wm3::Vector3f>::GetCount(
+size_t gpg::RFastVectorType<moho::math::Vector3f>::GetCount(
   void* obj
 ) const
 {
@@ -2206,7 +2209,7 @@ size_t gpg::RFastVectorType<Wm3::Vector3f>::GetCount(
     return 0u;
   }
 
-  const auto& elements = *static_cast<const gpg::core::FastVectorInline<Wm3::Vector3f>*>(obj);
+  const auto& elements = *static_cast<const gpg::core::FastVectorInline<moho::math::Vector3f>*>(obj);
   if (!elements.Data()) {
     return 0u;
   }
@@ -2220,7 +2223,7 @@ size_t gpg::RFastVectorType<Wm3::Vector3f>::GetCount(
  * Resizes one reflected `fastvector<Wm3::Vector3f>` lane and zero-fills
  * appended elements.
  */
-void gpg::RFastVectorType<Wm3::Vector3f>::SetCount(
+void gpg::RFastVectorType<moho::math::Vector3f>::SetCount(
   void* obj,
   const int count
 ) const
@@ -2231,7 +2234,7 @@ void gpg::RFastVectorType<Wm3::Vector3f>::SetCount(
     return;
   }
 
-  const Wm3::Vector3f fill{};
+  const moho::math::Vector3f fill{};
   FastVectorVector3fResize(&fill, static_cast<unsigned int>(count), obj);
 }
 

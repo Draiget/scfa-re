@@ -223,7 +223,7 @@ namespace
    * Samples one randomized projectile spawn offset from blueprint position lanes
    * using symmetric per-axis spread ranges.
    */
-  [[nodiscard]] Wm3::Vector3f SampleProjectileSpawnOffset(
+  [[nodiscard]] moho::math::Vector3f SampleProjectileSpawnOffset(
     moho::CRandomStream& random,
     const moho::RProjectileBlueprint& blueprint
   ) noexcept
@@ -232,7 +232,7 @@ namespace
       return random.FRand(-range, range) + base;
     };
 
-    Wm3::Vector3f out{};
+    moho::math::Vector3f out{};
     out.x = sampleAxis(blueprint.Physics.PositionX, blueprint.Physics.PositionXRange);
     out.y = sampleAxis(blueprint.Physics.PositionY, blueprint.Physics.PositionYRange);
     out.z = sampleAxis(blueprint.Physics.PositionZ, blueprint.Physics.PositionZRange);
@@ -263,12 +263,12 @@ namespace
     return found;
   }
 
-  [[nodiscard]] Wm3::Box3f BuildAxisAlignedCollisionBox(
-    const Wm3::Vector3f& center,
-    const Wm3::Vector3f& extents
+  [[nodiscard]] moho::math::Box3f BuildAxisAlignedCollisionBox(
+    const moho::math::Vector3f& center,
+    const moho::math::Vector3f& extents
   ) noexcept
   {
-    Wm3::Box3f localBox{};
+    moho::math::Box3f localBox{};
     localBox.Center[0] = center.x;
     localBox.Center[1] = center.y;
     localBox.Center[2] = center.z;
@@ -289,13 +289,15 @@ namespace
     return localBox;
   }
 
-  [[nodiscard]] Wm3::Vector3f BuildRandomProjectileOffset(
+  [[nodiscard]] moho::math::Vector3f BuildRandomProjectileOffset(
     moho::CRandomStream* const random,
     const moho::RProjectileBlueprint& blueprint
   ) noexcept
   {
     if (random == nullptr) {
-      return Wm3::Vector3f{blueprint.Physics.PositionX, blueprint.Physics.PositionY, blueprint.Physics.PositionZ};
+      return moho::math::Vector3f{
+        blueprint.Physics.PositionX, blueprint.Physics.PositionY, blueprint.Physics.PositionZ
+      };
     }
 
     return SampleProjectileSpawnOffset(*random, blueprint);
@@ -312,7 +314,7 @@ namespace
    *   y = (z*y - x*w) * 2
    *   z = 1 - (y*y + x*x) * 2
    */
-  [[nodiscard]] Wm3::Vector3f ResolveBoneForwardVector(
+  [[nodiscard]] moho::math::Vector3f ResolveBoneForwardVector(
     const moho::VTransform& transform
   ) noexcept
   {
@@ -320,7 +322,7 @@ namespace
     const float qx = transform.orient_.x;
     const float qy = transform.orient_.y;
     const float qz = transform.orient_.z;
-    return Wm3::Vector3f{
+    return moho::math::Vector3f{
       ((qz * qx) + (qy * qw)) * 2.0f,
       ((qz * qy) - (qx * qw)) * 2.0f,
       1.0f - (((qy * qy) + (qx * qx)) * 2.0f),
@@ -332,7 +334,7 @@ namespace
     moho::CAiTarget target{};
     target.targetType = moho::EAiTargetType::AITARGET_None;
     target.targetEntity = moho::WeakPtr<moho::Entity>{};
-    target.position = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    target.position = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     target.targetPoint = -1;
     target.targetIsMobile = false;
     return target;
@@ -545,7 +547,7 @@ namespace moho
       LuaPlus::LuaState::Error(state, "CreateProjectile: Invalid blueprint %s", projectileBlueprintName);
     }
 
-    Wm3::Vector3f launchOffset{};
+    moho::math::Vector3f launchOffset{};
     if (lua_type(rawState, 3) != LUA_TNIL) {
       LuaPlus::LuaStackObject offsetXArg(state, 3);
       if (lua_type(rawState, 3) != LUA_TNUMBER) {
@@ -568,7 +570,7 @@ namespace moho
       launchOffset = BuildRandomProjectileOffset(sim ? sim->mRngState : nullptr, *projectileBlueprint);
     }
 
-    Wm3::Vector3f launchDirection{};
+    moho::math::Vector3f launchDirection{};
     if (lua_type(rawState, 6) != LUA_TNIL) {
       LuaPlus::LuaStackObject dirXArg(state, 6);
       if (lua_type(rawState, 6) != LUA_TNUMBER) {
@@ -690,10 +692,10 @@ namespace moho
     const VTransform launchTransform = entity->GetBoneWorldTransform(boneIndex);
 
     CRandomStream* const random = entity->SimulationRef->mRngState;
-    Wm3::Vector3f launchDirection{};
+    moho::math::Vector3f launchDirection{};
     (void)BuildRandomDirectionVector(random, &launchDirection, projectileBlueprint);
 
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (launchDirection == zero) {
       launchDirection = ResolveBoneForwardVector(launchTransform);
     }
@@ -1205,8 +1207,8 @@ namespace moho
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, false);
     const VTransform boneTransform = entity->GetBoneWorldTransform(boneIndex);
 
-    const Wm3::Vector3f forwardAxis{0.0f, 0.0f, 1.0f};
-    Wm3::Vector3f direction{};
+    const moho::math::Vector3f forwardAxis{0.0f, 0.0f, 1.0f};
+    moho::math::Vector3f direction{};
     MultQuadVec(&direction, &forwardAxis, &boneTransform.orient_);
 
     lua_pushnumber(rawState, direction.x);
@@ -1546,7 +1548,7 @@ namespace moho
     }
 
     const LuaPlus::LuaObject parentOffsetObject(LuaPlus::LuaStackObject(state, 2));
-    const Wm3::Vector3f parentOffset = SCR_FromLuaCopy<Wm3::Vector3f>(parentOffsetObject);
+    const moho::math::Vector3f parentOffset = SCR_FromLuaCopy<moho::math::Vector3f>(parentOffsetObject);
 
     VTransform offsetTransform;
     offsetTransform.pos_ = parentOffset;
@@ -2606,13 +2608,13 @@ namespace moho
       const float extentY = static_cast<float>(LuaPlus::LuaStackObject(state, 7).GetNumber());
       const float extentZ = static_cast<float>(LuaPlus::LuaStackObject(state, 8).GetNumber());
 
-      const Wm3::Vector3f center{centerX, centerY, centerZ};
-      const Wm3::Vector3f extents{extentX, extentY, extentZ};
+      const moho::math::Vector3f center{centerX, centerY, centerZ};
+      const moho::math::Vector3f extents{extentX, extentY, extentZ};
       entity->SetCollisionBoxShape(BuildAxisAlignedCollisionBox(center, extents));
       return 0;
     }
 
-    const Wm3::Vec3f center{
+    const moho::math::Vector3f center{
       static_cast<float>(LuaPlus::LuaStackObject(state, 3).GetNumber()),
       static_cast<float>(LuaPlus::LuaStackObject(state, 4).GetNumber()),
       static_cast<float>(LuaPlus::LuaStackObject(state, 5).GetNumber()),
@@ -2724,9 +2726,9 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-    const Wm3::Quaternionf orientation = entity->mVarDat.mCurTransform.orient_;
+    const moho::math::Quaternionf orientation = entity->mVarDat.mCurTransform.orient_;
 
-    LuaPlus::LuaObject luaOrientation = SCR_ToLua<Wm3::Quaternion<float>>(state, orientation);
+    LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, orientation);
     luaOrientation.PushStack(state);
     return 1;
   }
@@ -2784,7 +2786,7 @@ namespace moho
     // (0x004E9DF0) stored as float. The denominator summed z*z + y*y, which
     // agrees only for a level orientation; a structure on a slope reported a
     // heading off by ~1e-4 rad (replay 26935800 beat 618, UEF build effect).
-    const Wm3::Quatf& orientation = entity->mVarDat.mCurTransform.orient_;
+    const moho::math::Quaternionf& orientation = entity->mVarDat.mCurTransform.orient_;
     const float numerator = ((orientation.z * orientation.x) + (orientation.w * orientation.y)) * 2.0f;
     const float denominator = 1.0f - (((orientation.y * orientation.y) + (orientation.x * orientation.x)) * 2.0f);
     const float heading = fa::atan2f(numerator, denominator);
@@ -2839,7 +2841,7 @@ namespace moho
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
-    Wm3::Vector3f drawScale{};
+    moho::math::Vector3f drawScale{};
     (void)CopyEntityDrawScaleToVector(&drawScale, entity);
     lua_pushnumber(rawState, drawScale.x);
     lua_pushnumber(rawState, drawScale.y);
@@ -2905,12 +2907,12 @@ namespace moho
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     // 0x006901F6..0x00690382 type-checks and reads all six numbers before the
     // 0x006903A1 body null test, so a bad argument errors even without a body.
-    const Wm3::Vector3f localImpulse{
+    const moho::math::Vector3f localImpulse{
       ReadLuaNumberArgument(state, 2),
       ReadLuaNumberArgument(state, 3),
       ReadLuaNumberArgument(state, 4),
     };
-    const Wm3::Vector3f localPoint{
+    const moho::math::Vector3f localPoint{
       ReadLuaNumberArgument(state, 5),
       ReadLuaNumberArgument(state, 6),
       ReadLuaNumberArgument(state, 7),
@@ -2971,12 +2973,12 @@ namespace moho
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
-    const Wm3::Vector3f impulse{
+    const moho::math::Vector3f impulse{
       ReadLuaNumberArgument(state, 2),
       ReadLuaNumberArgument(state, 3),
       ReadLuaNumberArgument(state, 4),
     };
-    const Wm3::Vector3f worldPoint{
+    const moho::math::Vector3f worldPoint{
       ReadLuaNumberArgument(state, 5),
       ReadLuaNumberArgument(state, 6),
       ReadLuaNumberArgument(state, 7),
@@ -3154,7 +3156,7 @@ namespace moho
       scaleZ = static_cast<float>(lua_tonumber(rawState, 4));
     }
 
-    const Wm3::Vector3f drawScale{scaleX, scaleY, scaleZ};
+    const moho::math::Vector3f drawScale{scaleX, scaleY, scaleZ};
     (void)SetEntityDrawScaleAndRelinkCoordNode(entity, &drawScale);
 
     entity->mLuaObj.PushStack(state);
@@ -3672,7 +3674,7 @@ namespace moho
     }
 
     const float drawScaleScalar = static_cast<float>(lua_tonumber(rawState, 2));
-    const Wm3::Vector3f drawScale{drawScaleScalar, drawScaleScalar, drawScaleScalar};
+    const moho::math::Vector3f drawScale{drawScaleScalar, drawScaleScalar, drawScaleScalar};
     (void)SetEntityDrawScaleAndRelinkCoordNode(entity, &drawScale);
     return 0;
   }
@@ -3877,7 +3879,7 @@ namespace moho
     }
     const float pushDepth = static_cast<float>(lua_tonumber(rawState, 5));
 
-    VTransform tran = entity->GetTransformWm3();
+    VTransform tran = entity->GetCurrentTransform();
     const VTransform boneTip = entity->GetBoneWorldTransform(-1);
 
     float targetY = (pushDepth * pushNormalY) + boneTip.pos_.y;
@@ -3886,19 +3888,19 @@ namespace moho
       targetY = tran.pos_.y;
     }
 
-    Wm3::Vector3f pushedUp{
+    moho::math::Vector3f pushedUp{
       ((pushDepth * pushNormalX) + boneTip.pos_.x) - tran.pos_.x,
       targetY - tran.pos_.y,
       targetZ - tran.pos_.z,
     };
 
-    if (Wm3::Vector3f::Normalize(&pushedUp) != 0.0f) {
-      const Wm3::Quaternionf o = tran.orient_;
+    if (moho::math::Vector3f::Normalize(&pushedUp) != 0.0f) {
+      const moho::math::Quaternionf o = tran.orient_;
 
       // Local up-axis from the current orientation, spelled with the raw
       // VTransform::orient_ union lanes exactly as the binary reads Entity's
       // Orientation Vector4f (the same construct as the recovered COORDS_Tilt).
-      const Wm3::Vector3f currentUp{
+      const moho::math::Vector3f currentUp{
         // Column 1 of the rotation matrix - the local up axis - in the
         // scalar-first form: (2(xy-wz), 1-2(x*x+z*z), 2(yz+wx)). Identical to
         // the sibling extraction further down this file and to
@@ -3909,14 +3911,14 @@ namespace moho
         ((o.z * o.y) + (o.w * o.x)) * 2.0f,
       };
 
-      Wm3::Quaternionf tiltDelta{};
+      moho::math::Quaternionf tiltDelta{};
       BuildTiltShortestArcDelta(pushedUp, &tiltDelta, currentUp);
 
       // 0x006FCE1D-0x006FCF08: `tiltDelta * o`, scalar-first, inlined with
       // its own add grouping -- the `delta.w` term joins the first sum and
       // the `o.w` term comes third, which is NOT the grouping `MultiplyQuat`
       // carries for 0x0054BC00, so the lanes are spelled here as emitted.
-      const Wm3::Quaternionf& d = tiltDelta;
+      const moho::math::Quaternionf& d = tiltDelta;
       tran.orient_.w = (((d.w * o.w) - (d.x * o.x)) - (d.y * o.y)) - (d.z * o.z);
       tran.orient_.x = (((d.y * o.z) + (d.w * o.x)) + (d.x * o.w)) - (d.z * o.y);
       tran.orient_.y = (((d.z * o.x) + (d.w * o.y)) + (d.y * o.w)) - (d.x * o.z);

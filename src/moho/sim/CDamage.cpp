@@ -160,7 +160,7 @@ namespace moho
     mDamageFriendly = 1;
     mDamageNeutral = 1;
     mDamageSelf = 0;
-    mVector = Wm3::Vec3f::Zero();
+    mVector = moho::math::Vector3f::Zero();
   }
 
   /**
@@ -235,13 +235,13 @@ namespace moho
   {
     (void)typeInfo->AddField<moho::CDamageMethod>("Method", offsetof(CDamage, mMethod));
     (void)typeInfo->AddField<moho::SMinMax<float>>("MinMaxRadius", offsetof(CDamage, mRadius));
-    typeInfo->AddField<Wm3::Vector3f>("Origin", offsetof(CDamage, mOrigin));
+    typeInfo->AddField<moho::math::Vector3f>("Origin", offsetof(CDamage, mOrigin));
     typeInfo->AddField<float>("Amount", offsetof(CDamage, mAmount));
     typeInfo->AddField<fa::string>("Type", offsetof(CDamage, mType));
     typeInfo->AddField<bool>("DamageFriendly", offsetof(CDamage, mDamageFriendly));
     typeInfo->AddField<bool>("DamageNeutral", offsetof(CDamage, mDamageNeutral));
     typeInfo->AddField<bool>("DamageSelf", offsetof(CDamage, mDamageSelf));
-    typeInfo->AddField<Wm3::Vector3f>("Vector", offsetof(CDamage, mVector));
+    typeInfo->AddField<moho::math::Vector3f>("Vector", offsetof(CDamage, mVector));
   }
 
   /**
@@ -321,7 +321,7 @@ namespace moho
     if (sim_ShowDamage) {
       CDebugCanvas* const debugCanvas = sim->GetDebugCanvas();
       if (targetEntity != nullptr && debugCanvas != nullptr) {
-        const Wm3::Vec3f& targetPosition = targetEntity->mVarDat.mCurTransform.pos_;
+        const moho::math::Vector3f& targetPosition = targetEntity->mVarDat.mCurTransform.pos_;
         SDebugLine debugLine{};
         debugLine.p0 = targetPosition;
         debugLine.p1.x = targetPosition.x - damage.mVector.x;
@@ -333,7 +333,7 @@ namespace moho
 
         const float scaledAmount = damage.mAmount * 0.0099999998f;
         if (std::fabs(0.000001f) <= std::fabs(scaledAmount)) {
-          const Wm3::Vec3f upAxis{0.0f, 1.0f, 0.0f};
+          const moho::math::Vector3f upAxis{0.0f, 1.0f, 0.0f};
           debugCanvas->AddWireSphere(targetPosition, upAxis, scaledAmount, static_cast<std::uint32_t>(-65536));
         }
       }
@@ -469,7 +469,7 @@ namespace moho
       const EntId targetId = (finalTarget != nullptr) ? finalTarget->id_ : EntId{0};
       sim->Logf("DealDamage(target=0x%08x, amt=%.1f)\n", targetId, postArmorAmount);
 
-      const LuaPlus::LuaObject damagePayload = SCR_ToLua<Wm3::Vector3<float>>(sim->mLuaState, damage.mVector);
+      const LuaPlus::LuaObject damagePayload = SCR_ToLua<moho::math::Vector3<float>>(sim->mLuaState, damage.mVector);
       if (finalTarget != nullptr) {
         const std::string_view typeView = damage.mType.view();
         finalTarget->RunScriptEntityOnDamage(
@@ -493,8 +493,8 @@ namespace moho
   }
 
   [[nodiscard]] bool PointInsideSphere(
-    const Wm3::Vec3f& point,
-    const Wm3::Sphere3f& sphere
+    const moho::math::Vector3f& point,
+    const moho::math::Sphere3f& sphere
   ) noexcept
   {
     // 0x00A49DB0: the deltas are rounded to float, their squares summed
@@ -565,8 +565,8 @@ namespace moho
         }
       }
 
-      if (const Wm3::Sphere3f* const shieldSphere = shieldShape->GetSphere()) {
-        Wm3::Sphere3f containmentSphere{};
+      if (const moho::math::Sphere3f* const shieldSphere = shieldShape->GetSphere()) {
+        moho::math::Sphere3f containmentSphere{};
         containmentSphere.Center = shieldSphere->Center;
         containmentSphere.Radius = shieldSphere->Radius - 0.1f;
         if (PointInsideSphere(damage.mOrigin, containmentSphere)) {
@@ -575,12 +575,12 @@ namespace moho
       }
 
       CollisionResult collisionScratch{};
-      Wm3::Sphere3f damageSphere{};
+      moho::math::Sphere3f damageSphere{};
       damageSphere.Center = damage.mOrigin;
       damageSphere.Radius = damage.mRadius;
       bool intersects = shieldShape->CollideSphere(&damageSphere, &collisionScratch);
       if (damage.mMethod == CDamage_RING_EFFECT && !intersects) {
-        Wm3::Sphere3f maxDamageSphere{};
+        moho::math::Sphere3f maxDamageSphere{};
         maxDamageSphere.Center = damage.mOrigin;
         maxDamageSphere.Radius = damage.mMaxRadius;
         intersects = shieldShape->CollideSphere(&maxDamageSphere, &collisionScratch);
@@ -623,7 +623,7 @@ namespace moho
       Shield* const shield = entry.shield;
       CColPrimitiveBase* const shieldShape = shield != nullptr ? shield->CollisionExtents : nullptr;
       if (shield != nullptr && shieldShape != nullptr) {
-        const Wm3::Vec3f& entityPosition = entity->GetPositionWm3();
+        const moho::math::Vector3f& entityPosition = entity->GetCurrentPosition();
         if (shieldShape->PointInShape(&entityPosition)) {
           amount -= entry.absorption;
         }
@@ -648,11 +648,11 @@ namespace moho
     gpg::core::FastVectorN<CollisionResult, 10>& outResults
   )
   {
-    Wm3::Sphere3f innerSphere{};
+    moho::math::Sphere3f innerSphere{};
     innerSphere.Center = damage.mOrigin;
     innerSphere.Radius = damage.mRadius;
 
-    Wm3::Sphere3f outerSphere{};
+    moho::math::Sphere3f outerSphere{};
     outerSphere.Center = damage.mOrigin;
     outerSphere.Radius = damage.mMaxRadius;
 
@@ -660,13 +660,13 @@ namespace moho
     // on all three axes and inlines COGrid::GatherUnmarkedEntities over it:
     // `func_AABoxToRect` (0x004FCBE0, called from 0x00722619) quantizes the
     // X/Z footprint to collision cells, then the occupation manager gathers.
-    const Wm3::AxisAlignedBox3f outerBounds{
-      Wm3::Vector3f{
+    const moho::math::AxisAlignedBox3f outerBounds{
+      moho::math::Vector3f{
         damage.mOrigin.x - damage.mMaxRadius,
         damage.mOrigin.y - damage.mMaxRadius,
         damage.mOrigin.z - damage.mMaxRadius,
       },
-      Wm3::Vector3f{
+      moho::math::Vector3f{
         damage.mOrigin.x + damage.mMaxRadius,
         damage.mOrigin.y + damage.mMaxRadius,
         damage.mOrigin.z + damage.mMaxRadius,
@@ -750,7 +750,7 @@ namespace moho
 
       CDamage pointDamage = damage;
       pointDamage.mAmount = shieldedAmount;
-      const Wm3::Vec3f& targetPosition = target->GetPositionWm3();
+      const moho::math::Vector3f& targetPosition = target->GetCurrentPosition();
       pointDamage.mVector.x = targetPosition.x - damage.mOrigin.x;
       pointDamage.mVector.y = targetPosition.y - damage.mOrigin.y;
       pointDamage.mVector.z = targetPosition.z - damage.mOrigin.z;
@@ -779,7 +779,7 @@ namespace moho
     fa::list<SShieldDamageEntry> absorbingShields;
     SIM_DoDamage(sim, absorbingShields, damage);
 
-    Wm3::Sphere3f querySphere{};
+    moho::math::Sphere3f querySphere{};
     querySphere.Center = damage.mOrigin;
     querySphere.Radius = damage.mRadius;
 
@@ -820,7 +820,7 @@ namespace moho
 
       CDamage pointDamage = damage;
       pointDamage.mAmount = shieldedAmount;
-      const Wm3::Vec3f& targetPosition = target->GetPositionWm3();
+      const moho::math::Vector3f& targetPosition = target->GetCurrentPosition();
       pointDamage.mVector.x = targetPosition.x - damage.mOrigin.x;
       pointDamage.mVector.y = targetPosition.y - damage.mOrigin.y;
       pointDamage.mVector.z = targetPosition.z - damage.mOrigin.z;
@@ -834,7 +834,7 @@ namespace moho
 
       CDamage shieldDamage = damage;
       shieldDamage.mAmount = entry.absorption;
-      const Wm3::Vec3f& shieldPosition = shield->GetPositionWm3();
+      const moho::math::Vector3f& shieldPosition = shield->GetCurrentPosition();
       shieldDamage.mVector.x = shieldPosition.x - damage.mOrigin.x;
       shieldDamage.mVector.y = shieldPosition.y - damage.mOrigin.y;
       shieldDamage.mVector.z = shieldPosition.z - damage.mOrigin.z;
@@ -889,7 +889,7 @@ namespace moho
 
     const EntityCategorySet* const category = sim->mRules->GetEntityCategory(damage.mType.c_str());
 
-    Wm3::Sphere3f querySphere{};
+    moho::math::Sphere3f querySphere{};
     querySphere.Center = damage.mOrigin;
     querySphere.Radius = damage.mRadius;
 
@@ -921,12 +921,12 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       const float dx = unitPosition.x - damage.mOrigin.x;
       const float dz = unitPosition.z - damage.mOrigin.z;
       const float horizontalDistance = std::sqrt(dx * dx + dz * dz);
 
-      Wm3::Vec3f impulse{};
+      moho::math::Vector3f impulse{};
       impulse.x = dx;
       impulse.y = damage.mRadius - horizontalDistance;
       impulse.z = dz;

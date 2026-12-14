@@ -17,8 +17,8 @@
 #include "moho/task/ETaskStatus.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/EUnitMotionEnums.h"
-#include "Wm3Box3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Quaternion.h"
 
 namespace gpg
 {
@@ -71,8 +71,8 @@ namespace moho
    */
   struct SControlOutput
   {
-    Wm3::Vector3f force;  // +0x00
-    Wm3::Vector3f torque; // +0x0C
+    moho::math::Vector3f force;  // +0x00
+    moho::math::Vector3f torque; // +0x0C
   };
   SCFA_LAYOUT_ASSERT(sizeof(SControlOutput) == 0x18, "SControlOutput size must be 0x18");
   SCFA_LAYOUT_ASSERT(offsetof(SControlOutput, force) == 0x00, "SControlOutput::force offset must be 0x00");
@@ -158,7 +158,7 @@ namespace moho
      * What it does:
      * Stops active motion; optional hold-position pointer may be null.
      */
-    void Stop(const Wm3::Vector3f* holdPosition);
+    void Stop(const moho::math::Vector3f* holdPosition);
 
     /**
      * Address: 0x006B88F0 (FUN_006B88F0, ?SetTarget@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -166,7 +166,7 @@ namespace moho
      * What it does:
      * Sets motion target position for common steering paths.
      */
-    void SetTarget(const Wm3::Vector3f& target);
+    void SetTarget(const moho::math::Vector3f& target);
 
     /**
      * Address: 0x006B8590 (FUN_006B8590, ?SetFacing@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -174,7 +174,7 @@ namespace moho
      * What it does:
      * Normalizes one requested facing vector and stores it as formation-facing.
      */
-    void SetFacing(const Wm3::Vector3f& facing);
+    void SetFacing(const moho::math::Vector3f& facing);
 
     /**
      * Address: 0x006B85E0 (FUN_006B85E0, ?SetTarget@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@0W4ELayer@2@@Z)
@@ -182,7 +182,7 @@ namespace moho
      * What it does:
      * Sets motion target with explicit steering vector and destination layer.
      */
-    void SetTarget(const Wm3::Vector3f& target, const Wm3::Vector3f& steeringVector, ELayer layer);
+    void SetTarget(const moho::math::Vector3f& target, const moho::math::Vector3f& steeringVector, ELayer layer);
 
     /**
      * Address: 0x006B8920 (FUN_006B8920, ?SetNewTargetLayer@CUnitMotion@Moho@@QAEXW4ELayer@2@@Z)
@@ -209,7 +209,7 @@ namespace moho
      * Projects requested recoil vector against current unit-facing vector and
      * accumulates damped recoil impulse into runtime motion state.
      */
-    void AddRecoilImpulse(const Wm3::Vector3f& impulse);
+    void AddRecoilImpulse(const moho::math::Vector3f& impulse);
 
     /**
      * Address: 0x006B8AC0 (FUN_006B8AC0, ?AddImpulse@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@_N@Z)
@@ -220,7 +220,7 @@ namespace moho
      * into body velocity, while non-air units blend motion lanes and can force
      * ballistic transition + pending transform update when requested.
      */
-    void AddImpulse(const Wm3::Vector3f& impulse, bool transitionToBallistic);
+    void AddImpulse(const moho::math::Vector3f& impulse, bool transitionToBallistic);
 
     /**
      * Address: 0x006B9460 (FUN_006B9460,
@@ -230,7 +230,7 @@ namespace moho
      * Writes one immediate velocity + orientation payload into the owner's
      * physics-body runtime state.
      */
-    void SetImmediateVelocity(const Wm3::Vector3f& velocity, const Wm3::Quaternionf& orientation);
+    void SetImmediateVelocity(const moho::math::Vector3f& velocity, const moho::math::Quaternionf& orientation);
 
     /**
      * Address: 0x006B94A0 (FUN_006B94A0, ?NotifyAttached@CUnitMotion@Moho@@QAEXABUSEntAttachInfo@2@@Z)
@@ -286,7 +286,7 @@ namespace moho
      * What it does:
      * Copies current velocity into caller-provided output storage.
      */
-    Wm3::Vector3f* GetVelocity(Wm3::Vector3f* outVelocity) const;
+    moho::math::Vector3f* GetVelocity(moho::math::Vector3f* outVelocity) const;
 
     /**
      * Address: 0x006C1610 (FUN_006C1610, ?SnapToGround@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z)
@@ -366,7 +366,7 @@ namespace moho
      * Updates recoil/roll damping lanes and returns one normalized roll-hack
      * tilt normal used by water-motion snapping.
      */
-    [[nodiscard]] Wm3::Vector3f CalcRollHack();
+    [[nodiscard]] moho::math::Vector3f CalcRollHack();
 
     /**
      * Address: 0x006C1CB0 (FUN_006C1CB0, ?SnapToWater@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z)
@@ -384,7 +384,7 @@ namespace moho
      * Samples map elevation at one target XY lane and stores terrain/water-clamped
      * target elevation.
      */
-    void ReCalcCurTargetElevation(const Wm3::Vector3f& targetPosition);
+    void ReCalcCurTargetElevation(const moho::math::Vector3f& targetPosition);
 
     /**
      * Address: 0x006B8F30 (FUN_006B8F30, ?SetMotionHorzEvent@CUnitMotion@Moho@@AAEXW4EUnitMotionHorzEvent@2@@Z)
@@ -435,7 +435,7 @@ namespace moho
      * Computes one air-control damping factor from desired movement magnitude,
      * formation top-speed cache, and air blueprint damping coefficients.
      */
-    [[nodiscard]] float CalcAirMovementDampingFactor(const Wm3::Vector3f& movementVector);
+    [[nodiscard]] float CalcAirMovementDampingFactor(const moho::math::Vector3f& movementVector);
 
     /**
      * Address: 0x006BCB90 (FUN_006BCB90,
@@ -445,7 +445,8 @@ namespace moho
      * Computes desired vertical target offset from target entity/layer state,
      * local offset vector, and unit air-combat elevation rules.
      */
-    [[nodiscard]] float CalcDesiredTargetElevation(const CAiTarget& target, const Wm3::Vector3f& offsetFromUnit) const;
+    [[nodiscard]] float
+    CalcDesiredTargetElevation(const CAiTarget& target, const moho::math::Vector3f& offsetFromUnit) const;
 
     /**
      * Address: 0x006BC950 (FUN_006BC950, ?CalcWingedLift@CUnitMotion@Moho@@ABEMMM@Z)
@@ -598,7 +599,7 @@ namespace moho
      * Engine addition (sim_MotionPrepass): the box and gather flags `ProcessSurfaceCollisionFromLastMove` would query
      * the grid with now, or false when it would not query.
      */
-    [[nodiscard]] bool SurfaceCollisionQuery(Wm3::Box3f& box, EEntityType& gatherFlags) const;
+    [[nodiscard]] bool SurfaceCollisionQuery(moho::math::Box3f& box, EEntityType& gatherFlags) const;
 
   private:
     /**
@@ -618,12 +619,12 @@ namespace moho
      * the current air-combat state and motion inputs.
      */
     void CalcWingedOrientation(
-      const Wm3::Vector3f& referenceVector,
-      const Wm3::Vector3f& controlVector,
-      const Wm3::Vector3f& primaryVector,
-      const Wm3::Vector3f& fallbackVector,
+      const moho::math::Vector3f& referenceVector,
+      const moho::math::Vector3f& controlVector,
+      const moho::math::Vector3f& primaryVector,
+      const moho::math::Vector3f& fallbackVector,
       VAxes3& outAxes,
-      Wm3::Vector3f& outForce,
+      moho::math::Vector3f& outForce,
       float& wingOri
     );
 
@@ -635,7 +636,7 @@ namespace moho
      * Computes hover up/forward control axes from velocity delta, gravity,
      * elevation ratio, and hover-bank blueprint lanes.
      */
-    void CalcHoverOrientation(const SPhysBody& body, const Wm3::Vector3f& referenceVector, VAxes3& outAxes);
+    void CalcHoverOrientation(const SPhysBody& body, const moho::math::Vector3f& referenceVector, VAxes3& outAxes);
 
     /**
      * Address: 0x006BDEE0 (FUN_006BDEE0, Moho::CUnitMotion::CalcCirclingOrientation)
@@ -653,7 +654,7 @@ namespace moho
     void CalcCirclingOrientation(
       const SPhysBody& body,
       VAxes3& outAxes,
-      Wm3::Vector3f& outDesiredVelocity,
+      moho::math::Vector3f& outDesiredVelocity,
       CAiTarget& target
     );
 
@@ -677,10 +678,10 @@ namespace moho
      */
     void ComputeAirControl(
       const SPhysBody& body,
-      const Wm3::Vector3f& fallbackVector,
-      const Wm3::Vector3f& controlVector,
-      const Wm3::Vector3f& primaryVector,
-      const Wm3::Vector3f& referenceVector,
+      const moho::math::Vector3f& fallbackVector,
+      const moho::math::Vector3f& controlVector,
+      const moho::math::Vector3f& primaryVector,
+      const moho::math::Vector3f& referenceVector,
       SControlOutput* out,
       CAiTarget& target
     );
@@ -697,9 +698,9 @@ namespace moho
      * for the current state and rescales it to the state's target speed.
      */
     void ComputeAirCombatTactics(
-      const Wm3::Vector3f& currentHeading,
+      const moho::math::Vector3f& currentHeading,
       const CAiTarget& target,
-      Wm3::Vector3f& outDesiredVelocity
+      moho::math::Vector3f& outDesiredVelocity
     );
 
     /**
@@ -740,18 +741,18 @@ namespace moho
     // 1 none, 2 one or more. Lives in the retail padding and is not saved; CAiAttackerImpl::CreateWeapon resets it.
     mutable std::uint8_t mSlavedWeaponHint; // +0x11
     std::uint8_t mPad12[0x02];              // +0x12
-    Wm3::Vector3f mTargetPosition;         // +0x14
-    Wm3::Vector3f mFormationVec;           // +0x20
-    Wm3::Vector3f mPos;                    // +0x2C
-    Wm3::Vector3f mVelocity;               // +0x38
-    Wm3::Vector3f mVector44;               // +0x44
+    moho::math::Vector3f mTargetPosition;   // +0x14
+    moho::math::Vector3f mFormationVec;     // +0x20
+    moho::math::Vector3f mPos;              // +0x2C
+    moho::math::Vector3f mVelocity;         // +0x38
+    moho::math::Vector3f mVector44;         // +0x44
     float mCurElevation;                   // +0x50
     float mTargetElevation;                // +0x54
     float mNewElevation;                   // +0x58
     float mSubElevation;                   // +0x5C
     float mDivingSpeed;                    // +0x60
     float mHeight;                         // +0x64
-    Wm3::Vector3f mVector68;               // +0x68
+    moho::math::Vector3f mVector68;        // +0x68
     ELayer mLayer;                         // +0x74
     EUnitMotionState mMotionState;         // +0x78
     EUnitMotionHorzEvent mHorzEvent;       // +0x7C
@@ -773,19 +774,19 @@ namespace moho
     std::int32_t mSustainedTurnTicks;      // +0xA8
     std::int32_t mPreparationTick;         // +0xAC
     std::int32_t mStateWordB0;             // +0xB0
-    Wm3::Vector3f mPreviousVelocity;       // +0xB4
+    moho::math::Vector3f mPreviousVelocity; // +0xB4
     // Body tilt applied on top of the terrain normal: a low-passed lean from
     // acceleration plus weapon recoil roll.
-    Wm3::Vector3f mBodyTiltOffset; // +0xC0
-    Wm3::Vector3f mRecoilImpulse;  // +0xCC
+    moho::math::Vector3f mBodyTiltOffset; // +0xC0
+    moho::math::Vector3f mRecoilImpulse;  // +0xCC
     // Hover wobble, a critically-damped chase of a periodically re-rolled
     // random target; the offset is added to the terrain normal like the tilt.
-    Wm3::Vector3f mWobbleOffset;   // +0xD8
-    Wm3::Vector3f mWobbleVelocity; // +0xE4
-    Wm3::Vector3f mWobbleTarget;   // +0xF0
+    moho::math::Vector3f mWobbleOffset;   // +0xD8
+    moho::math::Vector3f mWobbleVelocity; // +0xE4
+    moho::math::Vector3f mWobbleTarget;   // +0xF0
     // The force/torque pair this beat produced, written together by
     // `ComputeAirControl` as `out->force`/`out->torque`'s unrotated siblings.
-    Wm3::Vector3f mForce; // +0xFC
+    moho::math::Vector3f mForce; // +0xFC
     // Careful: the frame depends on which path last wrote it, and the binary
     // is not consistent about it.
     //   - `ComputeAirControl` stores the **body-local, pre-inertia-scaled**
@@ -802,7 +803,7 @@ namespace moho
     // on entry to the ballistic state, so the only reader that treats it as
     // world-space -- `CalcMoveBallistic`'s `IntegrateFreefallStep` -- always
     // sees a value one of them just wrote.
-    Wm3::Vector3f mTorque;             // +0x108
+    moho::math::Vector3f mTorque;      // +0x108
     WeakPtr<Unit> mRaisedPlatformUnit; // +0x114
     // Elapsed ticks of the in-progress layer transition; TransitionBetweenLayers
     // divides it by Physics.LayerTransitionDuration for the blend factor,

@@ -15,7 +15,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -519,7 +519,7 @@ namespace moho
      * when linked, otherwise root-bone position with blueprint collision-y
      * offset lift.
      */
-    [[nodiscard]] Wm3::Vec3f GetTargetPoint(std::int32_t targetPoint);
+    [[nodiscard]] moho::math::Vector3f GetTargetPoint(std::int32_t targetPoint);
 
     /**
      * Address: 0x005BF4F0 (FUN_005BF4F0, Moho::ReconBlip::PickTargetPointAboveWater)
@@ -690,7 +690,7 @@ namespace moho
 #endif
     // Engine change (64-bit): the jam offset and the stale flag next to the source, as every step's Refresh reads
     // the offset (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(Wm3::Vec3f mJamOffset);
+    SCFA_PACKED_PLACE(moho::math::Vector3f mJamOffset);
     SCFA_PACKED_PLACE(std::uint8_t mDeleteWhenStale);
     SCFA_PACKED_PLACE(std::uint8_t mPad279[0x03]);
 #if SCFA_ARCH_64BIT
@@ -705,7 +705,7 @@ namespace moho
     SCFA_PACKED_PLACE(CReconRecords mReconDat);
     SCFA_RETAIL_PLACE(std::uint8_t mDeleteWhenStale); // +0x278
     SCFA_RETAIL_PLACE(std::uint8_t mPad279[0x03]);    // +0x279
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mJamOffset);         // +0x27C
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mJamOffset); // +0x27C
     SReconBlipUnitConstData mUnitConstDat;           // +0x288
     SSTIUnitVariableData mUnitVarDat;                          // +0x298
     SCFA_RETAIL_PLACE(fa::vector<SPerArmyReconInfo> mReconDat); // +0x4C0

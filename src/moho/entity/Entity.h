@@ -29,12 +29,12 @@
 #include "moho/math/Vector4f.h"
 #include "REntityBlueprint.h"
 #include "SEntAttachInfo.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box3.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Sphere3.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Sphere3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
 struct lua_State;
@@ -106,7 +106,7 @@ namespace moho
    * Builds a heading/pitch orientation quaternion from half-angle sine/cosine
    * products, using the engine's original lane ordering/sign convention.
    */
-  [[nodiscard]] Wm3::Quaternionf COORDS_Orient(float heading, float pitch) noexcept;
+  [[nodiscard]] moho::math::Quaternionf COORDS_Orient(float heading, float pitch) noexcept;
 
   /**
    * Engine addition (server mode, plan WP9.3): the body of `Entity::GetBoneLocalTransform` (0x00679E20) over what it
@@ -116,7 +116,7 @@ namespace moho
    */
   [[nodiscard]] VTransform ENTITY_BoneLocalTransform(
     RScmResource* mesh,
-    const Wm3::Vector3f& scale,
+    const moho::math::Vector3f& scale,
     const REntityBlueprint* blueprint,
     int boneIndex
   );
@@ -128,7 +128,7 @@ namespace moho
    * Builds an orientation quaternion whose forward axis follows `direction`,
    * with fixed fallback quaternions for zero-length and vertical vectors.
    */
-  [[nodiscard]] Wm3::Quaternionf COORDS_Orient(const Wm3::Vector3f& direction) noexcept;
+  [[nodiscard]] moho::math::Quaternionf COORDS_Orient(const moho::math::Vector3f& direction) noexcept;
 
   /**
    * Address: 0x0050B710 (FUN_0050B710, ?COORDS_Pitch@Moho@@YAMABV?$Vector3@M@Wm3@@@Z)
@@ -138,7 +138,7 @@ namespace moho
    * by normalizing `y` against vector length and evaluating the binary's
    * polynomial/square-root lane.
    */
-  [[nodiscard]] float COORDS_Pitch(const Wm3::Vector3f& velocity) noexcept;
+  [[nodiscard]] float COORDS_Pitch(const moho::math::Vector3f& velocity) noexcept;
 
   /**
    * Address: 0x0050B790 (FUN_0050B790, ?COORDS_Pitch@Moho@@YAMABV?$Quaternion@M@Wm3@@@Z)
@@ -147,7 +147,7 @@ namespace moho
    * Computes pitch from quaternion orientation lanes using the binary's
    * clamped fast-asin polynomial path.
    */
-  [[nodiscard]] float COORDS_Pitch(const Wm3::Quaternionf& orientation) noexcept;
+  [[nodiscard]] float COORDS_Pitch(const moho::math::Quaternionf& orientation) noexcept;
 
   /**
    * Address: 0x0050B820 (FUN_0050B820, ?COORDS_Tilt@Moho@@YAXPAV?$Quaternion@M@Wm3@@V?$Vector3@M@3@@Z)
@@ -156,7 +156,7 @@ namespace moho
    * Tilts `orientation` so its local up-axis follows `surfaceNormal` while
    * preserving heading by pre-multiplying one shortest-arc tilt quaternion.
    */
-  void COORDS_Tilt(Wm3::Quaternionf* orientation, Wm3::Vector3f surfaceNormal) noexcept;
+  void COORDS_Tilt(moho::math::Quaternionf* orientation, moho::math::Vector3f surfaceNormal) noexcept;
 
   /**
    * Address: 0x0050AE10 (FUN_0050AE10, ?COORDS_StringToLayer@Moho@@YA?AW4ELayer@1@PBD@Z)
@@ -194,7 +194,7 @@ namespace moho
    * Converts one footprint-origin cell position into world center position and
    * samples terrain/water elevation by requested layer.
    */
-  [[nodiscard]] Wm3::Vector3f
+  [[nodiscard]] moho::math::Vector3f
   COORDS_ToWorldPos(const STIMap* map, const SOCellPos& cellPos, ELayer layer, int sizeX, int sizeZ) noexcept;
 
   /**
@@ -205,7 +205,7 @@ namespace moho
    * Convenience overload that converts one cell position using a footprint's
    * layer and dimensions.
    */
-  [[nodiscard]] Wm3::Vector3f
+  [[nodiscard]] moho::math::Vector3f
   COORDS_ToWorldPos(const STIMap* map, const SOCellPos& cellPos, const SFootprint& footprint) noexcept;
 
   /**
@@ -216,7 +216,7 @@ namespace moho
    * Builds one world-space vector from raw XZ coordinates and samples
    * elevation using footprint occupancy and water rules.
    */
-  [[nodiscard]] Wm3::Vector3f
+  [[nodiscard]] moho::math::Vector3f
   COORDS_ToWorldPos(const STIMap* map, const SCoordsVec2& worldPos, const SFootprint& footprint) noexcept;
 
   /**
@@ -227,7 +227,7 @@ namespace moho
    * Snaps one world XZ center to footprint-origin cell coordinates and returns
    * the corresponding world-aligned snapped position.
    */
-  [[nodiscard]] Wm3::Vector3f
+  [[nodiscard]] moho::math::Vector3f
   COORDS_GridSnap(const STIMap* map, const SCoordsVec2& worldPos, const SFootprint& footprint, ELayer layer) noexcept;
 
   class EntitySetBase;
@@ -964,7 +964,7 @@ namespace moho
      * Address: 0x00678DC0 (FUN_00678DC0)
      * VFTable SLOT: 15
      */
-    virtual Wm3::Vec3f GetVelocity() const;
+    virtual moho::math::Vector3f GetVelocity() const;
 
     /**
      * Address: 0x005BDBF0 (FUN_005BDBF0)
@@ -1056,7 +1056,7 @@ namespace moho
      * Applies one world-space impulse at one world-space application point to
      * this entity's cached physics-body state when present.
      */
-    void AddWorldImpulse(const Wm3::Vec3f& impulse, const Wm3::Vec3f& worldPoint);
+    void AddWorldImpulse(const moho::math::Vector3f& impulse, const moho::math::Vector3f& worldPoint);
 
     /**
      * Address: 0x006794D0 (FUN_006794D0, ?AddLocalImpulse@Entity@Moho@@QAEXABV?$Vector3@M@Wm3@@0@Z)
@@ -1066,7 +1066,7 @@ namespace moho
      * Applies one local impulse payload to this entity's physics body when
      * the body lane exists.
      */
-    void AddLocalImpulse(const Wm3::Vec3f& localImpulse, const Wm3::Vec3f& localPoint);
+    void AddLocalImpulse(const moho::math::Vector3f& localImpulse, const moho::math::Vector3f& localPoint);
 
     /** Address: 0x00679CE0 (FUN_00679CE0), VFTable SLOT: 18 */
     virtual VTransform GetBoneWorldTransform(int) const;
@@ -1181,7 +1181,7 @@ namespace moho
      * Tests one world box against this entity's collision primitive and, on
      * hit, stamps this entity as the source lane in `outResult`.
      */
-    [[nodiscard]] bool Intersects(const Wm3::Box3f& box, CollisionResult* outResult);
+    [[nodiscard]] bool Intersects(const moho::math::Box3f& box, CollisionResult* outResult);
 
     /**
      * Address: 0x0067A9B0 (FUN_0067A9B0, ?Intersects@Entity@Moho@@QAE_NABV?$Sphere3@M@Wm3@@PAUCollisionResult@2@@Z)
@@ -1190,7 +1190,7 @@ namespace moho
      * Tests one world sphere against this entity's collision primitive and, on
      * hit, stamps this entity as the source lane in `outResult`.
      */
-    [[nodiscard]] bool Intersects(const Wm3::Sphere3f& sphere, CollisionResult* outResult);
+    [[nodiscard]] bool Intersects(const moho::math::Sphere3f& sphere, CollisionResult* outResult);
 
     /**
      * Address: 0x0067A9F0 (FUN_0067A9F0,
@@ -1200,8 +1200,11 @@ namespace moho
      * Tests one world line segment against this entity's collision primitive
      * and, on hit, stamps this entity as the source lane in `outResult`.
      */
-    [[nodiscard]] bool
-    Intersects(const Wm3::Vec3f& lineStart, const Wm3::Vec3f& lineEnd, CollisionSegmentResult* outResult);
+    [[nodiscard]] bool Intersects(
+      const moho::math::Vector3f& lineStart,
+      const moho::math::Vector3f& lineEnd,
+      CollisionSegmentResult* outResult
+    );
 
     /**
      * Alias of FUN_0067AC40 (non-canonical helper lane).
@@ -1210,7 +1213,7 @@ namespace moho
      * Installs a box collision primitive, applies current transform, relinks
      * collision-cell membership, and refreshes cached bounds.
      */
-    void SetCollisionBoxShape(const Wm3::Box3f& localBox);
+    void SetCollisionBoxShape(const moho::math::Box3f& localBox);
 
     /**
      * Alias of FUN_0067AD30 (non-canonical helper lane).
@@ -1219,7 +1222,7 @@ namespace moho
      * Installs a sphere collision primitive, applies current transform,
      * relinks collision-cell membership, and refreshes cached bounds.
      */
-    void SetCollisionSphereShape(const Wm3::Vec3f& localCenter, float radius);
+    void SetCollisionSphereShape(const moho::math::Vector3f& localCenter, float radius);
 
     /**
      * Address: 0x0067AE00 (FUN_0067AE00, ?SetCollisionShapeNone@Entity@Moho@@QAEXXZ)
@@ -1376,9 +1379,9 @@ namespace moho
      */
     [[nodiscard]] std::shared_ptr<CD3DBatchTexture> GetStrategicUnderlay() const;
 
-    [[nodiscard]] Wm3::Vec3f const& GetPositionWm3() const noexcept;
+    [[nodiscard]] moho::math::Vector3f const& GetCurrentPosition() const noexcept;
 
-    [[nodiscard]] VTransform const& GetTransformWm3() const noexcept;
+    [[nodiscard]] VTransform const& GetCurrentTransform() const noexcept;
 
     /**
      * Address: 0x00678800 (FUN_00678800, ?InitPositionHistory@Entity@Moho@@QAEXXZ)
@@ -1439,7 +1442,7 @@ namespace moho
      * Chooses initial simulation layer from footprint occupancy, category hints,
      * and current map water state.
      */
-    [[nodiscard]] ELayer GetStartingLayer(const Wm3::Vec3f& worldPos, ELayer desiredLayer) const;
+    [[nodiscard]] ELayer GetStartingLayer(const moho::math::Vector3f& worldPos, ELayer desiredLayer) const;
 
     /**
      * Address: 0x00689F20 (FUN_00689F20, Moho::Entity::GetUniqueName)
@@ -1533,7 +1536,7 @@ namespace moho
     SCFA_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
     SCFA_PACKED_PLACE(std::int32_t mVizToAllies);
     SCFA_PACKED_PLACE(CTextureScroller* mScroller);
-    SCFA_PACKED_PLACE(Wm3::AxisAlignedBox3f mAABox);
+    SCFA_PACKED_PLACE(moho::math::AxisAlignedBox3f mAABox);
     SCFA_PACKED_PLACE(fa::vector<Entity*> mAttachedEntities); // 0x017C
     SCFA_PACKED_PLACE(SEntAttachInfo mAttachInfo);            // 0x018C
     SCFA_PACKED_PLACE(
@@ -1620,7 +1623,7 @@ namespace moho
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`
     // (0x00679180, `?UpdateAABox@Entity@Moho@@QAEXXZ`); serialized through the
     // `Wm3::AxisAlignedBox3<float>` RType.
-    SCFA_RETAIL_PLACE(Wm3::AxisAlignedBox3f mAABox);         // 0x0240
+    SCFA_RETAIL_PLACE(moho::math::AxisAlignedBox3f mAABox);  // 0x0240
     SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
     SCFA_PACKED_PLACE(std::uint32_t mReserved74);
     Motor* mMotor;                        // 0x026C

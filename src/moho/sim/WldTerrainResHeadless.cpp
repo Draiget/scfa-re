@@ -368,7 +368,7 @@ namespace
     {
       DieNoRenderer("Reset");
     }
-    Wm3::AxisAlignedBox3f GetWorldBounds() const override
+    moho::math::AxisAlignedBox3f GetWorldBounds() const override
     {
       DieNoRenderer("GetWorldBounds");
     }
@@ -395,9 +395,9 @@ namespace
     ) override
     {}
     void UpdateWaterMap() override {}
-    Wm3::Vector2f GetWaterMapSize() const override
+    moho::math::Vector2f GetWaterMapSize() const override
     {
-      return Wm3::Vector2f{0.0f, 0.0f};
+      return moho::math::Vector2f{0.0f, 0.0f};
     }
     void UpdateNormalMap(
       const gpg::Rect2i&
@@ -454,36 +454,36 @@ namespace
       const float&
     ) override
     {}
-    Wm3::Vector3f GetSunDirection() const override
+    moho::math::Vector3f GetSunDirection() const override
     {
-      return Wm3::Vector3f{0.70700002f, 0.70700002f, 0.0f};
+      return moho::math::Vector3f{0.70700002f, 0.70700002f, 0.0f};
     }
     void SetSunDirection(
-      const Wm3::Vector3f&
+      const moho::math::Vector3f&
     ) override
     {}
-    Wm3::Vector3f GetSunAmbience() const override
+    moho::math::Vector3f GetSunAmbience() const override
     {
-      return Wm3::Vector3f{0.2f, 0.2f, 0.2f};
+      return moho::math::Vector3f{0.2f, 0.2f, 0.2f};
     }
     void SetSunAmbience(
-      const Wm3::Vector3f&
+      const moho::math::Vector3f&
     ) override
     {}
-    Wm3::Vector3f GetSunColor() const override
+    moho::math::Vector3f GetSunColor() const override
     {
-      return Wm3::Vector3f{1.0f, 1.0f, 1.0f};
+      return moho::math::Vector3f{1.0f, 1.0f, 1.0f};
     }
     void SetSunColor(
-      const Wm3::Vector3f&
+      const moho::math::Vector3f&
     ) override
     {}
-    Wm3::Vector3f GetShadowFillColor() const override
+    moho::math::Vector3f GetShadowFillColor() const override
     {
-      return Wm3::Vector3f{0.69999999f, 0.69999999f, 0.75f};
+      return moho::math::Vector3f{0.69999999f, 0.69999999f, 0.75f};
     }
     void SetShadowFillColor(
-      const Wm3::Vector3f&
+      const moho::math::Vector3f&
     ) override
     {}
     moho::Vector4f GetSpecularColor() const override
@@ -563,7 +563,7 @@ namespace
 
     /// CWldTerrainRes::IsInPlayableRect (0x008A6DD0).
     bool IsInPlayableRect(
-      const Wm3::Vec3f& worldPos
+      const moho::math::Vector3f& worldPos
     ) override
     {
       const gpg::Rect2i& playableRect = mMap->mPlayableRect;

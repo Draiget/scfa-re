@@ -488,7 +488,7 @@ namespace moho
       // it is finite from the very first sync; the lazily-refreshed xMin..zMax
       // interpolation lanes are not what the binary reads here. Without a mesh
       // the entry collapses to the current position.
-      Wm3::AxisAlignedBox3f spatialBounds{};
+      moho::math::AxisAlignedBox3f spatialBounds{};
       if (mMeshInstance != nullptr) {
         spatialBounds = mMeshInstance->GetSweptAlignedBox();
       } else {
@@ -510,7 +510,7 @@ namespace moho
 
     const std::uint32_t visionRange = GetVisionRange(mVariableData);
     if (visionRange != 0u && mVisionHandle == nullptr) {
-      const Wm3::Vector2f zero(0.0f, 0.0f);
+      const moho::math::Vector2f zero(0.0f, 0.0f);
       mVisionHandle = mSession->mVisionDb.NewHandle(zero, zero);
     }
 
@@ -523,8 +523,10 @@ namespace moho
       alliedVisibility = IsVisionEnabled(mVariableData) && focusArmy->IsAlly(mArmy->mArmyIndex);
     }
 
-    const Wm3::Vector2f currentPosition(mVariableData.mCurTransform.pos_.x, mVariableData.mCurTransform.pos_.z);
-    const Wm3::Vector2f previousPosition(mVariableData.mLastTransform.pos_.x, mVariableData.mLastTransform.pos_.z);
+    const moho::math::Vector2f currentPosition(mVariableData.mCurTransform.pos_.x, mVariableData.mCurTransform.pos_.z);
+    const moho::math::Vector2f previousPosition(
+      mVariableData.mLastTransform.pos_.x, mVariableData.mLastTransform.pos_.z
+    );
     mVisionHandle->Update(currentPosition, previousPosition, static_cast<float>(visionRange), alliedVisibility);
   }
 
@@ -586,7 +588,7 @@ namespace moho
       mutableThis->mTransform.pos_.y = previous.pos_.y + (current.pos_.y - previous.pos_.y) * clampedAlpha;
       mutableThis->mTransform.pos_.z = previous.pos_.z + (current.pos_.z - previous.pos_.z) * clampedAlpha;
       // 0x008B8DBC: QuatLERP(current, previous, &blend, alpha) (0x004EBA80).
-      Wm3::Quatf blendedOrientation{};
+      moho::math::Quaternionf blendedOrientation{};
       (void)QuatLERP(&current.orient_, &previous.orient_, &blendedOrientation, clampedAlpha);
       mutableThis->mTransform.orient_ = blendedOrientation;
       mutableThis->mLastInterpAmt = clampedAlpha;
@@ -602,7 +604,7 @@ namespace moho
    * Returns interpolated world-position lanes extracted from
    * `GetInterpolatedTransform(interpolationAlpha)`.
    */
-  Wm3::Vec3f UserEntity::GetInterpolatedPosition(
+  moho::math::Vector3f UserEntity::GetInterpolatedPosition(
     const float interpolationAlpha
   ) const
   {
@@ -757,7 +759,7 @@ namespace moho
       mVariableData.mCurTransform, mVariableData.mLastTransform, forceRefresh, mPosePrimary, mPoseSecondary
     );
 
-    const Wm3::AxisAlignedBox3f sweptBounds = mMeshInstance->GetSweptAlignedBox();
+    const moho::math::AxisAlignedBox3f sweptBounds = mMeshInstance->GetSweptAlignedBox();
     mSpatialDbEntry.UpdateBounds(sweptBounds);
   }
 

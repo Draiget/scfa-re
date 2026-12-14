@@ -31,7 +31,7 @@ namespace moho
     archive->ReadUInt(&index);
 
     const gpg::RRef ownerRef{};
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     archive->Read(vectorType, &localPos, ownerRef);
 
@@ -52,7 +52,7 @@ namespace moho
     archive->WriteUInt(index);
 
     const gpg::RRef ownerRef{};
-    gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
     GPG_ASSERT(vectorType != nullptr);
     archive->Write(vectorType, &localPos, ownerRef);
 

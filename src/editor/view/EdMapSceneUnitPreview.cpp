@@ -220,7 +220,7 @@ namespace scfa::editor
       0,
       static_cast<std::int32_t>(PreviewColour(s)),
       mesh,
-      Wm3::Vec3f{scale, scale, scale},
+      moho::math::Vector3f{scale, scale, scale},
       false,
       std::shared_ptr<moho::MeshMaterial>()
     );
@@ -284,10 +284,11 @@ namespace scfa::editor
       const float flat = std::hypot(shot.vel[0], shot.vel[2]);
       const float yaw = std::atan2(shot.vel[0], shot.vel[2]);
       const float pitch = std::atan2(shot.vel[1], std::max(flat, 1.0e-4f));
-      const Wm3::Quatf q = Wm3::Quatf(std::cos(yaw * 0.5f), 0.0f, std::sin(yaw * 0.5f), 0.0f) *
-        Wm3::Quatf(std::cos(-pitch * 0.5f), std::sin(-pitch * 0.5f), 0.0f, 0.0f);
+      const moho::math::Quaternionf q =
+        moho::math::Quaternionf(std::cos(yaw * 0.5f), 0.0f, std::sin(yaw * 0.5f), 0.0f) *
+        moho::math::Quaternionf(std::cos(-pitch * 0.5f), std::sin(-pitch * 0.5f), 0.0f, 0.0f);
       moho::VTransform where{};
-      where.pos_ = Wm3::Vec3f{shot.pos[0], shot.pos[1], shot.pos[2]};
+      where.pos_ = moho::math::Vector3f{shot.pos[0], shot.pos[1], shot.pos[2]};
       where.orient_ = q;
       if (shot.mesh != nullptr) {
         shot.mesh->SetStance(where, where);
@@ -384,7 +385,7 @@ namespace scfa::editor
         0,
         static_cast<std::int32_t>(PreviewColour(*s)),
         mesh,
-        Wm3::Vec3f{scale, scale, scale},
+        moho::math::Vector3f{scale, scale, scale},
         true,
         std::shared_ptr<moho::MeshMaterial>()
       );
@@ -537,8 +538,8 @@ namespace scfa::editor
     s->scrubbed = false;
     // The pose: the skeleton of the mesh's first level, the animation's keys by bone name.
     moho::VTransform where{};
-    where.pos_ = Wm3::Vec3f{mPreviewPos[0], mPreviewPos[1], mPreviewPos[2]};
-    where.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
+    where.pos_ = moho::math::Vector3f{mPreviewPos[0], mPreviewPos[1], mPreviewPos[2]};
+    where.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     std::shared_ptr<moho::Mesh> mesh = mPreviewInstance->GetMesh();
     std::shared_ptr<moho::RScmResource> resource = mesh != nullptr ? mesh->GetResource(0) : nullptr;
     std::shared_ptr<const moho::CAniSkel> skeleton = resource != nullptr ? resource->GetSkeleton() : nullptr;
@@ -573,8 +574,9 @@ namespace scfa::editor
           continue;
         }
         moho::VTransform local{};
-        local.pos_ = Wm3::Vec3f{keys[i].position[0], keys[i].position[1], keys[i].position[2]};
-        local.orient_ = Wm3::Quatf(keys[i].rotation[0], keys[i].rotation[1], keys[i].rotation[2], keys[i].rotation[3]);
+        local.pos_ = moho::math::Vector3f{keys[i].position[0], keys[i].position[1], keys[i].position[2]};
+        local.orient_ =
+          moho::math::Quaternionf(keys[i].rotation[0], keys[i].rotation[1], keys[i].rotation[2], keys[i].rotation[3]);
         mPreviewPose->mBones[static_cast<std::size_t>(b)].SetLocalTransform(local);
       }
     }

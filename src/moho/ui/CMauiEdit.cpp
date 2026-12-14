@@ -352,9 +352,9 @@ namespace
     const std::uint32_t color
   )
   {
-    const Wm3::Vector3f origin{x, y, 0.0f};
-    const Wm3::Vector3f xAxis{1.0f, 0.0f, 0.0f};
-    const Wm3::Vector3f yAxis{0.0f, -1.0f, 0.0f};
+    const moho::math::Vector3f origin{x, y, 0.0f};
+    const moho::math::Vector3f xAxis{1.0f, 0.0f, 0.0f};
+    const moho::math::Vector3f yAxis{0.0f, -1.0f, 0.0f};
     (void)edit->mFont->Render(
       text.c_str(),
       primBatcher,

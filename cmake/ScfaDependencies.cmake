@@ -3,7 +3,7 @@
 # Runs at configure time (the top-level CMakeLists.txt includes it) and on its own:
 #   cmake -P cmake/ScfaDependencies.cmake
 #
-#   * Git submodules (WildMagic3p8, zlib-1.2.3, FX11, vulkan, ffmpeg): initialised when
+#   * Git submodules (zlib-1.2.3, FX11, vulkan, ffmpeg): initialised when
 #     missing and moved when their pin changes, always with core.autocrlf=false.
 #     Git for Windows turns autocrlf on system-wide, and converted line endings
 #     break the CR-exact patches.
@@ -20,8 +20,8 @@
 #     extracted from Microsoft's installer (see scfa_dependency_dxsdk).
 #
 # SCFA_DEPENDENCIES_ONLY, a list of names (dxsdk for the DirectX SDK), limits a run to those;
-# the Linux build (cmake/ScfaPosix.cmake) needs three:
-#   cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3" -P cmake/ScfaDependencies.cmake
+# the Linux build (cmake/ScfaPosix.cmake) names its own list. For example:
+#   cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;monocypher" -P cmake/ScfaDependencies.cmake
 #
 # FFmpeg (dependencies/ffmpeg, Draiget/ffmpeg-mirror) is the unmodified 7.1.3 source
 # with a faf/ CMake build; src/CMakeLists.txt compiles it into static libraries
@@ -532,7 +532,6 @@ endfunction()
 
 # --- The dependencies -------------------------------------------------------------------
 scfa_dependency_dxsdk()
-scfa_dependency_submodule(WildMagic3p8)
 scfa_dependency_submodule(zlib-1.2.3)
 scfa_dependency_submodule(FX11)
 scfa_dependency_submodule(vulkan)
@@ -574,9 +573,6 @@ if(NOT DEFINED ENV{SCFA_GTEST_DIR} AND NOT (SCFA_GTEST_DIR AND EXISTS "${SCFA_GT
   scfa_dependency_download(googletest)
 endif()
 
-scfa_dependency_patches(WildMagic3p8 submodule
-  wildmagic3p8_scfa_required.patch
-  wildmagic3p8_scfa_apple_endian.patch)
 scfa_dependency_patches(zlib-1.2.3 submodule
   zlib_1_2_3_scfa_required.patch)
 scfa_dependency_patches(libjuice download

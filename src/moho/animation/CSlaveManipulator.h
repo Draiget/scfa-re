@@ -8,7 +8,7 @@
 #include "moho/animation/IAniManipulator.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace LuaPlus
 {
@@ -76,7 +76,7 @@ namespace moho
     /// The rotation and signal one update step leaves; `mValid` false where the update returns before any write.
     struct SSlaveStep
     {
-      Wm3::Quaternionf mRotation;
+      moho::math::Quaternionf mRotation;
       bool mSignal;
       bool mValid;
     };
@@ -107,7 +107,7 @@ namespace moho
     static gpg::RType* sType;
 
     std::int32_t mSourceBoneIndex = -1;  // +0x80
-    Wm3::Quaternionf mCurrentRotation{}; // +0x84
+    moho::math::Quaternionf mCurrentRotation{}; // +0x84
     float mMaxRate = -1.0f;              // +0x94
   };
 

@@ -213,8 +213,8 @@ namespace moho
 
     // Range is measured on the ground plane only; height difference does not
     // count against a weapon's firing band.
-    const Wm3::Vec3f targetPos = mTarget.GetTargetPosGun(false);
-    const Wm3::Vec3f unitPos = unit->GetPosition();
+    const moho::math::Vector3f targetPos = mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f unitPos = unit->GetPosition();
     const float groundDistance = std::sqrt(
       ((unitPos.x - targetPos.x) * (unitPos.x - targetPos.x)) + ((unitPos.z - targetPos.z) * (unitPos.z - targetPos.z))
     );
@@ -230,13 +230,13 @@ namespace moho
         if (navigator->GetStatus() == AINAVSTATUS_Idle) {
           // Back off along the target-to-unit direction to 110% of the
           // minimum range, so arriving inside the band again is unlikely.
-          const Wm3::Vec3f gunPos = mTarget.GetTargetPosGun(false);
-          const Wm3::Vec3f here = unit->GetPosition();
-          Wm3::Vec3f backOff{here.x - gunPos.x, here.y - gunPos.y, here.z - gunPos.z};
+          const moho::math::Vector3f gunPos = mTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f here = unit->GetPosition();
+          moho::math::Vector3f backOff{here.x - gunPos.x, here.y - gunPos.y, here.z - gunPos.z};
           (void)VecSetLength(&backOff, minRadius * 1.1f);
 
-          const Wm3::Vec3f anchor = mTarget.GetTargetPosGun(false);
-          Wm3::Vec3f destination{anchor.x + backOff.x, anchor.y + backOff.y, anchor.z + backOff.z};
+          const moho::math::Vector3f anchor = mTarget.GetTargetPosGun(false);
+          moho::math::Vector3f destination{anchor.x + backOff.x, anchor.y + backOff.y, anchor.z + backOff.z};
 
           gpg::Rect2f skirt{};
           (void)unit->PrepareMove(0, &destination, &skirt, unit->ArmyRef->UseWholeMap());
@@ -288,7 +288,7 @@ namespace moho
       }
 
       if (navigator->GetStatus() == AINAVSTATUS_Idle) {
-        Wm3::Vec3f destination = mTarget.GetTargetPosGun(false);
+        moho::math::Vector3f destination = mTarget.GetTargetPosGun(false);
         gpg::Rect2f skirt{};
         (void)unit->PrepareMove(0, &destination, &skirt, unit->ArmyRef->UseWholeMap());
         navigator->SetGoal(SNavGoal{unit->GetFootprint().ToCellPos(destination)});

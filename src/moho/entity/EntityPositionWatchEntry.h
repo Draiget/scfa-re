@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -50,7 +50,7 @@ namespace moho
      */
     virtual void Destroy(int shouldDelete) = 0;
 
-    Wm3::Vec3f mLastPos;
+    moho::math::Vector3f mLastPos;
     std::uint32_t mRadius;
     std::int32_t mLastTickUpdated;
     std::uint8_t mEnabled;

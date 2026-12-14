@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "legacy/containers/String.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -18,7 +18,7 @@ namespace moho
    */
   struct SDebugWorldText
   {
-    Wm3::Vec3f position; // +0x00
+    moho::math::Vector3f position; // +0x00
     fa::string text;     // +0x0C
     std::int32_t style;  // +0x28
     std::uint32_t depth; // +0x2C

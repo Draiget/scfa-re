@@ -211,7 +211,7 @@ namespace moho
       launchCell.z = static_cast<std::int16_t>(mLaunchGoal.mPos1.z0);
 
       const SFootprint& footprint = mUnit->GetFootprint();
-      const Wm3::Vector3f worldPos = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, launchCell, footprint);
+      const moho::math::Vector3f worldPos = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, launchCell, footprint);
 
       SSTICommandIssueData command(EUnitCommandType::UNITCOMMAND_Guard);
       command.mTarget.mType = EAiTargetType::AITARGET_Ground;
@@ -220,7 +220,7 @@ namespace moho
       command.mTarget.mPos.y = worldPos.y;
       command.mTarget.mPos.z = worldPos.z;
       command.unk38 = 0;
-      command.mOri = Zeroed<Wm3::Quaternionf>();
+      command.mOri = Zeroed<moho::math::Quaternionf>();
       command.unk4C = 1.0f;
 
       (void)IssueCommandToSelectedUnits(mUnit->SimulationRef, mCarriedUnits, command, true);
@@ -255,7 +255,7 @@ namespace moho
       unloadTransform.orient_.x = 0.0f;
       unloadTransform.orient_.y = 0.0f;
       unloadTransform.orient_.z = 0.0f;
-      unloadTransform.pos_ = Wm3::Vector3f{};
+      unloadTransform.pos_ = moho::math::Vector3f{};
       mUnit->AiTransport->TransportRemoveFromStorage(next, unloadTransform);
 
       next->SetPendingTransform(unloadTransform, 1.0f);
@@ -269,15 +269,15 @@ namespace moho
       // 0x00607308..0x006073CE: the unloaded orientation's forward (+Z)
       // axis -- (2(xz + wy), 2(yz - wx), 1 - 2(x^2 + y^2)) -- scaled by
       // Air.MaxAirspeed (blueprint +0x370).
-      const Wm3::Quaternionf& q = unloadTransform.orient_;
-      const Wm3::Vector3f forward{
+      const moho::math::Quaternionf& q = unloadTransform.orient_;
+      const moho::math::Vector3f forward{
         ((q.z * q.x) + (q.y * q.w)) * 2.0f,
         ((q.z * q.y) - (q.x * q.w)) * 2.0f,
         1.0f - (((q.y * q.y) + (q.x * q.x)) * 2.0f),
       };
       const float maxSpeed = next->GetBlueprint()->Air.MaxAirspeed;
 
-      Wm3::Vector3f velocity{};
+      moho::math::Vector3f velocity{};
       velocity.x = forward.x * maxSpeed;
       velocity.y = forward.y * maxSpeed;
       velocity.z = forward.z * maxSpeed;

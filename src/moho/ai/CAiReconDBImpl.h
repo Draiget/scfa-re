@@ -17,8 +17,8 @@
 #include "moho/entity/Entity.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/STIMap.h"
-#include "Wm3Box3.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -279,7 +279,7 @@ namespace moho
      * VFTable SLOT: 4
      */
     [[nodiscard]]
-    EReconFlags ReconCanDetect(const Wm3::Vec3f& pos, int oldFlags) const override;
+    EReconFlags ReconCanDetect(const moho::math::Vector3f& pos, int oldFlags) const override;
 
     /**
      * Address: 0x005C18F0 (FUN_005C18F0, Moho::CAiReconDBImpl::ReconCanDetect)
@@ -290,7 +290,7 @@ namespace moho
      * Runs map/alliance/layer gating for an entity probe and resolves final
      * recon flags through the point recon helper chain.
      */
-    [[nodiscard]] EReconFlags ReconCanDetect(Entity* ent, const Wm3::Vec3f& pos, EReconFlags oldFlags) const;
+    [[nodiscard]] EReconFlags ReconCanDetect(Entity* ent, const moho::math::Vector3f& pos, EReconFlags oldFlags) const;
 
     /**
      * Address: 0x00655610 (FUN_00655610, Moho::CAiReconDBImpl::BeamIsVisible)
@@ -305,13 +305,17 @@ namespace moho
      * Address: 0x005C1720 (FUN_005C1720)
      * VFTable SLOT: 5
      */
-    void ReconGetBlips(const Wm3::Box3<float>& box, gpg::core::FastVector<Entity*>* outBlips) const override;
+    void ReconGetBlips(const moho::math::Box3<float>& box, gpg::core::FastVector<Entity*>* outBlips) const override;
 
     /**
      * Address: 0x005C1640 (FUN_005C1640)
      * VFTable SLOT: 6
      */
-    void ReconGetBlips(const Wm3::Vec3f& center, float radius, gpg::core::FastVector<Entity*>* outBlips) const override;
+    void ReconGetBlips(
+      const moho::math::Vector3f& center,
+      float radius,
+      gpg::core::FastVector<Entity*>* outBlips
+    ) const override;
 
     /**
      * Address: 0x005C1590 (FUN_005C1590)
@@ -577,7 +581,8 @@ namespace moho
      * applies point counter-intel filtering.
      */
     [[nodiscard]]
-    EReconFlags GetReconFlags(Entity* entity, const Wm3::Vec3f& pos, EReconFlags oldFlags, bool belowWater) const;
+    EReconFlags
+    GetReconFlags(Entity* entity, const moho::math::Vector3f& pos, EReconFlags oldFlags, bool belowWater) const;
 
     /**
      * Address: 0x005CB360 (FUN_005CB360, Moho::CAiReconDBImpl::GetNewReconFor)

@@ -88,8 +88,8 @@ namespace moho
    */
   CD3DBatchTexture::TextureSheetHandle& CD3DBatchTexture::GetTextureSheet(
     TextureSheetHandle& outTextureSheet,
-    Wm3::Vector2f& outUvScale,
-    Wm3::Vector2f& outUvBorder
+    moho::math::Vector2f& outUvScale,
+    moho::math::Vector2f& outUvBorder
   )
   {
     const std::uint32_t paddedWidth = mWidth + (mBorder * 2u);

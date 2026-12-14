@@ -18,7 +18,7 @@ namespace
 
   void ReadEntityVelocity(
     Entity* entity,
-    Wm3::Vec3f* outVelocity
+    moho::math::Vector3f* outVelocity
   )
   {
     if (!entity || !outVelocity) {

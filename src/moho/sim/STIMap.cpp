@@ -472,8 +472,8 @@ namespace
    * What it does:
    * Stores `(x,y)` float pair and returns the destination slot.
    */
-  Wm3::Vec2f* StoreVec2fPair(
-    Wm3::Vec2f& outValue,
+  moho::math::Vector2f* StoreVec2fPair(
+    moho::math::Vector2f& outValue,
     const float x,
     const float y
   ) noexcept
@@ -483,7 +483,7 @@ namespace
     return &outValue;
   }
 
-  [[nodiscard]] Wm3::Vec3f PointOnLine(
+  [[nodiscard]] moho::math::Vector3f PointOnLine(
     const moho::GeomLine3& line,
     const float t
   ) noexcept
@@ -629,16 +629,16 @@ namespace
    * What it does:
    * Computes normalized cross product `lhs x rhs` into `outNormal`.
    */
-  Wm3::Vector3f* NormalizeCrossProduct(
-    const Wm3::Vector3f& lhs,
-    Wm3::Vector3f& outNormal,
-    const Wm3::Vector3f& rhs
+  moho::math::Vector3f* NormalizeCrossProduct(
+    const moho::math::Vector3f& lhs,
+    moho::math::Vector3f& outNormal,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     outNormal.x = lhs.y * rhs.z - lhs.z * rhs.y;
     outNormal.y = lhs.z * rhs.x - lhs.x * rhs.z;
     outNormal.z = lhs.x * rhs.y - lhs.y * rhs.x;
-    Wm3::Vector3f::Normalize(&outNormal);
+    moho::math::Vector3f::Normalize(&outNormal);
     return &outNormal;
   }
 
@@ -650,15 +650,15 @@ namespace
    * triangle edge points `p1`/`p2`.
    */
   moho::VecDist* BuildNormalizedPlaneFromAnchor(
-    const Wm3::Vector3f& p1,
-    const Wm3::Vector3f& p2,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& p2,
     moho::VecDist& outPlane,
-    const Wm3::Vector3f& p0
+    const moho::math::Vector3f& p0
   ) noexcept
   {
-    const Wm3::Vector3f edge1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
-    const Wm3::Vector3f edge2{p2.x - p0.x, p2.y - p0.y, p2.z - p0.z};
-    Wm3::Vector3f normal{};
+    const moho::math::Vector3f edge1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+    const moho::math::Vector3f edge2{p2.x - p0.x, p2.y - p0.y, p2.z - p0.z};
+    moho::math::Vector3f normal{};
     (void)NormalizeCrossProduct(edge1, normal, edge2);
 
     outPlane.dir = normal;
@@ -669,14 +669,14 @@ namespace
 
   struct PlaneEquation
   {
-    Wm3::Vec3f normal;
+    moho::math::Vector3f normal;
     float distance;
   };
 
   [[nodiscard]] PlaneEquation BuildPlane(
-    const Wm3::Vec3f& p0,
-    const Wm3::Vec3f& p1,
-    const Wm3::Vec3f& p2
+    const moho::math::Vector3f& p0,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& p2
   ) noexcept
   {
     moho::VecDist plane{};
@@ -799,10 +799,10 @@ namespace
           const float fz0 = static_cast<float>(clampedZ0);
           const float fz1 = static_cast<float>(clampedZ1);
 
-          const Wm3::Vec3f p00{fx0, h00, fz0};
-          const Wm3::Vec3f p10{fx1, h10, fz0};
-          const Wm3::Vec3f p11{fx1, h11, fz1};
-          const Wm3::Vec3f p01{fx0, h01, fz1};
+          const moho::math::Vector3f p00{fx0, h00, fz0};
+          const moho::math::Vector3f p10{fx1, h10, fz0};
+          const moho::math::Vector3f p11{fx1, h11, fz1};
+          const moho::math::Vector3f p01{fx0, h01, fz1};
 
           const PlaneEquation upperPlane = BuildPlane(p00, p10, p11);
           const PlaneEquation lowerPlane = BuildPlane(p00, p11, p01);
@@ -914,16 +914,16 @@ namespace
   // The terrain-triangle tests (0x004778F0 / 0x00477B80) sum every dot with the
   // normal as (z + y) + x -- e.g. 0x00477A64..0x00477AAB.
   [[nodiscard]] float Dot3(
-    const Wm3::Vec3f& a,
-    const Wm3::Vec3f& b
+    const moho::math::Vector3f& a,
+    const moho::math::Vector3f& b
   ) noexcept
   {
     return ((a.z * b.z) + (a.y * b.y)) + (a.x * b.x);
   }
 
   [[nodiscard]] float PlaneSide(
-    const Wm3::Vec3f& point,
-    const Wm3::Vec3f& normal,
+    const moho::math::Vector3f& point,
+    const moho::math::Vector3f& normal,
     const float planeDistance
   ) noexcept
   {
@@ -932,8 +932,8 @@ namespace
 
   // The triangle's plane offset is summed (z + x) + y (0x00477A69..0x00477A8E).
   [[nodiscard]] float TrianglePlaneDistance(
-    const Wm3::Vec3f& normal,
-    const Wm3::Vec3f& basePoint
+    const moho::math::Vector3f& normal,
+    const moho::math::Vector3f& basePoint
   ) noexcept
   {
     return ((normal.z * basePoint.z) + (normal.x * basePoint.x)) + (normal.y * basePoint.y);
@@ -1036,14 +1036,14 @@ namespace
     const std::int32_t tier,
     const moho::CGeomSolid3& solid,
     const std::uint32_t activePlaneMask,
-    Wm3::AxisAlignedBox3f& inOutBounds
+    moho::math::AxisAlignedBox3f& inOutBounds
   )
   {
     if ((tierX << tier) >= (field.width - 1) || (tierZ << tier) >= (field.height - 1)) {
       return;
     }
 
-    const Wm3::AxisAlignedBox3f tierBox = field.GetTierBox(tierX, tierZ, tier);
+    const moho::math::AxisAlignedBox3f tierBox = field.GetTierBox(tierX, tierZ, tier);
     std::uint32_t mask = activePlaneMask;
     if (!solid.Intersects(tierBox, &mask)) {
       return;
@@ -1098,7 +1098,7 @@ namespace moho
    * callers rather than relocated, to avoid disturbing this file's existing
    * internal call sites.
    */
-  Wm3::Vec3f PlaneIntersection(
+  moho::math::Vector3f PlaneIntersection(
     const GeomLine3& line,
     const VecDist& plane,
     CGeomHitResult* const outHit
@@ -1108,20 +1108,20 @@ namespace moho
     // unordered `t` rejected (0x0057754A-0x005775B2).
     const float dotDen = ((line.dir.y * plane.dir.y) + (line.dir.z * plane.dir.z)) + (line.dir.x * plane.dir.x);
     if (dotDen == 0.0f) {
-      return Wm3::Vec3f::NaN();
+      return moho::math::Vector3f::NaN();
     }
 
     const float dotPos = line.pos.x * plane.dir.x + line.pos.y * plane.dir.y + line.pos.z * plane.dir.z;
     const float t = (plane.dist - dotPos) / dotDen;
     if (!(t >= line.closest) || !(line.farthest >= t)) {
-      return Wm3::Vec3f::NaN();
+      return moho::math::Vector3f::NaN();
     }
 
     if (outHit) {
       outHit->distance = t;
     }
 
-    return Wm3::Vec3f{line.pos.x + line.dir.x * t, line.pos.y + line.dir.y * t, line.pos.z + line.dir.z * t};
+    return moho::math::Vector3f{line.pos.x + line.dir.x * t, line.pos.y + line.dir.y * t, line.pos.z + line.dir.z * t};
   }
 
   /**
@@ -1424,7 +1424,7 @@ namespace moho
    * Returns `{x, clampedSample / 128.0f, z}` -- the world-space corner point
    * the debug overlays build their decal quads from.
    */
-  Wm3::Vec3f CHeightField::GetClampedSamplePoint(
+  moho::math::Vector3f CHeightField::GetClampedSamplePoint(
     const std::int32_t x,
     const std::int32_t z
   ) const
@@ -1434,7 +1434,7 @@ namespace moho
     const std::uint16_t sample =
       data[static_cast<std::size_t>(clampedZ) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clampedX)];
 
-    Wm3::Vec3f point{};
+    moho::math::Vector3f point{};
     point.x = static_cast<float>(x);
     point.y = static_cast<float>(sample) * kHeightWordScale;
     point.z = static_cast<float>(z);
@@ -1542,7 +1542,7 @@ namespace moho
    * therefore enters the z difference unrounded: `top - bottom` can be a
    * negative value too small for a float, stored as -0.
    */
-  Wm3::Vec3f CHeightField::GetNormal(
+  moho::math::Vector3f CHeightField::GetNormal(
     const float x,
     const float z
   ) const
@@ -1552,7 +1552,7 @@ namespace moho
     const float right = GetElevation(x + 0.5f, z);
     const ElevationSample bottom = SampleElevation(*this, x, z + 0.5f);
 
-    Wm3::Vec3f out{};
+    moho::math::Vector3f out{};
     out.x = left - right;
     out.y = 1.0f;
     out.z = fa::SubtractBilinearHeight(top, bottom.h00, bottom.h01, bottom.h10, bottom.h11, bottom.fracX, bottom.fracZ);
@@ -1572,7 +1572,7 @@ namespace moho
    * What it does:
    * Returns tier-cell min/max heights scaled into world units (`x=min`, `y=max`).
    */
-  Wm3::Vec2f CHeightField::GetTierBounds(
+  moho::math::Vector2f CHeightField::GetTierBounds(
     const std::int32_t x,
     const std::int32_t z,
     const std::int32_t tier
@@ -1580,7 +1580,7 @@ namespace moho
   {
     const SMinMax<std::uint16_t> bounds = GetTierBoundsUWord(tier, x, z);
 
-    Wm3::Vec2f out{};
+    moho::math::Vector2f out{};
     (void)StoreVec2fPair(
       out, static_cast<float>(bounds.min) * kHeightWordScale, static_cast<float>(bounds.max) * kHeightWordScale
     );
@@ -1684,7 +1684,7 @@ namespace moho
    * What it does:
    * Builds clamped world-space AABB for one tier cell with min/max sampled heights.
    */
-  Wm3::AxisAlignedBox3f CHeightField::GetTierBox(
+  moho::math::AxisAlignedBox3f CHeightField::GetTierBox(
     const std::int32_t x,
     const std::int32_t z,
     const std::int32_t tier
@@ -1730,7 +1730,7 @@ namespace moho
       minZ = 0.0f;
     }
 
-    Wm3::AxisAlignedBox3f out{};
+    moho::math::AxisAlignedBox3f out{};
     out.Min.x = minX;
     out.Min.y = minY;
     out.Min.z = minZ;
@@ -1750,7 +1750,7 @@ namespace moho
    * What it does:
    * Computes `tierCount` from `mGrids` and returns `GetTierBox(0, 0, tierCount)`.
    */
-  Wm3::AxisAlignedBox3f CHeightField::GetBounds3D() const
+  moho::math::AxisAlignedBox3f CHeightField::GetBounds3D() const
   {
     const CHeightFieldTier* const firstTier = mGrids.begin();
     const std::int32_t tierCount = firstTier != nullptr ? static_cast<std::int32_t>(mGrids.end() - firstTier) : 0;
@@ -2109,11 +2109,11 @@ namespace moho
    * Builds the terrain AABB covered by cells intersecting the provided convex
    * clipping solid.
    */
-  Wm3::AxisAlignedBox3f CHeightField::ConvexIntersection(
+  moho::math::AxisAlignedBox3f CHeightField::ConvexIntersection(
     const CGeomSolid3& solid
   ) const
   {
-    Wm3::AxisAlignedBox3f out{};
+    moho::math::AxisAlignedBox3f out{};
     out.Min.x = std::numeric_limits<float>::max();
     out.Min.y = std::numeric_limits<float>::max();
     out.Min.z = std::numeric_limits<float>::max();
@@ -2145,8 +2145,8 @@ namespace moho
    * A NaN dir.y takes the far-limit side (`comiss 0, dir.y; jbe` at 0x00477890).
    */
   bool CHeightField::ClipSegmentToWorld(
-    const Wm3::Vec3f& pos,
-    const Wm3::Vec3f& dir,
+    const moho::math::Vector3f& pos,
+    const moho::math::Vector3f& dir,
     float& min,
     float& max
   ) const
@@ -2227,10 +2227,10 @@ namespace moho
    * Tests line chunk against the lower-left terrain triangle in cell `(x,z)`.
    */
   bool CHeightField::DoIntersectionLL(
-    const Wm3::Vec3f& pos,
-    const Wm3::Vec3f& dir,
-    const Wm3::Vec3f& p1,
-    const Wm3::Vec3f& p2,
+    const moho::math::Vector3f& pos,
+    const moho::math::Vector3f& dir,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& p2,
     const std::int32_t x,
     const std::int32_t z,
     const float def,
@@ -2245,13 +2245,13 @@ namespace moho
     const float y01 = static_cast<float>(GetHeightAt(x, z + 1)) * kHeightWordScale;
     const float y11 = static_cast<float>(GetHeightAt(x + 1, z + 1)) * kHeightWordScale;
 
-    Wm3::Vec3f normal{};
+    moho::math::Vector3f normal{};
     normal.x = y01 - y11;
     normal.y = 1.0f;
     normal.z = y00 - y01;
-    Wm3::Vector3f::Normalize(&normal);
+    moho::math::Vector3f::Normalize(&normal);
 
-    const Wm3::Vec3f basePoint{static_cast<float>(x), y00, static_cast<float>(z)};
+    const moho::math::Vector3f basePoint{static_cast<float>(x), y00, static_cast<float>(z)};
     const float planeDistance = TrianglePlaneDistance(normal, basePoint);
 
     const float sideP1 = PlaneSide(p1, normal, planeDistance);
@@ -2289,10 +2289,10 @@ namespace moho
    * Tests line chunk against the upper-right terrain triangle in cell `(x,z)`.
    */
   bool CHeightField::DoIntersectionUR(
-    const Wm3::Vec3f& pos,
-    const Wm3::Vec3f& dir,
-    const Wm3::Vec3f& p1,
-    const Wm3::Vec3f& p2,
+    const moho::math::Vector3f& pos,
+    const moho::math::Vector3f& dir,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& p2,
     const std::int32_t x,
     const std::int32_t z,
     const float def,
@@ -2307,13 +2307,13 @@ namespace moho
     const float y10 = static_cast<float>(GetHeightAt(x + 1, z)) * kHeightWordScale;
     const float y11 = static_cast<float>(GetHeightAt(x + 1, z + 1)) * kHeightWordScale;
 
-    Wm3::Vec3f normal{};
+    moho::math::Vector3f normal{};
     normal.x = y00 - y10;
     normal.y = 1.0f;
     normal.z = y10 - y11;
-    Wm3::Vector3f::Normalize(&normal);
+    moho::math::Vector3f::Normalize(&normal);
 
-    const Wm3::Vec3f basePoint{static_cast<float>(x), y00, static_cast<float>(z)};
+    const moho::math::Vector3f basePoint{static_cast<float>(x), y00, static_cast<float>(z)};
     const float planeDistance = TrianglePlaneDistance(normal, basePoint);
 
     const float sideP1 = PlaneSide(p1, normal, planeDistance);
@@ -2349,8 +2349,8 @@ namespace moho
    * the first terrain-triangle intersection distance.
    */
   bool CHeightField::DoIntersection(
-    const Wm3::Vec3f& pos,
-    const Wm3::Vec3f& dir,
+    const moho::math::Vector3f& pos,
+    const moho::math::Vector3f& dir,
     float start,
     float end,
     CGeomHitResult* const res
@@ -2471,12 +2471,12 @@ namespace moho
         }
       }
 
-      Wm3::Vec3f pStart{};
+      moho::math::Vector3f pStart{};
       pStart.x = pos.x + (dir.x * start);
       pStart.y = pos.y + (dir.y * start);
       pStart.z = pos.z + (dir.z * start);
 
-      Wm3::Vec3f pEnd{};
+      moho::math::Vector3f pEnd{};
       pEnd.x = pos.x + (dir.x * nextT);
       pEnd.y = pos.y + (dir.y * nextT);
       pEnd.z = pos.z + (dir.z * nextT);
@@ -2489,7 +2489,7 @@ namespace moho
       if (cellDiag <= startDiag) {
         if (endDiag < cellDiag) {
           const float splitT = (cellDiag - (pos.x - pos.z)) / (dir.x - dir.z);
-          Wm3::Vec3f split{};
+          moho::math::Vector3f split{};
           split.x = pos.x + (dir.x * splitT);
           split.y = pos.y + (dir.y * splitT);
           split.z = pos.z + (dir.z * splitT);
@@ -2503,7 +2503,7 @@ namespace moho
         }
       } else if (cellDiag <= endDiag) {
         const float splitT = (cellDiag - (pos.x - pos.z)) / (dir.x - dir.z);
-        Wm3::Vec3f split{};
+        moho::math::Vector3f split{};
         split.x = pos.x + (dir.x * splitT);
         split.y = pos.y + (dir.y * splitT);
         split.z = pos.z + (dir.z * splitT);
@@ -2542,7 +2542,7 @@ namespace moho
    * What it does:
    * Intersects segment line with terrain surface and returns hit point or NaN vector.
    */
-  Wm3::Vec3f CHeightField::Intersection(
+  moho::math::Vector3f CHeightField::Intersection(
     const GeomLine3& line,
     CGeomHitResult* res
   ) const
@@ -2553,7 +2553,7 @@ namespace moho
 
     CGeomHitResult* const hit = res ? res : &temp;
     if (!DoIntersection(line.pos, line.dir, line.closest, line.farthest, hit)) {
-      return Wm3::Vec3f::NaN();
+      return moho::math::Vector3f::NaN();
     }
 
     return PointOnLine(line, hit->distance);
@@ -2566,13 +2566,13 @@ namespace moho
    * Calls `CHeightField::Intersection` and tags hit-kind `1` when the
    * returned vector is valid.
    */
-  [[nodiscard]] Wm3::Vec3f IntersectHeightFieldAndMarkTerrainHit(
+  [[nodiscard]] moho::math::Vector3f IntersectHeightFieldAndMarkTerrainHit(
     const CHeightField& field,
     const GeomLine3& line,
     CColHitResult* res
   )
   {
-    const Wm3::Vec3f hitPoint = field.Intersection(line, res);
+    const moho::math::Vector3f hitPoint = field.Intersection(line, res);
     if (res != nullptr && IsValidVector3f(hitPoint)) {
       res->hitKind = 1;
     }
@@ -2775,7 +2775,7 @@ namespace moho
    * the whole terrain bounds or the playable-rect bounds.
    */
   bool STIMap::IsWithin(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const float border,
     const bool wholeMap
   ) const
@@ -3119,7 +3119,7 @@ namespace moho
    * What it does:
    * Returns terrain normal sampled from the backing height field at `(x, z)`.
    */
-  Wm3::Vec3f STIMap::GetTerrainNormal(
+  moho::math::Vector3f STIMap::GetTerrainNormal(
     const float x,
     const float z
   ) const
@@ -3137,9 +3137,9 @@ namespace moho
    * What it does:
    * Returns map world bounds from coarsest height tier and extends top Y by water level.
    */
-  Wm3::AxisAlignedBox3f STIMap::GetBounds3D() const
+  moho::math::AxisAlignedBox3f STIMap::GetBounds3D() const
   {
-    Wm3::AxisAlignedBox3f out{};
+    moho::math::AxisAlignedBox3f out{};
     CHeightField* const field = mHeightField.get();
     if (!field) {
       return out;
@@ -3171,14 +3171,14 @@ namespace moho
    * What it does:
    * Intersects line segment against terrain/water and falls back to plane hit when needed.
    */
-  Wm3::Vec3f STIMap::SurfaceIntersection(
+  moho::math::Vector3f STIMap::SurfaceIntersection(
     const GeomLine3& line,
     CColHitResult* res
   ) const
   {
     CHeightField* const field = mHeightField.get();
     if (!field) {
-      return Wm3::Vec3f::NaN();
+      return moho::math::Vector3f::NaN();
     }
 
     if (mWaterBodies) {
@@ -3188,10 +3188,10 @@ namespace moho
     if (mWaterEnabled == 0u) {
       const std::int32_t tierCount =
         field->mGrids.begin() ? static_cast<std::int32_t>(field->mGrids.end() - field->mGrids.begin()) : 0;
-      const Wm3::AxisAlignedBox3f terrainBounds = field->GetTierBox(0, 0, tierCount);
-      const Wm3::Vec3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(*field, line, res);
+      const moho::math::AxisAlignedBox3f terrainBounds = field->GetTierBox(0, 0, tierCount);
+      const moho::math::Vector3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(*field, line, res);
 
-      if (Wm3::Vec3f::IsntNaN(terrainHit) && terrainHit.y > terrainBounds.Min.y) {
+      if (moho::math::Vector3f::IsntNaN(terrainHit) && terrainHit.y > terrainBounds.Min.y) {
         return terrainHit;
       }
 
@@ -3207,7 +3207,7 @@ namespace moho
     }
 
     if (line.closest > -std::numeric_limits<float>::max()) {
-      const Wm3::Vec3f closestPoint = PointOnLine(line, line.closest);
+      const moho::math::Vector3f closestPoint = PointOnLine(line, line.closest);
       if (mWaterElevation > closestPoint.y) {
         if (res) {
           res->distance = line.closest;
@@ -3216,9 +3216,9 @@ namespace moho
       }
     }
 
-    const Wm3::Vec3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(*field, line, res);
+    const moho::math::Vector3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(*field, line, res);
 
-    if (terrainHit.y < mWaterElevation || !Wm3::Vec3f::IsntNaN(terrainHit)) {
+    if (terrainHit.y < mWaterElevation || !moho::math::Vector3f::IsntNaN(terrainHit)) {
       VecDist plane{};
       plane.dir.x = 0.0f;
       plane.dir.y = 1.0f;
@@ -3243,14 +3243,14 @@ namespace moho
    * water level of the place it crosses. A start already under water, a
    * terrain hit, and the fallback plane below the terrain work as with one level.
    */
-  Wm3::Vec3f STIMap::SurfaceIntersectionWithWaterBodies(
+  moho::math::Vector3f STIMap::SurfaceIntersectionWithWaterBodies(
     const GeomLine3& line,
     CColHitResult* const res
   ) const
   {
     CHeightField& field = *mHeightField;
     if (line.closest > -std::numeric_limits<float>::max()) {
-      const Wm3::Vec3f closestPoint = PointOnLine(line, line.closest);
+      const moho::math::Vector3f closestPoint = PointOnLine(line, line.closest);
       if (GetWaterElevationAt(closestPoint.x, closestPoint.z) > closestPoint.y) {
         if (res) {
           res->distance = line.closest;
@@ -3260,11 +3260,11 @@ namespace moho
     }
 
     CColHitResult terrainResult{};
-    const Wm3::Vec3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(field, line, &terrainResult);
-    const bool terrainFound = Wm3::Vec3f::IsntNaN(terrainHit);
+    const moho::math::Vector3f terrainHit = IntersectHeightFieldAndMarkTerrainHit(field, line, &terrainResult);
+    const bool terrainFound = moho::math::Vector3f::IsntNaN(terrainHit);
 
     bool waterFound = false;
-    Wm3::Vec3f waterHit{};
+    moho::math::Vector3f waterHit{};
     CGeomHitResult waterResult{};
     const auto tryLevel = [&](const float level) {
       if (!(level > kWaterBodyNoWater)) {
@@ -3276,8 +3276,8 @@ namespace moho
       plane.dir.z = 0.0f;
       plane.dist = level;
       CGeomHitResult hit{};
-      const Wm3::Vec3f point = PlaneIntersection(line, plane, &hit);
-      if (!Wm3::Vec3f::IsntNaN(point) || GetWaterElevationAt(point.x, point.z) != level) {
+      const moho::math::Vector3f point = PlaneIntersection(line, plane, &hit);
+      if (!moho::math::Vector3f::IsntNaN(point) || GetWaterElevationAt(point.x, point.z) != level) {
         return;
       }
       if (terrainFound && !(hit.distance < terrainResult.distance)) {
@@ -3324,7 +3324,7 @@ namespace moho
       const float cellsX = static_cast<float>(mWaterBodies->CellWidth());
       const float cellsZ = static_cast<float>(mWaterBodies->CellHeight());
       const auto under = [&](const float t) {
-        const Wm3::Vec3f point = PointOnLine(line, t);
+        const moho::math::Vector3f point = PointOnLine(line, t);
         if (!(point.x >= 0.0f && point.x < cellsX && point.z >= 0.0f && point.z < cellsZ)) {
           return false;
         }
@@ -3431,7 +3431,7 @@ namespace moho
    * elevation (or `-10000.0f` when water is disabled).
    */
   bool STIMap::AboveWater(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
     const float terrainElevation = mHeightField->GetElevation(position.x, position.z);
@@ -3453,7 +3453,7 @@ namespace moho
    * `mPlayableRect` using `[min,max)` bounds.
    */
   bool STIMap::IsPlayable(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
     const std::int32_t z = static_cast<std::int32_t>(position.z);
@@ -3491,7 +3491,7 @@ namespace moho
    * Returns max(terrain elevation, water elevation when water is enabled).
    */
   float STIMap::GetSurface(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   ) const
   {
     return GetSurface(position.x, position.z);
@@ -3506,7 +3506,7 @@ namespace moho
    * applies water-floor policy when the mover cannot fly in water.
    */
   float STIMap::LookAheadForMaxTerrain(
-    const Wm3::Vec3f& position,
+    const moho::math::Vector3f& position,
     const bool flyInWater,
     const float lookahead
   ) const
@@ -3666,7 +3666,7 @@ namespace moho
    * Converts world-space center coordinates to footprint-origin grid cell.
    */
   SOCellPos SFootprint::ToCellPos(
-    const Wm3::Vec3f& worldPos
+    const moho::math::Vector3f& worldPos
   ) const
   {
     SOCellPos cellPos{};
@@ -3691,7 +3691,7 @@ namespace moho
     const COGrid& grid
   ) const
   {
-    const SOCellPos cellPos = ToCellPos(Wm3::Vec3f{worldPos.x, 0.0f, worldPos.z});
+    const SOCellPos cellPos = ToCellPos(moho::math::Vector3f{worldPos.x, 0.0f, worldPos.z});
     return OCCUPY_FootprintFits(grid, cellPos, *this, EOccupancyCaps::OC_ANY);
   }
 

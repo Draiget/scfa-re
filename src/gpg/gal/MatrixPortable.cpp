@@ -227,7 +227,7 @@ namespace gpg::gal::Math
   // Address: 0x00940730 (FUN_00940730, ?rotationAxis@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBUVector3@23@M@Z)
   Matrix* rotationAxis(
     Matrix* const outMatrix,
-    const Wm3::Vector3f* const axis,
+    const moho::math::Vector3f* const axis,
     const float angle
   )
   {
@@ -260,11 +260,11 @@ namespace gpg::gal::Math
   // Address: 0x00940750 (FUN_00940750, ?rotationQuaternion@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBUQuaternion@23@@Z)
   Matrix* rotationQuaternion(
     Matrix* const outMatrix,
-    const Wm3::Quaternionf* const rotation
+    const moho::math::Quaternionf* const rotation
   )
   {
     // The caller passes D3DX's lane order, x, y, z, w (VMatrix4::LoadRotate).
-    const float* const q = *rotation;
+    const float* const q = rotation->data();
     const float x = q[0];
     const float y = q[1];
     const float z = q[2];

@@ -2643,7 +2643,7 @@ int moho::cfunc_CreateUnitAtMouseL(
       anchorCell.x = static_cast<std::int16_t>(static_cast<int>(anchorX));
       anchorCell.z = static_cast<std::int16_t>(static_cast<int>(anchorZ));
 
-      const Wm3::Vector3f alignedPos = COORDS_ToWorldPos(
+      const moho::math::Vector3f alignedPos = COORDS_ToWorldPos(
         map,
         anchorCell,
         static_cast<ELayer>(blueprint->mFootprint.mOccupancyCaps),

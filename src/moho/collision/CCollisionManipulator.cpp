@@ -27,7 +27,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 #include "gpg/core/reflection/StaticInitPhase.h"
 
@@ -181,7 +181,7 @@ namespace
     moho::Unit* const ownerUnit,
     const char* const callbackName,
     const char* const boneName,
-    const Wm3::Vector3f& pos
+    const moho::math::Vector3f& pos
   )
   {
     auto* const ownerEntity = static_cast<moho::Entity*>(ownerUnit);
@@ -191,7 +191,7 @@ namespace
 
   [[nodiscard]] float SampleTerrainSurfaceY(
     const moho::Sim* sim,
-    const Wm3::Vector3f& pos
+    const moho::math::Vector3f& pos
   )
   {
     if (!sim || !sim->mMapData) {
@@ -652,7 +652,7 @@ namespace moho
      */
     [[nodiscard]] bool IsBelowTerrainSurface(
       const Sim* const sim,
-      const Wm3::Vector3f& bonePos
+      const moho::math::Vector3f& bonePos
     )
     {
       const float surfaceY = SampleTerrainSurfaceY(sim, bonePos);
@@ -664,19 +664,19 @@ namespace moho
      * rotated by the conjugate of the unit orientation (`-0.0f - lane` at 0xE4F748) through `MultQuadVec`
      * (0x00452D40). Its own function (engine refactor), shared with `EvaluatePoseStep`.
      */
-    [[nodiscard]] Wm3::Vector3f OwnerLocalBonePosition(
+    [[nodiscard]] moho::math::Vector3f OwnerLocalBonePosition(
       Unit* const ownerUnit,
-      const Wm3::Vector3f& bonePos
+      const moho::math::Vector3f& bonePos
     )
     {
       const VTransform& ownerTransform = ownerUnit->GetTransform();
-      const Wm3::Vector3f offset{
+      const moho::math::Vector3f offset{
         bonePos.x - ownerTransform.pos_.x,
         bonePos.y - ownerTransform.pos_.y,
         bonePos.z - ownerTransform.pos_.z,
       };
-      const Wm3::Quaternionf inverseOrient = ConjugateQuat(ownerTransform.orient_);
-      Wm3::Vector3f localPos{};
+      const moho::math::Quaternionf inverseOrient = ConjugateQuat(ownerTransform.orient_);
+      moho::math::Vector3f localPos{};
       MultQuadVec(&localPos, &offset, &inverseOrient);
       return localPos;
     }
@@ -717,7 +717,7 @@ namespace moho
       if ((mSteadyBoneMask & (1u << slot)) == 0u) {
         return kPoseWriteNone; // the last update did not test this bone
       }
-      const Wm3::Vector3f& bonePos = mSteadyBonePos[slot];
+      const moho::math::Vector3f& bonePos = mSteadyBonePos[slot];
       if (mTerrainCollisionCheckEnabled) {
         const bool below = IsBelowTerrainSurface(mOwnerSim, bonePos);
         if (below != ((flags & kTerrainCollisionNotifiedMask) != 0u)) {
@@ -725,7 +725,7 @@ namespace moho
         }
         continue;
       }
-      const Wm3::Vector3f localPos = OwnerLocalBonePosition(mOwnerUnit, bonePos);
+      const moho::math::Vector3f localPos = OwnerLocalBonePosition(mOwnerUnit, bonePos);
       if ((kAnimCollisionLocalHeight > localPos.y) != ((flags & kAnimCollisionNotifiedMask) != 0u)) {
         return kPoseWriteNone;
       }
@@ -789,7 +789,7 @@ namespace moho
         continue;
       }
       const CAniPoseBone& poseBone = pose->mBones[static_cast<std::size_t>(boneIndex)];
-      const Wm3::Vector3f bonePos = poseBone.GetCompositeTransform().pos_;
+      const moho::math::Vector3f bonePos = poseBone.GetCompositeTransform().pos_;
 #if SCFA_ARCH_64BIT
       if (slot < kSteadyBoneSlots) {
         mSteadyBonePos[slot] = bonePos;
@@ -825,7 +825,7 @@ namespace moho
       }
 
       // 0x00637E6A..0x00637EF8: bone position in the unit's local frame.
-      const Wm3::Vector3f localPos = OwnerLocalBonePosition(mOwnerUnit, bonePos);
+      const moho::math::Vector3f localPos = OwnerLocalBonePosition(mOwnerUnit, bonePos);
 
       if (kAnimCollisionLocalHeight > localPos.y) {
         if ((static_cast<std::uint32_t>(watchBone->mFlags) & kAnimCollisionNotifiedMask) == 0u) {

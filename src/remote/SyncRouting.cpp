@@ -1689,7 +1689,7 @@ namespace scfa::remote
       const std::uint32_t id = mReclaimPending[i];
       SReclaimLabel& label = mReclaim[id];
       if (label.fresh || ((id + beat) & 3u) == 0u) {
-        const Wm3::Vec3f position{label.x, label.y, label.z};
+        const moho::math::Vector3f position{label.x, label.y, label.z};
         for (std::size_t view = 0; view < mPlayers.size() && view < 32u; ++view) {
           const std::uint32_t bit = std::uint32_t{1} << view;
           if (

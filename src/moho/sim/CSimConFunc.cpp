@@ -25,7 +25,7 @@ namespace moho
   int CSimConFunc::Run(
     Sim* const sim,
     ParsedCommandArgs* const commandArgs,
-    Wm3::Vector3f* const worldPos,
+    moho::math::Vector3f* const worldPos,
     CArmyImpl* const focusArmy,
     EntitySetTemplate<Unit>* const selectedUnits
   )

@@ -111,16 +111,16 @@ namespace scfa::remote
           key.pos_.x = key0.position[0] + (key1.position[0] - key0.position[0]) * frac;
           key.pos_.y = key0.position[1] + (key1.position[1] - key0.position[1]) * frac;
           key.pos_.z = key0.position[2] + (key1.position[2] - key0.position[2]) * frac;
-          Wm3::Quatf blended{};
+          moho::math::Quaternionf blended{};
           (void)moho::QuatLERP(&key1.rotation, &key0.rotation, &blended, frac);
           key.orient_ = blended;
         } else {
-          std::memcpy(static_cast<void*>(&key.pos_), key1.position, sizeof(key.pos_));
-          std::memcpy(static_cast<void*>(&key.orient_), key1.rotation, sizeof(key.orient_));
+          std::memcpy(static_cast<void*>(&key.pos_), &key1.position, sizeof(key.pos_));
+          std::memcpy(static_cast<void*>(&key.orient_), &key1.rotation, sizeof(key.orient_));
         }
       } else {
-        std::memcpy(static_cast<void*>(&key.pos_), key0.position, sizeof(key.pos_));
-        std::memcpy(static_cast<void*>(&key.orient_), key0.rotation, sizeof(key.orient_));
+        std::memcpy(static_cast<void*>(&key.pos_), &key0.position, sizeof(key.pos_));
+        std::memcpy(static_cast<void*>(&key.orient_), &key0.rotation, sizeof(key.orient_));
       }
       return key;
     }

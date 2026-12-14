@@ -58,7 +58,7 @@ namespace
       return false;
     }
     bool FocusArmyDetects(
-      const Wm3::Vec3f&
+      const moho::math::Vector3f&
     ) const override
     {
       return true;
@@ -93,7 +93,7 @@ namespace
       const float z
     )
     {
-      current.pos_ = Wm3::Vec3f(x, y, z);
+      current.pos_ = moho::math::Vector3f(x, y, z);
       pending = current;
     }
     bool Dying() const override
@@ -156,9 +156,9 @@ namespace
     effect.SetFloatParam(moho::EFFECT_FRAMECOUNT, 1.0f);
     effect.SetFloatParam(moho::EFFECT_TEXTURE_STRIPCOUNT, 1.0f);
     moho::SEfxCurve curve;
-    curve.mBoundsMin = Wm3::Vector2f(0.0f, 0.0f);
-    curve.mBoundsMax = Wm3::Vector2f(100.0f, rate);
-    curve.mKeys.push_back(Wm3::Vector3f(0.0f, rate, 0.0f));
+    curve.mBoundsMin = moho::math::Vector2f(0.0f, 0.0f);
+    curve.mBoundsMax = moho::math::Vector2f(100.0f, rate);
+    curve.mKeys.push_back(moho::math::Vector3f(0.0f, rate, 0.0f));
     effect.SetCurveParam(moho::EMITTER_EMITRATE_CURVE, &curve);
   }
 } // namespace
@@ -272,7 +272,7 @@ TEST(
   EXPECT_FLOAT_EQ(beam.mBeam.mCurEnd.pos_.x, 9.0f);
   EXPECT_TRUE(!host.buffer || host.buffer->mBeams.empty());
 
-  end->current.pos_ = Wm3::Vec3f(5.0f, 0.0f, 5.0f);
+  end->current.pos_ = moho::math::Vector3f(5.0f, 0.0f, 5.0f);
   manager.Tick();
   EXPECT_FLOAT_EQ(beam.mBeam.mCurEnd.pos_.x, 5.0f);
 
@@ -290,16 +290,16 @@ TEST(
   using scfa::remote::client::CClientFollowTarget;
   CClientFollowTarget target;
   CClientFollowTarget::SState state;
-  state.current.pos_ = Wm3::Vec3f(1.0f, 0.0f, 0.0f);
-  state.pending.pos_ = Wm3::Vec3f(2.0f, 0.0f, 0.0f);
+  state.current.pos_ = moho::math::Vector3f(1.0f, 0.0f, 0.0f);
+  state.pending.pos_ = moho::math::Vector3f(2.0f, 0.0f, 0.0f);
   target.Update(state);
   EXPECT_FLOAT_EQ(target.Current().pos_.x, 1.0f);
   EXPECT_FLOAT_EQ(target.Pending().pos_.x, 2.0f);
   EXPECT_FLOAT_EQ(target.History(0).pos_.x, 1.0f);
 
   // It moved: as `Entity::AdvanceCoords`, the ring takes the old position and then the new one.
-  state.current.pos_ = Wm3::Vec3f(2.0f, 0.0f, 0.0f);
-  state.pending.pos_ = Wm3::Vec3f(3.0f, 0.0f, 0.0f);
+  state.current.pos_ = moho::math::Vector3f(2.0f, 0.0f, 0.0f);
+  state.pending.pos_ = moho::math::Vector3f(3.0f, 0.0f, 0.0f);
   target.Update(state);
   EXPECT_FLOAT_EQ(target.History(0).pos_.x, 2.0f);
   EXPECT_FLOAT_EQ(target.History(1).pos_.x, 1.0f);
@@ -337,8 +337,8 @@ TEST(
   CClientFollowTarget target;
   CClientFollowTarget::SState state;
   state.isUnit = true;
-  state.current.pos_ = Wm3::Vec3f(4.0f, 1.0f, 4.0f);
-  state.pending.pos_ = Wm3::Vec3f(5.0f, 1.0f, 4.0f);
+  state.current.pos_ = moho::math::Vector3f(4.0f, 1.0f, 4.0f);
+  state.pending.pos_ = moho::math::Vector3f(5.0f, 1.0f, 4.0f);
   target.Update(state);
   // `Unit::GetBoneWorldTransform` without a pose: the anchor on the pending transform; no blueprint, no lift.
   const VTransform root = target.BoneWorld(-1);
@@ -464,7 +464,7 @@ TEST(
 {
   CFakeHost host; // no camera
   moho::CHostedEffectManager manager(host);
-  moho::IEffect* const effect = manager.HostEmitterAt(Wm3::Vector3<float>(1.0f, 2.0f, 3.0f), nullptr, 0);
+  moho::IEffect* const effect = manager.HostEmitterAt(moho::math::Vector3<float>(1.0f, 2.0f, 3.0f), nullptr, 0);
   ASSERT_NE(effect, nullptr);
   MakeEmit(*effect, 1.0f);
   effect->SetFloatParam(moho::EFFECT_EMITIFVISIBLE, 1.0f);
@@ -485,7 +485,7 @@ TEST(
   // (lifetime, entity, the lane's drops), which must not reach it (a headless run hosts both in one process).
   CFakeHost host;
   moho::CHostedEffectManager manager(host);
-  moho::IEffect* const effect = manager.HostEmitterAt(Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), nullptr, 0);
+  moho::IEffect* const effect = manager.HostEmitterAt(moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), nullptr, 0);
   ASSERT_NE(effect, nullptr);
   sOpsSeen = 0;
   moho::gEffectOpHook = &CountOps;
@@ -503,7 +503,7 @@ TEST(
   using scfa::remote::client::CClientFollowTarget;
   auto beamEntity = std::make_shared<CClientFollowTarget>();
   CClientFollowTarget::SState state; // no mesh, no unit: what a collision beam entity is on the client
-  state.current.pos_ = Wm3::Vec3f(10.0f, 2.0f, 10.0f);
+  state.current.pos_ = moho::math::Vector3f(10.0f, 2.0f, 10.0f);
   state.pending = state.current;
   beamEntity->Update(state);
   EXPECT_NEAR(beamEntity->BoneLocal(1).pos_.z, 0.0f, 1e-6f) << "no length yet: an entity's bone";
@@ -594,13 +594,13 @@ TEST(
   // `UnitWeapon::DoInstaHit` gives its beam a colour: the recorder flattens it with the rest, the lane carries it, and
   // the client builds the same create parameters.
   moho::SCreateBeamParams sim;
-  sim.mStart = Wm3::Vector3<float>(1.0f, 2.0f, 3.0f);
-  sim.mEnd = Wm3::Vector3<float>(4.0f, 5.0f, 6.0f);
+  sim.mStart = moho::math::Vector3<float>(1.0f, 2.0f, 3.0f);
+  sim.mEnd = moho::math::Vector3<float>(4.0f, 5.0f, 6.0f);
   sim.mLifetime = 2.0f;
   sim.mWidth = 0.3f;
   sim.mTexture = "/textures/particles/beam_white_01.dds";
   sim.mSpawnTransform.mOrientation = {0.9f, 0.1f, 0.2f, 0.7f};
-  sim.mSpawnTransform.mPosition = Wm3::Vector3<float>(0.5f, 0.25f, 4.0f);
+  sim.mSpawnTransform.mPosition = moho::math::Vector3<float>(0.5f, 0.25f, 4.0f);
   sim.mBlendMode = 2;
   moho::SEffectOpArgs args{.effect = reinterpret_cast<const moho::IEffect*>(0x1000), .beam = &sim};
   std::vector<float> floats;

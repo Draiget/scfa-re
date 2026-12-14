@@ -7,7 +7,7 @@
 
 #include "moho/animation/IAniManipulator.h"
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
 namespace moho
@@ -143,7 +143,7 @@ namespace moho
 
     /// Engine refactor: `UpdateTrackingAxis` (0x00636220) without its store of the angle.
     [[nodiscard]] STrackAxisStep NextTrackingAxisStep(
-      const Wm3::Vector3f& targetDirection,
+      const moho::math::Vector3f& targetDirection,
       const CAniPoseBone* watchBone,
       float angleCenter,
       float angleHalfArc,
@@ -159,7 +159,7 @@ namespace moho
      * returns tracking-state bits (`outside-tolerance`, `heading-moving`).
      */
     std::uint8_t UpdateTrackingAxis(
-      const Wm3::Vector3f& targetDirection,
+      const moho::math::Vector3f& targetDirection,
       CAniPoseBone* watchBone,
       float angleCenter,
       float angleHalfArc,
@@ -174,7 +174,8 @@ namespace moho
      * Runs heading/pitch track steps, rotates watched bones, triggers
      * builder-tracking script callbacks, and returns on-target state.
      */
-    bool TrackAimDirection(const Wm3::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool reducedSlew);
+    bool
+    TrackAimDirection(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool reducedSlew);
 
     /**
      * Address: 0x006366F0 (FUN_006366F0, sub_6366F0)
@@ -183,7 +184,8 @@ namespace moho
      * Builds normalized direction from configured reference bone position to
      * builder aim target.
      */
-    Wm3::Vector3f* ComputeDirectionToReferenceBone(Wm3::Vector3f* outDirection, const Wm3::Vector3f& targetPoint) const;
+    moho::math::Vector3f*
+    ComputeDirectionToReferenceBone(moho::math::Vector3f* outDirection, const moho::math::Vector3f& targetPoint) const;
 
   public:
     WeakPtr<Unit> mGoalUnit; // +0x80

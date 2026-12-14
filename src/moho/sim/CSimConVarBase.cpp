@@ -54,7 +54,7 @@ CSimConVarBase::CSimConVarBase(
 int CSimConVarBase::Run(
   Sim* const sim,
   ParsedCommandArgs* const commandArgs,
-  Wm3::Vector3f*,
+  moho::math::Vector3f*,
   CArmyImpl*,
   EntitySetTemplate<Unit>*
 )

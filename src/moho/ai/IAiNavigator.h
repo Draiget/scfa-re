@@ -10,7 +10,7 @@
 #include "moho/path/SNavGoal.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -207,7 +207,7 @@ namespace moho
      * VFTable SLOT: 7
      */
     [[nodiscard]]
-    virtual Wm3::Vector3f GetCurrentTargetPos() const = 0;
+    virtual moho::math::Vector3f GetCurrentTargetPos() const = 0;
 
     /**
      * Address: 0x005A3D80 (FUN_005A3D80, CAiNavigatorLand::GetGoalPos)
@@ -216,7 +216,7 @@ namespace moho
      * VFTable SLOT: 8
      */
     [[nodiscard]]
-    virtual Wm3::Vector3f GetGoalPos() const = 0;
+    virtual moho::math::Vector3f GetGoalPos() const = 0;
 
     /**
      * Address: 0x005A37A0 (FUN_005A37A0)
@@ -277,7 +277,7 @@ namespace moho
      * VFTable SLOT: 15
      */
     [[nodiscard]]
-    virtual bool CanPathTo(Wm3::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const = 0;
+    virtual bool CanPathTo(moho::math::Vector3f* outTargetPos, const SAiNavigatorGoal& goal) const = 0;
 
     /**
      * Address: 0x005A2D10 (FUN_005A2D10)

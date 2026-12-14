@@ -29,7 +29,7 @@ namespace moho
   bool IntelExtractor::Range(
     SRangeExtractionPayload* const outRange,
     const RUnitBlueprint* const unitBlueprint,
-    const Wm3::Vec3f& center
+    const moho::math::Vector3f& center
   ) const
   {
     const float radarRange = static_cast<float>(unitBlueprint->Intel.RadarRadius);

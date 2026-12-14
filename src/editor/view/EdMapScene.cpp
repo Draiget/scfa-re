@@ -149,7 +149,7 @@ namespace scfa::editor
     {
       return mInner.GetCameraView();
     }
-    [[nodiscard]] Wm3::Vector3f* GetCameraOffset() override
+    [[nodiscard]] moho::math::Vector3f* GetCameraOffset() override
     {
       return mInner.GetCameraOffset();
     }
@@ -238,7 +238,7 @@ namespace scfa::editor
     {
       return mInner.GetCameraView();
     }
-    [[nodiscard]] Wm3::Vector3f* GetCameraOffset() override
+    [[nodiscard]] moho::math::Vector3f* GetCameraOffset() override
     {
       return mInner.GetCameraOffset();
     }
@@ -902,7 +902,7 @@ namespace scfa::editor
         if (index < 0 || static_cast<std::size_t>(index) >= mMap->mProps->mEntries.size()) {
           continue;
         }
-        const Wm3::Vec3f& p = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
+        const moho::math::Vector3f& p = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
         for (int s = 0; s < 24; ++s) {
           const float a0 = 2.0f * kPi * static_cast<float>(s) / 24.0f;
           const float a1 = 2.0f * kPi * static_cast<float>(s + 1) / 24.0f;
@@ -923,7 +923,7 @@ namespace scfa::editor
         if (index < 0) {
           continue;
         }
-        const Wm3::Vec3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
+        const moho::math::Vector3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
         for (int s = 0; s < 24; ++s) {
           const float a0 = 2.0f * kPi * static_cast<float>(s) / 24.0f;
           const float a1 = 2.0f * kPi * static_cast<float>(s + 1) / 24.0f;
@@ -1489,12 +1489,13 @@ namespace scfa::editor
     }
     // While a move is under way: where each moved thing started, dim, and a line to where it is now.
     {
-      std::vector<std::pair<Wm3::Vec3f, Wm3::Vec3f>> moved;
+      std::vector<std::pair<moho::math::Vector3f, moho::math::Vector3f>> moved;
       if (mModal.on) {
         // G or R: the old places and lines to the new; a locked axis drawn through the middle, the map across.
         for (std::size_t k = 0; k < mModal.start.x.size() && k < mModal.now.x.size(); ++k) {
           moved.push_back(
-            {Wm3::Vec3f{mModal.start.x[k], 0.0f, mModal.start.z[k]}, Wm3::Vec3f{mModal.now.x[k], 0.0f, mModal.now.z[k]}}
+            {moho::math::Vector3f{mModal.start.x[k], 0.0f, mModal.start.z[k]},
+             moho::math::Vector3f{mModal.now.x[k], 0.0f, mModal.now.z[k]}}
           );
         }
         if (mModal.input.axis != 0 && !mModal.input.rotate) {
@@ -1519,8 +1520,8 @@ namespace scfa::editor
             float x = 0.0f, y = 0.0f, z = 0.0f;
             if (marker.name == mMarkerSelection[i] && ShownMarkerPosition(marker, x, y, z)) {
               moved.push_back(
-                {Wm3::Vec3f{mMarkerDragStart[i][0], mMarkerDragStart[i][1], mMarkerDragStart[i][2]},
-                 Wm3::Vec3f{x, y, z}}
+                {moho::math::Vector3f{mMarkerDragStart[i][0], mMarkerDragStart[i][1], mMarkerDragStart[i][2]},
+                 moho::math::Vector3f{x, y, z}}
               );
             }
           }
@@ -1538,13 +1539,15 @@ namespace scfa::editor
             decal != nullptr
           ) {
             moved.push_back(
-              {Wm3::Vec3f{mDecalDragStart[i][0], mDecalDragStart[i][1], mDecalDragStart[i][2]}, decal->mPosition}
+              {moho::math::Vector3f{mDecalDragStart[i][0], mDecalDragStart[i][1], mDecalDragStart[i][2]},
+               decal->mPosition}
             );
           }
         }
       } else if (mDragSelection && mObjectStroke && mMap->mProps != nullptr) {
         for (std::size_t i = 0; i < mSelection.size() && i < mDragStart.size(); ++i) {
-          const Wm3::Vec3f& now = mMap->mProps->mEntries[static_cast<std::size_t>(mSelection[i])].mTransform.pos_;
+          const moho::math::Vector3f& now =
+            mMap->mProps->mEntries[static_cast<std::size_t>(mSelection[i])].mTransform.pos_;
           if (std::fabs(now.x - mDragStart[i].x) + std::fabs(now.z - mDragStart[i].z) > 0.01f) {
             moved.push_back({mDragStart[i], now});
           }
@@ -1584,7 +1587,7 @@ namespace scfa::editor
       static_cast<std::size_t>(mTestHoverProp) < mMap->mProps->mEntries.size()
     ) {
       const moho::CWldPropEntry& entry = mMap->mProps->mEntries[static_cast<std::size_t>(mTestHoverProp)];
-      const Wm3::Vec3f at = entry.mTransform.pos_;
+      const moho::math::Vector3f at = entry.mTransform.pos_;
       if (!mTestHoverPropFramed) {
         mTestHoverPropFramed = true;
         mTools->SetTool(0);
@@ -1599,7 +1602,7 @@ namespace scfa::editor
           // `/selectprops <n>`: that prop and the n - 1 nearest others selected, alone.
           std::vector<std::pair<float, int>> byDistance;
           for (std::size_t i = 0; i < mMap->mProps->mEntries.size(); ++i) {
-            const Wm3::Vec3f p = mMap->mProps->mEntries[i].mTransform.pos_;
+            const moho::math::Vector3f p = mMap->mProps->mEntries[i].mTransform.pos_;
             byDistance.emplace_back(std::hypot(p.x - at.x, p.z - at.z), static_cast<int>(i));
           }
           const std::size_t n = std::min(byDistance.size(), static_cast<std::size_t>(mTestSelectNearest));
@@ -1618,7 +1621,7 @@ namespace scfa::editor
         mDistance = 40.0f;
         ApplyCamera();
       }
-      const Wm3::Vector2f screen = mCamera->Project(at);
+      const moho::math::Vector2f screen = mCamera->Project(at);
       // With `/selectprops` the cursor stays clear of them, at the view's top left corner (nothing outlined for hover).
       mCursor =
         mTestSelectNearest > 0 ? POINT{20, 20} : POINT{static_cast<LONG>(screen.x), static_cast<LONG>(screen.y)};
@@ -1651,7 +1654,7 @@ namespace scfa::editor
       for (const SaveEntry& marker : mDocument.SaveData().Markers()) {
         float x = 0.0f, y = 0.0f, z = 0.0f;
         if (marker.name == mTestHover && ShownMarkerPosition(marker, x, y, z)) {
-          const Wm3::Vector2f at = mCamera->Project(Wm3::Vec3f{x, y, z});
+          const moho::math::Vector2f at = mCamera->Project(moho::math::Vector3f{x, y, z});
           mCursor = POINT{static_cast<LONG>(at.x), static_cast<LONG>(at.y)};
           mCursorInView = true;
         }
@@ -1913,7 +1916,7 @@ namespace scfa::editor
     // The camera publishes a script object, so it needs a Lua state: the document's, which outlives it
     // (the document calls Detach before it drops its map and state).
     mCamera = moho::CAM_GetManager()->CreateCamera("Map editor camera", terrain, mDocument.Lua());
-    const Wm3::AxisAlignedBox3f bounds = terrain.GetBounds3D();
+    const moho::math::AxisAlignedBox3f bounds = terrain.GetBounds3D();
     mMapExtent = std::max(bounds.Max.x - bounds.Min.x, bounds.Max.z - bounds.Min.z);
     mMap = &map;
     mWidth = 0;
@@ -2326,13 +2329,13 @@ namespace scfa::editor
         const PropRecord record = static_cast<std::size_t>(index) < records.size()
           ? records[static_cast<std::size_t>(index)]
           : PropRecordFor(source.mBlueprintPath.c_str(), source.mTransform);
-        const Wm3::Quatf& q = source.mTransform.orient_;
+        const moho::math::Quaternionf& q = source.mTransform.orient_;
         const float heading = 2.0f * std::atan2(q.y, q.w); // a prop turned about the up axis only
         for (const Copy& copy : copiesOf(source.mTransform.pos_.x, source.mTransform.pos_.z, heading)) {
           moho::CWldPropEntry entry = source;
-          entry.mTransform.pos_ = Wm3::Vec3f{copy.x, ground(copy.x, copy.z), copy.z};
+          entry.mTransform.pos_ = moho::math::Vector3f{copy.x, ground(copy.x, copy.z), copy.z};
           entry.mTransform.orient_ =
-            Wm3::Quatf(std::cos(copy.heading * 0.5f), 0.0f, std::sin(copy.heading * 0.5f), 0.0f);
+            moho::math::Quaternionf(std::cos(copy.heading * 0.5f), 0.0f, std::sin(copy.heading * 0.5f), 0.0f);
           PropRecord mirrored = PropRecordFor(entry.mBlueprintPath.c_str(), entry.mTransform);
           mirrored.values[12] = record.values[12];
           mirrored.values[13] = record.values[13];
@@ -4886,7 +4889,7 @@ namespace scfa::editor
         mWidth = width;
         mHeight = height;
         mCamera->CameraSetViewport(
-          Wm3::Vector2f(0.0f, 0.0f), Wm3::Vector2f(static_cast<float>(width), static_cast<float>(height))
+          moho::math::Vector2f(0.0f, 0.0f), moho::math::Vector2f(static_cast<float>(width), static_cast<float>(height))
         );
         ApplyCamera();
       }
@@ -4985,7 +4988,7 @@ namespace scfa::editor
           mTargetZ = lookZ;
           ApplyCamera();
         }
-        const Wm3::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
+        const moho::math::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
         frame.minX = bounds.Min.x;
         frame.minZ = bounds.Min.z;
         frame.maxX = bounds.Max.x;
@@ -5322,7 +5325,7 @@ namespace scfa::editor
         }
         const float scale = blueprint->Display.UniformScale;
         moho::MeshInstance* const instance = renderer->CreateMeshInstance(
-          0, -1, mesh, Wm3::Vec3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
+          0, -1, mesh, moho::math::Vector3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
         );
         if (instance == nullptr) {
           ++missing;
@@ -5330,8 +5333,8 @@ namespace scfa::editor
         }
         // As CreateUnitHPR turns Orientation's three angles (heading, pitch, roll) into the unit's rotation.
         moho::VTransform transform{};
-        transform.pos_ = Wm3::Vec3f{unit->position[0], unit->position[1], unit->position[2]};
-        Wm3::Vector3f rows[3];
+        transform.pos_ = moho::math::Vector3f{unit->position[0], unit->position[1], unit->position[2]};
+        moho::math::Vector3f rows[3];
         (void)moho::BuildRotationMatrixFromEulerHPR(
           rows, unit->orientation[0], unit->orientation[1], unit->orientation[2]
         );
@@ -5379,7 +5382,7 @@ namespace scfa::editor
     }
     const float scale = blueprint->Display.UniformScale;
     moho::MeshInstance* const instance = renderer->CreateMeshInstance(
-      0, -1, mesh, Wm3::Vec3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
+      0, -1, mesh, moho::math::Vector3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
     );
     if (instance != nullptr) {
       instance->SetStance(entry.mTransform, entry.mTransform);
@@ -5952,8 +5955,8 @@ namespace scfa::editor
     const float y0 = static_cast<float>(std::min(mBoxFrom.y, mBoxTo.y));
     const float y1 = static_cast<float>(std::max(mBoxFrom.y, mBoxTo.y));
     // Where a point of the world is on the screen, as the gizmo's arms are picked.
-    const auto inside = [&](const Wm3::Vec3f& point) {
-      const Wm3::Vector2f screen = mCamera->Project(point);
+    const auto inside = [&](const moho::math::Vector3f& point) {
+      const moho::math::Vector2f screen = mCamera->Project(point);
       return screen.x >= x0 && screen.x <= x1 && screen.y >= y0 && screen.y <= y1;
     };
     const auto groundY = [this](const float x, const float z) {
@@ -5977,7 +5980,7 @@ namespace scfa::editor
         for (const auto& [cx, cz] :
              {std::pair{e[0], e[1]}, std::pair{e[2], e[1]}, std::pair{e[2], e[3]}, std::pair{e[0], e[3]}}) {
           const float y = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(cx), static_cast<std::int32_t>(cz));
-          all = all && inside(Wm3::Vec3f{static_cast<float>(cx), y, static_cast<float>(cz)});
+          all = all && inside(moho::math::Vector3f{static_cast<float>(cx), y, static_cast<float>(cz)});
         }
         std::vector<std::string>& picked = mTools->AreaSelection();
         if (all && std::find(picked.begin(), picked.end(), area.name) == picked.end()) {
@@ -5986,7 +5989,7 @@ namespace scfa::editor
       }
       for (const SaveEntry& marker : mDocument.SaveData().Markers()) {
         float x = 0.0f, y = 0.0f, z = 0.0f;
-        if (MarkerHidden(marker) || !ShownMarkerPosition(marker, x, y, z) || !inside(Wm3::Vec3f{x, y, z})) {
+        if (MarkerHidden(marker) || !ShownMarkerPosition(marker, x, y, z) || !inside(moho::math::Vector3f{x, y, z})) {
           continue;
         }
         if (std::find(mMarkerSelection.begin(), mMarkerSelection.end(), marker.name) == mMarkerSelection.end()) {
@@ -6022,7 +6025,7 @@ namespace scfa::editor
           }
           float cx = 0.0f, cz = 0.0f;
           DecalCentre(FootprintOf(*decal), cx, cz);
-          if (!inside(Wm3::Vec3f{cx, groundY(cx, cz), cz})) {
+          if (!inside(moho::math::Vector3f{cx, groundY(cx, cz), cz})) {
             continue;
           }
           if (std::find(mDecalSelection.begin(), mDecalSelection.end(), decal->mIndex) == mDecalSelection.end()) {
@@ -7951,7 +7954,7 @@ namespace scfa::editor
   } // namespace
 
   bool EdMapScene::GizmoOrigin(
-    Wm3::Vec3f& origin
+    moho::math::Vector3f& origin
   ) const
   {
     if (mTools == nullptr || mMap == nullptr) {
@@ -7986,7 +7989,7 @@ namespace scfa::editor
       for (const auto& [army, name] : mUnitSelection) {
         const int index = UnitRefIndex(army, name);
         if (index >= 0) {
-          const Wm3::Vec3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
+          const moho::math::Vector3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
           sx += p.x;
           sy += p.y;
           sz += p.z;
@@ -8008,7 +8011,7 @@ namespace scfa::editor
       }
     } else if (kind == PickKind::Prop && mMap->mProps != nullptr) {
       for (const int index : mSelection) {
-        const Wm3::Vec3f& p = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
+        const moho::math::Vector3f& p = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
         sx += p.x;
         sy += p.y;
         sz += p.z;
@@ -8018,37 +8021,41 @@ namespace scfa::editor
     if (count == 0) {
       return false;
     }
-    origin = Wm3::Vec3f{sx / static_cast<float>(count), sy / static_cast<float>(count), sz / static_cast<float>(count)};
+    origin = moho::math::Vector3f{
+      sx / static_cast<float>(count), sy / static_cast<float>(count), sz / static_cast<float>(count)
+    };
     return true;
   }
 
   namespace
   {
-    Wm3::Vec3f GizmoAxis(
+    moho::math::Vector3f GizmoAxis(
       const EdMapScene::GizmoPart part
     )
     {
       switch (part) {
       case EdMapScene::GizmoPart::X:
-        return Wm3::Vec3f{1.0f, 0.0f, 0.0f};
+        return moho::math::Vector3f{1.0f, 0.0f, 0.0f};
       case EdMapScene::GizmoPart::Y:
-        return Wm3::Vec3f{0.0f, 1.0f, 0.0f};
+        return moho::math::Vector3f{0.0f, 1.0f, 0.0f};
       case EdMapScene::GizmoPart::Z:
-        return Wm3::Vec3f{0.0f, 0.0f, 1.0f};
+        return moho::math::Vector3f{0.0f, 0.0f, 1.0f};
       default:
-        return Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+        return moho::math::Vector3f{0.0f, 0.0f, 0.0f};
       }
     }
 
     /** A corner's two arms (Free: the ground's X and Z). */
     void GizmoPlaneAxes(
       const EdMapScene::GizmoPart part,
-      Wm3::Vec3f& u,
-      Wm3::Vec3f& v
+      moho::math::Vector3f& u,
+      moho::math::Vector3f& v
     )
     {
-      u = part == EdMapScene::GizmoPart::ZY ? Wm3::Vec3f{0.0f, 0.0f, 1.0f} : Wm3::Vec3f{1.0f, 0.0f, 0.0f};
-      v = part == EdMapScene::GizmoPart::Free ? Wm3::Vec3f{0.0f, 0.0f, 1.0f} : Wm3::Vec3f{0.0f, 1.0f, 0.0f};
+      u = part == EdMapScene::GizmoPart::ZY ? moho::math::Vector3f{0.0f, 0.0f, 1.0f}
+                                            : moho::math::Vector3f{1.0f, 0.0f, 0.0f};
+      v = part == EdMapScene::GizmoPart::Free ? moho::math::Vector3f{0.0f, 0.0f, 1.0f}
+                                              : moho::math::Vector3f{0.0f, 1.0f, 0.0f};
     }
 
     /** How far out along its arms a corner reaches, as a share of the arms' length. */
@@ -8056,9 +8063,9 @@ namespace scfa::editor
 
     /** The distance on screen from `p` to the segment a-b. */
     float SegmentDistance(
-      const Wm3::Vector2f& p,
-      const Wm3::Vector2f& a,
-      const Wm3::Vector2f& b
+      const moho::math::Vector2f& p,
+      const moho::math::Vector2f& a,
+      const moho::math::Vector2f& b
     )
     {
       const float dx = b.x - a.x;
@@ -8073,13 +8080,13 @@ namespace scfa::editor
     const POINT at
   ) const
   {
-    Wm3::Vec3f origin;
+    moho::math::Vector3f origin;
     if (mCamera == nullptr || !GizmoOrigin(origin)) {
       return GizmoPart::None;
     }
     const float length = GizmoLength();
-    const Wm3::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
-    const Wm3::Vector2f centre = mCamera->Project(origin);
+    const moho::math::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
+    const moho::math::Vector2f centre = mCamera->Project(origin);
     if (std::hypot(cursor.x - centre.x, cursor.y - centre.y) < 10.0f) {
       return GizmoPart::Free;
     }
@@ -8087,12 +8094,12 @@ namespace scfa::editor
     GizmoPart best = GizmoPart::None;
     float bestDistance = 6.0f;
     for (const GizmoPart part : {GizmoPart::X, GizmoPart::Y, GizmoPart::Z}) {
-      const Wm3::Vec3f axis = GizmoAxis(part);
-      const Wm3::Vector2f tip = mCamera->Project(
-        Wm3::Vec3f{origin.x + axis.x * length, origin.y + axis.y * length, origin.z + axis.z * length}
+      const moho::math::Vector3f axis = GizmoAxis(part);
+      const moho::math::Vector2f tip = mCamera->Project(
+        moho::math::Vector3f{origin.x + axis.x * length, origin.y + axis.y * length, origin.z + axis.z * length}
       );
       // The arm from a quarter of its length, so the middle stays the free square's.
-      const Wm3::Vector2f from(centre.x + (tip.x - centre.x) * 0.25f, centre.y + (tip.y - centre.y) * 0.25f);
+      const moho::math::Vector2f from(centre.x + (tip.x - centre.x) * 0.25f, centre.y + (tip.y - centre.y) * 0.25f);
       const float d = SegmentDistance(cursor, from, tip);
       if (d < bestDistance) {
         bestDistance = d;
@@ -8105,24 +8112,24 @@ namespace scfa::editor
     // Inside a corner's square, from the middle out along its two arms (convex: the cursor on the same side of each
     // edge). The ground's first, then the upright ones; one seen edge-on (no area on screen) is left out.
     for (const GizmoPart part : {GizmoPart::Free, GizmoPart::XY, GizmoPart::ZY}) {
-      Wm3::Vec3f u;
-      Wm3::Vec3f v;
+      moho::math::Vector3f u;
+      moho::math::Vector3f v;
       GizmoPlaneAxes(part, u, v);
       const float a = length * kGizmoCorner;
-      const Wm3::Vector2f q[4] = {
+      const moho::math::Vector2f q[4] = {
         centre,
-        mCamera->Project(Wm3::Vec3f{origin.x + u.x * a, origin.y + u.y * a, origin.z + u.z * a}),
+        mCamera->Project(moho::math::Vector3f{origin.x + u.x * a, origin.y + u.y * a, origin.z + u.z * a}),
         mCamera->Project(
-          Wm3::Vec3f{origin.x + (u.x + v.x) * a, origin.y + (u.y + v.y) * a, origin.z + (u.z + v.z) * a}
+          moho::math::Vector3f{origin.x + (u.x + v.x) * a, origin.y + (u.y + v.y) * a, origin.z + (u.z + v.z) * a}
         ),
-        mCamera->Project(Wm3::Vec3f{origin.x + v.x * a, origin.y + v.y * a, origin.z + v.z * a})
+        mCamera->Project(moho::math::Vector3f{origin.x + v.x * a, origin.y + v.y * a, origin.z + v.z * a})
       };
       int positive = 0;
       int negative = 0;
       float area = 0.0f;
       for (int i = 0; i < 4; ++i) {
-        const Wm3::Vector2f& e0 = q[i];
-        const Wm3::Vector2f& e1 = q[(i + 1) % 4];
+        const moho::math::Vector2f& e0 = q[i];
+        const moho::math::Vector2f& e1 = q[(i + 1) % 4];
         const float cross = (e1.x - e0.x) * (cursor.y - e0.y) - (e1.y - e0.y) * (cursor.x - e0.x);
         positive += cross > 0.0f ? 1 : 0;
         negative += cross < 0.0f ? 1 : 0;
@@ -8139,13 +8146,13 @@ namespace scfa::editor
     moho::CD3DPrimBatcher& batcher
   )
   {
-    Wm3::Vec3f origin;
+    moho::math::Vector3f origin;
     if (mCamera == nullptr || !GizmoOrigin(origin)) {
       return;
     }
     const GizmoPart hot = mGizmoDrag != GizmoPart::None ? mGizmoDrag : PickGizmo(mCursor);
     const float length = GizmoLength();
-    const auto vertex = [](const Wm3::Vec3f& p, const std::uint32_t color) {
+    const auto vertex = [](const moho::math::Vector3f& p, const std::uint32_t color) {
       moho::CD3DPrimBatcher::Vertex v{};
       v.mX = p.x;
       v.mY = p.y;
@@ -8153,8 +8160,8 @@ namespace scfa::editor
       v.mColor = color;
       return v;
     };
-    const auto add = [](const Wm3::Vec3f& a, const Wm3::Vec3f& d, const float s) {
-      return Wm3::Vec3f{a.x + d.x * s, a.y + d.y * s, a.z + d.z * s};
+    const auto add = [](const moho::math::Vector3f& a, const moho::math::Vector3f& d, const float s) {
+      return moho::math::Vector3f{a.x + d.x * s, a.y + d.y * s, a.z + d.z * s};
     };
     constexpr std::uint32_t kHot = 0xFFFFE040u;
     const std::pair<GizmoPart, std::uint32_t> arms[] = {
@@ -8165,16 +8172,18 @@ namespace scfa::editor
     const float thick = length * 0.012f;
     for (const auto& [part, color] : arms) {
       const std::uint32_t c = part == hot ? kHot : color;
-      const Wm3::Vec3f axis = GizmoAxis(part);
-      const Wm3::Vec3f across1 = part == GizmoPart::Y ? Wm3::Vec3f{1.0f, 0.0f, 0.0f} : Wm3::Vec3f{0.0f, 1.0f, 0.0f};
-      const Wm3::Vec3f across2 = part == GizmoPart::Z ? Wm3::Vec3f{1.0f, 0.0f, 0.0f} : Wm3::Vec3f{0.0f, 0.0f, 1.0f};
-      const Wm3::Vec3f tip = add(origin, axis, length);
-      const Wm3::Vec3f from = add(origin, axis, length * 0.15f);
-      const Wm3::Vec3f back = add(origin, axis, length * 0.78f);
+      const moho::math::Vector3f axis = GizmoAxis(part);
+      const moho::math::Vector3f across1 =
+        part == GizmoPart::Y ? moho::math::Vector3f{1.0f, 0.0f, 0.0f} : moho::math::Vector3f{0.0f, 1.0f, 0.0f};
+      const moho::math::Vector3f across2 =
+        part == GizmoPart::Z ? moho::math::Vector3f{1.0f, 0.0f, 0.0f} : moho::math::Vector3f{0.0f, 0.0f, 1.0f};
+      const moho::math::Vector3f tip = add(origin, axis, length);
+      const moho::math::Vector3f from = add(origin, axis, length * 0.15f);
+      const moho::math::Vector3f back = add(origin, axis, length * 0.78f);
       for (int k = 0; k < 5; ++k) {
         const float u = k == 1 ? thick : k == 2 ? -thick : 0.0f;
         const float v = k == 3 ? thick : k == 4 ? -thick : 0.0f;
-        const Wm3::Vec3f offset{
+        const moho::math::Vector3f offset{
           across1.x * u + across2.x * v, across1.y * u + across2.y * v, across1.z * u + across2.z * v
         };
         batcher.DrawLine(vertex(add(from, offset, 1.0f), c), vertex(add(back, offset, 1.0f), c));
@@ -8184,7 +8193,7 @@ namespace scfa::editor
         const float angle = 2.0f * kPi * static_cast<float>(s) / 12.0f;
         const float u = std::cos(angle) * length * 0.07f;
         const float v = std::sin(angle) * length * 0.07f;
-        const Wm3::Vec3f rim{
+        const moho::math::Vector3f rim{
           back.x + across1.x * u + across2.x * v,
           back.y + across1.y * u + across2.y * v,
           back.z + across1.z * u + across2.z * v
@@ -8195,18 +8204,18 @@ namespace scfa::editor
     // The corners between two arms (CryEngine's and Blender's plane handles): two lines, each leaving one arm at a
     // third of its length in that arm's colour and meeting the other's, so the corner hangs on both arms; hovered or
     // dragged, they turn yellow over a filled square. Free (X and Z) moves over the ground, XY and ZY up and down too.
-    const auto colorOf = [](const Wm3::Vec3f& axis) {
+    const auto colorOf = [](const moho::math::Vector3f& axis) {
       return axis.x > 0.5f ? 0xFFFF4848u : axis.y > 0.5f ? 0xFF48E048u : 0xFF4880FFu;
     };
     for (const GizmoPart part : {GizmoPart::Free, GizmoPart::XY, GizmoPart::ZY}) {
-      Wm3::Vec3f u;
-      Wm3::Vec3f v;
+      moho::math::Vector3f u;
+      moho::math::Vector3f v;
       GizmoPlaneAxes(part, u, v);
       const bool cornerHot = hot == part;
       const float a = length * kGizmoCorner;
-      const Wm3::Vec3f onU = add(origin, u, a);
-      const Wm3::Vec3f onV = add(origin, v, a);
-      const Wm3::Vec3f corner = add(onU, v, a);
+      const moho::math::Vector3f onU = add(origin, u, a);
+      const moho::math::Vector3f onV = add(origin, v, a);
+      const moho::math::Vector3f corner = add(onU, v, a);
       if (cornerHot) {
         moho::CD3DPrimBatcher::Vertex quad[4] = {
           vertex(origin, 0x70FFE040u), vertex(onU, 0x70FFE040u), vertex(corner, 0x70FFE040u), vertex(onV, 0x70FFE040u)
@@ -8216,7 +8225,7 @@ namespace scfa::editor
       // Each line doubled a hair apart, so it reads as heavy as the arms' bundles.
       const float n = length * 0.006f;
       for (const float k : {-n, 0.0f, n}) {
-        const Wm3::Vec3f lift{(u.x + v.x) * k, (u.y + v.y) * k, (u.z + v.z) * k};
+        const moho::math::Vector3f lift{(u.x + v.x) * k, (u.y + v.y) * k, (u.z + v.z) * k};
         const std::uint32_t fromU = cornerHot ? kHot : colorOf(u);
         const std::uint32_t fromV = cornerHot ? kHot : colorOf(v);
         batcher.DrawLine(vertex(add(onU, lift, 1.0f), fromU), vertex(add(corner, lift, 1.0f), fromU));
@@ -8227,7 +8236,7 @@ namespace scfa::editor
     const bool planeHot = hot == GizmoPart::Free;
     const std::uint32_t free = planeHot ? kHot : 0xFFF0F0F0u;
     const float s = length * 0.08f;
-    const Wm3::Vec3f corners[4] = {
+    const moho::math::Vector3f corners[4] = {
       {origin.x - s, origin.y, origin.z - s},
       {origin.x + s, origin.y, origin.z - s},
       {origin.x + s, origin.y, origin.z + s},
@@ -8265,7 +8274,7 @@ namespace scfa::editor
     );
   }
 
-  Wm3::Vec3f EdMapScene::GizmoDisplacement(
+  moho::math::Vector3f EdMapScene::GizmoDisplacement(
     const POINT at
   ) const
   {
@@ -8273,41 +8282,43 @@ namespace scfa::editor
       float x = 0.0f;
       float z = 0.0f;
       if (!GroundAt(static_cast<float>(at.x), static_cast<float>(at.y), x, z)) {
-        return Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+        return moho::math::Vector3f{0.0f, 0.0f, 0.0f};
       }
-      return Wm3::Vec3f{x - mGizmoGroundX, 0.0f, z - mGizmoGroundZ};
+      return moho::math::Vector3f{x - mGizmoGroundX, 0.0f, z - mGizmoGroundZ};
     }
     if (mGizmoDrag == GizmoPart::XY || mGizmoDrag == GizmoPart::ZY) {
       // Both arms on screen at the drag's start: the cursor's move is s along one and t along the other (two
       // equations).
-      Wm3::Vec3f u;
-      Wm3::Vec3f v;
+      moho::math::Vector3f u;
+      moho::math::Vector3f v;
       GizmoPlaneAxes(mGizmoDrag, u, v);
       const float L = mGizmoDragLength;
-      const Wm3::Vector2f o = mCamera->Project(mGizmoStart);
-      const Wm3::Vector2f pu =
-        mCamera->Project(Wm3::Vec3f{mGizmoStart.x + u.x * L, mGizmoStart.y + u.y * L, mGizmoStart.z + u.z * L});
-      const Wm3::Vector2f pv =
-        mCamera->Project(Wm3::Vec3f{mGizmoStart.x + v.x * L, mGizmoStart.y + v.y * L, mGizmoStart.z + v.z * L});
+      const moho::math::Vector2f o = mCamera->Project(mGizmoStart);
+      const moho::math::Vector2f pu = mCamera->Project(
+        moho::math::Vector3f{mGizmoStart.x + u.x * L, mGizmoStart.y + u.y * L, mGizmoStart.z + u.z * L}
+      );
+      const moho::math::Vector2f pv = mCamera->Project(
+        moho::math::Vector3f{mGizmoStart.x + v.x * L, mGizmoStart.y + v.y * L, mGizmoStart.z + v.z * L}
+      );
       const float ax = pu.x - o.x;
       const float ay = pu.y - o.y;
       const float bx = pv.x - o.x;
       const float by = pv.y - o.y;
       const float det = ax * by - ay * bx;
       if (std::fabs(det) < 4.0f) {
-        return Wm3::Vec3f{0.0f, 0.0f, 0.0f}; // the plane is seen edge-on: no usable direction
+        return moho::math::Vector3f{0.0f, 0.0f, 0.0f}; // the plane is seen edge-on: no usable direction
       }
       const float dx = static_cast<float>(at.x - mGizmoFrom.x);
       const float dy = static_cast<float>(at.y - mGizmoFrom.y);
       const float s = (dx * by - dy * bx) / det * L;
       const float t = (ax * dy - ay * dx) / det * L;
-      return Wm3::Vec3f{u.x * s + v.x * t, u.y * s + v.y * t, u.z * s + v.z * t};
+      return moho::math::Vector3f{u.x * s + v.x * t, u.y * s + v.y * t, u.z * s + v.z * t};
     }
     // The arm on screen at the drag's start; the cursor's move along it, in world units.
-    const Wm3::Vec3f axis = GizmoAxis(mGizmoDrag);
-    const Wm3::Vector2f from = mCamera->Project(mGizmoStart);
-    const Wm3::Vector2f to = mCamera->Project(
-      Wm3::Vec3f{
+    const moho::math::Vector3f axis = GizmoAxis(mGizmoDrag);
+    const moho::math::Vector2f from = mCamera->Project(mGizmoStart);
+    const moho::math::Vector2f to = mCamera->Project(
+      moho::math::Vector3f{
         mGizmoStart.x + axis.x * mGizmoDragLength,
         mGizmoStart.y + axis.y * mGizmoDragLength,
         mGizmoStart.z + axis.z * mGizmoDragLength
@@ -8317,12 +8328,12 @@ namespace scfa::editor
     const float sy = to.y - from.y;
     const float length2 = sx * sx + sy * sy;
     if (length2 < 4.0f) {
-      return Wm3::Vec3f{0.0f, 0.0f, 0.0f}; // the arm points at the camera: no usable direction
+      return moho::math::Vector3f{0.0f, 0.0f, 0.0f}; // the arm points at the camera: no usable direction
     }
     const float dx = static_cast<float>(at.x - mGizmoFrom.x);
     const float dy = static_cast<float>(at.y - mGizmoFrom.y);
     const float t = (dx * sx + dy * sy) / length2 * mGizmoDragLength;
-    return Wm3::Vec3f{axis.x * t, axis.y * t, axis.z * t};
+    return moho::math::Vector3f{axis.x * t, axis.y * t, axis.z * t};
   }
 
   float EdMapScene::UnitRestHeight(
@@ -8337,9 +8348,9 @@ namespace scfa::editor
     return water.enabled ? std::max(ground, water.elevation) : ground;
   }
 
-  Wm3::Vec3f EdMapScene::GizmoPlace(
-    const Wm3::Vec3f& start,
-    const Wm3::Vec3f& move,
+  moho::math::Vector3f EdMapScene::GizmoPlace(
+    const moho::math::Vector3f& start,
+    const moho::math::Vector3f& move,
     const bool resource,
     const bool unit
   ) const
@@ -8370,7 +8381,7 @@ namespace scfa::editor
     } else {
       y = std::max(start.y, ground);
     }
-    return Wm3::Vec3f{x, y, z};
+    return moho::math::Vector3f{x, y, z};
   }
 
   float EdMapScene::SnapToGrid(
@@ -8446,17 +8457,19 @@ namespace scfa::editor
     }
     // On screen: each thing as a short upright line from its base, so a click on a tree's crown or a unit's body
     // picks it from any angle; its distance in pixels as a share of its kind's reach, the nearest winning.
-    const Wm3::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
+    const moho::math::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
     float bestScore = 1.0f;
     const auto consider =
-      [&](const PickKind kind, const int index, const Wm3::Vec3f& base, const float height, const float reach) {
-      const Wm3::Vector2f a = mCamera->Project(base);
+      [&](
+        const PickKind kind, const int index, const moho::math::Vector3f& base, const float height, const float reach
+      ) {
+      const moho::math::Vector2f a = mCamera->Project(base);
       if (std::fabs(a.x - cursor.x) > 400.0f || std::fabs(a.y - cursor.y) > 400.0f) {
         return; // far off: not worth the second projection
       }
-      const Wm3::Vector2f b = mCamera->Project(Wm3::Vec3f{base.x, base.y + height, base.z});
+      const moho::math::Vector2f b = mCamera->Project(moho::math::Vector3f{base.x, base.y + height, base.z});
       // The reach in pixels, or a unit and a half of the ground when the camera is closer than that.
-      const Wm3::Vector2f side = mCamera->Project(Wm3::Vec3f{base.x + 1.5f, base.y, base.z});
+      const moho::math::Vector2f side = mCamera->Project(moho::math::Vector3f{base.x + 1.5f, base.y, base.z});
       const float pixels = std::max(reach, std::hypot(side.x - a.x, side.y - a.y));
       const float score = SegmentDistance(cursor, a, b) / pixels;
       if (score < bestScore) {
@@ -8473,7 +8486,7 @@ namespace scfa::editor
         pickable.Marker(MarkerGroupOf(markers[i])) && !MarkerHidden(markers[i]) &&
         ShownMarkerPosition(markers[i], x, y, z)
       ) {
-        consider(PickKind::Marker, static_cast<int>(i), Wm3::Vec3f{x, y, z}, 4.0f, 14.0f);
+        consider(PickKind::Marker, static_cast<int>(i), moho::math::Vector3f{x, y, z}, 4.0f, 14.0f);
       }
     }
     for (std::size_t i = 0; i < mUnitRefs.size() && pickable.units && (mTools == nullptr || mTools->ShowUnits()); ++i) {
@@ -8633,7 +8646,7 @@ namespace scfa::editor
       for (const auto& [army, name] : mUnitSelection) {
         const int index = UnitRefIndex(army, name);
         mUnitDragStart.push_back(
-          index >= 0 ? mUnitRefs[static_cast<std::size_t>(index)].position : Wm3::Vec3f{0.0f, 0.0f, 0.0f}
+          index >= 0 ? mUnitRefs[static_cast<std::size_t>(index)].position : moho::math::Vector3f{0.0f, 0.0f, 0.0f}
         );
       }
       mUnitFollow = FollowDrag() ? UnitPartners() : decltype(mUnitFollow){};
@@ -8931,10 +8944,11 @@ namespace scfa::editor
       const int index = mSelection.front();
       BeginObjectStroke();
       if (edit.what == PropertyEdit::What::Position) {
-        MovePropTo(index, Wm3::Vec3f{v[0], v[1], v[2]});
+        MovePropTo(index, moho::math::Vector3f{v[0], v[1], v[2]});
       } else {
         moho::CWldPropEntry& entry = mMap->mProps->mEntries[static_cast<std::size_t>(index)];
-        entry.mTransform.orient_ = Wm3::Quatf(std::cos(radians * 0.5f), 0.0f, std::sin(radians * 0.5f), 0.0f);
+        entry.mTransform.orient_ =
+          moho::math::Quaternionf(std::cos(radians * 0.5f), 0.0f, std::sin(radians * 0.5f), 0.0f);
         const PropRecord record = PropRecordFor(entry.mBlueprintPath.c_str(), entry.mTransform);
         entry.mTransform = record.loaded;
         mDocument.SetPropRecord(static_cast<std::size_t>(index), record);
@@ -9186,9 +9200,9 @@ namespace scfa::editor
     };
     const auto screen = [&](const float x, const float z) {
       const float y = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
-      return mCamera->Project(Wm3::Vec3f{x, y, z});
+      return mCamera->Project(moho::math::Vector3f{x, y, z});
     };
-    const Wm3::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
+    const moho::math::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
     const std::vector<SaveEntry>& areas = mDocument.SaveData().Areas();
     const std::vector<std::string>& picked = mTools->AreaSelection();
     // A handle of a picked area first.
@@ -9207,7 +9221,7 @@ namespace scfa::editor
             if (i == 1 && j == 1) {
               continue;
             }
-            const Wm3::Vector2f h = screen(hx[i], hz[j]);
+            const moho::math::Vector2f h = screen(hx[i], hz[j]);
             if (std::hypot(h.x - cursor.x, h.y - cursor.y) <= 9.0f) {
               return AreaHit{name, edgeX[i] | edgeZ[j]};
             }
@@ -9222,7 +9236,9 @@ namespace scfa::editor
       if (!rectOf(area, r)) {
         continue;
       }
-      const Wm3::Vector2f c[4] = {screen(r[0], r[1]), screen(r[2], r[1]), screen(r[2], r[3]), screen(r[0], r[3])};
+      const moho::math::Vector2f c[4] = {
+        screen(r[0], r[1]), screen(r[2], r[1]), screen(r[2], r[3]), screen(r[0], r[3])
+      };
       float closest = 1e9f;
       for (int e = 0; e < 4; ++e) {
         closest = std::min(closest, SegmentDistance(cursor, c[e], c[(e + 1) % 4]));
@@ -9244,7 +9260,7 @@ namespace scfa::editor
     const float y = mMap != nullptr && mMap->mTerrainRes != nullptr
       ? mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z))
       : 0.0f;
-    const Wm3::Vector2f at = mCamera->Project(Wm3::Vec3f{x, y, z});
+    const moho::math::Vector2f at = mCamera->Project(moho::math::Vector3f{x, y, z});
     return POINT{static_cast<LONG>(std::lround(at.x)), static_cast<LONG>(std::lround(at.y))};
   }
 
@@ -9344,9 +9360,9 @@ namespace scfa::editor
     };
     const auto screen = [&](const float x, const float z) {
       const float y = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
-      return mCamera->Project(Wm3::Vec3f{x, y, z});
+      return mCamera->Project(moho::math::Vector3f{x, y, z});
     };
-    const Wm3::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
+    const moho::math::Vector2f cursor(static_cast<float>(at.x), static_cast<float>(at.y));
     const auto begin = [&](const int kind) {
       mAreaDrag = kind;
       mAreaFrom[0] = groundX;
@@ -9403,7 +9419,7 @@ namespace scfa::editor
             if (i == 1 && j == 1) {
               continue;
             }
-            const Wm3::Vector2f h = screen(hx[i], hz[j]);
+            const moho::math::Vector2f h = screen(hx[i], hz[j]);
             if (std::hypot(h.x - cursor.x, h.y - cursor.y) <= 9.0f) {
               mAreaBefore = mDocument.SaveDataNow();
               mAreaDragName = name;
@@ -9422,7 +9438,9 @@ namespace scfa::editor
       if (!rectOf(area, r)) {
         continue;
       }
-      const Wm3::Vector2f c[4] = {screen(r[0], r[1]), screen(r[2], r[1]), screen(r[2], r[3]), screen(r[0], r[3])};
+      const moho::math::Vector2f c[4] = {
+        screen(r[0], r[1]), screen(r[2], r[1]), screen(r[2], r[3]), screen(r[0], r[3])
+      };
       float closest = 1e9f;
       for (int e = 0; e < 4; ++e) {
         closest = std::min(closest, SegmentDistance(cursor, c[e], c[(e + 1) % 4]));
@@ -9566,7 +9584,7 @@ namespace scfa::editor
     }
     const auto screenOf = [&](const float x, const float z) {
       const float y = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
-      const Wm3::Vector2f at = mCamera->Project(Wm3::Vec3f{x, y, z});
+      const moho::math::Vector2f at = mCamera->Project(moho::math::Vector3f{x, y, z});
       return POINT{static_cast<LONG>(std::lround(at.x)), static_cast<LONG>(std::lround(at.y))};
     };
     const auto rectOf = [&](const std::string& name) {
@@ -9846,7 +9864,7 @@ namespace scfa::editor
     const std::set<std::string>& hidden = mTools->HiddenMarkerTypes();
     const auto add =
       [&](const float x, const float y, const float z, const std::string& text, const std::uint32_t rgb) {
-      const Wm3::Vector2f at = mCamera->Project(Wm3::Vec3f{x, y, z});
+      const moho::math::Vector2f at = mCamera->Project(moho::math::Vector3f{x, y, z});
       if (
         at.x >= 0.0f && at.y >= 0.0f && at.x < static_cast<float>(mWidth) && at.y < static_cast<float>(mHeight) &&
         out.size() < 400
@@ -11050,7 +11068,7 @@ namespace scfa::editor
       }
     }
     // The markers that have one now: a resource marker with `resource` on, shown (the game places it on the ground).
-    std::map<std::string, std::pair<const Deposit*, Wm3::Vec3f>> wanted;
+    std::map<std::string, std::pair<const Deposit*, moho::math::Vector3f>> wanted;
     for (const SaveEntry& marker : mDocument.SaveData().Markers()) {
       const std::string type = MarkerTypeOf(marker);
       if (type != "Mass" && type != "Hydrocarbon") {
@@ -11062,7 +11080,7 @@ namespace scfa::editor
       }
       const Deposit* const deposit = type == "Mass" ? &mass : &hydro;
       if (deposit->mesh != nullptr) {
-        wanted[marker.name] = {deposit, Wm3::Vec3f{x, y, z}};
+        wanted[marker.name] = {deposit, moho::math::Vector3f{x, y, z}};
       }
     }
     for (auto it = mDeposits.begin(); it != mDeposits.end();) {
@@ -11078,7 +11096,12 @@ namespace scfa::editor
       if (instance == nullptr) {
         const float scale = place.first->scale;
         instance = renderer->CreateMeshInstance(
-          0, -1, place.first->mesh, Wm3::Vec3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
+          0,
+          -1,
+          place.first->mesh,
+          moho::math::Vector3f{scale, scale, scale},
+          false,
+          std::shared_ptr<moho::MeshMaterial>()
         );
         if (instance == nullptr) {
           mDeposits.erase(name);
@@ -11089,7 +11112,7 @@ namespace scfa::editor
       // The game turns each at random (CreatePropHPR with Random(0, 360)); here they keep the file's heading, none.
       moho::VTransform transform{};
       transform.pos_ = place.second;
-      transform.orient_ = Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f};
+      transform.orient_ = moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f};
       instance->SetStance(transform, transform);
     }
   }
@@ -11105,7 +11128,7 @@ namespace scfa::editor
       return;
     }
     // Every marker but the resources (their deposits are drawn as the game places them): its prop, where it stands.
-    std::map<std::string, std::pair<std::string, Wm3::Vec3f>> wanted;
+    std::map<std::string, std::pair<std::string, moho::math::Vector3f>> wanted;
     for (const SaveEntry& marker : mDocument.SaveData().Markers()) {
       const std::string type = MarkerTypeOf(marker);
       if (type == "Mass" || type == "Hydrocarbon" || MarkerHidden(marker)) {
@@ -11121,7 +11144,7 @@ namespace scfa::editor
       if (prop.empty() || !ShownMarkerPosition(marker, x, y, z)) {
         continue;
       }
-      wanted[marker.name] = {prop, Wm3::Vec3f{x, y, z}};
+      wanted[marker.name] = {prop, moho::math::Vector3f{x, y, z}};
     }
     for (auto it = mMarkerModels.begin(); it != mMarkerModels.end();) {
       const auto want = wanted.find(it->first);
@@ -11172,7 +11195,12 @@ namespace scfa::editor
         const float scale = found->second.second;
         kept.first = place.first;
         kept.second = renderer->CreateMeshInstance(
-          0, -1, found->second.first, Wm3::Vec3f{scale, scale, scale}, false, std::shared_ptr<moho::MeshMaterial>()
+          0,
+          -1,
+          found->second.first,
+          moho::math::Vector3f{scale, scale, scale},
+          false,
+          std::shared_ptr<moho::MeshMaterial>()
         );
         if (kept.second == nullptr) {
           mMarkerModels.erase(name);
@@ -11182,7 +11210,7 @@ namespace scfa::editor
       }
       moho::VTransform transform{};
       transform.pos_ = place.second;
-      transform.orient_ = Wm3::Quatf{1.0f, 0.0f, 0.0f, 0.0f};
+      transform.orient_ = moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f};
       kept.second->SetStance(transform, transform);
     }
   }
@@ -12011,7 +12039,7 @@ namespace scfa::editor
 
   void EdMapScene::MovePropTo(
     const int index,
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   )
   {
     auto& entries = mMap->mProps->mEntries;
@@ -12039,9 +12067,9 @@ namespace scfa::editor
     }
     BeginObjectStroke();
     const std::vector<std::vector<int>> partners = FollowOn() ? PropPartners() : std::vector<std::vector<int>>{};
-    const Wm3::Quatf turn(std::cos(radians * 0.5f), 0.0f, std::sin(radians * 0.5f), 0.0f);
+    const moho::math::Quaternionf turn(std::cos(radians * 0.5f), 0.0f, std::sin(radians * 0.5f), 0.0f);
     auto& entries = mMap->mProps->mEntries;
-    const auto setOrient = [&](const int index, const Wm3::Quatf& orient) {
+    const auto setOrient = [&](const int index, const moho::math::Quaternionf& orient) {
       moho::CWldPropEntry& entry = entries[static_cast<std::size_t>(index)];
       entry.mTransform.orient_ = orient;
       const PropRecord record = PropRecordFor(entry.mBlueprintPath.c_str(), entry.mTransform);
@@ -12075,7 +12103,7 @@ namespace scfa::editor
         );
         for (int c = 1; c < copies && static_cast<std::size_t>(c - 1) < partners[i].size(); ++c) {
           if (const int partner = partners[i][static_cast<std::size_t>(c - 1)]; partner >= 0) {
-            setOrient(partner, Wm3::Quatf(std::cos(ch[c] * 0.5f), 0.0f, std::sin(ch[c] * 0.5f), 0.0f));
+            setOrient(partner, moho::math::Quaternionf(std::cos(ch[c] * 0.5f), 0.0f, std::sin(ch[c] * 0.5f), 0.0f));
           }
         }
       }
@@ -12149,7 +12177,7 @@ namespace scfa::editor
 
   void EdMapScene::FollowPropMove(
     const std::size_t selected,
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   )
   {
     const moho::CHeightField* const field = mMap->mTerrainRes->GetHeightField();
@@ -12164,7 +12192,7 @@ namespace scfa::editor
       if (const int partner = mPropFollow[selected][static_cast<std::size_t>(c - 1)]; partner >= 0) {
         MovePropTo(
           partner,
-          Wm3::Vec3f{
+          moho::math::Vector3f{
             cx[c],
             mMap->mTerrainRes->GetHeightAt(
               static_cast<std::int32_t>(std::lround(cx[c])), static_cast<std::int32_t>(std::lround(cz[c]))
@@ -12207,7 +12235,7 @@ namespace scfa::editor
 
   namespace
   {
-    moho::VTransform UnitTransform(const Wm3::Vec3f& position, const float (&orientation)[3]); // below
+    moho::VTransform UnitTransform(const moho::math::Vector3f& position, const float (&orientation)[3]); // below
   } // namespace
 
   std::string EdMapScene::ArrangeSelection(
@@ -12259,12 +12287,12 @@ namespace scfa::editor
         const int index = mSelection[i];
         const float x = std::clamp(places.x[i], 0.0f, maxX);
         const float z = std::clamp(places.z[i], 0.0f, maxZ);
-        MovePropTo(index, Wm3::Vec3f{x, ground(x, z), z});
+        MovePropTo(index, moho::math::Vector3f{x, ground(x, z), z});
         if (places.heading[i] != headings[i]) {
           // A mirror: the prop faces the mirrored way (its own tilt dropped, as Q/E's copies are).
           moho::CWldPropEntry& entry = entries[static_cast<std::size_t>(index)];
           entry.mTransform.orient_ =
-            Wm3::Quatf(std::cos(places.heading[i] * 0.5f), 0.0f, std::sin(places.heading[i] * 0.5f), 0.0f);
+            moho::math::Quaternionf(std::cos(places.heading[i] * 0.5f), 0.0f, std::sin(places.heading[i] * 0.5f), 0.0f);
           const PropRecord record = PropRecordFor(entry.mBlueprintPath.c_str(), entry.mTransform);
           entry.mTransform = record.loaded;
           mDocument.SetPropRecord(static_cast<std::size_t>(index), record);
@@ -12399,7 +12427,7 @@ namespace scfa::editor
         const DecalFootprint placed = DecalAround(
           std::clamp(places.x[k], 0.0f, maxX), std::clamp(places.z[k], 0.0f, maxZ), own.sizeX, own.sizeZ, own.yaw
         );
-        chosen[k]->SetPosition(Wm3::Vec3f{placed.x, chosen[k]->mPosition.y, placed.z});
+        chosen[k]->SetPosition(moho::math::Vector3f{placed.x, chosen[k]->mPosition.y, placed.z});
       }
       mDocument.DecalsEdited(std::move(before));
       return {};
@@ -12934,10 +12962,11 @@ namespace scfa::editor
       switch (mModal.kind) {
       case PickKind::Prop: {
         const int index = mModal.refs[k];
-        MovePropTo(index, Wm3::Vec3f{x, ground(x, z), z});
+        MovePropTo(index, moho::math::Vector3f{x, ground(x, z), z});
         moho::CWldPropEntry& entry = mMap->mProps->mEntries[static_cast<std::size_t>(index)];
         const float heading = places.heading[k];
-        entry.mTransform.orient_ = Wm3::Quatf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
+        entry.mTransform.orient_ =
+          moho::math::Quaternionf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
         if (static_cast<std::size_t>(index) < mProps.size() && mProps[static_cast<std::size_t>(index)] != nullptr) {
           mProps[static_cast<std::size_t>(index)]->SetStance(entry.mTransform, entry.mTransform);
         }
@@ -12971,7 +13000,7 @@ namespace scfa::editor
           break;
         }
         UnitRef& ref = mUnitRefs[static_cast<std::size_t>(index)];
-        ref.position = Wm3::Vec3f{x, UnitRestHeight(x, z), z};
+        ref.position = moho::math::Vector3f{x, UnitRestHeight(x, z), z};
         ref.orientation[1] = places.heading[k];
         if (moho::MeshInstance* const instance = mUnits[static_cast<std::size_t>(index)]; instance != nullptr) {
           const moho::VTransform transform = UnitTransform(ref.position, ref.orientation);
@@ -12985,7 +13014,7 @@ namespace scfa::editor
         if (moho::CWldTerrainDecal* const decal = FindDecal(*mDocument.Decals(), mModal.refs[k]); decal != nullptr) {
           const DecalFootprint own = FootprintOf(*decal);
           const DecalFootprint placed = DecalAround(x, z, own.sizeX, own.sizeZ, own.yaw);
-          decal->SetPosition(Wm3::Vec3f{placed.x, decal->mPosition.y, placed.z});
+          decal->SetPosition(moho::math::Vector3f{placed.x, decal->mPosition.y, placed.z});
           FollowDecalMove(mModal.sel[k], decal->mPosition);
         }
         break;
@@ -13286,7 +13315,7 @@ namespace scfa::editor
 
   void EdMapScene::FollowUnitMove(
     const std::size_t selected,
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   )
   {
     const moho::CHeightField* const field = mMap->mTerrainRes->GetHeightField();
@@ -13304,7 +13333,7 @@ namespace scfa::editor
         continue;
       }
       UnitRef& ref = mUnitRefs[static_cast<std::size_t>(index)];
-      ref.position = Wm3::Vec3f{
+      ref.position = moho::math::Vector3f{
         cx[c],
         mMap->mTerrainRes->GetHeightAt(
           static_cast<std::int32_t>(std::lround(cx[c])), static_cast<std::int32_t>(std::lround(cz[c]))
@@ -13320,7 +13349,7 @@ namespace scfa::editor
 
   void EdMapScene::FollowDecalMove(
     const std::size_t selected,
-    const Wm3::Vec3f& corner
+    const moho::math::Vector3f& corner
   )
   {
     const moho::CHeightField* const field = mMap->mTerrainRes->GetHeightField();
@@ -13351,7 +13380,7 @@ namespace scfa::editor
       // The copy keeps its own size and heading; its middle goes to the image of the leader's.
       const DecalFootprint own = FootprintOf(*decal);
       const DecalFootprint placed = DecalAround(cx[c], cz[c], own.sizeX, own.sizeZ, own.yaw);
-      decal->SetPosition(Wm3::Vec3f{placed.x, decal->mPosition.y, placed.z});
+      decal->SetPosition(moho::math::Vector3f{placed.x, decal->mPosition.y, placed.z});
     }
   }
 
@@ -13375,8 +13404,8 @@ namespace scfa::editor
           continue;
         }
         const int partner = partners[0][0];
-        const Wm3::Vec3f from = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
-        const Wm3::Vec3f to{from.x + 6.0f, from.y, from.z + 4.0f};
+        const moho::math::Vector3f from = mMap->mProps->mEntries[static_cast<std::size_t>(index)].mTransform.pos_;
+        const moho::math::Vector3f to{from.x + 6.0f, from.y, from.z + 4.0f};
         BeginObjectStroke();
         mPropFollow = partners;
         MovePropTo(index, to);
@@ -13384,7 +13413,7 @@ namespace scfa::editor
         EndObjectStroke();
         float cx[kMaxSymmetryCopies], cz[kMaxSymmetryCopies];
         (void)HeightBrushCentres(field->width, field->height, to.x, to.z, brush.symmetry, brush.turns, cx, cz);
-        const Wm3::Vec3f moved = mMap->mProps->mEntries[static_cast<std::size_t>(partner)].mTransform.pos_;
+        const moho::math::Vector3f moved = mMap->mProps->mEntries[static_cast<std::size_t>(partner)].mTransform.pos_;
         gpg::Logf(
           "editor: follow test: prop %d moved by (6, 4); its copy %d is at %.2f, %.2f (the image: %.2f, %.2f)",
           index,
@@ -13500,13 +13529,13 @@ namespace scfa::editor
         const std::pair<std::string, std::string> leader{unit.army, unit.name};
         const std::pair<std::string, std::string> partner = partners[0][0];
         const int index = UnitRefIndex(leader.first, leader.second);
-        const Wm3::Vec3f to{unit.position.x + 6.0f, unit.position.y, unit.position.z + 4.0f};
+        const moho::math::Vector3f to{unit.position.x + 6.0f, unit.position.y, unit.position.z + 4.0f};
         mUnitFollow = partners;
         mUnitRefs[static_cast<std::size_t>(index)].position = to;
         FollowUnitMove(0, to);
         float cx[kMaxSymmetryCopies], cz[kMaxSymmetryCopies];
         (void)HeightBrushCentres(field->width, field->height, to.x, to.z, brush.symmetry, brush.turns, cx, cz);
-        const Wm3::Vec3f moved =
+        const moho::math::Vector3f moved =
           mUnitRefs[static_cast<std::size_t>(UnitRefIndex(partner.first, partner.second))].position;
         gpg::Logf(
           "editor: follow test: unit %s/%s moved by (6, 4); its copy %s/%s is at %.2f, %.2f (the image: %.2f, %.2f)",
@@ -13545,7 +13574,9 @@ namespace scfa::editor
         const int partner = partners[0][0];
         mDecalFollow = partners;
         moho::CWldTerrainDecal* const leader = FindDecal(*decals, mDecalSelection[0]);
-        leader->SetPosition(Wm3::Vec3f{leader->mPosition.x + 6.0f, leader->mPosition.y, leader->mPosition.z + 4.0f});
+        leader->SetPosition(
+          moho::math::Vector3f{leader->mPosition.x + 6.0f, leader->mPosition.y, leader->mPosition.z + 4.0f}
+        );
         FollowDecalMove(0, leader->mPosition);
         float lx = 0.0f, lz = 0.0f, px = 0.0f, pz = 0.0f;
         DecalCentre(FootprintOf(*leader), lx, lz);
@@ -13669,8 +13700,9 @@ namespace scfa::editor
       moho::CWldPropEntry entry;
       entry.mBlueprintPath.assign(blueprint.c_str());
       // On the ground the view shows (a mesh terrain map's mesh while it is shown).
-      entry.mTransform.pos_ = Wm3::Vec3f{centreX[c], PlacementHeight(centreX[c], centreZ[c]), centreZ[c]};
-      entry.mTransform.orient_ = Wm3::Quatf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
+      entry.mTransform.pos_ = moho::math::Vector3f{centreX[c], PlacementHeight(centreX[c], centreZ[c]), centreZ[c]};
+      entry.mTransform.orient_ =
+        moho::math::Quaternionf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
       // The prop as the file will give it back (its record is what gets saved).
       PropRecord record = PropRecordFor(blueprint, entry.mTransform);
       // The file's scale (the game's loader reads and drops it, CWldProps::Load 0x008918E0).
@@ -14139,7 +14171,7 @@ namespace scfa::editor
     const HeightBrush brush = mTools->CurrentHeightBrush();
     int first = 0, whole = 0;
     for (std::size_t i = before; i < entries.size(); ++i) {
-      const Wm3::Vec3f& p = entries[i].mTransform.pos_;
+      const moho::math::Vector3f& p = entries[i].mTransform.pos_;
       if (!InFirstPart(field->width, field->height, brush.symmetry, brush.turns, p.x, p.z)) {
         continue;
       }
@@ -14269,14 +14301,15 @@ namespace scfa::editor
       const float z = SnapToGrid(centreZ[c]);
       moho::CWldPropEntry entry;
       entry.mBlueprintPath.assign(mTools->PropBlueprint().c_str());
-      entry.mTransform.pos_ = Wm3::Vec3f{
+      entry.mTransform.pos_ = moho::math::Vector3f{
         x,
         mMap->mTerrainRes->GetHeightAt(
           static_cast<std::int32_t>(std::lround(x)), static_cast<std::int32_t>(std::lround(z))
         ),
         z
       };
-      entry.mTransform.orient_ = Wm3::Quatf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
+      entry.mTransform.orient_ =
+        moho::math::Quaternionf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
       return entry;
     };
     if (mPreviewBlueprint != mTools->PropBlueprint() || static_cast<int>(mPreview.size()) != copies) {
@@ -14438,13 +14471,13 @@ namespace scfa::editor
   {
     /** A unit's transform as CreateUnitHPR makes it from its position and Orientation (heading, pitch, roll). */
     moho::VTransform UnitTransform(
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       const float (&orientation)[3]
     )
     {
       moho::VTransform transform{};
       transform.pos_ = position;
-      Wm3::Vector3f rows[3];
+      moho::math::Vector3f rows[3];
       (void)moho::BuildRotationMatrixFromEulerHPR(rows, orientation[0], orientation[1], orientation[2]);
       (void)moho::MatrixRowsToQuatCanonical(rows, &transform.orient_);
       return transform;
@@ -14847,12 +14880,12 @@ namespace scfa::editor
       );
       const float scale = blueprint->Display.UniformScale;
       out.shell = renderer->CreateMeshInstance(
-        0, static_cast<std::int32_t>(0xFFFFB040u), mesh, Wm3::Vec3f{scale, scale, scale}, false, hull
+        0, static_cast<std::int32_t>(0xFFFFB040u), mesh, moho::math::Vector3f{scale, scale, scale}, false, hull
       );
       if (out.shell == nullptr) {
         return false;
       }
-      out.over = renderer->CreateMeshInstance(0, -1, mesh, Wm3::Vec3f{scale, scale, scale}, false, over);
+      out.over = renderer->CreateMeshInstance(0, -1, mesh, moho::math::Vector3f{scale, scale, scale}, false, over);
       out.prop = prop;
       out.blueprint = entry.mBlueprintPath.c_str();
       gpg::Logf(
@@ -14929,13 +14962,13 @@ namespace scfa::editor
       for (int i = 0; i < 4; ++i) {
         mMiniRect[i] = rect[i];
       }
-      mMiniCamera->CameraSetViewport(Wm3::Vector2f(rect[0], rect[1]), Wm3::Vector2f(rect[2], rect[3]));
+      mMiniCamera->CameraSetViewport(moho::math::Vector2f(rect[0], rect[1]), moho::math::Vector2f(rect[2], rect[3]));
       // The whole map across the rectangle: an orthographic camera spans its target zoom across its width.
-      const Wm3::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
+      const moho::math::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
       const float x = (bounds.Min.x + bounds.Max.x) * 0.5f;
       const float z = (bounds.Min.z + bounds.Max.z) * 0.5f;
       const float y = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
-      mMiniCamera->TargetManual(Wm3::Vec3f{x, y, z}, kPi, kPi * 0.5f, bounds.Max.x - bounds.Min.x, 0.0f);
+      mMiniCamera->TargetManual(moho::math::Vector3f{x, y, z}, kPi, kPi * 0.5f, bounds.Max.x - bounds.Min.x, 0.0f);
     }
   }
 
@@ -14969,10 +15002,10 @@ namespace scfa::editor
     if (mCamera == nullptr) {
       return false;
     }
-    const Wm3::Vector3f point = mCamera->CameraScreenToSurface(Wm3::Vector2f(x, y));
+    const moho::math::Vector3f point = mCamera->CameraScreenToSurface(moho::math::Vector2f(x, y));
     // A ray that misses the map (the sky past the horizon) gives no usable point.
     const float margin = mMapExtent;
-    const Wm3::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
+    const moho::math::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
     if (
       !std::isfinite(point.x) || !std::isfinite(point.z) || point.x < bounds.Min.x - margin ||
       point.x > bounds.Max.x + margin || point.z < bounds.Min.z - margin || point.z > bounds.Max.z + margin
@@ -14984,16 +15017,16 @@ namespace scfa::editor
     // On a mesh terrain map shown: where the ray from the eye first meets the mesh (FAF Studio's mesh pick), not the
     // height field's point under it.
     if (mMeshMode != 0 && MeshInView()) {
-      const Wm3::Vec3f eye = mCamera->CameraGetView().tranform.pos_;
-      const Wm3::Vec3f to{point.x - eye.x, point.y - eye.y, point.z - eye.z};
+      const moho::math::Vector3f eye = mCamera->CameraGetView().tranform.pos_;
+      const moho::math::Vector3f to{point.x - eye.x, point.y - eye.y, point.z - eye.z};
       const float length = std::sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
       if (length > 1.0f) {
         const int steps = std::clamp(static_cast<int>(length * 1.5f / 2.0f), 8, 4000);
         const auto at = [&](const float t) {
-          return Wm3::Vec3f{eye.x + to.x * t, eye.y + to.y * t, eye.z + to.z * t};
+          return moho::math::Vector3f{eye.x + to.x * t, eye.y + to.y * t, eye.z + to.z * t};
         };
         // Above the mesh: the ray point's height over the highest surface below it.
-        const auto above = [&](const Wm3::Vec3f& p, bool& found) {
+        const auto above = [&](const moho::math::Vector3f& p, bool& found) {
           float y = 0.0f;
           found = mMeshMap.HeightAt(p.x, p.z, p.y, y);
           return p.y - y;
@@ -15070,7 +15103,7 @@ namespace scfa::editor
     if (mMap == nullptr) {
       return;
     }
-    const Wm3::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
+    const moho::math::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
     mTargetX = (bounds.Min.x + bounds.Max.x) * 0.5f;
     mTargetZ = (bounds.Min.z + bounds.Max.z) * 0.5f;
     mHeading = kPi;
@@ -15084,13 +15117,13 @@ namespace scfa::editor
     if (mCamera == nullptr) {
       return;
     }
-    const Wm3::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
+    const moho::math::AxisAlignedBox3f bounds = mMap->mTerrainRes->mMap->GetBounds3D();
     mTargetX = std::clamp(mTargetX, bounds.Min.x, bounds.Max.x);
     mTargetZ = std::clamp(mTargetZ, bounds.Min.z, bounds.Max.z);
     mTargetY = mMap->mTerrainRes->GetHeightAt(static_cast<std::int32_t>(mTargetX), static_cast<std::int32_t>(mTargetZ));
     mPitch = std::clamp(mPitch, kMinPitch, kMaxPitch);
     mDistance = std::clamp(mDistance, 15.0f, mMapExtent * 2.5f);
-    mCamera->TargetManual(Wm3::Vec3f{mTargetX, mTargetY, mTargetZ}, mHeading, mPitch, mDistance, 0.0f);
+    mCamera->TargetManual(moho::math::Vector3f{mTargetX, mTargetY, mTargetZ}, mHeading, mPitch, mDistance, 0.0f);
   }
 
   bool EdMapScene::OnWindowMessage(
@@ -15446,7 +15479,7 @@ namespace scfa::editor
         for (const auto& [army, name] : mUnitSelection) {
           const int index = UnitRefIndex(army, name);
           mUnitDragStart.push_back(
-            index >= 0 ? mUnitRefs[static_cast<std::size_t>(index)].position : Wm3::Vec3f{0.0f, 0.0f, 0.0f}
+            index >= 0 ? mUnitRefs[static_cast<std::size_t>(index)].position : moho::math::Vector3f{0.0f, 0.0f, 0.0f}
           );
         }
         mUnitFollow = FollowDrag() ? UnitPartners() : decltype(mUnitFollow){};
@@ -15897,7 +15930,7 @@ namespace scfa::editor
             if (index < 0) {
               continue;
             }
-            const Wm3::Vec3f position = mUnitRefs[static_cast<std::size_t>(index)].position;
+            const moho::math::Vector3f position = mUnitRefs[static_cast<std::size_t>(index)].position;
             (void)EditArmyUnits(army, [&, name = name](UnitGroup& group) {
               if (SaveUnit* const unit = FindUnit(group, name); unit != nullptr) {
                 unit->position[0] = position.x;
@@ -15910,7 +15943,7 @@ namespace scfa::editor
           if (!mUnitSelection.empty()) {
             const int index = UnitRefIndex(mUnitSelection.front().first, mUnitSelection.front().second);
             if (index >= 0) {
-              const Wm3::Vec3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
+              const moho::math::Vector3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
               gpg::Logf(
                 "editor: %zu units moved, %s to %.2f, %.2f, %.2f",
                 mUnitSelection.size(),
@@ -16171,7 +16204,7 @@ namespace scfa::editor
       }
       if (mDrag == Drag::None) {
         if (mDragUnits) {
-          Wm3::Vec3f move{0.0f, 0.0f, 0.0f};
+          moho::math::Vector3f move{0.0f, 0.0f, 0.0f};
           float groundX = 0.0f;
           float groundZ = 0.0f;
           if (mGizmoDrag != GizmoPart::None) {
@@ -16180,7 +16213,7 @@ namespace scfa::editor
             GroundAt(static_cast<float>(at.x), static_cast<float>(at.y), groundX, groundZ) &&
             std::hypot(groundX - mUnitDragFromX, groundZ - mUnitDragFromZ) > 0.05f
           ) {
-            move = Wm3::Vec3f{groundX - mUnitDragFromX, 0.0f, groundZ - mUnitDragFromZ};
+            move = moho::math::Vector3f{groundX - mUnitDragFromX, 0.0f, groundZ - mUnitDragFromZ};
           }
           if (move.x != 0.0f || move.y != 0.0f || move.z != 0.0f) {
             for (std::size_t i = 0; i < mUnitSelection.size() && i < mUnitDragStart.size(); ++i) {
@@ -16206,7 +16239,7 @@ namespace scfa::editor
         }
         if (mDragDecals && mGizmoDrag != GizmoPart::None) {
           moho::IDecalManager* const decals = mDocument.Decals();
-          const Wm3::Vec3f move = GizmoDisplacement(at);
+          const moho::math::Vector3f move = GizmoDisplacement(at);
           if (decals != nullptr && (move.x != 0.0f || move.y != 0.0f || move.z != 0.0f)) {
             for (std::size_t i = 0; i < mDecalSelection.size() && i < mDecalDragStart.size(); ++i) {
               if (moho::CWldTerrainDecal* const decal = FindDecal(*decals, mDecalSelection[i]); decal != nullptr) {
@@ -16217,7 +16250,7 @@ namespace scfa::editor
                 const float ground = mMap->mTerrainRes->GetHeightAt(
                   static_cast<std::int32_t>(std::lround(x)), static_cast<std::int32_t>(std::lround(z))
                 );
-                decal->SetPosition(Wm3::Vec3f{x, std::max(mDecalDragStart[i][1] + move.y, ground), z});
+                decal->SetPosition(moho::math::Vector3f{x, std::max(mDecalDragStart[i][1] + move.y, ground), z});
                 FollowDecalMove(i, decal->mPosition);
               }
             }
@@ -16237,7 +16270,7 @@ namespace scfa::editor
               if (moho::CWldTerrainDecal* const decal = FindDecal(*decals, mDecalSelection[i]); decal != nullptr) {
                 const float x = SnapToGrid(mDecalDragStart[i][0] + groundX - mDecalDragFromX);
                 const float z = SnapToGrid(mDecalDragStart[i][2] + groundZ - mDecalDragFromZ);
-                decal->SetPosition(Wm3::Vec3f{x, mDecalDragStart[i][1], z});
+                decal->SetPosition(moho::math::Vector3f{x, mDecalDragStart[i][1], z});
                 FollowDecalMove(i, decal->mPosition);
               }
             }
@@ -16246,7 +16279,7 @@ namespace scfa::editor
           return true;
         }
         if (mDragMarkers && mGizmoDrag != GizmoPart::None) {
-          const Wm3::Vec3f move = GizmoDisplacement(at);
+          const moho::math::Vector3f move = GizmoDisplacement(at);
           std::vector<SaveEntry>& markers = mDocument.SaveData().Markers();
           for (std::size_t i = 0; i < mMarkerSelection.size() && i < mMarkerDragStart.size(); ++i) {
             for (SaveEntry& marker : markers) {
@@ -16254,8 +16287,8 @@ namespace scfa::editor
                 continue;
               }
               const std::string type = MarkerTypeOf(marker);
-              const Wm3::Vec3f start{mMarkerDragStart[i][0], mMarkerDragStart[i][1], mMarkerDragStart[i][2]};
-              const Wm3::Vec3f place = GizmoPlace(start, move, type == "Mass" || type == "Hydrocarbon");
+              const moho::math::Vector3f start{mMarkerDragStart[i][0], mMarkerDragStart[i][1], mMarkerDragStart[i][2]};
+              const moho::math::Vector3f place = GizmoPlace(start, move, type == "Mass" || type == "Hydrocarbon");
               marker.Set("position", Vector3Value(place.x, place.y, place.z));
               FollowMarkerMove(i, place.x, place.z);
               break; // FollowMarkerMove sets other entries of `markers`; names are unique
@@ -16344,10 +16377,10 @@ namespace scfa::editor
           return true;
         }
         if (mDragSelection && mObjectStroke && mGizmoDrag != GizmoPart::None) {
-          const Wm3::Vec3f move = GizmoDisplacement(at);
+          const moho::math::Vector3f move = GizmoDisplacement(at);
           if (move.x != 0.0f || move.y != 0.0f || move.z != 0.0f) {
             for (std::size_t i = 0; i < mSelection.size() && i < mDragStart.size(); ++i) {
-              const Wm3::Vec3f place = GizmoPlace(mDragStart[i], move, false);
+              const moho::math::Vector3f place = GizmoPlace(mDragStart[i], move, false);
               MovePropTo(mSelection[i], place);
               FollowPropMove(i, place);
             }
@@ -16365,7 +16398,7 @@ namespace scfa::editor
             for (std::size_t i = 0; i < mSelection.size() && i < mDragStart.size(); ++i) {
               const float x = SnapToGrid(mDragStart[i].x + groundX - mDragFromX);
               const float z = SnapToGrid(mDragStart[i].z + groundZ - mDragFromZ);
-              const Wm3::Vec3f place{
+              const moho::math::Vector3f place{
                 x,
                 mMap->mTerrainRes->GetHeightAt(
                   static_cast<std::int32_t>(std::lround(x)), static_cast<std::int32_t>(std::lround(z))

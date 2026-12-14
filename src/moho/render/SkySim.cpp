@@ -244,7 +244,7 @@ namespace moho
     if (terrain == nullptr) {
       return false;
     }
-    Wm3::Vector3f sunVector = terrain->GetSunDirection();
+    moho::math::Vector3f sunVector = terrain->GetSunDirection();
     sunVector.Normalize();
     const float sun[3] = {sunVector.X(), sunVector.Y(), sunVector.Z()};
 
@@ -280,7 +280,7 @@ namespace moho
     constants.world[1] = camera.inverseView.r[3].z * kKilometresPerUnit;
     constants.world[2] = camera.inverseView.r[3].y;
     constants.world[3] = std::clamp(ren_CloudShadows, 0.0f, 1.0f);
-    const Wm3::Vector3f sunColor = terrain->GetSunColor();
+    const moho::math::Vector3f sunColor = terrain->GetSunColor();
     const float brightest = std::max({sunColor.X(), sunColor.Y(), sunColor.Z(), 1.0e-4f});
     constants.sunTint[0] = std::max(sunColor.X(), 0.0f) / brightest;
     constants.sunTint[1] = std::max(sunColor.Y(), 0.0f) / brightest;

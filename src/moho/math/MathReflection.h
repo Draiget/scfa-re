@@ -11,18 +11,18 @@
 #include "moho/math/Vector2f.h"
 #include "moho/math/Vector3f.h"
 #include "moho/math/Vector4f.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
   class CRandomStream;
 
-  using Vector2i = Wm3::Vector2i;
-  using Vector3i = Wm3::Vector3i;
-  using Quaternionf = Wm3::Quaternionf;
+  using Vector2i = moho::math::Vector2i;
+  using Vector3i = moho::math::Vector3i;
+  using Quaternionf = moho::math::Quaternionf;
 
   // Process-wide mutex used by math/random helper lanes.
   extern std::mutex math_GlobalRandomMutex;
@@ -81,7 +81,7 @@ namespace moho
    * What it does:
    * Converts Euler roll/pitch/yaw lanes into one quaternion orientation.
    */
-  [[nodiscard]] Wm3::Quaternionf EulerToQuaternion(const VEulers3& orientation);
+  [[nodiscard]] moho::math::Quaternionf EulerToQuaternion(const VEulers3& orientation);
 
   struct VAxes3
   {
@@ -109,7 +109,7 @@ namespace moho
      * What it does:
      * Builds one orthonormal basis matrix from quaternion lanes.
      */
-    explicit VAxes3(const Wm3::Quaternionf& orientation);
+    explicit VAxes3(const moho::math::Quaternionf& orientation);
 
     /**
      * Address: 0x004EC6D0 (FUN_004EC6D0, ??0VAxes3@Moho@@QAE@ABVVEulers3@1@@Z)
@@ -130,9 +130,9 @@ namespace moho
      */
     void OrthoNormalize();
 
-    Wm3::Vector3f vX; // +0x00
-    Wm3::Vector3f vY; // +0x0C
-    Wm3::Vector3f vZ; // +0x18
+    moho::math::Vector3f vX; // +0x00
+    moho::math::Vector3f vY; // +0x0C
+    moho::math::Vector3f vZ; // +0x18
   };
 
   /**
@@ -384,7 +384,7 @@ namespace moho
    * vector, using the binary's alternate right-axis lane when the cross
    * product collapses.
    */
-  void VEC_LookAt(const Wm3::Vector3f& up, const Wm3::Vector3f& forward, VAxes3* axes);
+  void VEC_LookAt(const moho::math::Vector3f& up, const moho::math::Vector3f& forward, VAxes3* axes);
 
   class VMatrix4TypeInfo final : public gpg::RType
   {

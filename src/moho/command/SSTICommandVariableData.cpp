@@ -91,11 +91,11 @@ namespace moho
   {
     mTarget1.mType = EAiTargetType::AITARGET_None;
     mTarget1.mEnt = static_cast<EntId>(0xF0000000u);
-    mTarget1.mPos = Wm3::Vec3f::Zero();
+    mTarget1.mPos = moho::math::Vector3f::Zero();
 
     mTarget2.mType = EAiTargetType::AITARGET_None;
     mTarget2.mEnt = static_cast<EntId>(0xF0000000u);
-    mTarget2.mPos = Wm3::Vec3f::Zero();
+    mTarget2.mPos = moho::math::Vector3f::Zero();
   }
 
   /**

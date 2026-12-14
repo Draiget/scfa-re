@@ -12,7 +12,7 @@
 #include "gpg/core/containers/ReadArchive.h"
 #include "gpg/core/containers/WriteArchive.h"
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/entity/Entity.h"

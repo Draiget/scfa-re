@@ -51,8 +51,8 @@ namespace
    * footprint. Built with the same `GridPos` constructor Raster uses.
    */
   [[nodiscard]] bool RasterCellUnchanged(
-    Wm3::Vec3f lastPos,
-    Wm3::Vec3f movedPos,
+    moho::math::Vector3f lastPos,
+    moho::math::Vector3f movedPos,
     const std::uint32_t gridSize
   ) noexcept
   {
@@ -75,7 +75,7 @@ namespace
    */
   [[nodiscard]] bool MoveKeepsRasterFootprint(
     const moho::CIntelPosHandle& handle,
-    const Wm3::Vec3f& newPos
+    const moho::math::Vector3f& newPos
   ) noexcept
   {
     constexpr std::uint32_t kCounterIntelCellSize = moho::CAiReconDBImpl::kIntelGridCellSize;
@@ -108,7 +108,7 @@ namespace
    */
   void RebuildEntityPositionWatchCoverage(
     moho::CIntelPosHandle* const entry,
-    const Wm3::Vec3f& newPos,
+    const moho::math::Vector3f& newPos,
     const std::uint32_t requestedRadius
   )
   {
@@ -199,7 +199,7 @@ namespace moho
    * from the cached position.
    */
   void CIntelPosHandle::Update(
-    const Wm3::Vec3f& pos
+    const moho::math::Vector3f& pos
   )
   {
     RebuildEntityPositionWatchCoverage(this, pos, mRadius);
@@ -214,7 +214,7 @@ namespace moho
    */
   std::int32_t CIntelPosHandle::UpdatePos(
     const std::int32_t curTick,
-    const Wm3::Vec3f& newPos
+    const moho::math::Vector3f& newPos
   )
   {
     if (mEnabled != 0u) {
@@ -281,7 +281,7 @@ namespace moho
     }
 
     const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mLastPos, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
     archive->ReadUInt(&mRadius);
 
     bool enabled = false;
@@ -316,7 +316,7 @@ namespace moho
     }
 
     const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mLastPos, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
     archive->WriteUInt(mRadius);
     archive->WriteBool(mEnabled != 0u);
 

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -41,7 +41,7 @@ namespace moho
 
     static gpg::RType* sType;
 
-    Wm3::Vec3f mGravity;
+    moho::math::Vector3f mGravity;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SPhysConstants) == 0x0C, "SPhysConstants size must be 0x0C");

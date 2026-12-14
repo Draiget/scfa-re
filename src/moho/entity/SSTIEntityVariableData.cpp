@@ -605,7 +605,7 @@ namespace moho
     (void)archive->ReadPointer(&meshBlueprint, &ownerRef);
     mMeshBlueprint = meshBlueprint;
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vec3f>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     GPG_ASSERT(vector3Type != nullptr);
     archive->Read(vector3Type, &mScale, ownerRef);
     archive->ReadFloat(&mHealth);
@@ -701,7 +701,7 @@ namespace moho
       const_cast<RMeshBlueprint*>(mMeshBlueprint), gpg::TrackedPointerState::Unowned, ownerRef
     );
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vec3f>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
     GPG_ASSERT(vector3Type != nullptr);
     archive->Write(vector3Type, &mScale, ownerRef);
     archive->WriteFloat(mHealth);

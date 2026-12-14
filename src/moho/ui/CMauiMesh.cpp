@@ -19,8 +19,8 @@
 #include "moho/resource/RResId.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/RRuleGameRules.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -74,7 +74,7 @@ namespace moho
     , mThumbnailSheet()
     , mThumbnailDirty(false)
     , mMeshBlueprint(nullptr)
-    , mOrientation(Wm3::Quaternionf::Identity())
+    , mOrientation(moho::math::Quaternionf::Identity())
     , mThumbnailColor(0xFFFFFFFFu)
   {
     mNeedsFrameUpdate = true;
@@ -166,7 +166,7 @@ namespace moho
     };
 
     if (mThumbnailSheet) {
-      Wm3::Vector3f dimensions{};
+      moho::math::Vector3f dimensions{};
       (void)mThumbnailSheet->GetDimensions(&dimensions);
       if (
         dimensions.x != CScriptLazyVar_float::GetValue(&mWidthLV) ||
@@ -186,7 +186,7 @@ namespace moho
         mMeshBlueprint,
         mOrientation,
         mThumbnailColor,
-        Wm3::Vec3f{1.0f, 1.0f, 1.0f},
+        moho::math::Vector3f{1.0f, 1.0f, 1.0f},
         mThumbnailSheet,
         gpg::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
       );
@@ -243,7 +243,7 @@ namespace moho
   void CMauiMesh::Dump() {}
 
   void CMauiMesh::SetOrientation(
-    const Wm3::Quaternionf& orientation
+    const moho::math::Quaternionf& orientation
   )
   {
     mOrientation = orientation;

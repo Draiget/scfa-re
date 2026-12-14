@@ -154,7 +154,7 @@ void moho::CUIMapPreview::DoRender(
   float right = CScriptLazyVar_float::GetValue(&mRightLV);
   float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
 
-  Wm3::Vector3f dimensions{};
+  moho::math::Vector3f dimensions{};
   (void)mTexture->GetDimensions(&dimensions);
 
   const float scaleX = (right - left) / dimensions.x;

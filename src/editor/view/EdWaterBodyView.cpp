@@ -266,7 +266,7 @@ namespace scfa::editor
     int best = -2;
     float bestDistance = 12.0f; // pixels
     const auto consider = [&](const int handle, const float x, const float z, const float lift) {
-      const Wm3::Vector2f p = mCamera->Project(Wm3::Vec3f{x, std::max(ground(x, z), level) + lift, z});
+      const moho::math::Vector2f p = mCamera->Project(moho::math::Vector3f{x, std::max(ground(x, z), level) + lift, z});
       const float distance = std::hypot(p.x - static_cast<float>(at.x), p.y - static_cast<float>(at.y));
       if (distance < bestDistance) {
         bestDistance = distance;

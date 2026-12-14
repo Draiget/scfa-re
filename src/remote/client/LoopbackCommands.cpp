@@ -73,7 +73,7 @@ namespace scfa::remote::client
 
   void CLoopbackCommandIntake::CreateProp(
     const char* const id,
-    const Wm3::Vec3f& loc
+    const moho::math::Vector3f& loc
   )
   {
     Took(mServer.CreateProp(id, loc));
@@ -156,7 +156,7 @@ namespace scfa::remote::client
   void CLoopbackCommandIntake::SetCommandCells(
     const moho::CmdId id,
     const gpg::core::FastVector<moho::SOCellPos>& cells,
-    const Wm3::Vector3<float>& target
+    const moho::math::Vector3<float>& target
   )
   {
     Took(mServer.SetCommandCells(id, cells, target));
@@ -189,7 +189,7 @@ namespace scfa::remote::client
 
   void CLoopbackCommandIntake::ExecuteDebugCommand(
     const char* const command,
-    const Wm3::Vector3<float>& worldPos,
+    const moho::math::Vector3<float>& worldPos,
     const uint32_t focusArmy,
     const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
   )

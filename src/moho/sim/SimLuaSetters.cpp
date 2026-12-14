@@ -623,7 +623,7 @@ int moho::cfunc_SetArmyStartL(
     zArg.TypeError("number");
   }
 
-  Wm3::Vector2f startPosition{};
+  moho::math::Vector2f startPosition{};
   startPosition.x = static_cast<float>(lua_tonumber(state->m_state, 2));
   startPosition.y = static_cast<float>(lua_tonumber(state->m_state, 3));
   army->SetArmyStart(startPosition);

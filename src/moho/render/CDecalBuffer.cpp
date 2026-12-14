@@ -362,8 +362,8 @@ void CDecalBuffer::AdvanceIdPoolWindow()
  */
 void CDecalBuffer::ProjectDecalToBoundsXZ(
   const SDecalInfo& info,
-  Wm3::Vec2f& outMax,
-  Wm3::Vec2f& outMin
+  moho::math::Vector2f& outMax,
+  moho::math::Vector2f& outMin
 )
 {
   const float c = std::cos(info.mRot.y);
@@ -407,8 +407,8 @@ bool CDecalBuffer::IsDecalVisibleForArmy(
     return true;
   }
 
-  Wm3::Vec2f maxBounds{};
-  Wm3::Vec2f minBounds{};
+  moho::math::Vector2f maxBounds{};
+  moho::math::Vector2f minBounds{};
   ProjectDecalToBoundsXZ(info, maxBounds, minBounds);
 
   const moho::Rect2<int> queryRect{

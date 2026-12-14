@@ -29,8 +29,8 @@
 #include "moho/misc/WeakSet.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/task/CTaskThread.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -74,7 +74,7 @@ namespace moho
   {
     SBuildTemplateInfo() = default;
 
-    Wm3::Vector3f mPos;       // +0x00
+    moho::math::Vector3f mPos; // +0x00
     std::int32_t mBuildOrder; // +0x0C
     fa::string mBlueprintId;  // +0x10
 
@@ -129,14 +129,14 @@ namespace moho
 
     std::uint8_t mHitValid; // +0x00
     std::uint8_t pad_01[3];
-    Wm3::Vector3f mMouseWorldPos; // +0x04
+    moho::math::Vector3f mMouseWorldPos; // +0x04
     // Weak reference to the hovered entity: owner slot at +0x10 (points at
     // `UserEntity::mIUnitChainHead`), next-in-owner at +0x14. The copy ctor
     // (0x0081CF00), `Copy` (0x0082B270) and dtor (0x00893140) are this
     // member's link/relink/unlink.
     WeakPtr<UserEntity> mUnitHover; // +0x10
     std::int32_t mIsDragger;        // +0x18
-    Wm3::Vector2f mMouseScreenPos;  // +0x1C
+    moho::math::Vector2f mMouseScreenPos; // +0x1C
 
     [[nodiscard]] UserEntity* HoveredEntity() const noexcept;
     void SetHoveredEntity(UserEntity* entity) noexcept;
@@ -1602,7 +1602,7 @@ namespace moho
    * avoid exposing that type's internals across the TU boundary; callers
    * only ever pass a reference through. Defined in CWldSession.cpp.
    */
-  void ProcessCommandDrag(const Wm3::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
+  void ProcessCommandDrag(const moho::math::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
 
   /**
    * Address: 0x0082A030 (FUN_0082A030, sub_82A030)
@@ -1627,7 +1627,7 @@ namespace moho
    * Wraps the CWldSession.cpp-local `ResolveCommandIssueTargetPosition`
    * (FUN_0081CFD0).
    */
-  [[nodiscard]] Wm3::Vector3f ResolveLastQueuedCommandAnchorPosition(const UserCommandIssueHelper* record);
+  [[nodiscard]] moho::math::Vector3f ResolveLastQueuedCommandAnchorPosition(const UserCommandIssueHelper* record);
 
   /**
    * Bridge for `Moho::DrawAllUnitSkirts` (FUN_0085AD80): resolves the world
@@ -1635,7 +1635,7 @@ namespace moho
    * helper's own issue-event ring through the command-graph anchor resolver
    * (FUN_008B4080 + FUN_008BED50) and unlinking the transient weak-owner lane.
    */
-  [[nodiscard]] Wm3::Vector3f ResolveCommandIssueHelperAnchorPosition(UserCommandIssueHelper& helper);
+  [[nodiscard]] moho::math::Vector3f ResolveCommandIssueHelperAnchorPosition(UserCommandIssueHelper& helper);
 
   /**
    * Address: 0x00854930 (FUN_00854930) - bridge for `UpdateDragPreview`.
@@ -1647,7 +1647,7 @@ namespace moho
    * (`mov ecx, [esi]` at 0x00854937); callers here pass it directly.
    */
   [[nodiscard]] std::uint32_t EvaluateBuildTemplatePlacementPreview(
-    const Wm3::Vector3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     const RUnitBlueprint* buildBlueprint,
     CWldSession& session,
     VTransform& previewTransform
@@ -1662,7 +1662,7 @@ namespace moho
    */
   [[nodiscard]] std::uint32_t EvaluateCommandModeBuildPlacementPreview(
     const CommandModeData& commandMode,
-    const Wm3::Vector3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     CWldSession& session,
     VTransform& previewTransform
   );
@@ -1987,7 +1987,7 @@ namespace moho
    * the world position of one command's current target: its newest
    * unconfirmed `SetTarget` edit, else its replicated `mTarget1`.
    */
-  [[nodiscard]] Wm3::Vector3f ResolveCommandGraphAnchorWorldPosition(UserCommandIssueHelper& helper) noexcept;
+  [[nodiscard]] moho::math::Vector3f ResolveCommandGraphAnchorWorldPosition(UserCommandIssueHelper& helper) noexcept;
 
   /**
    * Address: 0x00827A00 (FUN_00827A00, sub_827A00)
@@ -1999,10 +1999,10 @@ namespace moho
    */
   void EmitHermiteRibbonSegments(
     CD3DPrimBatcher& batcher,
-    const Wm3::Vector3f& p0,
-    const Wm3::Vector3f& p1,
-    const Wm3::Vector3f& t0,
-    const Wm3::Vector3f& t1,
+    const moho::math::Vector3f& p0,
+    const moho::math::Vector3f& p1,
+    const moho::math::Vector3f& t0,
+    const moho::math::Vector3f& t1,
     float width,
     std::uint32_t color,
     float uStart,
@@ -2045,7 +2045,7 @@ namespace moho
    * definition for the full doc comment (draw-node hash update, build-
    * placement re-validation, and the three-way target dispatch on release).
    */
-  void ProcessCommandDrag(const Wm3::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
+  void ProcessCommandDrag(const moho::math::Vector3f& mouse, UICommandGraph& graph, CmdId cmdId, bool released);
 
   /**
    * Address: 0x0082A120 (FUN_0082A120, sub_82A120)
@@ -2055,11 +2055,11 @@ namespace moho
    * the full doc comment.
    */
   void SimplifyPathSpan(
-    const fa::vector<Wm3::Vector3f>& points,
+    const fa::vector<moho::math::Vector3f>& points,
     std::int32_t first,
     std::int32_t last,
-    fa::list<Wm3::Vector3f>& simplified,
-    fa::list<Wm3::Vector3f>::iterator insertBefore,
+    fa::list<moho::math::Vector3f>& simplified,
+    fa::list<moho::math::Vector3f>::iterator insertBefore,
     float tolerance
   );
 
@@ -2085,7 +2085,7 @@ namespace moho
   [[nodiscard]] CmdId ResolveCommandGraphCursorHighlightIfPresent(
     UICommandGraph* graph,
     const GeomCamera3& camera,
-    const Wm3::Vector2f& cursorScreenPos
+    const moho::math::Vector2f& cursorScreenPos
   );
 
   /**

@@ -71,16 +71,16 @@ namespace
       return;
     }
 
-    Wm3::Vector3f circleNormal{};
+    moho::math::Vector3f circleNormal{};
     circleNormal.x = 0.0f;
     circleNormal.y = 1.0f;
     circleNormal.z = 0.0f;
 
-    Wm3::Vector3f previousCenter{};
+    moho::math::Vector3f previousCenter{};
     bool hasPrevious = false;
 
     for (const moho::SOCellPos* cell = navPath->start; cell != navPath->finish; ++cell) {
-      Wm3::Vector3f center{};
+      moho::math::Vector3f center{};
       center.x = static_cast<float>(cell->x) + (static_cast<float>(footprint.mSizeX) * 0.5f);
       center.z = static_cast<float>(cell->z) + (static_cast<float>(footprint.mSizeZ) * 0.5f);
       center.y = ResolvePathPointElevation(*sim->mMapData, footprint, center.x, center.z);

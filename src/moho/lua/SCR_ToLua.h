@@ -5,9 +5,9 @@
 #include "gpg/core/containers/Rect2.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/SPointVector.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -52,7 +52,8 @@ namespace moho
    * CLuaVectorMetatableFactory metatable.
    */
   template <>
-  LuaPlus::LuaObject SCR_ToLua<Wm3::Quaternion<float>>(LuaPlus::LuaState* state, const Wm3::Quaternion<float>& value);
+  LuaPlus::LuaObject
+  SCR_ToLua<moho::math::Quaternion<float>>(LuaPlus::LuaState* state, const moho::math::Quaternion<float>& value);
 
   /**
    * Address: 0x004CFCC0 (FUN_004CFCC0, Moho::SCR_ToLua<Wm3::Vector2<float>>)
@@ -62,7 +63,8 @@ namespace moho
    * CLuaVectorMetatableFactory metatable.
    */
   template <>
-  LuaPlus::LuaObject SCR_ToLua<Wm3::Vector2<float>>(LuaPlus::LuaState* state, const Wm3::Vector2<float>& value);
+  LuaPlus::LuaObject
+  SCR_ToLua<moho::math::Vector2<float>>(LuaPlus::LuaState* state, const moho::math::Vector2<float>& value);
 
   /**
    * Address: 0x004CFFC0 (FUN_004CFFC0, Moho::SCR_ToLua<Wm3::Vector3<float>>)
@@ -72,5 +74,6 @@ namespace moho
    * CLuaVectorMetatableFactory metatable.
    */
   template <>
-  LuaPlus::LuaObject SCR_ToLua<Wm3::Vector3<float>>(LuaPlus::LuaState* state, const Wm3::Vector3<float>& value);
+  LuaPlus::LuaObject
+  SCR_ToLua<moho::math::Vector3<float>>(LuaPlus::LuaState* state, const moho::math::Vector3<float>& value);
 } // namespace moho

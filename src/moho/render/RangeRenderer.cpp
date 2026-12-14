@@ -360,7 +360,7 @@ namespace
    */
   struct RangeViewFootprint
   {
-    Wm3::Vector2f points[32];
+    moho::math::Vector2f points[32];
     std::uint32_t count = 0u;
     /**
      * Every far-plane corner is below the slab, so no view ray leaves the
@@ -374,9 +374,9 @@ namespace
   constexpr float kRingTemplateApothem = 0.99756405f;
 
   [[nodiscard]] float Cross2(
-    const Wm3::Vector2f& o,
-    const Wm3::Vector2f& a,
-    const Wm3::Vector2f& b
+    const moho::math::Vector2f& o,
+    const moho::math::Vector2f& a,
+    const moho::math::Vector2f& b
   ) noexcept
   {
     return ((a.x - o.x) * (b.y - o.y)) - ((a.y - o.y) * (b.x - o.x));
@@ -393,7 +393,7 @@ namespace
     // The frustum's corners: NDC x, y in {-1, 1}, z in {0, 1} (Direct3D depth), through the
     // inverse view-projection (row vectors, as the engine's matrices are).
     const gpg::gal::Matrix& m = camera.inverseViewProjection;
-    Wm3::Vector3f corners[8];
+    moho::math::Vector3f corners[8];
     for (std::uint32_t i = 0u; i < 8u; ++i) {
       const float x = (i & 1u) != 0u ? 1.0f : -1.0f;
       const float y = (i & 2u) != 0u ? 1.0f : -1.0f;
@@ -402,7 +402,7 @@ namespace
       if (!(w > 1.0e-6f) || !std::isfinite(w)) {
         return false;
       }
-      corners[i] = Wm3::Vector3f{
+      corners[i] = moho::math::Vector3f{
         ((x * m.r[0].x) + (y * m.r[1].x) + (z * m.r[2].x) + m.r[3].x) / w,
         ((x * m.r[0].y) + (y * m.r[1].y) + (z * m.r[2].y) + m.r[3].y) / w,
         ((x * m.r[0].z) + (y * m.r[1].z) + (z * m.r[2].z) + m.r[3].z) / w,
@@ -417,11 +417,11 @@ namespace
       out.farPlaneBelowSlab = out.farPlaneBelowSlab && corners[i].y < lowerHeight;
     }
 
-    Wm3::Vector2f points[32];
+    moho::math::Vector2f points[32];
     std::uint32_t pointCount = 0u;
-    for (const Wm3::Vector3f& corner : corners) {
+    for (const moho::math::Vector3f& corner : corners) {
       if (corner.y >= lowerHeight && corner.y <= upperHeight) {
-        points[pointCount++] = Wm3::Vector2f{corner.x, corner.z};
+        points[pointCount++] = moho::math::Vector2f{corner.x, corner.z};
       }
     }
     // The 12 edges join corners that differ in one NDC coordinate.
@@ -430,19 +430,19 @@ namespace
         if ((a & bit) != 0u) {
           continue;
         }
-        const Wm3::Vector3f& from = corners[a];
-        const Wm3::Vector3f& to = corners[a | bit];
+        const moho::math::Vector3f& from = corners[a];
+        const moho::math::Vector3f& to = corners[a | bit];
         for (const float height : {lowerHeight, upperHeight}) {
           if ((from.y - height) * (to.y - height) < 0.0f) {
             const float t = (height - from.y) / (to.y - from.y);
-            points[pointCount++] = Wm3::Vector2f{from.x + ((to.x - from.x) * t), from.z + ((to.z - from.z) * t)};
+            points[pointCount++] = moho::math::Vector2f{from.x + ((to.x - from.x) * t), from.z + ((to.z - from.z) * t)};
           }
         }
       }
     }
 
     // Andrew's monotone chain.
-    std::sort(points, points + pointCount, [](const Wm3::Vector2f& l, const Wm3::Vector2f& r) {
+    std::sort(points, points + pointCount, [](const moho::math::Vector2f& l, const moho::math::Vector2f& r) {
       return l.x < r.x || (l.x == r.x && l.y < r.y);
     });
     out.count = 0u;
@@ -452,7 +452,7 @@ namespace
       }
       return true;
     }
-    Wm3::Vector2f hull[64];
+    moho::math::Vector2f hull[64];
     std::uint32_t hullCount = 0u;
     for (std::uint32_t i = 0u; i < pointCount; ++i) {
       while (hullCount >= 2u && Cross2(hull[hullCount - 2u], hull[hullCount - 1u], points[i]) <= 0.0f) {
@@ -477,7 +477,7 @@ namespace
   /** Distance from `center` to the footprint (0 inside it); infinite for an empty footprint. */
   [[nodiscard]] float DistanceToFootprint(
     const RangeViewFootprint& footprint,
-    const Wm3::Vector2f& center
+    const moho::math::Vector2f& center
   ) noexcept
   {
     if (footprint.count == 0u) {
@@ -486,8 +486,8 @@ namespace
     bool inside = footprint.count >= 3u;
     float nearestSq = std::numeric_limits<float>::infinity();
     for (std::uint32_t i = 0u; i < footprint.count; ++i) {
-      const Wm3::Vector2f& a = footprint.points[i];
-      const Wm3::Vector2f& b = footprint.points[(i + 1u) % footprint.count];
+      const moho::math::Vector2f& a = footprint.points[i];
+      const moho::math::Vector2f& b = footprint.points[(i + 1u) % footprint.count];
       if (Cross2(a, b, center) < 0.0f) {
         inside = false;
       }
@@ -592,14 +592,14 @@ namespace
     const RangeViewFootprint& footprint
   ) noexcept
   {
-    const Wm3::Vector2f corners[4] = {
+    const moho::math::Vector2f corners[4] = {
       {cell.minX, cell.minZ}, {cell.maxX, cell.minZ}, {cell.maxX, cell.maxZ}, {cell.minX, cell.maxZ}
     };
     for (std::uint32_t i = 0u; i < footprint.count; ++i) {
-      const Wm3::Vector2f& a = footprint.points[i];
-      const Wm3::Vector2f& b = footprint.points[(i + 1u) % footprint.count];
+      const moho::math::Vector2f& a = footprint.points[i];
+      const moho::math::Vector2f& b = footprint.points[(i + 1u) % footprint.count];
       bool allOutside = true;
-      for (const Wm3::Vector2f& corner : corners) {
+      for (const moho::math::Vector2f& corner : corners) {
         allOutside = allOutside && Cross2(a, b, corner) < 0.0f;
       }
       if (allOutside) {
@@ -881,7 +881,7 @@ namespace
 
     const auto outOfView = [&](const moho::SRangeExtractionPayload& payload) {
       const float reach = std::max(std::fabs(payload.innerRadius), std::fabs(payload.outerRadius));
-      return DistanceToFootprint(footprint, Wm3::Vector2f{payload.centerX, payload.centerZ}) >
+      return DistanceToFootprint(footprint, moho::math::Vector2f{payload.centerX, payload.centerZ}) >
         reach + CullMargin(reach);
     };
     fillPayloads.erase(std::remove_if(fillPayloads.begin(), fillPayloads.end(), outOfView), fillPayloads.end());
@@ -1277,7 +1277,7 @@ namespace
     }
 
     const auto* const blueprint = static_cast<const moho::RUnitBlueprint*>(modeData.mBlueprint);
-    const Wm3::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
+    const moho::math::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
 
     for (const auto& [extractorName, profile] : rangeRenderer.mRangeProfiles) {
 
@@ -1494,7 +1494,7 @@ namespace
       return;
     }
 
-    const Wm3::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
+    const moho::math::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
 
     // Widest assist payload seen, with the profile whose colours and ring
     // thickness should draw it.
@@ -1725,7 +1725,7 @@ namespace
       return;
     }
 
-    const Wm3::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
+    const moho::math::Vector3f& cursorWorldPos = session.GetCursorInfo().mMouseWorldPos;
 
     moho::SRangeExtractionPayload payload{};
     payload.centerX = cursorWorldPos.x;

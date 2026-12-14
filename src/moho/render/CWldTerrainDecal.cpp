@@ -23,7 +23,7 @@ namespace
 
   struct PlaneEquation
   {
-    Wm3::Vec3f mNormal;
+    moho::math::Vector3f mNormal;
     float mDistance;
   };
 
@@ -62,18 +62,18 @@ namespace
   }
 
   [[nodiscard]] PlaneEquation BuildPlaneFromAnchor(
-    const Wm3::Vec3f& anchor,
-    const Wm3::Vec3f& edgePointA,
-    const Wm3::Vec3f& edgePointB
+    const moho::math::Vector3f& anchor,
+    const moho::math::Vector3f& edgePointA,
+    const moho::math::Vector3f& edgePointB
   ) noexcept
   {
-    const Wm3::Vec3f edgeA = Wm3::Vec3f::Sub(edgePointA, anchor);
-    const Wm3::Vec3f edgeB = Wm3::Vec3f::Sub(edgePointB, anchor);
+    const moho::math::Vector3f edgeA = moho::math::Vector3f::Sub(edgePointA, anchor);
+    const moho::math::Vector3f edgeB = moho::math::Vector3f::Sub(edgePointB, anchor);
 
-    Wm3::Vec3f normal = Wm3::Vec3f::Cross(edgeA, edgeB);
-    (void)Wm3::Vec3f::Normalize(normal);
+    moho::math::Vector3f normal = moho::math::Vector3f::Cross(edgeA, edgeB);
+    (void)moho::math::Vector3f::Normalize(normal);
 
-    return {normal, Wm3::Vec3f::Dot(normal, anchor)};
+    return {normal, moho::math::Vector3f::Dot(normal, anchor)};
   }
 
   [[nodiscard]] float SignedPlaneDistance(
@@ -181,9 +181,9 @@ namespace
   }
 
   void ProjectDecalBoundsXZ(
-    const Wm3::Vec3f& position,
-    const Wm3::Vec3f& scale,
-    const Wm3::Vec3f& orientation,
+    const moho::math::Vector3f& position,
+    const moho::math::Vector3f& scale,
+    const moho::math::Vector3f& orientation,
     float& outMaxX,
     float& outMaxZ,
     float& outMinX,
@@ -218,7 +218,7 @@ namespace
    */
   void ApplyAxisScaleToTextureMatrix(
     moho::VMatrix4& matrix,
-    const Wm3::Vec3f& axisScale
+    const moho::math::Vector3f& axisScale
   ) noexcept
   {
     matrix.r[0].x *= axisScale.x;
@@ -237,10 +237,10 @@ namespace
 
   void ApplyInverseScaleToTextureMatrix(
     moho::VMatrix4& matrix,
-    const Wm3::Vec3f& scale
+    const moho::math::Vector3f& scale
   ) noexcept
   {
-    Wm3::Vec3f inverseScale{};
+    moho::math::Vector3f inverseScale{};
     inverseScale.x = 1.0f / scale.x;
     inverseScale.y = 1.0f / scale.y;
     inverseScale.z = 1.0f / scale.z;
@@ -434,15 +434,15 @@ namespace moho
       SetName(name, slot);
     }
 
-    Wm3::Vec3f scale{};
+    moho::math::Vector3f scale{};
     reader.Read(&scale, sizeof(scale));
     mScale = scale;
 
-    Wm3::Vec3f position{};
+    moho::math::Vector3f position{};
     reader.Read(&position, sizeof(position));
     mPosition = position;
 
-    Wm3::Vec3f orientation{};
+    moho::math::Vector3f orientation{};
     reader.Read(&orientation, sizeof(orientation));
     mOrientation = orientation;
 
@@ -519,7 +519,7 @@ namespace moho
    * Stores scale lanes and tail-calls `Update` via the vtable slot.
    */
   void CWldTerrainDecal::SetScale(
-    const Wm3::Vec3f& scale
+    const moho::math::Vector3f& scale
   )
   {
     mScale = scale;
@@ -534,7 +534,7 @@ namespace moho
    * Stores world-position lanes and tail-calls `Update` via the vtable slot.
    */
   void CWldTerrainDecal::SetPosition(
-    const Wm3::Vec3f& position
+    const moho::math::Vector3f& position
   )
   {
     mPosition = position;
@@ -549,7 +549,7 @@ namespace moho
    * Stores orientation lanes and tail-calls `Update` via the vtable slot.
    */
   void CWldTerrainDecal::SetOrientation(
-    const Wm3::Vec3f& orientation
+    const moho::math::Vector3f& orientation
   )
   {
     mOrientation = orientation;
@@ -564,9 +564,9 @@ namespace moho
    * Stores all transform lanes (scale/position/orientation) and tail-calls `Update`.
    */
   void CWldTerrainDecal::SetParameters(
-    const Wm3::Vec3f& orientation,
-    const Wm3::Vec3f& position,
-    const Wm3::Vec3f& scale
+    const moho::math::Vector3f& orientation,
+    const moho::math::Vector3f& position,
+    const moho::math::Vector3f& scale
   )
   {
     mScale = scale;
@@ -606,15 +606,15 @@ namespace moho
    * What it does:
    * Projects one local corner into XZ world space using current yaw/scale.
    */
-  Wm3::Vec2f CWldTerrainDecal::ComputeCorner(
-    const Wm3::Vec2f& corner
+  moho::math::Vector2f CWldTerrainDecal::ComputeCorner(
+    const moho::math::Vector2f& corner
   ) const
   {
     const float angle = mOrientation.y;
     const float cosAngle = static_cast<float>(std::cos(angle));
     const float sinAngle = static_cast<float>(std::sin(angle));
 
-    Wm3::Vec2f out{};
+    moho::math::Vector2f out{};
     out.x = (mPosition.x + (corner.y * (-mScale.z * sinAngle))) + (corner.x * (mScale.x * cosAngle));
     out.y = (mPosition.z + (corner.y * (mScale.z * cosAngle))) + (corner.x * (mScale.x * sinAngle));
     return out;
@@ -779,7 +779,7 @@ namespace moho
 
     mTangentMatrix = RotationAxisY(mOrientation.y);
 
-    Wm3::AxisAlignedBox3f bounds{};
+    moho::math::AxisAlignedBox3f bounds{};
     bounds.Min.x = mBoundsMinX;
     bounds.Max.x = mBoundsMaxX;
     bounds.Min.y = 0.0f;

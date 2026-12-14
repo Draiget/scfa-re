@@ -8,8 +8,8 @@
 #include <memory>
 #include "gpg/core/containers/String.h"
 #include "legacy/containers/String.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBounds.h"
 
 namespace gpg
 {
@@ -102,7 +102,7 @@ namespace moho
     // every target this builds for, so the +0x2C offset and the 0x4C size
     // are unchanged.
     std::atomic<CAniSkel*> mSkeleton; // +0x2C
-    Wm3::AxisAlignedBox3f mBounds;    // +0x30
+    moho::math::AxisAlignedBox3f mBounds; // +0x30
     float mSize;                      // +0x48
   };
 

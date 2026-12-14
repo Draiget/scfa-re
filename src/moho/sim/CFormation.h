@@ -6,8 +6,8 @@
 #include <cstdint>
 
 #include "moho/misc/WeakSet.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -59,7 +59,7 @@ namespace moho
      * it resets the formation). Modeled static because the binary passes the
      * formation in edx, not as a thiscall receiver.
      */
-    static void UpdateOrientation(const Wm3::Vector3f& mouseWorldPos, CFormation* formation);
+    static void UpdateOrientation(const moho::math::Vector3f& mouseWorldPos, CFormation* formation);
 
     /**
      * Address: 0x008384C0 (FUN_008384C0, Moho::CFormation::ChooseFormation)
@@ -89,8 +89,11 @@ namespace moho
      * through `CWldSession::GetSelectionUnits` (0x00896000) or
      * `WeakSet<UserUnit>::Add` (0x00822270).
      */
-    void
-    ChooseFormation(const Wm3::Vector3f& mouseWorldPos, WeakSet<UserUnit>& selection, bool useLastQueuedDestination);
+    void ChooseFormation(
+      const moho::math::Vector3f& mouseWorldPos,
+      WeakSet<UserUnit>& selection,
+      bool useLastQueuedDestination
+    );
 
     /**
      * Address: 0x008382A0 (FUN_008382A0, Moho::CFormation::Finalize)
@@ -128,7 +131,7 @@ namespace moho
     void ProcessMouse(
       WeakSet<UserUnit>* selection,
       bool triggerActive,
-      const Wm3::Vector3f& mousePos,
+      const moho::math::Vector3f& mousePos,
       bool useLastQueuedDestination
     );
 
@@ -164,13 +167,13 @@ namespace moho
     bool mReady;                       // +0x10
     std::uint8_t mPad11[0x03];         // +0x11
     std::int32_t mType;                // +0x14
-    Wm3::Vector3f mStart;              // +0x18
-    Wm3::Vector3f mFinish;             // +0x24
-    Wm3::Vector3f mMousePos;           // +0x30
+    moho::math::Vector3f mStart;       // +0x18
+    moho::math::Vector3f mFinish;      // +0x24
+    moho::math::Vector3f mMousePos;    // +0x30
     std::int32_t mBestFormation;       // +0x3C
     std::int32_t mTravelFormation;     // +0x40
     std::int32_t mNumFormationScripts; // +0x44
-    Wm3::Quaternionf mDirection;       // +0x48 (Wm3 layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54)
+    moho::math::Quaternionf mDirection; // +0x48 (Wm3 layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54)
     float mDirectionScale;             // +0x58
     float mTimeLeft;                   // +0x5C
     float mLastUpdate;                 // +0x60
@@ -190,7 +193,7 @@ namespace moho
     "CFormation::mNumFormationScripts offset must be 0x44"
   );
   SCFA_LAYOUT_ASSERT(offsetof(CFormation, mDirection) == 0x48, "CFormation::mDirection offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(sizeof(Wm3::Quaternionf) == 0x10, "Wm3::Quaternionf size must be 0x10");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::math::Quaternionf) == 0x10, "moho::math::Quaternionf size must be 0x10");
   SCFA_LAYOUT_ASSERT(offsetof(CFormation, mTimeLeft) == 0x5C, "CFormation::mTimeLeft offset must be 0x5C");
   SCFA_LAYOUT_ASSERT(offsetof(CFormation, mLastUpdate) == 0x60, "CFormation::mLastUpdate offset must be 0x60");
 } // namespace moho

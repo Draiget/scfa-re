@@ -8,8 +8,8 @@
 #include "gpg/core/containers/Rect2.h"
 #include "gpg/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
-#include "Wm3Box3.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -105,14 +105,14 @@ namespace moho
      * VFTable SLOT: 4
      */
     [[nodiscard]]
-    virtual EReconFlags ReconCanDetect(const Wm3::Vec3f& pos, int oldFlags) const = 0;
+    virtual EReconFlags ReconCanDetect(const moho::math::Vector3f& pos, int oldFlags) const = 0;
 
     /**
      * Address: 0x005C1720 (FUN_005C1720)
      *
      * VFTable SLOT: 5
      */
-    virtual void ReconGetBlips(const Wm3::Box3f& box, gpg::core::FastVector<Entity*>* outBlips) const = 0;
+    virtual void ReconGetBlips(const moho::math::Box3f& box, gpg::core::FastVector<Entity*>* outBlips) const = 0;
 
     /**
      * Address: 0x005C1640 (FUN_005C1640)
@@ -120,7 +120,7 @@ namespace moho
      * VFTable SLOT: 6
      */
     virtual void
-    ReconGetBlips(const Wm3::Vec3f& center, float radius, gpg::core::FastVector<Entity*>* outBlips) const = 0;
+    ReconGetBlips(const moho::math::Vector3f& center, float radius, gpg::core::FastVector<Entity*>* outBlips) const = 0;
 
     /**
      * Address: 0x005C1590 (FUN_005C1590)

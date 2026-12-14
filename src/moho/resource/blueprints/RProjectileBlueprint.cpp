@@ -25,9 +25,9 @@ namespace moho
    * Builds one randomized launch direction from blueprint direction lanes
    * (`DirectionX/Y/Z`) plus symmetric per-axis ranges.
    */
-  [[nodiscard]] Wm3::Vector3f* BuildRandomDirectionVector(
+  [[nodiscard]] moho::math::Vector3f* BuildRandomDirectionVector(
     CRandomStream* const randomStream,
-    Wm3::Vector3f* const destination,
+    moho::math::Vector3f* const destination,
     const RProjectileBlueprint* const blueprint
   )
   {
@@ -190,15 +190,15 @@ namespace moho
    * Samples one random unit axis and scales it by blueprint rotational speed
    * plus symmetric random spread, then converts degrees/sec to radians/sec.
    */
-  Wm3::Vector3f RProjectileBlueprint::GetAngularVelocity(
+  moho::math::Vector3f RProjectileBlueprint::GetAngularVelocity(
     CRandomStream* const randomStream
   ) const
   {
-    Wm3::Vector3f randomAxis{};
+    moho::math::Vector3f randomAxis{};
     randomAxis.x = randomStream->FRandGaussian();
     randomAxis.y = randomStream->FRandGaussian();
     randomAxis.z = randomStream->FRandGaussian();
-    Wm3::Vector3f::Normalize(&randomAxis);
+    moho::math::Vector3f::Normalize(&randomAxis);
 
     // 0x0051C8EC..0x0051C946 is CRandomStream::FRand(-range, range) inlined.
     const float randomRange = Physics.RotationalVelocityRange;
@@ -207,7 +207,7 @@ namespace moho
     constexpr float kDegreesToRadians = 0.017453292f;
     const float angularSpeed = (Physics.RotationalVelocity + randomOffset) * kDegreesToRadians;
 
-    Wm3::Vector3f angularVelocity{};
+    moho::math::Vector3f angularVelocity{};
     angularVelocity.x = randomAxis.x * angularSpeed;
     angularVelocity.y = randomAxis.y * angularSpeed;
     angularVelocity.z = randomAxis.z * angularSpeed;

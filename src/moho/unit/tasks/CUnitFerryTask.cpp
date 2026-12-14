@@ -167,7 +167,7 @@ namespace moho
    */
   CUnitFerryTask::CUnitFerryTask(
     IAiCommandDispatchImpl* const dispatch,
-    const Wm3::Vector3f& ferryPosition
+    const moho::math::Vector3f& ferryPosition
   )
     : CCommandTask(static_cast<CCommandTask*>(dispatch))
     , mDispatch(dispatch)
@@ -216,7 +216,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vec3f beaconPos = headCommand->mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f beaconPos = headCommand->mTarget.GetTargetPosGun(false);
     mBeacon.Set(
       CUnitCommand::CreateFerryBeacon(
         beaconBlueprint, *headCommand, mUnit->ArmyRef, beaconPos.x, beaconPos.y, beaconPos.z
@@ -241,7 +241,7 @@ namespace moho
     , mDispatch(static_cast<IAiCommandDispatchImpl*>(parentTask))
     , mCommandIndex(0)
     , mFollowsExistingRoute(false)
-    , mPos(targetUnit != nullptr ? targetUnit->GetPosition() : Wm3::Vector3f{})
+    , mPos(targetUnit != nullptr ? targetUnit->GetPosition() : moho::math::Vector3f{})
     , mRouteUnit()
     , mFerryUnit()
     , mBeacon()
@@ -303,7 +303,7 @@ namespace moho
    */
   CUnitFerryTask* CUnitFerryTask::CreateFromDispatch(
     IAiCommandDispatchImpl* const dispatch,
-    const Wm3::Vector3f& ferryPosition
+    const moho::math::Vector3f& ferryPosition
   )
   {
     auto* const raw = static_cast<CUnitFerryTask*>(::operator new(sizeof(CUnitFerryTask)));
@@ -714,7 +714,7 @@ namespace moho
           (mFerryUnit.HasValue() && dropoffCommand->mVarDat.mCmdType == EUnitCommandType::UNITCOMMAND_Move) ||
           (!mFerryUnit.HasValue() && dropoffCommand->mVarDat.mCmdType == EUnitCommandType::UNITCOMMAND_Ferry)
         ) {
-          const Wm3::Vec3f pickupPos = pickupCommand->mTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f pickupPos = pickupCommand->mTarget.GetTargetPosGun(false);
           const SNavGoal goal(mUnit->GetFootprint().ToCellPos(pickupPos));
           NewMoveTask(goal, mDispatch, 0, pickupCommand, 0);
           ++mCommandIndex;
@@ -771,7 +771,7 @@ namespace moho
     if (routeCommand == nullptr) {
       mCommandIndex = 0;
     } else {
-      const Wm3::Vec3f targetPos = routeCommand->mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f targetPos = routeCommand->mTarget.GetTargetPosGun(false);
       const SNavGoal unloadGoal(mUnit->GetFootprint().ToCellPos(targetPos));
 
       EntitySetTemplate<Unit> commandUnits{};
@@ -824,7 +824,7 @@ namespace moho
 
       CUnitCommand* const routeCommand = routeCommands.commands[static_cast<std::size_t>(index)].GetObjectPtr();
       if (routeCommand != nullptr) {
-        const Wm3::Vec3f targetPos = routeCommand->mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPos = routeCommand->mTarget.GetTargetPosGun(false);
         const SNavGoal goal(mUnit->GetFootprint().ToCellPos(targetPos));
         NewMoveTask(goal, mDispatch, 0, routeCommand, 0);
         return;
@@ -865,7 +865,7 @@ namespace moho
    */
   void CUnitFerryTask::ResumeFerryRoute()
   {
-    const Wm3::Vec3f& ownerPos = mUnit->GetPosition();
+    const moho::math::Vector3f& ownerPos = mUnit->GetPosition();
     const float deltaZ = ownerPos.z - mPos.z;
     const float deltaX = ownerPos.x - mPos.x;
     const float distance = std::sqrt((deltaZ * deltaZ) + (deltaX * deltaX));
@@ -959,21 +959,23 @@ namespace moho
         Unit* const beaconUnit = mBeacon.GetObjectPtr();
         CAiTarget& commandTarget = currentCommand->mTarget;
 
-        const Wm3::Vec3f targetPos = commandTarget.GetTargetPosGun(false);
-        const Wm3::Vec3f& beaconPos = beaconUnit->GetPosition();
+        const moho::math::Vector3f targetPos = commandTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f& beaconPos = beaconUnit->GetPosition();
         const float deltaZ = targetPos.z - beaconPos.z;
         const float deltaX = targetPos.x - beaconPos.x;
 
         if (std::sqrt((deltaZ * deltaZ) + (deltaX * deltaX)) > 1.0f) {
           // The beacon drifted off the command target: warp it back onto the
           // target position, snapped to the terrain surface.
-          VTransform warpTransform(Wm3::Vector3f(0.0f, 0.0f, 0.0f), Wm3::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f));
+          VTransform warpTransform(
+            moho::math::Vector3f(0.0f, 0.0f, 0.0f), moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)
+          );
 
-          const Wm3::Vec3f warpPos = commandTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f warpPos = commandTarget.GetTargetPosGun(false);
           warpTransform.pos_.x = warpPos.x;
           warpTransform.pos_.z = warpPos.z;
 
-          const Wm3::Vec3f surfaceProbePos = commandTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f surfaceProbePos = commandTarget.GetTargetPosGun(false);
           warpTransform.pos_.y = mUnit->SimulationRef->mMapData->GetSurface(surfaceProbePos);
 
           beaconUnit->Warp(warpTransform);
@@ -1062,7 +1064,7 @@ namespace moho
     archive->ReadInt(&mCommandIndex);
     archive->ReadBool(&mFollowsExistingRoute);
 
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mPos, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);
@@ -1092,7 +1094,7 @@ namespace moho
     archive->WriteInt(mCommandIndex);
     archive->WriteBool(mFollowsExistingRoute);
 
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mPos, owner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);

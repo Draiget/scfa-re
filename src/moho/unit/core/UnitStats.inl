@@ -140,7 +140,7 @@ EntitySetTemplate<Unit>* Unit::CollectAllOverlapping(
   // (0x00721FB0) into a fastvector_n<CollisionResult, 10>. The iterator owns
   // the acceptance test (inner-box containment for radius > 3, otherwise the
   // collision primitive's sphere test; no primitive -> skipped).
-  const Wm3::Sphere3f querySphere{unit->GetPosition(), 20.0f};
+  const moho::math::Sphere3f querySphere{unit->GetPosition(), 20.0f};
   gpg::core::FastVectorN<CollisionResult, 10> sphereHits{};
   unit->SimulationRef->mOGrid->ForAllEntitiesIterator(sphereHits, ENTITYTYPE_Unit, querySphere);
 
@@ -225,8 +225,8 @@ void Unit::LookForStructureRebuilder()
         continue;
       }
 
-      const Wm3::Vec3f targetPosition = command->mTarget.GetTargetPosGun(false);
-      const Wm3::Vec3f& myPosition = GetPosition();
+      const moho::math::Vector3f targetPosition = command->mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f& myPosition = GetPosition();
       const float deltaX = targetPosition.x - myPosition.x;
       const float deltaZ = targetPosition.z - myPosition.z;
       if (std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ)) >= 0.001f) {

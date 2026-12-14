@@ -3,7 +3,7 @@
 #pragma once
 
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/Sphere3.h"
 
 namespace moho
 {

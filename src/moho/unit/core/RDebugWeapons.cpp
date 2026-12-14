@@ -16,12 +16,13 @@
 #include "moho/ui/SDebugWorldText.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 }
 
 namespace
@@ -50,23 +51,23 @@ namespace
   // the engine uses: a rotation about X, which is what a label pitch is. It
   // then rotates via `Moho::MultQuadVec(&v47, &v41, &v36)`, not
   // `Wm3::MultiplyQuaternionVector`.
-  [[nodiscard]] Wm3::Vector3f BuildWeaponLabelOffset(
+  [[nodiscard]] moho::math::Vector3f BuildWeaponLabelOffset(
     const float angle,
     const float radius
   ) noexcept
   {
-    Wm3::Vector3f orbitOffset{};
+    moho::math::Vector3f orbitOffset{};
     orbitOffset.x = std::cos(angle) * radius;
     orbitOffset.y = std::sin(angle) * radius;
     orbitOffset.z = 0.0f;
 
-    Wm3::Quaternionf labelPitch{};
+    moho::math::Quaternionf labelPitch{};
     labelPitch.w = std::cos(kWeaponLabelPitch);
     labelPitch.x = std::sin(kWeaponLabelPitch);
     labelPitch.y = 0.0f;
     labelPitch.z = 0.0f;
 
-    Wm3::Vector3f out{};
+    moho::math::Vector3f out{};
     moho::MultQuadVec(&out, &orbitOffset, &labelPitch);
     return out;
   }
@@ -132,7 +133,7 @@ namespace moho
       return;
     }
 
-    const Wm3::Vector3f upAxis{0.0f, 1.0f, 0.0f};
+    const moho::math::Vector3f upAxis{0.0f, 1.0f, 0.0f};
 
     CEntityDbAllUnitsNode* node = sim->mEntityDB->AllUnitsEnd(0u);
     CEntityDbAllUnitsNode* const endNode = sim->mEntityDB->AllUnitsEnd();
@@ -156,7 +157,7 @@ namespace moho
           // fallback constant belongs here rather than inside the getter.
           const UnitWeapon* const weapon = attacker->GetWeapon(weaponIndex);
           const float radius = (weapon != nullptr) ? weapon->mAttributes.GetMaxRadius() : kDefaultWeaponRadius;
-          const Wm3::Vector3f unitPosition = unit->GetPosition();
+          const moho::math::Vector3f unitPosition = unit->GetPosition();
           debugCanvas->AddWireCircle(upAxis, unitPosition, radius, depth, kWeaponCirclePrecision);
 
           if (weaponBlueprints != nullptr && static_cast<std::size_t>(weaponIndex) < weaponBlueprintCount) {

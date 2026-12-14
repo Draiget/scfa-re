@@ -352,10 +352,10 @@ namespace moho::water::falls
         return false;
       }
       SWorldParticle particle = base;
-      particle.mPos = Wm3::Vector3<float>(p.x, p.y, p.z);
+      particle.mPos = moho::math::Vector3<float>(p.x, p.y, p.z);
       // The renderer's units are ticks: metres a tick, a tick squared, ticks.
-      particle.mDir = Wm3::Vector3<float>(p.vx * kTickSeconds, p.vy * kTickSeconds, p.vz * kTickSeconds);
-      particle.mAccel = Wm3::Vector3<float>(0.0f, p.ay * kTickSeconds * kTickSeconds, 0.0f);
+      particle.mDir = moho::math::Vector3<float>(p.vx * kTickSeconds, p.vy * kTickSeconds, p.vz * kTickSeconds);
+      particle.mAccel = moho::math::Vector3<float>(0.0f, p.ay * kTickSeconds * kTickSeconds, 0.0f);
       particle.mLifetime = p.lifetime / kTickSeconds;
       particle.mBeginSize = p.beginSize;
       particle.mEndSize = p.endSize;
@@ -574,8 +574,8 @@ namespace moho::water::falls
           const float rate = repeats / length;
           const float t0 = static_cast<float>(k) / static_cast<float>(strip.points - 1);
           const float t1 = static_cast<float>(k + 1) / static_cast<float>(strip.points - 1);
-          beam.mStart = Wm3::Vector3<float>(strip.x[k], strip.y[k], strip.z[k]);
-          beam.mEnd = Wm3::Vector3<float>(strip.x[k + 1], strip.y[k + 1], strip.z[k + 1]);
+          beam.mStart = moho::math::Vector3<float>(strip.x[k], strip.y[k], strip.z[k]);
+          beam.mEnd = moho::math::Vector3<float>(strip.x[k + 1], strip.y[k + 1], strip.z[k + 1]);
           beam.mWidth = 0.5f * (strip.width[k] + strip.width[k + 1]);
           beam.mRepeatRate = rate;
           // The shader scrolls the texture by the shift times the time in ticks: the streaks run at the speed of the

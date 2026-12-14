@@ -3,7 +3,7 @@
 #include "moho/unit/MotionPrepass.h"
 #include "moho/console/CConCommand.h"
 #include "moho/path/PathAhead.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "gpg/core/utils/Logging.h"
 #include "moho/sim/COGrid.h"
 
@@ -35,7 +35,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/path/PathTables.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/STIMap.h"
@@ -304,8 +304,8 @@ namespace
   std::int32_t MarchLineAndGatherCollisionSpans(
     moho::EntityOccupationManager& manager,
     gpg::core::FastVectorInline<moho::CollisionShapeBase*>& outSpans,
-    const Wm3::Vec3f& lineStart,
-    const Wm3::Vec3f& lineEnd
+    const moho::math::Vector3f& lineStart,
+    const moho::math::Vector3f& lineEnd
   )
   {
     outSpans.ResetStorageToInline();
@@ -398,8 +398,8 @@ namespace
   std::int32_t GatherUnmarkedEntitiesInLine(
     moho::EntityOccupationManager& manager,
     gpg::core::FastVectorInline<moho::Entity*>& outEntities,
-    const Wm3::Vec3f& lineStart,
-    const Wm3::Vec3f& lineEnd
+    const moho::math::Vector3f& lineStart,
+    const moho::math::Vector3f& lineEnd
   )
   {
     GatheredShapes shapes;
@@ -1027,7 +1027,7 @@ namespace moho
    * relinks bucket membership only when the rectangle changed.
    */
   void CollisionShapeBase::UpdateRect(
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   )
   {
     CollisionDBRect rect{};
@@ -1442,7 +1442,7 @@ namespace moho
    * from this grid's occupation manager into `outEntities`.
    */
   int COGrid::GatherUnmarkedEntities(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     const EEntityType flags,
     gpg::core::FastVectorInline<Entity*>& outEntities
   )
@@ -1507,8 +1507,8 @@ namespace moho
     };
   } // namespace
 
-  [[nodiscard]] static Wm3::AxisAlignedBox3f BuildAxisAlignedBoundsFromOrientedBox(
-    const Wm3::Box3f& box
+  [[nodiscard]] static moho::math::AxisAlignedBox3f BuildAxisAlignedBoundsFromOrientedBox(
+    const moho::math::Box3f& box
   ) noexcept
   {
     return moho::AxisAlignedBoundsFromBox(box);
@@ -1548,21 +1548,21 @@ namespace moho
   }
 
   [[nodiscard]] static bool AxisAlignedBoundsOverlapEntityBounds(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     const Entity& entity
   ) noexcept
   {
-    const Wm3::Vec3f& entityMin = entity.mAABox.Min;
-    const Wm3::Vec3f& entityMax = entity.mAABox.Max;
+    const moho::math::Vector3f& entityMin = entity.mAABox.Min;
+    const moho::math::Vector3f& entityMax = entity.mAABox.Max;
     return !(bounds.Min.x > entityMax.x) && !(entityMin.x > bounds.Max.x) && !(bounds.Min.y > entityMax.y) &&
       !(entityMin.y > bounds.Max.y) && !(bounds.Min.z > entityMax.z) && !(entityMin.z > bounds.Max.z);
   }
 
-  [[nodiscard]] static Wm3::AxisAlignedBox3f BuildAxisAlignedBoundsFromSphere(
-    const Wm3::Sphere3f& sphere
+  [[nodiscard]] static moho::math::AxisAlignedBox3f BuildAxisAlignedBoundsFromSphere(
+    const moho::math::Sphere3f& sphere
   ) noexcept
   {
-    Wm3::AxisAlignedBox3f bounds{};
+    moho::math::AxisAlignedBox3f bounds{};
     bounds.Min.x = sphere.Center.x - sphere.Radius;
     bounds.Min.y = sphere.Center.y - sphere.Radius;
     bounds.Min.z = sphere.Center.z - sphere.Radius;
@@ -1583,10 +1583,10 @@ namespace moho
   void COGrid::CollectEntitiesInBox(
     gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
     const EEntityType flags,
-    const Wm3::Box3f& box
+    const moho::math::Box3f& box
   )
   {
-    const Wm3::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(box);
+    const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(box);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
     gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
@@ -1648,7 +1648,7 @@ namespace moho
     /// One patrol task's kept candidates (see `COGrid::CollectPatrolCandidates`).
     struct SPatrolCandidates
     {
-      Wm3::Box3f mBox{};
+      moho::math::Box3f mBox{};
       const EntityOccupationManager* mGrid = nullptr;
       std::uint32_t mGeneration = 0u;
       std::uint32_t mSerial = 0u;
@@ -1805,7 +1805,7 @@ namespace moho
 
   void COGrid::CollectPatrolCandidates(
     gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
-    const Wm3::Box3f& box,
+    const moho::math::Box3f& box,
     const void* const owner
   )
   {
@@ -1829,7 +1829,7 @@ namespace moho
       );
     }
 
-    const Wm3::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(box);
+    const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(box);
     CollisionDBRect rect{};
     (void)func_AABoxToRect(&rect, queryBounds);
     int startX = 0;
@@ -1964,7 +1964,7 @@ namespace moho
    */
   void GatherUnmarkedUnitsInBox(
     COGrid& grid,
-    const Wm3::AxisAlignedBox3f& box,
+    const moho::math::AxisAlignedBox3f& box,
     gpg::core::FastVectorInline<CollisionResult>& into
   )
   {
@@ -2011,7 +2011,7 @@ namespace moho
     const std::uint8_t sizeZ = queryFootprint.mSizeZ;
     const std::uint8_t maxSpan = (sizeX <= sizeZ) ? sizeZ : sizeX;
 
-    Wm3::AxisAlignedBox3f box{};
+    moho::math::AxisAlignedBox3f box{};
     box.Min.x = static_cast<float>(cellPos.x);
     box.Max.x = static_cast<float>(cellPos.x + maxSpan);
     box.Min.y = -1000.0f;
@@ -2036,12 +2036,12 @@ namespace moho
 
     // Precise oriented-box intersection using the query unit's footprint
     // half-extents (X, 1000, Z), centered on the query box XZ midpoint.
-    const Wm3::Vector3f boxCenter{(box.Max.x + box.Min.x) * 0.5f, 0.0f, (box.Max.z + box.Min.z) * 0.5f};
-    const Wm3::Box3f queryBox(
+    const moho::math::Vector3f boxCenter{(box.Max.x + box.Min.x) * 0.5f, 0.0f, (box.Max.z + box.Min.z) * 0.5f};
+    const moho::math::Box3f queryBox(
       boxCenter,
-      Wm3::Vector3f{1.0f, 0.0f, 0.0f},
-      Wm3::Vector3f{0.0f, 1.0f, 0.0f},
-      Wm3::Vector3f{0.0f, 0.0f, 1.0f},
+      moho::math::Vector3f{1.0f, 0.0f, 0.0f},
+      moho::math::Vector3f{0.0f, 1.0f, 0.0f},
+      moho::math::Vector3f{0.0f, 0.0f, 1.0f},
       static_cast<float>(queryFootprint.mSizeX) * 0.5f,
       1000.0f,
       static_cast<float>(queryFootprint.mSizeZ) * 0.5f
@@ -2096,12 +2096,13 @@ namespace moho
 
   // Rotates a vector by a quaternion (defined in Sim.cpp) — same free helper the
   // sibling manipulator/formation TUs forward-declare.
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
   // Quaternion rotating a movement direction 90 degrees about +Y (built from a
   // 45-degree half-angle) — quat_45deg1 (register_quat_45deg1, FUN_00BDA970).
   // Stored (w, x, y, z): cos(pi/4)=sin(pi/4)=0.70710677.
-  constexpr Wm3::Quaternionf kSweptPathCrossRotation{0.70710677f, 0.0f, 0.70710677f, 0.0f};
+  constexpr moho::math::Quaternionf kSweptPathCrossRotation{0.70710677f, 0.0f, 0.70710677f, 0.0f};
 
   /**
    * Address: 0x007216D0 (FUN_007216D0, Moho::SweptPathBlockedByUnit)
@@ -2120,8 +2121,8 @@ namespace moho
   [[nodiscard]] bool SweptPathBlockedByUnit(
     COGrid& grid,
     Unit* const unit,
-    const Wm3::Vector3f& fromCenter,
-    const Wm3::Vector3f& toCenter,
+    const moho::math::Vector3f& fromCenter,
+    const moho::math::Vector3f& toCenter,
     const int mode
   )
   {
@@ -2132,26 +2133,26 @@ namespace moho
     }
 
     // 0x0072173D: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0.
-    const Wm3::Vector3f segment{toCenter.x - fromCenter.x, 0.0f, toCenter.z - fromCenter.z};
-    Wm3::Vector3f direction{};
+    const moho::math::Vector3f segment{toCenter.x - fromCenter.x, 0.0f, toCenter.z - fromCenter.z};
+    moho::math::Vector3f direction{};
     (void)NormalizeVectorInto(&direction, segment);
 
     const RUnitBlueprint* const blueprint = unit->GetBlueprint();
-    const Wm3::Vector3f center{
+    const moho::math::Vector3f center{
       (fromCenter.x + toCenter.x) * 0.5f, (fromCenter.y + toCenter.y) * 0.5f, (fromCenter.z + toCenter.z) * 0.5f
     };
 
-    Wm3::Vector3f crossAxis;
+    moho::math::Vector3f crossAxis;
     (void)MultQuadVec(&crossAxis, &direction, &kSweptPathCrossRotation);
 
     const float dx = fromCenter.x - toCenter.x;
     const float dz = fromCenter.z - toCenter.z;
     const float halfLength = std::sqrt((dz * dz) + (dx * dx)) * 0.5f;
 
-    const Wm3::Box3f sweptBox(
+    const moho::math::Box3f sweptBox(
       center,
       crossAxis,
-      Wm3::Vector3f{0.0f, 1.0f, 0.0f},
+      moho::math::Vector3f{0.0f, 1.0f, 0.0f},
       direction,
       static_cast<float>(blueprint->mSizeX) * 0.55555558f,
       1000.0f,
@@ -2163,7 +2164,7 @@ namespace moho
     // and the first blocker ends the scan. Same candidates, same tests, same answer as collecting
     // every hit through CollectEntitiesInBox first.
     if (sim_SweptProbeEarlyOut) {
-      const Wm3::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(sweptBox);
+      const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(sweptBox);
       GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
       gpg::core::FastVectorInline<Entity*>& gathered = gatherScratch.Get();
       const int gatheredCount = grid.GatherUnmarkedEntities(queryBounds, ENTITYTYPE_Unit, gathered);
@@ -2241,10 +2242,10 @@ namespace moho
     const float halfSizeX = static_cast<float>(footprint.mSizeX) * 0.5f;
     const float halfSizeZ = static_cast<float>(footprint.mSizeZ) * 0.5f;
 
-    const Wm3::Vector3f fromCenter{
+    const moho::math::Vector3f fromCenter{
       halfSizeX + static_cast<float>(fromCell.x), 0.0f, halfSizeZ + static_cast<float>(fromCell.z)
     };
-    const Wm3::Vector3f toCenter{
+    const moho::math::Vector3f toCenter{
       halfSizeX + static_cast<float>(toCell.x), 0.0f, halfSizeZ + static_cast<float>(toCell.z)
     };
 
@@ -2262,10 +2263,10 @@ namespace moho
   void COGrid::ForAllEntitiesIterator(
     gpg::core::FastVectorInline<CollisionResult>& outCollisions,
     const EEntityType flags,
-    const Wm3::Sphere3f& sphere
+    const moho::math::Sphere3f& sphere
   )
   {
-    const Wm3::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromSphere(sphere);
+    const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromSphere(sphere);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
     gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
@@ -2295,7 +2296,7 @@ namespace moho
 
     constexpr float kInnerBoundsScale = 0.70700002f;
     const float innerRadius = sphere.Radius * kInnerBoundsScale;
-    Wm3::AxisAlignedBox3f innerBounds{};
+    moho::math::AxisAlignedBox3f innerBounds{};
     innerBounds.Min.x = sphere.Center.x - innerRadius;
     innerBounds.Min.y = sphere.Center.y - innerRadius;
     innerBounds.Min.z = sphere.Center.z - innerRadius;
@@ -2334,8 +2335,8 @@ namespace moho
    */
   void COGrid::GetEntityCollisionsInLine(
     gpg::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
-    const Wm3::Vec3f& lineStart,
-    const Wm3::Vec3f& lineEnd
+    const moho::math::Vector3f& lineStart,
+    const moho::math::Vector3f& lineEnd
   )
   {
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
@@ -2472,7 +2473,7 @@ namespace moho
    */
   CollisionDBRect* func_AABoxToRect(
     CollisionDBRect* const out,
-    const Wm3::AxisAlignedBox3f& box
+    const moho::math::AxisAlignedBox3f& box
   )
   {
     const int minCellX = fa::FloorToIntX87(box.Min.x) >> kWorldToCollisionCellShift;
@@ -2533,7 +2534,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& unitPosition = ownerUnit->GetPosition();
+      const moho::math::Vector3f& unitPosition = ownerUnit->GetPosition();
       const SCoordsVec2 unitPosXZ{unitPosition.x, unitPosition.z};
       const RUnitBlueprint* const unitBlueprint = ownerUnit->GetBlueprint();
       const gpg::Rect2f unitSkirtRect = unitBlueprint->GetSkirtRect(unitPosXZ);
@@ -2573,7 +2574,7 @@ namespace moho
     const float radius,
     COGrid& grid,
     const EEntityType type,
-    const Wm3::Vector3f& center,
+    const moho::math::Vector3f& center,
     const std::uint64_t skipArmies
   )
   {
@@ -2581,9 +2582,9 @@ namespace moho
 
     // AABB around the query centre with an effectively unbounded vertical extent
     // (matches the binary's -10000 / +10000 Y lanes).
-    const Wm3::AxisAlignedBox3f queryBounds{
-      Wm3::Vector3f{center.x - radius, -10000.0f, center.z - radius},
-      Wm3::Vector3f{center.x + radius, 10000.0f, center.z + radius},
+    const moho::math::AxisAlignedBox3f queryBounds{
+      moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
+      moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
     };
 
     CollisionDBRect gatherRect{};

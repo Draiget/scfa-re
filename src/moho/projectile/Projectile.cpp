@@ -21,8 +21,8 @@
 #include "moho/math/GridPos.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
-#include "moho/math/Wm3Segment3ScfaExtras.h"
-#include "moho/math/Wm3Queries.h"
+#include "moho/math/Segment3.h"
+#include "moho/math/GeomQueries.h"
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
@@ -47,7 +47,7 @@
 #include "moho/task/CTask.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/core/Unit.h"
-#include "Wm3Segment3.h"
+#include "moho/math/Segment3.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
@@ -120,7 +120,7 @@ namespace
   // FUN_005D1E70 (func_VecLimitLengthTo); canonical body in
   // moho/math/Vector3f.cpp. MotionTick's max-speed cap.
   void ClampVectorToMaxLength(
-    Wm3::Vector3f& vec,
+    moho::math::Vector3f& vec,
     const float maxLength
   ) noexcept
   {
@@ -132,9 +132,9 @@ namespace
   // linkable). Returns the component of `vector` along `axis`
   // (axis * dot(vector,axis)/|axis|^2); zero when `axis` is degenerate. Used by
   // UpdateTracking's velocity-align to snap velocity onto the new forward axis.
-  [[nodiscard]] Wm3::Vector3f ProjectVectorOntoAxisLocal(
-    const Wm3::Vector3f& axis,
-    const Wm3::Vector3f& vector
+  [[nodiscard]] moho::math::Vector3f ProjectVectorOntoAxisLocal(
+    const moho::math::Vector3f& axis,
+    const moho::math::Vector3f& vector
   ) noexcept
   {
     const float axisLengthSq = (axis.x * axis.x) + (axis.y * axis.y) + (axis.z * axis.z);
@@ -144,7 +144,7 @@ namespace
     }
     // 0x0069A2E4..0x0069A2FD: dot summed (y + z) + x.
     const float scale = (((vector.y * axis.y) + (vector.z * axis.z)) + (vector.x * axis.x)) / axisLengthSq;
-    return Wm3::Vector3f{axis.x * scale, axis.y * scale, axis.z * scale};
+    return moho::math::Vector3f{axis.x * scale, axis.y * scale, axis.z * scale};
   }
 
   /**
@@ -212,9 +212,9 @@ namespace moho
   )
     : Entity(sim, kProjectileCollisionBucketFlags)
   {
-    mVelocity = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
-    mLocalAngularVelocity = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
-    mScaleVelocity = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mVelocity = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+    mLocalAngularVelocity = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+    mScaleVelocity = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mImpactInterpolation = kProjectileUnsetValue;
     mCollideSurface = false;
     mDoCollision = false;
@@ -227,7 +227,7 @@ namespace moho
     mTurnRateDegrees = 0.0f;
     mMaxSpeed = 0.0f;
     mAcceleration = 0.0f;
-    mBallisticAcceleration = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mBallisticAcceleration = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mDamage = 0.0f;
     mDamageRadius = 0.0f;
 
@@ -236,18 +236,18 @@ namespace moho
     mTargetPosData.targetIsMobile = false;
     mTargetPosData.PickTargetPoint();
 
-    mCachedAimPoint = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mCachedAimPoint = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mKeepLastAimLatch = false;
-    mImpactPosition = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mImpactPosition = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mLifetimeEnd = 0u;
     mBelowWater = false;
     mBounceLimit = 0;
     mGroundTick = 0;
     mDirectAwayFromGround = false;
-    mGroundDirection = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mGroundDirection = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mBounceVelocityDamping = kProjectileBounceVelocityDampingDefault;
     mZigZagNextTick = 0;
-    mZigZagRandomOffset = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mZigZagRandomOffset = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mImpactType = IMPACT_Air;
     mAttributes = CProjectileAttributes();
     mIsChildProjectile = false;
@@ -329,7 +329,7 @@ namespace moho
 
     CRandomStream* const rng = sim->mRngState;
 
-    mVelocity = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mVelocity = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mLocalAngularVelocity = blueprint->GetAngularVelocity(rng);
 
     mImpactInterpolation = kProjectileUnsetValue; // flt_E4F6E8 == -1.0
@@ -349,9 +349,10 @@ namespace moho
 
     // Ballistic acceleration = UseGravity(0/1) * sim gravity vector.
     {
-      const Wm3::Vector3f& gravity = sim->mPhysConstants->mGravity;
+      const moho::math::Vector3f& gravity = sim->mPhysConstants->mGravity;
       const float useGravity = static_cast<float>(blueprint->Physics.UseGravity);
-      mBallisticAcceleration = Wm3::Vector3f{useGravity * gravity.x, useGravity * gravity.y, useGravity * gravity.z};
+      mBallisticAcceleration =
+        moho::math::Vector3f{useGravity * gravity.x, useGravity * gravity.y, useGravity * gravity.z};
     }
 
     mDamage = damage;
@@ -359,17 +360,17 @@ namespace moho
     mDamageTypeName = damageTypeName;
 
     // Runtime-lane defaults (asm zero-init block 0x0069B33E-0069B432).
-    mCachedAimPoint = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mCachedAimPoint = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mKeepLastAimLatch = false;
-    mImpactPosition = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mImpactPosition = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mBounceLimit = 0;
     mGroundTick = 0;
     mBelowWater = false;
     mDirectAwayFromGround = false;
-    mGroundDirection = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mGroundDirection = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mBounceVelocityDamping = blueprint->Physics.BounceVelDamp;
     mZigZagNextTick = 0;
-    mZigZagRandomOffset = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mZigZagRandomOffset = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mImpactType = IMPACT_Air;
 
     mAttributes.mBlueprint = const_cast<RProjectileBlueprint*>(blueprint);
@@ -417,15 +418,15 @@ namespace moho
     Entity* const launcherEntity = mLauncherWeak.GetObjectPtr();
     if (blueprint->Physics.RealisticOrdinance != 0 && launcherEntity != nullptr) {
       // Inherit the launcher's velocity (scaled to per-tick units).
-      const Wm3::Vec3f launcherVelocity = launcherEntity->GetVelocity();
-      mVelocity = Wm3::Vector3f{
+      const moho::math::Vector3f launcherVelocity = launcherEntity->GetVelocity();
+      mVelocity = moho::math::Vector3f{
         launcherVelocity.x * 10.0f,
         launcherVelocity.y * 10.0f,
         launcherVelocity.z * 10.0f,
       };
 
       if (mTargetPosData.HasTarget() && launcherEntity->IsUnit() != nullptr) {
-        Wm3::Vec3f aimPoint = mTargetPosData.GetTargetPosGun(false);
+        moho::math::Vector3f aimPoint = mTargetPosData.GetTargetPosGun(false);
 
         Unit* const launcherUnit = launcherEntity->IsUnit();
         // 0x0069B66A: calls CAiTarget::IsMobile (FUN_005E2D90) on the caller's
@@ -434,7 +435,7 @@ namespace moho
           Unit* const predictUnit = launcherEntity->IsUnit();
           const float precision = predictUnit->GetBlueprint()->Air.PredictAheadForBombDrop;
           Entity* const targetEntity = mTargetPosData.GetEntity();
-          Wm3::Vec3f predicted{};
+          moho::math::Vector3f predicted{};
           (void)targetEntity->IsUnit()->PredictAheadBomb(&predicted, precision);
           aimPoint = predicted;
         }
@@ -442,7 +443,7 @@ namespace moho
         // Steer the inherited horizontal velocity toward the aim point relative
         // to the launcher, preserving the inherited speed. The Y lane is left
         // untouched (steer vector's Y is forced to 0 before VecSetLength).
-        Wm3::Vector3f steerHorizontal{
+        moho::math::Vector3f steerHorizontal{
           aimPoint.x - launcherEntity->mVarDat.mCurTransform.pos_.x,
           0.0f,
           aimPoint.z - launcherEntity->mVarDat.mCurTransform.pos_.z,
@@ -498,7 +499,7 @@ namespace moho
       const float forwardZ = 1.0f - (((qx * qx) + (qy * qy)) * 2.0f);
 
       const float initialSpeed = blueprint->GetRandomInitialSpeed(rng);
-      mVelocity = Wm3::Vector3f{forwardX * initialSpeed, forwardY * initialSpeed, forwardZ * initialSpeed};
+      mVelocity = moho::math::Vector3f{forwardX * initialSpeed, forwardY * initialSpeed, forwardZ * initialSpeed};
     }
 
     // Draw scale = Display.UniformScale + rand(±Display.MeshScaleRange).
@@ -520,14 +521,14 @@ namespace moho
     {
       const float scaleVelocity =
         RandomSymmetricAround(rng, blueprint->Display.MeshScaleVelocity, blueprint->Display.MeshScaleVelocityRange);
-      mScaleVelocity = Wm3::Vector3f{scaleVelocity, scaleVelocity, scaleVelocity};
+      mScaleVelocity = moho::math::Vector3f{scaleVelocity, scaleVelocity, scaleVelocity};
     }
 
     // Write current / previous / pending transforms verbatim from the launch
     // transform. Every orientation lane is a `Wm3::Quatf` now, so this is the
     // straight 4-float copy the binary does rather than a tuple-order rebuild
     // through a `moho::Vector4f`.
-    const Wm3::Quatf& launchOrientation = launchTransform.orient_;
+    const moho::math::Quaternionf& launchOrientation = launchTransform.orient_;
     mPendingTransform.orient_ = launchOrientation;
     mPendingTransform.pos_ = launchTransform.pos_;
     mVarDat.mCurTransform.orient_ = launchOrientation;
@@ -547,8 +548,8 @@ namespace moho
             mKeepLastAimLatch = true;
           }
         }
-        const Wm3::Vec3f gunPos = mTargetPosData.GetTargetPosGun(false);
-        mCachedAimPoint = Wm3::Vector3f{gunPos.x, gunPos.y, gunPos.z};
+        const moho::math::Vector3f gunPos = mTargetPosData.GetTargetPosGun(false);
+        mCachedAimPoint = moho::math::Vector3f{gunPos.x, gunPos.y, gunPos.z};
       } else {
         // Tracking with no live target: destroy immediately and skip layer/mesh.
         this->Destroy();
@@ -825,7 +826,7 @@ namespace moho
     tran.pos_ = mVarDat.mCurTransform.pos_;
 
     // Advance mesh draw-scale by scale velocity (per-tick).
-    const Wm3::Vector3f startVelocity = mVelocity;
+    const moho::math::Vector3f startVelocity = mVelocity;
     mVarDat.mScale.x += mScaleVelocity.x * kProjectileTickSeconds;
     mVarDat.mScale.y += mScaleVelocity.y * kProjectileTickSeconds;
     mVarDat.mScale.z += mScaleVelocity.z * kProjectileTickSeconds;
@@ -886,7 +887,7 @@ namespace moho
       const float qy = tran.orient_.y;
       const float qz = tran.orient_.z;
       const float qw = tran.orient_.w;
-      const Wm3::Vector3f forward{
+      const moho::math::Vector3f forward{
         ((qz * qx) + (qw * qy)) * 2.0f,
         ((qy * qz) - (qw * qx)) * 2.0f,
         1.0f - (((qx * qx) + (qy * qy)) * 2.0f),
@@ -911,37 +912,37 @@ namespace moho
       // scales `spinAxis` to the length of the current mLocalAngularVelocity).
       const bool reproject = mVelocityAlign || mTrackTarget || mStayUpright;
       if (reproject) {
-        Wm3::Vector3f spinAxis;
+        moho::math::Vector3f spinAxis;
         if (mVelocityAlign || mTrackTarget) {
-          spinAxis = Wm3::Vector3f{0.0f, 0.0f, 1.0f}; // local forward
+          spinAxis = moho::math::Vector3f{0.0f, 0.0f, 1.0f}; // local forward
         } else {
-          spinAxis = Wm3::Vector3f{0.0f, 1.0f, 0.0f}; // local up (stay-upright)
+          spinAxis = moho::math::Vector3f{0.0f, 1.0f, 0.0f}; // local up (stay-upright)
         }
-        Wm3::Vector3f rescaled{};
+        moho::math::Vector3f rescaled{};
         (void)moho::VecSetLengthTo(&rescaled, &mLocalAngularVelocity, &spinAxis);
         mLocalAngularVelocity = rescaled;
       }
 
       // Build the per-tick spin quaternion from the (scaled) angular velocity
       // treated as an axis-angle vector (asm 0x0069C384 func_VecToQuatB).
-      const Wm3::Vector3f spinAxisAngle{
+      const moho::math::Vector3f spinAxisAngle{
         mLocalAngularVelocity.x * kProjectileTickSeconds,
         mLocalAngularVelocity.y * kProjectileTickSeconds,
         mLocalAngularVelocity.z * kProjectileTickSeconds,
       };
-      Wm3::Quaternionf spin;
+      moho::math::Quaternionf spin;
       moho::QuatFromAxisAngleVector(&spin, spinAxisAngle);
 
       // The new orientation is orientation * spin, the spin applied in the
       // projectile's own frame (asm 0x0069C3AC-0x0069C4A1). Lane 0 is the
       // scalar; each lane keeps the binary's operation order so the result is
       // bit-identical, which a sim checksum needs.
-      const Wm3::Quaternionf& o = tran.orient_;
+      const moho::math::Quaternionf& o = tran.orient_;
       const float w = ((spin.w * o.w) - (spin.x * o.x) - (spin.y * o.y)) - (spin.z * o.z);
       const float x = ((spin.x * o.w) + (spin.z * o.y) + (o.x * spin.w)) - (spin.y * o.z);
       const float y = ((spin.y * o.w) + (spin.x * o.z) + (o.y * spin.w)) - (spin.z * o.x);
       const float z = ((spin.z * o.w) + (spin.y * o.x) + (o.z * spin.w)) - (spin.x * o.y);
-      tran.orient_ = Wm3::Quatf{w, x, y, z};
+      tran.orient_ = moho::math::Quaternionf{w, x, y, z};
     }
 
     // Underwater clamp: keep the projectile just below the surface.
@@ -968,12 +969,12 @@ namespace moho
 
     if (dbg_Projectile) {
       CDebugCanvas* const canvas = SimulationRef->GetDebugCanvas();
-      const Wm3::Quaternionf drawOrient{tran.orient_.x, tran.orient_.y, tran.orient_.z, tran.orient_.w};
+      const moho::math::Quaternionf drawOrient{tran.orient_.x, tran.orient_.y, tran.orient_.z, tran.orient_.w};
       canvas->AddWireCoords(tran.pos_, drawOrient, 1.0f);
       if (mImpactInterpolation >= 0.0f) {
         canvas->AddLine(mImpactPosition, mVarDat.mCurTransform.pos_, 0xFF00FF00u);
         canvas->AddLine(mPendingTransform.pos_, mImpactPosition, 0xFFFF0000u);
-        const Wm3::Quaternionf kIdentity{1.0f, 0.0f, 0.0f, 0.0f};
+        const moho::math::Quaternionf kIdentity{1.0f, 0.0f, 0.0f, 0.0f};
         canvas->AddWireCoords(mImpactPosition, kIdentity, 1.0f);
       } else {
         canvas->AddLine(mPendingTransform.pos_, mVarDat.mCurTransform.pos_, 0xFF00FF00u);
@@ -990,9 +991,10 @@ namespace moho
         if (canBounce) {
           // Reflect the velocity about the terrain normal and store the bounce
           // direction for next tick's mDirectAwayFromGround install.
-          const Wm3::Vec3f normal = SimulationRef->mMapData->GetTerrainNormal(mImpactPosition.x, mImpactPosition.z);
+          const moho::math::Vector3f normal =
+            SimulationRef->mMapData->GetTerrainNormal(mImpactPosition.x, mImpactPosition.z);
           const float damp = mBounceVelocityDamping;
-          const Wm3::Vector3f damped{
+          const moho::math::Vector3f damped{
             mVelocity.x * damp,
             mVelocity.y * damp,
             mVelocity.z * damp,
@@ -1004,8 +1006,8 @@ namespace moho
           mGroundDirection.z = damped.z - (normal.z * twoDot);
 
           // Nudge the impact position along the reflected (negated) velocity.
-          const Wm3::Vector3f awayDir{-mVelocity.x, -mVelocity.y, -mVelocity.z};
-          Wm3::Vector3f awayNorm{};
+          const moho::math::Vector3f awayDir{-mVelocity.x, -mVelocity.y, -mVelocity.z};
+          moho::math::Vector3f awayNorm{};
           // 0x0069C723: FUN_0044F7E0 (zero unless the length is positive).
           (void)moho::NormalizeVectorInto(&awayNorm, awayDir);
           mImpactPosition.x += awayNorm.x * kProjectileHalfTickBlend;
@@ -1020,11 +1022,11 @@ namespace moho
 
       // 0x0069C7A7: `comiss interp, 0.001; jbe -> 1000`, so NaN also yields 1000.
       const float pendingScale = (interp > 0.001f) ? (1.0f / interp) : 1000.0f;
-      Wm3::Quaternionf lerped;
+      moho::math::Quaternionf lerped;
       // Both lanes are `Wm3::Quatf`; these used to be rebuilt lane by lane
       // against the old `moho::Vector4f` spelling of the same words.
-      const Wm3::Quaternionf& currentOrient = mVarDat.mCurTransform.orient_;
-      const Wm3::Quaternionf& pendingOrient = mPendingTransform.orient_;
+      const moho::math::Quaternionf& currentOrient = mVarDat.mCurTransform.orient_;
+      const moho::math::Quaternionf& pendingOrient = mPendingTransform.orient_;
       moho::QuatLERP(&pendingOrient, &currentOrient, &lerped, mImpactInterpolation);
       // `QuatLERP` blends all four lanes symmetrically, so its result carries
       // the same convention as the two inputs and is stored as it is. Rebuilding
@@ -1179,7 +1181,7 @@ namespace moho
     }
 
     // Reset impact state (asm 0x0069E114-0069E177).
-    mImpactPosition = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    mImpactPosition = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     // Unlink the collided-entity weak link from its owner chain.
     mCollidedEntityWeak.UnlinkFromOwnerChain();
     mImpactType = IMPACT_Invalid;
@@ -1222,7 +1224,7 @@ namespace moho
     }
 
     STIMap* const mapData = SimulationRef->mMapData;
-    Wm3::Vector3f aim = mCachedAimPoint;
+    moho::math::Vector3f aim = mCachedAimPoint;
 
     // Lead-target prediction (asm 0x0069C9A0-0x0069CB39). Only when lead-target is
     // enabled and the projectile has positive top speed. One Newton refinement of
@@ -1233,27 +1235,27 @@ namespace moho
       // the object whose GetVelocity (vtable +0x3C) is read.
       Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
       if (targetEntity != nullptr) {
-        const Wm3::Vec3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15 (+0x3C)
+        const moho::math::Vector3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15 (+0x3C)
         // 0x0069CA03..0x0069CA0B: the reciprocal of the per-tick speed is formed
         // once and multiplied in; there is no separate positive-speed guard.
         const float inversePerTickSpeed = 1.0f / (mMaxSpeed * kProjectileTickSeconds);
-        const Wm3::Vector3f aim0 = aim;
-        const Wm3::Vector3f& projectilePos = trn.pos_;
+        const moho::math::Vector3f aim0 = aim;
+        const moho::math::Vector3f& projectilePos = trn.pos_;
 
-        const auto leadAt = [&](const Wm3::Vector3f& fromPoint) {
+        const auto leadAt = [&](const moho::math::Vector3f& fromPoint) {
           const float dx = projectilePos.x - fromPoint.x;
           const float dy = projectilePos.y - fromPoint.y;
           const float dz = projectilePos.z - fromPoint.z;
           // 0x0069CA38..0x0069CA52 / 0x0069CAB9..0x0069CAD2: (dx² + dz²) + dy².
           const float t = std::sqrt(((dx * dx) + (dz * dz)) + (dy * dy)) * inversePerTickSpeed;
-          return Wm3::Vector3f{
+          return moho::math::Vector3f{
             aim0.x + targetVelocity.x * t,
             aim0.y + targetVelocity.y * t,
             aim0.z + targetVelocity.z * t,
           };
         };
 
-        const Wm3::Vector3f predicted = leadAt(aim0); // t1 = |P - aim0| / speed
+        const moho::math::Vector3f predicted = leadAt(aim0); // t1 = |P - aim0| / speed
         aim = leadAt(predicted);                      // t2 = |P - predicted| / speed
       }
     }
@@ -1269,7 +1271,7 @@ namespace moho
     }
 
     // Steering direction from current position (trn.pos_) to the aim point.
-    Wm3::Vector3f steer{
+    moho::math::Vector3f steer{
       aim.x - trn.pos_.x,
       aim.y - trn.pos_.y,
       aim.z - trn.pos_.z,
@@ -1278,7 +1280,7 @@ namespace moho
     // 0x0069CBB8..0x0069CC50: while held underwater, a steer pointing behind the
     // current forward axis loses its vertical component.
     if (mStayUnderwater && mBelowWater) {
-      const Wm3::Quatf& q = trn.orient_;
+      const moho::math::Quaternionf& q = trn.orient_;
       const float forwardX = ((q.w * q.y) + (q.z * q.x)) * 2.0f;
       const float forwardY = ((q.z * q.y) - (q.w * q.x)) * 2.0f;
       const float forwardZ = 1.0f - (((q.y * q.y) + (q.x * q.x)) * 2.0f);
@@ -1328,7 +1330,7 @@ namespace moho
         // Jittered aim point = pos + normalize(steer)*mMaxSpeed + rndOffset*blend,
         // with the vertical clamped above terrain (+0.5) and, unless underwater,
         // above the water surface (+0.5) (asm 0x0069CDFE-0x0069CF65).
-        Wm3::Vector3f steerDir{};
+        moho::math::Vector3f steerDir{};
         // 0x0069CE14: FUN_0044F7E0 (zero unless the length is positive).
         (void)moho::NormalizeVectorInto(&steerDir, steer);
 
@@ -1385,7 +1387,7 @@ namespace moho
         const float t = (waterLine - trn.pos_.y) / forwardY;
         // Only when the surface is reached within one forward unit (asm 0x0069D047: t < 1.0).
         if (t < 1.0f) {
-          Wm3::Vector3f clippedForward{forwardX, forwardY * t, forwardZ};
+          moho::math::Vector3f clippedForward{forwardX, forwardY * t, forwardZ};
           // 0x0069D054..0x0069D073: summed (z² + y²) + x².
           const float lenSq = ((clippedForward.z * clippedForward.z) + (clippedForward.y * clippedForward.y)) +
             (clippedForward.x * clippedForward.x);
@@ -1401,7 +1403,7 @@ namespace moho
             const float upX = ((qy * qx) - (qz * qw)) * 2.0f;
             const float upY = 1.0f - (((qz * qz) + (qx * qx)) * 2.0f);
             const float upZ = ((qy * qz) + (qw * qx)) * 2.0f;
-            trn.orient_ = moho::COORDS_Orient(Wm3::Vector3f{upX, upY, upZ});
+            trn.orient_ = moho::COORDS_Orient(moho::math::Vector3f{upX, upY, upZ});
           }
         }
       }
@@ -1414,7 +1416,7 @@ namespace moho
       const float qy = trn.orient_.y;
       const float qz = trn.orient_.z;
       const float qw = trn.orient_.w;
-      const Wm3::Vector3f forward{
+      const moho::math::Vector3f forward{
         ((qz * qx) + (qw * qy)) * 2.0f,
         ((qy * qz) - (qw * qx)) * 2.0f,
         1.0f - (((qx * qx) + (qy * qy)) * 2.0f),
@@ -1447,12 +1449,12 @@ namespace moho
   {
 
     // Swept segment this tick: current world position -> pending position.
-    const Wm3::Vector3f& curPos = mVarDat.mCurTransform.pos_;
-    const Wm3::Vector3f& nextPos = mPendingTransform.pos_;
+    const moho::math::Vector3f& curPos = mVarDat.mCurTransform.pos_;
+    const moho::math::Vector3f& nextPos = mPendingTransform.pos_;
 
     // Two-endpoint segment (Origin=midpoint, Direction=normalized, Extent=half
     // length) via the recovered FA ctor (FUN_004FE130). asm 0x0069D247.
-    const Wm3::Segment3f segment = Wm3::MakeSegment3fFromEndpoints(curPos, nextPos);
+    const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(curPos, nextPos);
     // Distance travelled this tick = segment half-extent * 2.0 (ds:flt_DFEB0C == 2.0).
     const float distMoved = segment.Extent * 2.0f;
 
@@ -1493,22 +1495,22 @@ namespace moho
       if (crossing != EWaterCrossing::None) {
         // 0x0069D2E2..0x0069D3FB: an unbounded line from curPos along the
         // normalized step against the y == waterElevation plane.
-        Wm3::Vector3f stepDirection{};
-        const Wm3::Vector3f step{nextPos.x - curPos.x, nextPos.y - curPos.y, nextPos.z - curPos.z};
+        moho::math::Vector3f stepDirection{};
+        const moho::math::Vector3f step{nextPos.x - curPos.x, nextPos.y - curPos.y, nextPos.z - curPos.z};
         (void)NormalizeVectorInto(&stepDirection, step);
         const GeomLine3 waterLine{
-          Wm3::Vec3f(curPos.x, curPos.y, curPos.z),
-          Wm3::Vec3f(stepDirection.x, stepDirection.y, stepDirection.z),
+          moho::math::Vector3f(curPos.x, curPos.y, curPos.z),
+          moho::math::Vector3f(stepDirection.x, stepDirection.y, stepDirection.z),
           gpg::nInf,
           gpg::pInf,
         };
-        const VecDist waterPlane{Wm3::Vec3f(0.0f, 1.0f, 0.0f), waterElevation};
+        const VecDist waterPlane{moho::math::Vector3f(0.0f, 1.0f, 0.0f), waterElevation};
         CGeomHitResult waterHit{gpg::NaN, 0.0f};
-        const Wm3::Vec3f planeHit = PlaneIntersection(waterLine, waterPlane, &waterHit);
-        if (IsValidVector3f(Wm3::Vector3f{planeHit.x, planeHit.y, planeHit.z})) {
+        const moho::math::Vector3f planeHit = PlaneIntersection(waterLine, waterPlane, &waterHit);
+        if (IsValidVector3f(moho::math::Vector3f{planeHit.x, planeHit.y, planeHit.z})) {
           waterCrossingDistance = waterHit.distance;
           if (mDestroyOnWater) {
-            mImpactPosition = Wm3::Vector3f{planeHit.x, planeHit.y, planeHit.z};
+            mImpactPosition = moho::math::Vector3f{planeHit.x, planeHit.y, planeHit.z};
             mImpactInterpolation = waterHit.distance / (segment.Extent * 2.0f);
             mImpactType = IMPACT_Water;
           }
@@ -1523,26 +1525,26 @@ namespace moho
       // first endpoint, Origin - Direction*Extent, rebuilt from the midpoint
       // form -- not at curPos, which differs from it in the low bits.
       const GeomLine3 terrainLine{
-        Wm3::Vec3f(
+        moho::math::Vector3f(
           segment.Origin.x - (segment.Direction.x * segment.Extent),
           segment.Origin.y - (segment.Direction.y * segment.Extent),
           segment.Origin.z - (segment.Direction.z * segment.Extent)
         ),
-        Wm3::Vec3f(segment.Direction.x, segment.Direction.y, segment.Direction.z),
+        moho::math::Vector3f(segment.Direction.x, segment.Direction.y, segment.Direction.z),
         0.0f,
         distMoved,
       };
       CGeomHitResult terrainHit{gpg::NaN, gpg::NaN};
       CHeightField* const heightField = mapData->mHeightField.get();
-      const Wm3::Vec3f hitPoint = heightField->Intersection(terrainLine, &terrainHit);
+      const moho::math::Vector3f hitPoint = heightField->Intersection(terrainLine, &terrainHit);
 
       bool terrainBeforeWater = false;
-      if (IsValidVector3f(Wm3::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z})) {
+      if (IsValidVector3f(moho::math::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z})) {
         // 0x0069D5BF..0x0069D5E2: record when there is no hit yet or this one
         // is closer than the stored one.
         if (mImpactInterpolation < 0.0f || (mImpactInterpolation * distMoved) > terrainHit.distance) {
           mImpactInterpolation = terrainHit.distance / distMoved;
-          mImpactPosition = Wm3::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z};
+          mImpactPosition = moho::math::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z};
           mImpactType = IMPACT_Terrain;
           // 0x0069DB50: ground reached no later than the water surface
           // (`comiss terrain, water; jbe` -- an unordered compare also counts).
@@ -1570,7 +1572,7 @@ namespace moho
             // (a NaN interpolation is kept).
             if (mImpactInterpolation < 0.0f || mImpactInterpolation > fraction) {
               mImpactInterpolation = fraction;
-              mImpactPosition = Wm3::Vector3f{
+              mImpactPosition = moho::math::Vector3f{
                 (nextPos.x - curPos.x) * fraction + curPos.x,
                 edgeElevation,
                 (nextPos.z - curPos.z) * fraction + curPos.z,
@@ -1609,13 +1611,13 @@ namespace moho
         // Squared distance from the target's world position to the swept segment:
         // Wild Magic's DistVector3Segment3f on the stack (ctor 0x00A48030 at
         // 0x0069D67F, GetSquared 0x00A484F0 at 0x0069D692).
-        Wm3::Vector3f closestOnSegment;
+        moho::math::Vector3f closestOnSegment;
         const float distSq =
-          Wm3::SquaredDistanceVector3Segment3(target->mVarDat.mCurTransform.pos_, segment, closestOnSegment);
+          moho::math::SquaredDistanceVector3Segment3(target->mVarDat.mCurTransform.pos_, segment, closestOnSegment);
 
         // Hit radius squared = |target velocity|^2 + 0.5 (asm 0x0069D69B: target
         // GetVelocity() via vtable slot 15 (+0x3C); 0x0069D6D4: + flt_E4F724 == 0.5).
-        const Wm3::Vec3f targetVelocity = target->GetVelocity();
+        const moho::math::Vector3f targetVelocity = target->GetVelocity();
         const float hitRadiusSq = (targetVelocity.x * targetVelocity.x) + (targetVelocity.y * targetVelocity.y) +
           (targetVelocity.z * targetVelocity.z) + 0.5f;
 
@@ -1667,8 +1669,8 @@ namespace moho
         // Short move: sphere gather at the current position, radius 1.0
         // (asm 0x0069D844-0x0069D9F2; ds:a7 == 1.0). First confirmed hit wins and
         // the pass ends immediately (the binary returns after recording).
-        Wm3::Sphere3f querySphere{};
-        querySphere.Center = Wm3::Vec3f(curPos.x, curPos.y, curPos.z);
+        moho::math::Sphere3f querySphere{};
+        querySphere.Center = moho::math::Vector3f(curPos.x, curPos.y, curPos.z);
         querySphere.Radius = 1.0f;
 
         gpg::core::FastVectorN<CollisionResult, 10> results{};
@@ -1714,13 +1716,13 @@ namespace moho
         mCollidedEntityWeak.UnlinkFromOwnerChain();
         // 0x3C23D70B, one ulp above the float nearest 0.01.
         constexpr float kLineSweepExtension = 0x1.47ae16p-7f;
-        const Wm3::Vector3f delta{nextPos.x - curPos.x, nextPos.y - curPos.y, nextPos.z - curPos.z};
-        const Wm3::Vec3f lineStart(
+        const moho::math::Vector3f delta{nextPos.x - curPos.x, nextPos.y - curPos.y, nextPos.z - curPos.z};
+        const moho::math::Vector3f lineStart(
           curPos.x - delta.x * kLineSweepExtension,
           curPos.y - delta.y * kLineSweepExtension,
           curPos.z - delta.z * kLineSweepExtension
         );
-        const Wm3::Vec3f lineEnd(
+        const moho::math::Vector3f lineEnd(
           nextPos.x + delta.x * kLineSweepExtension,
           nextPos.y + delta.y * kLineSweepExtension,
           nextPos.z + delta.z * kLineSweepExtension
@@ -1768,7 +1770,7 @@ namespace moho
 
           if (RunProjectileOnCollisionCheckScript(candidate, this)) {
             mImpactInterpolation = (distMoved != 0.0f) ? (result.distanceFromLineStart / distMoved) : 0.0f;
-            mImpactPosition = Wm3::Vector3f{result.position.x, result.position.y, result.position.z};
+            mImpactPosition = moho::math::Vector3f{result.position.x, result.position.y, result.position.z};
             mCollidedEntityWeak.Set(candidate);
             mImpactType = ENT_GetImpactType(SimulationRef, candidate, curPos);
           }
@@ -1830,7 +1832,7 @@ namespace moho
           fraction = kProjectileTickSeconds;
         }
         mImpactInterpolation = fraction;
-        mImpactPosition = Wm3::Vector3f{
+        mImpactPosition = moho::math::Vector3f{
           curPos.x + (nextPos.x - curPos.x) * fraction,
           curPos.y + dy * fraction,
           curPos.z + (nextPos.z - curPos.z) * fraction,
@@ -1885,9 +1887,9 @@ namespace moho
       gpg::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
     );
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mVelocity, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mLocalAngularVelocity, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mScaleVelocity, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
 
     archive->ReadFloat(&mImpactInterpolation);
     archive->ReadBool(&mCollideSurface);
@@ -1902,8 +1904,8 @@ namespace moho
     archive->ReadFloat(&mTurnRateDegrees);
     archive->ReadFloat(&mMaxSpeed);
     archive->ReadFloat(&mAcceleration);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mBallisticAcceleration, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mCachedAimPoint, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
     archive->ReadBool(&mKeepLastAimLatch);
 
     archive->ReadFloat(&mDamage);
@@ -1911,7 +1913,7 @@ namespace moho
     archive->ReadString(&mDamageTypeName);
 
     archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mImpactPosition, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
 
     archive->ReadUInt(&mLifetimeEnd);
@@ -1919,10 +1921,10 @@ namespace moho
     archive->ReadInt(&mBounceLimit);
     archive->ReadInt(&mGroundTick);
     archive->ReadBool(&mDirectAwayFromGround);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mGroundDirection, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
     archive->ReadFloat(&mBounceVelocityDamping);
     archive->ReadInt(&mZigZagNextTick);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mZigZagRandomOffset, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
     archive->Read(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->ReadBool(&mIsChildProjectile);
 
@@ -1963,9 +1965,9 @@ namespace moho
       gpg::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
     );
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mVelocity, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mLocalAngularVelocity, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mScaleVelocity, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
 
     archive->WriteFloat(mImpactInterpolation);
     archive->WriteBool(mCollideSurface);
@@ -1980,8 +1982,8 @@ namespace moho
     archive->WriteFloat(mTurnRateDegrees);
     archive->WriteFloat(mMaxSpeed);
     archive->WriteFloat(mAcceleration);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mBallisticAcceleration, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mCachedAimPoint, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
     archive->WriteBool(mKeepLastAimLatch);
 
     archive->WriteFloat(mDamage);
@@ -1989,7 +1991,7 @@ namespace moho
     archive->WriteString(const_cast<fa::string*>(&mDamageTypeName));
 
     archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mImpactPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
     archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
 
     archive->WriteUInt(mLifetimeEnd);
@@ -1997,10 +1999,10 @@ namespace moho
     archive->WriteInt(mBounceLimit);
     archive->WriteInt(mGroundTick);
     archive->WriteBool(mDirectAwayFromGround);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mGroundDirection, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
     archive->WriteFloat(mBounceVelocityDamping);
     archive->WriteInt(mZigZagNextTick);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mZigZagRandomOffset, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
     archive->Write(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->WriteBool(mIsChildProjectile);
 

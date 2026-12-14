@@ -74,7 +74,7 @@ namespace
 
   [[nodiscard]] moho::SPointVector ZeroSPointVector() noexcept
   {
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     return moho::SPointVector{zero, zero};
   }
 } // namespace
@@ -137,7 +137,7 @@ void SPointVector::MemberDeserialize(
 {
   const gpg::RRef ownerRef{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vectorType != nullptr);
   archive->Read(vectorType, &point, ownerRef);
 
@@ -156,7 +156,7 @@ void SPointVector::MemberSerialize(
 {
   const gpg::RRef ownerRef{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vectorType != nullptr);
   archive->Write(vectorType, &point, ownerRef);
 

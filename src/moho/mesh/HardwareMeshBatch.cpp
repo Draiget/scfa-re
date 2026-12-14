@@ -74,7 +74,7 @@ namespace moho
      */
     void ScaleTransformRows(
       VMatrix4& transform,
-      const Wm3::Vec3f& scale
+      const moho::math::Vector3f& scale
     )
     {
       const float axisScale[3] = {scale.x, scale.y, scale.z};
@@ -133,18 +133,18 @@ namespace moho
         // is visible: pose and skeleton always carry the same bone count, so the
         // bounds test inlined from CAniSkel::GetBone never fails here.
         const SAniSkelBone* const restBone = skeleton.GetBone(remapIndex);
-        const Wm3::Quatf restRotation = restBone->mBoneTransform.orient_;
-        const Wm3::Vec3f restOffset = restBone->mBoneTransform.pos_;
+        const moho::math::Quaternionf restRotation = restBone->mBoneTransform.orient_;
+        const moho::math::Vector3f restOffset = restBone->mBoneTransform.pos_;
 
         const VTransform composite = poseBone->GetCompositeTransform();
 
-        Wm3::Vec3f scaledOffset{
+        moho::math::Vector3f scaledOffset{
           restOffset.x * instanceScale,
           restOffset.y * instanceScale,
           restOffset.z * instanceScale,
         };
 
-        Wm3::Vec3f rotatedOffset{};
+        moho::math::Vector3f rotatedOffset{};
         MultQuadVec(&rotatedOffset, &scaledOffset, &composite.orient_);
 
         transPalette[slot] = SkinPaletteEntry{
@@ -170,9 +170,9 @@ namespace moho
         //   0x007E8571..0x007E8595  z = c1*r2 + c0*r3 + c3*r0 - c2*r1
         // Float addition does not associate, so the parenthesisation below
         // mirrors the binary's exact accumulation order.
-        const Wm3::Quatf& c = composite.orient_;
-        const Wm3::Quatf& b = restRotation;
-        Wm3::Quatf composed{
+        const moho::math::Quaternionf& c = composite.orient_;
+        const moho::math::Quaternionf& b = restRotation;
+        moho::math::Quaternionf composed{
           ((c.w * b.w - c.x * b.x) - c.y * b.y) - c.z * b.z,
           ((c.w * b.x + c.y * b.z) + c.x * b.w) - c.z * b.y,
           ((c.w * b.y + c.z * b.x) + c.y * b.w) - c.x * b.z,

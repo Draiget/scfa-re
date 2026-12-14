@@ -508,7 +508,7 @@ namespace scfa::headless
       }
       mEffectRoutes->TakeBeat(mEffectBeat, views, 0u, [&sim, views](const std::array<float, 3>& at) {
         std::uint32_t seeing = 0u;
-        const Wm3::Vec3f point(at[0], at[1], at[2]);
+        const moho::math::Vector3f point(at[0], at[1], at[2]);
         for (std::size_t army = 0; army < 32u; ++army) {
           if (
             ((views >> army) & 1u) != 0u && remote::ViewCanSeePoint(sim, static_cast<std::int32_t>(army), point, false)

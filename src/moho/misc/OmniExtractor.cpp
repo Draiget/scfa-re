@@ -18,7 +18,7 @@ namespace moho
   bool OmniExtractor::Range(
     SRangeExtractionPayload* const outRange,
     const RUnitBlueprint* const unitBlueprint,
-    const Wm3::Vec3f& center
+    const moho::math::Vector3f& center
   ) const
   {
     if (!outRange || !unitBlueprint) {

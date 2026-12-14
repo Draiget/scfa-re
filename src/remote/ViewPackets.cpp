@@ -91,10 +91,10 @@ namespace scfa::remote
       record.mIsResourceSharingEnabled = 0u;
       record.mUseWholeMap = 0u;
       record.mPathPreview = moho::SArmyPathPreview{};
-      record.mArmyStart = Wm3::Vector2f{0.0f, 0.0f};
+      record.mArmyStart = moho::math::Vector2f{0.0f, 0.0f};
       record.mNoRushTimer = 0;
       record.mNoRushRadius = 0.0f;
-      record.mNoRushOffset = Wm3::Vector2f{0.0f, 0.0f};
+      record.mNoRushOffset = moho::math::Vector2f{0.0f, 0.0f};
     }
     return record;
   }

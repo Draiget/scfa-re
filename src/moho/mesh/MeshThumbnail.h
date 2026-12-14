@@ -8,7 +8,7 @@
 #include <memory>
 #include "gpg/core/containers/Rect2.h"
 #include "moho/render/camera/GeomCamera3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace moho
 {
@@ -64,7 +64,7 @@ namespace moho
       const GeomCamera3& camera,
       std::uint32_t requestId,
       MeshInstance* meshInstance,
-      const Wm3::Quatf& orientation,
+      const moho::math::Quaternionf& orientation,
       std::uint32_t color,
       const gpg::Rect2f& outputRect,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet
@@ -85,7 +85,7 @@ namespace moho
     std::uint32_t requestId;                         // +0x08
     GeomCamera3 camera;                              // +0x10
     MeshInstance* meshInstance;                      // +0x2D8
-    Wm3::Quatf orientation;                          // +0x2DC
+    moho::math::Quaternionf orientation;             // +0x2DC
     std::uint32_t color;                             // +0x2EC
     gpg::Rect2f outputRect;                          // +0x2F0
     std::shared_ptr<ID3DTextureSheet> outputSheet;   // +0x300

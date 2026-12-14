@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/Stats.h"
 #include "moho/misc/StatItem.h"
@@ -704,16 +704,16 @@ namespace moho
       shaderVars.lightingMultiplier.SetFloat(terrainRes->GetLightingMultiplier());
     }
 
-    const Wm3::Vector3f sunDirection = terrainRes->GetSunDirection();
+    const moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
     SetShaderVarMem(shaderVars.sunDirection, 3U, &sunDirection.x);
 
-    const Wm3::Vector3f sunAmbience = terrainRes->GetSunAmbience();
+    const moho::math::Vector3f sunAmbience = terrainRes->GetSunAmbience();
     SetShaderVarMem(shaderVars.sunAmbience, 3U, &sunAmbience.x);
 
-    const Wm3::Vector3f sunColor = terrainRes->GetSunColor();
+    const moho::math::Vector3f sunColor = terrainRes->GetSunColor();
     SetShaderVarMem(shaderVars.sunColor, 3U, &sunColor.x);
 
-    const Wm3::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
+    const moho::math::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
     SetShaderVarMem(shaderVars.shadowFillColor, 3U, &shadowFillColor.x);
 
     if (shadowContext != nullptr) {
@@ -1089,7 +1089,7 @@ namespace moho
           if (isFlat) {
             std::uint32_t addedIndexCount = 0;
             (void)mTesselator->EmitCollisionQuad(
-              static_cast<const Wm3::Vector3f*>(&flatnessQuad.mCorner0),
+              static_cast<const moho::math::Vector3f*>(&flatnessQuad.mCorner0),
               &command.startIndex,
               &addedIndexCount,
               &command.startVertex,

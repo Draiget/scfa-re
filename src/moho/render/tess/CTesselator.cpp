@@ -128,14 +128,14 @@ namespace moho
      * Selects one AABB corner from `{Min, Max}` using a three-bit axis mask.
      */
     [[nodiscard]]
-    Wm3::Vector3f SelectAabbCornerByMask(
-      const Wm3::AxisAlignedBox3f& bounds,
+    moho::math::Vector3f SelectAabbCornerByMask(
+      const moho::math::AxisAlignedBox3f& bounds,
       const std::uint32_t axisMask
     )
     {
-      const Wm3::Vector3f* const extrema[2] = {&bounds.Min, &bounds.Max};
+      const moho::math::Vector3f* const extrema[2] = {&bounds.Min, &bounds.Max};
 
-      Wm3::Vector3f out{};
+      moho::math::Vector3f out{};
       out.x = extrema[(axisMask >> 0u) & 1u]->x;
       out.y = extrema[(axisMask >> 1u) & 1u]->y;
       out.z = extrema[(axisMask >> 2u) & 1u]->z;
@@ -414,7 +414,7 @@ namespace moho
      * does no additional height scaling of its own.
      */
     [[nodiscard]] CTesselator::Rect16 QuantizeClipCornerToRect(
-      const Wm3::Vector3f& corner
+      const moho::math::Vector3f& corner
     ) noexcept
     {
       CTesselator::Rect16 rect{};
@@ -446,13 +446,13 @@ namespace moho
      * re-tests.
      */
     void ClipEdgeAgainstPlane(
-      const Wm3::Vector3f& pointA,
-      const Wm3::Vector3f& pointB,
+      const moho::math::Vector3f& pointA,
+      const moho::math::Vector3f& pointB,
       const moho::VecDist& plane,
-      gpg::core::FastVectorN<Wm3::Vector3f, 6>& output
+      gpg::core::FastVectorN<moho::math::Vector3f, 6>& output
     )
     {
-      const auto signedDistance = [&plane](const Wm3::Vector3f& p) noexcept {
+      const auto signedDistance = [&plane](const moho::math::Vector3f& p) noexcept {
         return (p.x * plane.dir.x) + (p.y * plane.dir.y) + (p.z * plane.dir.z) - plane.dist;
       };
 
@@ -462,8 +462,8 @@ namespace moho
       const auto intersect = [&]() {
         moho::GeomLine3 edge{};
         edge.pos = pointA;
-        Wm3::Vector3f dir{pointB.x - pointA.x, pointB.y - pointA.y, pointB.z - pointA.z};
-        Wm3::Vector3f::Normalize(dir);
+        moho::math::Vector3f dir{pointB.x - pointA.x, pointB.y - pointA.y, pointB.z - pointA.z};
+        moho::math::Vector3f::Normalize(dir);
         edge.dir = dir;
         edge.closest = gpg::nInf;
         edge.farthest = gpg::pInf;
@@ -502,7 +502,7 @@ namespace moho
         return;
       }
 
-      gpg::core::FastVectorN<Wm3::Vector3f, 6> clippedPolygon;
+      gpg::core::FastVectorN<moho::math::Vector3f, 6> clippedPolygon;
       for (std::size_t i = 1; i < pointCount; ++i) {
         ClipEdgeAgainstPlane(
           tesselator.mClipPolygonScratch[i - 1], tesselator.mClipPolygonScratch[i], plane, clippedPolygon
@@ -542,7 +542,7 @@ namespace moho
 
       std::uint8_t violationMask = 0u;
       for (std::size_t i = 0; i < tesselator.mClipPolygonScratch.Size(); ++i) {
-        const Wm3::Vector3f& point = tesselator.mClipPolygonScratch[i];
+        const moho::math::Vector3f& point = tesselator.mClipPolygonScratch[i];
         if (point.z > zMaxPlusOne) {
           violationMask |= 0x1u;
         }
@@ -562,16 +562,16 @@ namespace moho
       }
 
       if (violationMask & 0x1u) {
-        ClipPolygonAgainstPlane(tesselator, moho::VecDist{Wm3::Vector3f{0.0f, 0.0f, 1.0f}, zMaxPlusOne});
+        ClipPolygonAgainstPlane(tesselator, moho::VecDist{moho::math::Vector3f{0.0f, 0.0f, 1.0f}, zMaxPlusOne});
       }
       if (violationMask & 0x2u) {
-        ClipPolygonAgainstPlane(tesselator, moho::VecDist{Wm3::Vector3f{0.0f, 0.0f, -1.0f}, -boxZMin});
+        ClipPolygonAgainstPlane(tesselator, moho::VecDist{moho::math::Vector3f{0.0f, 0.0f, -1.0f}, -boxZMin});
       }
       if (violationMask & 0x4u) {
-        ClipPolygonAgainstPlane(tesselator, moho::VecDist{Wm3::Vector3f{1.0f, 0.0f, 0.0f}, xMaxPlusOne});
+        ClipPolygonAgainstPlane(tesselator, moho::VecDist{moho::math::Vector3f{1.0f, 0.0f, 0.0f}, xMaxPlusOne});
       }
       if (violationMask & 0x8u) {
-        ClipPolygonAgainstPlane(tesselator, moho::VecDist{Wm3::Vector3f{-1.0f, 0.0f, 0.0f}, -boxXMin});
+        ClipPolygonAgainstPlane(tesselator, moho::VecDist{moho::math::Vector3f{-1.0f, 0.0f, 0.0f}, -boxXMin});
       }
     }
 
@@ -643,7 +643,7 @@ namespace moho
         tesselator.mClipPolygonScratch.ResetStorageToInline();
         for (const CTesselator::Rect16* corner : {&c0, &c1, &c2}) {
           tesselator.mClipPolygonScratch.PushBack(
-            Wm3::Vector3f{
+            moho::math::Vector3f{
               static_cast<float>(corner->xPos), static_cast<float>(corner->xSize), static_cast<float>(corner->zPos)
             }
           );
@@ -992,9 +992,9 @@ namespace moho
       return kReject;
     }
 
-    const Wm3::Vector2f tierBounds = mField->GetTierBounds(x, z, tier);
+    const moho::math::Vector2f tierBounds = mField->GetTierBounds(x, z, tier);
 
-    Wm3::AxisAlignedBox3f bounds{};
+    moho::math::AxisAlignedBox3f bounds{};
     bounds.Min.x = static_cast<float>(cellX);
     bounds.Min.y = tierBounds.x;
     bounds.Min.z = static_cast<float>(cellZ);
@@ -1042,7 +1042,7 @@ namespace moho
       bounds.Max.y = tierBounds.y;
     }
 
-    const Wm3::Vector3f testCorner = SelectAabbCornerByMask(bounds, mCornerSelectionMask);
+    const moho::math::Vector3f testCorner = SelectAabbCornerByMask(bounds, mCornerSelectionMask);
     float shoreErrorCoeff = crossesWaterSurface ? ren_ShoreErrorCoeff : 1.0f;
     if (nearWaterSurface) {
       shoreErrorCoeff = std::min(shoreErrorCoeff, ren_ShoreTessCoeff);
@@ -1298,7 +1298,7 @@ namespace moho
    * two-triangle winding into the collision index lane.
    */
   std::uint16_t* CTesselator::EmitCollisionQuad(
-    const Wm3::Vector3f* const corners,
+    const moho::math::Vector3f* const corners,
     std::int32_t* const outIndexStart,
     std::uint32_t* const outIndexCount,
     std::int32_t* const outRectStart,
@@ -1310,7 +1310,7 @@ namespace moho
 
     *outRectStart = static_cast<std::int32_t>(mRectCache.Size());
     for (std::size_t i = 0; i < cornerIndices.size(); ++i) {
-      const Wm3::Vector3f& corner = corners[i];
+      const moho::math::Vector3f& corner = corners[i];
       Rect16 rect{};
       rect.xPos = static_cast<std::uint16_t>(static_cast<std::int32_t>(corner.x));
       rect.xSize = static_cast<std::uint16_t>(static_cast<std::int32_t>(corner.y * kHeightScale));
@@ -1770,7 +1770,7 @@ namespace moho
     sTesselatorMap = terrainResource->mMap;
 
     const std::int32_t tierCount = HeightFieldTierCount(*field);
-    const Wm3::AxisAlignedBox3f terrainBounds = field->GetTierBox(0, 0, tierCount);
+    const moho::math::AxisAlignedBox3f terrainBounds = field->GetTierBox(0, 0, tierCount);
     mMinY = terrainBounds.Min.y;
 
     mCam = camera;

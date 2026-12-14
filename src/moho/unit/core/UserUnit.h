@@ -20,7 +20,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/misc/WeakSet.h"
 #include "platform/Platform.h"
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/AxisAlignedBox3.h"
 
 #include <cstddef>
 #include <functional>
@@ -257,7 +257,7 @@ namespace moho
     [[nodiscard]] EntId GetEntityId() const override;
 
     /** Address: 0x008BEF10 - IUnit slot 5. Returns the live transform's translation. */
-    [[nodiscard]] const Wm3::Vec3f& GetPosition() const override;
+    [[nodiscard]] const moho::math::Vector3f& GetPosition() const override;
 
     /** Address: 0x008BEF20 - IUnit slot 6. Returns the live replicated transform. */
     [[nodiscard]] const VTransform& GetTransform() const override;
@@ -604,7 +604,7 @@ namespace moho
     void QueueTransportPreOrder(const SSTICommandIssueData& order, bool clearQueue);
     void ClearTransportPreOrders();
     static bool RemoveTransportPreOrderById(std::int32_t commandId);
-    static bool UpdateTransportPreOrderPositionById(std::int32_t commandId, const Wm3::Vector3f& newPos);
+    static bool UpdateTransportPreOrderPositionById(std::int32_t commandId, const moho::math::Vector3f& newPos);
     [[nodiscard]] std::vector<SSTICommandIssueData> GetTransportPreOrders() const;
     [[nodiscard]] bool HasTransportPreOrders() const;
     [[nodiscard]] static bool HasAnyTransportPreOrders();
@@ -656,11 +656,11 @@ namespace moho
     /// True when an entity update moves the attachment parent from a parent to none (the unit left it).
     [[nodiscard]] static bool IsDetachTransition(std::uint32_t oldParentRef, std::uint32_t newParentRef);
 
-    void SetSelectionBracketPositionOverride(const Wm3::Vector3f& pos);
+    void SetSelectionBracketPositionOverride(const moho::math::Vector3f& pos);
     void ClearSelectionBracketPositionOverride();
     [[nodiscard]] bool HasSelectionBracketPositionOverride() const;
-    [[nodiscard]] Wm3::Vector3f GetSelectionBracketPositionOverride() const;
-    [[nodiscard]] static const std::unordered_map<std::uint32_t, Wm3::Vector3f>&
+    [[nodiscard]] moho::math::Vector3f GetSelectionBracketPositionOverride() const;
+    [[nodiscard]] static const std::unordered_map<std::uint32_t, moho::math::Vector3f>&
     GetAllSelectionBracketPositionOverrides();
 
   public:
@@ -972,7 +972,7 @@ namespace moho
    * Defined in UserUnit.cpp; declared here so `Moho::ISSUE_SetCommandTarget`
    * (Sim.cpp) can resolve the drag-target world position it publishes.
    */
-  [[nodiscard]] Wm3::Vector3<float> ResolvePositionFromTarget(const UserTarget& target) noexcept;
+  [[nodiscard]] moho::math::Vector3<float> ResolvePositionFromTarget(const UserTarget& target) noexcept;
 
   /**
    * Address: 0x008BEE30 (FUN_008BEE30)
@@ -1095,7 +1095,7 @@ namespace moho
    */
   [[nodiscard]] UserCommandIssueHelper* FindColocatedQueuedBuildOrderInManager(
     UserCommandQueue* manager,
-    const Wm3::Vector3f& dragPosition,
+    const moho::math::Vector3f& dragPosition,
     const REntityBlueprint* candidateBlueprint
   ) noexcept;
 

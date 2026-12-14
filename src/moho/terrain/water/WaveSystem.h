@@ -75,16 +75,16 @@ namespace moho
     WaveParameters(
       const fa::string& texturePath,
       const fa::string& rampPath,
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       float period,
       float periodVariance,
       float speed,
       float speedVariance,
       float lifetime,
       float lifetimeVariance,
-      const Wm3::Vector2f& scale,
+      const moho::math::Vector2f& scale,
       float scaleVariance,
-      const Wm3::Vec3f& velocityDelta,
+      const moho::math::Vector3f& velocityDelta,
       float frameCount,
       float frameRate,
       float frameRateVariance,
@@ -127,16 +127,16 @@ namespace moho
 
     fa::string mTexturePath;                     // +0x04 ("texture")
     fa::string mRampPath;                        // +0x20 ("ramp")
-    Wm3::Vec3f mPosition{0.0f, 0.0f, 0.0f};      // +0x3C ("position", 1-based array)
+    moho::math::Vector3f mPosition{0.0f, 0.0f, 0.0f}; // +0x3C ("position", 1-based array)
     float mPeriod = 0.0f;                        // +0x48
     float mPeriodVariance = 0.0f;                // +0x4C
     float mSpeed = 0.0f;                         // +0x50
     float mSpeedVariance = 0.0f;                 // +0x54
     float mLifetime = 0.0f;                      // +0x58
     float mLifetimeVariance = 0.0f;              // +0x5C
-    Wm3::Vector2f mScale{0.0f, 0.0f};            // +0x60 ("scale[1]"/"scale[2]")
+    moho::math::Vector2f mScale{0.0f, 0.0f};     // +0x60 ("scale[1]"/"scale[2]")
     float mScaleVariance = 0.0f;                 // +0x68
-    Wm3::Vec3f mVelocityDelta{0.0f, 0.0f, 0.0f}; // +0x6C ("velocityDelta", 1-based array)
+    moho::math::Vector3f mVelocityDelta{0.0f, 0.0f, 0.0f}; // +0x6C ("velocityDelta", 1-based array)
     float mFrameCount = 1.0f;                    // +0x78 (default 1.0 when nil)
     float mFrameRate = 1.0f;                     // +0x7C (default 1.0 when nil)
     float mFrameRateVariance = 0.0f;             // +0x80 (default 0.0 when nil)
@@ -250,14 +250,14 @@ namespace moho
       SpatialDB<WaveGenerator>* spatialStorage,
       const fa::string& primaryTexturePath,
       const fa::string& rampTexturePath,
-      const Wm3::Vec3f& position,
+      const moho::math::Vector3f& position,
       float angle,
-      const Wm3::Vec3f& direction,
-      const Wm3::Vector2f& lifetimeRange,
-      const Wm3::Vector2f& updateIntervalRange,
-      const Wm3::Vector2f& sizeRange,
+      const moho::math::Vector3f& direction,
+      const moho::math::Vector2f& lifetimeRange,
+      const moho::math::Vector2f& updateIntervalRange,
+      const moho::math::Vector2f& sizeRange,
       float rampValueScale,
-      const Wm3::Vector2f& framerateRange,
+      const moho::math::Vector2f& framerateRange,
       float textureSelectionRange
     );
 
@@ -332,10 +332,10 @@ namespace moho
   private:
     [[maybe_unused]] std::uint32_t mReserved04;         // +0x04
     SpatialDBEntry<WaveGenerator> mSpatialEntry;        // +0x08
-    Wm3::AxisAlignedBox3f mBounds;                      // +0x10
-    Wm3::Vec3f mBoundsCenter;                           // +0x28
+    moho::math::AxisAlignedBox3f mBounds;               // +0x10
+    moho::math::Vector3f mBoundsCenter;                 // +0x28
     VAxes3 mBoundsAxes;                                 // +0x34
-    Wm3::Vec3f mBoundsHalfExtents;                      // +0x58
+    moho::math::Vector3f mBoundsHalfExtents;            // +0x58
     [[maybe_unused]] std::uint32_t mReserved64;         // +0x64
     double mCurrentTime;                                // +0x68
     double mUpdateInterval;                             // +0x70
@@ -343,9 +343,9 @@ namespace moho
     CParticleTexture* mPrimaryTexture;                  // +0x94
     fa::string mRampTexturePath;                        // +0x98
     CParticleTexture* mRampTexture;                     // +0xB4
-    Wm3::Vec3f mPosition;                               // +0xB8
+    moho::math::Vector3f mPosition;                     // +0xB8
     float mAngle;                                       // +0xC4
-    Wm3::Vec3f mDirection;                              // +0xC8
+    moho::math::Vector3f mDirection;                    // +0xC8
     float mMinLifetime;                                 // +0xD4
     float mMaxLifetime;                                 // +0xD8
     float mMinUpdateInterval;                           // +0xDC

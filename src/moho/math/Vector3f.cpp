@@ -19,7 +19,7 @@ namespace moho
    * "reject NaN, accept infinities" semantic of the original.
    */
   [[nodiscard]] bool IsValidVector3f(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     return !std::isnan(value.x) && !std::isnan(value.y) && !std::isnan(value.z);
@@ -32,9 +32,9 @@ namespace moho
    * Writes `source / |source|` into `dest`, or zero when the length is not
    * positive; the reciprocal is formed once and multiplied into each lane.
    */
-  Wm3::Vector3f* NormalizeVectorInto(
-    Wm3::Vector3f* const dest,
-    const Wm3::Vector3f& source
+  moho::math::Vector3f* NormalizeVectorInto(
+    moho::math::Vector3f* const dest,
+    const moho::math::Vector3f& source
   ) noexcept
   {
     const float length = std::sqrt((source.x * source.x) + (source.y * source.y) + (source.z * source.z));
@@ -44,7 +44,7 @@ namespace moho
       dest->y = inverse * source.y;
       dest->z = inverse * source.z;
     } else {
-      *dest = Wm3::Vector3f::Zero();
+      *dest = moho::math::Vector3f::Zero();
     }
     return dest;
   }
@@ -62,7 +62,7 @@ namespace moho
    * rounding chain so lockstep paths match the shipped binary bit for bit.
    */
   [[nodiscard]] bool VecLimitLengthTo(
-    Wm3::Vector3f* const vector,
+    moho::math::Vector3f* const vector,
     const float maxLength
   ) noexcept
   {
@@ -87,7 +87,7 @@ namespace moho
    * length.
    */
   bool IsUnitLengthVector3f(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     const float squaredLength = (value.x * value.x) + (value.y * value.y) + (value.z * value.z);
@@ -101,8 +101,8 @@ namespace moho
    * Returns squared Euclidean 3D distance between two Vector3f points.
    */
   float DistanceSquared3D(
-    const Wm3::Vector3f& from,
-    const Wm3::Vector3f& to
+    const moho::math::Vector3f& from,
+    const moho::math::Vector3f& to
   ) noexcept
   {
     const float dx = to.x - from.x;
@@ -120,7 +120,7 @@ namespace moho
    * with greatest absolute magnitude.
    */
   int VEC_LargestAxis(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     const bool yDominatesX = std::fabs(value.y) > std::fabs(value.x);
@@ -143,7 +143,7 @@ namespace moho
    * `atan2(x, z)`.
    */
   float VEC_HeadingFromXZ(
-    const Wm3::Vector3f* const value
+    const moho::math::Vector3f* const value
   ) noexcept
   {
     return fa::atan2(value->x, value->z);
@@ -158,7 +158,7 @@ namespace moho
    * length.
    */
   [[nodiscard]] bool VecSetLength(
-    Wm3::Vector3f* const vector,
+    moho::math::Vector3f* const vector,
     const float targetLength
   )
   {
@@ -183,8 +183,8 @@ namespace moho
    * Scales one vector in place by `1/divisor`; when `divisor == 0`, writes
    * `FLT_MAX` into all lanes.
    */
-  Wm3::Vector3f* VecScaleByReciprocalOrSetMax(
-    Wm3::Vector3f* const vector,
+  moho::math::Vector3f* VecScaleByReciprocalOrSetMax(
+    moho::math::Vector3f* const vector,
     const float divisor
   ) noexcept
   {
@@ -211,10 +211,10 @@ namespace moho
    * stores the result in `destination`; falls back to copying
    * `targetLengthVector` when `sourceVector` has zero squared length.
    */
-  Wm3::Vector3f* VecSetLengthTo(
-    Wm3::Vector3f* const destination,
-    const Wm3::Vector3f* const targetLengthVector,
-    const Wm3::Vector3f* const sourceVector
+  moho::math::Vector3f* VecSetLengthTo(
+    moho::math::Vector3f* const destination,
+    const moho::math::Vector3f* const targetLengthVector,
+    const moho::math::Vector3f* const sourceVector
   ) noexcept
   {
     const float sourceX = sourceVector->x;
@@ -241,10 +241,10 @@ namespace moho
    * Reflects one incident vector about one surface-normal vector and writes
    * the resulting vector lanes to `destination`.
    */
-  Wm3::Vector3f* ReflectVector3fAcrossNormal(
-    Wm3::Vector3f* const destination,
-    const Wm3::Vector3f* const incident,
-    const Wm3::Vector3f* const normal
+  moho::math::Vector3f* ReflectVector3fAcrossNormal(
+    moho::math::Vector3f* const destination,
+    const moho::math::Vector3f* const incident,
+    const moho::math::Vector3f* const normal
   ) noexcept
   {
     const float projectionScale =
@@ -263,9 +263,9 @@ namespace moho
    * set to `0.0f`, then returns it by reference.
    */
   template <>
-  const Wm3::Quaternionf& Zeroed<Wm3::Quaternionf>()
+  const moho::math::Quaternionf& Zeroed<moho::math::Quaternionf>()
   {
-    static Wm3::Quaternionf zeroQuaternion{};
+    static moho::math::Quaternionf zeroQuaternion{};
     static bool initialized = false;
     if (!initialized) {
       zeroQuaternion.x = 0.0f;
@@ -285,9 +285,9 @@ namespace moho
    * Returns one process-static zero vector singleton.
    */
   template <>
-  const Wm3::Vector3f& Zeroed<Wm3::Vector3f>()
+  const moho::math::Vector3f& Zeroed<moho::math::Vector3f>()
   {
-    static Wm3::Vector3f zeroVector{0.0f, 0.0f, 0.0f};
+    static moho::math::Vector3f zeroVector{0.0f, 0.0f, 0.0f};
     return zeroVector;
   }
 
@@ -299,9 +299,9 @@ namespace moho
    * returns it by reference.
    */
   template <>
-  const Wm3::Vector3f& Invalid<Wm3::Vector3f>()
+  const moho::math::Vector3f& Invalid<moho::math::Vector3f>()
   {
-    static Wm3::Vector3f invalidVector{};
+    static moho::math::Vector3f invalidVector{};
     static bool initialized = false;
     if (!initialized) {
       const float nanValue = gpg::NaN;
@@ -320,9 +320,9 @@ namespace moho
    * What it does:
    * Converts one axis+roll pair into quaternion lanes.
    */
-  Wm3::Quatf* EulerRollToQuat(
-    const Wm3::Vector3f* const axis,
-    Wm3::Quatf* const outQuaternion,
+  moho::math::Quaternionf* EulerRollToQuat(
+    const moho::math::Vector3f* const axis,
+    moho::math::Quaternionf* const outQuaternion,
     const float roll
   )
   {

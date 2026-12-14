@@ -61,18 +61,18 @@ void Sim::FlattenMapRect(
 
   // Build the world-space query box covering the flattened area. Center is the
   // rect midpoint; extents span the full clamped rect (Y half-extent 100).
-  Wm3::Vector3f boxCenter{};
+  moho::math::Vector3f boxCenter{};
   boxCenter.x = static_cast<float>(loX + clampedRect.x1) * 0.5f;
   boxCenter.y = 0.0f;
   boxCenter.z = static_cast<float>(loZ + clampedRect.z1) * 0.5f;
 
-  Wm3::Vector3f boxExtents{};
+  moho::math::Vector3f boxExtents{};
   boxExtents.x = static_cast<float>(clampedRect.x1 - loX);
   boxExtents.y = 100.0f;
   boxExtents.z = static_cast<float>(clampedRect.z1 - loZ);
 
-  const VAxes3 boxAxes{Wm3::Quaternionf(0.0f, 0.0f, 0.0f, 0.0f)};
-  const Wm3::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
+  const VAxes3 boxAxes{moho::math::Quaternionf(0.0f, 0.0f, 0.0f, 0.0f)};
+  const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
   gpg::core::FastVectorN<CollisionResult, 10> hits{};
   mOGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
@@ -302,7 +302,7 @@ namespace moho
     const RUnitBlueprint* const ownerBlueprint = owner->GetBlueprint();
     const float ownerMass = BlueprintCollisionMass(*ownerBlueprint);
 
-    const Wm3::Vec3f ownerVelocity = owner->GetVelocity();
+    const moho::math::Vector3f ownerVelocity = owner->GetVelocity();
     const float ownerSpeed = std::sqrt(
       (ownerVelocity.x * ownerVelocity.x) + (ownerVelocity.y * ownerVelocity.y) + (ownerVelocity.z * ownerVelocity.z)
     );
@@ -376,8 +376,8 @@ namespace moho
       // proves `mVarDat.mLastTransform` is the Entity previous-frame transform at
       // +0xB8 whose position lane is Entity::PrevPosition (+0xC8) — accessed by
       // name here rather than through the export's mis-sized offsets.
-      const Wm3::Vec3f& candidatePos = candidate->GetPosition();
-      Wm3::Vector3f pushDir{};
+      const moho::math::Vector3f& candidatePos = candidate->GetPosition();
+      moho::math::Vector3f pushDir{};
       pushDir.x = owner->mVarDat.mLastTransform.pos_.x - candidatePos.x;
       pushDir.y = 0.0f;
       pushDir.z = owner->mVarDat.mLastTransform.pos_.z - candidatePos.z;
@@ -391,7 +391,7 @@ namespace moho
         pushDir.y = 0.0f;
         pushDir.z = rng->FRand(-1.0f, 1.0f);
       }
-      Wm3::Vector3f::Normalize(&pushDir);
+      moho::math::Vector3f::Normalize(&pushDir);
 
       // Push magnitude = max(halfMaxFootprint, penetration) + approachSpeed
       // (asm 0x597FE4-0x59802B). halfMaxFootprint = 0.5 * max(sizeX, sizeZ).
@@ -424,7 +424,7 @@ namespace moho
         ownerShare > kMinPushFactor && CollisionImpulseAllowed(*owner, *candidate) &&
         !owner->IsUnitState(UNITSTATE_Immobile)
       ) {
-        const Wm3::Vector3f ownerImpulse{
+        const moho::math::Vector3f ownerImpulse{
           (pushDir.x * pushMagnitude) * ownerShare,
           (pushDir.y * pushMagnitude) * ownerShare,
           (pushDir.z * pushMagnitude) * ownerShare,
@@ -439,7 +439,7 @@ namespace moho
         candidateShare > kMinPushFactor && CollisionImpulseAllowed(*candidate, *owner) &&
         !candidate->IsUnitState(UNITSTATE_Immobile)
       ) {
-        const Wm3::Vector3f candidateImpulse{
+        const moho::math::Vector3f candidateImpulse{
           (-pushDir.x * pushMagnitude) * candidateShare,
           (-pushDir.y * pushMagnitude) * candidateShare,
           (-pushDir.z * pushMagnitude) * candidateShare,
@@ -468,18 +468,18 @@ namespace moho
   )
   {
     // Identity-oriented query box centered on the rect, Y half-extent 100.
-    Wm3::Vector3f boxCenter{};
+    moho::math::Vector3f boxCenter{};
     boxCenter.x = static_cast<float>(loc->x0 + loc->x1) * 0.5f;
     boxCenter.y = 0.0f;
     boxCenter.z = static_cast<float>(loc->z0 + loc->z1) * 0.5f;
 
-    Wm3::Vector3f boxExtents{};
+    moho::math::Vector3f boxExtents{};
     boxExtents.x = static_cast<float>(loc->x1 - loc->x0) * 0.5f;
     boxExtents.y = 100.0f;
     boxExtents.z = static_cast<float>(loc->z1 - loc->z0) * 0.5f;
 
-    const VAxes3 boxAxes{Wm3::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
-    const Wm3::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
+    const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
+    const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
     gpg::core::FastVectorN<CollisionResult, 10> hits{};
     sim->mOGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
@@ -521,7 +521,7 @@ namespace moho
         blocks = true;
       } else {
         // Static unit: blocks only when its blueprint skirt rect overlaps `loc`.
-        const Wm3::Vec3f& unitPos = unit->GetPosition();
+        const moho::math::Vector3f& unitPos = unit->GetPosition();
         SCoordsVec2 unitCoords{};
         unitCoords.x = unitPos.x;
         unitCoords.z = unitPos.z;
@@ -677,7 +677,7 @@ namespace moho
     )
     {
       const int ringStep = 4 * std::max<int>(footprint.mSizeX, footprint.mSizeZ);
-      const Wm3::Vec3f& pos = blocker.GetPosition();
+      const moho::math::Vector3f& pos = blocker.GetPosition();
 
       int cellsTested = 0;
       for (int radius = 1; cellsTested < 900; ++radius) {
@@ -724,16 +724,16 @@ namespace moho
     const float centerX = static_cast<float>(rect->x0 + rect->x1) * 0.5f;
     const float centerZ = static_cast<float>(rect->z0 + rect->z1) * 0.5f;
 
-    Wm3::Vector3f boxCenter{centerX, 0.0f, centerZ};
-    Wm3::Vector3f boxExtents{};
+    moho::math::Vector3f boxCenter{centerX, 0.0f, centerZ};
+    moho::math::Vector3f boxExtents{};
     boxExtents.x = static_cast<float>(rect->x1 - rect->x0) * 0.5f;
     boxExtents.y = 100.0f;
     boxExtents.z = static_cast<float>(rect->z1 - rect->z0) * 0.5f;
 
     const float pushExtent = (boxExtents.z > boxExtents.x) ? boxExtents.z : boxExtents.x;
 
-    const VAxes3 boxAxes{Wm3::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
-    const Wm3::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
+    const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
+    const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
     gpg::core::FastVectorN<CollisionResult, 10> hits{};
     oGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
@@ -766,11 +766,11 @@ namespace moho
       bool placed = false;
 
       // Phase 1: line walk toward a point pushed away from the rect center.
-      const Wm3::Vec3f& blockerPos = blocker->GetPosition();
+      const moho::math::Vector3f& blockerPos = blocker->GetPosition();
       float dirX = blockerPos.x - centerX;
       float dirZ = blockerPos.z - centerZ;
-      Wm3::Vector3f delta{dirX, 0.0f, dirZ};
-      const Wm3::Vector3f zeroVec{0.0f, 0.0f, 0.0f};
+      moho::math::Vector3f delta{dirX, 0.0f, dirZ};
+      const moho::math::Vector3f zeroVec{0.0f, 0.0f, 0.0f};
       float unitDirX;
       float unitDirZ;
       if (delta == zeroVec) {

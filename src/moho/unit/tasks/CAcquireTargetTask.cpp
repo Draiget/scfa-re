@@ -118,11 +118,11 @@ namespace
   constexpr std::int32_t kAcquireTargetBlacklistTicks = 10;
 
   [[nodiscard]] bool PositionUnchanged(
-    const Wm3::Vector3f& lhs,
-    const Wm3::Vector3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
-    return std::memcmp(&lhs, &rhs, sizeof(Wm3::Vector3f)) == 0;
+    return std::memcmp(&lhs, &rhs, sizeof(moho::math::Vector3f)) == 0;
   }
 
   /**
@@ -211,16 +211,16 @@ namespace
 
     // Guard position: the guarded unit's live position when guarding a unit,
     // otherwise this unit's stored guard point.
-    Wm3::Vector3f guardPosition = unit->GuardedPos;
+    moho::math::Vector3f guardPosition = unit->GuardedPos;
     if (Unit* const guardedUnit = unit->GetGuardedUnit(); guardedUnit != nullptr) {
       guardPosition = guardedUnit->GetPosition();
     }
 
     // Wm3::Vector3f::Compare returns true when the vectors differ, so this is a
     // "guard position is set (non-zero)" test.
-    if (const Wm3::Vector3f zero = Wm3::Vector3f::Zero(); guardPosition != zero) {
+    if (const moho::math::Vector3f zero = moho::math::Vector3f::Zero(); guardPosition != zero) {
       const RUnitBlueprintAI& ai = unit->GetBlueprint()->AI;
-      const Wm3::Vec3f& unitPosition = unit->GetPosition();
+      const moho::math::Vector3f& unitPosition = unit->GetPosition();
       const float deltaX = unitPosition.x - guardPosition.x;
       const float deltaY = unitPosition.y - guardPosition.y;
       const float deltaZ = unitPosition.z - guardPosition.z;
@@ -400,7 +400,7 @@ namespace moho
           mWeapon != primaryWeapon && primaryWeapon->mTarget.HasTarget() &&
           UnitWeapon::CanAttackTarget(&primaryWeapon->mTarget, mWeapon)
         ) {
-          const Wm3::Vec3f targetPositionGun = primaryWeapon->mTarget.GetTargetPosGun(false);
+          const moho::math::Vector3f targetPositionGun = primaryWeapon->mTarget.GetTargetPosGun(false);
           float distanceSq = 0.0f;
           if (mWeapon->TargetSolutionStatusGun(&targetPositionGun, &distanceSq) == ESolutionStatus::TRS_Available) {
             mWeapon->SetTarget(&primaryWeapon->mTarget);

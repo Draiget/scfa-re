@@ -66,8 +66,8 @@ namespace moho
   {
     std::memset(&mEconomyTotals, 0, sizeof(mEconomyTotals));
     mCategoryFilterSet.ResetToEmpty(EntityCategoryHelper{});
-    mArmyStart = Wm3::Vector2f(0.0f, 0.0f);
-    mNoRushOffset = Wm3::Vector2f(0.0f, 0.0f);
+    mArmyStart = moho::math::Vector2f(0.0f, 0.0f);
+    mNoRushOffset = moho::math::Vector2f(0.0f, 0.0f);
   }
 
   /**

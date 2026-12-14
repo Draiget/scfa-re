@@ -74,7 +74,7 @@ namespace scfa::remote::client
       moho::VTransform pending; // the beat shown
       float velocityScale = 1.0f;
       std::shared_ptr<moho::RScmResource> mesh;
-      Wm3::Vector3f scale{1.0f, 1.0f, 1.0f};
+      moho::math::Vector3f scale{1.0f, 1.0f, 1.0f};
       const moho::REntityBlueprint* blueprint = nullptr;
       std::shared_ptr<moho::CAniPose> pose; // a unit's client pose this beat (its world at `pending`)
       bool isUnit = false;
@@ -228,7 +228,7 @@ namespace scfa::remote::client
     {
       return mFocusArmy >= 0;
     }
-    [[nodiscard]] bool FocusArmyDetects(const Wm3::Vec3f& position) const override;
+    [[nodiscard]] bool FocusArmyDetects(const moho::math::Vector3f& position) const override;
     [[nodiscard]] float WaterElevationAt(float x, float z) const override;
     [[nodiscard]] float TerrainElevationAt(float x, float z) const override;
 

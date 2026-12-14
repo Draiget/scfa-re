@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/containers/FastVector.h"
 #include "legacy/containers/Map.h"
 
@@ -65,13 +65,13 @@ namespace moho
      * so it begins at `+0x08` behind the single byte above, and the track's
      * tail pads from `0xC29` out to `0xC30`.
      */
-    gpg::fastvector_n<Wm3::Vector3f, kProjectileArcInlineSamples> mSamples{}; // +0x0008
+    gpg::fastvector_n<moho::math::Vector3f, kProjectileArcInlineSamples> mSamples{}; // +0x0008
 
     /** Frames since the last sample was appended. */
     std::int32_t mTicksSinceSample = 0; // +0x0C18
 
     /** The projectile's position this frame, drawn as the trail's leading end. */
-    Wm3::Vector3f mLatestPosition{}; // +0x0C1C
+    moho::math::Vector3f mLatestPosition{}; // +0x0C1C
 
     /** Whether the projectile is near enough to draw its trail at all. */
     bool mVisible = false; // +0x0C28

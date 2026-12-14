@@ -2340,7 +2340,7 @@ namespace moho
   void CD3DFont::Render2D(
     const gpg::StrArg text,
     CD3DPrimBatcher* const primBatcher,
-    const Wm3::Vector2f& origin,
+    const moho::math::Vector2f& origin,
     const std::uint32_t color,
     const float glyphScale,
     const float /*maxAdvance*/

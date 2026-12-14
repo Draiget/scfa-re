@@ -6,7 +6,7 @@
 
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/collision/CColPrimitiveBase.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -131,5 +131,5 @@ namespace moho
    * Returns process-lifetime singleton invalid Box3f (all coordinates/extents set to NaN).
    */
   template <>
-  [[nodiscard]] const Wm3::Box3f& Invalid<Wm3::Box3f>();
+  [[nodiscard]] const moho::math::Box3f& Invalid<moho::math::Box3f>();
 } // namespace moho

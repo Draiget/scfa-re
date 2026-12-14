@@ -44,8 +44,8 @@ namespace
    * `signbit ? max : min` the helper above spells out.
    */
   [[nodiscard]] bool IsAabbNotOutsidePlane(
-    const Wm3::Plane3f& plane,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::Plane3f& plane,
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     const float rejectX = SelectRejectCoordinate(plane.Normal.x, bounds.Min.x, bounds.Max.x);
@@ -67,8 +67,8 @@ namespace
    * checking the support corner against the plane equation.
    */
   [[nodiscard]] bool IsAabbFullyInsidePlane(
-    const Wm3::Plane3f& plane,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::Plane3f& plane,
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     const float supportX = SelectSupportCoordinate(plane.Normal.x, bounds.Min.x, bounds.Max.x);
@@ -80,12 +80,12 @@ namespace
     return signedDistance <= 0.0f;
   }
 
-  [[nodiscard]] Wm3::Plane3f TransformPlaneToBoxBasis(
-    const Wm3::Plane3f& plane,
-    const Wm3::Box3f& box
+  [[nodiscard]] moho::math::Plane3f TransformPlaneToBoxBasis(
+    const moho::math::Plane3f& plane,
+    const moho::math::Box3f& box
   ) noexcept
   {
-    Wm3::Plane3f transformedPlane{};
+    moho::math::Plane3f transformedPlane{};
     transformedPlane.Normal.x =
       (plane.Normal.x * box.Axis[0][0]) + (plane.Normal.y * box.Axis[0][1]) + (plane.Normal.z * box.Axis[0][2]);
     transformedPlane.Normal.y =
@@ -96,8 +96,8 @@ namespace
     return transformedPlane;
   }
 
-  [[nodiscard]] Wm3::Vector3f ProjectBoxCenterToBasis(
-    const Wm3::Box3f& box
+  [[nodiscard]] moho::math::Vector3f ProjectBoxCenterToBasis(
+    const moho::math::Box3f& box
   ) noexcept
   {
     const float centerX = box.Center[0];
@@ -123,10 +123,10 @@ namespace moho
    * representation.
    */
   CGeomSolid3::CGeomSolid3(
-    const Wm3::Box3f& box
+    const moho::math::Box3f& box
   )
   {
-    ResizePlanes(6u, Wm3::Plane3f{});
+    ResizePlanes(6u, moho::math::Plane3f{});
 
     const float centerX = box.Center[0];
     const float centerY = box.Center[1];
@@ -138,11 +138,11 @@ namespace moho
       const float axisZ = box.Axis[axisIndex][2];
       const float centerProjection = (centerX * axisX) + (centerY * axisY) + (centerZ * axisZ);
 
-      Wm3::Plane3f& positivePlane = planes_[axisIndex * 2u];
+      moho::math::Plane3f& positivePlane = planes_[axisIndex * 2u];
       positivePlane.Normal = {axisX, axisY, axisZ};
       positivePlane.Constant = box.Extent[axisIndex] + centerProjection;
 
-      Wm3::Plane3f& negativePlane = planes_[axisIndex * 2u + 1u];
+      moho::math::Plane3f& negativePlane = planes_[axisIndex * 2u + 1u];
       negativePlane.Normal = {-0.0f - axisX, -0.0f - axisY, -0.0f - axisZ};
       negativePlane.Constant = box.Extent[axisIndex] - centerProjection;
     }
@@ -200,7 +200,7 @@ namespace moho
    */
   void CGeomSolid3::ResizePlanes(
     const std::uint32_t planeCount,
-    const Wm3::Plane3f& fillPlane
+    const moho::math::Plane3f& fillPlane
   )
   {
     planes_.Resize(planeCount, fillPlane);
@@ -215,10 +215,10 @@ namespace moho
    * Returns true when the AABB is not wholly outside any clipping plane.
    */
   bool CGeomSolid3::Intersects(
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   ) const
   {
-    for (const Wm3::Plane3f& plane : planes_) {
+    for (const moho::math::Plane3f& plane : planes_) {
       if (!IsAabbNotOutsidePlane(plane, bounds)) {
         return false;
       }
@@ -236,17 +236,17 @@ namespace moho
    * axis-aligned box in that local space.
    */
   bool CGeomSolid3::Intersects(
-    const Wm3::Box3f& box
+    const moho::math::Box3f& box
   ) const
   {
     CGeomSolid3 transformedSolid;
-    transformedSolid.ResizePlanes(static_cast<std::uint32_t>(planes_.Size()), Wm3::Plane3f{});
+    transformedSolid.ResizePlanes(static_cast<std::uint32_t>(planes_.Size()), moho::math::Plane3f{});
     for (std::size_t planeIndex = 0; planeIndex < planes_.Size(); ++planeIndex) {
       transformedSolid.planes_[planeIndex] = TransformPlaneToBoxBasis(planes_[planeIndex], box);
     }
 
-    const Wm3::Vector3f projectedCenter = ProjectBoxCenterToBasis(box);
-    Wm3::AxisAlignedBox3f boxSpaceBounds{};
+    const moho::math::Vector3f projectedCenter = ProjectBoxCenterToBasis(box);
+    moho::math::AxisAlignedBox3f boxSpaceBounds{};
     boxSpaceBounds.Min.x = projectedCenter.x - box.Extent[0];
     boxSpaceBounds.Min.y = projectedCenter.y - box.Extent[1];
     boxSpaceBounds.Min.z = projectedCenter.z - box.Extent[2];
@@ -265,10 +265,10 @@ namespace moho
    * Returns true when the sphere is not fully outside any clipping plane.
    */
   bool CGeomSolid3::Intersects(
-    const Wm3::Sphere3f& sphere
+    const moho::math::Sphere3f& sphere
   ) const
   {
-    for (const Wm3::Plane3f& plane : planes_) {
+    for (const moho::math::Plane3f& plane : planes_) {
       const float signedDistance = (plane.Normal.x * sphere.Center.x) + (plane.Normal.y * sphere.Center.y) +
         (plane.Normal.z * sphere.Center.z) - plane.Constant;
       if (signedDistance > sphere.Radius) {
@@ -288,7 +288,7 @@ namespace moho
    * where the box is fully inside and early-outs on first outside plane.
    */
   bool CGeomSolid3::Intersects(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     std::uint32_t* const activePlaneMask
   ) const
   {
@@ -303,7 +303,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Plane3f& plane = planes_[planeIndex];
+      const moho::math::Plane3f& plane = planes_[planeIndex];
       if (!IsAabbNotOutsidePlane(plane, bounds)) {
         return false;
       }

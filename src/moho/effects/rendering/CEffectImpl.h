@@ -83,7 +83,7 @@ namespace moho
     /**
      * Address: 0x006545B0 (FUN_006545B0, Moho::CEffectImpl::GetVectorParam)
      */
-    Wm3::Vector3f* GetVectorParam(Wm3::Vector3f* outValue, std::int32_t paramIndex) override;
+    moho::math::Vector3f* GetVectorParam(moho::math::Vector3f* outValue, std::int32_t paramIndex) override;
 
     /**
      * Address: 0x006545E0 (FUN_006545E0, Moho::CEffectImpl::GetQuatParam)
@@ -103,7 +103,7 @@ namespace moho
     /**
      * Address: 0x00654640 (FUN_00654640, Moho::CEffectImpl::SetVectorParam)
      */
-    void SetVectorParam(std::int32_t paramIndex, const Wm3::Vector3f* value) override;
+    void SetVectorParam(std::int32_t paramIndex, const moho::math::Vector3f* value) override;
 
     /**
      * Address: 0x00654690 (FUN_00654690, Moho::CEffectImpl::SetNParam)

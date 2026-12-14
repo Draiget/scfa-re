@@ -898,7 +898,7 @@ namespace moho
     const ESquadClass squadClass,
     const EAlliance alliance,
     const bool canAttack,
-    const Wm3::Vector3f& center,
+    const moho::math::Vector3f& center,
     const float radius
   )
   {
@@ -959,7 +959,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f& unitPos = unit->GetPosition();
+      const moho::math::Vector3f& unitPos = unit->GetPosition();
       const float dx = center.x - unitPos.x;
       const float dy = center.y - unitPos.y;
       const float dz = center.z - unitPos.z;
@@ -998,7 +998,7 @@ namespace moho
     const ESquadClass squadClass,
     const EAlliance alliance,
     const bool canAttack,
-    const Wm3::Vector3f& pos
+    const moho::math::Vector3f& pos
   )
   {
     // flt_E4F6E8: negative sentinel so the first admissible candidate always wins.
@@ -1041,7 +1041,7 @@ namespace moho
       switch (cmpType) {
       case COMPARE_Closest:
       case COMPARE_Furthest: {
-        const Wm3::Vector3f& unitPos = unit->GetPosition();
+        const moho::math::Vector3f& unitPos = unit->GetPosition();
         const float dx = unitPos.x - pos.x;
         const float dy = unitPos.y - pos.y;
         const float dz = unitPos.z - pos.z;
@@ -1143,9 +1143,9 @@ namespace moho
       return nullptr;
     }
 
-    Wm3::Vector3f center;
+    moho::math::Vector3f center;
     (void)squad->GetCenter(&center);
-    if (center != Wm3::Vector3f::ZERO) {
+    if (center != moho::math::Vector3f::ZERO) {
       return FindClosestUnitToPos(category, cmpType, squadClass, alliance, canAttack, center);
     }
     return nullptr;
@@ -1181,7 +1181,7 @@ namespace moho
 
     if (useFormation) {
       commandIssueData.unk38 = formationScriptIndex; // formation script index
-      commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+      commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
       commandIssueData.unk4C = 1.0f; // FormAttack orientation weight
     }
 
@@ -1268,7 +1268,7 @@ namespace moho
 
     if (useFormation) {
       commandIssueData.unk38 = formationScriptIndex; // formation script index
-      commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+      commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
       commandIssueData.unk4C = 1.0f; // FormMove orientation weight
     }
 
@@ -1374,7 +1374,7 @@ namespace moho
   static void IssuePlatoonMoveToLocationCommand(
     Sim* const sim,
     EntitySetTemplate<Unit>& units,
-    const Wm3::Vector3f& target,
+    const moho::math::Vector3f& target,
     const int formationScriptIndex,
     fa::vector<WeakPtr<CUnitCommand>>& issuedCommands
   )
@@ -1390,7 +1390,7 @@ namespace moho
 
     if (useFormation) {
       commandIssueData.unk38 = formationScriptIndex; // formation script index
-      commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+      commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
       commandIssueData.unk4C = 1.0f; // FormMove orientation weight
     }
 
@@ -1420,7 +1420,7 @@ namespace moho
    * Returns the issued command weak-links.
    */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::MoveToLocation(
-    Wm3::Vector3f& pos,
+    moho::math::Vector3f& pos,
     const bool useTransports,
     const ESquadClass squadClass
   )
@@ -1504,7 +1504,7 @@ namespace moho
   static void IssuePlatoonAggressiveMoveCommand(
     Sim* const sim,
     EntitySetTemplate<Unit>& units,
-    const Wm3::Vector3f& pos,
+    const moho::math::Vector3f& pos,
     const int formationScriptIndex,
     fa::vector<WeakPtr<CUnitCommand>>& issuedCommands
   )
@@ -1518,7 +1518,7 @@ namespace moho
     commandIssueData.mTarget.mPos = pos;
     commandIssueData.unk38 =
       formationScriptIndex > 0 ? formationScriptIndex : 0; // formation script index, clamped to >= 0
-    commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+    commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
     commandIssueData.unk4C = 1.0f; // orientation weight
 
     CUnitCommand* const issuedCommand = IssueCommandToSelectedUnits(sim, units, commandIssueData, false);
@@ -1544,7 +1544,7 @@ namespace moho
    * weak-links.
    */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::AggressiveMoveToLocation(
-    Wm3::Vector3f& pos,
+    moho::math::Vector3f& pos,
     const ESquadClass squadClass
   )
   {
@@ -1591,7 +1591,7 @@ namespace moho
    * single `UNITCOMMAND_Ferry` to that ground point.
    */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::FerryToLocation(
-    Wm3::Vector3f& targetPos
+    moho::math::Vector3f& targetPos
   )
   {
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands{};
@@ -1656,7 +1656,7 @@ namespace moho
    */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::UnloadUnitsAtLocation(
     const EntityCategorySet* const category,
-    Wm3::Vector3f& pos
+    moho::math::Vector3f& pos
   )
   {
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands{};
@@ -1725,7 +1725,7 @@ namespace moho
    * classes and issues one `UNITCOMMAND_TransportUnloadUnits` to `targetPos`.
    */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::UnloadAllAtLocation(
-    const Wm3::Vector3f& targetPos
+    const moho::math::Vector3f& targetPos
   )
   {
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands{};
@@ -1772,7 +1772,7 @@ namespace moho
   static void IssuePlatoonPatrolCommand(
     Sim* const sim,
     EntitySetTemplate<Unit>& units,
-    const Wm3::Vector3f& target,
+    const moho::math::Vector3f& target,
     const int formationScriptIndex
   )
   {
@@ -1787,7 +1787,7 @@ namespace moho
 
     if (useFormation) {
       commandIssueData.unk38 = formationScriptIndex; // formation script index
-      commandIssueData.mOri = Zeroed<Wm3::Quaternionf>();
+      commandIssueData.mOri = Zeroed<moho::math::Quaternionf>();
       commandIssueData.unk4C = 1.0f; // FormPatrol orientation weight
     }
 
@@ -1811,7 +1811,7 @@ namespace moho
    * else a plain Patrol.
    */
   void CPlatoon::Patrol(
-    Wm3::Vector3f& target,
+    moho::math::Vector3f& target,
     const ESquadClass squadClass
   )
   {

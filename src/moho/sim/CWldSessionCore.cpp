@@ -268,7 +268,7 @@ namespace moho
     // event, so any UI/camera code reading it on the first frame otherwise
     // sees world-origin instead of a point actually on the map.
     if (const STIMap* const stiMap = GetSTIMap(); stiMap != nullptr) {
-      const Wm3::AxisAlignedBox3f mapBounds = stiMap->GetBounds3D();
+      const moho::math::AxisAlignedBox3f mapBounds = stiMap->GetBounds3D();
       mCursorInfo.mMouseWorldPos.x = (mapBounds.Min.x + mapBounds.Max.x) * 0.5f;
       mCursorInfo.mMouseWorldPos.y = (mapBounds.Min.y + mapBounds.Max.y) * 0.5f;
       mCursorInfo.mMouseWorldPos.z = (mapBounds.Min.z + mapBounds.Max.z) * 0.5f;
@@ -1148,7 +1148,7 @@ namespace moho
     mBuildTemplateArg1 = maxX - minX;
     mBuildTemplateArg2 = maxY - minY;
 
-    const Wm3::Vector3f origin = mBuildTemplates.front().mPos;
+    const moho::math::Vector3f origin = mBuildTemplates.front().mPos;
     for (SBuildTemplateInfo& entry : mBuildTemplates) {
       entry.mPos.x -= origin.x;
       entry.mPos.y -= origin.y;

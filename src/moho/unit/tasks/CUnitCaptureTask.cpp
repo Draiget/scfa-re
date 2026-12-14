@@ -40,7 +40,8 @@
 namespace moho
 {
   [[nodiscard]]
-  bool PrepareMove(int moveFlags, Unit* unit, Wm3::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  bool
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -112,7 +113,7 @@ namespace
   )
   {
     const auto& unitPosition = unit.GetPosition();
-    const auto& targetPosition = targetEntity.GetPositionWm3();
+    const auto& targetPosition = targetEntity.GetCurrentPosition();
 
     const float dx = targetPosition.x - unitPosition.x;
     const float dz = targetPosition.z - unitPosition.z;
@@ -278,7 +279,7 @@ namespace moho
     switch (mTaskState) {
     case TASKSTATE_Preparing: {
       if (distance > 5.0f) {
-        Wm3::Vec3f targetPosition = targetEntity->GetTransformWm3().pos_;
+        moho::math::Vector3f targetPosition = targetEntity->GetCurrentTransform().pos_;
         if (!mUnit->mIsAir) {
           gpg::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
           if (Unit* const unitTarget = targetEntity->IsUnit(); unitTarget != nullptr) {
@@ -568,7 +569,7 @@ namespace moho
 
     if (mUnit != nullptr) {
       if (mUnit->AiBuilder != nullptr) {
-        mUnit->AiBuilder->BuilderSetAimTarget(Wm3::Vector3f::Zero());
+        mUnit->AiBuilder->BuilderSetAimTarget(moho::math::Vector3f::Zero());
       }
 
       mUnit->FreeOgridRect();

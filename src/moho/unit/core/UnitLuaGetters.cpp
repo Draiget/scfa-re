@@ -139,13 +139,13 @@ namespace
   constexpr const char* kUnitGetWorkProgressHelpText = "GetWorkProgress()";
   constexpr const char* kUnitGetCargoTransportOnlyText = "Unit:GetCargo only valid for transport units";
 
-  [[nodiscard]] Wm3::Vector3f& InvalidNavigatorTargetLane() noexcept
+  [[nodiscard]] moho::math::Vector3f& InvalidNavigatorTargetLane() noexcept
   {
     static bool initialized = false;
-    static Wm3::Vector3f invalidTarget{};
+    static moho::math::Vector3f invalidTarget{};
 
     if (!initialized) {
-      invalidTarget = Wm3::Vector3f::NaN();
+      invalidTarget = moho::math::Vector3f::NaN();
       initialized = true;
     }
 
@@ -1327,8 +1327,8 @@ int moho::cfunc_UnitHasValidTeleportDestL(
   bool hasValidTeleportDestination = false;
   if (unit != nullptr) {
     if (IAiTransport* const aiTransport = unit->AiTransport; aiTransport != nullptr) {
-      const Wm3::Vec3f teleportDestination = aiTransport->TransportGetTeleportDest();
-      const Wm3::Vec3f zero{};
+      const moho::math::Vector3f teleportDestination = aiTransport->TransportGetTeleportDest();
+      const moho::math::Vector3f zero{};
       hasValidTeleportDestination = teleportDestination != zero;
     }
   }
@@ -1415,7 +1415,7 @@ int moho::cfunc_UnitHasMeleeSpaceAroundTargetL(
   Unit* const target = SCR_FromLua_Unit(targetObject);
 
   const SFootprint& targetFootprint = target->GetFootprint();
-  const Wm3::Vec3f& targetPosition = target->GetPosition();
+  const moho::math::Vector3f& targetPosition = target->GetPosition();
 
   SOCellPos cell{};
   cell.x = static_cast<std::int16_t>(static_cast<int>(std::lrintf(targetPosition.x - (targetFootprint.mSizeX * 0.5f))));
@@ -1571,7 +1571,8 @@ int moho::cfunc_UnitGetCurrentMoveLocationL(
     case EUnitCommandType::UNITCOMMAND_AggressiveMove:
     case EUnitCommandType::UNITCOMMAND_FormAggressiveMove:
     case EUnitCommandType::UNITCOMMAND_Dock: {
-      const LuaPlus::LuaObject moveLocation = SCR_ToLua<Wm3::Vector3<float>>(state, command->mVarDat.mTarget1.mPos);
+      const LuaPlus::LuaObject moveLocation =
+        SCR_ToLua<moho::math::Vector3<float>>(state, command->mVarDat.mTarget1.mPos);
       moveLocation.PushStack(state);
       return 1;
     }
@@ -2636,19 +2637,19 @@ int moho::cfunc_UnitCalculateWorldPositionFromRelativeL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   const LuaPlus::LuaObject relativePosObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f relativePos = SCR_FromLuaCopy<Wm3::Vector3f>(relativePosObject);
+  const moho::math::Vector3f relativePos = SCR_FromLuaCopy<moho::math::Vector3f>(relativePosObject);
 
-  Wm3::Vector3f rotatedRelativePos{};
+  moho::math::Vector3f rotatedRelativePos{};
   (void)moho::MultQuadVec(&rotatedRelativePos, &relativePos, &unit->GetTransform().orient_);
 
-  const Wm3::Vector3f unitPosition = unit->GetPosition();
-  const Wm3::Vector3f worldPosition{
+  const moho::math::Vector3f unitPosition = unit->GetPosition();
+  const moho::math::Vector3f worldPosition{
     unitPosition.x + rotatedRelativePos.x,
     unitPosition.y + rotatedRelativePos.y,
     unitPosition.z + rotatedRelativePos.z,
   };
 
-  LuaPlus::LuaObject worldPositionObject = SCR_ToLua<Wm3::Vector3f>(state, worldPosition);
+  LuaPlus::LuaObject worldPositionObject = SCR_ToLua<moho::math::Vector3f>(state, worldPosition);
   worldPositionObject.PushStack(state);
   (void)lua_gettop(rawState);
   return 1;
@@ -3041,8 +3042,8 @@ int moho::cfunc_UnitGetRallyPointL(
 
   if (IAiBuilder* const builder = unit->AiBuilder; builder != nullptr) {
     if (CUnitCommand* const command = builder->BuilderGetFactoryCommand(0); command != nullptr) {
-      const Wm3::Vec3f rallyPoint = command->mTarget.GetTargetPosGun(false);
-      LuaPlus::LuaObject rallyPointObject = SCR_ToLua<Wm3::Vector3<float>>(state, rallyPoint);
+      const moho::math::Vector3f rallyPoint = command->mTarget.GetTargetPosGun(false);
+      LuaPlus::LuaObject rallyPointObject = SCR_ToLua<moho::math::Vector3<float>>(state, rallyPoint);
       rallyPointObject.PushStack(state);
       return 1;
     }
@@ -3390,11 +3391,11 @@ int moho::cfunc_UnitCanPathToL(
   const LuaPlus::LuaObject destinationObject(LuaPlus::LuaStackObject(state, 2));
   Unit* const destinationUnit = CastUnitOptionalFromLuaObject(destinationObject);
 
-  Wm3::Vector3f destinationPosition{};
+  moho::math::Vector3f destinationPosition{};
   if (destinationUnit != nullptr) {
     destinationPosition = destinationUnit->GetPosition();
   } else {
-    destinationPosition = SCR_FromLuaCopy<Wm3::Vector3f>(destinationObject);
+    destinationPosition = SCR_FromLuaCopy<moho::math::Vector3f>(destinationObject);
   }
 
   SFootprint footprint = unit->GetFootprint();
@@ -3407,8 +3408,8 @@ int moho::cfunc_UnitCanPathToL(
     lua_pushboolean(rawState, 0);
     (void)lua_gettop(rawState);
 
-    const Wm3::Vector3f unitPosition = unit->GetPosition();
-    LuaPlus::LuaObject positionObject = SCR_ToLua<Wm3::Vector3f>(state, unitPosition);
+    const moho::math::Vector3f unitPosition = unit->GetPosition();
+    LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3f>(state, unitPosition);
     positionObject.PushStack(state);
     return 2;
   }
@@ -3424,12 +3425,12 @@ int moho::cfunc_UnitCanPathToL(
   goal.maxX = static_cast<std::int32_t>(footprintMinX) + static_cast<std::int32_t>(footprint.mSizeX);
   goal.maxZ = static_cast<std::int32_t>(footprintMinZ) + static_cast<std::int32_t>(footprint.mSizeZ);
 
-  Wm3::Vector3f targetPosition = InvalidNavigatorTargetLane();
+  moho::math::Vector3f targetPosition = InvalidNavigatorTargetLane();
   const bool canPath = unit->AiNavigator->CanPathTo(&targetPosition, goal);
   lua_pushboolean(rawState, canPath ? 1 : 0);
   (void)lua_gettop(rawState);
 
-  LuaPlus::LuaObject targetPositionObject = SCR_ToLua<Wm3::Vector3f>(state, targetPosition);
+  LuaPlus::LuaObject targetPositionObject = SCR_ToLua<moho::math::Vector3f>(state, targetPosition);
   targetPositionObject.PushStack(state);
   return 2;
 }
@@ -3452,10 +3453,10 @@ int moho::cfunc_UnitCanPathToRectL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   const LuaPlus::LuaObject minCornerObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f minCorner = SCR_FromLuaCopy<Wm3::Vector3f>(minCornerObject);
+  const moho::math::Vector3f minCorner = SCR_FromLuaCopy<moho::math::Vector3f>(minCornerObject);
 
   const LuaPlus::LuaObject maxCornerObject(LuaPlus::LuaStackObject(state, 3));
-  const Wm3::Vector3f maxCorner = SCR_FromLuaCopy<Wm3::Vector3f>(maxCornerObject);
+  const moho::math::Vector3f maxCorner = SCR_FromLuaCopy<moho::math::Vector3f>(maxCornerObject);
 
   SAiNavigatorGoal goal{};
   // 0x006CBEA4..0x006CBF25: the binary's inlined ceil and floor.
@@ -3464,13 +3465,13 @@ int moho::cfunc_UnitCanPathToRectL(
   goal.maxX = fa::CeilToIntX87(maxCorner.x);
   goal.maxZ = fa::CeilToIntX87(maxCorner.z);
 
-  Wm3::Vector3f targetPos = InvalidNavigatorTargetLane();
+  moho::math::Vector3f targetPos = InvalidNavigatorTargetLane();
   const bool canPath = unit->AiNavigator->CanPathTo(&targetPos, goal);
 
   lua_pushboolean(rawState, canPath ? 1 : 0);
   (void)lua_gettop(rawState);
 
-  LuaPlus::LuaObject targetPosObject = SCR_ToLua<Wm3::Vector3f>(state, targetPos);
+  LuaPlus::LuaObject targetPosObject = SCR_ToLua<moho::math::Vector3f>(state, targetPos);
   targetPosObject.PushStack(state);
   return 2;
 }
@@ -3720,7 +3721,7 @@ int moho::cfunc_UnitGetVelocityL(
 
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
-  const Wm3::Vec3f velocity = unit->GetVelocity();
+  const moho::math::Vector3f velocity = unit->GetVelocity();
 
   lua_pushnumber(rawState, velocity.x);
   (void)lua_gettop(rawState);

@@ -29,7 +29,7 @@
 #include "moho/script/CScriptEvent.h"
 #include "moho/script/ScriptedDecalPlacement.h"
 #include "moho/terrain/splat/CWldSplat.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 using namespace moho;
 
@@ -253,7 +253,7 @@ int moho::cfunc__c_CreateDecalL(
  * (see `mWorldPosition`). At heading 0 the corner is the binary's.
  */
 void ScriptedDecal::SetPosition(
-  const Wm3::Vector3f& worldPosition
+  const moho::math::Vector3f& worldPosition
 )
 {
   if (!IsValidVector3f(worldPosition)) {
@@ -272,7 +272,7 @@ void ScriptedDecal::SetPosition(
   // faults here when no `SetTexture` call has built a decal yet. Skipping is
   // the only divergence, and it only covers the case the original crashed in.
   if (CWldTerrainDecal* const decal = mDecal.GetObjectPtr(); decal != nullptr) {
-    decal->mPosition = Wm3::Vector3f{corner.x, worldPosition.y, corner.z};
+    decal->mPosition = moho::math::Vector3f{corner.x, worldPosition.y, corner.z};
     decal->Update();
   }
 }
@@ -285,7 +285,7 @@ void ScriptedDecal::SetPosition(
  * and applies the resulting world-space position.
  */
 void ScriptedDecal::SetPositionByScreen(
-  const Wm3::Vector2f& screenPoint
+  const moho::math::Vector2f& screenPoint
 )
 {
   SetPosition(mWorldCamera->CameraScreenToSurface(screenPoint));
@@ -301,7 +301,7 @@ void ScriptedDecal::SetPositionByScreen(
  * call; `mWorldPosition` now holds the centre.
  */
 void ScriptedDecal::SetScale(
-  const Wm3::Vector3f& scale
+  const moho::math::Vector3f& scale
 )
 {
   mScale = scale;
@@ -354,7 +354,7 @@ void ScriptedDecal::SetTexture(
   decal->EnableFlatOptimization(false);
   // Engine addition: the replacement decal keeps the heading `SetOrientation`
   // gave the previous one (0 when it was never called, as in the binary).
-  decal->mOrientation = Wm3::Vector3f{0.0f, mHeading, 0.0f};
+  decal->mOrientation = moho::math::Vector3f{0.0f, mHeading, 0.0f};
   mDecalManager->AddSplat(decal);
 }
 
@@ -375,7 +375,7 @@ void ScriptedDecal::SetOrientation(
 
   mHeading = heading;
   if (CWldTerrainDecal* const decal = mDecal.GetObjectPtr(); decal != nullptr) {
-    decal->mOrientation = Wm3::Vector3f{0.0f, heading, 0.0f};
+    decal->mOrientation = moho::math::Vector3f{0.0f, heading, 0.0f};
   }
 
   SetPosition(mWorldPosition);
@@ -488,7 +488,7 @@ int moho::cfunc_ScriptedDecalSetScaleL(
   ScriptedDecal* const decal = SCR_FromLua_ScriptedDecal(decalObject, state);
 
   const LuaPlus::LuaObject scaleObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f scale = SCR_FromLuaCopy<Wm3::Vector3f>(scaleObject);
+  const moho::math::Vector3f scale = SCR_FromLuaCopy<moho::math::Vector3f>(scaleObject);
   decal->SetScale(scale);
   return 0;
 }
@@ -542,7 +542,7 @@ int moho::cfunc_ScriptedDecalSetPositionByScreenL(
   ScriptedDecal* const decal = SCR_FromLua_ScriptedDecal(decalObject, state);
 
   const LuaPlus::LuaObject screenPointObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector2f screenPoint = SCR_FromLuaCopy<Wm3::Vector2f>(screenPointObject);
+  const moho::math::Vector2f screenPoint = SCR_FromLuaCopy<moho::math::Vector2f>(screenPointObject);
   decal->SetPositionByScreen(screenPoint);
   return 0;
 }
@@ -599,7 +599,7 @@ int moho::cfunc_ScriptedDecalSetPositionL(
   // claimed index 3, which is past the end of a `decal:SetPosition(pos)` call
   // and fed the decal a junk position every frame.
   const LuaPlus::LuaObject worldPointObject(LuaPlus::LuaStackObject(state, 2));
-  const Wm3::Vector3f worldPoint = SCR_FromLuaCopy<Wm3::Vector3f>(worldPointObject);
+  const moho::math::Vector3f worldPoint = SCR_FromLuaCopy<moho::math::Vector3f>(worldPointObject);
   decal->SetPosition(worldPoint);
   return 0;
 }

@@ -75,7 +75,7 @@ namespace
 
   [[nodiscard]] bool ParseAxisText(
     const char* axisText,
-    Wm3::Vector3f* const outAxis
+    moho::math::Vector3f* const outAxis
   ) noexcept
   {
     if (axisText == nullptr || outAxis == nullptr) {
@@ -86,7 +86,7 @@ namespace
       ++axisText;
     }
 
-    *outAxis = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+    *outAxis = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     if (_stricmp(axisText, "x") == 0) {
       outAxis->x = 1.0f;
       return true;
@@ -289,7 +289,7 @@ void moho::CRotateManipulator::MemberDeserialize(
   archive->ReadBool(&spinDown);
   mSpinDown = static_cast<std::uint8_t>(spinDown ? 1 : 0);
 
-  archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mAxis, owner);
+  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
   archive->ReadFloat(&mCurrentAngle);
   archive->ReadFloat(&mGoalAngle);
   archive->ReadFloat(&mSpeed);
@@ -317,7 +317,7 @@ void moho::CRotateManipulator::MemberSerialize(
   archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), this, owner);
   archive->WriteBool(mHasGoal != 0);
   archive->WriteBool(mSpinDown != 0);
-  archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mAxis, owner);
+  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
   archive->WriteFloat(mCurrentAngle);
   archive->WriteFloat(mGoalAngle);
   archive->WriteFloat(mSpeed);
@@ -338,7 +338,7 @@ moho::CRotateManipulator::CRotateManipulator()
 {
   mHasGoal = 0u;
   mSpinDown = 0u;
-  mAxis = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+  mAxis = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mCurrentAngle = 0.0f;
   mGoalAngle = 0.0f;
   mSpeed = 0.0f;
@@ -355,7 +355,7 @@ moho::CRotateManipulator::CRotateManipulator()
  * configured axis lane.
  */
 moho::CRotateManipulator::CRotateManipulator(
-  const Wm3::Vector3f& axis,
+  const moho::math::Vector3f& axis,
   moho::Sim* const sim,
   moho::CAniActor* const ownerActor,
   const int watchedBoneIndex
@@ -404,7 +404,7 @@ bool moho::CRotateManipulator::SetCurrentAngle(
   }
 
   watchedBone->mSkipNextInterp = 1u;
-  Wm3::Quaternionf rotation{};
+  moho::math::Quaternionf rotation{};
   moho::EulerRollToQuat(&mAxis, &rotation, angleRadians);
   watchedBone->Rotate(rotation);
   mCurrentAngle = angleRadians;
@@ -474,7 +474,7 @@ bool moho::CRotateManipulator::ManipulatorUpdate()
   EventSetSignaled(stepped.mSignal);
 
   if (CAniPoseBone* const watchedBone = moho::ResolvePoseBone(mOwnerActor, watchedBinding->mBoneIndex)) {
-    Wm3::Quaternionf rotation{};
+    moho::math::Quaternionf rotation{};
     moho::EulerRollToQuat(&mAxis, &rotation, mCurrentAngle);
     watchedBone->Rotate(rotation);
   }
@@ -633,7 +633,7 @@ int moho::cfunc_CreateRotatorL(
     axisArg.TypeError("string");
   }
 
-  Wm3::Vector3f axis{};
+  moho::math::Vector3f axis{};
   if (!ParseAxisText(axisText, &axis)) {
     LuaPlus::LuaState::Error(state, kInvalidAxisError, axisArg.GetString());
   }

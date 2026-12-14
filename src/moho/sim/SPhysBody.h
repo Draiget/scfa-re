@@ -8,8 +8,8 @@
 #include "gpg/core/containers/FastVector.h"
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/sim/SPhysConstants.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -50,8 +50,8 @@ namespace moho
   struct SPhysBodyParams
   {
     float mass;                 // +0x00
-    Wm3::Vec3f inertiaTensor;   // +0x04
-    Wm3::Vec3f collisionOffset; // +0x10
+    moho::math::Vector3f inertiaTensor;   // +0x04
+    moho::math::Vector3f collisionOffset; // +0x10
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SPhysBodyParams, mass) == 0x00, "SPhysBodyParams::mass offset must be 0x00");
@@ -140,12 +140,12 @@ namespace moho
 
     SPhysConstants* mConstants;    // +0x00
     float mMass;                   // +0x04
-    Wm3::Vec3f mInvInertiaTensor;  // +0x08
-    Wm3::Vec3f mCollisionOffset;   // +0x14
-    Wm3::Vec3f mPos;               // +0x20
-    Wm3::Quaternionf mOrientation; // +0x2C
-    Wm3::Vec3f mVelocity;          // +0x3C
-    Wm3::Vec3f mWorldImpulse;      // +0x48
+    moho::math::Vector3f mInvInertiaTensor; // +0x08
+    moho::math::Vector3f mCollisionOffset;  // +0x14
+    moho::math::Vector3f mPos;              // +0x20
+    moho::math::Quaternionf mOrientation;   // +0x2C
+    moho::math::Vector3f mVelocity;         // +0x3C
+    moho::math::Vector3f mWorldImpulse;     // +0x48
 
     /**
      * Address: 0x00697E70 (FUN_00697E70, Moho::SPhysBody::GetImpulse)
@@ -154,7 +154,7 @@ namespace moho
      * Projects world impulse into body-axis space with inverse-inertia scaling,
      * then reconstructs the resulting world impulse vector.
      */
-    Wm3::Vec3f* GetImpulse(Wm3::Vec3f* out) const;
+    moho::math::Vector3f* GetImpulse(moho::math::Vector3f* out) const;
 
     /**
      * Address: 0x00697D10 (FUN_00697D10, Moho::SPhysBody::AddLocalImpulse)
@@ -164,7 +164,7 @@ namespace moho
      * updates linear velocity by inverse-mass scaling, and accumulates angular
      * world impulse via the position/impulse cross product.
      */
-    void AddLocalImpulse(const Wm3::Vec3f& localImpulse, const Wm3::Vec3f& localPoint);
+    void AddLocalImpulse(const moho::math::Vector3f& localImpulse, const moho::math::Vector3f& localPoint);
 
     /**
      * Address: 0x006976E0 (FUN_006976E0, Moho::SPhysBody::SetTransform)
@@ -184,7 +184,7 @@ namespace moho
      * the old/new velocity average, then applies `angularImpulse` via
      * `IntegrateAngularImpulse`.
      */
-    void IntegrateFreefallStep(const Wm3::Vec3f& force, float dt, const Wm3::Vec3f& angularImpulse);
+    void IntegrateFreefallStep(const moho::math::Vector3f& force, float dt, const moho::math::Vector3f& angularImpulse);
 
     /**
      * Address: 0x006978D0 (FUN_006978D0, sub_6978D0)
@@ -195,7 +195,7 @@ namespace moho
      * by `mInvInertiaTensor`, converts the result to a delta rotation, and
      * left-multiplies it onto `mOrientation` (renormalizing in place).
      */
-    void IntegrateAngularImpulse(const Wm3::Vec3f& angularImpulse, float dt);
+    void IntegrateAngularImpulse(const moho::math::Vector3f& angularImpulse, float dt);
   };
 
   /**

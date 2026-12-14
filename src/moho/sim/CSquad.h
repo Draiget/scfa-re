@@ -11,7 +11,7 @@
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/ESquadClass.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace LuaPlus
 {
@@ -245,7 +245,7 @@ namespace moho
      * Tests whether every live squad unit can fit its footprint at `position`
      * against terrain occupancy using per-motion-type layer checks.
      */
-    [[nodiscard]] bool FitsAt(const Wm3::Vec3f& position) const;
+    [[nodiscard]] bool FitsAt(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x00724020 (FUN_00724020, Moho::CSquad::GetCenter)
@@ -255,7 +255,7 @@ namespace moho
      * and returns the averaged center pointer. Empty squads return the zero
      * vector immediately.
      */
-    [[nodiscard]] Wm3::Vector3f* GetCenter(Wm3::Vector3f* outPos) const;
+    [[nodiscard]] moho::math::Vector3f* GetCenter(moho::math::Vector3f* outPos) const;
 
     /**
      * Address: 0x00724810 (FUN_00724810)

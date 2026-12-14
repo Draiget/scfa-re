@@ -288,14 +288,14 @@ namespace moho
      */
     [[nodiscard]] bool ResolveGroupMoveAnchorOrDetectPatrol(
       WeakSet<UserEntity>& selection,
-      Wm3::Vector3f& outAnchor,
+      moho::math::Vector3f& outAnchor,
       const bool skipPatrolCheck
     )
     {
-      outAnchor = Wm3::Vector3f::Zero();
+      outAnchor = moho::math::Vector3f::Zero();
 
       std::int32_t eligibleCount = 0;
-      Wm3::Vector3f anchorOverride = Wm3::Vector3f::Zero();
+      moho::math::Vector3f anchorOverride = moho::math::Vector3f::Zero();
 
       for (UserEntity* const entity : selection) {
         UserUnit* const userUnit = entity != nullptr ? entity->IsUserUnit() : nullptr;
@@ -305,7 +305,7 @@ namespace moho
             IUnit* const iunit = GetIUnitBridge(userUnit);
             if (iunit != nullptr && !iunit->IsDead() && !iunit->DestroyQueued()) {
               ++eligibleCount;
-              const Wm3::Vec3f& position = iunit->GetPosition();
+              const moho::math::Vector3f& position = iunit->GetPosition();
               outAnchor.x += position.x;
               outAnchor.y += position.y;
               outAnchor.z += position.z;
@@ -331,7 +331,7 @@ namespace moho
                   }
 
                   if (
-                    const Wm3::Vector3f resolvedAnchor = ResolveCommandGraphAnchorWorldPosition(*lastHelper);
+                    const moho::math::Vector3f resolvedAnchor = ResolveCommandGraphAnchorWorldPosition(*lastHelper);
                     IsValidVector3f(resolvedAnchor)
                   ) {
                     anchorOverride = resolvedAnchor;
@@ -343,7 +343,7 @@ namespace moho
         }
       }
 
-      if (const Wm3::Vector3f zero = Wm3::Vector3f::Zero(); anchorOverride != zero) {
+      if (const moho::math::Vector3f zero = moho::math::Vector3f::Zero(); anchorOverride != zero) {
         outAnchor = anchorOverride;
         return false;
       }
@@ -388,7 +388,7 @@ namespace moho
      */
     [[nodiscard]] bool ResolveGroupFerryAnchorOrDetectFerry(
       WeakSet<UserEntity>& selection,
-      Wm3::Vector3f& outAnchor
+      moho::math::Vector3f& outAnchor
     )
     {
 
@@ -406,7 +406,7 @@ namespace moho
 
               UserCommandIssueHelper* const lastHelper = GetUserUnitManagerLastQueuedHelper(manager);
               if (lastHelper != nullptr) {
-                const Wm3::Vector3f anchor = ResolveCommandGraphAnchorWorldPosition(*lastHelper);
+                const moho::math::Vector3f anchor = ResolveCommandGraphAnchorWorldPosition(*lastHelper);
                 outAnchor.x += anchor.x;
                 outAnchor.y += anchor.y;
                 outAnchor.z += anchor.z;
@@ -415,7 +415,7 @@ namespace moho
                   allFerrying = false;
                 }
               } else {
-                const Wm3::Vec3f& position = iunit->GetPosition();
+                const moho::math::Vector3f& position = iunit->GetPosition();
                 outAnchor.x += position.x;
                 outAnchor.y += position.y;
                 outAnchor.z += position.z;
@@ -461,7 +461,7 @@ namespace moho
      */
     [[nodiscard]] UserCommandIssueHelper* FindColocatedQueuedBuildOrder(
       WeakSet<UserEntity>& selection,
-      const Wm3::Vector3f& dragPosition,
+      const moho::math::Vector3f& dragPosition,
       const REntityBlueprint* const candidateBlueprint
     )
     {
@@ -747,7 +747,7 @@ namespace moho
    * converge on `Moho::ISSUE_SetCommandTarget`.
    */
   void ProcessCommandDrag(
-    const Wm3::Vector3f& mouse,
+    const moho::math::Vector3f& mouse,
     UICommandGraph& graph,
     const CmdId cmdId,
     const bool released
@@ -766,7 +766,7 @@ namespace moho
       const STIMap* const map = (graph.mSession->mWldMap && graph.mSession->mWldMap->mTerrainRes)
         ? graph.mSession->mWldMap->mTerrainRes->mMap
         : nullptr;
-      Wm3::Vector3f clampedPos = mouse;
+      moho::math::Vector3f clampedPos = mouse;
       if (map != nullptr) {
         clampedPos.x = std::clamp(
           clampedPos.x, static_cast<float>(map->mPlayableRect.x0 + 1), static_cast<float>(map->mPlayableRect.x1 - 1)
@@ -846,7 +846,7 @@ namespace moho
     // raw mouse. Clamping only inside the default arm let the other two
     // arms act on an off-map cursor.
     const STIMap* const map = graph.mSession->mWldMap->mTerrainRes->mMap;
-    Wm3::Vector3f clampedPos = mouse;
+    moho::math::Vector3f clampedPos = mouse;
     clampedPos.x = std::clamp(
       clampedPos.x, static_cast<float>(map->mPlayableRect.x0 + 1), static_cast<float>(map->mPlayableRect.x1 - 1)
     );
@@ -878,7 +878,7 @@ namespace moho
           continue;
         }
 
-        const Wm3::Vec3f& candidatePos = candidate->mVariableData.mCurTransform.pos_;
+        const moho::math::Vector3f& candidatePos = candidate->mVariableData.mCurTransform.pos_;
         const float deltaX = clampedPos.x - candidatePos.x;
         const float deltaZ = clampedPos.z - candidatePos.z;
         const float distanceSq = (deltaX * deltaX) + (deltaZ * deltaZ);
@@ -920,7 +920,7 @@ namespace moho
       // -X/-Z, up and to the left on screen, by a whole cell for a 3-cell
       // footprint - so the dropped order and its green placement ghost
       // landed off the structure they belonged to.
-      const Wm3::Vector3f worldPos = COORDS_ToWorldPos(map, cell, footprint);
+      const moho::math::Vector3f worldPos = COORDS_ToWorldPos(map, cell, footprint);
 
       UserTarget positionTarget{};
       positionTarget.targetType = UserTargetType::Position;
@@ -1426,7 +1426,7 @@ namespace moho
     // gate (Sim.cpp) and Moho::ISSUE_SetCommandTarget's (Sim.cpp).
     if (commandIssueData.mTarget.mType != EAiTargetType::AITARGET_None) {
       constexpr float kInvalidLane = std::numeric_limits<float>::quiet_NaN();
-      Wm3::Vec3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
+      moho::math::Vector3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
 
       if (commandIssueData.mTarget.mType == EAiTargetType::AITARGET_Entity) {
         if (
@@ -1752,7 +1752,7 @@ namespace moho
      * at 0x0081FEDA / 0x00820813).
      */
     [[nodiscard]] SMauiMousePos ToMauiMousePos(
-      const Wm3::Vector2f& screenPos
+      const moho::math::Vector2f& screenPos
     ) noexcept
     {
       return SMauiMousePos{screenPos.x, screenPos.y};
@@ -1765,12 +1765,12 @@ namespace moho
     {
       data.mTarget.mType = EAiTargetType::AITARGET_Entity;
       data.mTarget.mEntityId = static_cast<std::uint32_t>(target.mParams.mEntityId);
-      data.mTarget.mPos = Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+      data.mTarget.mPos = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     }
 
     void SetGroundTarget(
       SSTICommandIssueData& data,
-      const Wm3::Vector3f& worldPos
+      const moho::math::Vector3f& worldPos
     ) noexcept
     {
       data.mTarget.mType = EAiTargetType::AITARGET_Ground;
@@ -1819,7 +1819,7 @@ namespace moho
     void IssueOrderAtGround(
       WeakSet<UserEntity>& selection,
       const EUnitCommandType commandType,
-      const Wm3::Vector3f& worldPos,
+      const moho::math::Vector3f& worldPos,
       const bool clearQueue
     )
     {
@@ -1839,14 +1839,14 @@ namespace moho
     void IssueAnchoredThenDragPosition(
       SSTICommandIssueData& commandData,
       const CWldSession& session,
-      const Wm3::Vector3f& groupAnchor,
-      const Wm3::Vector3f& dragWorldPos,
+      const moho::math::Vector3f& groupAnchor,
+      const moho::math::Vector3f& dragWorldPos,
       const bool clearQueue,
       TIssueFn&& issue
     )
     {
       const float anchorSurface = session.GetSTIMap()->GetSurface(groupAnchor);
-      SetGroundTarget(commandData, Wm3::Vector3f(groupAnchor.x, anchorSurface, groupAnchor.z));
+      SetGroundTarget(commandData, moho::math::Vector3f(groupAnchor.x, anchorSurface, groupAnchor.z));
       issue(commandData, clearQueue);
 
       SetGroundTarget(commandData, dragWorldPos);
@@ -1866,7 +1866,7 @@ namespace moho
     void IssueAttackMoveToGround(
       CWldSession& session,
       WeakSet<UserEntity>& selection,
-      const Wm3::Vector3f& dragWorldPos,
+      const moho::math::Vector3f& dragWorldPos,
       const bool formationModifier,
       const bool clearQueue
     )
@@ -1880,7 +1880,7 @@ namespace moho
         SSTICommandIssueData commandData(EUnitCommandType::UNITCOMMAND_AggressiveMove);
         ApplyFormationLanes(commandData, formation);
 
-        Wm3::Vector3f destination = dragWorldPos;
+        moho::math::Vector3f destination = dragWorldPos;
         if (aggressiveMoveUnits.Size() > 1 && formationModifier) {
           commandData.mCommandType = EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
           destination = formation.mFinish;
@@ -1921,7 +1921,7 @@ namespace moho
       const bool clearQueue
     )
     {
-      const Wm3::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
+      const moho::math::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
 
       WeakSet<UserEntity> rallyPointUnits;
       WeakSet<UserEntity> otherUnits;
@@ -1937,7 +1937,7 @@ namespace moho
         SSTICommandIssueData commandData(moveCommand);
         ApplyFormationLanes(commandData, formation);
 
-        Wm3::Vector3f destination = dragWorldPos;
+        moho::math::Vector3f destination = dragWorldPos;
         // The stock build short-circuits this on the formation modifier the
         // way the RULEUCC_Attack arm above does; in the shipped FAF binary the
         // `jnz` that did so is NOP'd out at 0x0082074D-0x0082074E, leaving only
@@ -1997,7 +1997,7 @@ namespace moho
       const bool clearQueue
     )
     {
-      const Wm3::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
+      const moho::math::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
       const EUnitCommandType guardCommand = UnitCommandCapToCommandType(commandMode.mCommandCaps);
 
       if (UserUnit* const hoveredUnit = hovered != nullptr ? hovered->IsUserUnit() : nullptr; hoveredUnit != nullptr) {
@@ -2096,7 +2096,7 @@ namespace moho
       const bool clearQueue
     )
     {
-      const Wm3::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
+      const moho::math::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
 
       WeakSet<UserEntity> rallyPointUnits;
       WeakSet<UserEntity> otherUnits;
@@ -2119,7 +2119,7 @@ namespace moho
             }
           }
 
-          const Wm3::Vector3f& formationAnchor =
+          const moho::math::Vector3f& formationAnchor =
             hovered != nullptr ? hovered->mVariableData.mCurTransform.pos_ : dragWorldPos;
           formation.ChooseFormation(formationAnchor, formationUnits, queueModifier);
           if (formation.mBestFormation < 0) {
@@ -2132,7 +2132,7 @@ namespace moho
       }
 
       if (!otherUnits.Empty()) {
-        Wm3::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
+        moho::math::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
         if (ResolveGroupMoveAnchorOrDetectPatrol(selection, groupAnchor, !queueModifier)) {
           ISSUE_Command(otherUnits, commandData, clearQueue);
         } else {
@@ -2150,7 +2150,7 @@ namespace moho
       }
 
       if (!rallyPointUnits.Empty()) {
-        Wm3::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
+        moho::math::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
         if (ResolveGroupMoveAnchorOrDetectPatrol(selection, groupAnchor, !queueModifier)) {
           ISSUE_FactoryCommand(rallyPointUnits, commandData, clearQueue);
         } else {
@@ -2183,7 +2183,7 @@ namespace moho
     void IssueFerryOrderForDrag(
       CWldSession& session,
       WeakSet<UserEntity>& selection,
-      const Wm3::Vector3f& dragWorldPos,
+      const moho::math::Vector3f& dragWorldPos,
       const bool clearQueue
     )
     {
@@ -2198,7 +2198,7 @@ namespace moho
       SSTICommandIssueData commandData(EUnitCommandType::UNITCOMMAND_Ferry);
       SetGroundTarget(commandData, dragWorldPos);
 
-      Wm3::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
+      moho::math::Vector3f groupAnchor(0.0f, 0.0f, 0.0f);
       if (ResolveGroupFerryAnchorOrDetectFerry(airTransports, groupAnchor)) {
         ISSUE_Command(airTransports, commandData, clearQueue);
         return;
@@ -2240,7 +2240,7 @@ namespace moho
       CWldSession& session,
       WeakSet<UserEntity>& selection,
       UserEntity* const hovered,
-      const Wm3::Vector3f& dragWorldPos,
+      const moho::math::Vector3f& dragWorldPos,
       const bool clearQueue
     )
     {
@@ -2361,7 +2361,7 @@ namespace moho
     void IssueScriptCommandForDrag(
       WeakSet<UserEntity>& selection,
       UserEntity* const hovered,
-      const Wm3::Vector3f& dragWorldPos,
+      const moho::math::Vector3f& dragWorldPos,
       const bool clearQueue
     )
     {
@@ -2416,7 +2416,7 @@ namespace moho
     )
     {
       WeakSet<UserEntity>& selection = session.mSelection;
-      const Wm3::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
+      const moho::math::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
       const auto* const buildBlueprint = static_cast<const RUnitBlueprint*>(commandMode.mBlueprint);
 
       if (session.mShowInvalidBuildPlacementPreview) {
@@ -2469,7 +2469,7 @@ namespace moho
     )
     {
       WeakSet<UserEntity>& selection = session.mSelection;
-      const Wm3::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
+      const moho::math::Vector3f& dragWorldPos = commandMode.mMouseDragStart.mMouseWorldPos;
 
       switch (commandMode.mCommandCaps) {
       case RULEUCC_Move:
@@ -2733,13 +2733,13 @@ namespace moho
           targetTable.SetString("EntityId", entityIdLexical.c_str());
 
           const LuaPlus::LuaObject targetPositionObject =
-            SCR_ToLua<Wm3::Vector3<float>>(state, targetEntity->mVariableData.mCurTransform.pos_);
+            SCR_ToLua<moho::math::Vector3<float>>(state, targetEntity->mVariableData.mCurTransform.pos_);
           targetTable.SetObject("Position", targetPositionObject);
         }
       }
     } else {
       const LuaPlus::LuaObject targetPositionObject =
-        SCR_ToLua<Wm3::Vector3<float>>(state, commandIssueData.mTarget.mPos);
+        SCR_ToLua<moho::math::Vector3<float>>(state, commandIssueData.mTarget.mPos);
       targetTable.SetObject("Position", targetPositionObject);
     }
 

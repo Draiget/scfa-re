@@ -127,8 +127,8 @@ void STransportPickUpInfo::MemberDeserialize(
   }
 
   static gpg::RType* const coordsType = gpg::LookupRType(typeid(SCoordsVec2));
-  static gpg::RType* const quatType = gpg::LookupRType(typeid(Wm3::Quaternion<float>));
-  static gpg::RType* const vecType = gpg::LookupRType(typeid(Wm3::Vector3<float>));
+  static gpg::RType* const quatType = gpg::LookupRType(typeid(moho::math::Quaternion<float>));
+  static gpg::RType* const vecType = gpg::LookupRType(typeid(moho::math::Vector3<float>));
   static gpg::RType* const unitsType = gpg::LookupRType(typeid(EntitySetTemplate<Unit>));
 
   const gpg::RRef ownerRef{};
@@ -159,8 +159,8 @@ void STransportPickUpInfo::MemberSerialize(
   }
 
   static gpg::RType* const coordsType = gpg::LookupRType(typeid(SCoordsVec2));
-  static gpg::RType* const quatType = gpg::LookupRType(typeid(Wm3::Quaternion<float>));
-  static gpg::RType* const vecType = gpg::LookupRType(typeid(Wm3::Vector3<float>));
+  static gpg::RType* const quatType = gpg::LookupRType(typeid(moho::math::Quaternion<float>));
+  static gpg::RType* const vecType = gpg::LookupRType(typeid(moho::math::Vector3<float>));
   static gpg::RType* const unitsType = gpg::LookupRType(typeid(EntitySetTemplate<Unit>));
 
   const gpg::RRef ownerRef{};
@@ -242,8 +242,8 @@ namespace
   }
 
   [[nodiscard]] float DistSq(
-    const Wm3::Vec3f& lhs,
-    const Wm3::Vec3f& rhs
+    const moho::math::Vector3f& lhs,
+    const moho::math::Vector3f& rhs
   ) noexcept
   {
     const float dx = lhs.x - rhs.x;
@@ -269,8 +269,8 @@ namespace
     return lhs;
   }
 
-  [[nodiscard]] Wm3::Vec3f NormalizeXZ(
-    const Wm3::Vec3f& vec
+  [[nodiscard]] moho::math::Vector3f NormalizeXZ(
+    const moho::math::Vector3f& vec
   ) noexcept
   {
     // 0x005E6361-0x005E63E9: `sqrtf(dz*dz + dx*dx)` (0x00452FC0) compared
@@ -278,10 +278,10 @@ namespace
     // tested -- then each lane scaled by `1.0f / len`.
     const float len = std::sqrt((vec.z * vec.z) + (vec.x * vec.x));
     if (!(len > 1.0e-6f)) {
-      return Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+      return moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     }
     const float invLen = 1.0f / len;
-    return Wm3::Vec3f(vec.x * invLen, 0.0f, vec.z * invLen);
+    return moho::math::Vector3f(vec.x * invLen, 0.0f, vec.z * invLen);
   }
 
   [[nodiscard]] SOCellPos InvalidCellPos() noexcept
@@ -293,7 +293,7 @@ namespace
   }
 
   [[nodiscard]] SOCellPos CellPosFromWorldForUnit(
-    const Wm3::Vec3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const Unit* const unit
   ) noexcept
   {
@@ -528,7 +528,7 @@ void CAiTransportImpl::MemberDeserialize(
 
   mWaitingFormation = ReadPointerUnowned<IFormationInstance>(archive, ownerRef, gpg::RTypeOf<IFormationInstance>());
 
-  gpg::RType* const vector3fType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vector3fType != nullptr);
   archive->Read(vector3fType, &mPickupFacing, ownerRef);
 
@@ -591,7 +591,7 @@ void CAiTransportImpl::MemberSerialize(
 
   WritePointerUnowned(archive, mWaitingFormation, gpg::RTypeOf<IFormationInstance>(), ownerRef);
 
-  gpg::RType* const vector3fType = gpg::RTypeOf<Wm3::Vector3<float>>();
+  gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
   GPG_ASSERT(vector3fType != nullptr);
   archive->Write(vector3fType, &mPickupFacing, ownerRef);
 
@@ -676,20 +676,21 @@ void CAiTransportImpl::TransportAddPickupUnits(
     return;
   }
 
-  Wm3::Vec3f pickupFacing{};
+  moho::math::Vector3f pickupFacing{};
   if (mAttachpoints == 1 && units.Size() == 1u) {
     Unit* const onlyUnit = *units.begin();
     if (onlyUnit) {
       pickupFacing = moho::QuatForwardAxis(onlyUnit->GetTransform().orient_);
     }
   } else {
-    const Wm3::Vec3f& transportPos = mUnit->GetPosition();
-    pickupFacing = NormalizeXZ(Wm3::Vec3f(fallbackPos.x - transportPos.x, 0.0f, fallbackPos.z - transportPos.z));
+    const moho::math::Vector3f& transportPos = mUnit->GetPosition();
+    pickupFacing =
+      NormalizeXZ(moho::math::Vector3f(fallbackPos.x - transportPos.x, 0.0f, fallbackPos.z - transportPos.z));
   }
 
   mPickupFacing = pickupFacing;
   mPickupInfo.mFallbackPos = fallbackPos;
-  mPickupInfo.mPos = Wm3::Vec3f(fallbackPos.x, mUnit->GetPosition().y, fallbackPos.z);
+  mPickupInfo.mPos = moho::math::Vector3f(fallbackPos.x, mUnit->GetPosition().y, fallbackPos.z);
   // 0x005E6446: COORDS_Orient (0x0050B480) on the facing, for both branches.
   mPickupInfo.mOri = COORDS_Orient(pickupFacing);
   mPickupInfo.mUnits = units;
@@ -824,10 +825,10 @@ SOCellPos CAiTransportImpl::TransportGetPickupUnitPos(
     return InvalidCellPos();
   }
 
-  Wm3::Vec3f worldPos = mPickupInfo.mPos;
+  moho::math::Vector3f worldPos = mPickupInfo.mPos;
   if (mAttachpoints != 1) {
     const VTransform localTransform = mUnit->GetBoneLocalTransform(static_cast<int>(reservedBone->transportBoneIndex));
-    Wm3::Vec3f rotated{};
+    moho::math::Vector3f rotated{};
     MultQuadVec(&rotated, &localTransform.pos_, &mPickupInfo.mOri);
     worldPos.x += rotated.x * 2.0f;
     worldPos.z += rotated.z * 2.0f;
@@ -942,11 +943,11 @@ void CAiTransportImpl::TransportGenerateWaitingFormationForUnits(
   }
 
   SCoordsVec2 center{};
-  const Wm3::Vec3f& unitPos = mUnit->GetPosition();
+  const moho::math::Vector3f& unitPos = mUnit->GetPosition();
   center.x = unitPos.x;
   center.z = unitPos.z;
 
-  Wm3::Quatf orientation(0.0f, 0.0f, 0.0f, 0.0f);
+  moho::math::Quaternionf orientation(0.0f, 0.0f, 0.0f, 0.0f);
   if (mUnit->IsMobile()) {
     orientation = mUnit->GetTransform().orient_;
   }
@@ -1497,7 +1498,7 @@ bool CAiTransportImpl::TransportDetachUnit(
     }
 
     const SFootprint& footprint = unit->GetFootprint();
-    const Wm3::Vec3f& worldPos = unit->GetPosition();
+    const moho::math::Vector3f& worldPos = unit->GetPosition();
     const SCoordsVec2 worldPos2D{worldPos.x, worldPos.z};
     if (footprint.FitsAt(worldPos2D, *sim->mOGrid) == static_cast<EOccupancyCaps>(0u)) {
       return false;
@@ -1556,7 +1557,7 @@ EntitySetTemplate<Unit> CAiTransportImpl::TransportDetachAllUnits(
         continue;
       }
 
-      const Wm3::Vec3f& worldPos = unit->GetPosition();
+      const moho::math::Vector3f& worldPos = unit->GetPosition();
       const SCoordsVec2 worldPos2D{worldPos.x, worldPos.z};
       const SFootprint& footprint = unit->GetFootprint();
       if (footprint.FitsAt(worldPos2D, *oGrid) == static_cast<EOccupancyCaps>(0u)) {
@@ -1659,10 +1660,10 @@ SOCellPos CAiTransportImpl::TransportGetAttachPosition(
   }
 
   const VTransform localTransform = mUnit->GetBoneLocalTransform(static_cast<int>(reserved->transportBoneIndex));
-  const Wm3::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
-  Wm3::Vec3f rotated{};
+  const moho::math::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
+  moho::math::Vector3f rotated{};
   MultQuadVec(&rotated, &localTransform.pos_, &unitOrientation);
-  Wm3::Vec3f world = mUnit->GetPosition();
+  moho::math::Vector3f world = mUnit->GetPosition();
   world.x += rotated.x;
   world.z += rotated.z;
   return CellPosFromWorldForUnit(world, unit);
@@ -1675,21 +1676,21 @@ SOCellPos CAiTransportImpl::TransportGetAttachPosition(
  * v7)`, not the generic `Quaternion::Rotate` (upstream WildMagic, `.w`-scalar
  * `ToMat3()`) this replaces.
  */
-Wm3::Vec3f CAiTransportImpl::TransportGetAttachBonePosition(
+moho::math::Vector3f CAiTransportImpl::TransportGetAttachBonePosition(
   Unit* const unit
 ) const
 {
   const SAiReservedTransportBone* const reserved = GetReservedBone(unit);
   if (!reserved || !mUnit) {
-    return Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+    return moho::math::Vector3f(0.0f, 0.0f, 0.0f);
   }
 
   const VTransform localTransform = mUnit->GetBoneLocalTransform(static_cast<int>(reserved->transportBoneIndex));
-  const Wm3::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
-  Wm3::Vec3f rotated{};
+  const moho::math::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
+  moho::math::Vector3f rotated{};
   MultQuadVec(&rotated, &localTransform.pos_, &unitOrientation);
-  const Wm3::Vec3f base = mUnit->GetPosition();
-  return Wm3::Vec3f(base.x + rotated.x, base.y + rotated.y, base.z + rotated.z);
+  const moho::math::Vector3f base = mUnit->GetPosition();
+  return moho::math::Vector3f(base.x + rotated.x, base.y + rotated.y, base.z + rotated.z);
 }
 
 /**
@@ -1719,25 +1720,25 @@ VTransform CAiTransportImpl::TransportGetAttachBoneTransform(
  * The second rotation (local-to-world) then genuinely does call
  * `Moho::MultQuadVec(&v10, &v9, v7)` against the unit's own transform.
  */
-Wm3::Vec3f CAiTransportImpl::TransportGetAttachFacing(
+moho::math::Vector3f CAiTransportImpl::TransportGetAttachFacing(
   Unit* const unit
 ) const
 {
   const SAiReservedTransportBone* const reserved = GetReservedBone(unit);
   if (!reserved || !mUnit) {
-    return Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+    return moho::math::Vector3f(0.0f, 0.0f, 0.0f);
   }
 
   const VTransform localBone = mUnit->GetBoneLocalTransform(static_cast<int>(reserved->transportBoneIndex));
   const moho::VAxes3 localBoneAxes(localBone.orient_);
-  Wm3::Vec3f localForward = localBoneAxes.vZ;
+  moho::math::Vector3f localForward = localBoneAxes.vZ;
   localForward.y = 0.0f;
-  const Wm3::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
-  Wm3::Vec3f worldForward{};
+  const moho::math::Quaternionf unitOrientation = mUnit->GetTransform().orient_;
+  moho::math::Vector3f worldForward{};
   MultQuadVec(&worldForward, &localForward, &unitOrientation);
   // 0x005E7B6C: NormalizeVectorInto (0x0044F7E0) into the return slot -- zero
   // only when the length is not positive, no 1e-6 squared-length threshold.
-  Wm3::Vec3f facing{};
+  moho::math::Vector3f facing{};
   (void)NormalizeVectorInto(&facing, worldForward);
   return facing;
 }
@@ -1745,7 +1746,7 @@ Wm3::Vec3f CAiTransportImpl::TransportGetAttachFacing(
 /**
  * Address: 0x005E7BB0 (FUN_005E7BB0)
  */
-Wm3::Vec3f CAiTransportImpl::TransportGetPickupFacing() const
+moho::math::Vector3f CAiTransportImpl::TransportGetPickupFacing() const
 {
   return mPickupFacing;
 }
@@ -1848,15 +1849,15 @@ bool CAiTransportImpl::TransportHasAvailableStorage() const
  */
 int CAiTransportImpl::TransportReserveStorage(
   Unit* const unit,
-  Wm3::Vec3f& outPos,
-  Wm3::Vec3f& outFacing,
+  moho::math::Vector3f& outPos,
+  moho::math::Vector3f& outFacing,
   float& outDropDist
 )
 {
   const int previousOverflow = mGenericOverflow;
   if (!unit || !mUnit || mGenericAttachPoints.empty()) {
-    outPos = Wm3::Vec3f(0.0f, 0.0f, 0.0f);
-    outFacing = Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+    outPos = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
+    outFacing = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     outDropDist = 0.0f;
     return previousOverflow;
   }
@@ -1910,7 +1911,8 @@ void CAiTransportImpl::TranspotSetTeleportDest(
   if (beaconUnit && mUnit) {
     LuaPlus::LuaState* const state = mUnit->mLuaObj.GetActiveState();
     if (state) {
-      const LuaPlus::LuaObject destination = moho::SCR_ToLua<Wm3::Vector3<float>>(state, beaconUnit->GetPosition());
+      const LuaPlus::LuaObject destination =
+        moho::SCR_ToLua<moho::math::Vector3<float>>(state, beaconUnit->GetPosition());
       (void)mUnit->RunScript("OnSetTeleportDest", destination);
     }
   }
@@ -1921,11 +1923,11 @@ void CAiTransportImpl::TranspotSetTeleportDest(
 /**
  * Address: 0x005E8120 (FUN_005E8120)
  */
-Wm3::Vec3f CAiTransportImpl::TransportGetTeleportDest() const
+moho::math::Vector3f CAiTransportImpl::TransportGetTeleportDest() const
 {
   Unit* const beacon = mTeleportBeacon.GetObjectPtr();
   if (!beacon || beacon->IsDead() || beacon->DestroyQueued()) {
-    return Wm3::Vec3f(0.0f, 0.0f, 0.0f);
+    return moho::math::Vector3f(0.0f, 0.0f, 0.0f);
   }
 
   return beacon->GetPosition();

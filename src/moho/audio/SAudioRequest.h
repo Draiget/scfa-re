@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -42,7 +42,7 @@ namespace moho
   {
     inline static gpg::RType* sType = nullptr;
 
-    Wm3::Vec3f position;           // +0x00
+    moho::math::Vector3f position; // +0x00
     ELayer layer;                  // +0x0C
     CSndParams* params;            // +0x10
     HSound* sound;                 // +0x14

@@ -185,7 +185,7 @@ namespace moho
 
       CWldSession* const worldSession = WLD_GetActiveSession();
       const int gameTick = worldSession != nullptr ? worldSession->mGameTick : 0;
-      const Wm3::Vec3f scale{uniformScale, uniformScale, uniformScale};
+      const moho::math::Vector3f scale{uniformScale, uniformScale, uniformScale};
       mMeshInstance = meshRenderer != nullptr
         ? meshRenderer->CreateMeshInstance(gameTick, color, modelResource, scale, false, material, lodCutoff)
         : nullptr;
@@ -237,7 +237,7 @@ namespace moho
         }
       }
 
-      const Wm3::Vec3f scale{blueprintUniformScale, blueprintUniformScale, blueprintUniformScale};
+      const moho::math::Vector3f scale{blueprintUniformScale, blueprintUniformScale, blueprintUniformScale};
       mMeshInstance = meshRenderer != nullptr
         ? meshRenderer->CreateMeshInstance(gameTick, color, meshBlueprint, scale, false, material)
         : nullptr;
@@ -262,8 +262,8 @@ namespace moho
    * `[instance + 0xE0]` -- `MeshInstance::sphere` -- into the caller's storage
    * and returns that storage. There is no null check on the output pointer.
    */
-  Wm3::Sphere3f& CUIWorldMesh::GetWorldSphere(
-    Wm3::Sphere3f& outSphere
+  moho::math::Sphere3f& CUIWorldMesh::GetWorldSphere(
+    moho::math::Sphere3f& outSphere
   ) const
   {
     if (mMeshInstance != nullptr) {
@@ -284,8 +284,8 @@ namespace moho
    * at 0x0086AFC6, then the six bound floats starting at `[instance + 0xF0]`
    * (0x0086AFCE) -- `MeshInstance::xMin` through `zMax`.
    */
-  Wm3::AxisAlignedBox3f& CUIWorldMesh::GetWorldBounds(
-    Wm3::AxisAlignedBox3f& outBounds
+  moho::math::AxisAlignedBox3f& CUIWorldMesh::GetWorldBounds(
+    moho::math::AxisAlignedBox3f& outBounds
   ) const
   {
     if (mMeshInstance != nullptr) {

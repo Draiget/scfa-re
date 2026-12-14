@@ -29,7 +29,7 @@ namespace moho
   {
     GPG_ASSERT(archive != nullptr);
     const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &position, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &position, ownerRef);
     {
       int value{};
       archive->ReadInt(&value);
@@ -48,7 +48,7 @@ namespace moho
   {
     GPG_ASSERT(archive != nullptr);
     const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &position, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &position, ownerRef);
     archive->WriteInt(static_cast<int>(layer));
 
     archive->WritePointer<moho::CSndParams>(params, gpg::TrackedPointerState::Unowned, ownerRef);

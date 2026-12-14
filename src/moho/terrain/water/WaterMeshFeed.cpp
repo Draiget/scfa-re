@@ -227,8 +227,8 @@ namespace moho::water
       std::vector<water::BodyBin>& bins
     )
     {
-      const Wm3::Quatf orientation{pose.values[3], pose.values[4], pose.values[5], pose.values[6]};
-      Wm3::Vector3f rows[3]{};
+      const moho::math::Quaternionf orientation{pose.values[3], pose.values[4], pose.values[5], pose.values[6]};
+      moho::math::Vector3f rows[3]{};
       QuatToMatrix(&orientation, rows);
       bins.clear();
       water::BodyBins(
@@ -287,8 +287,8 @@ namespace moho::water
       if (!(cy - radius < waterElevation + 0.5f && cy + radius > waterElevation - 8.0f)) {
         return true; // nowhere near the surface: nothing to push
       }
-      const Wm3::Vec3f position = instance.interpolatedPosition;
-      Wm3::Quatf orientation = instance.curOrientation;
+      const moho::math::Vector3f position = instance.interpolatedPosition;
+      moho::math::Quaternionf orientation = instance.curOrientation;
       const float norm = orientation.w * orientation.w + orientation.x * orientation.x + orientation.y * orientation.y +
         orientation.z * orientation.z;
       if (!std::isfinite(position.x + position.y + position.z) || !(norm > 0.5f) || !(norm < 1.5f)) {
@@ -467,9 +467,9 @@ namespace moho::water
       // the heading (a hull sails bow first)
       const water::HullProfile& profile = OutlineOf(lod);
       if (profile.valid) {
-        const Wm3::Vector3f axisModel =
-          profile.axis == 0 ? Wm3::Vector3f{1.0f, 0.0f, 0.0f} : Wm3::Vector3f{0.0f, 0.0f, 1.0f};
-        Wm3::Vector3f axisWorld{};
+        const moho::math::Vector3f axisModel =
+          profile.axis == 0 ? moho::math::Vector3f{1.0f, 0.0f, 0.0f} : moho::math::Vector3f{0.0f, 0.0f, 1.0f};
+        moho::math::Vector3f axisWorld{};
         MultQuadVec(&axisWorld, &axisModel, &instance.startTransform.orient_);
         const float along = axisWorld.x * hx + axisWorld.z * hz;
         const float modelHalf = 0.5f * (profile.hi - profile.lo);

@@ -323,7 +323,7 @@ namespace moho
    * Address: 0x0065E220 (FUN_0065E220, Moho::CEffectManagerImpl::CreateEmitter)
    */
   IEffect* CEffectManagerImpl::CreateEmitter(
-    const Wm3::Vector3<float> position,
+    const moho::math::Vector3<float> position,
     const char* const blueprintName,
     const int armyIndex
   )
@@ -382,7 +382,7 @@ namespace moho
     CEffectImpl* const effect = LinkActiveEffect(
       this,
       mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
     if (effect == nullptr) {
       return nullptr;
@@ -427,7 +427,7 @@ namespace moho
     CEffectImpl* const effect = LinkActiveEffect(
       this,
       mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
     if (effect == nullptr) {
       return nullptr;
@@ -471,7 +471,7 @@ namespace moho
     CEffectImpl* const effect = LinkActiveEffect(
       this,
       mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
     if (effect == nullptr) {
       return nullptr;
@@ -511,7 +511,7 @@ namespace moho
     CEffectImpl* const effect = LinkActiveEffect(
       this,
       mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, Wm3::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
     if (effect == nullptr) {
       return nullptr;
@@ -935,7 +935,7 @@ namespace moho
    * the ramp texture lane is present.
    */
   void CEffectManagerImpl::CreateLightParticle(
-    Wm3::Vector3<float> position,
+    moho::math::Vector3<float> position,
     const fa::string& texturePrimary,
     const fa::string& textureSecondary,
     const float size,
@@ -968,8 +968,8 @@ namespace moho
 
     SWorldParticle particle{};
     particle.mPos = position;
-    particle.mDir = Wm3::Vector3<float>(0.0f, 0.0f, 0.0f);
-    particle.mAccel = Wm3::Vector3<float>(0.0f, 0.0f, 0.0f);
+    particle.mDir = moho::math::Vector3<float>(0.0f, 0.0f, 0.0f);
+    particle.mAccel = moho::math::Vector3<float>(0.0f, 0.0f, 0.0f);
     particle.mInterop = 0.0f;
     particle.mBlendMode = SWorldParticle::BlendMode::Mode3;
     particle.mLifetime = lifetime;

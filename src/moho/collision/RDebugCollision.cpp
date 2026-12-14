@@ -158,13 +158,15 @@ namespace moho
         continue;
       }
 
-      if (const Wm3::Box3f* const box = extents->GetBox(); box != nullptr) {
+      if (const moho::math::Box3f* const box = extents->GetBox(); box != nullptr) {
         if (IsValidVector3f(box->Center)) {
           canvas->AddWireBox(*box, kCollisionColour);
         }
-      } else if (const Wm3::Sphere3f* const sphere = extents->GetSphere(); sphere != nullptr) {
+      } else if (const moho::math::Sphere3f* const sphere = extents->GetSphere(); sphere != nullptr) {
         if (IsValidVector3f(sphere->Center)) {
-          canvas->AddWireSphere(sphere->Center, Wm3::Vector3f{0.0f, 1.0f, 0.0f}, sphere->Radius, kCollisionColour);
+          canvas->AddWireSphere(
+            sphere->Center, moho::math::Vector3f{0.0f, 1.0f, 0.0f}, sphere->Radius, kCollisionColour
+          );
         }
       }
     }

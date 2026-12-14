@@ -6,7 +6,7 @@
 #include <cstddef>
 
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
 #include "moho/misc/Listener.h"
@@ -134,7 +134,7 @@ namespace moho
      * Builds one rectangular navigator goal around `targetPosition` using
      * weapon max radius and dispatches it to the owner unit navigator.
      */
-    void SetWeaponGoal(const Wm3::Vector3f& targetPosition, UnitWeapon* weapon);
+    void SetWeaponGoal(const moho::math::Vector3f& targetPosition, UnitWeapon* weapon);
 
     /**
      * Address: 0x005F2D90 (FUN_005F2D90, Moho::CUnitAttackTargetTask::SetPosGoal)
@@ -210,7 +210,7 @@ namespace moho
      * Converts one world-space position to owner-footprint cell origin and
      * routes it through `SetPosGoal`.
      */
-    void SetPosGoalFromWorldPosition(const Wm3::Vector3f& position);
+    void SetPosGoalFromWorldPosition(const moho::math::Vector3f& position);
 
     /**
      * Address: 0x005F2F00 (FUN_005F2F00, CUnitAttackTargetTask::IsWithinHorizontalDistance helper)
@@ -302,7 +302,7 @@ namespace moho
     SCFA_PACKED_PLACE(CAiFormationInstance* mFormation);     // +0x58
     SCFA_PACKED_PLACE(UnitWeapon* mWeapon);                  // +0x5C
     SCFA_PACKED_PLACE(CAiTarget mTarget);                    // +0x60
-    SCFA_PACKED_PLACE(Wm3::Vector3f mTargetPosition);        // +0x80
+    SCFA_PACKED_PLACE(moho::math::Vector3f mTargetPosition); // +0x80
     SCFA_PACKED_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
     SCFA_PACKED_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
     SCFA_PACKED_PLACE(std::uint8_t mIsGrounded);             // +0x8E
@@ -312,7 +312,7 @@ namespace moho
     SCFA_RETAIL_PLACE(CAiFormationInstance* mFormation);     // +0x58
     SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);                  // +0x5C
     SCFA_RETAIL_PLACE(CAiTarget mTarget);                    // +0x60
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mTargetPosition);        // +0x80
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mTargetPosition); // +0x80
     SCFA_RETAIL_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
     SCFA_RETAIL_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
     SCFA_RETAIL_PLACE(std::uint8_t mIsGrounded);             // +0x8E

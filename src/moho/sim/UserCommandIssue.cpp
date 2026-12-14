@@ -434,7 +434,7 @@ namespace moho
 
     bool shouldRetarget = (target.targetType == UserTargetType::None);
     if (!shouldRetarget) {
-      const Wm3::Vector3<float> targetPosition = ResolvePositionFromTarget(target);
+      const moho::math::Vector3<float> targetPosition = ResolvePositionFromTarget(target);
       if (!IsValidVector3f(targetPosition)) {
         shouldRetarget = true;
       } else if (session->FocusArmy >= 0) {
@@ -507,7 +507,7 @@ namespace moho
     // Engine addition (`ui_FactoryPreOrders`): a planned factory's rally line keeps its order here; the
     // driver call below is dropped before the stream (ClientOnlyIds.h), the local event still moves the line.
     if (IsClientOnlyCommand(static_cast<std::int32_t>(helper->mConstantData.cmd))) {
-      const Wm3::Vector3<float> position = ResolvePositionFromTarget(target);
+      const moho::math::Vector3<float> position = ResolvePositionFromTarget(target);
       const SSTITarget newTarget = ConvertUserCommandTargetToSSTITarget(target);
       PlannedFactoryManager::Get().OnRallyHelperRetargeted(
         static_cast<std::int32_t>(helper->mConstantData.cmd), newTarget, Vector3f{position.x, position.y, position.z}
@@ -521,7 +521,7 @@ namespace moho
       ResolveCommandIssueHelperCommandType(*helper) == EUnitCommandType::UNITCOMMAND_BuildMobile
     ) {
       // Engine addition (`ui_FactoryPreOrders`): a planned factory follows its engineer's build order.
-      const Wm3::Vector3<float> position = ResolvePositionFromTarget(target);
+      const moho::math::Vector3<float> position = ResolvePositionFromTarget(target);
       PlannedFactoryManager::Get().OnBuildOrderMoved(
         *session, static_cast<std::int32_t>(helper->mConstantData.cmd), Vector3f{position.x, position.y, position.z}
       );
@@ -828,7 +828,7 @@ namespace moho
     bool shouldIssue = true;
     if (data.mTarget.mType != EAiTargetType::AITARGET_None) {
       const float kInvalidLane = gpg::NaN;
-      Wm3::Vec3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
+      moho::math::Vector3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
 
       if (data.mTarget.mType == EAiTargetType::AITARGET_Entity) {
         if (UserEntity* const targetEntity = session->LookupEntityId(static_cast<EntId>(data.mTarget.mEnt))) {

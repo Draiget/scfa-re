@@ -5316,7 +5316,7 @@ namespace fa
       /**
        *
        * Owner identified in a later pass: `Wm3::ConvexHull3<Real>::m_kHull`
-       * (`dependencies/WildMagic3p8/Foundation/Containment/Wm3ConvexHull3.h:89`),
+       * (Wild Magic 3.8's `Foundation/Containment/Wm3ConvexHull3.h:89`),
        * reached from `m_kHull.erase(pkTri)` in `ConvexHull3<Real>::Update`
        * (`Wm3ConvexHull3.cpp:324`) via the range-erase entry point
        * (`sub_A65320`/`sub_A65430`, `external_dependency` -- WildMagic vendor

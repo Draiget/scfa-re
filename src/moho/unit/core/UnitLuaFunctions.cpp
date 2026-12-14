@@ -180,7 +180,7 @@ namespace
   }
 
   [[nodiscard]] SEfxCurve BuildSingleEmitterScaleCurve(
-    const Wm3::Vector3f& key
+    const moho::math::Vector3f& key
   )
   {
     SEfxCurve curve{};
@@ -410,7 +410,7 @@ int moho::cfunc_UnitScaleGetBuiltEmitterL(
   IEffect* const effect = SCR_FromLua_IEffect(effectObject, state);
 
   const SFootprint& footprint = unit->GetFootprint();
-  const Wm3::Vector3f scaleKey(static_cast<float>(footprint.mSizeX), static_cast<float>(footprint.mSizeZ), 0.0f);
+  const moho::math::Vector3f scaleKey(static_cast<float>(footprint.mSizeX), static_cast<float>(footprint.mSizeZ), 0.0f);
 
   const SEfxCurve param10Curve = BuildSingleEmitterScaleCurve(scaleKey);
   moho::EFFECT_Op(moho::EEffectOp::SetCurve, {.effect = effect, .param = 10, .curve = &param10Curve}); // plan WP9.1
@@ -534,7 +534,7 @@ int moho::cfunc_UnitMeleeWarpAdjacentToTargetL(
   Unit* const target = SCR_FromLua_Unit(targetObject);
 
   const SFootprint& targetFootprint = target->GetFootprint();
-  const Wm3::Vec3f& targetPosition = target->GetPosition();
+  const moho::math::Vector3f& targetPosition = target->GetPosition();
 
   SOCellPos cell{};
   cell.x = static_cast<std::int16_t>(static_cast<int>(std::lrintf(targetPosition.x - (targetFootprint.mSizeX * 0.5f))));
@@ -560,7 +560,7 @@ int moho::cfunc_UnitMeleeWarpAdjacentToTargetL(
     const SFootprint& meleeFootprint = meleeUnit->GetFootprint();
     // The binary forwards the melee unit's footprint occupancy-cap byte as the
     // layer selector for the cell->world conversion (preserved 1:1).
-    const Wm3::Vec3f worldPosition = COORDS_ToWorldPos(
+    const moho::math::Vector3f worldPosition = COORDS_ToWorldPos(
       mapData,
       cell,
       static_cast<ELayer>(std::to_underlying(meleeFootprint.mOccupancyCaps)),
@@ -568,18 +568,18 @@ int moho::cfunc_UnitMeleeWarpAdjacentToTargetL(
       meleeFootprint.mSizeZ
     );
 
-    const Wm3::Vec3f& warpTargetPosition = target->GetPosition();
-    const Wm3::Vec3f toTarget{
+    const moho::math::Vector3f& warpTargetPosition = target->GetPosition();
+    const moho::math::Vector3f toTarget{
       warpTargetPosition.x - worldPosition.x,
       warpTargetPosition.y - worldPosition.y,
       warpTargetPosition.z - worldPosition.z,
     };
     // 0x006CE175: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0,
     // no Wm3 1e-6 tolerance.
-    Wm3::Vector3f facingDirection{};
+    moho::math::Vector3f facingDirection{};
     (void)moho::NormalizeVectorInto(&facingDirection, toTarget);
 
-    const Wm3::Quaternionf orientation = COORDS_Orient(facingDirection);
+    const moho::math::Quaternionf orientation = COORDS_Orient(facingDirection);
     const VTransform warpTransform(worldPosition, orientation);
     meleeUnit->Warp(warpTransform);
   }
@@ -1598,7 +1598,7 @@ int moho::cfunc_UnitRecoilImpulseL(
   }
   const float impulseZ = static_cast<float>(lua_tonumber(rawState, 4));
 
-  const Wm3::Vector3f impulse{impulseX, impulseY, impulseZ};
+  const moho::math::Vector3f impulse{impulseX, impulseY, impulseZ};
   if (CUnitMotion* const motion = unit->UnitMotion; motion != nullptr) {
     motion->AddRecoilImpulse(impulse);
   }
@@ -1851,7 +1851,8 @@ namespace moho
     // 0x006D0381-0x006D03A1: the x and z lanes are `sinH * 0.0f`, not literal
     // zeros, so a negative heading leaves them -0.0f.
     const VTransform transform(
-      Wm3::Vector3f(posX, 0.0f, posZ), Wm3::Quatf(cosHalfAngle, sinHalfAngle * 0.0f, sinHalfAngle, sinHalfAngle * 0.0f)
+      moho::math::Vector3f(posX, 0.0f, posZ),
+      moho::math::Quaternionf(cosHalfAngle, sinHalfAngle * 0.0f, sinHalfAngle, sinHalfAngle * 0.0f)
     );
 
     // The binary sets the payload fields inline (an inlined SUnitConstructionParams
@@ -1995,14 +1996,14 @@ namespace moho
     }
     const float quatW = static_cast<float>(lua_tonumber(rawState, 9));
 
-    Wm3::Quatf orient(quatW, quatX, quatY, quatZ); // (w, x, y, z)
+    moho::math::Quaternionf orient(quatW, quatX, quatY, quatZ); // (w, x, y, z)
 
     // A bit-zero quaternion is invalid; warn and substitute identity. Wm3::Quaternion::
     // Compare (FUN_004F0B40) is a raw 16-byte memcmp, so the rejection is bit-exact.
-    static const Wm3::Quatf kZeroQuat(0.0f, 0.0f, 0.0f, 0.0f);
-    if (std::memcmp(&orient, &kZeroQuat, sizeof(Wm3::Quatf)) == 0) {
+    static const moho::math::Quaternionf kZeroQuat(0.0f, 0.0f, 0.0f, 0.0f);
+    if (std::memcmp(&orient, &kZeroQuat, sizeof(moho::math::Quaternionf)) == 0) {
       gpg::Warnf("Passed in an invalid quaternion when creating unit %s", blueprintText);
-      orient = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
+      orient = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     }
 
     // Optional arg10: movement layer name (string). Absent -> layer 0.
@@ -2019,7 +2020,7 @@ namespace moho
 
     CArmyImpl* const army = sim->mArmiesList[armyIndex - 1];
 
-    const VTransform transform(Wm3::Vector3f(vecX, vecY, vecZ), orient);
+    const VTransform transform(moho::math::Vector3f(vecX, vecY, vecZ), orient);
     SUnitConstructionParams params(layer, transform, army, blueprint, nullptr, true);
 
     Unit* const unit = sim->CreateUnitForScript(params, true);
@@ -2142,12 +2143,12 @@ namespace moho
     }
 
     // Euler HPR -> row-major 3x3 rotation matrix -> orientation quaternion.
-    Wm3::Vector3f rotationRows[3];
+    moho::math::Vector3f rotationRows[3];
     BuildRotationMatrixFromEulerHPR(rotationRows, heading, pitch, roll);
-    Wm3::Quaternionf orient;
+    moho::math::Quaternionf orient;
     MatrixRowsToQuatCanonical(rotationRows, &orient);
 
-    const VTransform transform(Wm3::Vector3f(posX, posY, posZ), orient);
+    const VTransform transform(moho::math::Vector3f(posX, posY, posZ), orient);
     SUnitConstructionParams params(0, transform, army, blueprint, nullptr, true);
 
     Unit* const unit = sim->CreateUnitForScript(params, true);

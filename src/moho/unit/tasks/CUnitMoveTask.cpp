@@ -55,7 +55,7 @@ namespace
   }
 
   [[nodiscard]] bool IsZeroVector(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     return value.x == 0.0f && value.y == 0.0f && value.z == 0.0f;
@@ -605,14 +605,14 @@ namespace moho
       // structure's skirt. Re-deriving the goal from the build order's own
       // target here walks the engineer into the middle of its own footprint
       // instead.
-      Wm3::Vector3f destination = Wm3::Vector3f::Zero();
+      moho::math::Vector3f destination = moho::math::Vector3f::Zero();
 
       if (ShouldUseCurrentCommandTargetPosition()) {
         // 0x0061834D..0x006183B5: the command's live gun-target position with
         // X and Z snapped to whole world units (two `fld`/`fistp` round-trips
         // through the x87 rounding mode, i.e. round-to-nearest, not truncate).
         // Y is carried through untouched.
-        const Wm3::Vector3f targetPosition = command->mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPosition = command->mTarget.GetTargetPosGun(false);
         destination.x = static_cast<float>(std::lrintf(targetPosition.x));
         destination.y = targetPosition.y;
         destination.z = static_cast<float>(std::lrintf(targetPosition.z));
@@ -751,7 +751,7 @@ namespace moho
 
     SOCellPos commandCell{};
     (void)CUnitCommand::GetPosition(command, mUnit, &commandCell);
-    Wm3::Vector3f worldPos = COORDS_ToWorldPos(mapData, commandCell, footprint);
+    moho::math::Vector3f worldPos = COORDS_ToWorldPos(mapData, commandCell, footprint);
 
     gpg::Rect2f skirtRect{};
     (void)mUnit->PrepareMove(/*moveFlags=*/0, &worldPos, &skirtRect, mUnit->ArmyRef->UseWholeMap());

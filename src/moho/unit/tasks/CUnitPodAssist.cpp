@@ -59,8 +59,8 @@ namespace
   }
 
   [[nodiscard]] float DistanceSquared(
-    const Wm3::Vec3f& a,
-    const Wm3::Vec3f& b
+    const moho::math::Vector3f& a,
+    const moho::math::Vector3f& b
   ) noexcept
   {
     const float dx = a.x - b.x;
@@ -188,7 +188,7 @@ namespace
       return;
     }
 
-    Wm3::Sphere3f scanSphere{};
+    moho::math::Sphere3f scanSphere{};
     scanSphere.Center = ownerUnit->GetPosition();
     scanSphere.Radius = blueprint->AI.GuardScanRadius;
 
@@ -337,7 +337,7 @@ namespace moho
         return -1;
       }
 
-      const Wm3::Vec3f& hostPos = host->GetPosition();
+      const moho::math::Vector3f& hostPos = host->GetPosition();
       host->AiTransport->TransportAddPickupUnits(pickupSet, SCoordsVec2{hostPos.x, hostPos.z});
       mTaskState = NextTaskState(mTaskState);
       return 0;
@@ -348,20 +348,20 @@ namespace moho
 
       // Steer at where the attach bone will be, not where it is: the host may
       // be moving, so the bone position is led by ten ticks of its velocity.
-      const Wm3::Vec3f attachPos = transport->TransportGetAttachBonePosition(unit);
-      const Wm3::Vec3f hostVelocity = host->GetVelocity();
-      const Wm3::Vec3f leadPos{
+      const moho::math::Vector3f attachPos = transport->TransportGetAttachBonePosition(unit);
+      const moho::math::Vector3f hostVelocity = host->GetVelocity();
+      const moho::math::Vector3f leadPos{
         attachPos.x + (hostVelocity.x * kAttachApproachLeadTicks),
         attachPos.y + (hostVelocity.y * kAttachApproachLeadTicks),
         attachPos.z + (hostVelocity.z * kAttachApproachLeadTicks)
       };
-      const Wm3::Vec3f attachFacing = transport->TransportGetAttachFacing(unit);
+      const moho::math::Vector3f attachFacing = transport->TransportGetAttachFacing(unit);
 
       unit->UnitMotion->SetTarget(leadPos, attachFacing, LAYER_Land);
       unit->UnitMotion->mHeight = attachPos.y;
 
       // Keep flying until the pod is on the bone (or has settled onto land).
-      const Wm3::Vec3f& unitPos = unit->GetPosition();
+      const moho::math::Vector3f& unitPos = unit->GetPosition();
       // 0x0061E39C-0x0061E3F1: this inline sums `(dz*dz + dy*dy) + dx*dx`
       // (unlike `DistanceSquared`'s x-first emission), and `fcompi 0.5, d` /
       // `ja` only finishes on a strictly closer pod -- an unordered distance
@@ -381,7 +381,7 @@ namespace moho
     case TASKSTATE_Processing:
       // On the bone: hand the pod to the host and release the height hold.
       host->AiTransport->TransportAttachUnit(unit);
-      unit->UnitMotion->SetFacing(Wm3::Vec3f{0.0f, 0.0f, 0.0f});
+      unit->UnitMotion->SetFacing(moho::math::Vector3f{0.0f, 0.0f, 0.0f});
       unit->UnitMotion->mHeight = gpg::pInf;
       mTaskState = NextTaskState(mTaskState);
       return 1;

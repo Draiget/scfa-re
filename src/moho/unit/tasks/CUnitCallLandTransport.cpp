@@ -171,7 +171,8 @@ namespace moho
           return -1;
         }
 
-        const Wm3::Vector3f pickupWorldPos = COORDS_ToWorldPos(mSim->mMapData, pickupCell, mUnit->GetFootprint());
+        const moho::math::Vector3f pickupWorldPos =
+          COORDS_ToWorldPos(mSim->mMapData, pickupCell, mUnit->GetFootprint());
         const SCoordsVec2 pickupPosXZ{pickupWorldPos.x, pickupWorldPos.z};
         gpg::Rect2i pickupRect{};
         (void)COORDS_ToGridRect(&pickupRect, pickupPosXZ, mUnit->GetFootprint());
@@ -185,7 +186,7 @@ namespace moho
 
     case TASKSTATE_Starting: {
       if (transport->TransportIsReadyForUnit(mUnit)) {
-        static constexpr Wm3::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
+        static constexpr moho::math::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
         mUnit->UnitMotion->SetFacing(kZeroFacing);
         mUnit->UnitMotion->mHeight = gpg::pInf;
 
@@ -246,10 +247,10 @@ namespace moho
   {
     mTargetTransportUnit.ClearLinkState();
     mBeamupTime = 0.0f;
-    mSourceTransform.orient_ = Wm3::Quatf::Identity();
-    mSourceTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
-    mDestinationTransform.orient_ = Wm3::Quatf::Identity();
-    mDestinationTransform.pos_ = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+    mSourceTransform.orient_ = moho::math::Quaternionf::Identity();
+    mSourceTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
+    mDestinationTransform.orient_ = moho::math::Quaternionf::Identity();
+    mDestinationTransform.pos_ = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mHasBeamupDestination = false;
     mIsOccupying = false;
   }

@@ -618,7 +618,8 @@ namespace scfa::headless
         data.nextCommandId = static_cast<std::int32_t>((live.source << 24u) | (live.nextCommand++ & 0x00FFFFFFu));
         data.mTarget.mType = moho::EAiTargetType::AITARGET_Ground;
         const float step = (live.orders.size() % 2u) == 0u ? 8.0f : -8.0f;
-        data.mTarget.mPos = Wm3::Vec3f(unit.placed ? unit.x + step : 256.0f, 0.0f, unit.placed ? unit.z : 256.0f);
+        data.mTarget.mPos =
+          moho::math::Vector3f(unit.placed ? unit.x + step : 256.0f, 0.0f, unit.placed ? unit.z : 256.0f);
         SOrder order;
         order.seq = static_cast<std::uint32_t>(live.orders.size());
         order.givenAt = SecondsSince(live.playStart);

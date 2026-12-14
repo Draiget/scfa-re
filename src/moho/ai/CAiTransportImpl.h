@@ -14,7 +14,7 @@
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/entity/Entity.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace gpg
 {
@@ -64,7 +64,7 @@ namespace moho
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     std::uint32_t index; // +0x00
-    Wm3::Vec3f localPos; // +0x04
+    moho::math::Vector3f localPos; // +0x04
     float distSq;        // +0x10
   };
   SCFA_LAYOUT_ASSERT(sizeof(SAttachPoint) == 0x14, "SAttachPoint size must be 0x14");
@@ -123,8 +123,8 @@ namespace moho
 
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
     SCoordsVec2 mFallbackPos;       // +0x00
-    Wm3::Quatf mOri;                // +0x08
-    Wm3::Vec3f mPos;                // +0x18
+    moho::math::Quaternionf mOri;   // +0x08
+    moho::math::Vector3f mPos;      // +0x18
     std::uint32_t mReserved24;      // +0x24
     SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
     std::uint8_t mHasSpace;         // +0x50
@@ -351,7 +351,7 @@ namespace moho
      *
      * VFTable SLOT: 21
      */
-    Wm3::Vec3f TransportGetAttachBonePosition(Unit*) const override;
+    moho::math::Vector3f TransportGetAttachBonePosition(Unit*) const override;
 
     /**
      * Address: 0x005E7A60 (FUN_005E7A60)
@@ -365,14 +365,14 @@ namespace moho
      *
      * VFTable SLOT: 23
      */
-    Wm3::Vec3f TransportGetAttachFacing(Unit*) const override;
+    moho::math::Vector3f TransportGetAttachFacing(Unit*) const override;
 
     /**
      * Address: 0x005E7BB0 (FUN_005E7BB0)
      *
      * VFTable SLOT: 24
      */
-    Wm3::Vec3f TransportGetPickupFacing() const override;
+    moho::math::Vector3f TransportGetPickupFacing() const override;
 
     /**
      * Address: 0x005E7BE0 (FUN_005E7BE0)
@@ -414,7 +414,7 @@ namespace moho
      *
      * VFTable SLOT: 30
      */
-    int TransportReserveStorage(Unit*, Wm3::Vec3f&, Wm3::Vec3f&, float&) override;
+    int TransportReserveStorage(Unit*, moho::math::Vector3f&, moho::math::Vector3f&, float&) override;
 
     /**
      * Address: 0x005E8020 (FUN_005E8020)
@@ -484,7 +484,7 @@ namespace moho
      *
      * VFTable SLOT: 40
      */
-    Wm3::Vec3f TransportGetTeleportDest() const override;
+    moho::math::Vector3f TransportGetTeleportDest() const override;
 
     /**
      * Address: 0x005E81C0 (FUN_005E81C0)
@@ -602,7 +602,7 @@ namespace moho
     fa::vector<SAiReservedTransportBone> mReservedBones; // +0xA8
     SCFA_RETAIL_PLACE(STransportPickUpInfo mPickupInfo); // +0xB8
     IFormationInstance* mWaitingFormation;               // +0x110
-    Wm3::Vec3f mPickupFacing;                            // +0x114
+    moho::math::Vector3f mPickupFacing;                  // +0x114
     fa::vector<SAttachPoint> mGenericAttachPoints;       // +0x120
     fa::vector<SAttachPoint> mClass1AttachPoints;        // +0x130
     fa::vector<SAttachPoint> mClass2AttachPoints;        // +0x140

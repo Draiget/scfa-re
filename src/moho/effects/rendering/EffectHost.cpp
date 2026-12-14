@@ -81,7 +81,7 @@ namespace moho
     if (beam.mFromStart) {
       return mHost->FocusArmyDetects(beam.mCurEnd.pos_);
     }
-    const Wm3::Vec3f beamEndProbe{
+    const moho::math::Vector3f beamEndProbe{
       beam.mCurStart.pos_.x + beam.mEnd.x,
       beam.mCurStart.pos_.y + beam.mEnd.y,
       beam.mCurStart.pos_.z + beam.mEnd.z,

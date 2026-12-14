@@ -306,7 +306,7 @@ namespace moho
     const std::int32_t gameTick,
     const std::int32_t color,
     const RMeshBlueprint* const blueprint,
-    const Wm3::Vec3f& scale,
+    const moho::math::Vector3f& scale,
     const bool isStaticPose,
     const std::shared_ptr<MeshMaterial> materialArg
   )
@@ -339,7 +339,7 @@ namespace moho
   MeshInstance* MeshRenderer::CreateMeshInstance(
     const std::int32_t gameTick,
     const std::int32_t color,
-    const Wm3::Vec3f& scale,
+    const moho::math::Vector3f& scale,
     const bool isStaticPose,
     const std::shared_ptr<Mesh> meshArg
   )
@@ -374,7 +374,7 @@ namespace moho
     const std::int32_t gameTick,
     const std::int32_t color,
     const std::shared_ptr<RScmResource> resource,
-    const Wm3::Vec3f& scale,
+    const moho::math::Vector3f& scale,
     const bool isStaticPose,
     const std::shared_ptr<MeshMaterial> material,
     const float lodCutoff
@@ -760,7 +760,7 @@ namespace moho
       }
 
       // Sun direction: negated when mirrored (reflected across the water plane).
-      Wm3::Vector3f sunDirection = terrainRes->GetSunDirection();
+      moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
       if (mirrored) {
         sunDirection.x = -0.0f - sunDirection.x; // dword_E4F748 = -0.0
         sunDirection.y = -0.0f - sunDirection.y;
@@ -770,15 +770,15 @@ namespace moho
         SetShaderVarMem(sv.sunDirection, 3, &sunDirection.x);
       }
 
-      const Wm3::Vector3f sunColor = terrainRes->GetSunColor();
+      const moho::math::Vector3f sunColor = terrainRes->GetSunColor();
       if (sv.sunDiffuse.Exists()) {
         SetShaderVarMem(sv.sunDiffuse, 3, &sunColor.x);
       }
-      const Wm3::Vector3f sunAmbience = terrainRes->GetSunAmbience();
+      const moho::math::Vector3f sunAmbience = terrainRes->GetSunAmbience();
       if (sv.sunAmbient.Exists()) {
         SetShaderVarMem(sv.sunAmbient, 3, &sunAmbience.x);
       }
-      const Wm3::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
+      const moho::math::Vector3f shadowFillColor = terrainRes->GetShadowFillColor();
       if (sv.shadowFill.Exists()) {
         SetShaderVarMem(sv.shadowFill, 3, &shadowFillColor.x);
       }
@@ -1670,7 +1670,9 @@ namespace moho
 
     // Camera forward direction = negated third row of the inverse-view matrix.
     // Used as the spatial-DB support/selector axis for the collect volume.
-    const Wm3::Vec3f cameraForward(-camera.inverseView.r[2].x, -camera.inverseView.r[2].y, -camera.inverseView.r[2].z);
+    const moho::math::Vector3f cameraForward(
+      -camera.inverseView.r[2].x, -camera.inverseView.r[2].y, -camera.inverseView.r[2].z
+    );
 
     // Collect every renderable instance whose bounds intersect the camera
     // frustum solid. SpatialDB<MeshInstance> yields its own payload type, so
@@ -1732,7 +1734,7 @@ namespace moho
       // of the camera transform's orientation quaternion instead gave a depth
       // that only looked right for an untilted camera, so tilting or turning
       // the camera pushed units and props to low LODs or past their cutoff.
-      const Wm3::Vec3f& worldPos = instance->interpolatedPosition;
+      const moho::math::Vector3f& worldPos = instance->interpolatedPosition;
       const float distance =
         worldPos.z * fadePlane.z + worldPos.y * fadePlane.y + fadePlane.x * worldPos.x + fadePlane.w;
 

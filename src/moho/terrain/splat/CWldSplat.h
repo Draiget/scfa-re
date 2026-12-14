@@ -60,8 +60,8 @@ namespace moho
      */
     struct SplatVertex
     {
-      Wm3::Vec3f mPosition; // +0x00
-      Wm3::Vec2f mTexCoord; // +0x0C
+      moho::math::Vector3f mPosition; // +0x00
+      moho::math::Vector2f mTexCoord; // +0x0C
       float mAlpha;         // +0x14
       std::uint8_t mPad18_1B[0x4];
     };
@@ -251,7 +251,8 @@ namespace moho
     [[nodiscard]] virtual CWldSplat* GetSplat(std::int32_t index) const = 0;
 
     /// Slot 17.
-    virtual bool NewSplatAt(const Wm3::Vec3f& position, EWldTerrainDecalType type, const fa::string& name) = 0;
+    virtual bool
+    NewSplatAt(const moho::math::Vector3f& position, EWldTerrainDecalType type, const fa::string& name) = 0;
 
     /// Slot 18.
     virtual void AddSplat(CWldTerrainDecal* decal) = 0;
@@ -501,7 +502,7 @@ namespace moho
      * Creates one splat, applies type/name/transform defaults, refreshes the
      * splat runtime state, and reports success.
      */
-    bool NewSplatAt(const Wm3::Vec3f& position, EWldTerrainDecalType type, const fa::string& name) override;
+    bool NewSplatAt(const moho::math::Vector3f& position, EWldTerrainDecalType type, const fa::string& name) override;
 
     /**
      * Address: 0x00878530 (FUN_00878530, Moho::CDecalManager::AddSplat)

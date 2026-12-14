@@ -251,17 +251,17 @@ namespace
 
     SSTICommandIssueData moveCmd(EUnitCommandType::UNITCOMMAND_Move);
     moveCmd.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    moveCmd.mTarget.mPos = Wm3::Vec3f(150.0f, 20.0f, 100.0f);
+    moveCmd.mTarget.mPos = moho::math::Vector3f(150.0f, 20.0f, 100.0f);
     unit->QueueTransportPreOrder(moveCmd, false);
 
     SSTICommandIssueData buildCmd(EUnitCommandType::UNITCOMMAND_BuildMobile);
     buildCmd.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    buildCmd.mTarget.mPos = Wm3::Vec3f(120.0f, 20.0f, 100.0f);
+    buildCmd.mTarget.mPos = moho::math::Vector3f(120.0f, 20.0f, 100.0f);
     unit->QueueTransportPreOrder(buildCmd, false);
 
     SSTICommandIssueData patrolCmd(EUnitCommandType::UNITCOMMAND_Patrol);
     patrolCmd.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    patrolCmd.mTarget.mPos = Wm3::Vec3f(180.0f, 20.0f, 110.0f);
+    patrolCmd.mTarget.mPos = moho::math::Vector3f(180.0f, 20.0f, 110.0f);
     unit->QueueTransportPreOrder(patrolCmd, false);
 
     EXPECT_TRUE(unit->HasTransportPreOrders());
@@ -334,7 +334,7 @@ namespace
     UserUnit* unit = scope.GetUnit(501);
 
     EXPECT_FALSE(unit->HasSelectionBracketPositionOverride());
-    EXPECT_EQ(unit->GetSelectionBracketPositionOverride(), Wm3::Vector3f::ZERO);
+    EXPECT_EQ(unit->GetSelectionBracketPositionOverride(), moho::math::Vector3f::ZERO);
   }
 
   TEST(
@@ -345,7 +345,7 @@ namespace
     FakeUserUnitScope scope;
     UserUnit* unit = scope.GetUnit(502);
 
-    const Wm3::Vector3f pos(100.5f, 25.0f, 200.5f);
+    const moho::math::Vector3f pos(100.5f, 25.0f, 200.5f);
     unit->SetSelectionBracketPositionOverride(pos);
 
     EXPECT_TRUE(unit->HasSelectionBracketPositionOverride());
@@ -353,7 +353,7 @@ namespace
 
     unit->ClearSelectionBracketPositionOverride();
     EXPECT_FALSE(unit->HasSelectionBracketPositionOverride());
-    EXPECT_EQ(unit->GetSelectionBracketPositionOverride(), Wm3::Vector3f::ZERO);
+    EXPECT_EQ(unit->GetSelectionBracketPositionOverride(), moho::math::Vector3f::ZERO);
   }
   TEST(
     TransportPreOrdersTests,
@@ -382,7 +382,7 @@ namespace
     UserUnit* unit = scope.GetUnit(604);
 
     SSTICommandIssueData cmd1(EUnitCommandType::UNITCOMMAND_Move);
-    cmd1.mTarget.mPos = Wm3::Vector3f(50.0f, 0.0f, 50.0f);
+    cmd1.mTarget.mPos = moho::math::Vector3f(50.0f, 0.0f, 50.0f);
     unit->QueueTransportPreOrder(cmd1, false);
 
     const auto orders = unit->GetTransportPreOrders();
@@ -391,7 +391,7 @@ namespace
     EXPECT_GT(cmdId, 0);
 
     // Test dragging / updating position by ID
-    const Wm3::Vector3f draggedPos(75.0f, 2.0f, 85.0f);
+    const moho::math::Vector3f draggedPos(75.0f, 2.0f, 85.0f);
     EXPECT_TRUE(UserUnit::UpdateTransportPreOrderPositionById(cmdId, draggedPos));
     EXPECT_FALSE(UserUnit::UpdateTransportPreOrderPositionById(999999, draggedPos));
 
@@ -419,7 +419,7 @@ namespace
     group.push_back(unit2);
 
     SSTICommandIssueData sharedCmd(EUnitCommandType::UNITCOMMAND_Move);
-    sharedCmd.mTarget.mPos = Wm3::Vector3f(120.0f, 0.0f, 130.0f);
+    sharedCmd.mTarget.mPos = moho::math::Vector3f(120.0f, 0.0f, 130.0f);
     UserUnit::QueueTransportPreOrders(group, sharedCmd, false);
 
     EXPECT_TRUE(unit1->HasTransportPreOrders());
@@ -436,7 +436,7 @@ namespace
     EXPECT_GT(sharedId, 0);
 
     // Dragging the shared command ID must update BOTH units simultaneously!
-    const Wm3::Vector3f newSharedPos(150.0f, 5.0f, 160.0f);
+    const moho::math::Vector3f newSharedPos(150.0f, 5.0f, 160.0f);
     EXPECT_TRUE(UserUnit::UpdateTransportPreOrderPositionById(sharedId, newSharedPos));
     EXPECT_EQ(unit1->GetTransportPreOrders()[0].mTarget.mPos, newSharedPos);
     EXPECT_EQ(unit2->GetTransportPreOrders()[0].mTarget.mPos, newSharedPos);
@@ -462,7 +462,7 @@ namespace
     group.push_back(unit2);
 
     SSTICommandIssueData sharedCmd(EUnitCommandType::UNITCOMMAND_Move);
-    sharedCmd.mTarget.mPos = Wm3::Vector3f(200.0f, 0.0f, 210.0f);
+    sharedCmd.mTarget.mPos = moho::math::Vector3f(200.0f, 0.0f, 210.0f);
     UserUnit::QueueTransportPreOrders(group, sharedCmd, false);
 
     EXPECT_TRUE(unit1->HasTransportPreOrders());
@@ -487,17 +487,17 @@ namespace
     UserUnit* unit = scope.GetUnit(901);
 
     SSTICommandIssueData buildCmd(EUnitCommandType::UNITCOMMAND_BuildMobile);
-    buildCmd.mTarget.mPos = Wm3::Vector3f(300.0f, 10.0f, 320.0f);
+    buildCmd.mTarget.mPos = moho::math::Vector3f(300.0f, 10.0f, 320.0f);
     unit->QueueTransportPreOrder(buildCmd, false);
 
     EXPECT_TRUE(unit->HasTransportPreOrders());
     const auto orders = unit->GetTransportPreOrders();
     ASSERT_EQ(orders.size(), 1u);
     EXPECT_EQ(orders[0].mCommandType, EUnitCommandType::UNITCOMMAND_BuildMobile);
-    EXPECT_EQ(orders[0].mTarget.mPos, Wm3::Vector3f(300.0f, 10.0f, 320.0f));
+    EXPECT_EQ(orders[0].mTarget.mPos, moho::math::Vector3f(300.0f, 10.0f, 320.0f));
 
     // Position drag updates cleanly
-    const Wm3::Vector3f draggedPos(350.0f, 15.0f, 360.0f);
+    const moho::math::Vector3f draggedPos(350.0f, 15.0f, 360.0f);
     EXPECT_TRUE(UserUnit::UpdateTransportPreOrderPositionById(orders[0].nextCommandId, draggedPos));
     EXPECT_EQ(unit->GetTransportPreOrders()[0].mTarget.mPos, draggedPos);
 
@@ -517,7 +517,7 @@ namespace
     moho::ui_TransportPreOrders = false;
 
     SSTICommandIssueData moveCmd(EUnitCommandType::UNITCOMMAND_Move);
-    moveCmd.mTarget.mPos = Wm3::Vector3f(100.0f, 0.0f, 100.0f);
+    moveCmd.mTarget.mPos = moho::math::Vector3f(100.0f, 0.0f, 100.0f);
     unit->QueueTransportPreOrder(moveCmd, false);
 
     EXPECT_FALSE(unit->HasTransportPreOrders());
@@ -551,20 +551,20 @@ namespace
   {
     // The box a drag builds from its own view's camera: 20 x 200 x 20 around (100, 10, 100).
     const CGeomSolid3 box(
-      Wm3::Box3f(
-        Wm3::Vector3f{100.0f, 10.0f, 100.0f},
-        Wm3::Vector3f{1.0f, 0.0f, 0.0f},
-        Wm3::Vector3f{0.0f, 1.0f, 0.0f},
-        Wm3::Vector3f{0.0f, 0.0f, 1.0f},
+      moho::math::Box3f(
+        moho::math::Vector3f{100.0f, 10.0f, 100.0f},
+        moho::math::Vector3f{1.0f, 0.0f, 0.0f},
+        moho::math::Vector3f{0.0f, 1.0f, 0.0f},
+        moho::math::Vector3f{0.0f, 0.0f, 1.0f},
         10.0f,
         100.0f,
         10.0f
       )
     );
     FakeUserUnitScope inside, outside, onEdge;
-    inside.GetUnit(1001)->SetSelectionBracketPositionOverride(Wm3::Vector3f{100.0f, 10.0f, 100.0f});
-    outside.GetUnit(1002)->SetSelectionBracketPositionOverride(Wm3::Vector3f{200.0f, 10.0f, 200.0f});
-    onEdge.GetUnit(1003)->SetSelectionBracketPositionOverride(Wm3::Vector3f{110.5f, 10.0f, 100.0f});
+    inside.GetUnit(1001)->SetSelectionBracketPositionOverride(moho::math::Vector3f{100.0f, 10.0f, 100.0f});
+    outside.GetUnit(1002)->SetSelectionBracketPositionOverride(moho::math::Vector3f{200.0f, 10.0f, 200.0f});
+    onEdge.GetUnit(1003)->SetSelectionBracketPositionOverride(moho::math::Vector3f{110.5f, 10.0f, 100.0f});
 
     const std::vector<std::uint32_t> taken = CargoHologramsInSolid(box);
     ASSERT_EQ(taken.size(), 2u);
@@ -717,7 +717,7 @@ namespace
 
     SSTICommandIssueData cmd(EUnitCommandType::UNITCOMMAND_Move);
     cmd.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    cmd.mTarget.mPos = Wm3::Vector3f{100.0f, 20.0f, 150.0f};
+    cmd.mTarget.mPos = moho::math::Vector3f{100.0f, 20.0f, 150.0f};
     UserUnit::QueueTransportPreOrders(squad, cmd, false);
 
     const auto ordersA = unitA->GetTransportPreOrders();
@@ -742,8 +742,8 @@ namespace
     UserUnit* attacker = scopeAttacker.GetUnit(401);
     UserUnit* target = scopeTarget.GetUnit(402);
 
-    const Wm3::Vector3f attackerPos{50.0f, 10.0f, 60.0f};
-    const Wm3::Vector3f targetPos{80.0f, 10.0f, 90.0f};
+    const moho::math::Vector3f attackerPos{50.0f, 10.0f, 60.0f};
+    const moho::math::Vector3f targetPos{80.0f, 10.0f, 90.0f};
     attacker->SetSelectionBracketPositionOverride(attackerPos);
     target->SetSelectionBracketPositionOverride(targetPos);
 
@@ -808,7 +808,7 @@ namespace
     squad.push_back(unitC);
     SSTICommandIssueData move(EUnitCommandType::UNITCOMMAND_Move);
     move.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    move.mTarget.mPos = Wm3::Vector3f{100.0f, 20.0f, 150.0f};
+    move.mTarget.mPos = moho::math::Vector3f{100.0f, 20.0f, 150.0f};
     UserUnit::QueueTransportPreOrders(squad, move, false);
     EXPECT_TRUE(UserUnit::HaveSameTransportPreOrders(601u, 602u));
 
@@ -817,7 +817,7 @@ namespace
     onlyA.push_back(unitA);
     SSTICommandIssueData attackMove(EUnitCommandType::UNITCOMMAND_AggressiveMove);
     attackMove.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    attackMove.mTarget.mPos = Wm3::Vector3f{200.0f, 20.0f, 250.0f};
+    attackMove.mTarget.mPos = moho::math::Vector3f{200.0f, 20.0f, 250.0f};
     UserUnit::QueueTransportPreOrders(onlyA, attackMove, false);
 
     ASSERT_EQ(unitA->GetTransportPreOrders().size(), 2u);
@@ -869,7 +869,7 @@ namespace
     UserUnit* unitB = scopeB.GetUnit(802);
     unitA->QueueTransportPreOrder(SSTICommandIssueData(EUnitCommandType::UNITCOMMAND_Move), false);
     unitB->QueueTransportPreOrder(SSTICommandIssueData(EUnitCommandType::UNITCOMMAND_Patrol), false);
-    unitB->SetSelectionBracketPositionOverride(Wm3::Vector3f{1.0f, 2.0f, 3.0f});
+    unitB->SetSelectionBracketPositionOverride(moho::math::Vector3f{1.0f, 2.0f, 3.0f});
     ASSERT_TRUE(UserUnit::HasAnyTransportPreOrders());
 
     UserUnit::ClearAllTransportPreOrderState();
@@ -911,7 +911,7 @@ namespace
   {
     SSTICommandIssueData order(type);
     order.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    order.mTarget.mPos = Wm3::Vector3f{x, 10.0f, z};
+    order.mTarget.mPos = moho::math::Vector3f{x, 10.0f, z};
     return order;
   }
 
@@ -1085,7 +1085,7 @@ namespace
     squad.push_back(c.GetUnit(953));
     SSTICommandIssueData build(EUnitCommandType::UNITCOMMAND_BuildMobile);
     build.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    build.mTarget.mPos = Wm3::Vector3f{300.0f, 10.0f, 300.0f};
+    build.mTarget.mPos = moho::math::Vector3f{300.0f, 10.0f, 300.0f};
     UserUnit::QueueTransportPreOrders(squad, build, false);
 
     FakeWorld world;
@@ -1120,7 +1120,7 @@ namespace
     squad.push_back(b.GetUnit(962));
     SSTICommandIssueData build(EUnitCommandType::UNITCOMMAND_BuildMobile);
     build.mTarget.mType = EAiTargetType::AITARGET_Ground;
-    build.mTarget.mPos = Wm3::Vector3f{320.0f, 10.0f, 320.0f};
+    build.mTarget.mPos = moho::math::Vector3f{320.0f, 10.0f, 320.0f};
     UserUnit::QueueTransportPreOrders(squad, build, false);
 
     FakeWorld world;

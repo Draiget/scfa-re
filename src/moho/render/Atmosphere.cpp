@@ -400,7 +400,7 @@ namespace moho
     if (terrain == nullptr) {
       return;
     }
-    Wm3::Vector3f sun = terrain->GetSunDirection();
+    moho::math::Vector3f sun = terrain->GetSunDirection();
     sun.Normalize();
     const float sunDirection[3] = {sun.X(), sun.Y(), sun.Z()};
     if (!PrepareSunHeights(sunDirection)) {
@@ -428,8 +428,8 @@ namespace moho
     const float fogHeight = std::max(ren_AtmosphereFogHeight, 0.5f);
     const float base = water ? std::max(mLowGround, waterLevel) : mLowGround;
     const float multiplier = std::max(terrain->GetLightingMultiplier(), 0.0f);
-    const Wm3::Vector3f sunColor = terrain->GetSunColor();
-    const Wm3::Vector3f ambience = terrain->GetSunAmbience();
+    const moho::math::Vector3f sunColor = terrain->GetSunColor();
+    const moho::math::Vector3f ambience = terrain->GetSunAmbience();
 
     AtmosphereConstants constants{};
     constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);

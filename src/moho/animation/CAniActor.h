@@ -73,11 +73,11 @@ namespace moho
   struct SPoseSleepInputs
   {
     VTransform mTransform{};       // GetTransform(), which is mVarDat.mCurTransform
-    Wm3::Quatf mLastOrient{};      // mVarDat.mLastTransform.orient_
-    Wm3::Vec3f mVelocity{};        // GetVelocity()
-    Wm3::Vector3f mMotionForce{};  // UnitMotion->mForce
+    moho::math::Quaternionf mLastOrient{}; // mVarDat.mLastTransform.orient_
+    moho::math::Vector3f mVelocity{};      // GetVelocity()
+    moho::math::Vector3f mMotionForce{};   // UnitMotion->mForce
     float mMotionYawTorque = 0.0f; // UnitMotion->mTorque.y
-    Wm3::Vector3f mBuilderAim{};   // AiBuilder->BuilderGetAimTarget()
+    moho::math::Vector3f mBuilderAim{}; // AiBuilder->BuilderGetAimTarget()
     std::uint8_t mUnitBits = 0u;   // POSE_SleepUnitBits
     bool mBuilderOnTarget = false; // AiBuilder->BuilderGetOnTarget()
   };

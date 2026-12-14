@@ -69,7 +69,7 @@ namespace moho
      * What it does:
      * Returns process-wide zero camera-offset vector.
      */
-    [[nodiscard]] Wm3::Vector3f* GetCameraOffset() override;
+    [[nodiscard]] moho::math::Vector3f* GetCameraOffset() override;
 
     /**
      * Address: 0x007F6320 (FUN_007F6320, Moho::SimpleRenderWorldView::CameraGetTargetZoom)

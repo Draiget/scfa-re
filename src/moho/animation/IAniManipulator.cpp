@@ -15,7 +15,7 @@
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/containers/FastVector.h"
 #include "gpg/core/reflection/Reflection.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
@@ -893,7 +893,8 @@ namespace moho
   // File-local forward declaration of the quaternion-rotate-vector helper shared
   // across the manipulator family (canonical Moho::MultQuadVec, defined in
   // QuaternionMath.cpp) — matches the sibling manipulator translation units.
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
   namespace
   {
@@ -932,8 +933,8 @@ namespace moho
      * here to preserve NaN/Inf propagation exactly.
      */
     [[nodiscard]] float ForwardDotIgnoringVertical(
-      const Wm3::Vector3f& forwardAxis,
-      const Wm3::Vector3f& delta
+      const moho::math::Vector3f& forwardAxis,
+      const moho::math::Vector3f& delta
     ) noexcept
     {
       return ((forwardAxis.z * delta.z) + (forwardAxis.x * delta.x)) + (delta.y * 0.0f);
@@ -948,7 +949,7 @@ namespace moho
      */
     [[nodiscard]] float SampleFootPlantGround(
       Unit& goalUnit,
-      const Wm3::Vector3f& footPos
+      const moho::math::Vector3f& footPos
     )
     {
       Unit* const raisedPlatform =
@@ -1089,10 +1090,10 @@ namespace moho
     CAniPoseBone* const hipBone = ResolvePoseBoneByIndex(pose, watchBones[2].mBoneIndex);
 
     const VTransform& hipTransform = hipBone->GetCompositeTransform();
-    const Wm3::Quaternionf hipOrientation = hipTransform.orient_;
-    const Wm3::Vector3f hipPos = hipTransform.pos_;
-    const Wm3::Vector3f kneePos = kneeBone->GetCompositeTransform().pos_;
-    const Wm3::Vector3f footPos = footBone->GetCompositeTransform().pos_;
+    const moho::math::Quaternionf hipOrientation = hipTransform.orient_;
+    const moho::math::Vector3f hipPos = hipTransform.pos_;
+    const moho::math::Vector3f kneePos = kneeBone->GetCompositeTransform().pos_;
+    const moho::math::Vector3f footPos = footBone->GetCompositeTransform().pos_;
 
     // Hip basis, used later to decide which way the knee is allowed to fold.
     const VAxes3 hipAxes{hipOrientation};
@@ -1121,7 +1122,7 @@ namespace moho
     const float halfFootCorrection = (targetGroundY - footPos.y) * 0.5f;
 
     // ---- hip/knee swing ---------------------------------------------------
-    const Wm3::Vector3f hipToKnee{kneePos.x - hipPos.x, kneePos.y - hipPos.y, kneePos.z - hipPos.z};
+    const moho::math::Vector3f hipToKnee{kneePos.x - hipPos.x, kneePos.y - hipPos.y, kneePos.z - hipPos.z};
     const float hipToKneeLength =
       std::sqrt(((hipToKnee.z * hipToKnee.z) + (hipToKnee.y * hipToKnee.y)) + (hipToKnee.x * hipToKnee.x));
     const float hipToKneeDrop = std::fabs(hipPos.y - kneePos.y);
@@ -1132,19 +1133,19 @@ namespace moho
       ApproximateFootPlantAcos(invHipToKneeLength * std::min(hipToKneeLength, hipToKneeDrop - halfFootCorrection));
     const float thighRoll = desiredThighPitch - currentThighPitch;
 
-    const Wm3::Vector3f rollAxis{1.0f, 0.0f, 0.0f};
-    Wm3::Quaternionf hipRotation{};
+    const moho::math::Vector3f rollAxis{1.0f, 0.0f, 0.0f};
+    moho::math::Quaternionf hipRotation{};
     (void)EulerRollToQuat(&rollAxis, &hipRotation, -thighRoll);
-    Wm3::Quaternionf kneeRotation{};
+    moho::math::Quaternionf kneeRotation{};
     (void)EulerRollToQuat(&rollAxis, &kneeRotation, thighRoll);
 
     hipBone->Rotate(hipRotation);
     kneeBone->Rotate(kneeRotation);
 
     // ---- shin correction, measured on the already-swung pose ---------------
-    const Wm3::Vector3f swungKneePos = kneeBone->GetCompositeTransform().pos_;
-    const Wm3::Vector3f swungFootPos = footBone->GetCompositeTransform().pos_;
-    const Wm3::Vector3f kneeToFoot{
+    const moho::math::Vector3f swungKneePos = kneeBone->GetCompositeTransform().pos_;
+    const moho::math::Vector3f swungFootPos = footBone->GetCompositeTransform().pos_;
+    const moho::math::Vector3f kneeToFoot{
       swungFootPos.x - swungKneePos.x,
       swungFootPos.y - swungKneePos.y,
       swungFootPos.z - swungKneePos.z,
@@ -1170,7 +1171,7 @@ namespace moho
 
     // 0x00639BF8/0x00639C22 negate through `-0.0f` rather than a unary minus,
     // which keeps the sign of a zero-valued roll identical to the binary.
-    Wm3::Quaternionf shinRotation{};
+    moho::math::Quaternionf shinRotation{};
     (void)EulerRollToQuat(&rollAxis, &shinRotation, -0.0f - (desiredShinPitch - currentShinPitch));
     kneeBone->Rotate(shinRotation);
 
@@ -1249,16 +1250,16 @@ namespace moho
     if (targetEntity != nullptr) {
       const VTransform targetBoneWorld = targetEntity->GetBoneWorldTransform(mReferenceBoneIndex);
 
-      Wm3::Vec3f rotatedPivot{};
+      moho::math::Vector3f rotatedPivot{};
       (void)MultQuadVec(&rotatedPivot, &mPivot, &targetBoneWorld.orient_);
 
-      const Wm3::Vec3f desiredPos{
+      const moho::math::Vector3f desiredPos{
         targetBoneWorld.pos_.x - rotatedPivot.x,
         targetBoneWorld.pos_.y - rotatedPivot.y,
         targetBoneWorld.pos_.z - rotatedPivot.z,
       };
 
-      const Wm3::Vec3f& goalPos = mGoalUnit.GetObjectPtr()->GetPosition();
+      const moho::math::Vector3f& goalPos = mGoalUnit.GetObjectPtr()->GetPosition();
       const float displacement = std::sqrt(
         ((goalPos.x - desiredPos.x) * (goalPos.x - desiredPos.x)) +
         ((goalPos.y - desiredPos.y) * (goalPos.y - desiredPos.y)) +
@@ -1278,8 +1279,8 @@ namespace moho
       }
     } else {
       if (CAniPoseBone* const bone = ResolvePoseBoneByIndex(pose, mWatchBones.begin()->mBoneIndex); bone != nullptr) {
-        bone->mLocalTransform.orient_ = Wm3::Quatf(1.0f, 0.0f, 0.0f, 0.0f);
-        bone->mLocalTransform.pos_ = Wm3::Vec3f(0.0f, -10000.0f, 0.0f);
+        bone->mLocalTransform.orient_ = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
+        bone->mLocalTransform.pos_ = moho::math::Vector3f(0.0f, -10000.0f, 0.0f);
         bone->mPose->MarkBoneDirty(bone->mIdx);
       }
       pose->mMaxOffset = gpg::nInf;
@@ -1336,7 +1337,7 @@ namespace moho
     archive->Read(CachedWeakPtrUnitType(), &mGoalUnit, owner);
     archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, owner);
     archive->ReadInt(&mReferenceBoneIndex);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mPivot, owner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPivot, owner);
   }
 
   /**
@@ -1365,7 +1366,7 @@ namespace moho
       gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), const_cast<moho::WeakPtr<moho::Entity>*>(&mTargetEntity), owner
     );
     archive->WriteInt(mReferenceBoneIndex);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), const_cast<Wm3::Vector3f*>(&mPivot), owner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), const_cast<moho::math::Vector3f*>(&mPivot), owner);
   }
 
   /**

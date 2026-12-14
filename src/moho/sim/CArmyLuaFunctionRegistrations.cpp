@@ -481,11 +481,11 @@ namespace moho
       LuaPlus::LuaState::Error(state, "Unknown initial unit: %s", initialUnitBlueprintName.c_str());
     }
 
-    Wm3::Vector2f startPosition{};
+    moho::math::Vector2f startPosition{};
     army->GetArmyStartPos(startPosition);
 
     SUnitConstructionParams constructionParams{
-      0, Wm3::Vector3f{startPosition.x, 0.0f, startPosition.y}, army, blueprint, nullptr, true
+      0, moho::math::Vector3f{startPosition.x, 0.0f, startPosition.y}, army, blueprint, nullptr, true
     };
     constructionParams.mTransform.orient_.w = 1.0f;
     constructionParams.mTransform.orient_.x = 0.0f;

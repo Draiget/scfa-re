@@ -47,7 +47,7 @@ namespace
   }
 
   [[nodiscard]] bool IsZeroVector(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
     return value.x == 0.0f && value.y == 0.0f && value.z == 0.0f;
@@ -213,7 +213,7 @@ namespace moho
     EntitySetTemplate<Unit> allMobileLandUnits{};
     (void)mUnit->ArmyRef->GetUnits(&allMobileLandUnits, &mobileLandCategory);
 
-    Wm3::Vector3f maxDistancePosition{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f maxDistancePosition{0.0f, 0.0f, 0.0f};
     float maxDistanceScore = 0.0f;
 
     CUnitCommand* const ownerCommand = ResolveCurrentCommand(mUnit);
@@ -270,14 +270,14 @@ namespace moho
       // walked (the one `GetUnits` filled), so it never changes anything.
       (void)allMobileLandUnits.Add(candidate);
 
-      const Wm3::Vector3f& candidatePosition = candidate->GetPosition();
-      const Wm3::Vector3f candidateGoalPosition = candidateNavigator->GetGoalPos();
+      const moho::math::Vector3f& candidatePosition = candidate->GetPosition();
+      const moho::math::Vector3f candidateGoalPosition = candidateNavigator->GetGoalPos();
 
       const float goalDx = candidateGoalPosition.x - candidatePosition.x;
       const float goalDz = candidateGoalPosition.z - candidatePosition.z;
       const float goalDistance = static_cast<float>(std::sqrt((goalDx * goalDx) + (goalDz * goalDz)));
 
-      const Wm3::Vector3f& ownerPosition = mUnit->GetPosition();
+      const moho::math::Vector3f& ownerPosition = mUnit->GetPosition();
       const float ownerDx = ownerPosition.x - candidatePosition.x;
       const float ownerDz = ownerPosition.z - candidatePosition.z;
       const float ownerDistance = static_cast<float>(std::sqrt((ownerDx * ownerDx) + (ownerDz * ownerDz)));
@@ -295,7 +295,7 @@ namespace moho
       for (Entity* const unitEntry : allMobileLandUnits.mVec) {
         Unit* const candidate = static_cast<Unit*>(unitEntry);
 
-        const Wm3::Vector3f& candidatePosition = candidate->GetPosition();
+        const moho::math::Vector3f& candidatePosition = candidate->GetPosition();
         const float dx = maxDistancePosition.x - candidatePosition.x;
         const float dz = maxDistancePosition.z - candidatePosition.z;
         const float distance = static_cast<float>(std::sqrt((dx * dx) + (dz * dz)));
@@ -504,7 +504,7 @@ namespace moho
     archive->ReadPointer(&mDispatchTask, &dispatchTaskRef);
 
     archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
     ReadBoolIntoByteLane(archive, mHasPathFindingPickupCandidate);
   }
 
@@ -533,7 +533,7 @@ namespace moho
     gpg::WriteRawPointer(archive, dispatchTaskRef, gpg::TrackedPointerState::Unowned, ownerRef);
 
     archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
     archive->WriteBool(mHasPathFindingPickupCandidate != 0u);
   }
 

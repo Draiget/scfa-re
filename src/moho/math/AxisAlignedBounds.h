@@ -1,10 +1,9 @@
 #pragma once
-// FAF SDK extras: forward declaration of `moho::Empty<T>()` template helpers
-// (from src/wm3/AABB.h before that directory was removed). The
-// `Wm3::AxisAlignedBox3f` specialization is defined in
-// Wm3AxisAlignedBox3ScfaExtras.cpp.
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box3.h"
+// Engine helpers around moho::math::AxisAlignedBox3f: the bounds of an oriented
+// box, the empty box (`moho::Empty<T>()`), and the ray slab clip of the spatial
+// shards. Defined in AxisAlignedBounds.cpp.
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -15,7 +14,7 @@ namespace moho
    * Adapts the original box constructor missing from vendored WildMagic:
    * fits all eight vertices, then rebuilds min/max from center and extents.
    */
-  [[nodiscard]] Wm3::AxisAlignedBox3f AxisAlignedBoundsFromBox(const Wm3::Box3f& box) noexcept;
+  [[nodiscard]] moho::math::AxisAlignedBox3f AxisAlignedBoundsFromBox(const moho::math::Box3f& box) noexcept;
 
   template <class T>
   [[nodiscard]] const T& Empty();
@@ -24,7 +23,7 @@ namespace moho
    * Address: 0x00472BB0 (FUN_00472BB0, Moho::Empty<Wm3::AxisAlignedBox3<float>>)
    */
   template <>
-  [[nodiscard]] const Wm3::AxisAlignedBox3f& Empty<Wm3::AxisAlignedBox3f>();
+  [[nodiscard]] const moho::math::AxisAlignedBox3f& Empty<moho::math::AxisAlignedBox3f>();
 
   /**
    * Ray slab-clip state used by spatial-shard ray queries.
@@ -58,5 +57,5 @@ namespace moho
    * `[tEnter, tExit]` lane. Returns true when the interval is still
    * non-empty (i.e. the ray clipped the box).
    */
-  [[nodiscard]] bool RayBoxSlabClip(RaySlabState& state, const Wm3::AxisAlignedBox3f& box) noexcept;
+  [[nodiscard]] bool RayBoxSlabClip(RaySlabState& state, const moho::math::AxisAlignedBox3f& box) noexcept;
 } // namespace moho

@@ -570,7 +570,7 @@ int moho::cfunc_GetMouseScreenPosL(
   }
 
   const LuaPlus::LuaObject screenPositionObject =
-    SCR_ToLua<Wm3::Vector2<float>>(state, session->mCursorInfo.mMouseScreenPos);
+    SCR_ToLua<moho::math::Vector2<float>>(state, session->mCursorInfo.mMouseScreenPos);
   screenPositionObject.PushStack(state);
   return 1;
 }

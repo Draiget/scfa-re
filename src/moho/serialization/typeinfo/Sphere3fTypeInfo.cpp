@@ -24,7 +24,7 @@ namespace moho
   Sphere3fTypeInfo::Sphere3fTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Sphere3<float>), this);
+    gpg::PreRegisterRType(typeid(moho::math::Sphere3<float>), this);
   }
 
   /**
@@ -49,7 +49,7 @@ namespace moho
    */
   void Sphere3fTypeInfo::Init()
   {
-    size_ = sizeof(Wm3::Sphere3<float>);
+    size_ = sizeof(moho::math::Sphere3<float>);
     gpg::RType::Init();
     Finish();
   }

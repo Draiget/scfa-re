@@ -18,8 +18,8 @@
 #include "moho/script/CScriptObject.h"
 #include "moho/serialization/SBuildReserveInfo.h"
 #include "moho/sim/ESquadClass.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 struct lua_State;
 
@@ -74,7 +74,7 @@ namespace moho
    * `{left@0x00, parent@0x04, right@0x08, pair@0x0C, color@0x24, isnil@0x25}`,
    * 0x28 bytes, with the mapped `SBuildReserveInfo` at +0x14.
    */
-  using SBuildStructurePositionMap = fa::map<Wm3::Vector2i, SBuildReserveInfo>;
+  using SBuildStructurePositionMap = fa::map<moho::math::Vector2i, SBuildReserveInfo>;
   SCFA_LAYOUT_ASSERT(sizeof(SBuildStructurePositionMap) == 0x0C, "SBuildStructurePositionMap size must be 0x0C");
 
   // `SAiAttackVectorDebug` (`{Wm3::Vector3f mOrigin@0x00, mDirection@0x0C}`,
@@ -199,7 +199,7 @@ namespace moho
      * the result into `outPosition`. When the army has no qualifying units,
      * `outPosition` is left at the zero vector.
      */
-    Wm3::Vec3f* CenterOfArmy(Wm3::Vec3f* outPosition);
+    moho::math::Vector3f* CenterOfArmy(moho::math::Vector3f* outPosition);
 
     /**
      * Address: 0x0057BDB0 (FUN_0057BDB0, Moho::CAiBrain::ProcessAttackVectors)
@@ -216,8 +216,11 @@ namespace moho
      * Scans this brain's non-mobile factory units and appends currently
      * available entries to `outSet`, optionally filtering by XZ range.
      */
-    EntitySetTemplate<Unit>*
-    GetAvailableFactories(EntitySetTemplate<Unit>* outSet, const Wm3::Vector3f* referencePosition, float maxDistance);
+    EntitySetTemplate<Unit>* GetAvailableFactories(
+      EntitySetTemplate<Unit>* outSet,
+      const moho::math::Vector3f* referencePosition,
+      float maxDistance
+    );
 
     /**
      * Address: 0x0057CBB0 (FUN_0057CBB0, Moho::CAiBrain::CanBuildStructureAt)
@@ -228,7 +231,7 @@ namespace moho
      * build-reservation skirt overlap (erasing dead reservations along the way).
      */
     [[nodiscard]] bool CanBuildStructureAt(
-      const Wm3::Vector3f& pos,
+      const moho::math::Vector3f& pos,
       RUnitBlueprint* structureBp,
       EAlliance alliance,
       int cellX,
@@ -343,7 +346,7 @@ namespace moho
     CAiBrain* brain,
     EntitySetTemplate<Unit>* outUnits,
     const EntityCategorySet* categorySet,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     float dist,
     EAlliance alliance
   );
@@ -373,7 +376,7 @@ namespace moho
   int CountUnitsAroundPointFiltered(
     CAiBrain* brain,
     const EntityCategorySet* categorySet,
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     float dist,
     EAlliance alliance
   );

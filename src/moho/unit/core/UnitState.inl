@@ -61,8 +61,8 @@ bool Unit::NeedsPickup(
     return false;
   }
 
-  const Wm3::Vec3f& selfPosition = GetPosition();
-  const Wm3::Vector3f goalPosition = navigator->GetGoalPos();
+  const moho::math::Vector3f& selfPosition = GetPosition();
+  const moho::math::Vector3f goalPosition = navigator->GetGoalPos();
   const float goalDx = goalPosition.x - selfPosition.x;
   const float goalDz = goalPosition.z - selfPosition.z;
   const float goalDistance = std::sqrt((goalDz * goalDz) + (goalDx * goalDx));
@@ -71,7 +71,7 @@ bool Unit::NeedsPickup(
   const float selfInvSpeed = 1.0f / selfMaxSpeed;
   const float goalTime = selfInvSpeed * goalDistance;
 
-  const Wm3::Vec3f& assistedPosition = assistedUnit->GetPosition();
+  const moho::math::Vector3f& assistedPosition = assistedUnit->GetPosition();
   const float taskDx = assistedPosition.x - selfPosition.x;
   const float taskDz = assistedPosition.z - selfPosition.z;
   const float taskDistance = std::sqrt((taskDx * taskDx) + (taskDz * taskDz));
@@ -184,8 +184,8 @@ Unit* Unit::FindPlatform()
       continue;
     }
 
-    const Wm3::Vec3f& platformPos = platform->GetPosition();
-    const Wm3::Vec3f& selfPos = GetPosition();
+    const moho::math::Vector3f& platformPos = platform->GetPosition();
+    const moho::math::Vector3f& selfPos = GetPosition();
     const float dz = selfPos.z - platformPos.z;
     const float dx = selfPos.x - platformPos.x;
     const float distance = std::sqrt(dz * dz + dx * dx);
@@ -445,7 +445,7 @@ void Unit::UpdateBlipsInRange()
   CArmyImpl* const army = ArmyRef;
   const float noRushOffsetX = army->mVarDat.mNoRushOffset.x;
   const float noRushOffsetY = army->mVarDat.mNoRushOffset.y;
-  Wm3::Vector2f armyStartPosition{};
+  moho::math::Vector2f armyStartPosition{};
   army->GetArmyStartPos(armyStartPosition);
   const float noRushCenterX = armyStartPosition.x + noRushOffsetX;
   const float noRushCenterZ = armyStartPosition.y + noRushOffsetY;

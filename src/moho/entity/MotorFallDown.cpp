@@ -97,11 +97,11 @@ namespace
     return *static_cast<float*>(valueStorage);
   }
 
-  [[nodiscard]] Wm3::Vec3f BuildCurrentFallAxis(
-    const Wm3::Quatf& orientation
+  [[nodiscard]] moho::math::Vector3f BuildCurrentFallAxis(
+    const moho::math::Quaternionf& orientation
   ) noexcept
   {
-    return Wm3::Vec3f{
+    return moho::math::Vector3f{
       // Column 1 - the local up axis - scalar-first:
       // (2(xy-wz), 1-2(x*x+z*z), 2(yz+xw)). The previous spelling carried a
       // `w*w` diagonal term, which no matrix expansion in this binary computes.
@@ -255,7 +255,7 @@ namespace moho
     // 0x006952A9..0x006953B1: the horizontal lanes multiply the unrounded
     // fsin/fcos results; only -sin(elevation) is stored straight.
     const float elevationAngle = mFallAngleRadians - kHalfPi;
-    const Wm3::Vec3f targetAxis{
+    const moho::math::Vector3f targetAxis{
       fa::SinTimesCos(mFallDirectionRadians, elevationAngle),
       -fa::sin(elevationAngle),
       fa::CosTimesCos(mFallDirectionRadians, elevationAngle),
@@ -263,8 +263,8 @@ namespace moho
 
     VTransform pendingTransform = entity->mVarDat.mCurTransform;
 
-    const Wm3::Vec3f currentAxis = BuildCurrentFallAxis(pendingTransform.orient_);
-    Wm3::Quatf delta{};
+    const moho::math::Vector3f currentAxis = BuildCurrentFallAxis(pendingTransform.orient_);
+    moho::math::Quaternionf delta{};
     (void)BuildTiltShortestArcDelta(targetAxis, &delta, currentAxis);
 
     const float quatDeltaMagnitude = std::fabs(std::fabs(delta.w) - 1.0f);

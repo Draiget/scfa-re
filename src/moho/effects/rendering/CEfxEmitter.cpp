@@ -29,7 +29,7 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/Sphere3.h"
 
 #include <intrin.h>
 
@@ -98,7 +98,7 @@ namespace
 
   [[nodiscard]] float ProjectViewportDepthRow1(
     const moho::VMatrix4& viewport,
-    const Wm3::Vec3f& point
+    const moho::math::Vector3f& point
   ) noexcept
   {
     return (point.x * viewport.r[1].x) + (point.y * viewport.r[1].y) + (point.z * viewport.r[1].z) + viewport.r[1].w;
@@ -113,7 +113,7 @@ namespace
    */
   [[nodiscard]] bool PassesEmitterLodDepthCutoffForViewport(
     const float lodCutoff,
-    const Wm3::Vec3f& emitterPosition,
+    const moho::math::Vector3f& emitterPosition,
     const moho::VMatrix4& viewport
   ) noexcept
   {
@@ -200,7 +200,7 @@ namespace moho
    */
   CEfxEmitter::CEfxEmitter(
     CEffectManagerImpl* const manager,
-    const Wm3::Vector3<float>& position,
+    const moho::math::Vector3<float>& position,
     const int scriptObjectToken,
     const REmitterBlueprint* const blueprint
   )
@@ -242,7 +242,7 @@ namespace moho
     }
 
     // Seed emit position and the three fixed defaults.
-    SetNParam(EFFECT_POSITION, static_cast<const float*>(position), 3);
+    SetNParam(EFFECT_POSITION, position.data(), 3);
     SetFloatParam(EFFECT_TICKINCREMENT, 1.0f);
     SetFloatParam(EFFECT_TICKCOUNT, 0.0f);
     SetFloatParam(EFFECT_SCALE, 1.0f);
@@ -350,8 +350,8 @@ namespace moho
       return true;
     }
 
-    Wm3::Quaternionf previousOrientation{};
-    Wm3::Vector3f previousPosition{};
+    moho::math::Quaternionf previousOrientation{};
+    moho::math::Vector3f previousPosition{};
     VTransform currentTransform{};
 
     if (tick <= 0) {
@@ -376,10 +376,10 @@ namespace moho
       currentTransform = attached.History(tick);
     }
 
-    Wm3::Quaternionf interpolatedOrientation{};
+    moho::math::Quaternionf interpolatedOrientation{};
     (void)QuatLERP(&previousOrientation, &currentTransform.orient_, &interpolatedOrientation, interp);
 
-    Wm3::Vector3f interpolatedPosition{};
+    moho::math::Vector3f interpolatedPosition{};
     interpolatedPosition.x = ((previousPosition.x - currentTransform.pos_.x) * interp) + currentTransform.pos_.x;
     interpolatedPosition.y = ((previousPosition.y - currentTransform.pos_.y) * interp) + currentTransform.pos_.y;
     interpolatedPosition.z = ((previousPosition.z - currentTransform.pos_.z) * interp) + currentTransform.pos_.z;
@@ -546,7 +546,7 @@ namespace moho
       return false;
     }
 
-    Wm3::Sphere3f visibilitySphere{};
+    moho::math::Sphere3f visibilitySphere{};
     visibilitySphere.Center = mPos;
     visibilitySphere.Radius = 5.0f;
     if (!camera->solid2.Intersects(visibilitySphere)) {
@@ -712,7 +712,7 @@ namespace moho
     archive->ReadInt(&mMaxLifetime);
     archive->ReadBool(&mVisible);
     archive->ReadUInt(&mLastUpdate);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mPos, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
   }
 
   /**
@@ -743,7 +743,7 @@ namespace moho
     archive->WriteInt(mMaxLifetime);
     archive->WriteBool(mVisible);
     archive->WriteUInt(mLastUpdate);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mPos, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
   }
 
   /**
@@ -772,7 +772,7 @@ namespace moho
     float lifetimePeak = -gpg::pInf;
     {
       const SEfxCurve& lifetimeCurve = curves[EMITTER_LIFETIME_CURVE];
-      for (const Wm3::Vector3f* key = lifetimeCurve.mKeys.begin(); key != lifetimeCurve.mKeys.end(); ++key) {
+      for (const moho::math::Vector3f* key = lifetimeCurve.mKeys.begin(); key != lifetimeCurve.mKeys.end(); ++key) {
         const float sample = (key->z * 0.5f) + key->y;
         if (sample > lifetimePeak) {
           lifetimePeak = sample;
@@ -931,7 +931,7 @@ namespace moho
       }
       const float curvePhase = phase;
 
-      Wm3::Vec3f localOffset{};
+      moho::math::Vector3f localOffset{};
       if ((mZCurveMask & 0x3800u) == 0x3800u) {
         localOffset = mParticle.mPos;
       } else {
@@ -991,11 +991,11 @@ namespace moho
 
         const float rand0 = static_cast<float>(MathGlobalRandomUnitSafe());
         const float rand1 = static_cast<float>(MathGlobalRandomUnitSafe());
-        Wm3::Vec3f scatter{};
+        moho::math::Vector3f scatter{};
         scatter.y = 0.0f;
         scatter.x = rand1 - 0.5f;
         scatter.z = rand0 - 0.5f;
-        (void)Wm3::Vector3f::Normalize(&scatter);
+        (void)moho::math::Vector3f::Normalize(&scatter);
         const float rand2 = static_cast<float>(MathGlobalRandomUnitSafe());
         const float scatterMag = (rand2 - 0.5f) * sizeSample;
 
@@ -1069,9 +1069,9 @@ namespace moho
         if (mParams.start_[EFFECT_ALIGN_TO_BONE] <= 0.0f) {
           particle.mAngle = mCurves[EMITTER_ROTATION_CURVE].GetValue(curvePhase) * 0.017453292f;
         } else {
-          Wm3::Vec3f boneAxis{attachMatrix.r[2].x, attachMatrix.r[2].y, attachMatrix.r[2].z};
+          moho::math::Vector3f boneAxis{attachMatrix.r[2].x, attachMatrix.r[2].y, attachMatrix.r[2].z};
           if (mParams.start_[EFFECT_FLAT] > 0.0f) {
-            (void)Wm3::Vector3f::Normalize(&boneAxis);
+            (void)moho::math::Vector3f::Normalize(&boneAxis);
             particle.mAngle = std::atan2(-boneAxis.x, boneAxis.z);
           } else {
             particle.mDir.x = attachMatrix.r[2].x;

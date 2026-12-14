@@ -106,8 +106,8 @@ namespace moho
 
     device->SetRenderTarget2(renderTargetIndex, false, 0, 1.0f, 0);
 
-    Wm3::Vector2i viewportPos{static_cast<int>(viewportRect.x), static_cast<int>(viewportRect.y)};
-    Wm3::Vector2i viewportSize{static_cast<int>(viewportRect.z), static_cast<int>(viewportRect.w)};
+    moho::math::Vector2i viewportPos{static_cast<int>(viewportRect.x), static_cast<int>(viewportRect.y)};
+    moho::math::Vector2i viewportSize{static_cast<int>(viewportRect.z), static_cast<int>(viewportRect.w)};
     device->SetViewport(&viewportPos, &viewportSize, 0.0f, 1.0f);
 
     renderer->RenderSilhouette(camera);

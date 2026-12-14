@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -38,7 +38,7 @@ namespace moho
    * axis by the given angle (radians). Returns false and leaves the quaternion
    * unchanged if the half-angle exceeds pi/2 or the axis component is too short.
    */
-  bool RotateQuatByAngle(Wm3::Quaternionf* quat, float rads);
+  bool RotateQuatByAngle(moho::math::Quaternionf* quat, float rads);
 
   /**
    * Address: 0x004EDED0 (FUN_004EDED0, func_QuatsNearEqual)
@@ -51,7 +51,7 @@ namespace moho
    * corresponding lane in `rhs`. Used by SLERP to short-circuit interpolation
    * when the endpoints are already coincident.
    */
-  [[nodiscard]] bool QuatsNearEqual(const Wm3::Quaternionf& lhs, const Wm3::Quaternionf& rhs) noexcept;
+  [[nodiscard]] bool QuatsNearEqual(const moho::math::Quaternionf& lhs, const moho::math::Quaternionf& rhs) noexcept;
 
   /**
    * Address: 0x004EDAA0 (FUN_004EDAA0, func_NormalizeQuatInPlace)
@@ -64,7 +64,7 @@ namespace moho
    * lanes are zeroed (rather than reset to identity) to match the binary's
    * degenerate-input behavior.
    */
-  void NormalizeQuatInPlace(Wm3::Quaternionf* quat) noexcept;
+  void NormalizeQuatInPlace(moho::math::Quaternionf* quat) noexcept;
 
   /**
    * Address: 0x004EB3F0 (FUN_004EB3F0, func_MatrixToQuat)
@@ -77,7 +77,7 @@ namespace moho
    * Converts one 3x3 basis matrix (three row vectors) into a quaternion using
    * the binary trace/max-diagonal branch logic.
    */
-  Wm3::Quaternionf* MatrixToQuat(const Wm3::Vector3f* matrixRows, Wm3::Quaternionf* out) noexcept;
+  moho::math::Quaternionf* MatrixToQuat(const moho::math::Vector3f* matrixRows, moho::math::Quaternionf* out) noexcept;
 
   /**
    * Address: 0x004F0CB0 (FUN_004F0CB0, sub_4F0CB0)
@@ -87,7 +87,8 @@ namespace moho
    * canonical trace/dominant-axis branch with scalar lane sign matching Lua
    * HPR/prop creation paths.
    */
-  Wm3::Quaternionf* MatrixRowsToQuatCanonical(const Wm3::Vector3f* matrixRows, Wm3::Quaternionf* out) noexcept;
+  moho::math::Quaternionf*
+  MatrixRowsToQuatCanonical(const moho::math::Vector3f* matrixRows, moho::math::Quaternionf* out) noexcept;
 
   /**
    * Address: 0x004F0AE0 (FUN_004F0AE0, func_MatrixToQuat_0)
@@ -96,7 +97,8 @@ namespace moho
    * Transposes one 3x3 matrix from column lanes into row lanes, then forwards
    * to `MatrixRowsToQuatCanonical`.
    */
-  Wm3::Quaternionf* MatrixColumnsToQuatCanonical(const Wm3::Vector3f* matrixColumns, Wm3::Quaternionf* out) noexcept;
+  moho::math::Quaternionf*
+  MatrixColumnsToQuatCanonical(const moho::math::Vector3f* matrixColumns, moho::math::Quaternionf* out) noexcept;
 
   /**
    * Address: 0x004EBA80 (FUN_004EBA80, func_QuatLERP)
@@ -113,8 +115,12 @@ namespace moho
    * hemisphere, performs normalized linear interpolation, and writes into
    * `out`.
    */
-  Wm3::Quaternionf*
-  QuatLERP(const Wm3::Quaternionf* q1, const Wm3::Quaternionf* q2, Wm3::Quaternionf* out, float amount) noexcept;
+  moho::math::Quaternionf* QuatLERP(
+    const moho::math::Quaternionf* q1,
+    const moho::math::Quaternionf* q2,
+    moho::math::Quaternionf* out,
+    float amount
+  ) noexcept;
 
   /**
    * Address: 0x004EBC00 (FUN_004EBC00, Moho::SLERP)
@@ -134,8 +140,12 @@ namespace moho
    * is non-finite, and short-circuits to a copy of `q1` when both inputs
    * are already coincident. Writes the result into `*out` and returns it.
    */
-  Wm3::Quaternionf*
-  SLERP(const Wm3::Quaternionf* q2, const Wm3::Quaternionf* q1, Wm3::Quaternionf* out, float t) noexcept;
+  moho::math::Quaternionf* SLERP(
+    const moho::math::Quaternionf* q2,
+    const moho::math::Quaternionf* q1,
+    moho::math::Quaternionf* out,
+    float t
+  ) noexcept;
 
   /**
    * Address: 0x0069AA50 (FUN_0069AA50, func_QuatFromVecRot)
@@ -150,7 +160,7 @@ namespace moho
    * back into the source quaternion in-place.
    * Used by Moho::Projectile::MotionTick and UpdateTracking.
    */
-  void QuatFromVecRot(Wm3::Quaternionf* quat, const Wm3::Vector3f* refAxis, float rads);
+  void QuatFromVecRot(moho::math::Quaternionf* quat, const moho::math::Vector3f* refAxis, float rads);
 
   /**
    * Address: 0x0044F880 (FUN_0044F880, Moho::QuatCrossAdd)
@@ -167,8 +177,12 @@ namespace moho
    * normalised `fallbackAxis` instead. Defined in `Sim.cpp`, next to its
    * `CDebugCanvas` callers.
    */
-  Wm3::Quaternionf*
-  QuatCrossAdd(Wm3::Quaternionf* dest, Wm3::Vector3f v1, Wm3::Vector3f v2, const Wm3::Vector3f& fallbackAxis);
+  moho::math::Quaternionf* QuatCrossAdd(
+    moho::math::Quaternionf* dest,
+    moho::math::Vector3f v1,
+    moho::math::Vector3f v2,
+    const moho::math::Vector3f& fallbackAxis
+  );
 
   /**
    * Address: 0x006C1070 (FUN_006C1070)
@@ -177,7 +191,11 @@ namespace moho
    * Extracts one axis-angle representation from a quaternion, returning the
    * normalized axis in `axisOut` and angle (radians) in `angleRadiansOut`.
    */
-  void QuatToAxisAndAngle(const Wm3::Quaternionf& quaternion, Wm3::Vector3f* axisOut, float* angleRadiansOut) noexcept;
+  void QuatToAxisAndAngle(
+    const moho::math::Quaternionf& quaternion,
+    moho::math::Vector3f* axisOut,
+    float* angleRadiansOut
+  ) noexcept;
 
   /**
    * Address: 0x00697360 (FUN_00697360, func_VecToQuatB)
@@ -187,7 +205,8 @@ namespace moho
    * treating its length as the angle, and writing `sin(angle/2)` into the xyz
    * lanes with `cos(angle/2)` in w.
    */
-  Wm3::Quaternionf* QuatFromAxisAngleVector(Wm3::Quaternionf* quat, Wm3::Vector3f axisAngle) noexcept;
+  moho::math::Quaternionf*
+  QuatFromAxisAngleVector(moho::math::Quaternionf* quat, moho::math::Vector3f axisAngle) noexcept;
 
   /**
    * Address: 0x004EB830 (FUN_004EB830)
@@ -208,12 +227,12 @@ namespace moho
    * Used by `CSlaveManipulator::ManipulatorUpdate` and
    * `CThrustManipulator::MoveManipulator` for max-rate-limited reorientation.
    */
-  Wm3::Quaternionf* BlendOrientationDeltaByMaxAngle(
-    const Wm3::Quaternionf& goalOrientation,
-    const Wm3::Quaternionf& currentOrientation,
+  moho::math::Quaternionf* BlendOrientationDeltaByMaxAngle(
+    const moho::math::Quaternionf& goalOrientation,
+    const moho::math::Quaternionf& currentOrientation,
     float turnStepRadians,
     bool* outNoStep,
-    Wm3::Quaternionf* outOrientation
+    moho::math::Quaternionf* outOrientation
   ) noexcept;
 
   /**
@@ -222,7 +241,11 @@ namespace moho
    * Multiplies two row-major 3x3 matrices (`result = a * b`), each three
    * consecutive `Wm3::Vector3f` rows. `result` must not alias `a`/`b`.
    */
-  Wm3::Vector3f* Multiply3x3RowMatrices(Wm3::Vector3f* result, const Wm3::Vector3f* a, const Wm3::Vector3f* b) noexcept;
+  moho::math::Vector3f* Multiply3x3RowMatrices(
+    moho::math::Vector3f* result,
+    const moho::math::Vector3f* a,
+    const moho::math::Vector3f* b
+  ) noexcept;
 
   /**
    * Address: 0x006D1E30 (FUN_006D1E30, sub_6D1E30)
@@ -230,8 +253,8 @@ namespace moho
    * Builds a row-major 3x3 rotation matrix (three `Wm3::Vector3f` rows) from
    * heading/pitch/roll Euler angles in radians (`headingY * pitchX * rollZ`).
    */
-  Wm3::Vector3f*
-  BuildRotationMatrixFromEulerHPR(Wm3::Vector3f* outMatrix, float heading, float pitch, float roll) noexcept;
+  moho::math::Vector3f*
+  BuildRotationMatrixFromEulerHPR(moho::math::Vector3f* outMatrix, float heading, float pitch, float roll) noexcept;
 
   /**
    * Address: 0x00452FD0 (FUN_00452FD0, func_QuatToMatrix)
@@ -240,7 +263,7 @@ namespace moho
    * `.x/.y/.z` imaginary) into a row-major 3x3 rotation matrix, written as three
    * consecutive `Wm3::Vector3f` rows. Returns `outMatrix`.
    */
-  Wm3::Vector3f* QuatToMatrix(const Wm3::Quaternionf* quat, Wm3::Vector3f* outMatrix) noexcept;
+  moho::math::Vector3f* QuatToMatrix(const moho::math::Quaternionf* quat, moho::math::Vector3f* outMatrix) noexcept;
 
   /**
    * The orientation's local +Z (forward) axis: the third column of the matrix
@@ -254,11 +277,11 @@ namespace moho
    * pairs the same two products per lane and only scales by 2, which is
    * exact, so the operand order the copies differ in does not change a bit.
    */
-  [[nodiscard]] inline Wm3::Vector3f QuatForwardAxis(
-    const Wm3::Quaternionf& q
+  [[nodiscard]] inline moho::math::Vector3f QuatForwardAxis(
+    const moho::math::Quaternionf& q
   ) noexcept
   {
-    return Wm3::Vector3f{
+    return moho::math::Vector3f{
       ((q.x * q.z) + (q.w * q.y)) * 2.0f,
       ((q.y * q.z) - (q.w * q.x)) * 2.0f,
       1.0f - (((q.x * q.x) + (q.y * q.y)) * 2.0f),
@@ -272,7 +295,8 @@ namespace moho
    * Expands `quat` into a row-major rotation matrix and multiplies `vec` by
    * its three rows, storing the rotated vector in `dest`.
    */
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
   /**
    * Ordinary scalar-first Hamilton product: `.w` is the scalar, `(.x,.y,.z)`
@@ -291,7 +315,7 @@ namespace moho
    * reverse of how that call used to be written. The two orders differ by the
    * sign of the cross-product term, so they are not interchangeable.
    */
-  Wm3::Quaternionf MultiplyQuat(const Wm3::Quaternionf& a, const Wm3::Quaternionf& b) noexcept;
+  moho::math::Quaternionf MultiplyQuat(const moho::math::Quaternionf& a, const moho::math::Quaternionf& b) noexcept;
 
   /**
    * Address: 0x0050CB50 (FUN_0050CB50, sub_50CB50)
@@ -313,10 +337,10 @@ namespace moho
    * in `Entity.cpp`, and both of `CThrustManipulator`'s seeding sites -- its
    * constructor (0x0064A71D) and `ManipulatorUpdate` (0x0064AAD3).
    */
-  Wm3::Quaternionf* BuildTiltShortestArcDelta(
-    const Wm3::Vector3f& targetNormal,
-    Wm3::Quaternionf* outDelta,
-    const Wm3::Vector3f& currentUp
+  moho::math::Quaternionf* BuildTiltShortestArcDelta(
+    const moho::math::Vector3f& targetNormal,
+    moho::math::Quaternionf* outDelta,
+    const moho::math::Vector3f& currentUp
   ) noexcept;
 
   /**
@@ -324,7 +348,7 @@ namespace moho
    * Transcribed from `VTransform::Inverse` (0x0046FBF0), which copies
    * `[eax+0]` verbatim and negates `[eax+4]`/`[eax+8]`/`[eax+0Ch]`.
    */
-  Wm3::Quaternionf ConjugateQuat(const Wm3::Quaternionf& q) noexcept;
+  moho::math::Quaternionf ConjugateQuat(const moho::math::Quaternionf& q) noexcept;
   /**
    * Header-scope yaw rotations about +Y. Like the float limits in gpg core,
    * these are `static const` objects in a header, so every including
@@ -381,7 +405,7 @@ namespace moho
    * Address: 0x00BD90E0 (FUN_00BD90E0, dynamic initializer of the copy at 0x010B7FD8)
    * Address: 0x00BD9680 (FUN_00BD9680, dynamic initializer of the copy at 0x010B86EC)
    */
-  static const Wm3::Quaternionf kQuatYawNeg90(Wm3::Vector3f(0.0f, 1.0f, 0.0f), -1.5707964f);
+  static const moho::math::Quaternionf kQuatYawNeg90(moho::math::Vector3f(0.0f, 1.0f, 0.0f), -1.5707964f);
 
   /**
    * kQuatYawPos90: a quarter turn counter-clockwise (half angle pi/4).
@@ -427,7 +451,7 @@ namespace moho
    * Address: 0x00BD9140 (FUN_00BD9140, dynamic initializer of the copy at 0x010B85E8)
    * Address: 0x00BD96E0 (FUN_00BD96E0, dynamic initializer of the copy at 0x010B8734)
    */
-  static const Wm3::Quaternionf kQuatYawPos90(Wm3::Vector3f(0.0f, 1.0f, 0.0f), 1.5707964f);
+  static const moho::math::Quaternionf kQuatYawPos90(moho::math::Vector3f(0.0f, 1.0f, 0.0f), 1.5707964f);
 
   /**
    * kQuatYawNeg45: an eighth turn clockwise (half angle -pi/8).
@@ -473,7 +497,7 @@ namespace moho
    * Address: 0x00BD91A0 (FUN_00BD91A0, dynamic initializer of the copy at 0x010B85D8)
    * Address: 0x00BD9740 (FUN_00BD9740, dynamic initializer of the copy at 0x010B8724)
    */
-  static const Wm3::Quaternionf kQuatYawNeg45(Wm3::Vector3f(0.0f, 1.0f, 0.0f), -0.78539819f);
+  static const moho::math::Quaternionf kQuatYawNeg45(moho::math::Vector3f(0.0f, 1.0f, 0.0f), -0.78539819f);
 
   /**
    * kQuatYawPos45: an eighth turn counter-clockwise (half angle pi/8).
@@ -518,5 +542,5 @@ namespace moho
    * Address: 0x00BD9200 (FUN_00BD9200, dynamic initializer of the copy at 0x010B8608)
    * Address: 0x00BD97A0 (FUN_00BD97A0, dynamic initializer of the copy at 0x010B8744)
    */
-  static const Wm3::Quaternionf kQuatYawPos45(Wm3::Vector3f(0.0f, 1.0f, 0.0f), 0.78539819f);
+  static const moho::math::Quaternionf kQuatYawPos45(moho::math::Vector3f(0.0f, 1.0f, 0.0f), 0.78539819f);
 } // namespace moho

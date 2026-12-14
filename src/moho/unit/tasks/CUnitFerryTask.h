@@ -8,7 +8,7 @@
 
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -51,7 +51,7 @@ namespace moho
      * snapshots transport-load state, and binds current ferry-beacon command
      * ownership when present.
      */
-    CUnitFerryTask(IAiCommandDispatchImpl* dispatch, const Wm3::Vector3f& ferryPosition);
+    CUnitFerryTask(IAiCommandDispatchImpl* dispatch, const moho::math::Vector3f& ferryPosition);
 
     /**
      * Address: 0x0060DFC0 (FUN_0060DFC0, Moho::CUnitFerryTask::CUnitFerryTask)
@@ -76,7 +76,7 @@ namespace moho
      * into in-place construction.
      */
     [[nodiscard]] static CUnitFerryTask*
-    CreateFromDispatch(IAiCommandDispatchImpl* dispatch, const Wm3::Vector3f& ferryPosition);
+    CreateFromDispatch(IAiCommandDispatchImpl* dispatch, const moho::math::Vector3f& ferryPosition);
 
     /**
      * Address: 0x0060F7E0 (FUN_0060F7E0, Moho::CUnitFerryTask::operator new)
@@ -269,7 +269,7 @@ namespace moho
     // 0x0060F40F.
     bool mFollowsExistingRoute; // 0x38
     std::uint8_t mPadding39[3]; // 0x39
-    Wm3::Vector3f mPos;         // 0x3C
+    moho::math::Vector3f mPos;  // 0x3C
     // 0x48: the unit the ferry command targeted; when
     // `mFollowsExistingRoute` is set its command queue defines the route
     // (asm: dword loads `[this+48h]` at 0x0060EBFB / 0x0060F421-0x0060F456).

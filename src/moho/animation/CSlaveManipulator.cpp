@@ -59,17 +59,20 @@ namespace
     const moho::VAxes3& rhs
   ) noexcept
   {
-    const auto firstColumn = [](const Wm3::Vector3f& row, const Wm3::Vector3f& column) noexcept {
+    const auto firstColumn = [](const moho::math::Vector3f& row, const moho::math::Vector3f& column) noexcept {
       return ((row.x * column.x) + (row.y * column.y)) + (row.z * column.z);
     };
-    const auto laterColumn = [](const Wm3::Vector3f& row, const Wm3::Vector3f& column) noexcept {
+    const auto laterColumn = [](const moho::math::Vector3f& row, const moho::math::Vector3f& column) noexcept {
       return ((row.y * column.y) + (row.z * column.z)) + (row.x * column.x);
     };
 
     moho::VAxes3 out{};
-    out.vX = Wm3::Vector3f{firstColumn(lhs.vX, rhs.vX), laterColumn(lhs.vX, rhs.vY), laterColumn(lhs.vX, rhs.vZ)};
-    out.vY = Wm3::Vector3f{firstColumn(lhs.vY, rhs.vX), laterColumn(lhs.vY, rhs.vY), laterColumn(lhs.vY, rhs.vZ)};
-    out.vZ = Wm3::Vector3f{firstColumn(lhs.vZ, rhs.vX), laterColumn(lhs.vZ, rhs.vY), laterColumn(lhs.vZ, rhs.vZ)};
+    out.vX =
+      moho::math::Vector3f{firstColumn(lhs.vX, rhs.vX), laterColumn(lhs.vX, rhs.vY), laterColumn(lhs.vX, rhs.vZ)};
+    out.vY =
+      moho::math::Vector3f{firstColumn(lhs.vY, rhs.vX), laterColumn(lhs.vY, rhs.vY), laterColumn(lhs.vY, rhs.vZ)};
+    out.vZ =
+      moho::math::Vector3f{firstColumn(lhs.vZ, rhs.vX), laterColumn(lhs.vZ, rhs.vY), laterColumn(lhs.vZ, rhs.vZ)};
     return out;
   }
 
@@ -195,7 +198,7 @@ moho::CSlaveManipulator::CSlaveManipulator()
   : IAniManipulator()
 {
   mSourceBoneIndex = 0;
-  mCurrentRotation = Wm3::Quaternionf::Identity();
+  mCurrentRotation = moho::math::Quaternionf::Identity();
   mMaxRate = 0.0f;
 }
 
@@ -215,7 +218,7 @@ moho::CSlaveManipulator::CSlaveManipulator(
   : IAniManipulator(sim, ownerActor, 0)
 {
   mSourceBoneIndex = sourceBoneIndex;
-  mCurrentRotation = Wm3::Quaternionf::Identity();
+  mCurrentRotation = moho::math::Quaternionf::Identity();
   mMaxRate = -1.0f;
 
   LuaPlus::LuaObject arg3{};
@@ -245,7 +248,7 @@ void moho::CSlaveManipulator::MemberDeserialize(
   const gpg::RRef owner{};
   archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
   archive->ReadInt(&mSourceBoneIndex);
-  archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &mCurrentRotation, owner);
+  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
   archive->ReadFloat(&mMaxRate);
 }
 
@@ -267,7 +270,7 @@ void moho::CSlaveManipulator::MemberSerialize(
   const gpg::RRef owner{};
   archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<const IAniManipulator*>(this), owner);
   archive->WriteInt(mSourceBoneIndex);
-  archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &mCurrentRotation, owner);
+  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
   archive->WriteFloat(mMaxRate);
 }
 
@@ -335,13 +338,13 @@ moho::CSlaveManipulator::SSlaveStep moho::CSlaveManipulator::NextSlaveStep(
   const VAxes3 restAxes{restBone->mLocalTransform.orient_};
   const VAxes3 posedAxes{sourceBone->mLocalTransform.orient_};
   const VAxes3 relativeAxes = MultiplyAxesByTranspose(posedAxes, restAxes);
-  Wm3::Quaternionf targetRotation{};
+  moho::math::Quaternionf targetRotation{};
   (void)MatrixColumnsToQuatCanonical(&relativeAxes.vX, &targetRotation);
 
   // 0x00646186: the signal flag starts set; the blend overwrites it.
   bool reachedTarget = true;
   if (mMaxRate >= 0.0f) {
-    Wm3::Quaternionf steppedRotation{};
+    moho::math::Quaternionf steppedRotation{};
     (void)moho::BlendOrientationDeltaByMaxAngle(
       targetRotation, mCurrentRotation, mMaxRate, &reachedTarget, &steppedRotation
     );
@@ -379,7 +382,7 @@ std::uint8_t moho::CSlaveManipulator::EvaluatePoseStep(
     outSteady = true;
     return kPoseWriteNone;
   }
-  outSteady = std::memcmp(&stepped.mRotation, &mCurrentRotation, sizeof(Wm3::Quaternionf)) == 0 &&
+  outSteady = std::memcmp(&stepped.mRotation, &mCurrentRotation, sizeof(moho::math::Quaternionf)) == 0 &&
     stepped.mSignal == mTriggered && (!stepped.mSignal || mWaitLinks.mNext == &mWaitLinks);
   return moho::ResolvePoseBone(mOwnerActor->mPose.get(), watchedBinding->mBoneIndex) != nullptr ? kPoseWriteTurn
                                                                                                 : kPoseWriteNone;

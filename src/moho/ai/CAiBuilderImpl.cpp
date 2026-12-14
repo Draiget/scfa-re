@@ -207,7 +207,7 @@ CAiBuilderImpl::CAiBuilderImpl()
   , mIsOnTarget(1)
   , mFactoryQueueDirty(1)
   , mPad0B(0)
-  , mAimTarget(Wm3::Vector3f::Zero())
+  , mAimTarget(moho::math::Vector3f::Zero())
   , mRebuildStructures{}
   , mFactoryCommands()
 {}
@@ -223,7 +223,7 @@ CAiBuilderImpl::CAiBuilderImpl(
   , mIsOnTarget(1)
   , mFactoryQueueDirty(0)
   , mPad0B(0)
-  , mAimTarget(Wm3::Vector3f::Zero())
+  , mAimTarget(moho::math::Vector3f::Zero())
   , mRebuildStructures{}
   , mFactoryCommands()
 {}
@@ -262,7 +262,7 @@ void CAiBuilderImpl::MemberDeserialize(
   archive->ReadBool(&value);
   mIsOnTarget = value ? 1u : 0u;
 
-  if (gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>()) {
+  if (gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>()) {
     archive->Read(vector3Type, &mAimTarget, owner);
   }
 
@@ -303,7 +303,7 @@ void CAiBuilderImpl::MemberSerialize(
   archive->WriteBool(mIsFactory != 0u);
   archive->WriteBool(mIsOnTarget != 0u);
 
-  if (gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3f>()) {
+  if (gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>()) {
     archive->Write(vector3Type, &mAimTarget, owner);
   }
 
@@ -356,16 +356,16 @@ void CAiBuilderImpl::BuilderSetUpInitialRally()
   }
 
   const VTransform& transform = mOwnerUnit->GetTransform();
-  const Wm3::Quaternionf& q = transform.orient_;
-  const Wm3::Vector3f forward = QuatForwardAxis(q);
-  const Wm3::Vector3f right{
+  const moho::math::Quaternionf& q = transform.orient_;
+  const moho::math::Vector3f forward = QuatForwardAxis(q);
+  const moho::math::Vector3f right{
     1.0f - (((q.z * q.z) + (q.y * q.y)) * 2.0f),
     ((q.y * q.x) + (q.z * q.w)) * 2.0f,
     ((q.z * q.x) - (q.y * q.w)) * 2.0f,
   };
-  const Wm3::Vector3f rotatedRally =
+  const moho::math::Vector3f rotatedRally =
     (forward * blueprint->Economy.InitialRallyZ) + (right * blueprint->Economy.InitialRallyX);
-  const Wm3::Vector3f rallyWorldPos = transform.pos_ + rotatedRally;
+  const moho::math::Vector3f rallyWorldPos = transform.pos_ + rotatedRally;
 
   // Sim-internal issue, not the ICommandSink one. 0x0059F1D6 calls
   // `UNIT_IssueFactoryCommand(issueData, mUnit->mSim, entitySet, 1)` -
@@ -603,13 +603,13 @@ void CAiBuilderImpl::BuilderClearFactoryCommandQueue()
  * Address: 0x0059F600 (FUN_0059F600)
  */
 void CAiBuilderImpl::BuilderSetAimTarget(
-  const Wm3::Vector3f target
+  const moho::math::Vector3f target
 )
 {
   mAimTarget = target;
   // 0x0059F62D: `Vector3::CompareArrays` (0x004F0A50, a memcmp) against the
   // zero vector -- a bitwise "differs from zero" test, not a length test.
-  if (mOwnerUnit && target != Wm3::Vector3f::Zero()) {
+  if (mOwnerUnit && target != moho::math::Vector3f::Zero()) {
     mOwnerUnit->RunScript("OnPrepareArmToBuild");
   }
 }
@@ -617,7 +617,7 @@ void CAiBuilderImpl::BuilderSetAimTarget(
 /**
  * Address: 0x0059F650 (FUN_0059F650)
  */
-Wm3::Vector3f CAiBuilderImpl::BuilderGetAimTarget() const
+moho::math::Vector3f CAiBuilderImpl::BuilderGetAimTarget() const
 {
   return mAimTarget;
 }
@@ -685,7 +685,7 @@ const RUnitBlueprint* CAiBuilderImpl::BuilderGetNextRebuildStructure(
   const Sim* const sim = mOwnerUnit->SimulationRef;
   const STIMap* const mapData = sim ? sim->mMapData : nullptr;
   const CHeightField* const heightField = (mapData && mapData->mHeightField) ? mapData->mHeightField.get() : nullptr;
-  const Wm3::Vector3f unitPos = mOwnerUnit->GetPosition();
+  const moho::math::Vector3f unitPos = mOwnerUnit->GetPosition();
 
   const RUnitBlueprint* bestBlueprint = nullptr;
   SOCellPos bestCell{0, 0};

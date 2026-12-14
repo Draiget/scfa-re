@@ -32,8 +32,8 @@ namespace
   }
 
   [[nodiscard]] gpg::Rect2i BuildRectFromPointAndSize(
-    const Wm3::Vec3f& point,
-    const Wm3::Vec2i& size
+    const moho::math::Vector3f& point,
+    const moho::math::Vector2i& size
   ) noexcept
   {
     const int x0 = DepositCornerCell(point.x, size.x);
@@ -327,8 +327,8 @@ namespace moho
    */
   void CSimResources::AddDepositPoint(
     EDepositType type,
-    Wm3::Vec3f* pos,
-    Wm3::Vec2i* size
+    moho::math::Vector3f* pos,
+    moho::math::Vector2i* size
   )
   {
     gpg::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
@@ -378,8 +378,8 @@ namespace moho
    * Converts center+size to grid rect and reuses IsDepositAt.
    */
   bool CSimResources::IsDepositAtPoint(
-    Wm3::Vec3f* pos,
-    Wm3::Vec2i* size,
+    moho::math::Vector3f* pos,
+    moho::math::Vector2i* size,
     EDepositType type
   )
   {
@@ -485,8 +485,8 @@ namespace moho
    */
   bool CSimResources::DepositIsInAreaPoint(
     EDepositType type,
-    Wm3::Vec3f* pos,
-    Wm3::Vec2i* size
+    moho::math::Vector3f* pos,
+    moho::math::Vector2i* size
   )
   {
     gpg::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);

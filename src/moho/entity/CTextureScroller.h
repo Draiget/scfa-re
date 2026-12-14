@@ -7,7 +7,7 @@
 
 #include "gpg/core/reflection/Reflection.h"
 #include "moho/ui/EScrollTypeTypeInfo.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace gpg
 {
@@ -60,8 +60,8 @@ namespace moho
     float mFloat08;         // +0x08
     float mFloat0C;         // +0x0C
     float mFloat10;         // +0x10
-    Wm3::Vector2f mScroll1; // +0x14
-    Wm3::Vector2f mScroll2; // +0x1C
+    moho::math::Vector2f mScroll1; // +0x14
+    moho::math::Vector2f mScroll2; // +0x1C
     float mFloat24;         // +0x24
     float mFloat28;         // +0x28
   };

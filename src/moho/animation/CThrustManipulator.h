@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 #include "legacy/containers/String.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/misc/WeakPtr.h"
@@ -136,10 +136,10 @@ namespace moho
   private:
     /// Engine refactor: the turn of `ManipulatorUpdate` (0x0064A800) without its stores, from the thrust bone's
     /// world position and the watched bone's composite orientation as the update reads them from the pose.
-    [[nodiscard]] Wm3::Quaternionf NextThrustOrientation(
+    [[nodiscard]] moho::math::Quaternionf NextThrustOrientation(
       const Unit& unit,
-      const Wm3::Vector3f& boneWorldPos,
-      const Wm3::Quaternionf& compositeOrient
+      const moho::math::Vector3f& boneWorldPos,
+      const moho::math::Quaternionf& compositeOrient
     ) const;
 
   public:
@@ -205,12 +205,12 @@ namespace moho
     SCFA_PACKED_PLACE(std::int32_t mThrustBoneIndex); // +0xA4
     SCFA_PACKED_PLACE(bool mThrusting);               // +0xA8
     SCFA_PACKED_PLACE(std::uint8_t mPadA9_AB[3]{});   // +0xA9
-    SCFA_PACKED_PLACE(Wm3::Vector3f mCapMin);         // +0xAC
-    SCFA_PACKED_PLACE(Wm3::Vector3f mCapMax);         // +0xB8
+    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMin);  // +0xAC
+    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMax);  // +0xB8
     SCFA_PACKED_PLACE(float mTurnForceMult);          // +0xC4
     SCFA_PACKED_PLACE(float mTurnSpeed);              // +0xC8
-    SCFA_PACKED_PLACE(Wm3::Vector3f mRestDirection);  // +0xCC
-    SCFA_PACKED_PLACE(Wm3::Quaternionf mOrientation); // +0xD8
+    SCFA_PACKED_PLACE(moho::math::Vector3f mRestDirection);  // +0xCC
+    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation); // +0xD8
     SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit);           // +0x80
     /// Name this manipulator was created under. Written by both constructors
     /// and carried through save/load; no code in the binary reads it back.
@@ -224,9 +224,9 @@ namespace moho
     SCFA_RETAIL_PLACE(bool mThrusting);             // +0xA8
     SCFA_RETAIL_PLACE(std::uint8_t mPadA9_AB[3]{}); // +0xA9
     /// Per-axis lower bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mCapMin); // +0xAC
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMin); // +0xAC
     /// Per-axis upper bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mCapMax); // +0xB8
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMax); // +0xB8
     /// Scales how much the roll-induced bone displacement adds to the thrust.
     SCFA_RETAIL_PLACE(float mTurnForceMult); // +0xC4
     /// Largest orientation change allowed per tick, in radians.
@@ -234,15 +234,15 @@ namespace moho
     /// The watched bone's local +Z axis at construction -- the direction the
     /// nozzle points before any thrust is applied, and the `currentUp` every
     /// shortest-arc delta is measured from.
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mRestDirection); // +0xCC
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mRestDirection); // +0xCC
     /// The delta rotation applied to the watched bone last tick.
-    SCFA_RETAIL_PLACE(Wm3::Quaternionf mOrientation); // +0xD8
+    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation); // +0xD8
 #if SCFA_ARCH_64BIT
     /// Engine addition (sim_PoseSteadySkip), never saved: what the last update read from the pose -- the thrust
     /// bone's world position and the watched bone's composite orientation; `mSteadyValid` false when it returned
     /// before reading them.
-    Wm3::Vector3f mSteadyBoneWorldPos{};
-    Wm3::Quaternionf mSteadyCompositeOrient{};
+    moho::math::Vector3f mSteadyBoneWorldPos{};
+    moho::math::Quaternionf mSteadyCompositeOrient{};
     bool mSteadyValid = false;
 #endif
   };

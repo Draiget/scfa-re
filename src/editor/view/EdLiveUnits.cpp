@@ -50,7 +50,7 @@ namespace scfa::editor
       if (entity.mParams.mBlueprint != nullptr) {
         unit.blueprint = entity.mParams.mBlueprint->mBlueprintId.c_str();
       }
-      const Wm3::Vec3f at = entity.GetInterpolatedPosition(1.0f);
+      const moho::math::Vector3f at = entity.GetInterpolatedPosition(1.0f);
       unit.x = at.x;
       unit.y = at.y;
       unit.z = at.z;

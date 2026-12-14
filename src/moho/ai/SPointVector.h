@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/reflection/Reflection.h"
 
 namespace gpg
@@ -50,8 +50,8 @@ namespace moho
      * as `CopySPointVectorAndReturnDestination` in CAiBrain.cpp, removed
      * 2026-09-10.)
      */
-    Wm3::Vector3<float> point;  // +0x00
-    Wm3::Vector3<float> vector; // +0x0C
+    moho::math::Vector3<float> point;  // +0x00
+    moho::math::Vector3<float> vector; // +0x0C
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SPointVector, point) == 0x00, "SPointVector::point offset must be 0x00");

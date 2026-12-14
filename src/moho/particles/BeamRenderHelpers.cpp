@@ -82,33 +82,33 @@ namespace
     return std::lexicographical_compare(lhsData, lhsData + lhs.size(), rhsData, rhsData + rhs.size());
   }
 
-  [[nodiscard]] Wm3::Vector3<float> LerpVector3(
-    const Wm3::Vector3<float>& from,
-    const Wm3::Vector3<float>& to,
+  [[nodiscard]] moho::math::Vector3<float> LerpVector3(
+    const moho::math::Vector3<float>& from,
+    const moho::math::Vector3<float>& to,
     const float alpha
   ) noexcept
   {
-    return Wm3::Vector3<float>{
+    return moho::math::Vector3<float>{
       from.x + ((to.x - from.x) * alpha),
       from.y + ((to.y - from.y) * alpha),
       from.z + ((to.z - from.z) * alpha),
     };
   }
 
-  [[nodiscard]] Wm3::Vector3<float> RotateVectorByOrientation(
-    const Wm3::Vector3<float>& vector,
-    const Wm3::Quaternion<float>& orientation
+  [[nodiscard]] moho::math::Vector3<float> RotateVectorByOrientation(
+    const moho::math::Vector3<float>& vector,
+    const moho::math::Quaternion<float>& orientation
   ) noexcept
   {
-    Wm3::Vector3<float> out{};
+    moho::math::Vector3<float> out{};
     // Use the same scalar-first quaternion rotation as entity/bone transforms.
     moho::MultQuadVec(&out, &vector, &orientation);
     return out;
   }
 
   [[nodiscard]] moho::SBeamVertex BuildBeamRenderVertex(
-    const Wm3::Vector3<float>& worldPosition,
-    const Wm3::Vector3<float>& axis,
+    const moho::math::Vector3<float>& worldPosition,
+    const moho::math::Vector3<float>& axis,
     const float width,
     const moho::Vector4f& color,
     const float sideSign,
@@ -406,29 +406,30 @@ namespace moho
 
     // The first sample is the committed sim transform, the second is pending.
     // QuatLERP blends its second argument toward its first as alpha increases.
-    Wm3::Quaternion<float> startOrientation{};
+    moho::math::Quaternion<float> startOrientation{};
     (void)QuatLERP(&beam.mLastStart.orient_, &beam.mCurStart.orient_, &startOrientation, interpolation);
-    const Wm3::Vector3<float> startBasePosition = LerpVector3(beam.mCurStart.pos_, beam.mLastStart.pos_, interpolation);
-    const Wm3::Vector3<float> startWorldPosition =
-      Wm3::Vector3<float>::Add(startBasePosition, RotateVectorByOrientation(beam.mStart, startOrientation));
+    const moho::math::Vector3<float> startBasePosition =
+      LerpVector3(beam.mCurStart.pos_, beam.mLastStart.pos_, interpolation);
+    const moho::math::Vector3<float> startWorldPosition =
+      moho::math::Vector3<float>::Add(startBasePosition, RotateVectorByOrientation(beam.mStart, startOrientation));
 
-    Wm3::Quaternion<float> endOrientation = startOrientation;
-    Wm3::Vector3<float> endBasePosition = startBasePosition;
+    moho::math::Quaternion<float> endOrientation = startOrientation;
+    moho::math::Vector3<float> endBasePosition = startBasePosition;
     if (beam.mFromStart) {
       (void)QuatLERP(&beam.mLastEnd.orient_, &beam.mCurEnd.orient_, &endOrientation, interpolation);
       endBasePosition = LerpVector3(beam.mCurEnd.pos_, beam.mLastEnd.pos_, interpolation);
     }
 
-    const Wm3::Vector3<float> endWorldPosition =
-      Wm3::Vector3<float>::Add(endBasePosition, RotateVectorByOrientation(beam.mEnd, endOrientation));
+    const moho::math::Vector3<float> endWorldPosition =
+      moho::math::Vector3<float>::Add(endBasePosition, RotateVectorByOrientation(beam.mEnd, endOrientation));
 
-    Wm3::Vector3<float> axis = Wm3::Vector3<float>::Sub(startWorldPosition, endWorldPosition);
+    moho::math::Vector3<float> axis = moho::math::Vector3<float>::Sub(startWorldPosition, endWorldPosition);
     float repeatCoord = 1.0f;
     if (beam.mRepeatRate != 0.0f) {
-      repeatCoord = Wm3::Vector3<float>::Length(axis) * beam.mRepeatRate;
+      repeatCoord = moho::math::Vector3<float>::Length(axis) * beam.mRepeatRate;
     }
-    Wm3::Vector3<float>::Normalize(axis);
-    const Wm3::Vector3<float> oppositeAxis = Wm3::Vector3<float>::Scale(axis, -1.0f);
+    moho::math::Vector3<float>::Normalize(axis);
+    const moho::math::Vector3<float> oppositeAxis = moho::math::Vector3<float>::Scale(axis, -1.0f);
 
     outVertices.push_back(BuildBeamRenderVertex(
       startWorldPosition, axis, beam.mWidth, beam.mStartColor, 1.0f, 0.0f, beam.mUShift, beam.mVShift

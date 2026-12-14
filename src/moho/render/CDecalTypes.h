@@ -8,7 +8,7 @@
 
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -50,9 +50,9 @@ namespace moho
      * decal metadata fields.
      */
     SDecalInfo(
-      const Wm3::Vec3f& size,
-      const Wm3::Vec3f& position,
-      const Wm3::Vec3f& rotation,
+      const moho::math::Vector3f& size,
+      const moho::math::Vector3f& position,
+      const moho::math::Vector3f& rotation,
       const fa::string& textureNamePrimary,
       const fa::string& textureNameSecondary,
       bool isSplat,
@@ -94,15 +94,15 @@ namespace moho
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(Wm3::Vec3f mPos);         // +0x00
-    SCFA_PACKED_PLACE(Wm3::Vec3f mSize);        // +0x0C
-    SCFA_PACKED_PLACE(Wm3::Vec3f mRot);         // +0x18
+    SCFA_PACKED_PLACE(moho::math::Vector3f mPos);  // +0x00
+    SCFA_PACKED_PLACE(moho::math::Vector3f mSize); // +0x0C
+    SCFA_PACKED_PLACE(moho::math::Vector3f mRot);  // +0x18
     SCFA_PACKED_PLACE(std::uint32_t mObj);      // +0x84
     SCFA_PACKED_PLACE(std::uint32_t mArmy);     // +0x88
     SCFA_PACKED_PLACE(std::uint32_t mFidelity); // +0x8C
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mPos);         // +0x00
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mSize);        // +0x0C
-    SCFA_RETAIL_PLACE(Wm3::Vec3f mRot);         // +0x18
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mPos);  // +0x00
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mSize); // +0x0C
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mRot);  // +0x18
     fa::string mTexName1;  // +0x24
     fa::string mTexName2;  // +0x40
     std::uint8_t mIsSplat; // +0x5C

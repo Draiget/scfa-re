@@ -14,8 +14,8 @@
 #include "moho/math/Vector3f.h"
 #include "moho/render/d3d/CD3DFontTypes.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
-#include "Wm3Box3.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Box3.h"
+#include "moho/math/Quaternion.h"
 
 namespace moho
 {

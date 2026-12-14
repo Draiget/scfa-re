@@ -2536,7 +2536,7 @@ namespace
     gameData = moho::SWldGameData{};
     moho::STIMap* const launchMap =
       scfa::headless::CompleteSessionLaunchInfo(*sessionInfo, *rules, *wldMap, *sessionState);
-    const Wm3::AxisAlignedBox3f mapBounds = launchMap->GetBounds3D();
+    const moho::math::AxisAlignedBox3f mapBounds = launchMap->GetBounds3D();
     const float mapSizeX = mapBounds.Max.x - mapBounds.Min.x;
     const float mapSizeZ = mapBounds.Max.z - mapBounds.Min.z;
 

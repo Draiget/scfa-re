@@ -455,7 +455,7 @@ namespace moho
     constants.fadeEnd = std::max(ren_AoFadeEnd, ren_AoFadeStart + 1.0f);
     constants.viewProjection = camera.viewProjection;
     if (IWldTerrainRes* const terrain = REN_GetTerrainRes(); terrain != nullptr) {
-      Wm3::Vector3f sun = terrain->GetSunDirection();
+      moho::math::Vector3f sun = terrain->GetSunDirection();
       sun.Normalize();
       constants.sun[0] = sun.X();
       constants.sun[1] = sun.Y();

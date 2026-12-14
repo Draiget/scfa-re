@@ -164,14 +164,14 @@ namespace moho
         // inline storage (0x008607C6). Kept, including the do/while shape that
         // tests the bound only after the first segment.
         if (sampleCount != 1) {
-          const Wm3::Vector3f* const samples = track.mSamples.begin();
+          const moho::math::Vector3f* const samples = track.mSamples.begin();
           std::int32_t index = 0;
           do {
-            const Wm3::Vector3f& from = samples[index];
-            const Wm3::Vector3f& to = (index == sampleCount - 2) ? track.mLatestPosition : samples[index + 1];
+            const moho::math::Vector3f& from = samples[index];
+            const moho::math::Vector3f& to = (index == sampleCount - 2) ? track.mLatestPosition : samples[index + 1];
 
-            const Wm3::Vector2f fromScreen = camera->Project(from, 0.0f, viewportWidth, viewportHeight, 0.0f);
-            const Wm3::Vector2f toScreen = camera->Project(to, 0.0f, viewportWidth, viewportHeight, 0.0f);
+            const moho::math::Vector2f fromScreen = camera->Project(from, 0.0f, viewportWidth, viewportHeight, 0.0f);
+            const moho::math::Vector2f toScreen = camera->Project(to, 0.0f, viewportWidth, viewportHeight, 0.0f);
 
             const float x0 = std::floor(fromScreen.x);
             const float y0 = std::floor(fromScreen.y);

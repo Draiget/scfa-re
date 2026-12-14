@@ -279,16 +279,16 @@ namespace moho
    * `mKeys.end()` when the curve has no keys, so callers can use the result
    * directly as the "no selection" sentinel.
    */
-  Wm3::Vector3f* FindNearestCurveKey(
+  moho::math::Vector3f* FindNearestCurveKey(
     SEfxCurve& curve,
-    const Wm3::Vector2f& point
+    const moho::math::Vector2f& point
   )
   {
-    Wm3::Vector3f* const keysEnd = curve.mKeys.end();
-    Wm3::Vector3f* nearest = keysEnd;
+    moho::math::Vector3f* const keysEnd = curve.mKeys.end();
+    moho::math::Vector3f* nearest = keysEnd;
     float nearestDistance = gpg::pInf;
 
-    for (Wm3::Vector3f* key = curve.mKeys.begin(); key != keysEnd; ++key) {
+    for (moho::math::Vector3f* key = curve.mKeys.begin(); key != keysEnd; ++key) {
       const float deltaTime = point.x - key->x;
       const float deltaValue = point.y - key->y;
       const float distance = std::sqrt(deltaTime * deltaTime + deltaValue * deltaValue);
@@ -313,9 +313,9 @@ namespace moho
    * down over the hole and pulling the end lane back. Matches
    * `std::vector::erase(first, last)` semantics for the 12-byte key stride.
    */
-  Wm3::Vector3f* EraseEmitterCurveKeyRange(
-    Wm3::Vector3f* const first,
-    Wm3::Vector3f* const last,
+  moho::math::Vector3f* EraseEmitterCurveKeyRange(
+    moho::math::Vector3f* const first,
+    moho::math::Vector3f* const last,
     SEfxCurve& curve
   )
   {
@@ -346,7 +346,7 @@ namespace moho
     curve.mBoundsMin.y = gpg::pInf;
     curve.mBoundsMax.y = -gpg::pInf;
 
-    for (Wm3::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
+    for (moho::math::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
       if (curve.mBoundsMin.y > key->y) {
         curve.mBoundsMin.y = key->y;
       }
@@ -391,8 +391,8 @@ namespace moho
     const float interp
   ) const
   {
-    const Wm3::Vector3f* const keysBegin = mKeys.begin();
-    const Wm3::Vector3f* const keysEnd = mKeys.end();
+    const moho::math::Vector3f* const keysBegin = mKeys.begin();
+    const moho::math::Vector3f* const keysEnd = mKeys.end();
     if (keysBegin == keysEnd) {
       return 0.0f;
     }
@@ -404,13 +404,13 @@ namespace moho
       return static_cast<float>((randomUnit - 0.5) * spread + center);
     };
 
-    const Wm3::Vector3f* key = keysBegin;
+    const moho::math::Vector3f* key = keysBegin;
     while (key != keysEnd && key->x <= interp) {
       ++key;
     }
 
     if (key == keysEnd) {
-      const Wm3::Vector3f& lastKey = keysEnd[-1];
+      const moho::math::Vector3f& lastKey = keysEnd[-1];
       return RandomizedValue(lastKey.y, lastKey.z);
     }
 
@@ -418,8 +418,8 @@ namespace moho
       return RandomizedValue(key->y, key->z);
     }
 
-    const Wm3::Vector3f& currentKey = *key;
-    const Wm3::Vector3f& previousKey = key[-1];
+    const moho::math::Vector3f& currentKey = *key;
+    const moho::math::Vector3f& previousKey = key[-1];
     const float interpolation = (interp - previousKey.x) / (currentKey.x - previousKey.x);
     const float yCenter = previousKey.y + (currentKey.y - previousKey.y) * interpolation;
     const float zSpread = previousKey.z + (currentKey.z - previousKey.z) * interpolation;
@@ -444,7 +444,7 @@ namespace moho
     }
 
     const float scale = (maxX - minX) / (curve->mBoundsMax.x - curve->mBoundsMin.x);
-    for (Wm3::Vector3f* key = curve->mKeys.begin(); key != curve->mKeys.end(); ++key) {
+    for (moho::math::Vector3f* key = curve->mKeys.begin(); key != curve->mKeys.end(); ++key) {
       key->x = key->x * scale;
     }
 
@@ -463,10 +463,10 @@ namespace moho
    */
   void InsertEmitterCurveKey(
     SEfxCurve& curve,
-    const Wm3::Vector3f& key
+    const moho::math::Vector3f& key
   )
   {
-    Wm3::Vector3f* insertPosition = curve.mKeys.begin();
+    moho::math::Vector3f* insertPosition = curve.mKeys.begin();
     while (insertPosition != curve.mKeys.end() && insertPosition->x <= key.x) {
       ++insertPosition;
     }
@@ -491,7 +491,7 @@ namespace moho
 
     if (!source.Keys.empty()) {
       for (const REmitterCurveKey* key = source.Keys.begin(); key != source.Keys.end(); ++key) {
-        InsertEmitterCurveKey(destination, Wm3::Vector3f(key->X, key->Y, key->Z));
+        InsertEmitterCurveKey(destination, moho::math::Vector3f(key->X, key->Y, key->Z));
       }
 
       destination.mBoundsMin.x = 0.0f;
@@ -501,7 +501,7 @@ namespace moho
 
     destination.mBoundsMin.x = 0.0f;
     destination.mBoundsMax.x = 10.0f;
-    InsertEmitterCurveKey(destination, Wm3::Vector3f(5.0f, 0.0f, 0.0f));
+    InsertEmitterCurveKey(destination, moho::math::Vector3f(5.0f, 0.0f, 0.0f));
   }
 
   gpg::RType* SEfxCurve::sType = nullptr;
@@ -530,8 +530,8 @@ namespace moho
     }
 
     const gpg::RRef nullOwner{};
-    gpg::RType* const vector2Type = gpg::LookupRType(typeid(Wm3::Vector2f));
-    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<Wm3::Vector3f>));
+    gpg::RType* const vector2Type = gpg::LookupRType(typeid(moho::math::Vector2f));
+    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<moho::math::Vector3f>));
 
     archive->Read(vector2Type, &mBoundsMin, nullOwner);
     archive->Read(vector2Type, &mBoundsMax, nullOwner);
@@ -554,8 +554,8 @@ namespace moho
     }
 
     const gpg::RRef nullOwner{};
-    gpg::RType* const vector2Type = gpg::LookupRType(typeid(Wm3::Vector2f));
-    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<Wm3::Vector3f>));
+    gpg::RType* const vector2Type = gpg::LookupRType(typeid(moho::math::Vector2f));
+    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<moho::math::Vector3f>));
 
     archive->Write(vector2Type, &mBoundsMin, nullOwner);
     archive->Write(vector2Type, &mBoundsMax, nullOwner);

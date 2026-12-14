@@ -75,7 +75,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/IdleUnitSelector.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/sim/RRuleGameRules.h"
@@ -160,7 +160,7 @@ namespace
   /// The screen point `CON_CreateUnit` last projected through the world camera.
   /// Repeating the same point makes the command fall back to the live cursor
   /// world position instead of re-projecting.
-  Wm3::Vector2f lastMouseScreenPos{};
+  moho::math::Vector2f lastMouseScreenPos{};
   struct LowercasedCopyResult
   {
     char* begin;
@@ -220,10 +220,10 @@ namespace
    */
   [[nodiscard]]
   int cmp_LastMouseScreenPos(
-    const Wm3::Vector2f& mouseScreenPos
+    const moho::math::Vector2f& mouseScreenPos
   ) noexcept
   {
-    const int rawCompare = std::memcmp(&mouseScreenPos, &lastMouseScreenPos, sizeof(Wm3::Vector2f));
+    const int rawCompare = std::memcmp(&mouseScreenPos, &lastMouseScreenPos, sizeof(moho::math::Vector2f));
     if (rawCompare > 0) {
       return 1;
     }
@@ -1311,14 +1311,14 @@ void moho::CON_CreateUnit(
   // absent token there, which `ParseIntToken` turns into 0 - the same value the
   // out-of-bounds read produced for every well-formed argument vector.
   if (tokenCount >= 4u) {
-    const Wm3::Vector2f screenPoint{
+    const moho::math::Vector2f screenPoint{
       static_cast<float>(ParseIntToken(ConCommandArg(args, 3u))),
       static_cast<float>(ParseIntToken(ConCommandArg(args, 4u)))
     };
 
     if (cmp_LastMouseScreenPos(screenPoint) != 0) {
       CameraImpl* const worldCamera = CAM_GetCamera(kCreateUnitWorldCameraName);
-      const Wm3::Vector3f surfacePoint = worldCamera->CameraScreenToSurface(screenPoint);
+      const moho::math::Vector3f surfacePoint = worldCamera->CameraScreenToSurface(screenPoint);
       spawnPos.x = surfacePoint.x;
       spawnPos.z = surfacePoint.z;
       lastMouseScreenPos = screenPoint;
@@ -1360,7 +1360,7 @@ void moho::CON_CreateUnit(
     return;
   }
 
-  const Wm3::Vector3f snappedPos =
+  const moho::math::Vector3f snappedPos =
     COORDS_GridSnap(ResolveSessionTerrainMap(session), spawnPos, blueprint->mFootprint, LAYER_None);
   const SCoordsVec2 gridSnappedPos{snappedPos.x, snappedPos.z};
 
@@ -1432,7 +1432,7 @@ void moho::CON_LotsOfProps(
       worldY = terrainMap->mWaterElevation;
     }
 
-    WLD_GetDriver()->CreateProp(propBlueprintPath.c_str(), Wm3::Vec3f{worldX, worldY, worldZ});
+    WLD_GetDriver()->CreateProp(propBlueprintPath.c_str(), moho::math::Vector3f{worldX, worldY, worldZ});
   }
 }
 
@@ -2040,7 +2040,7 @@ void moho::DoSimCommand(
 
   BVSet<EntId, EntIdUniverse> entities{};
   fa::vector<fa::string> remainingArgs;
-  Wm3::Vector3f worldPos{};
+  moho::math::Vector3f worldPos{};
   std::uint32_t focusArmy = 0u;
 
   if (session != nullptr) {
@@ -2169,7 +2169,7 @@ void moho::EFX_CreateEmitterWindow(
   // editor owns itself now (issue #414).
   CWldSession& session = *WLD_GetActiveSession();
 
-  const Wm3::Vector3f spawnPosition = session.mCursorInfo.mMouseWorldPos;
+  const moho::math::Vector3f spawnPosition = session.mCursorInfo.mMouseWorldPos;
   UserEntity* const attachEntity = FirstLiveSelectedUserEntity(session.mSelection);
 
   WEmitterEditor* const editor = args.size() > 1u && attachEntity != nullptr

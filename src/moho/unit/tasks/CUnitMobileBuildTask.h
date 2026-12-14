@@ -12,8 +12,8 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CBuildTaskHelper.h"
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -58,9 +58,9 @@ namespace moho
     CUnitMobileBuildTask(
       CCommandTask* dispatchTask,
       const RUnitBlueprint* blueprint,
-      const Wm3::Vector3f& buildPosition,
-      const Wm3::Quatf& buildOrientation,
-      const Wm3::Vector3f& buildDirection
+      const moho::math::Vector3f& buildPosition,
+      const moho::math::Quaternionf& buildOrientation,
+      const moho::math::Vector3f& buildDirection
     );
 
     /**
@@ -82,9 +82,9 @@ namespace moho
     [[nodiscard]] static CUnitMobileBuildTask* Create(
       CCommandTask* dispatchTask,
       const RUnitBlueprint* blueprint,
-      const Wm3::Vector3f& buildPosition,
-      const Wm3::Quatf& buildOrientation,
-      const Wm3::Vector3f& buildDirection
+      const moho::math::Vector3f& buildPosition,
+      const moho::math::Quaternionf& buildOrientation,
+      const moho::math::Vector3f& buildDirection
     );
 
     // Address: cached RTTI lane read/written by
@@ -187,9 +187,9 @@ namespace moho
     CBuildTaskHelper mBuildHelper;       // 0x40
     CUnitCommand* mCommand;              // 0x84
     const RUnitBlueprint* mBlueprint;    // 0x88
-    Wm3::Vector3f mBuildPosition;        // 0x8C
-    Wm3::Quatf mBuildOrientation;        // 0x98
-    Wm3::Vector3f mBuildDirection;       // 0xA8
+    moho::math::Vector3f mBuildPosition; // 0x8C
+    moho::math::Quaternionf mBuildOrientation; // 0x98
+    moho::math::Vector3f mBuildDirection;      // 0xA8
     std::int32_t mPlacementRetryCount;   // 0xB4
     WeakPtr<Unit> mBuildUnit;            // 0xB8
     WeakPtr<Entity> mPendingBuildEntity; // 0xC0

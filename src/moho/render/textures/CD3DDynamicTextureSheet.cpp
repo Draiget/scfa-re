@@ -78,8 +78,8 @@ namespace moho
    * What it does:
    * Copies retained texture width/height into caller output.
    */
-  Wm3::Vector3f* CD3DDynamicTextureSheet::GetDimensions(
-    Wm3::Vector3f* const outDimensions
+  moho::math::Vector3f* CD3DDynamicTextureSheet::GetDimensions(
+    moho::math::Vector3f* const outDimensions
   )
   {
     if (outDimensions == nullptr) {
@@ -105,8 +105,8 @@ namespace moho
    * What it does:
    * Writes zeroed original-dimensions payload into caller output lane.
    */
-  Wm3::Vector2i* CD3DDynamicTextureSheet::GetOriginalDimensions(
-    Wm3::Vector2i* const outDimensions
+  moho::math::Vector2i* CD3DDynamicTextureSheet::GetOriginalDimensions(
+    moho::math::Vector2i* const outDimensions
   )
   {
     if (outDimensions == nullptr) {

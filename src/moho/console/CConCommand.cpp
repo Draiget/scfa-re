@@ -70,7 +70,7 @@ namespace moho
 
 namespace moho
 {
-  [[nodiscard]] fa::string ToString(const Wm3::Vec3f& value);
+  [[nodiscard]] fa::string ToString(const moho::math::Vector3f& value);
 }
 
 bool moho::con_TestVarBool = false;
@@ -183,7 +183,7 @@ namespace
     return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(Wm3::Vector2f) == 0x8, "Wm3::Vector2f size must be 0x8");
+  SCFA_LAYOUT_ASSERT(sizeof(moho::math::Vector2f) == 0x8, "moho::math::Vector2f size must be 0x8");
 
   [[nodiscard]]
   fa::string JoinConCommandTokens(

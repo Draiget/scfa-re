@@ -47,7 +47,7 @@ namespace
   }
 
   [[nodiscard]] moho::SOCellPos ToCellPos(
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     const moho::SFootprint& footprint
   ) noexcept
   {
@@ -196,8 +196,8 @@ namespace moho
         return -1;
       }
 
-      const Wm3::Vector3f attachPosition = transport->TransportGetAttachBonePosition(unit);
-      const Wm3::Vector3f attachFacing = transport->TransportGetAttachFacing(unit);
+      const moho::math::Vector3f attachPosition = transport->TransportGetAttachBonePosition(unit);
+      const moho::math::Vector3f attachFacing = transport->TransportGetAttachFacing(unit);
       if (!IsValidVector3f(attachPosition)) {
         return -1;
       }

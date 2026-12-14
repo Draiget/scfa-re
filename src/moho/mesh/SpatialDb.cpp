@@ -52,10 +52,10 @@ namespace
 
   [[nodiscard]] bool SolidContainsAabb(
     const moho::CGeomSolid3& solid,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
-    for (const Wm3::Plane3f& plane : solid.planes_) {
+    for (const moho::math::Plane3f& plane : solid.planes_) {
       const float supportX = std::signbit(plane.Normal.x) ? bounds.Min.x : bounds.Max.x;
       const float supportY = std::signbit(plane.Normal.y) ? bounds.Min.y : bounds.Max.y;
       const float supportZ = std::signbit(plane.Normal.z) ? bounds.Min.z : bounds.Max.z;
@@ -89,7 +89,7 @@ namespace
    *       `sphere = {x, y, z, radius}`.
    */
   [[nodiscard]] bool SphereIntersectsAabb(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     const SphereBoundsProbe& probe
   ) noexcept
   {
@@ -126,7 +126,7 @@ namespace
    */
   [[nodiscard]] bool SphereContainsAabbDiagonal(
     const SphereBoundsProbe& probe,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     const auto distanceSquaredTo = [&probe](const float x, const float y, const float z) noexcept {
@@ -152,7 +152,7 @@ namespace
    */
   [[nodiscard]] bool IntersectsShardVolumeBounds(
     const moho::CGeomSolid3& volume,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     return volume.Intersects(bounds);
@@ -185,8 +185,8 @@ namespace
    * in 16-unit spatial bins.
    */
   [[nodiscard]] bool HasSpatialCellChanged(
-    const Wm3::AxisAlignedBox3f& previousBounds,
-    const Wm3::AxisAlignedBox3f& updatedBounds
+    const moho::math::AxisAlignedBox3f& previousBounds,
+    const moho::math::AxisAlignedBox3f& updatedBounds
   ) noexcept
   {
     return FloorSpatialCellCoordinate(previousBounds.Min.x) != FloorSpatialCellCoordinate(updatedBounds.Min.x) ||
@@ -203,7 +203,7 @@ namespace
   template <class T>
   void PropagateBoundsToShardChain(
     moho::SpatialShard<T>* shard,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     for (moho::SpatialShard<T>* current = shard; current != nullptr; current = current->mParent) {
@@ -277,7 +277,7 @@ namespace
    */
   template <class T>
   void CollectInBoxFromLeafData(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     moho::SpatialShardData<T>& data,
     const moho::EEntityType type,
     gpg::fastvector<T*>& destination
@@ -293,7 +293,7 @@ namespace
 
     const std::uint32_t typeBits = EntityTypeBits(type);
 
-    const auto intersectsQuery = [&bounds](const Wm3::AxisAlignedBox3f& nodeBox) {
+    const auto intersectsQuery = [&bounds](const moho::math::AxisAlignedBox3f& nodeBox) {
       return bounds.TestIntersection(nodeBox);
     };
 
@@ -333,7 +333,7 @@ namespace
     const bool boundsContainData = SolidContainsAabb(volume, data.mBounds);
     const std::uint32_t typeBits = EntityTypeBits(type);
 
-    const auto intersectsOrContained = [&volume, boundsContainData](const Wm3::AxisAlignedBox3f& nodeBox) {
+    const auto intersectsOrContained = [&volume, boundsContainData](const moho::math::AxisAlignedBox3f& nodeBox) {
       return boundsContainData || IntersectsShardVolumeBounds(volume, nodeBox);
     };
 
@@ -367,8 +367,8 @@ namespace
 
   [[nodiscard]] float ComputeFadeThresholdForBounds(
     const moho::Vector4f& fadePlane,
-    const Wm3::Vector3f& supportSelector,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::Vector3f& supportSelector,
+    const moho::math::AxisAlignedBox3f& bounds
   ) noexcept
   {
     const float supportX = SelectSupportCoordinate(bounds.Min.x, bounds.Max.x, supportSelector.x);
@@ -377,11 +377,11 @@ namespace
     return fadePlane.x * supportX + fadePlane.y * supportY + fadePlane.z * supportZ + fadePlane.w;
   }
 
-  [[nodiscard]] Wm3::Vector3f BuildViewSupportSelector(
+  [[nodiscard]] moho::math::Vector3f BuildViewSupportSelector(
     const moho::GeomCamera3& camera
   ) noexcept
   {
-    Wm3::Vector3f supportSelector{};
+    moho::math::Vector3f supportSelector{};
     supportSelector.x = -camera.inverseView.r[2].x;
     supportSelector.y = -camera.inverseView.r[2].y;
     supportSelector.z = -camera.inverseView.r[2].z;
@@ -403,7 +403,7 @@ namespace
     const moho::EEntityType type
   )
   {
-    const Wm3::Vector3f supportSelector = BuildViewSupportSelector(*camera);
+    const moho::math::Vector3f supportSelector = BuildViewSupportSelector(*camera);
     moho::SpatialShardData<T>::FindInVolumeFromData(
       camera->viewport.r[1], supportSelector, data, type, &camera->solid2, destination
     );
@@ -424,7 +424,7 @@ namespace
     const moho::EEntityType type
   )
   {
-    const Wm3::Vector3f supportSelector = BuildViewSupportSelector(*camera);
+    const moho::math::Vector3f supportSelector = BuildViewSupportSelector(*camera);
     moho::SpatialShardData<T>::FindInVolume(
       shard, type, &camera->solid2, supportSelector, camera->viewport.r[1], destination
     );
@@ -462,7 +462,7 @@ namespace
   template <class T>
   void CollectLeafVolumeCandidates(
     const moho::Vector4f& fadePlane,
-    const Wm3::Vector3f& supportSelector,
+    const moho::math::Vector3f& supportSelector,
     const moho::SpatialShardData<T>& data,
     const moho::EEntityType type,
     const moho::CGeomSolid3& volume,
@@ -618,7 +618,7 @@ namespace
     moho::SpatialShardData<T>& rootData,
     const moho::EEntityType type,
     moho::CGeomSolid3& volume,
-    const Wm3::Vector3f& supportSelector,
+    const moho::math::Vector3f& supportSelector,
     const moho::Vector4f& fadePlane,
     gpg::fastvector<T*>& destination
   )
@@ -739,7 +739,7 @@ namespace
    */
   template <class T>
   [[nodiscard]] moho::SpatialShardData<T>* ResolveSpatialLeafDataFromStoragePoint(
-    const Wm3::Vec3f& point,
+    const moho::math::Vector3f& point,
     moho::SpatialDB<T>& storage
   )
   {
@@ -901,7 +901,7 @@ namespace moho
   void SpatialShard<T>::RecalculateBounds()
   {
     for (SpatialShard<T>* shard = this; shard != nullptr; shard = shard->mParent) {
-      Wm3::AxisAlignedBox3f mergedBounds{};
+      moho::math::AxisAlignedBox3f mergedBounds{};
       mergedBounds.Min.x = FLT_MAX;
       mergedBounds.Min.y = FLT_MAX;
       mergedBounds.Min.z = FLT_MAX;
@@ -910,7 +910,7 @@ namespace moho
       mergedBounds.Max.z = -FLT_MAX;
 
       for (std::int32_t index = 0; index < 16; ++index) {
-        const Wm3::AxisAlignedBox3f* sourceBounds = nullptr;
+        const moho::math::AxisAlignedBox3f* sourceBounds = nullptr;
         if (shard->mLevel <= 0) {
           sourceBounds = &shard->mData[index]->mBounds;
         } else {
@@ -999,7 +999,7 @@ namespace moho
   template <class T>
   void SpatialShardData<T>::RecalculateOwnBounds()
   {
-    Wm3::AxisAlignedBox3f mergedBounds{};
+    moho::math::AxisAlignedBox3f mergedBounds{};
     mergedBounds.Min.x = FLT_MAX;
     mergedBounds.Min.y = FLT_MAX;
     mergedBounds.Min.z = FLT_MAX;
@@ -1009,7 +1009,7 @@ namespace moho
 
     const auto accumulateTreeBounds = [&mergedBounds](const SpatialMap<T>& map) {
       for (const SpatialEntry<T>& entry : map) {
-        const Wm3::AxisAlignedBox3f& entryBox = entry.mBox;
+        const moho::math::AxisAlignedBox3f& entryBox = entry.mBox;
         mergedBounds.Min.x = std::min(mergedBounds.Min.x, entryBox.Min.x);
         mergedBounds.Min.y = std::min(mergedBounds.Min.y, entryBox.Min.y);
         mergedBounds.Min.z = std::min(mergedBounds.Min.z, entryBox.Min.z);
@@ -1139,7 +1139,7 @@ namespace moho
 
     const std::uint32_t typeBits = EntityTypeBits(type);
     const auto collectAll = [&destination](const SpatialMap<T>& map) {
-      CollectEntries(map, destination, [](const Wm3::AxisAlignedBox3f&) {
+      CollectEntries(map, destination, [](const moho::math::AxisAlignedBox3f&) {
         return true;
       });
     };
@@ -1198,7 +1198,7 @@ namespace moho
   void SpatialShardData<T>::CollectInBox(
     SpatialShard<T>* const shard,
     const EEntityType type,
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     gpg::fastvector<T*>& destination
   )
   {
@@ -1223,7 +1223,7 @@ namespace moho
    */
   template <class T>
   void SpatialShardData<T>::CollectInBoxFromData(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     const EEntityType type,
     gpg::fastvector<T*>& destination
   )
@@ -1315,7 +1315,7 @@ namespace moho
     const bool dataBoundsContained = SphereContainsAabbDiagonal(probe, mBounds);
     const std::uint32_t typeBits = EntityTypeBits(type);
 
-    const auto includeIfRelevant = [&probe, dataBoundsContained](const Wm3::AxisAlignedBox3f& nodeBox) {
+    const auto includeIfRelevant = [&probe, dataBoundsContained](const moho::math::AxisAlignedBox3f& nodeBox) {
       return dataBoundsContained || SphereIntersectsAabb(nodeBox, probe);
     };
 
@@ -1385,7 +1385,7 @@ namespace moho
   template <class T>
   void SpatialShardData<T>::FindInVolumeFromData(
     const Vector4f& fadePlane,
-    const Wm3::Vector3f& supportSelector,
+    const moho::math::Vector3f& supportSelector,
     SpatialShardData<T>* const data,
     const EEntityType type,
     CGeomSolid3* const volume,
@@ -1409,7 +1409,7 @@ namespace moho
     SpatialShard<T>* const shard,
     const EEntityType type,
     CGeomSolid3* const volume,
-    const Wm3::Vector3f& supportSelector,
+    const moho::math::Vector3f& supportSelector,
     const Vector4f& fadePlane,
     gpg::fastvector<T*>& destination
   )
@@ -1610,7 +1610,7 @@ namespace moho
    */
   template <class T>
   void SpatialDBEntry<T>::UpdateBounds(
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   )
   {
     const bool requiresRelink = mNode->mShardData != nullptr ? HasSpatialCellChanged(mNode->mBox, bounds) : true;
@@ -1670,7 +1670,7 @@ namespace moho
    */
   template <class T>
   std::int32_t CollectShardsInBoxIntoDestination(
-    const Wm3::AxisAlignedBox3f& bounds,
+    const moho::math::AxisAlignedBox3f& bounds,
     gpg::fastvector<T*>& destination,
     moho::SpatialDB<T>& db,
     const EEntityType type
@@ -1780,7 +1780,7 @@ namespace moho
   template <class T>
   std::int32_t SpatialDB<T>::CollectInBox(
     gpg::fastvector<T*>& destination,
-    const Wm3::AxisAlignedBox3f& bounds
+    const moho::math::AxisAlignedBox3f& bounds
   )
   {
     constexpr EEntityType kUnitType = static_cast<EEntityType>(kSpatialEntityTypeUnit);
@@ -1836,7 +1836,7 @@ namespace moho
   std::int32_t SpatialDB<T>::CollectAllInVolume(
     gpg::fastvector<T*>& destination,
     CGeomSolid3* const volume,
-    const Wm3::Vector3f& supportSelector,
+    const moho::math::Vector3f& supportSelector,
     const Vector4f& fadePlane
   )
   {

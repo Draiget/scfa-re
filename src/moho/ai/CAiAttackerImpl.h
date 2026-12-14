@@ -12,7 +12,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/task/CTaskThread.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -254,14 +254,14 @@ namespace moho
      * Slot: 17
      * Demangled: Moho::CAiAttackerImpl::VectorIsWithinWeaponAttackRange
      */
-    bool VectorIsWithinWeaponAttackRange(UnitWeapon* weapon, const Wm3::Vector3f* targetPos) override;
+    bool VectorIsWithinWeaponAttackRange(UnitWeapon* weapon, const moho::math::Vector3f* targetPos) override;
 
     /**
      * Address: 0x005D70E0 (FUN_005D70E0)
      * Slot: 18
      * Demangled: Moho::CAiAttackerImpl::VectorIsWithinAttackRange
      */
-    bool VectorIsWithinAttackRange(const Wm3::Vector3f* targetPos) override;
+    bool VectorIsWithinAttackRange(const moho::math::Vector3f* targetPos) override;
 
     /**
      * Address: 0x005D7090 (FUN_005D7090)

@@ -30,7 +30,7 @@
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -86,7 +86,7 @@ namespace moho
    * Returns true when `unit` cannot place its footprint at `worldPosition`
    * due to map bounds or occupancy-cap fit checks.
    */
-  [[nodiscard]] bool UnitWontFitAt(const Wm3::Vec3f& worldPosition, const Unit* unit);
+  [[nodiscard]] bool UnitWontFitAt(const moho::math::Vector3f& worldPosition, const Unit* unit);
 
   /**
    * Address: 0x0062ABA0 (FUN_0062ABA0, sub_62ABA0)
@@ -98,7 +98,7 @@ namespace moho
    * Returns true when the grid reports `unit` blocked at the footprint-origin
    * cell for `worldPosition`, under the supplied occupancy mode.
    */
-  [[nodiscard]] bool UnitIsBlockedAt(const Wm3::Vec3f& worldPosition, Unit* unit, int mode);
+  [[nodiscard]] bool UnitIsBlockedAt(const moho::math::Vector3f& worldPosition, Unit* unit, int mode);
 
   /**
    * Address: inlined at 0x00597D33-0x00597D6A and 0x00598031-0x0059807A
@@ -271,7 +271,7 @@ namespace moho
     std::uint8_t mPad11[0x03];            // +0x11
     SCFA_RETAIL_PLACE(float mFormationTopSpeed);       // +0x14
     SCFA_RETAIL_PLACE(float mFormationDistanceMetric); // +0x18
-    Wm3::Vector3f mFormationHeadingHint;  // +0x1C
+    moho::math::Vector3f mFormationHeadingHint;        // +0x1C
   };
   SCFA_LAYOUT_ASSERT(offsetof(SInfoCache, mFormationLayer) == 0x00, "SInfoCache::mFormationLayer offset must be 0x00");
   SCFA_LAYOUT_ASSERT(
@@ -991,7 +991,7 @@ namespace moho
      * Slot: 5
      * Demangled: public: virtual class Wm3::Vec3f const near & __thiscall moho::Unit::GetPosition(void)const
      */
-    Wm3::Vec3f const& GetPosition() const override;
+    moho::math::Vector3f const& GetPosition() const override;
 
     /**
      * Address: 0x006A49C0 (FUN_006A49C0)
@@ -1074,7 +1074,7 @@ namespace moho
      * layers; otherwise computes per-tick position delta scaled by
      * `mVelocityScale`.
      */
-    Wm3::Vec3f GetVelocity() const override;
+    moho::math::Vector3f GetVelocity() const override;
 
     /**
      * Address: 0x006A9350 (FUN_006A9350, Moho::Unit::AdjustHealth)
@@ -1112,7 +1112,7 @@ namespace moho
      * `CurrentTerrainType`, and dispatches terrain-change script data when it
      * changes.
      */
-    void UpdateTerrainType(const Wm3::Vector3f& position);
+    void UpdateTerrainType(const moho::math::Vector3f& position);
 
     /**
      * Address: 0x006ABC30 (FUN_006ABC30, Moho::Unit::UpdateVisibility)
@@ -1160,7 +1160,7 @@ namespace moho
      * Predicts short-horizon XZ movement by iteratively rotating current
      * velocity with impulse-derived roll and integrating over `precision*10`.
      */
-    Wm3::Vec3f* PredictAheadBomb(Wm3::Vec3f* out, float precision) const;
+    moho::math::Vector3f* PredictAheadBomb(moho::math::Vector3f* out, float precision) const;
 
     /**
      * Address: 0x006D3A40 (FUN_006D3A40, Moho::Unit::CalcBombDrop)
@@ -1169,7 +1169,7 @@ namespace moho
      * Scales current velocity by ten ticks and solves one ballistic drop-point
      * lane against the target position using sim gravity.
      */
-    Wm3::Vec3f* CalcBombDrop(Wm3::Vec3f* out, const Wm3::Vec3f& targetPosition) const;
+    moho::math::Vector3f* CalcBombDrop(moho::math::Vector3f* out, const moho::math::Vector3f& targetPosition) const;
 
     /**
      * Address: 0x006A7B90 (FUN_006A7B90, ?InitializeArmor@Unit@Moho@@AAEXXZ)
@@ -1558,7 +1558,7 @@ namespace moho
      * Compares this unit's footprint-aligned grid anchor against one candidate
      * world position using the same half-footprint cell projection.
      */
-    [[nodiscard]] bool IsAtPosition(const Wm3::Vec3f& position) const;
+    [[nodiscard]] bool IsAtPosition(const moho::math::Vector3f& position) const;
 
     /**
      * Address: 0x006AAEC0 (FUN_006AAEC0, ?AddRecoilImpulse@Unit@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -1567,7 +1567,7 @@ namespace moho
      * What it does:
      * Forwards one recoil impulse to active unit motion when present.
      */
-    void AddRecoilImpulse(const Wm3::Vec3f& impulse);
+    void AddRecoilImpulse(const moho::math::Vector3f& impulse);
 
     /**
      * Address: 0x006AAEE0 (FUN_006AAEE0, ?AddImpulse@Unit@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
@@ -1577,7 +1577,7 @@ namespace moho
      * Forwards one world impulse into active unit motion as
      * `CUnitMotion::AddImpulse(impulse, false)` when motion exists.
      */
-    void AddImpulse(const Wm3::Vec3f& impulse);
+    void AddImpulse(const moho::math::Vector3f& impulse);
 
     /**
      * Address: 0x006AAF00 (FUN_006AAF00, ?AddLocalImpulse@Unit@Moho@@QAEXABV?$Vector3@M@Wm3@@0@Z)
@@ -1588,7 +1588,7 @@ namespace moho
      * forward to physics-body local impulse, non-air units route through
      * `CUnitMotion::AddImpulse(..., false)`.
      */
-    void AddLocalImpulse(const Wm3::Vec3f& localImpulse, const Wm3::Vec3f& localPoint);
+    void AddLocalImpulse(const moho::math::Vector3f& localImpulse, const moho::math::Vector3f& localPoint);
 
     /**
      * Address: 0x006AA900 (FUN_006AA900, ?SetConsumptionActive@Unit@Moho@@QAEX_N@Z)
@@ -1624,7 +1624,7 @@ namespace moho
      * Evaluates raised-platform quad height at `samplePoint` and returns one
      * additional local occupancy offset used by motion ground-snap paths.
      */
-    [[nodiscard]] float DistanceToOccupiedRect(const Wm3::Vector3f* samplePoint);
+    [[nodiscard]] float DistanceToOccupiedRect(const moho::math::Vector3f* samplePoint);
 
     /**
      * Address: 0x006A7490 (FUN_006A7490)
@@ -1677,7 +1677,7 @@ namespace moho
      * to blueprint target-bone bounds and falling back to root bone when the
      * requested lane is negative.
      */
-    [[nodiscard]] Wm3::Vec3f GetTargetPoint(std::int32_t targetPoint) const;
+    [[nodiscard]] moho::math::Vector3f GetTargetPoint(std::int32_t targetPoint) const;
 
     /**
      * Address: 0x006AA5C0 (FUN_006AA5C0, ?GetBoneWorldTransform@Unit@Moho@@UBE?AVVTransform@2@H@Z)
@@ -1875,7 +1875,7 @@ namespace moho
      * air-leader fallback to leader forward heading when applicable.
      */
     [[nodiscard]]
-    Wm3::Vector3f GetFormationVector() const;
+    moho::math::Vector3f GetFormationVector() const;
 
     /**
      * Address: 0x006A9720 (FUN_006A9720, Moho::Unit::GetFormation)
@@ -1924,7 +1924,7 @@ namespace moho
      * cell for this unit, honoring occupancy/pathability and skirt exclusion.
      */
     [[nodiscard]]
-    bool PrepareMove(int moveFlags, Wm3::Vector3f* inOutPos, gpg::Rect2f* skirtRect, bool useWholeMap);
+    bool PrepareMove(int moveFlags, moho::math::Vector3f* inOutPos, gpg::Rect2f* skirtRect, bool useWholeMap);
 
     /**
      * Engine addition, not in the binary (flow-field pathing): `PrepareMove`'s spot search for a builder, from the
@@ -1934,7 +1934,8 @@ namespace moho
      * to walk through. Returns false, leaving `*inOutPos`, when no ring has a free spot.
      */
     [[nodiscard]]
-    bool PrepareMoveWithinReach(Wm3::Vector3f* inOutPos, const gpg::Rect2f& skirtRect, float reach, bool useWholeMap);
+    bool
+    PrepareMoveWithinReach(moho::math::Vector3f* inOutPos, const gpg::Rect2f& skirtRect, float reach, bool useWholeMap);
 
     /**
      * Address: 0x0062BEE0 (FUN_0062BEE0, Moho::Unit::HasMeleeSpaceAroundSmallTarget)
@@ -2139,7 +2140,7 @@ namespace moho
     SCFA_RETAIL_PLACE(WeakPtr<Entity> FocusEntityRef); // 0x04D0
     WeakPtr<Entity> TargetBlipEntityRef; // 0x04D8
     SCFA_RETAIL_PLACE(WeakPtr<Unit> GuardedUnitRef); // 0x04E0
-    Wm3::Vector3f GuardedPos;            // 0x04E8
+    moho::math::Vector3f GuardedPos;                 // 0x04E8
     char pad_04F4[4];                    // 0x04F4
     /// The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept in
     /// entity-id order by the set's `Add` 0x0057DDD0 / `Remove` 0x005E8960.

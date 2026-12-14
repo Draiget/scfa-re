@@ -31,7 +31,7 @@ namespace moho
     }
 
     const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<Wm3::Vec3f>(), &mGravity, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
   }
 
   /**
@@ -47,7 +47,7 @@ namespace moho
     }
 
     const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<Wm3::Vec3f>(), &mGravity, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
   }
 } // namespace moho
 

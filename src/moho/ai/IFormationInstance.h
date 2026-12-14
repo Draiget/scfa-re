@@ -4,8 +4,8 @@
 
 #include <cstdint>
 
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 
 #include "moho/misc/CountedObject.h"
 #include "moho/unit/Broadcaster.h"
@@ -144,7 +144,8 @@ namespace moho
     virtual SCoordsVec2* GetFormationPosition(SCoordsVec2* dest, IUnit* unit, SOffsetInfo* info) = 0;    // slot 6
     virtual SOCellPos* GetAdjustedFormationPosition(SOCellPos* dest, IUnit* unit, SOffsetInfo* info) = 0; // slot 7
     virtual SCoordsVec2* GetOffsetPosition(SCoordsVec2* dest, IUnit* unit, SOffsetInfo* info) = 0;        // slot 8
-    virtual Wm3::Vec3f* GetTargetPosition(Wm3::Vec3f* out, IUnit* unit, SOffsetInfo* info) = 0;           // slot 9
+    virtual moho::math::Vector3f*
+    GetTargetPosition(moho::math::Vector3f* out, IUnit* unit, SOffsetInfo* info) = 0;                     // slot 9
     virtual float GetDistFromLeader(IUnit* unit, SOffsetInfo* info) = 0;                                  // slot 10
     virtual std::int32_t GetPriority(IUnit* unit, SOffsetInfo* info) = 0;                                 // slot 11
     virtual float CalcFormationSpeed(IUnit* unit, float* speedScaleOut, SOffsetInfo* info) = 0;           // slot 12
@@ -153,12 +154,12 @@ namespace moho
     virtual void RemoveUnit(IUnit* unit) = 0;                                                             // slot 15
     virtual bool Contains(IUnit* unit, bool checkAll) const = 0;                                          // slot 16
     virtual void Update() = 0;                                                                           // slot 17
-    virtual Wm3::Vec3f* GetForwardVector(Wm3::Vec3f* out, IUnit* unit) const = 0;                        // slot 18
+    virtual moho::math::Vector3f* GetForwardVector(moho::math::Vector3f* out, IUnit* unit) const = 0;    // slot 18
     virtual bool CommandIsForm() const = 0;                                                              // slot 19
     virtual bool IsInFormation(IUnit* unit) const = 0;                                                   // slot 20
     virtual void SetScale(float scale) = 0;                                                              // slot 21
-    virtual void SetOrientation(const Wm3::Quatf& orientation) = 0;                                      // slot 22
-    virtual Wm3::Quatf* GetOrientation(Wm3::Quatf* outOrientation) const = 0;                            // slot 23
+    virtual void SetOrientation(const moho::math::Quaternionf& orientation) = 0;                         // slot 22
+    virtual moho::math::Quaternionf* GetOrientation(moho::math::Quaternionf* outOrientation) const = 0;  // slot 23
     virtual EUnitCommandType GetCommandType() const = 0;                                                 // slot 24
   };
 

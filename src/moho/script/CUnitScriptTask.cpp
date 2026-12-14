@@ -9,7 +9,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/containers/Rect2.h"
 #include "gpg/core/containers/String.h"
@@ -461,7 +461,7 @@ int moho::cfunc_LUnitMoveL(
   }
 
   const SFootprint& footprint = task->mUnit->GetFootprint();
-  const Wm3::Vec3f targetPos = target.GetTargetPosGun(false);
+  const moho::math::Vector3f targetPos = target.GetTargetPosGun(false);
 
   // 0x00623822/0x00623847: each `pos - size * 0.5` is stored as a float and
   // converted with a bare x87 `fld`/`fistp` (round to nearest, ties to even

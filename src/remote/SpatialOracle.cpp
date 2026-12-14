@@ -228,7 +228,7 @@ namespace scfa::remote
       case EGridUse::Cells: {
         const bool underwater = entity->mVarDat.UsesUnderwaterReconGrid();
         for (SCellIndex& index : mCellIndices) {
-          Wm3::Vec3f cellPos = entity->mVarDat.mCurTransform.pos_;
+          moho::math::Vector3f cellPos = entity->mVarDat.mCurTransform.pos_;
           const moho::GridPos cell(&cellPos, static_cast<int>(index.mGridSize));
           SCellEntity entry;
           entry.mX = cell.x;

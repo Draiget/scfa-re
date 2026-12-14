@@ -80,7 +80,7 @@ namespace
 
   // 0x005A3DAB..0x005A3DEC: the goal anchor cell placed on the map surface by
   // COORDS_ToWorldPos (terrain, or the water plane for non-seabed footprints).
-  [[nodiscard]] Wm3::Vector3f GoalCellToWorldPos(
+  [[nodiscard]] moho::math::Vector3f GoalCellToWorldPos(
     const Unit& unit,
     const SAiNavigatorGoal& goal
   )
@@ -124,13 +124,13 @@ namespace
    * coordinate for the provided footprint dimensions (inlined in `Execute`).
    */
   [[nodiscard]] SOCellPos TargetWorldToCell(
-    const Wm3::Vector3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const SFootprint& footprint
   ) noexcept
   {
     // Bare fistp, never __ftol: this rounds to nearest rather than truncating.
     // Same computation as SFootprint::ToCellPos (FUN_00579300).
-    return footprint.ToCellPos(Wm3::Vec3f{worldPos.x, worldPos.y, worldPos.z});
+    return footprint.ToCellPos(moho::math::Vector3f{worldPos.x, worldPos.y, worldPos.z});
   }
 
   /**
@@ -147,7 +147,7 @@ namespace
   {
     // Both coordinates go through bare fistp (round to nearest), as in
     // SFootprint::ToCellPos.
-    return footprint.ToCellPos(Wm3::Vec3f{placement.x, 0.0f, placement.z});
+    return footprint.ToCellPos(moho::math::Vector3f{placement.x, 0.0f, placement.z});
   }
 
   template <typename TObject>
@@ -290,7 +290,7 @@ void CAiNavigatorLand::SetGoal(
     // centre in steps of the footprint's larger side.
     SOCellPos cell{static_cast<std::int16_t>(goal.minX), static_cast<std::int16_t>(goal.minZ)};
     const SFootprint& footprint = mUnit->GetFootprint();
-    const Wm3::Vector3f center = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, cell, footprint);
+    const moho::math::Vector3f center = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, cell, footprint);
     SCoordsVec2 placement{center.x, center.z};
     const int border = static_cast<int>(std::max(footprint.mSizeX, footprint.mSizeZ));
     if (
@@ -327,7 +327,7 @@ void CAiNavigatorLand::SetDestUnit(
   // recon blip as well as a unit.
   // 0x005A41B1 / 0x005A41C7 convert with `fistp` (round-to-nearest), not a
   // truncating cast.
-  const Wm3::Vector3f& targetPos = destinationEntity->mVarDat.mCurTransform.pos_;
+  const moho::math::Vector3f& targetPos = destinationEntity->mVarDat.mCurTransform.pos_;
   const std::int32_t cellX = static_cast<std::int32_t>(std::lrintf(targetPos.x - 0.5f));
   const std::int32_t cellZ = static_cast<std::int32_t>(std::lrintf(targetPos.z - 0.5f));
   SetGoal(BuildSingleCellGoal(cellX, cellZ));
@@ -350,10 +350,10 @@ void CAiNavigatorLand::SetSpeedThroughGoal(
 /**
  * Address: 0x005A4260 (FUN_005A4260)
  */
-Wm3::Vector3f CAiNavigatorLand::GetCurrentTargetPos() const
+moho::math::Vector3f CAiNavigatorLand::GetCurrentTargetPos() const
 {
   if (!mPathNavigator) {
-    return mUnit ? mUnit->GetPosition() : Wm3::Vector3f::Zero();
+    return mUnit ? mUnit->GetPosition() : moho::math::Vector3f::Zero();
   }
   return mPathNavigator->GetTargetPos();
 }
@@ -361,10 +361,10 @@ Wm3::Vector3f CAiNavigatorLand::GetCurrentTargetPos() const
 /**
  * Address: 0x005A3D80 (FUN_005A3D80)
  */
-Wm3::Vector3f CAiNavigatorLand::GetGoalPos() const
+moho::math::Vector3f CAiNavigatorLand::GetGoalPos() const
 {
   if (mStatus == AINAVSTATUS_Idle || !mUnit) {
-    return mUnit ? mUnit->GetPosition() : Wm3::Vector3f::Zero();
+    return mUnit ? mUnit->GetPosition() : moho::math::Vector3f::Zero();
   }
   return GoalCellToWorldPos(*mUnit, mGoal);
 }
@@ -413,7 +413,7 @@ bool CAiNavigatorLand::AtGoal() const
   }
 
   const SFootprint& footprint = mUnit->GetFootprint();
-  const Wm3::Vector3f pos = mUnit->GetPosition();
+  const moho::math::Vector3f pos = mUnit->GetPosition();
 
   const std::int32_t baseX = GridCoordFromWorldCenter(pos.x, footprint.mSizeX);
   const std::int32_t baseZ = GridCoordFromWorldCenter(pos.z, footprint.mSizeZ);
@@ -445,7 +445,7 @@ bool CAiNavigatorLand::AtGoal() const
  * Address: 0x005A3CD0 (FUN_005A3CD0)
  */
 bool CAiNavigatorLand::CanPathTo(
-  Wm3::Vector3f* outTargetPos,
+  moho::math::Vector3f* outTargetPos,
   const SAiNavigatorGoal& goal
 ) const
 {
@@ -575,11 +575,11 @@ int CAiNavigatorLand::Execute()
   }
 
   mPathNavigator->UpdateCurrentPosition(mUnit->GetPosition());
-  const Wm3::Vector3f targetPos = mPathNavigator->GetTargetPos();
+  const moho::math::Vector3f targetPos = mPathNavigator->GetTargetPos();
 
   // 0x005A4314 / 0x005A4332: sim-log traces of the two XZ positions.
   {
-    const Wm3::Vec3f& unitPos = mUnit->GetPosition();
+    const moho::math::Vector3f& unitPos = mUnit->GetPosition();
     mUnit->SimulationRef->Logf(
       "  currentpos=<%f,%f>\n", static_cast<double>(unitPos.x), static_cast<double>(unitPos.z)
     );
@@ -589,7 +589,7 @@ int CAiNavigatorLand::Execute()
   }
 
   if (mPathNavigator->mState != AIPATHNAVSTATE_Thinking) {
-    const Wm3::Vector3f currentWaypoint = steering->GetWaypoint();
+    const moho::math::Vector3f currentWaypoint = steering->GetWaypoint();
     if (targetPos != currentWaypoint) {
       const SOCellPos targetCell = TargetWorldToCell(targetPos, mUnit->GetFootprint());
       steering->UseTopSpeed(mPathNavigator->IsCellInGoal(targetCell));

@@ -202,7 +202,7 @@ namespace moho
     CameraImpl* mCam;   // +0x0C
     float mX0;          // +0x10
     float mY0;          // +0x14
-    Wm3::Vector3f mPos; // +0x18
+    moho::math::Vector3f mPos; // +0x18
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mSess) == 0x08, "SelectionDragger::mSess offset must be 0x08");
@@ -507,7 +507,7 @@ namespace moho
   public:
     std::uint8_t mStretch; // +0x24
     std::uint8_t pad_0025[3];
-    Wm3::Vector3f mDragEndPos; // +0x28
+    moho::math::Vector3f mDragEndPos; // +0x28
 
     /**
      * The land-surface highlight decal (`WldTerrainDecalType_Albedo`), held

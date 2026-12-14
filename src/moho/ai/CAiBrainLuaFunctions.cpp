@@ -25,11 +25,11 @@ namespace moho
    * exists).
    */
   CUnitCommand* func_OrderBuildStructure(
-    Wm3::Vector3f* const ori,
+    moho::math::Vector3f* const ori,
     CAiBrain* const brain,
     Unit* const builder,
     const char* const bpName,
-    Wm3::Vector3f* const pos,
+    moho::math::Vector3f* const pos,
     const float angle
   )
   {
@@ -71,7 +71,7 @@ namespace moho
     EntitySetTemplate<Unit> selectedUnits{};
     (void)selectedUnits.Add(builder);
 
-    const Wm3::Vector3f orientation = *ori;
+    const moho::math::Vector3f orientation = *ori;
 
     SSTICommandIssueData commandData(EUnitCommandType::UNITCOMMAND_BuildMobile);
 
@@ -92,7 +92,7 @@ namespace moho
     // Single-cell cell-list at the footprint origin.
     // FUN_0057A790 converts both coordinates with bare fistp and never calls
     // __ftol, so this rounds to nearest rather than truncating.
-    const SOCellPos cell = blueprint->mFootprint.ToCellPos(Wm3::Vec3f{cellPos.x, 0.0f, cellPos.z});
+    const SOCellPos cell = blueprint->mFootprint.ToCellPos(moho::math::Vector3f{cellPos.x, 0.0f, cellPos.z});
     commandData.mCells.PushBack(cell);
 
     commandData.mBlueprint = blueprint;
@@ -960,7 +960,7 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
 
   COGrid* const grid = sim->mOGrid;
 
-  Wm3::Vector2f startPosition;
+  moho::math::Vector2f startPosition;
   army->GetArmyStartPos(startPosition);
   // 0x00589BAF-0x00589C45: each corner converts the start coordinate with
   // `fld; fistp` (current x87 rounding mode, round-to-nearest), not a
@@ -976,7 +976,7 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
 
   Unit* createdUnit = nullptr;
   if (TryBuildStructureAt(&tryPos, blueprint, sim, true, true, true, true)) {
-    SUnitConstructionParams params(0, Wm3::Vector3f(tryPos.x, 0.0f, tryPos.z), army, blueprint, nullptr, true);
+    SUnitConstructionParams params(0, moho::math::Vector3f(tryPos.x, 0.0f, tryPos.z), army, blueprint, nullptr, true);
     params.mUseLayerOverride = 1;
     createdUnit = sim->CreateUnitForScript(params, true);
   }
@@ -1132,7 +1132,7 @@ int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
   );
 
   for (const SDepositCandidate& candidate : candidates) {
-    const Wm3::Vector3f queryPos(candidate.centerX, 0.0f, candidate.centerZ);
+    const moho::math::Vector3f queryPos(candidate.centerX, 0.0f, candidate.centerZ);
     if (!brain->CanBuildStructureAt(
           queryPos,
           structureBlueprint,
@@ -1156,7 +1156,8 @@ int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
     }
 
     const VTransform transform(
-      Wm3::Vector3f(candidate.centerX, elevation, candidate.centerZ), Wm3::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)
+      moho::math::Vector3f(candidate.centerX, elevation, candidate.centerZ),
+      moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)
     );
     SUnitConstructionParams params(1, transform, army, structureBlueprint, nullptr, true);
 
@@ -1558,7 +1559,7 @@ void moho::func_ScheduleBuildStructure(
   Unit* const builder,
   CAiBrain* const brain,
   CUnitCommand* const command,
-  const Wm3::Vector2i where
+  const moho::math::Vector2i where
 )
 {
   SBuildReserveInfo pendingReservation{};
@@ -1704,7 +1705,7 @@ int moho::cfunc_CAiBrainPickBestAttackVectorL(
     brain->PickBestAttackVector(&result, platoon, squadClass, alliance, compareType, category, nullptr, nullptr);
   }
 
-  const Wm3::Vector3f zeroVector = Wm3::Vector3f::Zero();
+  const moho::math::Vector3f zeroVector = moho::math::Vector3f::Zero();
   if (result.point != zeroVector) {
     LuaPlus::LuaObject resultObject = SCR_ToLua<SPointVector>(state, result);
     resultObject.PushStack(state);
@@ -1758,8 +1759,8 @@ int moho::cfunc_CAiBrainAssignThreatAtPositionL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
-  Wm3::Vector3f position{};
-  position = SCR_FromLuaCopy<Wm3::Vector3<float>>(positionObject);
+  moho::math::Vector3f position{};
+  position = SCR_FromLuaCopy<moho::math::Vector3<float>>(positionObject);
 
   LuaPlus::LuaStackObject threatStackObject(state, 3);
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
@@ -1854,12 +1855,12 @@ int moho::cfunc_CAiBrainBuildStructureL(
   const float locationX = locationXObject.GetNumber();
   const float locationZ = locationZObject.GetNumber();
 
-  Wm3::Vector3f buildPosition{};
+  moho::math::Vector3f buildPosition{};
   buildPosition.x = locationX;
   buildPosition.y = 0.0f;
   buildPosition.z = locationZ;
 
-  Wm3::Vector3f orientation{};
+  moho::math::Vector3f orientation{};
   const LuaPlus::LuaObject angleObject = locationInfoObject[3];
   const float angle = angleObject.GetNumber();
 
@@ -1873,9 +1874,9 @@ int moho::cfunc_CAiBrainBuildStructureL(
 
   if (argumentCount > 4) {
     if (LuaPlus::LuaStackObject(state, 5).GetBoolean()) {
-      Wm3::Vector2f armyStartPosA{};
+      moho::math::Vector2f armyStartPosA{};
       brain->mArmy->GetArmyStartPos(armyStartPosA);
-      Wm3::Vector2f armyStartPosB{};
+      moho::math::Vector2f armyStartPosB{};
       brain->mArmy->GetArmyStartPos(armyStartPosB);
       buildPosition.x = armyStartPosB.x + locationX;
       buildPosition.y = 0.0f;
@@ -1885,7 +1886,7 @@ int moho::cfunc_CAiBrainBuildStructureL(
 
   CUnitCommand* const command =
     func_OrderBuildStructure(&orientation, brain, builder, blueprintId, &buildPosition, angle);
-  const Wm3::Vector2i buildCellPosition{
+  const moho::math::Vector2i buildCellPosition{
     static_cast<int>(buildPosition.x),
     static_cast<int>(buildPosition.z),
   };
@@ -2276,12 +2277,12 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   const LuaPlus::LuaObject startObject(LuaPlus::LuaStackObject(state, 2));
-  Wm3::Vector3f startPosition{};
-  (void)SCR_FromLuaCopy<Wm3::Vector3<float>>(&startObject, &startPosition);
+  moho::math::Vector3f startPosition{};
+  (void)SCR_FromLuaCopy<moho::math::Vector3<float>>(&startObject, &startPosition);
 
   const LuaPlus::LuaObject endObject(LuaPlus::LuaStackObject(state, 3));
-  Wm3::Vector3f endPosition{};
-  (void)SCR_FromLuaCopy<Wm3::Vector3<float>>(&endObject, &endPosition);
+  moho::math::Vector3f endPosition{};
+  (void)SCR_FromLuaCopy<moho::math::Vector3<float>>(&endObject, &endPosition);
 
   LuaPlus::LuaStackObject arcTypeArg(state, 4);
   const char* const arcTypeCStr = lua_tostring(rawState, 4);
@@ -2302,8 +2303,8 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
   // falls within the segment span. `hitResult.distance` is seeded to NaN so a
   // segment with no recorded distance never reports blockage.
   const auto segmentBlocked =
-    [&](const Wm3::Vector3f& segStart, const Wm3::Vector3f& segEnd, const bool straightSegment) -> bool {
-    const Wm3::Segment3f segment = Wm3::MakeSegment3fFromEndpoints(segStart, segEnd);
+    [&](const moho::math::Vector3f& segStart, const moho::math::Vector3f& segEnd, const bool straightSegment) -> bool {
+    const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(segStart, segEnd);
 
     GeomLine3 line{};
     line.pos.x = segment.Origin.x - (segment.Direction.x * segment.Extent);
@@ -2316,7 +2317,7 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
     CGeomHitResult hitResult{};
     hitResult.distance = nanSentinel;
     hitResult.v1 = nanSentinel;
-    const Wm3::Vector3f hitPoint = heightField->Intersection(line, &hitResult);
+    const moho::math::Vector3f hitPoint = heightField->Intersection(line, &hitResult);
 
     const float spanDx = segStart.x - segEnd.x;
     const float spanDy = segStart.y - segEnd.y;
@@ -2335,7 +2336,7 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
 
   if (_stricmp(arcType.c_str(), kAiBrainCheckBlockingTerrainArcNone) != 0) {
     // Arc mode: sample four sub-segments between start and end, each lifted on Y.
-    const Wm3::Vector3f quarterStep{
+    const moho::math::Vector3f quarterStep{
       (endPosition.x - startPosition.x) * kAiBrainCheckBlockingTerrainQuarterStep,
       (endPosition.y - startPosition.y) * kAiBrainCheckBlockingTerrainQuarterStep,
       (endPosition.z - startPosition.z) * kAiBrainCheckBlockingTerrainQuarterStep,
@@ -2347,8 +2348,8 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
     const float arcScale =
       isLowArc ? kAiBrainCheckBlockingTerrainArcLowScale : kAiBrainCheckBlockingTerrainArcHighScale;
 
-    Wm3::Vector3f previousPoint = startPosition;
-    Wm3::Vector3f currentPoint = startPosition;
+    moho::math::Vector3f previousPoint = startPosition;
+    moho::math::Vector3f currentPoint = startPosition;
     for (const float stepMultiplier : kAiBrainCheckBlockingTerrainArcSteps) {
       currentPoint.x += quarterStep.x;
       currentPoint.y += quarterStep.y;

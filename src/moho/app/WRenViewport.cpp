@@ -190,7 +190,7 @@ moho::IWldTerrainRes* moho::REN_GetTerrainRes()
 moho::WD3DViewport* moho::REN_CreateGameViewport(
   ShellWindow* const parent,
   const gpg::StrArg title,
-  const Wm3::Vector2i& size,
+  const moho::math::Vector2i& size,
   const bool hasSecondHead
 )
 {
@@ -1067,7 +1067,7 @@ void moho::WRenViewport::RenderUI(
 
   // 0x007F8929..0x007F898C: reset the viewport to the full-screen extent,
   // origin (0,0).
-  Wm3::Vector2i viewportOrigin{0, 0};
+  moho::math::Vector2i viewportOrigin{0, 0};
   D3D_GetDevice()->SetViewport(&viewportOrigin, &mFullScreen, 0.0f, 1.0f);
   device->SetColorWriteState(true, false); // 0x007F898E..0x007F8999
 
@@ -1108,12 +1108,12 @@ namespace
    * function-local `static const` here is equivalent and simpler than the
    * binary's explicit `invalid_vec_static_guard` byte).
    */
-  [[nodiscard]] Wm3::Vec3f IntersectCameraRayWithGroundPlane(
+  [[nodiscard]] moho::math::Vector3f IntersectCameraRayWithGroundPlane(
     const moho::GeomLine3& ray,
     const float groundY
   ) noexcept
   {
-    static const Wm3::Vec3f kInvalidVec{
+    static const moho::math::Vector3f kInvalidVec{
       std::numeric_limits<float>::quiet_NaN(),
       std::numeric_limits<float>::quiet_NaN(),
       std::numeric_limits<float>::quiet_NaN()
@@ -1128,7 +1128,7 @@ namespace
       return kInvalidVec;
     }
 
-    return Wm3::Vec3f{ray.pos.x + (ray.dir.x * t), ray.pos.y + (ray.dir.y * t), ray.pos.z + (ray.dir.z * t)};
+    return moho::math::Vector3f{ray.pos.x + (ray.dir.x * t), ray.pos.y + (ray.dir.y * t), ray.pos.z + (ray.dir.z * t)};
   }
 } // namespace
 
@@ -1168,8 +1168,11 @@ void moho::WRenViewport::RenderCameraOutline(
   primBatcher->SetProjectionMatrix(mCam->projection);
   primBatcher->SetViewMatrix(mCam->view);
 
-  const Wm3::Vector2f kNdcCorners[4] = {
-    Wm3::Vector2f{0.0f, 0.0f}, Wm3::Vector2f{1.0f, 0.0f}, Wm3::Vector2f{1.0f, 1.0f}, Wm3::Vector2f{0.0f, 1.0f}
+  const moho::math::Vector2f kNdcCorners[4] = {
+    moho::math::Vector2f{0.0f, 0.0f},
+    moho::math::Vector2f{1.0f, 0.0f},
+    moho::math::Vector2f{1.0f, 1.0f},
+    moho::math::Vector2f{0.0f, 1.0f}
   };
 
   CD3DPrimBatcher::Vertex corners[4];
@@ -1181,7 +1184,7 @@ void moho::WRenViewport::RenderCameraOutline(
     // within one pixel of the view's top-left corner, collapsing the outline
     // to a point and leaving the minimap with no camera-frustum indicator.
     const GeomLine3 ray = camera->Unproject(kNdcCorners[cornerIndex], 0.0f, 1.0f, 0.0f, 1.0f);
-    const Wm3::Vec3f hit = IntersectCameraRayWithGroundPlane(ray, groundY);
+    const moho::math::Vector3f hit = IntersectCameraRayWithGroundPlane(ray, groundY);
     corners[cornerIndex] = CD3DPrimBatcher::Vertex{hit.x, hit.y, hit.z, 0xFFFFFFFFu, 0.0f, 0.0f};
   }
 
@@ -1743,14 +1746,14 @@ void moho::WRenViewport::RenderPreviewImage(
 
   moho::RCamManager* const camManager = moho::CAM_GetManager();
   moho::CameraImpl* const camera = camManager->CreateCamera("Strategic map render camera", *map, nullptr);
-  camera->CameraSetViewport(Wm3::Vector2f(0.0f, 0.0f), Wm3::Vector2f(256.0f, 256.0f));
+  camera->CameraSetViewport(moho::math::Vector2f(0.0f, 0.0f), moho::math::Vector2f(256.0f, 256.0f));
 
-  const Wm3::AxisAlignedBox3f mapBounds = map->GetBounds3D();
+  const moho::math::AxisAlignedBox3f mapBounds = map->GetBounds3D();
   float mapExtent = mapBounds.Max.x - mapBounds.Min.x;
   if ((mapBounds.Max.z - mapBounds.Min.z) > mapExtent) {
     mapExtent = mapBounds.Max.z - mapBounds.Min.z;
   }
-  const Wm3::Vec3f mapCenter{
+  const moho::math::Vector3f mapCenter{
     (mapBounds.Min.x + mapBounds.Max.x) * 0.5f,
     (mapBounds.Max.y + mapBounds.Min.y) * 0.5f,
     (mapBounds.Min.z + mapBounds.Max.z) * 0.5f
@@ -1992,14 +1995,14 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
   // whole view.
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
     const int* const full = taa.FullRect();
-    Wm3::Vector2i fullPos{full[0], full[1]};
-    Wm3::Vector2i fullSize{full[2], full[3]};
+    moho::math::Vector2i fullPos{full[0], full[1]};
+    moho::math::Vector2i fullSize{full[2], full[3]};
     device->SetViewport(&fullPos, &fullSize, 0.0f, 1.0f);
   }
   const auto overHeadCopy = [&](const char* const profileName, auto&& render) {
     const gpg::gal::RenderProfileScope profile(profileName);
-    Wm3::Vector2i viewPos{};
-    Wm3::Vector2i viewSize{};
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -2025,8 +2028,8 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
   bool temporal = false;
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
     overHeadCopy("Taa", [&](gpg::gal::RenderTarget& copy, const int, const int) {
-      Wm3::Vector2i viewPos{};
-      Wm3::Vector2i viewSize{};
+      moho::math::Vector2i viewPos{};
+      moho::math::Vector2i viewSize{};
       float viewMinZ = 0.0f;
       float viewMaxZ = 1.0f;
       device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
@@ -3251,11 +3254,11 @@ void moho::WRenViewport::RenderReflections()
   }
   if (scaledReflection.color) {
     // the local screen rectangle in the pixels of the resized target
-    Wm3::Vector2i scaledPos{
+    moho::math::Vector2i scaledPos{
       static_cast<int>(static_cast<float>(mScreenPos.x) * scaledReflection.scale),
       static_cast<int>(static_cast<float>(mScreenPos.y) * scaledReflection.scale)
     };
-    Wm3::Vector2i scaledSize{
+    moho::math::Vector2i scaledSize{
       std::max(
         1,
         std::min(
@@ -3309,10 +3312,12 @@ namespace
     std::array<std::int32_t, 256> score{};
     for (std::int32_t row = 0; row < 5; ++row) {
       for (std::int32_t column = 0; column < 5; ++column) {
-        const Wm3::Vector2f point{0.1f + 0.2f * static_cast<float>(column), 0.1f + 0.2f * static_cast<float>(row)};
+        const moho::math::Vector2f point{
+          0.1f + 0.2f * static_cast<float>(column), 0.1f + 0.2f * static_cast<float>(row)
+        };
         const moho::GeomLine3 ray = camera.Unproject(point, 0.0f, 1.0f, 0.0f, 1.0f);
-        const Wm3::Vec3f hit = map.SurfaceIntersection(ray, nullptr);
-        if (!Wm3::Vec3f::IsntNaN(hit)) {
+        const moho::math::Vector3f hit = map.SurfaceIntersection(ray, nullptr);
+        if (!moho::math::Vector3f::IsntNaN(hit)) {
           continue;
         }
         const std::uint8_t number =

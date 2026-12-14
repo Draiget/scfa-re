@@ -470,9 +470,9 @@ void moho::SIM_DescribeStateForDesync(
       continue;
     }
     const float health = entity->mVarDat.mHealth;
-    const Wm3::Vec3f& pos = entity->mVarDat.mCurTransform.pos_;
-    const Wm3::Quatf& rot = entity->mVarDat.mCurTransform.orient_;
-    Wm3::Vec3f velocity{};
+    const moho::math::Vector3f& pos = entity->mVarDat.mCurTransform.pos_;
+    const moho::math::Quaternionf& rot = entity->mVarDat.mCurTransform.orient_;
+    moho::math::Vector3f velocity{};
     ReadEntityVelocity(entity, &velocity);
     const char* const blueprintId = ResolveBlueprintIdCString(entity);
     line(
@@ -619,23 +619,23 @@ namespace
  * `CDebugCanvas::AddWireSphere` (0x00450139), `DRAW_WireCircle`
  * (0x00453EF0) and `DRAW_Circle` (0x00456220), all (1,0,0).
  */
-Wm3::Quaternionf* moho::QuatCrossAdd(
-  Wm3::Quaternionf* const dest,
-  Wm3::Vector3f v1,
-  Wm3::Vector3f v2,
-  const Wm3::Vector3f& fallbackAxis
+moho::math::Quaternionf* moho::QuatCrossAdd(
+  moho::math::Quaternionf* const dest,
+  moho::math::Vector3f v1,
+  moho::math::Vector3f v2,
+  const moho::math::Vector3f& fallbackAxis
 )
 {
-  Wm3::Vector3f::Normalize(&v1);
-  Wm3::Vector3f::Normalize(&v2);
+  moho::math::Vector3f::Normalize(&v1);
+  moho::math::Vector3f::Normalize(&v2);
 
-  Wm3::Vector3f add{
+  moho::math::Vector3f add{
     v2.x + v1.x,
     v1.y + v2.y,
     v1.z + v2.z,
   };
 
-  if (!(Wm3::Vector3f::Normalize(&add) > 0.0f)) {
+  if (!(moho::math::Vector3f::Normalize(&add) > 0.0f)) {
     // Opposed inputs: a half turn about the caller's fallback axis - scalar 0,
     // the normalised axis in the imaginary lanes.
     (void)NormalizeVectorInto(&v1, fallbackAxis);

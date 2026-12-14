@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 #include "moho/entity/Entity.h"
 #include "moho/misc/Listener.h"
 #include "moho/path/SNavGoal.h"
@@ -272,7 +272,7 @@ namespace moho
     SCFA_PACKED_PLACE(bool mNavStalled);
     SCFA_PACKED_PLACE(bool mInFormation);
     SCFA_PACKED_PLACE(std::uint8_t mPad83);
-    SCFA_PACKED_PLACE(Wm3::Box3f mSearchBox);
+    SCFA_PACKED_PLACE(moho::math::Box3f mSearchBox);
     SCFA_PACKED_PLACE(std::int32_t mTickCounter);
     IAiCommandDispatchImpl* mDispatch;
 
@@ -296,7 +296,7 @@ namespace moho
     SCFA_RETAIL_PLACE(std::uint8_t mPad83);
 
     // 0x84: world-space search box used for the patrol reclaim/attack query.
-    SCFA_RETAIL_PLACE(Wm3::Box3f mSearchBox);
+    SCFA_RETAIL_PLACE(moho::math::Box3f mSearchBox);
 
     // 0xC0: per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
     SCFA_RETAIL_PLACE(std::int32_t mTickCounter);

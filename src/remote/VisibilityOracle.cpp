@@ -242,7 +242,7 @@ namespace scfa::remote
   bool ViewCanSeePoint(
     const moho::Sim& sim,
     const std::int32_t viewArmy,
-    const Wm3::Vec3f& pos,
+    const moho::math::Vector3f& pos,
     const bool underwater
   )
   {
@@ -258,7 +258,7 @@ namespace scfa::remote
     if (visionGrid == nullptr) {
       return true;
     }
-    Wm3::Vec3f cellPos = pos;
+    moho::math::Vector3f cellPos = pos;
     const moho::GridPos cell(&cellPos, static_cast<int>(visionGrid->mGridSize));
     return ViewCanSeeCell(sim, *view, cell.x, cell.z, underwater);
   }

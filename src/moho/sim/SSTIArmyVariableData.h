@@ -13,7 +13,7 @@
 #include "moho/entity/EntityCategoryLookupResolver.h"
 #include "moho/sim/CSimArmyEconomyInfo.h"
 #include "moho/sim/SOCellPos.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -82,10 +82,10 @@ namespace moho
     SCFA_PACKED_PLACE(EntityCategorySet mCategoryFilterSet); // 0x110
     SCFA_PACKED_PLACE(std::uint8_t mIsOutOfGame);            // 0x138
     SCFA_PACKED_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
-    SCFA_PACKED_PLACE(Wm3::Vector2f mArmyStart);    // 0x13C
+    SCFA_PACKED_PLACE(moho::math::Vector2f mArmyStart); // 0x13C
     SCFA_PACKED_PLACE(std::int32_t mNoRushTimer);   // 0x144
     SCFA_PACKED_PLACE(float mNoRushRadius);         // 0x148
-    SCFA_PACKED_PLACE(Wm3::Vector2f mNoRushOffset); // 0x14C
+    SCFA_PACKED_PLACE(moho::math::Vector2f mNoRushOffset); // 0x14C
     SCFA_PACKED_PLACE(float mHandicapValue);        // 0x154
     SCFA_PACKED_PLACE(float mHandicapExtra);        // 0x158
     SCFA_PACKED_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
@@ -110,10 +110,10 @@ namespace moho
     SCFA_RETAIL_PLACE(EntityCategorySet mCategoryFilterSet); // 0x110
     SCFA_RETAIL_PLACE(std::uint8_t mIsOutOfGame);            // 0x138
     SCFA_RETAIL_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
-    SCFA_RETAIL_PLACE(Wm3::Vector2f mArmyStart);    // 0x13C
+    SCFA_RETAIL_PLACE(moho::math::Vector2f mArmyStart); // 0x13C
     SCFA_RETAIL_PLACE(std::int32_t mNoRushTimer);   // 0x144
     SCFA_RETAIL_PLACE(float mNoRushRadius);         // 0x148
-    SCFA_RETAIL_PLACE(Wm3::Vector2f mNoRushOffset); // 0x14C
+    SCFA_RETAIL_PLACE(moho::math::Vector2f mNoRushOffset); // 0x14C
     SCFA_RETAIL_PLACE(float mHandicapValue);        // 0x154
     SCFA_RETAIL_PLACE(float mHandicapExtra);        // 0x158
     SCFA_RETAIL_PLACE(std::uint8_t mPad_015C_0160[0x04]{});

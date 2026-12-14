@@ -213,7 +213,7 @@ namespace moho
      * in radians-per-second, using `Physics.RotationalVelocity` and symmetric
      * random spread from `Physics.RotationalVelocityRange`.
      */
-    [[nodiscard]] Wm3::Vector3f GetAngularVelocity(CRandomStream* randomStream) const;
+    [[nodiscard]] moho::math::Vector3f GetAngularVelocity(CRandomStream* randomStream) const;
 
     /**
      * Address: 0x0051C680 (FUN_0051C680, ?GetRandomInitialSpeed@RProjectileBlueprint@Moho@@QBEMPAVCRandomStream@2@@Z)
@@ -233,9 +233,9 @@ namespace moho
    * Samples all three blueprint direction axes, consuming one RNG draw per
    * axis even when its range is zero. Leaves the sampled vector unnormalized.
    */
-  [[nodiscard]] Wm3::Vector3f* BuildRandomDirectionVector(
+  [[nodiscard]] moho::math::Vector3f* BuildRandomDirectionVector(
     CRandomStream* randomStream,
-    Wm3::Vector3f* destination,
+    moho::math::Vector3f* destination,
     const RProjectileBlueprint* blueprint
   );
 

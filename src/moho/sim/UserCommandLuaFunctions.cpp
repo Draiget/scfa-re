@@ -76,9 +76,9 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/sim/COGrid.h"
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/collision/CColPrimitiveBox3f.h"
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 
 using namespace moho;
 
@@ -506,7 +506,7 @@ namespace
 
       if (nearestToMouse) {
         // Keep only the single unit nearest the cursor world position.
-        const Wm3::Vec3f& unitPos = iunit->GetPosition();
+        const moho::math::Vector3f& unitPos = iunit->GetPosition();
         const float dx = unitPos.x - session->mCursorInfo.mMouseWorldPos.x;
         const float dy = unitPos.y - session->mCursorInfo.mMouseWorldPos.y;
         const float dz = unitPos.z - session->mCursorInfo.mMouseWorldPos.z;
@@ -533,10 +533,10 @@ namespace
         camera->TargetEntityBox(*resultSet.begin(), 0.0f);
       } else {
         // Combined AABB over all selected entities, then frame it.
-        Wm3::AxisAlignedBox3f combined = moho::Empty<Wm3::AxisAlignedBox3f>();
+        moho::math::AxisAlignedBox3f combined = moho::Empty<moho::math::AxisAlignedBox3f>();
         for (moho::UserEntity* const entity : resultSet) {
-          const Wm3::Box3f orientedBox(*SelectionEntityMeshBox(entity));
-          Wm3::AxisAlignedBox3f entityBox{};
+          const moho::math::Box3f orientedBox(*SelectionEntityMeshBox(entity));
+          moho::math::AxisAlignedBox3f entityBox{};
           entityBox = moho::AxisAlignedBoundsFromBox(orientedBox);
 
           if (entityBox.Min.x <= combined.Min.x) {
@@ -1725,11 +1725,11 @@ namespace moho
           if ((bridge->GetAttributes().commandCapsMask & kRuleUccDock) != 0u) {
             const UserCommandIssueHelper* const anchor = GetLastQueuedUserCommandAnchor(unit);
             if (clear || anchor == nullptr) {
-              const Wm3::Vec3f& position = bridge->GetPosition();
+              const moho::math::Vector3f& position = bridge->GetPosition();
               centroidX += position.x;
               centroidZ += position.z;
             } else {
-              const Wm3::Vector3f anchorPos = ResolveLastQueuedCommandAnchorPosition(anchor);
+              const moho::math::Vector3f anchorPos = ResolveLastQueuedCommandAnchorPosition(anchor);
               centroidX += anchorPos.x;
               centroidZ += anchorPos.z;
             }
@@ -1805,7 +1805,7 @@ namespace moho
 
         foundFreeStagingPlatform = true;
 
-        const Wm3::Vec3f& platformPos = platformBridge->GetPosition();
+        const moho::math::Vector3f& platformPos = platformBridge->GetPosition();
         const float dx = platformPos.x - centroidX;
         const float dz = platformPos.z - centroidZ;
         const float distSq = (dz * dz) + (dx * dx);
@@ -1833,7 +1833,7 @@ namespace moho
         SSTICommandIssueData command(EUnitCommandType::UNITCOMMAND_Dock);
         command.mTarget.mEnt = candidates.front().platform->mParams.mEntityId;
         command.mTarget.mType = EAiTargetType::AITARGET_Entity;
-        command.mTarget.mPos = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+        command.mTarget.mPos = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
         ISSUE_Command(dockTargets, command, clear);
       } else {
         // Distribute the selection across nearby platforms by free-capacity share.
@@ -1901,7 +1901,7 @@ namespace moho
           SSTICommandIssueData command(EUnitCommandType::UNITCOMMAND_Dock);
           command.mTarget.mEnt = platformSlot.platform->mParams.mEntityId;
           command.mTarget.mType = EAiTargetType::AITARGET_Entity;
-          command.mTarget.mPos = Wm3::Vec3f{0.0f, 0.0f, 0.0f};
+          command.mTarget.mPos = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
           ISSUE_Command(quotaUnits, command, clear);
         }
       }
@@ -2326,7 +2326,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& position = GetIUnitBridge(unit)->GetPosition();
+      const moho::math::Vector3f& position = GetIUnitBridge(unit)->GetPosition();
       minZ = std::min(minZ, position.z);
       maxZ = std::max(maxZ, position.z);
       minX = std::min(minX, position.x);
@@ -2344,7 +2344,7 @@ namespace moho
     const float spanZ = maxZ - minZ;
     const float halfExtent = std::max(spanX, spanZ) * 0.5f;
 
-    Wm3::AxisAlignedBox3f targetBox{};
+    moho::math::AxisAlignedBox3f targetBox{};
     targetBox.Min.x = minX - kBoxMargin;
     targetBox.Min.y = (averageY - halfExtent) - kBoxMargin;
     targetBox.Min.z = minZ - kBoxMargin;

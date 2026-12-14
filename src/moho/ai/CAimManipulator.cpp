@@ -51,8 +51,9 @@
 
 namespace moho
 {
-  Wm3::Vector3f* MultQuadVec(Wm3::Vector3f* dest, const Wm3::Vector3f* vec, const Wm3::Quaternionf* quat);
-  Wm3::Quaternionf ConjugateQuat(const Wm3::Quaternionf& q) noexcept;
+  moho::math::Vector3f*
+  MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
+  moho::math::Quaternionf ConjugateQuat(const moho::math::Quaternionf& q) noexcept;
 } // namespace moho
 
 bool moho::dbg_Ballistics = false;
@@ -188,18 +189,18 @@ namespace
     return std::string(view.data(), view.size());
   }
 
-  [[nodiscard]] const Wm3::Vector3f& InvalidAimVector() noexcept
+  [[nodiscard]] const moho::math::Vector3f& InvalidAimVector() noexcept
   {
     // A function-local static: its first use may be on a sim worker (sim_ParallelPose).
-    static const Wm3::Vector3f invalid = Wm3::Vector3f::NaN();
+    static const moho::math::Vector3f invalid = moho::math::Vector3f::NaN();
     return invalid;
   }
 
   [[nodiscard]] bool IsAimVectorValid(
-    const Wm3::Vector3f& value
+    const moho::math::Vector3f& value
   ) noexcept
   {
-    return Wm3::Vector3f::IsntNaN(value);
+    return moho::math::Vector3f::IsntNaN(value);
   }
 
   /**
@@ -274,12 +275,12 @@ namespace
    * (0x006311CD..0x00631202). Its own function so that `CAimManipulator::EvaluatePoseStep` rebuilds it with
    * the same instructions.
    */
-  [[nodiscard]] Wm3::Quaternionf HeadingRotationFor(
+  [[nodiscard]] moho::math::Quaternionf HeadingRotationFor(
     const float heading
   )
   {
     const float halfHeading = heading * kHalfScale;
-    Wm3::Quaternionf rotation{};
+    moho::math::Quaternionf rotation{};
     rotation.w = fa::cos(halfHeading);
     rotation.x = 0.0f;
     rotation.y = fa::sin(halfHeading);
@@ -288,12 +289,12 @@ namespace
   }
 
   /// `{cos(-p/2), sin(-p/2), 0, 0}`, the barrel quaternion `RotatePitchBone` builds from the pitch (as above).
-  [[nodiscard]] Wm3::Quaternionf PitchRotationFor(
+  [[nodiscard]] moho::math::Quaternionf PitchRotationFor(
     const float pitch
   )
   {
     const float halfPitch = (-pitch) * kHalfScale;
-    Wm3::Quaternionf rotation{};
+    moho::math::Quaternionf rotation{};
     rotation.w = fa::cos(halfPitch);
     rotation.x = fa::sin(halfPitch);
     rotation.y = 0.0f;
@@ -302,11 +303,11 @@ namespace
   }
 
   [[nodiscard]] bool SameBits(
-    const Wm3::Quaternionf& lhs,
-    const Wm3::Quaternionf& rhs
+    const moho::math::Quaternionf& lhs,
+    const moho::math::Quaternionf& rhs
   ) noexcept
   {
-    return std::memcmp(&lhs, &rhs, sizeof(Wm3::Quaternionf)) == 0;
+    return std::memcmp(&lhs, &rhs, sizeof(moho::math::Quaternionf)) == 0;
   }
 
   [[nodiscard]] bool SameBits(
@@ -317,12 +318,12 @@ namespace
     return std::bit_cast<std::uint32_t>(lhs) == std::bit_cast<std::uint32_t>(rhs);
   }
 
-  [[nodiscard]] Wm3::Vector3f ComputeUnitForwardDirection(
+  [[nodiscard]] moho::math::Vector3f ComputeUnitForwardDirection(
     const moho::Unit& unit
   ) noexcept
   {
     const moho::VTransform& transform = unit.GetTransform();
-    Wm3::Vector3f direction{};
+    moho::math::Vector3f direction{};
     direction.y = ((transform.orient_.y * transform.orient_.z) - (transform.orient_.w * transform.orient_.x)) * 2.0f;
     direction.x = ((transform.orient_.x * transform.orient_.z) + (transform.orient_.w * transform.orient_.y)) * 2.0f;
     direction.z =
@@ -337,12 +338,12 @@ namespace
    * Predicts one intercept point for a moving target under constant projectile
    * speed using the original polynomial lead approximation lane.
    */
-  Wm3::Vector3f* PredictInterceptPointConstantSpeed(
-    Wm3::Vector3f* const outIntercept,
-    const Wm3::Vector3f& targetPosition,
-    const Wm3::Vector3f& targetVelocity,
+  moho::math::Vector3f* PredictInterceptPointConstantSpeed(
+    moho::math::Vector3f* const outIntercept,
+    const moho::math::Vector3f& targetPosition,
+    const moho::math::Vector3f& targetVelocity,
     const float projectileSpeed,
-    const Wm3::Vector3f& muzzlePosition
+    const moho::math::Vector3f& muzzlePosition
   )
   {
     const float velocityMagnitude = std::sqrt(
@@ -367,8 +368,10 @@ namespace
 
     const float invDistance = 1.0f / distanceToMuzzle;
     const float invVelocity = 1.0f / velocityMagnitude;
-    const Wm3::Vector3f normalizedDistance{distanceX * invDistance, distanceY * invDistance, distanceZ * invDistance};
-    const Wm3::Vector3f normalizedVelocity{
+    const moho::math::Vector3f normalizedDistance{
+      distanceX * invDistance, distanceY * invDistance, distanceZ * invDistance
+    };
+    const moho::math::Vector3f normalizedVelocity{
       targetVelocity.x * invVelocity,
       targetVelocity.y * invVelocity,
       targetVelocity.z * invVelocity,
@@ -409,13 +412,13 @@ namespace
    * Iteratively predicts one intercept point in horizontal plane using muzzle
    * forward projected speed and target velocity lanes.
    */
-  Wm3::Vector3f* PredictInterceptPointFromForwardVelocity(
-    Wm3::Vector3f* const outIntercept,
-    const Wm3::Quaternionf& muzzleOrientation,
+  moho::math::Vector3f* PredictInterceptPointFromForwardVelocity(
+    moho::math::Vector3f* const outIntercept,
+    const moho::math::Quaternionf& muzzleOrientation,
     const float projectileSpeed,
-    const Wm3::Vector3f& targetPosition,
-    const Wm3::Vector3f& targetVelocity,
-    const Wm3::Vector3f& muzzlePosition
+    const moho::math::Vector3f& targetPosition,
+    const moho::math::Vector3f& targetVelocity,
+    const moho::math::Vector3f& muzzlePosition
   )
   {
     const float forwardProjection =
@@ -472,8 +475,8 @@ namespace
    */
   [[nodiscard]] bool CalculateFiringPitch(
     float* const highArc,
-    const Wm3::Vector3f& muzzlePosition,
-    const Wm3::Vector3f& targetPosition,
+    const moho::math::Vector3f& muzzlePosition,
+    const moho::math::Vector3f& targetPosition,
     const moho::SPhysConstants& physConstants,
     const float muzzleVelocity,
     float* const lowArc
@@ -524,10 +527,10 @@ namespace
    * multiples of pi where Intel and AMD argument reduction differ), so matching
    * the binary bit for bit and staying deterministic across CPUs both hold.
    */
-  Wm3::Vector3f* CalculateFiringDirection(
-    Wm3::Vector3f* const outDirection,
-    const Wm3::Vector3f& from,
-    const Wm3::Vector3f& to,
+  moho::math::Vector3f* CalculateFiringDirection(
+    moho::math::Vector3f* const outDirection,
+    const moho::math::Vector3f& from,
+    const moho::math::Vector3f& to,
     const float pitch
   )
   {
@@ -688,7 +691,7 @@ moho::CAimManipulator::CAimManipulator(
     const std::size_t boneCount = static_cast<std::size_t>(skel->mBones.end() - bonesBegin);
     if (boneA < boneCount) {
       const SAniSkelBone& bone = bonesBegin[boneA];
-      const Wm3::Quaternionf& ori = bone.mBoneTransform.orient_;
+      const moho::math::Quaternionf& ori = bone.mBoneTransform.orient_;
 
       const RUnitBlueprintWeapon* const weaponBlueprint = this->mUnitWepBlueprint;
       // 0x006305F1..0x00630604: the unrounded `fpatan` result is `faddp`ed to
@@ -887,7 +890,7 @@ bool moho::CAimManipulator::ManipulatorUpdate()
         this->mResetTime = this->mResetPoseTime;
       }
 
-      Wm3::Vector3f aimDirection{};
+      moho::math::Vector3f aimDirection{};
       (void)Aim(&aimDirection, target);
       if (!IsAimVectorValid(aimDirection)) {
         weapon->SetAimReachable(false);
@@ -901,7 +904,7 @@ bool moho::CAimManipulator::ManipulatorUpdate()
     }
   } else {
     if (this->mResetTime <= 0) {
-      const Wm3::Vector3f forwardDirection{0.0f, 0.0f, 1.0f};
+      const moho::math::Vector3f forwardDirection{0.0f, 0.0f, 1.0f};
       (void)Track(forwardDirection, kTrackingModeWorldSpace);
     } else {
       --this->mResetTime;
@@ -1036,9 +1039,9 @@ std::uint8_t moho::CAimManipulator::EvaluatePoseStep(
 
   // SetAimReachable(true), SetAimingAt(invalid) on every path below; the can-fire latch gets mOnTarget, false
   // on the paths taken here, when the labels match (a set latch counts as a change without comparing them).
-  const Wm3::Vector3f& invalid = InvalidAimVector();
+  const moho::math::Vector3f& invalid = InvalidAimVector();
   const bool weaponSteady = weapon->mUnknown174 == 1u &&
-    std::memcmp(&weapon->mAimingAt, &invalid, sizeof(Wm3::Vector3f)) == 0 && weapon->mCanFire == 0u;
+    std::memcmp(&weapon->mAimingAt, &invalid, sizeof(moho::math::Vector3f)) == 0 && weapon->mCanFire == 0u;
   const bool selfSteady = weaponSteady && !this->mOnTarget && !this->mTriggered;
 
   const bool shouldTrackTarget = this->mEnabled || !aimsStraightOnDisable;
@@ -1057,7 +1060,7 @@ std::uint8_t moho::CAimManipulator::EvaluatePoseStep(
     return kPoseWriteHeadingPitch; // the countdown changes
   }
 
-  const Wm3::Vector3f forwardDirection{0.0f, 0.0f, 1.0f};
+  const moho::math::Vector3f forwardDirection{0.0f, 0.0f, 1.0f};
   bool shared = false;
   const bool trackSteady = TrackWouldHold(forwardDirection, kTrackingModeWorldSpace, shared);
   outSteady = selfSteady && trackSteady;
@@ -1134,7 +1137,7 @@ bool moho::CAimManipulator::RotationsMatchAngles() const
  * needed: the paths that call it this way store false in mOnTarget afterwards.
  */
 bool moho::CAimManipulator::TrackWouldHold(
-  const Wm3::Vector3f& targetDirection,
+  const moho::math::Vector3f& targetDirection,
   const std::uint8_t trackingModeFlags,
   bool& outShared
 ) const
@@ -1205,15 +1208,15 @@ bool moho::CAimManipulator::TrackWouldHold(
  * Computes one muzzle-relative aiming direction for the current target using
  * lead prediction and optional ballistic correction paths.
  */
-Wm3::Vector3f* moho::CAimManipulator::Aim(
-  Wm3::Vector3f* const outDirection,
+moho::math::Vector3f* moho::CAimManipulator::Aim(
+  moho::math::Vector3f* const outDirection,
   CAiTarget* const target
 )
 {
   UnitWeapon* const weapon = this->mWeapon.GetObjectPtr();
   RUnitBlueprintWeapon* const weaponBlueprint = (weapon != nullptr) ? weapon->mWeaponBlueprint : nullptr;
 
-  Wm3::Vector3f aimDirection = InvalidAimVector();
+  moho::math::Vector3f aimDirection = InvalidAimVector();
 
   CAniPoseBone* muzzleBone = nullptr;
   if (this->mOwnerActor != nullptr && this->mOwnerActor->mPriorPose.get() != nullptr) {
@@ -1242,27 +1245,27 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
   }
 
   const VTransform& muzzleTransform = muzzleBone->GetCompositeTransform();
-  Wm3::Quaternionf muzzleOrientation = muzzleTransform.orient_;
-  Wm3::Vector3f muzzlePosition = muzzleTransform.pos_;
+  moho::math::Quaternionf muzzleOrientation = muzzleTransform.orient_;
+  moho::math::Vector3f muzzlePosition = muzzleTransform.pos_;
   if (unit != nullptr && unit->IsMobile()) {
     // 0x006319B3..0x006319C1: a virtual call through slot +0x3C of the Entity
     // subobject, the same slot the target velocity uses below -- so this is
     // `Unit::GetVelocity` (0x006A9C90, the motion velocity for ground units),
     // not the base position-delta `Entity::GetVelocity`.
-    const Wm3::Vector3f unitVelocity = unit->GetVelocity();
+    const moho::math::Vector3f unitVelocity = unit->GetVelocity();
     muzzlePosition.x += unitVelocity.x;
     muzzlePosition.y += unitVelocity.y;
     muzzlePosition.z += unitVelocity.z;
   }
 
-  Wm3::Vector3f targetVelocity{0.0f, 0.0f, 0.0f};
+  moho::math::Vector3f targetVelocity{0.0f, 0.0f, 0.0f};
   if (target != nullptr) {
     if (Entity* const targetEntity = target->targetEntity.GetObjectPtr(); targetEntity != nullptr) {
       targetVelocity = targetEntity->GetVelocity();
     }
   }
 
-  Wm3::Vector3f targetPosition{0.0f, 0.0f, 0.0f};
+  moho::math::Vector3f targetPosition{0.0f, 0.0f, 0.0f};
   if (target != nullptr) {
     targetPosition = target->GetTargetPosGun(false);
   }
@@ -1272,7 +1275,7 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
   // A target whose motion already ran this tick (one constructed before the
   // shooter, so earlier in the entity list) is already where the lead would
   // put it, and leading it again aimed a tick ahead of it.
-  Wm3::Vector3f predictedImpact = targetPosition;
+  moho::math::Vector3f predictedImpact = targetPosition;
   if (
     target != nullptr && (!SCFA_IsSimFixActive(EScfaSimFix::AimLeadOncePerTick) || IsTargetStillToMoveThisTick(*target))
   ) {
@@ -1302,7 +1305,7 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
     weaponBlueprint != nullptr && weaponBlueprint->LeadTarget != 0u && target != nullptr &&
     target->targetType == EAiTargetType::AITARGET_Entity
   ) {
-    const Wm3::Vector3f scaledTargetVelocity{
+    const moho::math::Vector3f scaledTargetVelocity{
       targetVelocity.x * kAimVelocityScale,
       targetVelocity.y * kAimVelocityScale,
       targetVelocity.z * kAimVelocityScale,
@@ -1341,12 +1344,12 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
 
       if (dbg_Ballistics && sim->CheatsEnabled()) {
         if (CDebugCanvas* const debugCanvas = sim->GetDebugCanvas(); debugCanvas != nullptr) {
-          const Wm3::Quaternionf aimOrientation = COORDS_Orient(aimDirection);
+          const moho::math::Quaternionf aimOrientation = COORDS_Orient(aimDirection);
           debugCanvas->AddWireCoords(muzzlePosition, aimOrientation, 2.0f);
-          const Wm3::Quaternionf identityOrientation = Wm3::Quaternionf::Identity();
+          const moho::math::Quaternionf identityOrientation = moho::math::Quaternionf::Identity();
           debugCanvas->AddWireCoords(predictedImpact, identityOrientation, 2.0f);
 
-          const Wm3::Vector3f gravityStep{
+          const moho::math::Vector3f gravityStep{
             sim->mPhysConstants->mGravity.x * kAimGravityStepScale,
             sim->mPhysConstants->mGravity.y * kAimGravityStepScale,
             sim->mPhysConstants->mGravity.z * kAimGravityStepScale,
@@ -1355,7 +1358,7 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
           debugCanvas->AddParabolaClosedForm(predictedImpact, muzzlePosition, -highArc, velocityStep, gravityStep.y);
           debugCanvas->AddParabolaClosedForm(predictedImpact, muzzlePosition, -lowArc, velocityStep, gravityStep.y);
 
-          const Wm3::Vector3f steppedVelocity{
+          const moho::math::Vector3f steppedVelocity{
             aimDirection.x * velocityStep,
             aimDirection.y * velocityStep,
             aimDirection.z * velocityStep,
@@ -1365,7 +1368,7 @@ Wm3::Vector3f* moho::CAimManipulator::Aim(
       }
     }
   } else {
-    Wm3::Vector3f directionToTarget{
+    moho::math::Vector3f directionToTarget{
       predictedImpact.x - muzzlePosition.x,
       predictedImpact.y - muzzlePosition.y,
       predictedImpact.z - muzzlePosition.z,
@@ -1529,7 +1532,7 @@ void moho::CAimManipulator::SetFiringArc(
  * own disassembly and are scalar-first too.
  */
 std::uint8_t moho::CAimManipulator::CheckTracking(
-  const Wm3::Vector3f& targetDirection,
+  const moho::math::Vector3f& targetDirection,
   CAniPoseBone* const watchBone,
   const float minAngleCenter,
   const float maxAngleHalfRange,
@@ -1574,7 +1577,7 @@ std::uint8_t moho::CAimManipulator::CheckTracking(
  * binary has it inline).
  */
 moho::CAimManipulator::STrackedAngle moho::CAimManipulator::ComputeTrackedAngle(
-  const Wm3::Vector3f& targetDirection,
+  const moho::math::Vector3f& targetDirection,
   const CAniPoseBone* const watchBone,
   const float minAngleCenter,
   const float maxAngleHalfRange,
@@ -1582,7 +1585,7 @@ moho::CAimManipulator::STrackedAngle moho::CAimManipulator::ComputeTrackedAngle(
   const std::uint8_t trackingModeFlags
 ) const
 {
-  Wm3::Vector3f transformedTarget = targetDirection;
+  moho::math::Vector3f transformedTarget = targetDirection;
 
   if ((trackingModeFlags & kTrackingModeWorldSpace) == 0u) {
     const VTransform& compositeTransform = watchBone->GetCompositeTransform();
@@ -1590,9 +1593,9 @@ moho::CAimManipulator::STrackedAngle moho::CAimManipulator::ComputeTrackedAngle(
     // 0x00630A3C/0x00630A41 subtract lanes 1-3 from the zero constant
     // `dword_E4F748`: the ordinary scalar-first conjugate, same as
     // `VTransform::Inverse` (0x0046FBF0).
-    const Wm3::Quaternionf inverseOrientation = ConjugateQuat(compositeTransform.orient_);
+    const moho::math::Quaternionf inverseOrientation = ConjugateQuat(compositeTransform.orient_);
 
-    const Wm3::Vector3f sourceTarget = targetDirection;
+    const moho::math::Vector3f sourceTarget = targetDirection;
     MultQuadVec(&transformedTarget, &sourceTarget, &inverseOrientation);
   }
 
@@ -1608,13 +1611,13 @@ moho::CAimManipulator::STrackedAngle moho::CAimManipulator::ComputeTrackedAngle(
     // quaternion are written as `(cos, sin, 0, 0)`: 0x00630ADC/0x00630AE4 zero
     // the last two lanes, 0x00630AE2 `fcos` stores lane 0 and 0x00630AEE
     // `fsin` stores lane 1. Scalar-first, so this is a rotation about X.
-    Wm3::Quaternionf pitchBasis{};
+    moho::math::Quaternionf pitchBasis{};
     pitchBasis.w = fa::cos(halfCenter);
     pitchBasis.x = fa::sin(halfCenter);
     pitchBasis.y = 0.0f;
     pitchBasis.z = 0.0f;
 
-    Wm3::Vector3f pitchSpaceTarget{};
+    moho::math::Vector3f pitchSpaceTarget{};
     MultQuadVec(&pitchSpaceTarget, &transformedTarget, &pitchBasis);
     currentAngleLane = &this->mPitch;
     // 0x00630B04 calls `Moho::COORDS_Pitch(Wm3::Vector3<float> const&)` (0x0050B710),
@@ -1697,7 +1700,7 @@ void moho::CAimManipulator::RotatePitchBone(
  * start/stop tracking script callbacks on tracking state transitions.
  */
 bool moho::CAimManipulator::Track(
-  const Wm3::Vector3f& targetDirection,
+  const moho::math::Vector3f& targetDirection,
   const std::uint8_t trackingModeFlags
 )
 {
@@ -2186,8 +2189,8 @@ void moho::CAimManipulator::MemberDeserialize(
   archive->ReadBool(&mUnknownBoolE1);
   archive->ReadInt(&mResetPoseTime);
   archive->ReadInt(&mResetTime);
-  archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &mHeadingRot, ownerRef);
-  archive->Read(gpg::RTypeOf<Wm3::Quaternionf>(), &mPitchRot, ownerRef);
+  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
+  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
   archive->ReadFloat(&mHeadingOffset);
 
   // Engine addition (keyframes): `MemberSerialize`'s exact-mode tail.
@@ -2251,8 +2254,8 @@ void moho::CAimManipulator::MemberSerialize(
   archive->WriteBool(mUnknownBoolE1);
   archive->WriteInt(mResetPoseTime);
   archive->WriteInt(mResetTime);
-  archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &mHeadingRot, ownerRef);
-  archive->Write(gpg::RTypeOf<Wm3::Quaternionf>(), &mPitchRot, ownerRef);
+  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
+  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
   archive->WriteFloat(mHeadingOffset);
 
   // Engine addition (keyframes): the cached physics as it is, which may be null or an older

@@ -5,8 +5,8 @@
 #include <cstddef>
 
 #include "moho/script/CScriptObject.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Sphere3.h"
 
 namespace moho
 {
@@ -82,7 +82,7 @@ namespace moho
      * current world-space bounding sphere into `outSphere`. Leaves `outSphere`
      * untouched when no mesh instance is bound, and returns it either way.
      */
-    Wm3::Sphere3f& GetWorldSphere(Wm3::Sphere3f& outSphere) const;
+    moho::math::Sphere3f& GetWorldSphere(moho::math::Sphere3f& outSphere) const;
 
     /**
      * Address: 0x0086AFC0 (FUN_0086AFC0)
@@ -96,7 +96,7 @@ namespace moho
      * current world-space axis-aligned bounds into `outBounds`. Leaves
      * `outBounds` untouched when no mesh instance is bound.
      */
-    Wm3::AxisAlignedBox3f& GetWorldBounds(Wm3::AxisAlignedBox3f& outBounds) const;
+    moho::math::AxisAlignedBox3f& GetWorldBounds(moho::math::AxisAlignedBox3f& outBounds) const;
 
   public:
     MeshInstance* mMeshInstance = nullptr; // +0x34

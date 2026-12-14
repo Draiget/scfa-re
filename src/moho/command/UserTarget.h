@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "moho/misc/WeakPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -59,7 +59,7 @@ namespace moho
 
     UserTargetType targetType{UserTargetType::None}; // +0x00
     WeakPtr<UserEntity> targetEntity;                // +0x04
-    Wm3::Vector3<float> position;                    // +0x0C
+    moho::math::Vector3<float> position;             // +0x0C
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(UserTarget, targetEntity) == 0x04, "UserTarget::targetEntity offset must be 0x04");

@@ -8,8 +8,8 @@
 #include "gpg/gal/TextureContext.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/ID3DTextureSheet.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace moho
 {
@@ -56,7 +56,7 @@ namespace moho
      * What it does:
      * Copies retained texture width/height into caller output.
      */
-    Wm3::Vector3f* GetDimensions(Wm3::Vector3f* outDimensions) override;
+    moho::math::Vector3f* GetDimensions(moho::math::Vector3f* outDimensions) override;
 
     /**
      * Address: 0x0043CF70 (FUN_0043CF70)
@@ -66,7 +66,7 @@ namespace moho
      * What it does:
      * Writes zeroed original-dimensions payload into caller output lane.
      */
-    Wm3::Vector2i* GetOriginalDimensions(Wm3::Vector2i* outDimensions) override;
+    moho::math::Vector2i* GetOriginalDimensions(moho::math::Vector2i* outDimensions) override;
 
     /**
      * Address: 0x0043E680 (FUN_0043E680)

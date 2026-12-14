@@ -52,21 +52,21 @@ namespace moho
      *
      * VFTable SLOT: 1
      */
-    CUnitMotion* SetWaypoints(const Wm3::Vector3f* waypoints, int waypointCount) override;
+    CUnitMotion* SetWaypoints(const moho::math::Vector3f* waypoints, int waypointCount) override;
 
     /**
      * Address: 0x005D2110 (FUN_005D2110)
      *
      * VFTable SLOT: 2
      */
-    int GetWaypoints(Wm3::Vector3f* outWaypoints) const override;
+    int GetWaypoints(moho::math::Vector3f* outWaypoints) const override;
 
     /**
      * Address: 0x005D2170 (FUN_005D2170)
      *
      * VFTable SLOT: 3
      */
-    Wm3::Vector3f GetWaypoint() const override;
+    moho::math::Vector3f GetWaypoint() const override;
 
     /**
      * Address: 0x005D21B0 (FUN_005D21B0)
@@ -87,7 +87,7 @@ namespace moho
      *
      * VFTable SLOT: 6
      */
-    void SetCol(ECollisionType type, const Wm3::Vector3f& position) override;
+    void SetCol(ECollisionType type, const moho::math::Vector3f& position) override;
 
     /**
      * Address: 0x005D21D0 (FUN_005D21D0)
@@ -158,7 +158,7 @@ namespace moho
     /**
      * Address: 0x005D3680 (FUN_005D3680, Moho::CAiSteeringImpl::UpdatePath)
      */
-    void UpdatePath(int pathMode, const Wm3::Vector3f& destination, bool allowContinuation);
+    void UpdatePath(int pathMode, const moho::math::Vector3f& destination, bool allowContinuation);
 
     /**
      * Address: 0x005D3740 (FUN_005D3740, Moho::CAiSteeringImpl::CheckCollisions)
@@ -185,8 +185,12 @@ namespace moho
      * Address: 0x005D2480 (FUN_005D2480, func_TrySnapPosToWaypoint)
      */
     [[nodiscard]]
-    static Wm3::Vector3f
-    TrySnapPosToWaypoint(const CAiSteeringImpl& steering, int index, const Wm3::Vector3f& currentPos, float tolerance);
+    static moho::math::Vector3f TrySnapPosToWaypoint(
+      const CAiSteeringImpl& steering,
+      int index,
+      const moho::math::Vector3f& currentPos,
+      float tolerance
+    );
 
   public:
     static gpg::RType* sType;
@@ -197,15 +201,15 @@ namespace moho
 #endif
 
     SCFA_PACKED_PLACE(Unit* mOwnerUnit);                       // +0x20
-    SCFA_PACKED_PLACE(Wm3::Vector3f mWaypoints[4]);            // +0x24
+    SCFA_PACKED_PLACE(moho::math::Vector3f mWaypoints[4]);     // +0x24
     SCFA_PACKED_PLACE(std::int32_t mWaypointCount);            // +0x54
     SCFA_PACKED_PLACE(std::int32_t mCurrentWaypointIndex);     // +0x58
     SCFA_PACKED_PLACE(ELayer mMovementLayer);                  // +0x5C
     SCFA_PACKED_PLACE(CUnitMotion* mUnitMotion);               // +0x60
     SCFA_PACKED_PLACE(SCollisionInfo mCollisionInfo);          // +0x64
     SCFA_PACKED_PLACE(CAiPathSpline* mPath);                   // +0x80
-    SCFA_PACKED_PLACE(Wm3::Vector3f mCollisionAvoidTarget);    // +0x84
-    SCFA_PACKED_PLACE(Wm3::Vector3f mDestination);             // +0x90
+    SCFA_PACKED_PLACE(moho::math::Vector3f mCollisionAvoidTarget); // +0x84
+    SCFA_PACKED_PLACE(moho::math::Vector3f mDestination);          // +0x90
     SCFA_PACKED_PLACE(std::uint8_t mNeedsWaypointRefresh);     // +0x9C
     SCFA_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc1);        // +0x9D
     SCFA_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc2);        // +0x9E
@@ -213,15 +217,15 @@ namespace moho
     SCFA_PACKED_PLACE(std::uint8_t mPausedForStateTransition); // +0xA0
     SCFA_PACKED_PLACE(std::uint8_t mPadA1[3]);                 // +0xA1
     SCFA_RETAIL_PLACE(Unit* mOwnerUnit);                       // +0x20
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mWaypoints[4]);            // +0x24
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mWaypoints[4]);     // +0x24
     SCFA_RETAIL_PLACE(std::int32_t mWaypointCount);            // +0x54
     SCFA_RETAIL_PLACE(std::int32_t mCurrentWaypointIndex);     // +0x58
     SCFA_RETAIL_PLACE(ELayer mMovementLayer);                  // +0x5C
     SCFA_RETAIL_PLACE(CUnitMotion* mUnitMotion);               // +0x60
     SCFA_RETAIL_PLACE(SCollisionInfo mCollisionInfo);          // +0x64
     SCFA_RETAIL_PLACE(CAiPathSpline* mPath);                   // +0x80
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mCollisionAvoidTarget);    // +0x84
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mDestination);             // +0x90
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mCollisionAvoidTarget); // +0x84
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mDestination);          // +0x90
     SCFA_RETAIL_PLACE(std::uint8_t mNeedsWaypointRefresh);     // +0x9C
     SCFA_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc1);        // +0x9D
     SCFA_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc2);        // +0x9E

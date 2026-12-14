@@ -491,7 +491,7 @@ namespace
     }
     void CreateProp(
       const char*,
-      Wm3::Vec3f const&
+      moho::math::Vector3f const&
     ) override
     {
       Note(ECmdStreamOp::CMDST_CreateProp);
@@ -565,7 +565,7 @@ namespace
     void SetCommandCells(
       CmdId,
       gpg::core::FastVector<SOCellPos> const&,
-      Wm3::Vector3<float> const&
+      moho::math::Vector3<float> const&
     ) override
     {
       Note(ECmdStreamOp::CMDST_SetCommandCells);
@@ -594,7 +594,7 @@ namespace
     }
     void ExecuteDebugCommand(
       const char*,
-      Wm3::Vector3<float> const&,
+      moho::math::Vector3<float> const&,
       uint32_t,
       BVSet<EntId, EntIdUniverse> const&
     ) override

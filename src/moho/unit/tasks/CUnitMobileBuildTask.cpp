@@ -6,8 +6,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "Wm3Quaternion.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Quaternion.h"
+#include "moho/math/Vector3.h"
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/containers/Rect2.h"
 #include "gpg/core/containers/ReadArchive.h"
@@ -90,7 +90,7 @@ namespace
   }
 
   [[nodiscard]] moho::SOCellPos BuildPlacementCellFromTargetPosition(
-    const Wm3::Vector3f& targetPosition,
+    const moho::math::Vector3f& targetPosition,
     const moho::RUnitBlueprint* const blueprint
   )
   {
@@ -107,10 +107,10 @@ namespace
     return buildCell;
   }
 
-  [[nodiscard]] Wm3::Vector3f ResolveBuildPlacementPosition(
+  [[nodiscard]] moho::math::Vector3f ResolveBuildPlacementPosition(
     const moho::Sim* const sim,
     const moho::RUnitBlueprint* const blueprint,
-    const Wm3::Vector3f& targetPosition
+    const moho::math::Vector3f& targetPosition
   )
   {
     if (sim == nullptr || sim->mMapData == nullptr || blueprint == nullptr) {
@@ -122,7 +122,7 @@ namespace
   }
 
   [[nodiscard]] gpg::Rect2i BuildRectFromPlacementPosition(
-    const Wm3::Vector3f& placementPosition,
+    const moho::math::Vector3f& placementPosition,
     const moho::RUnitBlueprint* const blueprint
   )
   {
@@ -141,7 +141,7 @@ namespace
   }
 
   [[nodiscard]] gpg::Rect2f BuildSkirtFromPlacementPosition(
-    const Wm3::Vector3f& placementPosition,
+    const moho::math::Vector3f& placementPosition,
     const moho::RUnitBlueprint* const blueprint
   )
   {
@@ -171,9 +171,9 @@ namespace moho
     , mBuildHelper()
     , mCommand(nullptr)
     , mBlueprint(nullptr)
-    , mBuildPosition(Wm3::Vector3f{0.0f, 0.0f, 1.0f})
-    , mBuildOrientation(Wm3::Quatf{0.0f, 0.0f, 0.0f, 0.0f})
-    , mBuildDirection(Wm3::Vector3f::Zero())
+    , mBuildPosition(moho::math::Vector3f{0.0f, 0.0f, 1.0f})
+    , mBuildOrientation(moho::math::Quaternionf{0.0f, 0.0f, 0.0f, 0.0f})
+    , mBuildDirection(moho::math::Vector3f::Zero())
     , mPlacementRetryCount(0)
     , mBuildUnit{}
     , mPendingBuildEntity{}
@@ -192,9 +192,9 @@ namespace moho
   CUnitMobileBuildTask::CUnitMobileBuildTask(
     CCommandTask* const dispatchTask,
     const RUnitBlueprint* const blueprint,
-    const Wm3::Vector3f& buildPosition,
-    const Wm3::Quatf& buildOrientation,
-    const Wm3::Vector3f& buildDirection
+    const moho::math::Vector3f& buildPosition,
+    const moho::math::Quaternionf& buildOrientation,
+    const moho::math::Vector3f& buildDirection
   )
     : CCommandTask(dispatchTask)
     , Listener<ECommandEvent>()
@@ -233,7 +233,7 @@ namespace moho
     const std::uint8_t sizeZ = mBlueprint->mFootprint.mSizeZ;
     const float queryRadius = static_cast<float>(sizeX > sizeZ ? sizeX : sizeZ);
 
-    const Wm3::Sphere3f querySphere{mBuildPosition, queryRadius};
+    const moho::math::Sphere3f querySphere{mBuildPosition, queryRadius};
     gpg::core::FastVectorN<CollisionResult, 10> collisions{};
     mSim->mOGrid->ForAllEntitiesIterator(collisions, ENTITYTYPE_Unit, querySphere);
 
@@ -247,7 +247,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vec3f& unitPos = unit->GetPosition();
+      const moho::math::Vector3f& unitPos = unit->GetPosition();
       const float deltaX = unitPos.x - mBuildPosition.x;
       const float deltaZ = unitPos.z - mBuildPosition.z;
       if (std::sqrt(deltaX * deltaX + deltaZ * deltaZ) > 0.0f) {
@@ -292,19 +292,21 @@ namespace moho
     const int maxX = minX + static_cast<int>(sizeX);
     const int maxZ = minZ + static_cast<int>(sizeZ);
 
-    Wm3::Vector3f boxCenter{
+    moho::math::Vector3f boxCenter{
       static_cast<float>(maxX + minX) * 0.5f, mBuildPosition.y, static_cast<float>(maxZ + minZ) * 0.5f
     };
-    Wm3::Vector3f boxExtents{static_cast<float>(maxX - minX) * 0.5f, 1000.0f, static_cast<float>(maxZ - minZ) * 0.5f};
-    const VAxes3 boxAxes{Wm3::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
-    const Wm3::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
+    moho::math::Vector3f boxExtents{
+      static_cast<float>(maxX - minX) * 0.5f, 1000.0f, static_cast<float>(maxZ - minZ) * 0.5f
+    };
+    const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
+    const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
     gpg::core::FastVectorN<CollisionResult, 10> collisions{};
     mSim->mOGrid->CollectEntitiesInBox(collisions, ENTITYTYPE_Prop, queryBox);
 
     Entity* nearest = nullptr;
     float nearestDistSq = gpg::pInf;
-    const Wm3::Vec3f& builderPos = mUnit->GetPosition();
+    const moho::math::Vector3f& builderPos = mUnit->GetPosition();
     for (const CollisionResult& hit : collisions) {
       Entity* const entity = hit.sourceEntity;
       if (entity == nullptr || entity->IsProp() == nullptr) {
@@ -314,7 +316,7 @@ namespace moho
       if (propBp == nullptr || !EntityCategory::HasBlueprint(propBp, obstructsBuild)) {
         continue;
       }
-      const Wm3::Vec3f& propPos = entity->GetPositionWm3();
+      const moho::math::Vector3f& propPos = entity->GetCurrentPosition();
       const float dx = builderPos.x - propPos.x;
       const float dy = builderPos.y - propPos.y;
       const float dz = builderPos.z - propPos.z;
@@ -339,7 +341,7 @@ namespace moho
       if (_stricmp(associatedBp.GetString(), rebuildId.c_str()) != 0) {
         continue;
       }
-      const Wm3::Vec3f& propPos = nearest->GetPositionWm3();
+      const moho::math::Vector3f& propPos = nearest->GetCurrentPosition();
       const float cdx = mBuildPosition.x - propPos.x;
       const float cdz = mBuildPosition.z - propPos.z;
       // 0x005F7255-0x005F7260: `comiss 1e-6, distSq` / `jbe` also breaks out
@@ -399,11 +401,11 @@ namespace moho
         return 1;
       }
       if (mUnit->IsMobile()) {
-        const Wm3::Vec3f& startPos = mUnit->GetPosition();
+        const moho::math::Vector3f& startPos = mUnit->GetPosition();
         const SCoordsVec2 startCoords{startPos.x, startPos.z};
         const bool fits = mUnit->GetFootprint().FitsAt(startCoords, *mSim->mOGrid) != static_cast<EOccupancyCaps>(0u);
 
-        const Wm3::Vec3f& builderPos = mUnit->GetPosition();
+        const moho::math::Vector3f& builderPos = mUnit->GetPosition();
         const float ddx = builderPos.x - mBuildPosition.x;
         const float ddz = builderPos.z - mBuildPosition.z;
         const SFootprint& fp = mUnit->GetFootprint();
@@ -433,7 +435,7 @@ namespace moho
           moveSkirt.z0 = moveSkirt.z0 - 1.0f;
           moveSkirt.x1 = moveSkirt.x1 + 1.0f;
           moveSkirt.z1 = moveSkirt.z1 + 1.0f;
-          Wm3::Vector3f moveTarget{mBuildPosition.x, mBuildPosition.y, mBuildPosition.z};
+          moho::math::Vector3f moveTarget{mBuildPosition.x, mBuildPosition.y, mBuildPosition.z};
           const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
           (void)mUnit->PrepareMove(1, &moveTarget, &moveSkirt, useWholeMap);
           const SCoordsVec2 moveCoords{moveTarget.x, moveTarget.z};
@@ -450,7 +452,7 @@ namespace moho
     }
 
     case TASKSTATE_Waiting: {
-      const Wm3::Vec3f& builderPos = mUnit->GetPosition();
+      const moho::math::Vector3f& builderPos = mUnit->GetPosition();
       const float ddx = builderPos.x - mBuildPosition.x;
       const float ddz = builderPos.z - mBuildPosition.z;
       const SFootprint& fp = mUnit->GetFootprint();
@@ -479,7 +481,7 @@ namespace moho
         // height, so the build beam pointed at the wrong altitude for every
         // structure whose skirt and mesh height disagree.
         const float aimY = (mBlueprint->mSizeY * 0.5f) + mBlueprint->mCollisionOffsetY + mBuildPosition.y;
-        builder->BuilderSetAimTarget(Wm3::Vector3f{mBuildPosition.x, aimY, mBuildPosition.z});
+        builder->BuilderSetAimTarget(moho::math::Vector3f{mBuildPosition.x, aimY, mBuildPosition.z});
       }
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUnitStateBuildingMask);
@@ -503,15 +505,15 @@ namespace moho
       // 0x005F7948: the flattened forward goes through `NormalizeVectorInto`
       // (0x0044F7E0, zero only at length 0); the direction to the site
       // through Wm3 `Normalize` (0x00452AF0) at 0x005F7989.
-      const Wm3::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
-      Wm3::Vector3f forward{};
+      const moho::math::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
+      moho::math::Vector3f forward{};
       (void)NormalizeVectorInto(&forward, flatForward);
-      const Wm3::Vec3f& builderPos = mUnit->GetPosition();
-      Wm3::Vector3f toTarget{mBuildPosition.x - builderPos.x, 0.0f, mBuildPosition.z - builderPos.z};
+      const moho::math::Vector3f& builderPos = mUnit->GetPosition();
+      moho::math::Vector3f toTarget{mBuildPosition.x - builderPos.x, 0.0f, mBuildPosition.z - builderPos.z};
       (void)toTarget.Normalize();
       // 0x005F7990-0x005F79B8: summed `(z + y) + x`.
       const float dot = ((forward.z * toTarget.z) + (forward.y * toTarget.y)) + (forward.x * toTarget.x);
-      const Wm3::Vector3f zeroFacing{0.0f, 0.0f, 0.0f};
+      const moho::math::Vector3f zeroFacing{0.0f, 0.0f, 0.0f};
       if (dot > 0.94999999f) {
         mUnit->UnitMotion->SetFacing(zeroFacing);
         mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
@@ -618,7 +620,7 @@ namespace moho
         return 1;
       }
       Unit* const builtUnit = mBuildUnit.GetObjectPtr();
-      const Wm3::Vector3f zeroDir{0.0f, 0.0f, 0.0f};
+      const moho::math::Vector3f zeroDir{0.0f, 0.0f, 0.0f};
       if (builtUnit != nullptr && !mBlueprint->General.SeedUnit.name.empty()) {
         EntitySetTemplate<Unit> dispatchSet{};
         (void)dispatchSet.Add(builtUnit);
@@ -631,8 +633,8 @@ namespace moho
       ) {
         EntitySetTemplate<Unit> dispatchSet{};
         (void)dispatchSet.Add(builtUnit);
-        const Wm3::Vec3f& unitPos = builtUnit->GetPosition();
-        const Wm3::Vector3f rallyPos{
+        const moho::math::Vector3f& unitPos = builtUnit->GetPosition();
+        const moho::math::Vector3f rallyPos{
           unitPos.x + mBuildDirection.x, unitPos.y + mBuildDirection.y, unitPos.z + mBuildDirection.z
         };
         SSTICommandIssueData moveData(EUnitCommandType::UNITCOMMAND_Move);
@@ -676,7 +678,7 @@ namespace moho
     if (mUnit != nullptr) {
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUnitStateBuildingMask);
       if (mUnit->AiBuilder != nullptr) {
-        mUnit->AiBuilder->BuilderSetAimTarget(Wm3::Vector3f::Zero());
+        mUnit->AiBuilder->BuilderSetAimTarget(moho::math::Vector3f::Zero());
       }
     }
 
@@ -761,7 +763,7 @@ namespace moho
     // sim map so the build lands on the grid.
     const RUnitBlueprint& blueprint = *mBlueprint;
     const SFootprint& footprint = blueprint.mFootprint;
-    const Wm3::Vec3f targetPos = mCommand->mTarget.GetTargetPosGun(false);
+    const moho::math::Vector3f targetPos = mCommand->mTarget.GetTargetPosGun(false);
 
     const SOCellPos originCell{
       static_cast<std::int16_t>(
@@ -818,9 +820,9 @@ namespace moho
   CUnitMobileBuildTask* CUnitMobileBuildTask::Create(
     CCommandTask* const dispatchTask,
     const RUnitBlueprint* const blueprint,
-    const Wm3::Vector3f& buildPosition,
-    const Wm3::Quatf& buildOrientation,
-    const Wm3::Vector3f& buildDirection
+    const moho::math::Vector3f& buildPosition,
+    const moho::math::Quaternionf& buildOrientation,
+    const moho::math::Vector3f& buildDirection
   )
   {
     auto* const raw = static_cast<CUnitMobileBuildTask*>(::operator new(sizeof(CUnitMobileBuildTask), std::nothrow));
@@ -878,9 +880,9 @@ namespace moho
     mBlueprint = blueprint;
 
     // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mBuildPosition, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Quaternion<float>>(), &mBuildOrientation, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3<float>>(), &mBuildDirection, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
     // 8. placement-retry counter (offset 0xB4) via the virtual ReadInt slot.
     archive->ReadInt(&mPlacementRetryCount);
@@ -933,9 +935,9 @@ namespace moho
     gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
 
     // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mBuildPosition, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Quaternion<float>>(), &mBuildOrientation, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3<float>>(), &mBuildDirection, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
     // 8. placement-retry counter (offset 0xB4) via the virtual WriteInt slot.
     archive->WriteInt(mPlacementRetryCount);

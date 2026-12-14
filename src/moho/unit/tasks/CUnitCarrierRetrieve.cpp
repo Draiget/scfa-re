@@ -289,7 +289,7 @@ namespace moho
         // (only the cell is consumed by SNavGoal), aim the motion lane at
         // the water layer, and wait for the surface motion in Waiting.
         const SFootprint& footprint = mUnit->GetFootprint();
-        const Wm3::Vec3f& worldPos = mUnit->GetPosition();
+        const moho::math::Vector3f& worldPos = mUnit->GetPosition();
         const SOCellPos surfaceCell = footprint.ToCellPos(worldPos);
         SNavGoal surfaceGoal(surfaceCell);
         (void)surfaceGoal;

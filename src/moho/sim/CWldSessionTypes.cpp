@@ -153,10 +153,10 @@ namespace moho
     , mReserved5C(-1)
   {
     mMouseDragEnd.mHitValid = 0u;
-    mMouseDragEnd.mMouseWorldPos = Wm3::Vector3f(0.0f, 0.0f, 0.0f);
+    mMouseDragEnd.mMouseWorldPos = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
     mMouseDragEnd.SetHoveredEntity(nullptr);
     mMouseDragEnd.mIsDragger = -1;
-    mMouseDragEnd.mMouseScreenPos = Wm3::Vector2f(0.0f, 0.0f);
+    mMouseDragEnd.mMouseScreenPos = moho::math::Vector2f(0.0f, 0.0f);
   }
 
   /**
@@ -477,7 +477,7 @@ namespace moho
     constexpr std::uint32_t kBuildPreviewInvalidColor = 0xD8D80000u;
 
     [[nodiscard]] SCoordsVec2 BuildPreviewCoordsFromWorldPosition(
-      const Wm3::Vector3f& worldPosition
+      const moho::math::Vector3f& worldPosition
     ) noexcept
     {
       return SCoordsVec2{worldPosition.x, worldPosition.z};
@@ -517,7 +517,7 @@ namespace moho
      * the preview color, and snaps the preview transform to the occupation result.
      */
     [[nodiscard]] std::uint32_t ApplyBuildTemplatePlacementPreviewStatus(
-      const Wm3::Vector3f& worldPosition,
+      const moho::math::Vector3f& worldPosition,
       const RUnitBlueprint* const buildBlueprint,
       VTransform& previewTransform,
       CWldSession& session,
@@ -547,7 +547,7 @@ namespace moho
      */
     [[nodiscard]] VTransform* ApplyCommandModeBuildPlacementPreviewStatus(
       const CommandModeData& commandMode,
-      const Wm3::Vector3f& worldPosition,
+      const moho::math::Vector3f& worldPosition,
       CWldSession& session,
       VTransform& previewTransform,
       std::uint32_t& outPreviewColor
@@ -577,17 +577,17 @@ namespace moho
    * `GetLastQueuedUserCommandAnchor` returns). Forwards to
    * `ResolveCommandIssueTargetPosition` (FUN_0081CFD0).
    */
-  Wm3::Vector3f ResolveLastQueuedCommandAnchorPosition(
+  moho::math::Vector3f ResolveLastQueuedCommandAnchorPosition(
     const UserCommandIssueHelper* const record
   )
   {
-    Wm3::Vector3f out{};
+    moho::math::Vector3f out{};
     (void)ResolveCommandIssueTargetPosition(&out, *record);
     return out;
   }
 
   std::uint32_t EvaluateBuildTemplatePlacementPreview(
-    const Wm3::Vector3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     const RUnitBlueprint* const buildBlueprint,
     CWldSession& session,
     VTransform& previewTransform
@@ -601,7 +601,7 @@ namespace moho
 
   std::uint32_t EvaluateCommandModeBuildPlacementPreview(
     const CommandModeData& commandMode,
-    const Wm3::Vector3f& worldPosition,
+    const moho::math::Vector3f& worldPosition,
     CWldSession& session,
     VTransform& previewTransform
   )

@@ -15,7 +15,7 @@
 #include "moho/projectile/CProjectileAttributes.h"
 #include "moho/projectile/ProjectileStartupRegistrations.h"
 #include "moho/sim/EImpactTypeTypeInfo.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -226,9 +226,9 @@ namespace moho
     // so the base would land exactly here. `InstanceCounter<Projectile>` is a
     // base (declared after `Entity`); it is empty, so it takes no bytes.
     SCFA_PACKED_PLACE(WeakPtr<Entity> mLauncherWeak);                     // +0x278
-    SCFA_PACKED_PLACE(Wm3::Vector3f mVelocity);                           // +0x280
-    SCFA_PACKED_PLACE(Wm3::Vector3f mLocalAngularVelocity);               // +0x28C
-    SCFA_PACKED_PLACE(Wm3::Vector3f mScaleVelocity);                      // +0x298
+    SCFA_PACKED_PLACE(moho::math::Vector3f mVelocity);                    // +0x280
+    SCFA_PACKED_PLACE(moho::math::Vector3f mLocalAngularVelocity);        // +0x28C
+    SCFA_PACKED_PLACE(moho::math::Vector3f mScaleVelocity);               // +0x298
     SCFA_PACKED_PLACE(float mImpactInterpolation);                        // +0x2A4
     SCFA_PACKED_PLACE(bool mCollideSurface);                              // +0x2A8
     SCFA_PACKED_PLACE(bool mDoCollision);                                 // +0x2A9
@@ -241,13 +241,13 @@ namespace moho
     SCFA_PACKED_PLACE(float mTurnRateDegrees);                            // +0x2B0
     SCFA_PACKED_PLACE(float mMaxSpeed);                                   // +0x2B4
     SCFA_PACKED_PLACE(float mAcceleration);                               // +0x2B8
-    SCFA_PACKED_PLACE(Wm3::Vector3f mBallisticAcceleration);              // +0x2BC
+    SCFA_PACKED_PLACE(moho::math::Vector3f mBallisticAcceleration);       // +0x2BC
     SCFA_PACKED_PLACE(CAiTarget mTargetPosData);                          // +0x2EC
     SCFA_PACKED_PLACE(WeakPtr<Entity> mCollidedEntityWeak);               // +0x328
     SCFA_PACKED_PLACE(std::uint32_t mLifetimeEnd);                        // +0x330
     SCFA_PACKED_PLACE(bool mBelowWater);                                  // +0x334
     SCFA_PACKED_PLACE(bool mDirectAwayFromGround);                        // +0x340
-    SCFA_PACKED_PLACE(Wm3::Vector3f mGroundDirection);                    // +0x344
+    SCFA_PACKED_PLACE(moho::math::Vector3f mGroundDirection);             // +0x344
     SCFA_PACKED_PLACE(CProjectileAttributes mAttributes);                 // +0x368
     ManyToOneBroadcaster<EProjectileImpactEvent> mImpactEventBroadcaster; // +0x270
 
@@ -255,9 +255,9 @@ namespace moho
     SCFA_RETAIL_PLACE(WeakPtr<Entity> mLauncherWeak); // +0x278
 
     /** World-space velocity in units per tick; integrated every `MotionTick`. */
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mVelocity);             // +0x280
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mLocalAngularVelocity); // +0x28C
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mScaleVelocity);        // +0x298
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mVelocity);             // +0x280
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mLocalAngularVelocity); // +0x28C
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mScaleVelocity);        // +0x298
 
     /**
      * Fraction of the current tick's swept segment at which the earliest hit
@@ -278,7 +278,7 @@ namespace moho
     SCFA_RETAIL_PLACE(float mTurnRateDegrees);               // +0x2B0
     SCFA_RETAIL_PLACE(float mMaxSpeed);                      // +0x2B4
     SCFA_RETAIL_PLACE(float mAcceleration);                  // +0x2B8
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mBallisticAcceleration); // +0x2BC
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mBallisticAcceleration); // +0x2BC
 
     float mDamage;              // +0x2C8
     float mDamageRadius;        // +0x2CC
@@ -292,12 +292,12 @@ namespace moho
      * steering toward this point after the live target is lost rather than
      * giving up.
      */
-    Wm3::Vector3f mCachedAimPoint;    // +0x30C
+    moho::math::Vector3f mCachedAimPoint; // +0x30C
     bool mKeepLastAimLatch;           // +0x318
     std::uint8_t pad_0319_031B[0x03]; // +0x319
 
     /** Earliest hit found this tick, and what it hit; both reset by `Impact()`. */
-    Wm3::Vector3f mImpactPosition;       // +0x31C
+    moho::math::Vector3f mImpactPosition;                   // +0x31C
     SCFA_RETAIL_PLACE(WeakPtr<Entity> mCollidedEntityWeak); // +0x328
 
     SCFA_RETAIL_PLACE(std::uint32_t mLifetimeEnd); // +0x330
@@ -309,12 +309,12 @@ namespace moho
     std::int32_t mGroundTick;         // +0x33C
     SCFA_RETAIL_PLACE(bool mDirectAwayFromGround); // +0x340
     std::uint8_t pad_0341_0343[0x03]; // +0x341
-    SCFA_RETAIL_PLACE(Wm3::Vector3f mGroundDirection); // +0x344
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mGroundDirection); // +0x344
     float mBounceVelocityDamping;     // +0x350
 
     /** Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached. */
     std::int32_t mZigZagNextTick;      // +0x354
-    Wm3::Vector3f mZigZagRandomOffset; // +0x358
+    moho::math::Vector3f mZigZagRandomOffset; // +0x358
 
     EImpactType mImpactType;           // +0x364
     SCFA_RETAIL_PLACE(CProjectileAttributes mAttributes); // +0x368

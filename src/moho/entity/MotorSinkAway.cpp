@@ -162,7 +162,7 @@ namespace moho
     Entity* const entity
   )
   {
-    VTransform tran = entity->GetTransformWm3();
+    VTransform tran = entity->GetCurrentTransform();
     tran.pos_.y = (mSinkDeltaY * 0.1f) + tran.pos_.y;
     entity->SetPendingTransform(tran, 1.0f);
   }

@@ -14,9 +14,9 @@
 #include "moho/sim/CollisionShape.h"
 #include "moho/sim/SFootprint.h"
 #include "platform/PlatformDefines.h"
-#include "Wm3Sphere3.h"
-#include "Wm3Vector3.h"
-#include "Wm3AxisAlignedBox3.h"
+#include "moho/math/Sphere3.h"
+#include "moho/math/Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
 
 namespace moho
 {
@@ -39,8 +39,8 @@ namespace moho
   struct EntityLineCollision
   {
     Entity* entity;              // +0x00
-    Wm3::Vec3f direction;        // +0x04
-    Wm3::Vec3f position;         // +0x10
+    moho::math::Vector3f direction; // +0x04
+    moho::math::Vector3f position;  // +0x10
     float distanceFromLineStart; // +0x1C
   };
   SCFA_LAYOUT_ASSERT(sizeof(EntityLineCollision) == 0x20, "EntityLineCollision size must be 0x20");
@@ -391,8 +391,8 @@ namespace moho
      */
     void GetEntityCollisionsInLine(
       gpg::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
-      const Wm3::Vec3f& lineStart,
-      const Wm3::Vec3f& lineEnd
+      const moho::math::Vector3f& lineStart,
+      const moho::math::Vector3f& lineEnd
     );
 
     /**
@@ -406,7 +406,7 @@ namespace moho
      * out-of-line copy has no callers.
      */
     int GatherUnmarkedEntities(
-      const Wm3::AxisAlignedBox3f& bounds,
+      const moho::math::AxisAlignedBox3f& bounds,
       EEntityType flags,
       gpg::core::FastVectorInline<Entity*>& outEntities
     );
@@ -422,7 +422,7 @@ namespace moho
     void CollectEntitiesInBox(
       gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
       EEntityType flags,
-      const Wm3::Box3f& box
+      const moho::math::Box3f& box
     );
 
 #if SCFA_ARCH_64BIT
@@ -440,7 +440,7 @@ namespace moho
      */
     void CollectPatrolCandidates(
       gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
-      const Wm3::Box3f& box,
+      const moho::math::Box3f& box,
       const void* owner
     );
     static void ReleasePatrolCandidates(const void* owner) noexcept;
@@ -457,7 +457,7 @@ namespace moho
     void ForAllEntitiesIterator(
       gpg::core::FastVectorInline<CollisionResult>& outCollisions,
       EEntityType flags,
-      const Wm3::Sphere3f& sphere
+      const moho::math::Sphere3f& sphere
     );
 
     /**
@@ -514,7 +514,7 @@ namespace moho
    * truncates toward zero instead of flooring/ceiling, and it forces width and
    * height to at least 1 where this one allows an empty rect.
    */
-  CollisionDBRect* func_AABoxToRect(CollisionDBRect* out, const Wm3::AxisAlignedBox3f& box);
+  CollisionDBRect* func_AABoxToRect(CollisionDBRect* out, const moho::math::AxisAlignedBox3f& box);
 
   /**
    * Address: 0x00720770 (FUN_00720770, Moho::struct_poi::RectFreeOfUnits)
@@ -544,7 +544,7 @@ namespace moho
     float radius,
     COGrid& grid,
     EEntityType type,
-    const Wm3::Vector3f& center,
+    const moho::math::Vector3f& center,
     std::uint64_t skipArmies = 0u // engine addition (sim_TargetSkipAllyCells): armies whose units the caller drops
   );
 
@@ -559,7 +559,7 @@ namespace moho
    */
   void GatherUnmarkedUnitsInBox(
     COGrid& grid,
-    const Wm3::AxisAlignedBox3f& box,
+    const moho::math::AxisAlignedBox3f& box,
     gpg::core::FastVectorInline<CollisionResult>& into
   );
 
@@ -579,8 +579,8 @@ namespace moho
   [[nodiscard]] bool SweptPathBlockedByUnit(
     COGrid& grid,
     Unit* unit,
-    const Wm3::Vector3f& fromCenter,
-    const Wm3::Vector3f& toCenter,
+    const moho::math::Vector3f& fromCenter,
+    const moho::math::Vector3f& toCenter,
     int mode
   );
 

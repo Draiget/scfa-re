@@ -70,7 +70,7 @@ namespace moho
       std::int32_t* outMaxValue
     ) = 0;
     virtual std::uint16_t* EmitCollisionQuad(
-      const Wm3::Vector3f* corners,
+      const moho::math::Vector3f* corners,
       std::int32_t* outIndexStart,
       std::uint32_t* outIndexCount,
       std::int32_t* outRectStart,
@@ -258,7 +258,7 @@ namespace moho
      * appends six triangle-index words to the collision index lane.
      */
     std::uint16_t* EmitCollisionQuad(
-      const Wm3::Vector3f* corners,
+      const moho::math::Vector3f* corners,
       std::int32_t* outIndexStart,
       std::uint32_t* outIndexCount,
       std::int32_t* outRectStart,
@@ -463,7 +463,7 @@ namespace moho
      * is assigned from in `FUN_0080D530` being copied via
      * `Assign12ByteVectorRange` (`FastVectorInsertLanes.cpp`).
      */
-    gpg::core::FastVectorN<Wm3::Vector3f, 6> mClipPolygonScratch; // +0xCD2D0
+    gpg::core::FastVectorN<moho::math::Vector3f, 6> mClipPolygonScratch; // +0xCD2D0
     std::uint16_t mLookup[0x40000];                               // +0xCD328
   };
 

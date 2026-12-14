@@ -58,13 +58,13 @@ namespace
     return static_cast<std::int16_t>(std::lrintf(value));
   }
 
-  [[nodiscard]] Wm3::Box3f BuildAxisAlignedCollisionProbe(
-    const Wm3::Vector3f& center,
+  [[nodiscard]] moho::math::Box3f BuildAxisAlignedCollisionProbe(
+    const moho::math::Vector3f& center,
     const float extentX,
     const float extentZ
   ) noexcept
   {
-    Wm3::Box3f probe{};
+    moho::math::Box3f probe{};
     probe.Center[0] = center.x;
     probe.Center[1] = center.y;
     probe.Center[2] = center.z;
@@ -105,7 +105,7 @@ namespace
   {
     const moho::SFootprint& footprint = targetUnit.GetFootprint();
 
-    Wm3::Vector3f center = targetUnit.GetPosition();
+    moho::math::Vector3f center = targetUnit.GetPosition();
     if (HasPositionChanged(targetUnit) && targetUnit.AiNavigator != nullptr) {
       center = targetUnit.AiNavigator->GetGoalPos();
     }
@@ -125,8 +125,8 @@ namespace
     const moho::Unit& targetUnit
   ) noexcept
   {
-    const Wm3::Vector3f ownerPos = ownerUnit.GetPosition();
-    const Wm3::Vector3f targetPos = targetUnit.GetPosition();
+    const moho::math::Vector3f ownerPos = ownerUnit.GetPosition();
+    const moho::math::Vector3f targetPos = targetUnit.GetPosition();
     const moho::SFootprint& ownerFootprint = ownerUnit.GetFootprint();
 
     moho::SOCellPos destination{};
@@ -163,11 +163,11 @@ namespace
 
   [[nodiscard]] bool IsAtFootprintOriginCell(
     const moho::Unit& unit,
-    const Wm3::Vector3f& worldPos
+    const moho::math::Vector3f& worldPos
   ) noexcept
   {
     const moho::SFootprint& footprint = unit.GetFootprint();
-    const Wm3::Vector3f unitPos = unit.GetPosition();
+    const moho::math::Vector3f unitPos = unit.GetPosition();
 
     const int unitCellX = static_cast<int>(std::lrintf(unitPos.x - (static_cast<float>(footprint.mSizeX) * 0.5f)));
     const int unitCellZ = static_cast<int>(std::lrintf(unitPos.z - (static_cast<float>(footprint.mSizeZ) * 0.5f)));
@@ -247,7 +247,7 @@ namespace moho
     mTarget.targetIsMobile = false;
     mTarget.PickTargetPoint();
 
-    mTargetPosition = Wm3::Vector3f::Zero();
+    mTargetPosition = moho::math::Vector3f::Zero();
     mDestination.x = static_cast<std::int16_t>(-0x8000);
     mDestination.z = static_cast<std::int16_t>(-0x8000);
     mHasMobileTarget = false;
@@ -278,7 +278,7 @@ namespace moho
 
     mTarget.targetType = EAiTargetType::AITARGET_None;
     mTarget.targetEntity.ClearLinkState();
-    mTarget.position = Wm3::Vector3f::Zero();
+    mTarget.position = moho::math::Vector3f::Zero();
     mTarget.targetPoint = -1;
     mTarget.targetIsMobile = false;
     if (target != nullptr) {
@@ -289,7 +289,7 @@ namespace moho
       mTarget.targetIsMobile = target->targetIsMobile;
     }
 
-    mTargetPosition = Wm3::Vector3f::Zero();
+    mTargetPosition = moho::math::Vector3f::Zero();
     mDestination.x = static_cast<std::int16_t>(-0x8000);
     mDestination.z = static_cast<std::int16_t>(-0x8000);
     mHasMobileTarget = false;
@@ -331,7 +331,7 @@ namespace moho
         CAiTarget desiredTarget{};
         desiredTarget.targetType = EAiTargetType::AITARGET_None;
         desiredTarget.targetEntity.ClearLinkState();
-        desiredTarget.position = Wm3::Vector3f::Zero();
+        desiredTarget.position = moho::math::Vector3f::Zero();
         desiredTarget.targetPoint = -1;
         desiredTarget.targetIsMobile = false;
         attacker->SetDesiredTarget(&desiredTarget);
@@ -496,7 +496,7 @@ namespace moho
    * coordinates, then routes through `SetDestinationCellGoal`.
    */
   void CUnitMeleeAttackTargetTask::SetDestinationGoalFromWorldPosition(
-    const Wm3::Vector3f& worldPosition
+    const moho::math::Vector3f& worldPosition
   )
   {
     const SFootprint& footprint = static_cast<moho::CCommandTask*>(this)->mUnit->GetFootprint();
@@ -547,7 +547,7 @@ namespace moho
   void CUnitMeleeAttackTargetTask::UpdateTarget()
   {
     if (mFormation != nullptr) {
-      const Wm3::Vector3f targetPos = mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f targetPos = mTarget.GetTargetPosGun(false);
       SCoordsVec2 formationCenter{};
       formationCenter.x = targetPos.x;
       formationCenter.z = targetPos.z;
@@ -600,12 +600,12 @@ namespace moho
   bool CUnitMeleeAttackTargetTask::InRange()
   {
     Unit* const unit = static_cast<moho::CCommandTask*>(this)->mUnit;
-    const Wm3::Vector3f unitPosition = unit->GetPosition();
+    const moho::math::Vector3f unitPosition = unit->GetPosition();
 
     float deltaX = 0.0f;
     float deltaZ = 0.0f;
     if (mTarget.HasTarget()) {
-      const Wm3::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
+      const moho::math::Vector3f targetPosition = mTarget.GetTargetPosGun(false);
       deltaX = unitPosition.x - targetPosition.x;
       deltaZ = unitPosition.z - targetPosition.z;
     } else {
@@ -694,16 +694,16 @@ namespace moho
         return false;
       }
 
-      const Wm3::Vector3f destinationCenter{
+      const moho::math::Vector3f destinationCenter{
         static_cast<float>(mDestination.x) + (static_cast<float>(ownerFootprint.mSizeX) * 0.5f),
         0.0f,
         static_cast<float>(mDestination.z) + (static_cast<float>(ownerFootprint.mSizeZ) * 0.5f),
       };
       const float halfSizeX = static_cast<float>(ownerFootprint.mSizeX) * 0.5f;
       const float halfSizeZ = static_cast<float>(ownerFootprint.mSizeZ) * 0.5f;
-      const Wm3::Box3f outerProbe =
+      const moho::math::Box3f outerProbe =
         BuildAxisAlignedCollisionProbe(destinationCenter, halfSizeX + 1.0f, halfSizeZ + 1.0f);
-      const Wm3::Box3f innerProbe = BuildAxisAlignedCollisionProbe(destinationCenter, halfSizeX, halfSizeZ);
+      const moho::math::Box3f innerProbe = BuildAxisAlignedCollisionProbe(destinationCenter, halfSizeX, halfSizeZ);
 
       CollisionResult collisionResult{};
       return targetEntity->CollisionExtents->CollideBox(&outerProbe, &collisionResult) &&
@@ -712,11 +712,11 @@ namespace moho
 
     SCoordsVec2 targetCenterXZ{};
     if (HasPositionChanged(*targetEntity) && targetUnit->AiNavigator != nullptr) {
-      const Wm3::Vector3f targetGoalPos = targetUnit->AiNavigator->GetGoalPos();
+      const moho::math::Vector3f targetGoalPos = targetUnit->AiNavigator->GetGoalPos();
       targetCenterXZ.x = targetGoalPos.x;
       targetCenterXZ.z = targetGoalPos.z;
     } else {
-      const Wm3::Vector3f targetPosition = targetUnit->GetPosition();
+      const moho::math::Vector3f targetPosition = targetUnit->GetPosition();
       targetCenterXZ.x = targetPosition.x;
       targetCenterXZ.z = targetPosition.z;
     }
@@ -783,7 +783,7 @@ namespace moho
       CAiTarget desiredTarget{};
       desiredTarget.targetType = EAiTargetType::AITARGET_None;
       desiredTarget.targetEntity.ClearLinkState();
-      desiredTarget.position = Wm3::Vector3f::Zero();
+      desiredTarget.position = moho::math::Vector3f::Zero();
       desiredTarget.targetPoint = -1;
       desiredTarget.targetIsMobile = false;
       unit->AiAttacker->SetDesiredTarget(&desiredTarget);
@@ -792,7 +792,7 @@ namespace moho
     if (mFormation != nullptr) {
       if (mHasMobileTarget) {
         UpdatePosition();
-        const Wm3::Vector3f targetPos = mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPos = mTarget.GetTargetPosGun(false);
         mFormation->SetCoords(SCoordsVec2{targetPos.x, targetPos.z});
       } else {
         if (!mFormation->Contains(unit, true)) {
@@ -913,7 +913,7 @@ namespace moho
             (void)updatedTarget.UpdateTarget(unit->GetFocusEntity());
             mTarget = updatedTarget;
 
-            const Wm3::Vector3f reserveCenter =
+            const moho::math::Vector3f reserveCenter =
               COORDS_ToWorldPos(unit->SimulationRef->mMapData, mDestination, unit->GetFootprint());
             const SCoordsVec2 reserveCenterXZ{reserveCenter.x, reserveCenter.z};
             gpg::Rect2i reserveRect{};
@@ -966,7 +966,7 @@ namespace moho
 
     CAiAttackerImpl* const ownerAttacker = ownerUnit->AiAttacker;
     CAiReconDBImpl* const reconDb = ownerArmy->GetReconDB();
-    const Wm3::Vector3f ownerPosition = ownerUnit->GetPosition();
+    const moho::math::Vector3f ownerPosition = ownerUnit->GetPosition();
     const float guardScanRadius = ownerUnit->GetBlueprint()->AI.GuardScanRadius;
 
     // 0x00616437: `func_EntitiesAroundPoint`, whose own range test is `r*r > d*d` (0x007224B5).
@@ -1018,7 +1018,7 @@ namespace moho
         continue;
       }
 
-      const Wm3::Vector3f candidatePosition = candidateUnit->GetPosition();
+      const moho::math::Vector3f candidatePosition = candidateUnit->GetPosition();
       const float dx = ownerPosition.x - candidatePosition.x;
       const float dz = ownerPosition.z - candidatePosition.z;
       float weightedScore = (dx * dx) + (dz * dz);
@@ -1144,7 +1144,7 @@ namespace moho
         return 5;
       }
 
-      const Wm3::Vector3f reserveCenter =
+      const moho::math::Vector3f reserveCenter =
         COORDS_ToWorldPos(unit->SimulationRef->mMapData, mDestination, unit->GetFootprint());
       const SCoordsVec2 reserveCenterXZ{reserveCenter.x, reserveCenter.z};
       gpg::Rect2i reserveRect{};
@@ -1193,7 +1193,7 @@ namespace moho
       if (!InRange()) {
         if (navigator == nullptr || navigator->GetStatus() != AINAVSTATUS_Idle) {
           if (mHasMobileTarget && mTarget.HasTarget()) {
-            const Wm3::Vector3f targetPos = mTarget.GetTargetPosGun(false);
+            const moho::math::Vector3f targetPos = mTarget.GetTargetPosGun(false);
             const float dx = mTargetPosition.x - targetPos.x;
             const float dy = mTargetPosition.y - targetPos.y;
             const float dz = mTargetPosition.z - targetPos.z;
@@ -1221,7 +1221,7 @@ namespace moho
 
     case TASKSTATE_Complete: {
       const SFootprint& ownerFootprint = unit->GetFootprint();
-      const Wm3::Vector3f destinationCenter{
+      const moho::math::Vector3f destinationCenter{
         static_cast<float>(mDestination.x) + (static_cast<float>(ownerFootprint.mSizeX) * 0.5f),
         0.0f,
         static_cast<float>(mDestination.z) + (static_cast<float>(ownerFootprint.mSizeZ) * 0.5f),
@@ -1236,7 +1236,7 @@ namespace moho
         CAiTarget clearTarget{};
         clearTarget.targetType = EAiTargetType::AITARGET_Entity;
         clearTarget.targetEntity.ClearLinkState();
-        clearTarget.position = Wm3::Vector3f::Zero();
+        clearTarget.position = moho::math::Vector3f::Zero();
         clearTarget.targetPoint = -1;
         clearTarget.targetIsMobile = false;
         clearTarget.PickTargetPoint();
@@ -1253,7 +1253,7 @@ namespace moho
       return -2;
 
     case TASKSTATE_6: {
-      const Wm3::Vector3f currentPosition = unit->GetPosition();
+      const moho::math::Vector3f currentPosition = unit->GetPosition();
       const SCoordsVec2 centerXZ{currentPosition.x, currentPosition.z};
       gpg::Rect2i reserveRect{};
       COORDS_ToGridRect(&reserveRect, centerXZ, unit->GetFootprint());
@@ -1302,7 +1302,7 @@ namespace moho
     mFormation = static_cast<CAiFormationInstance*>(formationBase);
 
     archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
 
     bool hasMobileTarget = mHasMobileTarget;
     archive->ReadBool(&hasMobileTarget);
@@ -1354,7 +1354,7 @@ namespace moho
     gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
 
     archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
     archive->WriteBool(mHasMobileTarget);
     archive->WriteBool(mIgnoreFormationUpdates);
     archive->WriteBool(mNeedsNavigatorGoalUpdate);

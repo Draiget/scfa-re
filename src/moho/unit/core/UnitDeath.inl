@@ -97,7 +97,7 @@ void Unit::Kill(
   // The sea feels a hull going down (render only: the water simulation reads it, nothing feeds back).
   // (an aircraft going down splashes where it lands: CUnitMotion, OnImpact on the water)
   if (blueprint != nullptr && !IsBeingBuilt() && mVarDat.mLayerMask != LAYER_Air) {
-    const Wm3::Vec3f& deathPosition = GetPositionWm3();
+    const moho::math::Vector3f& deathPosition = GetCurrentPosition();
     SimWaterUnitDeath(
       deathPosition.x, deathPosition.y, deathPosition.z, blueprint->Economy.BuildCostMass, GetArmyIndex()
     );

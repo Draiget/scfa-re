@@ -6,8 +6,8 @@
 
 #include <memory>
 #include "platform/Platform.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 // On Linux, the POSIX stand-ins (platform/posix/win32): <d3d9types.h> declares D3DLOCKED_RECT
 // and <Windows.h> RECT.
@@ -49,7 +49,7 @@ namespace moho
      * What it does:
      * Writes retained texture dimensions to caller output.
      */
-    virtual Wm3::Vector3f* GetDimensions(Wm3::Vector3f* outDimensions) = 0;
+    virtual moho::math::Vector3f* GetDimensions(moho::math::Vector3f* outDimensions) = 0;
 
     /**
      * Address: 0x00A82547 (_purecall slot)
@@ -59,7 +59,7 @@ namespace moho
      * What it does:
      * Writes retained original texture dimensions into caller output.
      */
-    virtual Wm3::Vector2i* GetOriginalDimensions(Wm3::Vector2i* outDimensions) = 0;
+    virtual moho::math::Vector2i* GetOriginalDimensions(moho::math::Vector2i* outDimensions) = 0;
 
     /**
      * Address: 0x00A82547 (_purecall slot)

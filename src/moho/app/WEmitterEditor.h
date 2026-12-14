@@ -170,7 +170,7 @@ namespace moho
      * Paints one span of the curve's tangent envelope between the given key and its neighbour
      * (clamped to the visible time range at either end), then the curve line across it.
      */
-    void DrawKeyEnvelopeSpan(ImDrawList& drawList, float originX, float originY, const Wm3::Vector3f* key) const;
+    void DrawKeyEnvelopeSpan(ImDrawList& drawList, float originX, float originY, const moho::math::Vector3f* key) const;
 
     /**
      * Address: 0x00662180 (FUN_00662180)
@@ -178,7 +178,7 @@ namespace moho
      * What it does:
      * Draws one key's 5x5 grab handle, cyan when selected and red otherwise.
      */
-    void DrawKeyHandle(ImDrawList& drawList, float originX, float originY, const Wm3::Vector3f* key) const;
+    void DrawKeyHandle(ImDrawList& drawList, float originX, float originY, const moho::math::Vector3f* key) const;
 
     /**
      * Address: 0x006621F0 (FUN_006621F0, OnPaint) with the binary's mouse handlers
@@ -237,7 +237,7 @@ namespace moho
     void WriteCurveScript(gpg::TextWriter& writer) const;
 
     // Cursor into `mCurve.mKeys` naming the selected key; `mCurve.mKeys.end()` for none.
-    Wm3::Vector3f* mSelectedKey = nullptr;
+    moho::math::Vector3f* mSelectedKey = nullptr;
     SEfxCurve mCurve;
     // Pixels per unit on each axis, recomputed by Draw.
     float mViewTimeScale = 1.0f;
@@ -339,7 +339,7 @@ namespace moho
      * menus, the preview effect, the parameter controls, the time slider and the curve panels,
      * and finally pushes everything into the effect once.
      */
-    WEmitterEditor(UserEntity* attachEntity, const Wm3::Vector3f& spawnPosition, const char* boneName);
+    WEmitterEditor(UserEntity* attachEntity, const moho::math::Vector3f& spawnPosition, const char* boneName);
 
     /**
      * Address: 0x00666F40 (FUN_00666F40, Moho::WEmitterWx::~WEmitterWx)
@@ -495,7 +495,7 @@ namespace moho
 
   public:
     Sim* mSim = nullptr;
-    Wm3::Vector3f mSpawnPosition;
+    moho::math::Vector3f mSpawnPosition;
     // The text fields (the binary's window ids 556, 557, 559, 560, 563, 565).
     std::array<char, 32> mLifetimeText{};
     std::array<char, 32> mRepeatTimeText{};

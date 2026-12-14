@@ -86,7 +86,7 @@ namespace moho
     const GeomCamera3& cameraArg,
     const std::uint32_t requestIdArg,
     MeshInstance* const meshInstanceArg,
-    const Wm3::Quatf& orientationArg,
+    const moho::math::Quaternionf& orientationArg,
     const std::uint32_t colorArg,
     const gpg::Rect2f& outputRectArg,
     const std::shared_ptr<ID3DTextureSheet>& outputSheetArg

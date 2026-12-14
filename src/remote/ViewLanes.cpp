@@ -109,7 +109,7 @@ namespace scfa::remote
         if (sim.mCurBeat <= 1u || entity == nullptr) {
           return true;
         }
-        const Wm3::Vec3f position = entity->GetPositionWm3();
+        const moho::math::Vector3f position = entity->GetCurrentPosition();
         return ViewCanSeePoint(sim, army, position, false) || ViewCanSeePoint(sim, army, position, true);
       };
       facts.wroteUnderFocus = [this, view](const std::string_view key) {

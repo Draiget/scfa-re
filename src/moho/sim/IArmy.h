@@ -11,8 +11,8 @@
 #include "ESquadClass.h"
 #include "SSTIArmyConstantData.h"
 #include "SSTIArmyVariableData.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {

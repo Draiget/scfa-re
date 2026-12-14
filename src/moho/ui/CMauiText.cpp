@@ -305,14 +305,14 @@ void moho::CMauiText::DoRender(
     }
   }
 
-  const Wm3::Vector3f xAxis{textScale, 0.0f, 0.0f};
-  const Wm3::Vector3f yAxis{0.0f, -textScale, 0.0f};
+  const moho::math::Vector3f xAxis{textScale, 0.0f, 0.0f};
+  const moho::math::Vector3f yAxis{0.0f, -textScale, 0.0f};
 
   // Optional drop shadow, offset by (+1, +1).
   if (mDropShadow) {
     const std::uint32_t shadowColor = this->AdjustARGBAlpha(mColor & 0xFF000000u);
     const float shadowMaxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : gpg::NaN;
-    const Wm3::Vector3f shadowOrigin{originX + textScale, baselineY + textScale, 0.0f};
+    const moho::math::Vector3f shadowOrigin{originX + textScale, baselineY + textScale, 0.0f};
     (void)font->Render(text, primBatcher, shadowOrigin, xAxis, yAxis, shadowColor, 1.0f, shadowMaxAdvance);
   }
 
@@ -325,7 +325,7 @@ void moho::CMauiText::DoRender(
   const std::uint32_t alphaMagnitude = static_cast<std::uint32_t>(static_cast<std::int64_t>(alphaScaled));
   const std::uint32_t color = (mColor & 0x00FFFFFFu) - (alphaMagnitude << 24);
 
-  const Wm3::Vector3f origin{originX, baselineY, 0.0f};
+  const moho::math::Vector3f origin{originX, baselineY, 0.0f};
   (void)font->Render(text, primBatcher, origin, xAxis, yAxis, color, 1.0f, maxAdvance);
 }
 

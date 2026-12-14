@@ -13,7 +13,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "Wm3Box3.h"
+#include "moho/math/Box3.h"
 #include "gpg/core/containers/ArchiveSerialization.h"
 #include "gpg/core/containers/FastVector.h"
 #include "gpg/core/containers/ReadArchive.h"
@@ -63,7 +63,7 @@ namespace
     // `Wm3__Box3f__RType` global with a file-static lazily-resolved cache.
     static gpg::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(Wm3::Box3<float>));
+      cached = gpg::LookupRType(typeid(moho::math::Box3<float>));
     }
     return cached;
   }
@@ -77,7 +77,7 @@ namespace
    * equivalent named constant so the recovered behavior uses a typed quaternion
    * instead of a raw data-address dereference.
    */
-  const Wm3::Quaternionf kSearchBoxYawQuat{0.70710677f, 0.0f, 0.70710677f, 0.0f};
+  const moho::math::Quaternionf kSearchBoxYawQuat{0.70710677f, 0.0f, 0.70710677f, 0.0f};
 
   /**
    * Length threshold (`dword_DFF0AC` = 0.001f) below which the patrol leg
@@ -236,7 +236,7 @@ namespace moho
         if (CAiAttackerImpl* const attacker = unit->AiAttacker; attacker != nullptr) {
           CAiTarget clearTarget{};
           clearTarget.targetType = EAiTargetType::AITARGET_None;
-          clearTarget.position = Wm3::Vector3f{0.0f, 0.0f, 0.0f};
+          clearTarget.position = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
           clearTarget.targetPoint = -1;
           clearTarget.targetIsMobile = false;
           attacker->SetDesiredTarget(&clearTarget);
@@ -312,7 +312,7 @@ namespace moho
     // (5) Reset the owner unit's guarded position to the zero vector
     // (0x0061B21F..0x0061B250: three `movss` stores from the shared `vec0`
     // zero-vector global into `Unit::GuardedPos`).
-    mUnit->GuardedPos = Wm3::Vector3f::Zero();
+    mUnit->GuardedPos = moho::math::Vector3f::Zero();
   }
 
   /**
@@ -396,7 +396,7 @@ namespace moho
       }
 
       const SFootprint& footprint = unit->GetFootprint();
-      const Wm3::Vec3f& position = unit->GetPosition();
+      const moho::math::Vector3f& position = unit->GetPosition();
       const auto originX = static_cast<std::int16_t>(
         static_cast<int>(std::lrintf(position.x - static_cast<float>(footprint.mSizeX) * 0.5f))
       );
@@ -460,7 +460,7 @@ namespace moho
     const float guardScanRadius = unit->GetBlueprint()->AI.GuardScanRadius;
     Entity* const bestEnemy = attacker->FindBestEnemy(primaryWeapon, &overlappingBlips, guardScanRadius, 0);
     if (bestEnemy != nullptr) {
-      const Wm3::Vec3f& selfPos = unit->GetPosition();
+      const moho::math::Vector3f& selfPos = unit->GetPosition();
       const float dz = bestEnemy->mVarDat.mCurTransform.pos_.z - selfPos.z;
       const float dx = bestEnemy->mVarDat.mCurTransform.pos_.x - selfPos.x;
       const float distance = std::sqrt(dz * dz + dx * dx);
@@ -648,7 +648,7 @@ namespace moho
       }
 
       // Weighted squared distance from this unit to the candidate; keep nearest.
-      const Wm3::Vec3f& selfPos = unit->GetPosition();
+      const moho::math::Vector3f& selfPos = unit->GetPosition();
       const float dx = selfPos.x - candidate->mVarDat.mCurTransform.pos_.x;
       const float dy = selfPos.y - candidate->mVarDat.mCurTransform.pos_.y;
       const float dz = selfPos.z - candidate->mVarDat.mCurTransform.pos_.z;
@@ -695,7 +695,7 @@ namespace moho
     const SFootprint& startFootprint = unit->GetFootprint();
     SOCellPos startCell{};
     const SOCellPos* const startPosCell = CUnitCommand::GetPosition(legStartCommand, unit, &startCell);
-    const Wm3::Vector3f startPos = COORDS_ToWorldPos(
+    const moho::math::Vector3f startPos = COORDS_ToWorldPos(
       map,
       *startPosCell,
       static_cast<ELayer>(std::to_underlying(startFootprint.mOccupancyCaps)),
@@ -707,7 +707,7 @@ namespace moho
     // is a distinct Patrol/FormPatrol command (binary type 16/18); otherwise the
     // owner unit's own current position. The type is read via the named
     // `mVarDat.mCmdType` field, consistent with every other recovered task.
-    Wm3::Vector3f endPos;
+    moho::math::Vector3f endPos;
     if (
       queueTailCommand != nullptr && queueTailCommand != queueHeadCommand &&
       (queueTailCommand->mVarDat.mCmdType == EUnitCommandType::UNITCOMMAND_Patrol ||
@@ -728,7 +728,7 @@ namespace moho
     }
 
     // Leg direction (start minus end), flattened onto the XZ plane.
-    Wm3::Vector3f direction{startPos.x - endPos.x, 0.0f, startPos.z - endPos.z};
+    moho::math::Vector3f direction{startPos.x - endPos.x, 0.0f, startPos.z - endPos.z};
 
     // Leg half-length gate: the binary squares the flattened deltas (the y term
     // is always 0*0) and takes the sqrt; below 0.001 the direction degenerates
@@ -737,7 +737,7 @@ namespace moho
     // 0x0061B4AF-0x0061B4BC: `fcompi 0.001, len` / `jbe` normalizes, so an
     // unordered length also takes the normalize path.
     if (!(kPatrolLegMinLength > legLength)) {
-      Wm3::Vector3f::Normalize(&direction);
+      moho::math::Vector3f::Normalize(&direction);
     } else {
       direction.x = 0.0f;
       direction.y = 0.0f;
@@ -745,7 +745,7 @@ namespace moho
     }
 
     // Lateral axis: the leg direction rotated 90 degrees about +Y.
-    Wm3::Vector3f lateralAxis;
+    moho::math::Vector3f lateralAxis;
     MultQuadVec(&lateralAxis, &direction, &kSearchBoxYawQuat);
 
     // Fill the oriented box. Center is the leg midpoint (each lane * 0.5);
@@ -756,7 +756,7 @@ namespace moho
     mSearchBox.Center.z = (startPos.z + endPos.z) * 0.5f;
 
     mSearchBox.Axis[0] = lateralAxis;
-    mSearchBox.Axis[1] = Wm3::Vector3f{0.0f, 1.0f, 0.0f};
+    mSearchBox.Axis[1] = moho::math::Vector3f{0.0f, 1.0f, 0.0f};
     mSearchBox.Axis[2] = direction;
 
     mSearchBox.Extent[0] = guardScanRadius;

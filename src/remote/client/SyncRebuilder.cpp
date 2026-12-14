@@ -884,13 +884,14 @@ namespace scfa::remote::client
     const std::array<float, 4> q = record.yawOnly ? wire::YawToQuaternion(wire::PredictYaw(record, beat, mCodec))
                                                   : wire::UnpackQuaternion(record.orientation);
     moho::VTransform transform{};
-    transform.orient_ = Wm3::Quatf(q[3], q[0], q[1], q[2]);
-    transform.pos_ = record.farPosition ? Wm3::Vec3f(record.farValue[0], record.farValue[1], record.farValue[2])
-                                        : Wm3::Vec3f(
-                                            mCodec.position.x.Decode(position[0]),
-                                            mCodec.position.y.Decode(position[1]),
-                                            mCodec.position.z.Decode(position[2])
-                                          );
+    transform.orient_ = moho::math::Quaternionf(q[3], q[0], q[1], q[2]);
+    transform.pos_ = record.farPosition
+      ? moho::math::Vector3f(record.farValue[0], record.farValue[1], record.farValue[2])
+      : moho::math::Vector3f(
+          mCodec.position.x.Decode(position[0]),
+          mCodec.position.y.Decode(position[1]),
+          mCodec.position.z.Decode(position[2])
+        );
     return transform;
   }
 
@@ -1145,7 +1146,7 @@ namespace scfa::remote::client
       moho::VTransform jumpLast = shown;
       if (jumped && changeCursor->record.jumpStarts) {
         const wire::QuantizedPosition& start = changeCursor->record.jumpStart;
-        jumpLast.pos_ = Wm3::Vec3f(
+        jumpLast.pos_ = moho::math::Vector3f(
           mCodec.position.x.Decode(start[0]), mCodec.position.y.Decode(start[1]), mCodec.position.z.Decode(start[2])
         );
       }
@@ -1159,7 +1160,7 @@ namespace scfa::remote::client
       if (jumped && (mStats.jumps <= 10u || (unitJump && mStats.unitJumps <= 10u))) {
         const moho::REntityBlueprint* const blueprint =
           record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
-        const Wm3::Vec3f& from = held.data.mCurTransform.pos_;
+        const moho::math::Vector3f& from = held.data.mCurTransform.pos_;
         gpg::Logf(
           "sync rebuild: beat %u entity 0x%08x (%s) jumped from (%.1f, %.1f, %.1f) to (%.1f, %.1f, %.1f), beat starts "
           "at (%.1f, %.1f, %.1f)",
@@ -1183,7 +1184,7 @@ namespace scfa::remote::client
         // Issue #529: a step longer than any unit moves in a beat (aircraft cover about 3 units): the screen draws the
         // entity sliding across it. The first few are logged with their blueprint, to find what makes them.
         constexpr double kLargeStep = 8.0;
-        const Wm3::Vec3f& from = data.mLastTransform.pos_;
+        const moho::math::Vector3f& from = data.mLastTransform.pos_;
         const double step = std::max(
           {std::fabs(static_cast<double>(shown.pos_.x - from.x)),
            std::fabs(static_cast<double>(shown.pos_.y - from.y)),
@@ -1222,7 +1223,7 @@ namespace scfa::remote::client
         mStats.soundMismatches +=
           (data.mAmbientSound != sim.mAmbientSound ? 1u : 0u) + (data.mRumbleSound != sim.mRumbleSound ? 1u : 0u);
         mStats.underlayMismatches += data.mUnderlayTexture.get() != sim.mUnderlayTexture.get() ? 1u : 0u;
-        const Wm3::Vec3f& actual = sim.mCurTransform.pos_;
+        const moho::math::Vector3f& actual = sim.mCurTransform.pos_;
         const double error = std::max(
           {std::fabs(static_cast<double>(actual.x - shown.pos_.x)),
            std::fabs(static_cast<double>(actual.y - shown.pos_.y)),

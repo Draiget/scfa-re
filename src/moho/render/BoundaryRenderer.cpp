@@ -17,8 +17,8 @@
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Vector3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Vector3.h"
 
 namespace
 {
@@ -77,7 +77,7 @@ namespace
    */
   void CastBoundaryVolume(
     moho::BoxRenderer& body,
-    const Wm3::AxisAlignedBox3f& volume,
+    const moho::math::AxisAlignedBox3f& volume,
     const unsigned int headIndex,
     const moho::GeomCamera3& camera,
     const fa::string& techniqueName
@@ -195,12 +195,12 @@ namespace moho
     // The playable volume is the playable rect extruded over the fixed vertical
     // span; the outer volume is the terrain's own bounds extruded the same way
     // (0x007D02AB / 0x007D02B9 overwrite the Y lanes GetBounds3D just produced).
-    const Wm3::AxisAlignedBox3f playableVolume{
-      Wm3::Vector3f{playableMinX, kBoundaryVolumeFloor, playableMinZ},
-      Wm3::Vector3f{playableMaxX, kBoundaryVolumeCeiling, playableMaxZ}
+    const moho::math::AxisAlignedBox3f playableVolume{
+      moho::math::Vector3f{playableMinX, kBoundaryVolumeFloor, playableMinZ},
+      moho::math::Vector3f{playableMaxX, kBoundaryVolumeCeiling, playableMaxZ}
     };
 
-    Wm3::AxisAlignedBox3f mapVolume = map->GetBounds3D();
+    moho::math::AxisAlignedBox3f mapVolume = map->GetBounds3D();
     mapVolume.Min.y = kBoundaryVolumeFloor;
     mapVolume.Max.y = kBoundaryVolumeCeiling;
 

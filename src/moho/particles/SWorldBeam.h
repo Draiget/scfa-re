@@ -9,7 +9,7 @@
 #include "moho/math/Vector4f.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/particles/CParticleTextureCountedPtr.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -67,8 +67,8 @@ namespace moho
      * `DestroyWorldBeamTextureLanesInPlaceAndReturnSelf` in moho/particles/CWorldParticles.cpp (RULE ONE), removed
      * 2026-09-10.)
      */
-    SCFA_PACKED_PLACE(Wm3::Vector3<float> mStart);              // +0x78
-    SCFA_PACKED_PLACE(Wm3::Vector3<float> mEnd);                // +0x84
+    SCFA_PACKED_PLACE(moho::math::Vector3<float> mStart);       // +0x78
+    SCFA_PACKED_PLACE(moho::math::Vector3<float> mEnd);         // +0x84
     SCFA_PACKED_PLACE(BlendMode mBlendMode = BlendMode::Mode0); // +0xC8
     VTransform mCurStart;                    // +0x00
     VTransform mLastStart;                   // +0x1C
@@ -77,8 +77,8 @@ namespace moho
     VTransform mCurEnd;                      // +0x3C
     VTransform mLastEnd;                     // +0x58
     float mLastInterpolation = 0.0f;         // +0x74
-    SCFA_RETAIL_PLACE(Wm3::Vector3<float> mStart); // +0x78
-    SCFA_RETAIL_PLACE(Wm3::Vector3<float> mEnd);   // +0x84
+    SCFA_RETAIL_PLACE(moho::math::Vector3<float> mStart); // +0x78
+    SCFA_RETAIL_PLACE(moho::math::Vector3<float> mEnd);   // +0x84
     float mWidth = 0.0f;                     // +0x90
     Vector4f mStartColor;                    // +0x94
     Vector4f mEndColor;                      // +0xA4

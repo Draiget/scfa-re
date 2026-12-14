@@ -124,15 +124,15 @@ namespace
   }
 
   [[nodiscard]] bool HasVectorValue(
-    const Wm3::Vector3f& vec
+    const moho::math::Vector3f& vec
   ) noexcept
   {
-    const Wm3::Vector3f zero = Wm3::Vector3f::Zero();
+    const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     return vec != zero;
   }
 
   [[nodiscard]] SOCellPos ToCellPos(
-    const Wm3::Vector3f& position,
+    const moho::math::Vector3f& position,
     const SFootprint& footprint
   ) noexcept
   {
@@ -645,7 +645,7 @@ namespace
     }
 
     const SFootprint& footprint = pathFinder->mUnit->GetFootprint();
-    const Wm3::Vector3f targetWorldPos = COORDS_ToWorldPos(
+    const moho::math::Vector3f targetWorldPos = COORDS_ToWorldPos(
       sim->mMapData, targetCell, static_cast<ELayer>(footprint.mOccupancyCaps), footprint.mSizeX, footprint.mSizeZ
     );
     // 0x005AF5B0 sweeps the unit's footprint along the *actual* segment from
@@ -705,7 +705,7 @@ namespace
     const SOCellPos& targetCell
   )
   {
-    const Wm3::Vector3f worldPos = COORDS_ToWorldPos(&map, targetCell, unit.GetFootprint());
+    const moho::math::Vector3f worldPos = COORDS_ToWorldPos(&map, targetCell, unit.GetFootprint());
     return !map.AboveWater(worldPos);
   }
 
@@ -896,7 +896,7 @@ CAiPathNavigator::CAiPathNavigator()
   , mNoProgressTickCount(0)
   , mLastFormationSyncTick(0)
   , mLeaderLink{}
-  , mLeaderTargetPos(Wm3::Vector3f::Zero())
+  , mLeaderTargetPos(moho::math::Vector3f::Zero())
   , mIsInFormation(0)
   , mLeaderBusy(0)
   , mHasLeaderTargetPos(0)
@@ -939,7 +939,7 @@ CAiPathNavigator::CAiPathNavigator(
   , mNoProgressTickCount(0)
   , mLastFormationSyncTick(0)
   , mLeaderLink{}
-  , mLeaderTargetPos(Wm3::Vector3f::Zero())
+  , mLeaderTargetPos(moho::math::Vector3f::Zero())
   , mIsInFormation(0)
   , mLeaderBusy(0)
   , mHasLeaderTargetPos(0)
@@ -1150,7 +1150,7 @@ void CAiPathNavigator::ConfigureGoal(
   DetachWeakUnit(mLeaderLink);
   mLeaderBusy = 0;
   mHasLeaderTargetPos = 0;
-  mLeaderTargetPos = Wm3::Vector3f::Zero();
+  mLeaderTargetPos = moho::math::Vector3f::Zero();
 
   Unit* const unit = mPathFinder->mUnit;
   SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~kUnitPathFlag); // SimSharedField.h
@@ -1215,7 +1215,7 @@ void CAiPathNavigator::ResetPathState()
 
   mState = AIPATHNAVSTATE_Idle;
   mUseExtendedPathProbe = 0;
-  mLeaderTargetPos = Wm3::Vector3f::Zero();
+  mLeaderTargetPos = moho::math::Vector3f::Zero();
   mPathRetryDelayFrames = 0;
   mPathSearchFailCount = 0;
   mNoForwardDistanceFailCount = 0;
@@ -1258,7 +1258,7 @@ void CAiPathNavigator::RequestPath(
 )
 {
   mPathRequestMode = requestMode;
-  mLeaderTargetPos = Wm3::Vector3f::Zero();
+  mLeaderTargetPos = moho::math::Vector3f::Zero();
   mLastBlockedCell = 0;
   mPathRetryDelayFrames = 0;
   mRepathRequested = 0;
@@ -1366,7 +1366,7 @@ void CAiPathNavigator::RequestContinuationPath(
  * Address: 0x005AE210 (FUN_005AE210)
  */
 void CAiPathNavigator::SetCurrentPosition(
-  const Wm3::Vector3f& position
+  const moho::math::Vector3f& position
 )
 {
   const SFootprint* const footprint = GetActiveFootprint(*this);
@@ -1540,7 +1540,7 @@ bool CAiPathNavigator::TryAdvanceTargetPoint()
  * Address: 0x005AE2D0 (FUN_005AE2D0)
  */
 void CAiPathNavigator::UpdateCurrentPosition(
-  const Wm3::Vector3f& position
+  const moho::math::Vector3f& position
 )
 {
   // 0x005AE2ED traces the entry and 0x005AE30F folds the owning unit's id
@@ -1673,7 +1673,7 @@ void CAiPathNavigator::UpdateCurrentPosition(
       mIsInFormation = 0;
       DetachWeakUnit(mLeaderLink);
       mHasLeaderTargetPos = 0;
-      mLeaderTargetPos = Wm3::Vector3f::Zero();
+      mLeaderTargetPos = moho::math::Vector3f::Zero();
     } else {
       Unit* const formationLeader = unit->mInfoCache.mFormationLeadRef.GetObjectPtr();
       const bool leaderChanged = formationLeader != mLeaderLink.GetObjectPtr();
@@ -1690,13 +1690,14 @@ void CAiPathNavigator::UpdateCurrentPosition(
         }
         mLeaderBusy = 0;
 
-        const Wm3::Vector3f slotPos = unit->mInfoCache.mFormationHeadingHint;
+        const moho::math::Vector3f slotPos = unit->mInfoCache.mFormationHeadingHint;
         const SOCellPos slotCell = unit->GetFootprint().ToCellPos(slotPos);
 
         // 0x005AE7B8: off this navigator's 13-tick slot, a slot target that is
         // already set is left alone.
         if (
-          mTickBucket13 != static_cast<std::int32_t>(currentTick % 13u) && mLeaderTargetPos != Wm3::Vector3f::Zero()
+          mTickBucket13 != static_cast<std::int32_t>(currentTick % 13u) &&
+          mLeaderTargetPos != moho::math::Vector3f::Zero()
         ) {
           return;
         }
@@ -1732,7 +1733,7 @@ void CAiPathNavigator::UpdateCurrentPosition(
         // 0x005AE943: the slot is out of reach; fall back to the real path.
         mLastFormationSyncTick = static_cast<std::int32_t>(currentTick);
         if (mHasLeaderTargetPos != 0u || CountPathCellsIfAllocated(mPath) == 1) {
-          mLeaderTargetPos = Wm3::Vector3f::Zero();
+          mLeaderTargetPos = moho::math::Vector3f::Zero();
           mHasLeaderTargetPos = 0;
           ResetPathContent(mPath);
           RequestPath(0);
@@ -1745,14 +1746,14 @@ void CAiPathNavigator::UpdateCurrentPosition(
           ResetPathContent(mPath);
           mPathRetryDelayFrames = 0;
         }
-        mLeaderTargetPos = Wm3::Vector3f::Zero();
+        mLeaderTargetPos = moho::math::Vector3f::Zero();
         mHasLeaderTargetPos = 0;
         mLeaderBusy = 0;
         RequestPath(0);
         return;
       } else {
         // 0x005AEA78: no leader (or still leading): leave the formation.
-        mLeaderTargetPos = Wm3::Vector3f::Zero();
+        mLeaderTargetPos = moho::math::Vector3f::Zero();
         mHasLeaderTargetPos = 0;
         DetachWeakUnit(mLeaderLink);
         mIsInFormation = 0;
@@ -1798,7 +1799,7 @@ void CAiPathNavigator::UpdateCurrentPosition(
     if (TryAdvanceTargetPoint()) {
       mHasLeaderTargetPos = 0;
       mRepathDistanceThreshold = CellDistance(mCurrentPos, mTargetPos) * 0.5f;
-      mLeaderTargetPos = Wm3::Vector3f::Zero();
+      mLeaderTargetPos = moho::math::Vector3f::Zero();
       mRepathRequested = 0;
       return;
     }
@@ -1825,7 +1826,7 @@ void CAiPathNavigator::UpdateCurrentPosition(
     // advance attempt (edi), and 0x005AEC1A..0x005AEC3B build the probe
     // position from that same cell -- not from mCurrentPos.
     if (PackCell(previousTarget) == PackCell(mPath.finish[-1]) && !unit->IsUnitState(UNITSTATE_WaitingForTransport)) {
-      const Wm3::Vector3f goalWorldPos{
+      const moho::math::Vector3f goalWorldPos{
         static_cast<float>(static_cast<std::uint16_t>(previousTarget.x)),
         0.0f,
         static_cast<float>(static_cast<std::uint16_t>(previousTarget.z)),
@@ -1859,7 +1860,7 @@ bool CAiPathNavigator::IsCellInGoal(
 /**
  * Address: 0x005AD8B0 (FUN_005AD8B0)
  */
-Wm3::Vector3f CAiPathNavigator::GetTargetPos() const
+moho::math::Vector3f CAiPathNavigator::GetTargetPos() const
 {
   Unit* const unit = GetOwningUnit(*this);
 
@@ -1894,7 +1895,7 @@ Wm3::Vector3f CAiPathNavigator::GetTargetPos() const
   // COORDS_ToWorldPos(map, cell, footprint) with the unit's own footprint
   // (Entity::GetFootprint, 0x00678880) -- not lifted to the unit's height.
   if (!unit || mSim == nullptr) {
-    return Wm3::Vector3f::Zero();
+    return moho::math::Vector3f::Zero();
   }
   return COORDS_ToWorldPos(mSim->mMapData, mTargetPos, unit->GetFootprint());
 }
@@ -1904,7 +1905,7 @@ Wm3::Vector3f CAiPathNavigator::GetTargetPos() const
  */
 bool CAiPathNavigator::CanPathTo(
   const SAiNavigatorGoal& goal,
-  Wm3::Vector3f* const outTargetPos
+  moho::math::Vector3f* const outTargetPos
 ) const
 {
   // 0x005ADADC..0x005ADB90: a synchronous search from the current cell.
@@ -1986,7 +1987,7 @@ void CAiPathNavigator::MemberDeserialize(
   mLastFormationSyncTick = static_cast<std::int32_t>(lastFormationSyncTickRaw);
 
   archive->Read(gpg::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
-  archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mLeaderTargetPos, owner);
+  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
 
   bool boolValue = false;
   archive->ReadBool(&boolValue);
@@ -2052,7 +2053,7 @@ void CAiPathNavigator::MemberSerialize(
   archive->WriteInt(mNoProgressTickCount);
   archive->WriteUInt(static_cast<unsigned int>(mLastFormationSyncTick));
   archive->Write(gpg::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
-  archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mLeaderTargetPos, owner);
+  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
   archive->WriteBool(mIsInFormation != 0u);
   archive->WriteBool(mLeaderBusy != 0u);
   archive->WriteBool(mHasLeaderTargetPos != 0u);

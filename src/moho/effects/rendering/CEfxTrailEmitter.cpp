@@ -22,7 +22,7 @@
 #include "moho/resource/blueprints/RTrailBlueprint.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
-#include "Wm3Sphere3.h"
+#include "moho/math/Sphere3.h"
 
 #include <cstring>
 #include <intrin.h>
@@ -50,7 +50,7 @@ namespace
 
   [[nodiscard]] float ProjectViewportDepthRow1(
     const moho::VMatrix4& viewport,
-    const Wm3::Vec3f& point
+    const moho::math::Vector3f& point
   ) noexcept
   {
     return (point.x * viewport.r[1].x) + (point.y * viewport.r[1].y) + (point.z * viewport.r[1].z) + viewport.r[1].w;
@@ -77,7 +77,7 @@ namespace
     (void)moho::CEfxEmitter::InterpolatePosition(emitter, &interpolatedMatrix, 0, 0.0f);
 
     const float* const start = emitter->mParams.start_;
-    Wm3::Vec3f trailPosition{};
+    moho::math::Vector3f trailPosition{};
     trailPosition.x = ((interpolatedMatrix.r[0].x * start[0]) + (interpolatedMatrix.r[1].x * start[1]) +
                        (interpolatedMatrix.r[2].x * start[2])) +
       interpolatedMatrix.r[3].x;
@@ -219,7 +219,7 @@ namespace moho
     const float startY = start[1];
     const float startZ = start[2];
 
-    Wm3::Vec3f trailPosition{};
+    moho::math::Vector3f trailPosition{};
     trailPosition.x = ((interpolatedMatrix.r[0].x * startX) + (interpolatedMatrix.r[1].x * startY) +
                        (interpolatedMatrix.r[2].x * startZ)) +
       interpolatedMatrix.r[3].x;
@@ -231,7 +231,7 @@ namespace moho
       interpolatedMatrix.r[3].z;
 
     const float lodCutoff = mTrailBlueprint->LODCutoff;
-    Wm3::Sphere3f trailSphere{};
+    moho::math::Sphere3f trailSphere{};
     trailSphere.Center = trailPosition;
     trailSphere.Radius = 5.0f;
     if (
@@ -321,7 +321,7 @@ namespace moho
     archive->ReadFloat(&mTotalTicks);
     archive->ReadFloat(&mLife);
     archive->ReadFloat(&mLength);
-    archive->Read(gpg::RTypeOf<Wm3::Vector3f>(), &mSerializedTrailPosition, nullOwner);
+    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
     archive->ReadBool(&mCreated);
     archive->ReadBool(&mVisible);
     archive->ReadUInt(&mLastUpdate);
@@ -351,7 +351,7 @@ namespace moho
     archive->WriteFloat(mTotalTicks);
     archive->WriteFloat(mLife);
     archive->WriteFloat(mLength);
-    archive->Write(gpg::RTypeOf<Wm3::Vector3f>(), &mSerializedTrailPosition, nullOwner);
+    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
     archive->WriteBool(mCreated);
     archive->WriteBool(mVisible);
     archive->WriteUInt(mLastUpdate);
@@ -443,11 +443,11 @@ namespace moho
     const float curZ =
       (((curMatrix.r[0].z * sx) + (curMatrix.r[1].z * sy)) + (curMatrix.r[2].z * sz)) + curMatrix.r[3].z;
 
-    Wm3::Vector3f direction{};
+    moho::math::Vector3f direction{};
     direction.x = curX - prevX;
     direction.y = curY - prevY;
     direction.z = curZ - prevZ;
-    const float newLength = Wm3::Vector3f::Normalize(&direction) + mLength;
+    const float newLength = moho::math::Vector3f::Normalize(&direction) + mLength;
 
     SWorldTrail trail{};
     trail.mSortOrder = mTrailBlueprint->SortOrder;
@@ -462,7 +462,7 @@ namespace moho
     // previous segment's direction, which on the emitter's first tick is this
     // segment's own.
     const bool firstTick = !mCreated;
-    const Wm3::Vector3f& startTangent = firstTick ? direction : mSerializedTrailPosition;
+    const moho::math::Vector3f& startTangent = firstTick ? direction : mSerializedTrailPosition;
     trail.mStartPos.x = prevX;
     trail.mStartPos.y = prevY;
     trail.mStartPos.z = prevZ;

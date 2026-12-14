@@ -7,7 +7,7 @@
 
 #include "moho/ai/EEconResourceTypeInfo.h"
 #include "moho/animation/IAniManipulator.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -78,8 +78,8 @@ namespace moho
     CStorageManipulator(
       Unit* unit,
       int watchedBoneIndex,
-      const Wm3::Vector3f& minOffset,
-      const Wm3::Vector3f& maxOffset,
+      const moho::math::Vector3f& minOffset,
+      const moho::math::Vector3f& maxOffset,
       EEconResource resourceType
     );
 
@@ -122,7 +122,7 @@ namespace moho
 
   private:
     /// Engine refactor: the blend of `ManipulatorUpdate` (0x00649260) without its store.
-    [[nodiscard]] Wm3::Vector3f BlendedOffset(const SPoseJobInputs* jobInputs) const;
+    [[nodiscard]] moho::math::Vector3f BlendedOffset(const SPoseJobInputs* jobInputs) const;
 
   public:
     /**
@@ -179,11 +179,11 @@ namespace moho
     /// binds one.
     Unit* mUnit; // +0x80
     /// The offset used when the tracked storage is empty.
-    Wm3::Vector3f mMax; // +0x84
+    moho::math::Vector3f mMax; // +0x84
     /// The offset used when the tracked storage is full.
-    Wm3::Vector3f mMin; // +0x90
+    moho::math::Vector3f mMin; // +0x90
     /// The offset actually applied this tick, eased toward the target.
-    Wm3::Vector3f mCur;          // +0x9C
+    moho::math::Vector3f mCur;   // +0x9C
     EEconResource mResourceType; // +0xA8
     /// Never written by any constructor or method in the binary; it exists
     /// only because `CStorageManipulatorTypeInfo::Init` reports 0xB0 while the

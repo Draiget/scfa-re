@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "moho/math/Wm3AxisAlignedBox3ScfaExtras.h"
+#include "moho/math/AxisAlignedBounds.h"
 #include "moho/sim/IdleUnitSelector.h"
 
 #include <cstddef>
@@ -12,8 +12,8 @@
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/unit/Broadcaster.h"
-#include "Wm3AxisAlignedBox3.h"
-#include "Wm3Box3.h"
+#include "moho/math/AxisAlignedBox3.h"
+#include "moho/math/Box3.h"
 
 namespace moho
 {
@@ -157,13 +157,13 @@ namespace moho
     case 2: {
       UserEntity* const first = *selection.begin();
       MeshInstance* const meshInstance = first->mMeshInstance;
-      const Wm3::Box3f* meshBox = &Invalid<Wm3::Box3f>();
+      const moho::math::Box3f* meshBox = &Invalid<moho::math::Box3f>();
       if (meshInstance != nullptr) {
         meshInstance->UpdateInterpolatedFields();
         meshBox = &meshInstance->box;
       }
-      const Wm3::Box3f orientedBox(*meshBox);
-      Wm3::AxisAlignedBox3f frameBox{};
+      const moho::math::Box3f orientedBox(*meshBox);
+      moho::math::AxisAlignedBox3f frameBox{};
       frameBox = moho::AxisAlignedBoundsFromBox(orientedBox);
 
       camera->TargetBox(frameBox, 0.0f);

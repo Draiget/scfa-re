@@ -10,7 +10,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/render/CDecalTypes.h"
 #include "moho/sim/IdPool.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace gpg
 {
@@ -163,7 +163,8 @@ namespace moho
      * What it does:
      * Computes world-space XZ AABB bounds for a rotated decal quad.
      */
-    static void ProjectDecalToBoundsXZ(const SDecalInfo& info, Wm3::Vec2f& outMax, Wm3::Vec2f& outMin);
+    static void
+    ProjectDecalToBoundsXZ(const SDecalInfo& info, moho::math::Vector2f& outMax, moho::math::Vector2f& outMin);
 
   public:
     Sim* mSim;                                       // +0x0000

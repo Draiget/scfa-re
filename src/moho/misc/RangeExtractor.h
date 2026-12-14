@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace fa
 {
@@ -65,8 +65,11 @@ namespace moho
      * Address: 0x00A82547 (_purecall in abstract base slot)
      * Slot: 1
      */
-    [[nodiscard]] virtual bool
-    Range(SRangeExtractionPayload* outRange, const RUnitBlueprint* unitBlueprint, const Wm3::Vec3f& center) const = 0;
+    [[nodiscard]] virtual bool Range(
+      SRangeExtractionPayload* outRange,
+      const RUnitBlueprint* unitBlueprint,
+      const moho::math::Vector3f& center
+    ) const = 0;
 
     /**
      * Address: 0x00A82547 (_purecall in abstract base slot)
@@ -80,7 +83,7 @@ namespace moho
 
     [[nodiscard]] static bool StoreRangeAtCenter(
       SRangeExtractionPayload* outRange,
-      const Wm3::Vec3f& center,
+      const moho::math::Vector3f& center,
       float outerRadius,
       float innerRadius = 0.0f
     ) noexcept;

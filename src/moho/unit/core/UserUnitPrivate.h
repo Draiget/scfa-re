@@ -294,13 +294,13 @@ namespace
     queue->resolvedLinksDirty = 1u;
     queue->resolvedLinks.ResetStorageToInline();
   }
-  [[nodiscard]] Wm3::Vector3<float> InvalidCommandQueuePosition() noexcept
+  [[nodiscard]] moho::math::Vector3<float> InvalidCommandQueuePosition() noexcept
   {
-    return Invalid<Wm3::Vector3<float>>();
+    return Invalid<moho::math::Vector3<float>>();
   }
 
   [[nodiscard]] UserEntity* FindSessionEntityById(CWldSession* session, std::int32_t entityId) noexcept;
-  [[nodiscard]] Wm3::Vector3<float> ResolvePositionFromRawTarget(
+  [[nodiscard]] moho::math::Vector3<float> ResolvePositionFromRawTarget(
     const SSTITarget& target,
     CWldSession* const session
   ) noexcept
@@ -359,7 +359,7 @@ namespace
     return helper.mVariableData.mCmdType;
   }
 
-  [[maybe_unused]] [[nodiscard]] Wm3::Vector3<float> ResolveHelperTargetPosition(
+  [[maybe_unused]] [[nodiscard]] moho::math::Vector3<float> ResolveHelperTargetPosition(
     const UserCommandIssueHelper& helper,
     CWldSession* const session
   ) noexcept

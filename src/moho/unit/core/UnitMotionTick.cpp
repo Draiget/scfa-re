@@ -26,7 +26,7 @@ namespace
     const SFootprint& footprint,
     const ELayer moveLayer,
     const SOCellPos& cell,
-    const Wm3::Vector3f& worldPos,
+    const moho::math::Vector3f& worldPos,
     const gpg::Rect2f& skirtRect,
     const bool useWholeMap
   )
@@ -258,15 +258,15 @@ int Unit::MotionTick()
 }
 
 // 0x006A49B0
-Wm3::Vec3f const& Unit::GetPosition() const
+moho::math::Vector3f const& Unit::GetPosition() const
 {
-  return GetPositionWm3();
+  return GetCurrentPosition();
 }
 
 // 0x006A49C0
 VTransform const& Unit::GetTransform() const
 {
-  return GetTransformWm3();
+  return GetCurrentTransform();
 }
 
 /**
@@ -277,11 +277,11 @@ VTransform const& Unit::GetTransform() const
  * world position using the same half-footprint cell projection.
  */
 bool Unit::IsAtPosition(
-  const Wm3::Vec3f& position
+  const moho::math::Vector3f& position
 ) const
 {
   const SFootprint& unitFootprint = GetFootprint();
-  const Wm3::Vec3f& currentPosition = GetPosition();
+  const moho::math::Vector3f& currentPosition = GetPosition();
 
   const std::int16_t currentCellZ = static_cast<std::int16_t>(
     static_cast<int>(std::lrintf(currentPosition.z - static_cast<float>(unitFootprint.mSizeZ) * 0.5f))
@@ -425,7 +425,7 @@ bool Unit::IsSameFormationLayerWith(
  */
 bool Unit::PrepareMove(
   const int moveFlags,
-  Wm3::Vector3f* const inOutPos,
+  moho::math::Vector3f* const inOutPos,
   gpg::Rect2f* const skirtRect,
   const bool useWholeMap
 )
@@ -491,7 +491,7 @@ bool Unit::PrepareMove(
     return true;
   }
 
-  std::vector<Wm3::Vector3f> candidatePositions{};
+  std::vector<moho::math::Vector3f> candidatePositions{};
   candidatePositions.reserve(16);
 
   int minRing = -1;
@@ -513,7 +513,7 @@ bool Unit::PrepareMove(
         const std::int16_t cellZ = static_cast<std::int16_t>(rawZ);
         const SOCellPos candidateCell{cellX, cellZ};
 
-        const Wm3::Vector3f candidateWorldPos{
+        const moho::math::Vector3f candidateWorldPos{
           static_cast<float>(cellX) + halfSizeX,
           0.0f,
           static_cast<float>(cellZ) + halfSizeZ,
@@ -541,10 +541,10 @@ bool Unit::PrepareMove(
     --minRing;
   }
 
-  const Wm3::Vector3f unitPosition = GetPosition();
+  const moho::math::Vector3f unitPosition = GetPosition();
   float bestDistanceSq = gpg::pInf;
-  Wm3::Vector3f bestCandidatePos = *inOutPos;
-  for (const Wm3::Vector3f& candidateWorldPos : candidatePositions) {
+  moho::math::Vector3f bestCandidatePos = *inOutPos;
+  for (const moho::math::Vector3f& candidateWorldPos : candidatePositions) {
     const float dx = candidateWorldPos.x - unitPosition.x;
     const float dy = candidateWorldPos.y - unitPosition.y;
     const float dz = candidateWorldPos.z - unitPosition.z;
@@ -567,7 +567,7 @@ bool Unit::PrepareMove(
  * every platform picks the same spot.
  */
 bool Unit::PrepareMoveWithinReach(
-  Wm3::Vector3f* const inOutPos,
+  moho::math::Vector3f* const inOutPos,
   const gpg::Rect2f& skirtRect,
   const float reach,
   const bool useWholeMap
@@ -596,18 +596,18 @@ bool Unit::PrepareMoveWithinReach(
   }
   const float limitSq = limit * limit;
 
-  const Wm3::Vector3f unitPosition = GetPosition();
+  const moho::math::Vector3f unitPosition = GetPosition();
   constexpr int kMaxRing = 64;
   const int outerRing = std::min(kMaxRing, static_cast<int>(limit) + 1);
   for (int ring = outerRing; ring >= 1; --ring) {
     bool found = false;
     float bestDistanceSq = gpg::pInf;
-    Wm3::Vector3f bestPos{};
+    moho::math::Vector3f bestPos{};
     for (int dx = -ring; dx <= ring; ++dx) {
       const int stepZ = (dx == -ring || dx == ring) ? 1 : (2 * ring);
       for (int dz = -ring; dz <= ring; dz += stepZ) {
         const SOCellPos cell{static_cast<std::int16_t>(centreX + dx), static_cast<std::int16_t>(centreZ + dz)};
-        const Wm3::Vector3f worldPos{
+        const moho::math::Vector3f worldPos{
           static_cast<float>(cell.x) + halfSizeX,
           0.0f,
           static_cast<float>(cell.z) + halfSizeZ,

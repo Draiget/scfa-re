@@ -19,7 +19,7 @@
 #include "moho/entity/CollisionBeamEntity.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
-#include "moho/math/Wm3Segment3ScfaExtras.h"
+#include "moho/math/Segment3.h"
 #include "moho/misc/Listener.h"
 #include "moho/projectile/Projectile.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -108,7 +108,7 @@ namespace moho
 
   bool AI_TestForTerrainBlockage(
     const Unit* unit,
-    const Wm3::Vector3f& targetPosition,
+    const moho::math::Vector3f& targetPosition,
     ERuleBPUnitWeaponBallisticArc ballisticArc
   );
 } // namespace moho
@@ -194,12 +194,12 @@ namespace
    */
   [[nodiscard]] bool TerrainBlocksSegment(
     const CHeightField& heightField,
-    const Wm3::Vector3f& start,
-    const Wm3::Vector3f& end,
+    const moho::math::Vector3f& start,
+    const moho::math::Vector3f& end,
     CColHitResult& hit
   )
   {
-    const Wm3::Segment3f segment = Wm3::MakeSegment3fFromEndpoints(start, end);
+    const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(start, end);
 
     GeomLine3 line{};
     line.pos.x = segment.Origin.x - (segment.Direction.x * segment.Extent);
@@ -209,12 +209,12 @@ namespace
     line.closest = 0.0f;
     line.farthest = segment.Extent * 2.0f;
 
-    const Wm3::Vector3f hitPoint = heightField.Intersection(line, &hit);
+    const moho::math::Vector3f hitPoint = heightField.Intersection(line, &hit);
     if (IsValidVector3f(hitPoint)) {
       hit.hitKind = 1;
     }
 
-    const Wm3::Vector3f span{start.x - end.x, start.y - end.y, start.z - end.z};
+    const moho::math::Vector3f span{start.x - end.x, start.y - end.y, start.z - end.z};
     return IsValidVector3f(hitPoint) &&
       std::sqrt(((span.z * span.z) + (span.y * span.y)) + (span.x * span.x)) >= hit.distance;
   }
@@ -769,7 +769,7 @@ bool CAiAttackerImpl::PickTarget(
  */
 bool moho::AI_TestForTerrainBlockage(
   const Unit* const unit,
-  const Wm3::Vector3f& targetPosition,
+  const moho::math::Vector3f& targetPosition,
   const ERuleBPUnitWeaponBallisticArc ballisticArc
 )
 {
@@ -782,8 +782,8 @@ bool moho::AI_TestForTerrainBlockage(
   hit.v1 = gpg::NaN;
   hit.hitKind = 0;
 
-  Wm3::Vector3f unitTop = unit->GetPosition();
-  Wm3::Vector3f adjustedTarget = targetPosition;
+  moho::math::Vector3f unitTop = unit->GetPosition();
+  moho::math::Vector3f adjustedTarget = targetPosition;
   unitTop.y = (unit->GetBlueprint()->mSizeZ * 2.0f) + unitTop.y;
   adjustedTarget.y += 0.25f;
 
@@ -793,7 +793,7 @@ bool moho::AI_TestForTerrainBlockage(
     return TerrainBlocksSegment(heightField, unitTop, adjustedTarget, hit);
   }
 
-  const Wm3::Vector3f quarterDelta{
+  const moho::math::Vector3f quarterDelta{
     (adjustedTarget.x - unitTop.x) * 0.25f,
     (adjustedTarget.y - unitTop.y) * 0.25f,
     (adjustedTarget.z - unitTop.z) * 0.25f,
@@ -803,12 +803,12 @@ bool moho::AI_TestForTerrainBlockage(
     ((quarterDelta.z * quarterDelta.z) + (quarterDelta.y * quarterDelta.y)) + (quarterDelta.x * quarterDelta.x)
   );
 
-  Wm3::Vector3f previousPos = unitTop;
+  moho::math::Vector3f previousPos = unitTop;
   for (const float arcFactor : kBallisticArcHeightFactors) {
     // 0x005D67BD..0x005D67E0: (factor * quarterDistance) * scale, with the
     // low arc (== 1) scaled by 0.5 and every other arc by 2.0.
     const float arcScale = (ballisticArc == RULEUBA_LowArc) ? 0.5f : 2.0f;
-    const Wm3::Vector3f currentPos{
+    const moho::math::Vector3f currentPos{
       previousPos.x + quarterDelta.x,
       (arcFactor * quarterDistance * arcScale) + (previousPos.y + quarterDelta.y),
       previousPos.z + quarterDelta.z,
@@ -852,8 +852,8 @@ Entity* CAiAttackerImpl::FindBestEnemy(
   }
 
   CArmyImpl* const army = unit->ArmyRef;
-  const Wm3::Vector3f unitPosition = unit->GetPosition();
-  const Wm3::Vector3f weaponForward = UnitWeapon::GetForwardVector(weapon);
+  const moho::math::Vector3f unitPosition = unit->GetPosition();
+  const moho::math::Vector3f weaponForward = UnitWeapon::GetForwardVector(weapon);
 
   const auto* const benignRange = unit->SimulationRef->mRules->GetEntityCategory("BENIGN");
   const auto* const benignCategory = static_cast<const EntityCategorySet*>(benignRange);
@@ -889,7 +889,7 @@ Entity* CAiAttackerImpl::FindBestEnemy(
       continue;
     }
 
-    const Wm3::Vector3f candidatePosition = candidate->mVarDat.mCurTransform.pos_;
+    const moho::math::Vector3f candidatePosition = candidate->mVarDat.mCurTransform.pos_;
     const float xDistance = unitPosition.x - candidatePosition.x;
     const float zDistance = unitPosition.z - candidatePosition.z;
     float distanceSq = (xDistance * xDistance) + (zDistance * zDistance);
@@ -984,14 +984,14 @@ Entity* CAiAttackerImpl::FindBestEnemy(
 
     float usedDistance = distanceSq;
     if (use3DDistance) {
-      Wm3::Vector3f toTarget{
+      moho::math::Vector3f toTarget{
         xDistance,
         unitPosition.y - candidatePosition.y,
         zDistance,
       };
       // 0x005D7E4E..0x005D7E88: `NormalizeVectorInto` (zero only at length
       // <= 0), then the dot summed as (y*y' + z*z') + x*x'.
-      Wm3::Vector3f toTargetDir{};
+      moho::math::Vector3f toTargetDir{};
       (void)NormalizeVectorInto(&toTargetDir, toTarget);
       usedDistance =
         ((toTargetDir.y * weaponForward.y) + (toTargetDir.z * weaponForward.z)) + (toTargetDir.x * weaponForward.x);
@@ -1150,7 +1150,7 @@ float CAiAttackerImpl::GetMaxWeaponRange()
  */
 bool CAiAttackerImpl::VectorIsWithinWeaponAttackRange(
   UnitWeapon* const weapon,
-  const Wm3::Vector3f* const targetPos
+  const moho::math::Vector3f* const targetPos
 )
 {
   const auto* const view = this;
@@ -1158,7 +1158,7 @@ bool CAiAttackerImpl::VectorIsWithinWeaponAttackRange(
     return false;
   }
 
-  const Wm3::Vector3f& unitPos = view->mUnit->GetPosition();
+  const moho::math::Vector3f& unitPos = view->mUnit->GetPosition();
   const float dx = unitPos.x - targetPos->x;
   const float dz = unitPos.z - targetPos->z;
   const float distSq = (dz * dz) + (dx * dx);
@@ -1179,7 +1179,7 @@ bool CAiAttackerImpl::VectorIsWithinWeaponAttackRange(
  * Checks whether any enabled weapon covers the provided XZ-plane position.
  */
 bool CAiAttackerImpl::VectorIsWithinAttackRange(
-  const Wm3::Vector3f* const targetPos
+  const moho::math::Vector3f* const targetPos
 )
 {
   const auto* const view = this;
@@ -1187,7 +1187,7 @@ bool CAiAttackerImpl::VectorIsWithinAttackRange(
     return false;
   }
 
-  const Wm3::Vector3f& unitPos = view->mUnit->GetPosition();
+  const moho::math::Vector3f& unitPos = view->mUnit->GetPosition();
   const float dx = unitPos.x - targetPos->x;
   const float dz = unitPos.z - targetPos->z;
   const float distSq = (dz * dz) + (dx * dx);
@@ -1656,7 +1656,7 @@ Entity* CAiAttackerImpl::TrackToTarget(
   STIMap* const mapData = sim->mMapData;
   RUnitBlueprintWeapon* const weaponBlueprint = weapon->mWeaponBlueprint;
 
-  const Wm3::Vector3f unitPosition = unit->GetPosition();
+  const moho::math::Vector3f unitPosition = unit->GetPosition();
 
   // Effective search radius: tracking radius scaled by the weapon max radius,
   // floored by the raw max radius. The binary expands `GetMaxRadius` twice
@@ -2211,7 +2211,7 @@ int moho::cfunc_CAiAttackerImplIsWithinAttackRangeL(
       result = attacker->TargetIsWithinWeaponAttackRange(weapon, &target);
       target.targetEntity.UnlinkFromOwnerChain();
     } else {
-      const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(argObject);
+      const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(argObject);
       result = attacker->VectorIsWithinWeaponAttackRange(weapon, &position);
     }
   } else {
@@ -2226,7 +2226,7 @@ int moho::cfunc_CAiAttackerImplIsWithinAttackRangeL(
       result = attacker->TargetIsWithinAttackRange(&target);
       target.targetEntity.UnlinkFromOwnerChain();
     } else {
-      const Wm3::Vector3f position = SCR_FromLuaCopy<Wm3::Vector3<float>>(argObject);
+      const moho::math::Vector3f position = SCR_FromLuaCopy<moho::math::Vector3<float>>(argObject);
       result = attacker->VectorIsWithinAttackRange(&position);
     }
   }

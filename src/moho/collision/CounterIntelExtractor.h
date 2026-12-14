@@ -26,7 +26,7 @@ namespace moho
     [[nodiscard]] bool Range(
       SRangeExtractionPayload* outRange,
       const RUnitBlueprint* unitBlueprint,
-      const Wm3::Vec3f& center
+      const moho::math::Vector3f& center
     ) const override;
 
     /**

@@ -29,7 +29,7 @@ namespace
 
 } // namespace
 
-namespace Wm3
+namespace moho::math
 {
   /**
    * Address: 0x00475800 (FUN_00475800, Wm3::Box3f::MemberDeserialize)
@@ -39,7 +39,7 @@ namespace Wm3
     gpg::ReadArchive* archive
   )
   {
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
 
     gpg::RRef ownerRef{};
     archive->Read(vector3Type, &Center, ownerRef);
@@ -66,7 +66,7 @@ namespace Wm3
     gpg::WriteArchive* archive
   ) const
   {
-    gpg::RType* const vector3Type = gpg::RTypeOf<Wm3::Vector3<float>>();
+    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
 
     gpg::RRef ownerRef{};
     archive->Write(vector3Type, &Center, ownerRef);
@@ -84,7 +84,7 @@ namespace Wm3
     archive->WriteFloat(Extent[1]);
     archive->WriteFloat(Extent[2]);
   }
-} // namespace Wm3
+} // namespace moho::math
 
 namespace moho
 {
@@ -94,7 +94,7 @@ namespace moho
   Box3fTypeInfo::Box3fTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(Wm3::Box3<float>), this);
+    gpg::PreRegisterRType(typeid(moho::math::Box3<float>), this);
   }
 
   /**
@@ -115,7 +115,7 @@ namespace moho
    */
   void Box3fTypeInfo::Init()
   {
-    size_ = sizeof(Wm3::Box3f);
+    size_ = sizeof(moho::math::Box3f);
     gpg::RType::Init();
     Finish();
   }
@@ -136,15 +136,16 @@ namespace moho
    * Address: 0x00474600 (FUN_00474600, Moho::Invalid<Wm3::Box3<float>>)
    */
   template <>
-  const Wm3::Box3f& Invalid<Wm3::Box3f>()
+  const moho::math::Box3f& Invalid<moho::math::Box3f>()
   {
     static bool initialized = false;
-    static Wm3::Box3f invalid{};
+    static moho::math::Box3f invalid{};
 
     if (!initialized) {
       const float nanValue = gpg::NaN;
-      const Wm3::Vector3<float> invalidVector{nanValue, nanValue, nanValue};
-      invalid = Wm3::Box3f(invalidVector, invalidVector, invalidVector, invalidVector, nanValue, nanValue, nanValue);
+      const moho::math::Vector3<float> invalidVector{nanValue, nanValue, nanValue};
+      invalid =
+        moho::math::Box3f(invalidVector, invalidVector, invalidVector, invalidVector, nanValue, nanValue, nanValue);
       initialized = true;
     }
 
@@ -155,12 +156,12 @@ namespace moho
 namespace
 {
   [[nodiscard]] gpg::RRef MakeDColPrimBoxRef(
-    moho::CColPrimitive<Wm3::Box3f>* object
+    moho::CColPrimitive<moho::math::Box3f>* object
   )
   {
     gpg::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::RTypeOf<moho::CColPrimitive<Wm3::Box3f>>();
+    ref.mType = gpg::RTypeOf<moho::CColPrimitive<moho::math::Box3f>>();
     return ref;
   }
 
@@ -174,7 +175,7 @@ namespace moho
   DColPrimBoxTypeInfo::DColPrimBoxTypeInfo()
     : gpg::RType()
   {
-    gpg::PreRegisterRType(typeid(CColPrimitive<Wm3::Box3f>), this);
+    gpg::PreRegisterRType(typeid(CColPrimitive<moho::math::Box3f>), this);
   }
 
   /**
@@ -212,7 +213,7 @@ namespace moho
    */
   void DColPrimBoxTypeInfo::Init()
   {
-    size_ = sizeof(CColPrimitive<Wm3::Box3f>);
+    size_ = sizeof(CColPrimitive<moho::math::Box3f>);
     gpg::RType::Init();
     AddBase_CColPrimitiveBase(this);
     Finish();
@@ -259,21 +260,21 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  void CColPrimitive<Wm3::Box3f>::MemberConstruct(
+  void CColPrimitive<moho::math::Box3f>::MemberConstruct(
     gpg::ReadArchive& archive,
     const int,
     const gpg::RRef&,
     gpg::SerConstructResult& result
   )
   {
-    Wm3::Box3f shape{};
-    Wm3::Vec3f localCenter{};
+    moho::math::Box3f shape{};
+    moho::math::Vector3f localCenter{};
     const gpg::RRef ownerRef{};
 
-    archive.Read(gpg::RTypeOf<Wm3::Box3f>(), &shape, ownerRef);
-    archive.Read(gpg::RTypeOf<Wm3::Vector3f>(), &localCenter, ownerRef);
+    archive.Read(gpg::RTypeOf<moho::math::Box3f>(), &shape, ownerRef);
+    archive.Read(gpg::RTypeOf<moho::math::Vector3f>(), &localCenter, ownerRef);
 
-    auto* object = new CColPrimitive<Wm3::Box3f>(shape);
+    auto* object = new CColPrimitive<moho::math::Box3f>(shape);
     if (object != nullptr) {
       object->mLocalCenter = localCenter;
     }
@@ -284,19 +285,19 @@ namespace moho
   /**
    * Address: 0x004FF620 (FUN_004FF620)
    */
-  void CColPrimitive<Wm3::Box3f>::MemberSaveConstructArgs(
+  void CColPrimitive<moho::math::Box3f>::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
     const gpg::RRef&,
     gpg::SerSaveConstructArgsResult& result
   )
   {
-    Wm3::Vec3f center{};
+    moho::math::Vector3f center{};
     gpg::RRef shapeOwnerRef{};
-    archive.Write(gpg::RTypeOf<Wm3::Box3f>(), GetBox(), shapeOwnerRef);
+    archive.Write(gpg::RTypeOf<moho::math::Box3f>(), GetBox(), shapeOwnerRef);
 
     gpg::RRef centerOwnerRef{};
-    archive.Write(gpg::RTypeOf<Wm3::Vector3f>(), GetCenter(&center), centerOwnerRef);
+    archive.Write(gpg::RTypeOf<moho::math::Vector3f>(), GetCenter(&center), centerOwnerRef);
     result.SetUnowned(0u);
   }
 
@@ -308,7 +309,7 @@ namespace moho
    * Address: 0x004FFC70 (FUN_004FFC70 -- `Init`.)
    * Address: 0x004FF570 (FUN_004FF570 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
    */
-  struct DColPrimBoxSaveConstruct : gpg::SerSaveConstructHelper<CColPrimitive<Wm3::Box3f>>
+  struct DColPrimBoxSaveConstruct : gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Box3f>>
   {};
 
   /**
@@ -320,7 +321,7 @@ namespace moho
    * Address: 0x004FF750 (FUN_004FF750 -- `Construct`, `MemberConstruct` inlined.)
    * Address: 0x00500570 (FUN_00500570 -- `Delete`.)
    */
-  struct DColPrimBoxConstruct : gpg::SerConstructHelper<CColPrimitive<Wm3::Box3f>>
+  struct DColPrimBoxConstruct : gpg::SerConstructHelper<CColPrimitive<moho::math::Box3f>>
   {};
 } // namespace moho
 
@@ -344,7 +345,7 @@ namespace moho
    * Address: 0x00474770 (FUN_00474770 -- `Deserialize`, a forward to `MemberDeserialize`.)
    * Address: 0x00474780 (FUN_00474780 -- `Serialize`, a forward to `MemberSerialize`.)
    */
-  struct Box3fSerializer : gpg::SerSaveLoadHelper<Wm3::Box3f>
+  struct Box3fSerializer : gpg::SerSaveLoadHelper<moho::math::Box3f>
   {};
 } // namespace moho
 
@@ -365,7 +366,7 @@ namespace moho
    * Address: 0x004FF880 (FUN_004FF880 -- `Deserialize`, `MemberDeserialize` inlined.)
    * Address: 0x004FF890 (FUN_004FF890 -- `Serialize`, `MemberSerialize` inlined.)
    */
-  struct DColPrimBoxSerializer : gpg::SerSaveLoadHelper<CColPrimitive<Wm3::Box3f>>
+  struct DColPrimBoxSerializer : gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>
   {};
 } // namespace moho
 

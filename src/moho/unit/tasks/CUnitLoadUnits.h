@@ -10,7 +10,7 @@
 #include "moho/ai/SPickUpInfo.h"
 #include "moho/entity/Entity.h"
 #include "moho/task/CCommandTask.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -108,7 +108,7 @@ namespace moho
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
     fa::vector<SPickUpInfo> mPickupQueue;    // 0x30
     SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
-    Wm3::Vector3f mPickupCenter;             // 0x68
+    moho::math::Vector3f mPickupCenter;                         // 0x68
     std::int32_t mReadyUnitCount;            // 0x74
     std::int32_t mLoadedUnitCount;           // 0x78
     std::int32_t mProcessingTicks;           // 0x7C

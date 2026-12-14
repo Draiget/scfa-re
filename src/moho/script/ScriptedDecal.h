@@ -11,8 +11,8 @@
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptObject.h"
-#include "Wm3Vector2.h"
-#include "Wm3Vector3.h"
+#include "moho/math/Vector2.h"
+#include "moho/math/Vector3.h"
 
 struct lua_State;
 
@@ -76,7 +76,7 @@ namespace moho
      * current heading, and republishes the terrain decal's transform. Invalid
      * (NaN) positions are dropped without touching any lane.
      */
-    void SetPosition(const Wm3::Vector3f& worldPosition);
+    void SetPosition(const moho::math::Vector3f& worldPosition);
 
     /**
      * Address: 0x0087ED70 (FUN_0087ED70, Moho::ScriptedDecal::SetPositionByScreen)
@@ -85,7 +85,7 @@ namespace moho
      * Projects one screen-space point onto the terrain through the world
      * camera and applies the resulting world-space position.
      */
-    void SetPositionByScreen(const Wm3::Vector2f& screenPoint);
+    void SetPositionByScreen(const moho::math::Vector2f& screenPoint);
 
     /**
      * Address: 0x0087ED90 (FUN_0087ED90, Moho::ScriptedDecal::SetScale)
@@ -94,7 +94,7 @@ namespace moho
      * Resizes both this decal and the terrain decal it owns, then reapplies
      * the current position so the quad stays centred on it.
      */
-    void SetScale(const Wm3::Vector3f& scale);
+    void SetScale(const moho::math::Vector3f& scale);
 
     /**
      * FAF addition, not in the shipped binary: Lua `UserDecal:SetOrientation`.
@@ -130,7 +130,7 @@ namespace moho
     std::shared_ptr<RD3DTextureResource> mDynamicTexture;   // +0x3C
     IDecalManager* mDecalManager;                           // +0x44
     CameraImpl* mWorldCamera;                               // +0x48
-    Wm3::Vector3f mScale;                                   // +0x4C
+    moho::math::Vector3f mScale;                            // +0x4C
     /**
      * The point the decal is centred on. The binary keeps the quad's corner
      * here (`centre - scale / 2`, 0x0087ECE0), so each `SetScale`, which
@@ -138,7 +138,7 @@ namespace moho
      * another half of its size. The engine keeps the centre instead and gives
      * the terrain decal the corner.
      */
-    Wm3::Vector3f mWorldPosition; // +0x58
+    moho::math::Vector3f mWorldPosition; // +0x58
 
     // Engine addition, not in the binary: the heading `SetOrientation` gave,
     // in radians. Kept here because `SetTexture` replaces the terrain decal.

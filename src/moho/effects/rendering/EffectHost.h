@@ -78,7 +78,7 @@ namespace moho
     /** Whether a focus army decides what shows; without one everything does. */
     [[nodiscard]] virtual bool HasFocusArmy() const = 0;
     /** As the focus army's `ReconCanDetect(position, RECON_LOSNow) != RECON_None`. */
-    [[nodiscard]] virtual bool FocusArmyDetects(const Wm3::Vec3f& position) const = 0;
+    [[nodiscard]] virtual bool FocusArmyDetects(const moho::math::Vector3f& position) const = 0;
     /** As `STIMap::GetWaterElevationAt` and the height field's `GetElevation`. */
     [[nodiscard]] virtual float WaterElevationAt(float x, float z) const = 0;
     [[nodiscard]] virtual float TerrainElevationAt(float x, float z) const = 0;
@@ -129,7 +129,7 @@ namespace moho
     }
     /** After `HasFocusArmy` said yes. */
     [[nodiscard]] bool FocusArmyDetects(
-      const Wm3::Vec3f& position
+      const moho::math::Vector3f& position
     ) const
     {
       return mSim != nullptr

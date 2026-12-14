@@ -317,9 +317,9 @@ namespace
         if (unit->CanBuild(unitBlueprint)) {
           const LuaPlus::LuaObject blueprintLua = unitBlueprint->GetLuaBlueprint(dispatch->mSim->mLuaState);
           if (unit->RunScriptBool("CheckBuildRestriction", blueprintLua)) {
-            const Wm3::Vector3f buildDirection = command->mVarDat.mTarget2.mPos;
-            const Wm3::Quatf buildOrientation = command->mConstDat.origin;
-            const Wm3::Vector3f buildPosition = command->mTarget.GetTargetPosGun(false);
+            const moho::math::Vector3f buildDirection = command->mVarDat.mTarget2.mPos;
+            const moho::math::Quaternionf buildOrientation = command->mConstDat.origin;
+            const moho::math::Vector3f buildPosition = command->mTarget.GetTargetPosGun(false);
             (void)CUnitMobileBuildTask::Create(
               dispatch, unitBlueprint, buildPosition, buildOrientation, buildDirection
             );
@@ -585,7 +585,7 @@ namespace
         return;
       }
       if (transport->TransportIsAirStagingPlatform()) {
-        const Wm3::Vec3f targetPos = command->mTarget.GetTargetPosGun(false);
+        const moho::math::Vector3f targetPos = command->mTarget.GetTargetPosGun(false);
         const SOCellPos cell = unit->GetFootprint().ToCellPos(targetPos);
         const SNavGoal goal(cell);
         if (unit->IsInCategory("CARRIER")) {
@@ -730,8 +730,8 @@ namespace
 
     case EUnitCommandType::UNITCOMMAND_SpecialAction: {
       // .c AssistMove label @ 778-785 (real enum = SpecialAction).
-      const Wm3::Vec3f actionPos = command->mTarget.GetTargetPosGun(false);
-      const LuaPlus::LuaObject actionArg = SCR_ToLua<Wm3::Vector3<float>>(dispatch->mSim->mLuaState, actionPos);
+      const moho::math::Vector3f actionPos = command->mTarget.GetTargetPosGun(false);
+      const LuaPlus::LuaObject actionArg = SCR_ToLua<moho::math::Vector3<float>>(dispatch->mSim->mLuaState, actionPos);
       unit->RunScript("OnSpecialAction", actionArg);
       return;
     }

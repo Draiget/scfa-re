@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <memory>
 
-#include "Wm3Vector3.h"
+#include "moho/math/Vector3.h"
 
 namespace gpg
 {
@@ -104,7 +104,7 @@ namespace moho
      * What it does:
      * Forces position refresh pass across all active intel handles.
      */
-    void ForceUpdate(const Wm3::Vec3f& position, std::int32_t tick);
+    void ForceUpdate(const moho::math::Vector3f& position, std::int32_t tick);
 
     /**
      * Address: 0x0076E4C0 (FUN_0076E4C0, Moho::CIntel::Update)
@@ -115,7 +115,7 @@ namespace moho
      * Updates armed intel handles against new position and updates
      * per-handle tick stamps.
      */
-    void Update(const Wm3::Vec3f& position, std::int32_t tick);
+    void Update(const moho::math::Vector3f& position, std::int32_t tick);
 
     /**
      * Address: 0x0076EA60 (FUN_0076EA60)
@@ -193,7 +193,7 @@ namespace moho
     /// Engine addition (sim_IntelSettledSkip): what the last ForceUpdate left. While the position stays bit-equal and
     /// the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh comes due), ForceUpdate
     /// would change nothing. Valid only while nothing else touched a handle.
-    Wm3::Vec3f mSettledPos{};
+    moho::math::Vector3f mSettledPos{};
     std::int32_t mSettledDue = 0;
     std::uint8_t mSettledValid = 0u;
     void DropSettled() noexcept

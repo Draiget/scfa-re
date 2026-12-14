@@ -312,7 +312,7 @@ namespace scfa::headless
     void SetCommandCells(
       const moho::CmdId id,
       const gpg::core::FastVector<moho::SOCellPos>&,
-      const Wm3::Vector3<float>& target
+      const moho::math::Vector3<float>& target
     ) override
     {
       if (Foreign(id)) {
@@ -394,7 +394,7 @@ namespace scfa::headless
     {}
     void CreateProp(
       const char*,
-      const Wm3::Vec3f&
+      const moho::math::Vector3f&
     ) override
     {}
     void DestroyEntity(
@@ -413,7 +413,7 @@ namespace scfa::headless
     {}
     void ExecuteDebugCommand(
       const char*,
-      const Wm3::Vector3<float>&,
+      const moho::math::Vector3<float>&,
       uint32_t,
       const EntitySet&
     ) override

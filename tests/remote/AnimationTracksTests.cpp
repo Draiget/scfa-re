@@ -51,7 +51,7 @@ namespace
         key.position[1] = 0.05f * static_cast<float>(frame % 2u);
         key.position[2] = -0.2f * static_cast<float>(frame);
         const float half = 0.15f * static_cast<float>(frame);
-        key.rotation = Wm3::Quatf(std::cos(half), 0.0f, std::sin(half), 0.0f);
+        key.rotation = moho::math::Quaternionf(std::cos(half), 0.0f, std::sin(half), 0.0f);
         char* const at =
           section.data() + sizeof(moho::SScaAnimDataHeader) + frame * (8u + sizeof(moho::SScaAnimKey)) + 8u;
         std::memcpy(at, &key, sizeof(key));
@@ -134,8 +134,8 @@ namespace
     const SAnimBinding binding = Bind(clip);
     // A bone already turned and moved by something else (an aim), then the track laid on it.
     moho::VTransform other{};
-    other.pos_ = Wm3::Vec3f(0.5f, 1.0f, -0.25f);
-    other.orient_ = Wm3::Quatf(std::cos(0.4f), std::sin(0.4f), 0.0f, 0.0f);
+    other.pos_ = moho::math::Vector3f(0.5f, 1.0f, -0.25f);
+    other.orient_ = moho::math::Quaternionf(std::cos(0.4f), std::sin(0.4f), 0.0f, 0.0f);
     std::vector<moho::VTransform> laid = {other};
     std::vector<moho::VTransform> direct = {other};
     std::vector<std::uint8_t> written(1, 0u);

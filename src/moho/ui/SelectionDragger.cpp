@@ -213,8 +213,8 @@ namespace
    */
   void ApplyHighlightDecalTransform(
     moho::WeakPtr<moho::CWldTerrainDecal>& decalSlot,
-    const Wm3::Vector3f& alignedDragExtent,
-    const Wm3::Vector3f& anchorPosition,
+    const moho::math::Vector3f& alignedDragExtent,
+    const moho::math::Vector3f& anchorPosition,
     const float headingRotation
   )
   {
@@ -299,7 +299,7 @@ namespace moho
     , mCam(camera)
     , mX0(0.0f)
     , mY0(0.0f)
-    , mPos(Invalid<Wm3::Vector3f>())
+    , mPos(Invalid<moho::math::Vector3f>())
   {
     if (session == nullptr) {
       return;
@@ -353,7 +353,7 @@ namespace moho
     }
     for (const auto& [entityId, hologramPosition] : UserUnit::GetAllSelectionBracketPositionOverrides()) {
       // A unit-sized sphere at the hologram, so a box edge through its middle still takes it.
-      if (solid.Intersects(Wm3::Sphere3f(hologramPosition, 1.0f))) {
+      if (solid.Intersects(moho::math::Sphere3f(hologramPosition, 1.0f))) {
         entityIds.push_back(entityId);
       }
     }
@@ -490,7 +490,7 @@ namespace moho
         }
 
         meshInstance->UpdateInterpolatedFields();
-        Wm3::Box3f scoredBox = meshInstance->box;
+        moho::math::Box3f scoredBox = meshInstance->box;
 
         const RUnitBlueprint* const blueprint = unitBridge->GetBlueprint();
         scoredBox.Extent[1] *= blueprint->mSelectionMeshScaleX;
@@ -750,7 +750,7 @@ namespace moho
     : SelectionDragger(camera, session)
     , mStretch(0)
     , pad_0025{0, 0, 0}
-    , mDragEndPos(Invalid<Wm3::Vector3f>())
+    , mDragEndPos(Invalid<moho::math::Vector3f>())
     , mAlbedoDecal()
     , mWaterAlbedoDecal()
     , mHighlightTexture()
@@ -871,11 +871,11 @@ namespace moho
     // stretched it stays stretched even if the cursor comes back.
     mStretch = static_cast<std::uint8_t>(mStretch | (stretchedPastClick ? 1u : 0u));
 
-    Wm3::Vector2f cursorPoint{};
+    moho::math::Vector2f cursorPoint{};
     cursorPoint.x = cursorX;
     cursorPoint.y = cursorY;
 
-    const Wm3::Vector3f surfacePoint = mCam->CameraScreenToSurface(cursorPoint);
+    const moho::math::Vector3f surfacePoint = mCam->CameraScreenToSurface(cursorPoint);
     if (!IsValidVector3f(surfacePoint)) {
       return;
     }
@@ -904,14 +904,14 @@ namespace moho
     // rotates the delta by the conjugate.
     const float headingRotation = -mCam->CameraGetHeading();
 
-    Wm3::Vector3f worldDelta{};
+    moho::math::Vector3f worldDelta{};
     worldDelta.x = mDragEndPos.x - mPos.x;
     worldDelta.y = mDragEndPos.y - mPos.y;
     worldDelta.z = mDragEndPos.z - mPos.z;
 
-    const Wm3::Quaternionf headingOrientation = COORDS_Orient(headingRotation, 0.0f);
+    const moho::math::Quaternionf headingOrientation = COORDS_Orient(headingRotation, 0.0f);
 
-    Wm3::Vector3f alignedDragExtent{};
+    moho::math::Vector3f alignedDragExtent{};
     MultQuadVec(&alignedDragExtent, &worldDelta, &headingOrientation);
 
     ApplyHighlightDecalTransform(mAlbedoDecal, alignedDragExtent, mPos, headingRotation);
@@ -1006,25 +1006,25 @@ namespace moho
    */
   CGeomSolid3 SelectionDragger3D::BuildSelectionSolid() const
   {
-    const Wm3::Quaternionf headingOrientation = COORDS_Orient(mCam->CameraGetHeading(), 0.0f);
+    const moho::math::Quaternionf headingOrientation = COORDS_Orient(mCam->CameraGetHeading(), 0.0f);
 
     // Scalar-first conjugate: keep `.w`, negate `.x/.y/.z`. The `-0.0f -`
     // spelling mirrors the binary's `subss` against its zero constant.
-    Wm3::Quaternionf inverseHeadingOrientation{};
+    moho::math::Quaternionf inverseHeadingOrientation{};
     inverseHeadingOrientation.w = headingOrientation.w;
     inverseHeadingOrientation.x = -0.0f - headingOrientation.x;
     inverseHeadingOrientation.y = -0.0f - headingOrientation.y;
     inverseHeadingOrientation.z = -0.0f - headingOrientation.z;
 
-    Wm3::Vector3f worldDelta{};
+    moho::math::Vector3f worldDelta{};
     worldDelta.x = mDragEndPos.x - mPos.x;
     worldDelta.y = mDragEndPos.y - mPos.y;
     worldDelta.z = mDragEndPos.z - mPos.z;
 
-    Wm3::Vector3f localDelta{};
+    moho::math::Vector3f localDelta{};
     MultQuadVec(&localDelta, &worldDelta, &inverseHeadingOrientation);
 
-    Wm3::Box3f box{};
+    moho::math::Box3f box{};
     box.Center.x = (mDragEndPos.x + mPos.x) * 0.5f;
     box.Center.y = (mDragEndPos.y + mPos.y) * 0.5f;
     box.Center.z = (mDragEndPos.z + mPos.z) * 0.5f;

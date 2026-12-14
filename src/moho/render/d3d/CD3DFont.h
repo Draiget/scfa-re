@@ -14,7 +14,7 @@
 #include "moho/math/Vector3f.h"
 #include "moho/misc/CountedObject.h"
 #include "moho/render/d3d/CD3DFontTypes.h"
-#include "Wm3Vector2.h"
+#include "moho/math/Vector2.h"
 
 namespace moho
 {
@@ -129,7 +129,7 @@ namespace moho
     void Render2D(
       gpg::StrArg text,
       CD3DPrimBatcher* primBatcher,
-      const Wm3::Vector2f& origin,
+      const moho::math::Vector2f& origin,
       std::uint32_t color,
       float glyphScale,
       float maxAdvance

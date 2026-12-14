@@ -10,7 +10,7 @@
 #include "moho/ai/CAiTarget.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
-#include "Wm3Quaternion.h"
+#include "moho/math/Quaternion.h"
 
 namespace gpg
 {
@@ -89,7 +89,7 @@ namespace moho
      * Builds one ground-target payload from world position, clears entity-link
      * lanes, and resets target-point/mobile flags.
      */
-    [[nodiscard]] static CAiTarget BuildGroundTeleportTarget(const Wm3::Vector3f& worldPos) noexcept;
+    [[nodiscard]] static CAiTarget BuildGroundTeleportTarget(const moho::math::Vector3f& worldPos) noexcept;
 
   public:
     WeakPtr<Unit> mTargetTransportUnit; // 0x30
@@ -190,7 +190,7 @@ namespace moho
   public:
     CAiTarget mTarget;                 // 0x30
     WeakPtr<Unit> mTeleportBeaconUnit; // 0x50
-    Wm3::Quaternionf mOrientation;     // 0x58
+    moho::math::Quaternionf mOrientation; // 0x58
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitTeleportTask) == 0x68, "CUnitTeleportTask size must be 0x68");

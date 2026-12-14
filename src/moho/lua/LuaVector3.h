@@ -9,11 +9,11 @@
 
 namespace moho
 {
-  [[nodiscard]] inline Wm3::Vec3f ReadVector3FromLuaObject(
+  [[nodiscard]] inline moho::math::Vector3f ReadVector3FromLuaObject(
     const LuaPlus::LuaObject& object
   ) noexcept
   {
-    Wm3::Vec3f out = Wm3::Vec3f::Zero();
+    moho::math::Vector3f out = moho::math::Vector3f::Zero();
     if (!object.IsTable()) {
       return out;
     }
