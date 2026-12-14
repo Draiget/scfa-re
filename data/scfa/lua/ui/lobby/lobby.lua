@@ -181,6 +181,37 @@ function ScfaTestPressLaunch()
     return true
 end
 
+--- Each peer's round trip in ms, by peer id as a string: FAF's lobby ping (lobbyComm:GetPeers()) where it has one,
+--- else the engine link's (ScfaNet_Links().peers[].rttMs).
+function ScfaPeerPings(peers, links)
+    local pings = {}
+    for _, peer in pairs(peers or {}) do
+        if peer.id and peer.ping and peer.ping > 0 then
+            pings[tostring(peer.id)] = math.floor(peer.ping)
+        end
+    end
+    for _, link in ipairs(links and links.peers or {}) do
+        local id = tostring(link.id)
+        if not pings[id] and link.rttMs and link.rttMs >= 0 then
+            pings[id] = math.floor(link.rttMs + 0.5)
+        end
+    end
+    return pings
+end
+
+--- A classic slot's ping text: '-' for this player, the round trip in ms, '...' until one is measured, '' for an AI
+--- or an empty seat.
+function ScfaPingText(player, pings, localID)
+    if not (player and player.Human) then
+        return ''
+    end
+    if player.OwnerID == localID then
+        return '-'
+    end
+    local ping = pings[tostring(player.OwnerID)]
+    return ping and (ping .. ' ms') or '...'
+end
+
 do
     -- Show measured peer latency over the classic lobby's ping bars.
     local function StartClassicPingReadings()
@@ -197,27 +228,9 @@ do
         end
         ForkThread(function()
             while lobbyComm and GUI and GUI.labelGroup == header and not IsDestroyed(header) do
-                local pings = {}
-                for _, peer in pairs(lobbyComm:GetPeers()) do
-                    if peer.id and peer.ping and peer.ping > 0 then
-                        pings[tostring(peer.id)] = math.floor(peer.ping)
-                    end
-                end
-                local links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links()
-                for _, link in ipairs(links and links.peers or {}) do
-                    local id = tostring(link.id)
-                    if not pings[id] and link.rttMs and link.rttMs >= 0 then
-                        pings[id] = math.floor(link.rttMs + 0.5)
-                    end
-                end
+                local pings = ScfaPeerPings(lobbyComm:GetPeers(), rawget(_G, 'ScfaNet_Links') and ScfaNet_Links())
                 for index, cell in ipairs(cells) do
-                    local player = gameInfo.PlayerOptions[index]
-                    local text = ''
-                    if player and player.Human then
-                        local ping = pings[tostring(player.OwnerID)]
-                        text = player.OwnerID == localPlayerID and '-' or (ping and ping .. ' ms' or '...')
-                    end
-                    cell:SetText(text)
+                    cell:SetText(ScfaPingText(gameInfo.PlayerOptions[index], pings, localPlayerID))
                 end
                 WaitSeconds(1)
             end
