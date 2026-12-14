@@ -49,6 +49,15 @@ function Current()
     return current
 end
 
+--- A button's height and the gap under it, in units, for `count` rows: 38 and 8, closer and then smaller when the
+--- screen is too short for them all (a phone's 1080 lines hold 540 units at UI Scale 2), down to 30 and 4.
+local function Rows(count)
+    local _, height = Widgets.FrameUnits()
+    local pitch = math.floor((height - 116) / count) -- the title and the panel's padding take 96, the screen's edges 20
+    local gap = pitch >= 46 and 8 or 4
+    return math.max(30, math.min(38, pitch - gap)), gap
+end
+
 --- Opens the menu with FAF's `entries` ({action, label, disableOnGameOver}, ...), running `actions[action]` on a
 --- click; a second call closes it. onClose runs when it goes (the tab's button unchecks).
 function Open(entries, actions, onClose, gameOver)
@@ -59,7 +68,8 @@ function Open(entries, actions, onClose, gameOver)
     local root = Layer()
     Anim.Attach(root)
     local count = table.getn(entries)
-    local cover = Widgets.Modal(root, 400, 96 + count * 46)
+    local row, gap = Rows(count)
+    local cover = Widgets.Modal(root, 400, 96 + count * (row + gap))
     local panel = cover.panel
     local menu = { cover = cover, buttons = {} }
     current = menu
@@ -78,11 +88,11 @@ function Open(entries, actions, onClose, gameOver)
                     WARN('GAME MENU: ' .. tostring(action) .. ': ' .. tostring(why))
                 end
             end
-        end, kind, { width = 344, height = 38, icon = kIcons[action] })
+        end, kind, { width = 344, height = row, icon = kIcons[action] })
         button.action = action
         LayoutHelpers.AtLeftIn(button, panel, 28)
         local above = before
-        button.Top:Set(function() return above and (above.Bottom() + Scale(8)) or (title.Bottom() + Scale(22)) end)
+        button.Top:Set(function() return above and (above.Bottom() + Scale(gap)) or (title.Bottom() + Scale(22)) end)
         button:SetEnabled(not (gameOver and entry.disableOnGameOver))
         table.insert(menu.buttons, button)
         before = button
