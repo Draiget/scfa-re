@@ -74,6 +74,9 @@ namespace scfa::online
    */
   [[nodiscard]] bool FafUid_KeyBuiltIn();
 
-  /** The unique_id for `session`, made from this computer's details and FAF's key; why not, without the key. */
+  /**
+   * The unique_id for `session`, made from this computer's details and FAF's key; why not, without the key or on
+   * Android, which faf-uid has no version for.
+   */
   [[nodiscard]] std::expected<std::string, std::string> FafUid_Make(const std::string& session);
 } // namespace scfa::online

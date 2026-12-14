@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Forged Alliance (scfa-re)</string>
+    <string name="fa">Forged Alliance</string>
+    <string name="fa_hint">The game\'s folder, with gamedata, fonts and sounds</string>
+    <string name="faf">FAF\'s game files</string>
+    <string name="faf_hint">FAF\'s data folder, with bin and gamedata</string>
+    <string name="choose">Choose folder</string>
+    <string name="play">Play</string>
+    <string name="ready">Ready</string>
+    <string name="copying">Copying… %1$d %%</string>
+    <string name="not_fa">No gamedata folder in it: choose the Forged Alliance folder</string>
+    <string name="not_faf">No bin/init_faf.lua and gamedata in it: choose FAF\'s data folder</string>
+    <string name="no_room">Not enough room: %1$s more needed</string>
+    <string name="copy_failed">Copying failed: %1$s</string>
+</resources>

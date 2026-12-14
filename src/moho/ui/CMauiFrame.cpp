@@ -659,6 +659,9 @@ void moho::CMauiFrame::Frame(
   SCFA_PROFILE_COUNT("ui.onframe.calls", ticked);
 
   PurgeDeleted();
+  // Engine addition (the Android client): an edit box destroyed with the focus took it without a word to the
+  // window, whose keyboard on the screen would stay up.
+  MAUI_UpdateTyping(false);
   // selfLock dtor releases the pin here.
 }
 

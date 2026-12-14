@@ -360,6 +360,8 @@ void moho::MAUI_SetKeyboardFocus(
   if (CMauiControl* const previousOwner = previousFocus.GetObjectPtr(); previousOwner != nullptr) {
     previousOwner->OnKeyboardFocusChange();
   }
+  // Engine addition (the Android client): the window learns whether an edit box took the keyboard.
+  MAUI_UpdateTyping(true);
 }
 
 /**

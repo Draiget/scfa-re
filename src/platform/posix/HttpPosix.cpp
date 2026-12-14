@@ -88,6 +88,14 @@ namespace platform::http
         if (roots.loaded == 0 && mbedtls_x509_crt_parse_path(&roots.chain, "/etc/ssl/certs") >= 0) {
           ++roots.loaded;
         }
+#if SCFA_PLATFORM_ANDROID // Android keeps the system's roots one file each, in a folder of its own
+        // The updatable store from Android 14 on, else the system image's.
+        for (const char* folder : {"/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"}) {
+          if (roots.loaded == 0 && mbedtls_x509_crt_parse_path(&roots.chain, folder) >= 0) {
+            ++roots.loaded;
+          }
+        }
+#endif
       });
       return roots;
     }

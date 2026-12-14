@@ -34,6 +34,8 @@ namespace gpg::gal::vulkan
     if (module == nullptr) {
       module = ::LoadLibraryA("libvulkan.1.dylib");
     }
+#elif SCFA_PLATFORM_ANDROID // the system's loader, whose name has no version there
+    module = ::LoadLibraryA("libvulkan.so");
 #else
     // The Linux client (issue #255): the Vulkan loader's soname; LoadLibraryA is dlopen there.
     module = ::LoadLibraryA("libvulkan.so.1");

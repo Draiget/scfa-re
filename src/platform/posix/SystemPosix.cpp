@@ -15,6 +15,7 @@
 #include <cstring>
 #include <fstream>
 #include <optional>
+#include <utility>
 
 #include <fcntl.h>
 #include <pthread.h>
@@ -290,8 +291,27 @@ namespace platform::posix
     return &__executable_start;
   }
 
+#if SCFA_PLATFORM_ANDROID // the client's program path (SetExecutablePath); empty in an executable such as headless
+  namespace
+  {
+    std::string gExecutablePath;
+  } // namespace
+
+  void SetExecutablePath(
+    std::string path
+  )
+  {
+    gExecutablePath = std::move(path);
+  }
+#endif
+
   std::string ExecutablePath()
   {
+#if SCFA_PLATFORM_ANDROID // in the client's process /proc/self/exe is the app runtime, app_process64
+    if (!gExecutablePath.empty()) {
+      return gExecutablePath;
+    }
+#endif
     char exe[4096]{};
     const ssize_t length = ::readlink("/proc/self/exe", exe, sizeof(exe) - 1);
     return length > 0 ? std::string(exe, static_cast<std::size_t>(length)) : std::string();

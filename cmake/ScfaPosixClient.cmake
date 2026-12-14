@@ -10,6 +10,11 @@
 # (src/sim_sources.cmake: _scfa_client_only_patterns and not _scfa_sim_patterns), compiled with
 # scfa_sim's settings, minus the Windows-only render backends: Direct3D 9/10/11/12, DXGI and
 # Effects 11. Vulkan is the only renderer on Linux.
+#
+# On Android (the android-*-release presets, configured on a Linux or macOS host) scfa_client is a
+# shared library, libscfa_client.so, which an app's SDL activity loads and starts
+# (src/platform/posix/ClientMainPosix.cpp). DXC and FFmpeg are cross-built from their sources there,
+# and the Lua archive's packer is built for the host (cmake/ScfaLuaArchive.cmake).
 
 set(_scfa_client_windows_only
   "^gpg/gal/backends/(d3d9|d3d10|d3d11|d3d12|dxgi)/"
@@ -85,6 +90,9 @@ if(SCFA_FETCH_DEPENDENCIES)
     libjuice libdatachannel usrsctp plog mbedtls imgui)
   if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+  elseif(SCFA_PLATFORM_ANDROID) # DXC from source, its headers too: no Android build of it ships
+    list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
+    list(APPEND SCFA_DEPENDENCIES_ONLY dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   endif()
   include(ScfaDependencies)
 endif()
@@ -131,9 +139,12 @@ list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOver
 # client's files are compiled with (platform/PosixCompat.h), so the one file that includes them is
 # built on its own, without scfa_sim_settings. libdxcompiler.so is loaded at run time.
 add_library(scfa_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
-target_include_directories(scfa_client_dxc PRIVATE
-  "${PROJECT_SOURCE_DIR}/src"
-  "${SCFA_DEPENDENCIES_DIR}/dxc-linux/include")
+if(SCFA_PLATFORM_ANDROID) # the headers of the sources it builds DXC from (below), the same files
+  set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-source/include")
+else()
+  set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-linux/include")
+endif()
+target_include_directories(scfa_client_dxc PRIVATE "${PROJECT_SOURCE_DIR}/src" "${_scfa_dxc_include}")
 target_compile_options(scfa_client_dxc PRIVATE -pthread -Wall "SHELL:-include platform/PlatformDefines.h"
   -Wundef-prefix=SCFA_PLATFORM_ -Werror=undef-prefix)
 
@@ -182,6 +193,9 @@ add_library(scfa_directxtex_linux STATIC
 target_include_directories(scfa_directxtex_linux SYSTEM PUBLIC ${_scfa_imaging_includes})
 # The platform macros for src/platform/posix/sal/sal.h, which DirectXTex reads.
 target_compile_options(scfa_directxtex_linux PRIVATE -w -pthread "SHELL:-include ${PROJECT_SOURCE_DIR}/src/platform/PlatformDefines.h")
+if(SCFA_PLATFORM_ANDROID AND SCFA_ANDROID_API_LEVEL LESS 28) # bionic declares aligned_alloc from API level 28 only
+  target_compile_options(scfa_directxtex_linux PRIVATE "SHELL:-include ${PROJECT_SOURCE_DIR}/src/platform/posix/AlignedAllocPolyfill.h")
+endif()
 
 add_library(scfa_client_imaging OBJECT
   "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/ImageCodecDirectXTex.cpp"
@@ -235,11 +249,23 @@ if(SCFA_PLATFORM_MACOS)
   # FFmpeg's configure also builds helper programs with a host compiler that takes no extra flags;
   # SDKROOT gives that driver the SDK too.
   set(_scfa_ffmpeg_env "${CMAKE_COMMAND}" -E env "SDKROOT=${_scfa_ffmpeg_sysroot}")
+  set(_scfa_ffmpeg_cross "")
+elseif(SCFA_PLATFORM_ANDROID)
+  # A cross build for the NDK's target, ABI and API level (cmake/toolchains/android-common.cmake); configure's own
+  # helper programs take the build host's compiler.
+  set(_scfa_ffmpeg_env "")
+  set(_scfa_ffmpeg_cflags "-w --target=${CMAKE_C_COMPILER_TARGET}")
+  set(_scfa_ffmpeg_ldflags "--target=${CMAKE_C_COMPILER_TARGET}")
+  set(_scfa_ffmpeg_cross --enable-cross-compile --target-os=android "--arch=${CMAKE_SYSTEM_PROCESSOR}")
+  if(SCFA_ARCH_X64) # x86-64's inline assembly addresses FFmpeg's tables directly, which a shared library can't link
+    list(APPEND _scfa_ffmpeg_cross --disable-inline-asm)
+  endif()
 else()
   set(_scfa_ffmpeg_env "")
   # hypot bound to the version glibc 2.34 has (see the header).
   set(_scfa_ffmpeg_cflags "-w -include ${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg-linux-glibc.h")
   set(_scfa_ffmpeg_ldflags "")
+  set(_scfa_ffmpeg_cross "")
 endif()
 set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
 set(_scfa_ffmpeg_libs avformat avcodec swscale swresample avutil)
@@ -253,7 +279,7 @@ ExternalProject_Add(scfa_ffmpeg_build
   INSTALL_DIR "${_scfa_ffmpeg_prefix}"
   DOWNLOAD_COMMAND ""
   UPDATE_COMMAND ""
-  CONFIGURE_COMMAND ${_scfa_ffmpeg_env} "${_scfa_ffmpeg}/configure" --prefix=<INSTALL_DIR>
+  CONFIGURE_COMMAND ${_scfa_ffmpeg_env} "${_scfa_ffmpeg}/configure" --prefix=<INSTALL_DIR> ${_scfa_ffmpeg_cross}
     "--cc=${CMAKE_C_COMPILER}" "--ar=${CMAKE_AR}" "--ranlib=${CMAKE_RANLIB}" "--nm=${CMAKE_NM}"
     --enable-pic --disable-autodetect --pkg-config=false
     # -w keeps FFmpeg's own warnings out of the build log, as on Windows (cmake/ScfaWarnings.cmake).
@@ -309,6 +335,9 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings Wm3Headers zlib1
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (gpg/gal/backends/vulkan/VulkanSurface.cpp)
+  target_link_libraries(scfa_client_objs PUBLIC android)
+endif()
 
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h), as Windows runs it
 # (tests/shell): header-only, no window.
@@ -330,7 +359,13 @@ add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 # The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
 # WinMain's place), the client objects and the simulation. Not built by default until it links;
 # `--target scfa_client` lists what is still unresolved.
-add_executable(scfa_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
+if(SCFA_PLATFORM_ANDROID)
+  # On Android a shared library, libscfa_client.so: SDL's activity (org.libsdl.app.SDLActivity) loads it into the
+  # app's process and calls its entry point, SDL_main, on a thread of its own.
+  add_library(scfa_client SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
+else()
+  add_executable(scfa_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
+endif()
 # The replay player, as the Windows game has it (src/CMakeLists.txt): the replay viewer starts this
 # program again with `/replaykeyframes` to prepare keyframes ahead, with no window
 # (moho/sim/ReplayTimeline.cpp). headless/sources.cmake without headless's own entry point.
@@ -383,30 +418,33 @@ add_custom_command(TARGET scfa_client POST_BUILD
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
+if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
   # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
-  # alone, for this architecture and oldest macOS. About four minutes on six cores, once per build tree.
-  # DxcGlue.cpp loads it from beside the executable.
+  # alone. About four minutes on six cores, once per build tree.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
+  set(_scfa_dxc_options
+    -C "${SCFA_DEPENDENCIES_DIR}/dxc-source/cmake/caches/PredefinedParams.cmake"
+    -DCMAKE_BUILD_TYPE=Release
+    "-DDXC_SPIRV_HEADERS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers"
+    "-DDXC_SPIRV_TOOLS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools"
+    "-DDIRECTX_HEADER_INCLUDE_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers/include"
+    -DLLVM_ENABLE_ASSERTIONS=OFF -DSPIRV_BUILD_TESTS=OFF -DSPIRV_SKIP_TESTS=ON -DHLSL_INCLUDE_TESTS=OFF
+    -DLLVM_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_TESTS=OFF
+    # DXC is a pinned dependency: its own warnings stay out of the build log, as FFmpeg's do.
+    -DCMAKE_CXX_FLAGS=-w -DCMAKE_C_FLAGS=-w)
+endif()
+if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
+  # DXC for this architecture and oldest macOS, which DxcGlue.cpp loads from beside the executable.
   ExternalProject_Add(scfa_dxc_build
     SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
     BINARY_DIR "${_scfa_dxc_prefix}/build"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
-    CMAKE_ARGS
-      -C "${SCFA_DEPENDENCIES_DIR}/dxc-source/cmake/caches/PredefinedParams.cmake"
-      -DCMAKE_BUILD_TYPE=Release
+    CMAKE_ARGS ${_scfa_dxc_options}
       "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}" "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
       "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
       "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
-      "-DDXC_SPIRV_HEADERS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers"
-      "-DDXC_SPIRV_TOOLS_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools"
-      "-DDIRECTX_HEADER_INCLUDE_DIR=${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers/include"
-      -DLLVM_ENABLE_ASSERTIONS=OFF -DSPIRV_BUILD_TESTS=OFF -DSPIRV_SKIP_TESTS=ON -DHLSL_INCLUDE_TESTS=OFF
-      -DLLVM_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_TESTS=OFF
-      # DXC is a pinned dependency: its own warnings stay out of the build log, as FFmpeg's do.
-      -DCMAKE_CXX_FLAGS=-w -DCMAKE_C_FLAGS=-w
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_ffmpeg_jobs}
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib")
@@ -416,6 +454,50 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
       "${SCFA_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"
       "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib"
+      "$<TARGET_FILE_DIR:scfa_client>"
+    VERBATIM)
+elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for Android
+  # The sources hold no repository of their own (the one around them is this one): the release's version and its
+  # generated sources as released. What DXC's generators write stays unformatted: a clang-format on the build
+  # machine would read this repository's .clang-format, which an older one refuses, and stop the build.
+  list(APPEND _scfa_dxc_options -DLLVM_APPEND_VC_REV=OFF -DHLSL_ENABLE_FIXED_VER=ON
+    -DHLSL_DISABLE_SOURCE_GENERATION=ON -DCLANG_FORMAT_EXE=)
+  # DXC's build runs its table generators, so a cross build takes them from a build for the build machine, as
+  # DXC's own ARM64 builds do (utils/hct/hctbuild.cmd: LLVM_TABLEGEN, CLANG_TABLEGEN). No toolchain file there:
+  # the build machine's own compiler.
+  set(_scfa_dxc_host "${_scfa_dxc_prefix}/host")
+  ExternalProject_Add(scfa_dxc_tablegen
+    SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
+    BINARY_DIR "${_scfa_dxc_host}"
+    DOWNLOAD_COMMAND ""
+    UPDATE_COMMAND ""
+    CMAKE_ARGS ${_scfa_dxc_options} -DENABLE_SPIRV_CODEGEN=OFF
+    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target llvm-tblgen clang-tblgen -j${_scfa_ffmpeg_jobs}
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS "${_scfa_dxc_host}/bin/llvm-tblgen" "${_scfa_dxc_host}/bin/clang-tblgen")
+  # DXC for the device with this build's toolchain (the NDK, the ABI, the API level and the C++ library). The
+  # library exports what dxcompiler.dll does (DXCompiler.def: DxcCreateInstance, DxcCreateInstance2); the static
+  # libraries' symbols, the C++ library's among them, stay its own. The app packages it beside the client, where
+  # DxcGlue.cpp finds it on the library path.
+  ExternalProject_Add(scfa_dxc_build
+    SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
+    BINARY_DIR "${_scfa_dxc_prefix}/build"
+    DOWNLOAD_COMMAND ""
+    UPDATE_COMMAND ""
+    CMAKE_ARGS ${_scfa_dxc_options}
+      "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_ANDROID_NDK=${SCFA_ANDROID_NDK}"
+      "-DSCFA_ANDROID_ALLOW_UNPINNED_NDK=${SCFA_ANDROID_ALLOW_UNPINNED_NDK}"
+      # The build machine's table generators: DXC's cross build doesn't configure a native build of its own.
+      "-DLLVM_NATIVE_BUILD=${_scfa_dxc_host}"
+      "-DLLVM_TABLEGEN=${_scfa_dxc_host}/bin/llvm-tblgen" "-DCLANG_TABLEGEN=${_scfa_dxc_host}/bin/clang-tblgen"
+      -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL
+    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_ffmpeg_jobs}
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so"
+    DEPENDS scfa_dxc_tablegen)
+  add_dependencies(scfa_client scfa_dxc_build)
+  add_custom_command(TARGET scfa_client POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so"
       "$<TARGET_FILE_DIR:scfa_client>"
     VERBATIM)
 endif()

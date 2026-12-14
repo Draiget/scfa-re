@@ -21,7 +21,9 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#if !SCFA_PLATFORM_ANDROID // bionic declares posix_spawn from API level 28 only
 #include <spawn.h>
+#endif
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -46,7 +48,7 @@ namespace platform::process
   static std::expected<pid_t, std::string>
   Launch(const std::string& program, const std::vector<std::string>& args, bool quiet);
 
-#if SCFA_PLATFORM_LINUX // macOS's opener has a fixed path
+#if SCFA_PLATFORM_LINUX && !SCFA_PLATFORM_ANDROID // macOS's opener has a fixed path; Android's is the system
   /**
    * xdg-open where a shell would find it: the first absolute PATH folder that holds it as a file this user may run.
    * A relative or empty entry names the working folder, which isn't searched; a folder named xdg-open is passed by.
@@ -72,6 +74,10 @@ namespace platform::process
   }
 #endif
 
+#if SCFA_PLATFORM_ANDROID // an app starts no programs
+  bool (*gOpenInBrowserHook)(const char* utf8Url) = nullptr;
+#endif
+
   std::expected<void, std::string> OpenInBrowser(
     const std::string& url
   )
@@ -79,6 +85,12 @@ namespace platform::process
     if (url.rfind("https://", 0) != 0 && url.rfind("http://", 0) != 0) {
       return std::unexpected("not a web address: " + url);
     }
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens the page (Process.h)
+    if (gOpenInBrowserHook == nullptr || !gOpenInBrowserHook(url.c_str())) {
+      return std::unexpected(std::string("the system didn't open the page"));
+    }
+    return {};
+#else
     // A full path: the program is started with execve, which searches no PATH.
 #if SCFA_PLATFORM_MACOS
     const std::string program = "/usr/bin/open"; // macOS's opener (LaunchServices), part of the system volume
@@ -125,6 +137,7 @@ namespace platform::process
       );
     }
     return {};
+#endif
   }
 
   unsigned long CurrentProcessId()
@@ -237,6 +250,13 @@ namespace platform::process
     const bool quiet
   )
   {
+#if SCFA_PLATFORM_ANDROID // an app starts no programs, nor itself: the system starts its activities
+    // The running program is the app runtime's (CurrentProgram), whose copy would be no game: the game asking to start
+    // again (on another featured mod's files, an update's setup) learns so and goes on.
+    static_cast<void>(args);
+    static_cast<void>(quiet);
+    return std::unexpected("couldn't start " + program + " (Android runs no programs for the game)");
+#else
     // A program that can't run is an error here: after the fork only the child would know.
     if (::access(program.c_str(), X_OK) != 0) {
       return std::unexpected("couldn't start " + program + " (" + std::strerror(errno) + ")");
@@ -279,6 +299,7 @@ namespace platform::process
       ::_exit(127);
     }
     return pid;
+#endif
   }
 
   std::expected<void, std::string> Start(
@@ -305,6 +326,12 @@ namespace platform::process
     const std::string& logFile
   )
   {
+#if SCFA_PLATFORM_ANDROID // an app starts no programs (Launch)
+    static_cast<void>(args);
+    static_cast<void>(workingFolder);
+    static_cast<void>(logFile);
+    return std::unexpected("couldn't start " + program + " (Android runs no programs for the game)");
+#else
     if (::access(program.c_str(), X_OK) != 0) {
       return std::unexpected("couldn't start " + program + " (" + std::strerror(errno) + ")");
     }
@@ -355,6 +382,7 @@ namespace platform::process
     child->mNative = std::make_unique<SNative>();
     child->mNative->pid = pid;
     return child;
+#endif
   }
 
   Child::~Child()
@@ -404,6 +432,13 @@ namespace platform::process
     const std::chrono::milliseconds timeout
   )
   {
+#if SCFA_PLATFORM_ANDROID // bionic declares posix_spawn from API level 28 only
+    // An app starts no programs: FAF's unique_id program (online/FafServerSession.cpp), the one run for its output,
+    // has no Android version anyway (online/FafUid.cpp).
+    static_cast<void>(args);
+    static_cast<void>(timeout);
+    return std::unexpected("couldn't start " + program + " (Android runs no programs for the game)");
+#else
     int out[2] = {-1, -1};
     int err[2] = {-1, -1};
     if (::pipe(out) != 0 || ::pipe(err) != 0) {
@@ -486,5 +521,6 @@ namespace platform::process
     }
     output.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
     return output;
+#endif
   }
 } // namespace platform::process

@@ -591,6 +591,10 @@ namespace moho
       if (!replay_PrepareKeyframes || replay_KeyframeEvery <= 0) {
         return;
       }
+#if SCFA_PLATFORM_ANDROID // an app starts no program of its own, and the client is a library in the app's process
+      gpg::Logf("Replay timeline: no keyframes prepared ahead: Android starts no hidden process");
+      return;
+#endif
       wchar_t exePath[MAX_PATH] = {};
       fa::vector<fa::string> initArgs;
       if (

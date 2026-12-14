@@ -1909,6 +1909,12 @@ namespace
     // Head 0 through a pointer: adding the second monitor's head can move the head list, so it is fetched
     // again after AddHead (the binary kept the primary size in locals, 0x008D08D9, and wrote it at 0x008D0A7A).
     gpg::gal::Head* primaryHead = &context.GetHead(0);
+#if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen of one display
+    // Engine addition (the Android client): borderless full screen, whatever `primary_adapter` holds (a desktop's
+    // resolution, `windowed`): an app changes no display mode.
+    SetUpBorderlessHead(*primaryHead);
+    return;
+#endif
     if (TryGetWindowOptionArgs(&options)) {
       context.AddHead(gpg::gal::Head{});
       primaryHead = &context.GetHead(0); // AddHead may move the heads
