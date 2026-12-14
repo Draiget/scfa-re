@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "ArchiveSerialization.h"
 
 #include <cstddef>
@@ -991,12 +991,17 @@ void gpg::WriteRawPointer(
 
   if (state == TrackedPointerState::Owned) {
     if (record->ownership != TrackedPointerState::Unowned) {
-      ThrowSerializationError("Ownership conflict while writing archive.");
+      // Engine addition: the type name (retail's message has none), to find which pointer is saved twice as owned.
+      ThrowSerializationError(
+        STR_Printf("Ownership conflict while writing archive (type \"%s\").", SafeTypeName(objectRef.mType))
+      );
     }
     record->ownership = TrackedPointerState::Owned;
   } else if (state == TrackedPointerState::Shared) {
     if (record->ownership == TrackedPointerState::Owned) {
-      ThrowSerializationError("Shared/owned conflict while writing archive.");
+      ThrowSerializationError(
+        STR_Printf("Shared/owned conflict while writing archive (type \"%s\").", SafeTypeName(objectRef.mType))
+      );
     }
     record->ownership = TrackedPointerState::Shared;
   }
