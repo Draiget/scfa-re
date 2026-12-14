@@ -1188,6 +1188,122 @@ TEST(
   EXPECT_FALSE(scfa::online::DecodeFafReplay("{\"uid\": 1}\n!!!not base64!!!"));
 }
 
+// The replay vault's filters (#634): FAF's Java and Rust clients' clauses, a name typed in part looked up among the
+// players first and searched by their ids, the dates (none for one game by its id), and the orders allowed.
+TEST(
+  OnlineFafVault,
+  ReplaySearchFilters
+)
+{
+  const auto decoded = [](const std::string& url) {
+    std::string out;
+    for (std::size_t i = 0; i < url.size(); ++i) {
+      if (url[i] == '%' && i + 2 < url.size()) {
+        out += static_cast<char>(std::stoi(url.substr(i + 1, 2), nullptr, 16));
+        i += 2;
+      } else {
+        out += url[i];
+      }
+    }
+    return out;
+  };
+  const auto has = [](const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
+  };
+
+  scfa::online::ReplayQuery query;
+  query.player = "Seraphim-Noob";
+  query.playerIds = {"501", "12x", "77"}; // ids win over the login; a non-number is dropped
+  query.mapAuthor = "Gyle";
+  query.title = "no rush";
+  query.host = "Petric";
+  query.featuredMod = "ladder1v1";
+  query.leaderboard = "ladder_1v1";
+  query.faction = "cybran";
+  query.victoryCondition = "Domination";
+  query.rankedMapOnly = true;
+  query.minRating = 1200;
+  query.maxRating = 1800;
+  query.minMinutes = 10;
+  query.maxMinutes = 45;
+  query.minReviewScore = 3.5;
+  query.mapMinPlayers = 2;
+  query.mapMaxPlayers = 8;
+  query.after = "2026-01-02";
+  query.before = "2026-03-04T05:06:07Z";
+  query.sort = "-replayTicks";
+  const std::string url = decoded(scfa::online::ReplaySearchUrl("https://api.example", query));
+  EXPECT_TRUE(has(url, "sort=-replayTicks&")) << url;
+  EXPECT_TRUE(has(url, "playerStats.player.id=in=(\"501\",\"77\")")) << url;
+  EXPECT_FALSE(has(url, "playerStats.player.login")) << url;
+  EXPECT_TRUE(has(url, "mapVersion.map.author.login==\"*Gyle*\"")) << url;
+  EXPECT_TRUE(has(url, "name==\"*no rush*\"")) << url;
+  EXPECT_TRUE(has(url, "host.login==\"*Petric*\"")) << url;
+  EXPECT_TRUE(has(url, "featuredMod.technicalName==\"ladder1v1\"")) << url;
+  EXPECT_TRUE(has(url, "playerStats.ratingChanges.leaderboard.technicalName==\"ladder_1v1\"")) << url;
+  EXPECT_TRUE(has(url, "playerStats.faction==\"CYBRAN\"")) << url;
+  EXPECT_TRUE(has(url, "victoryCondition==\"DOMINATION\"")) << url;
+  EXPECT_TRUE(has(url, "mapVersion.ranked==\"true\"")) << url;
+  // Displayed rating + 300 = the mean, as both clients bridge it; minutes in ticks (600 a minute).
+  EXPECT_TRUE(has(url, "playerStats.ratingChanges.meanBefore=ge=\"1500\"")) << url;
+  EXPECT_TRUE(has(url, "playerStats.ratingChanges.meanBefore=le=\"2100\"")) << url;
+  EXPECT_TRUE(has(url, "replayTicks=ge=\"6000\"")) << url;
+  EXPECT_TRUE(has(url, "replayTicks=le=\"27000\"")) << url;
+  EXPECT_TRUE(has(url, "reviewsSummary.averageScore=ge=\"3.5\"")) << url;
+  EXPECT_TRUE(has(url, "mapVersion.maxPlayers=ge=\"2\"")) << url;
+  EXPECT_TRUE(has(url, "mapVersion.maxPlayers=le=\"8\"")) << url;
+  // A bare day from its start; a whole time as it is.
+  EXPECT_TRUE(has(url, "startTime=ge=\"2026-01-02T00:00:00Z\"")) << url;
+  EXPECT_TRUE(has(url, "startTime=le=\"2026-03-04T05:06:07Z\"")) << url;
+
+  // Nothing else gets in: an unknown faction, victory or order, a date that isn't one.
+  scfa::online::ReplayQuery odd;
+  odd.faction = "Cybran\";drop";
+  odd.victoryCondition = "WIN";
+  odd.after = "yesterday";
+  odd.sort = "-startTime;id";
+  const std::string oddUrl = decoded(scfa::online::ReplaySearchUrl("https://api.example", odd));
+  EXPECT_TRUE(oddUrl.starts_with("https://api.example/data/game?sort=-startTime&")) << oddUrl;
+  EXPECT_FALSE(has(oddUrl, "filter=")) << oddUrl;
+
+  // One game by its id: no date bound hides an old game.
+  scfa::online::ReplayQuery one;
+  one.id = "123";
+  one.after = "2026-01-02";
+  const std::string oneUrl = decoded(scfa::online::ReplaySearchUrl("https://api.example", one));
+  EXPECT_TRUE(has(oneUrl, "filter=id==\"123\"")) << oneUrl;
+  EXPECT_FALSE(has(oneUrl, "startTime=ge")) << oneUrl;
+
+  for (const std::string& sort : scfa::online::ReplaySorts()) {
+    scfa::online::ReplayQuery sorted;
+    sorted.sort = sort;
+    EXPECT_TRUE(has(decoded(scfa::online::ReplaySearchUrl("https://api.example", sorted)), "sort=" + sort + "&"))
+      << sort;
+  }
+
+  // A name in part: the players table, logins and ids only, at most 100.
+  const std::string players = decoded(scfa::online::PlayerSearchUrl("https://api.example", " Tex*\" ", 500));
+  EXPECT_TRUE(players.starts_with("https://api.example/data/player?filter=login==\"*Tex*\"&")) << players;
+  EXPECT_TRUE(has(players, "fields[player]=login")) << players;
+  EXPECT_TRUE(has(players, "page[size]=100")) << players;
+  scfa::online::VaultPage found;
+  const auto rows = scfa::online::ReadPlayerPage(
+    R"({"data":[{"type":"player","id":"7","attributes":{"login":"Tex"}},{"type":"player","id":"x",)"
+    R"("attributes":{"login":"Bad"}},{"type":"player","id":"8","attributes":{"login":"TexMex"}}],)"
+    R"("meta":{"page":{"totalPages":1,"totalRecords":2}}})",
+    &found
+  );
+  ASSERT_TRUE(rows) << rows.error();
+  ASSERT_EQ(rows->size(), 2u);
+  EXPECT_EQ((*rows)[0].id, "7");
+  EXPECT_EQ((*rows)[1].login, "TexMex");
+  EXPECT_EQ(found.totalRecords, 2);
+  EXPECT_FALSE(scfa::online::ReadPlayerPage(R"({"errors":[{"detail":"bad filter"}]})"));
+
+  EXPECT_EQ(scfa::online::IsoTime(0), "1970-01-01T00:00:00Z");
+  EXPECT_EQ(scfa::online::IsoTime(scfa::online::IsoSeconds("2026-12-14T07:08:09Z")), "2026-12-14T07:08:09Z");
+}
+
 // FAF's replay and mod vaults: the queries as the FAF clients send them, and their JSON:API answers read into rows.
 TEST(
   OnlineFafVault,
@@ -1201,8 +1317,10 @@ TEST(
   const std::string replayUrl = scfa::online::ReplaySearchUrl("https://api.example", replays);
   EXPECT_TRUE(replayUrl.starts_with("https://api.example/data/game?sort=-startTime&page%5Bsize%5D=30")) << replayUrl;
   EXPECT_NE(replayUrl.find("page%5Btotals%5D&"), std::string::npos) << replayUrl;
-  // The quote and the star from the search box are gone; the clauses are joined with ';' in parentheses.
-  EXPECT_NE(replayUrl.find("playerStats.player.login%3D%3D%22%2ASeraphim-Noob%2A%22"), std::string::npos) << replayUrl;
+  // The quote and the star from the search box are gone; the clauses are joined with ';' in parentheses. The login
+  // is matched whole: a part of it would be a match over every game's players that runs past the timeout (#634).
+  EXPECT_NE(replayUrl.find("playerStats.player.login%3D%3D%22Seraphim-Noob%22"), std::string::npos) << replayUrl;
+  EXPECT_EQ(replayUrl.find("%2ASeraphim"), std::string::npos) << replayUrl;
   EXPECT_NE(replayUrl.find("validity%3D%3D%22VALID%22"), std::string::npos) << replayUrl;
 
   const std::string gamePage =
