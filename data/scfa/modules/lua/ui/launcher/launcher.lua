@@ -2696,8 +2696,9 @@ function Launcher:ProfileMenuItems()
     end
     table.insert(items, { 'Manage profiles...', key = 'manage', color = C.muted })
     -- Signing out (#596): "another account" also signs the browser out of FAF, else FAF's page approves the account
-    -- the browser still remembers.
-    if status.signIn == 'signedin' and rawget(_G, 'FafOnline_SignOut') then
+    -- the browser still remembers. Offered while a sign-in is under way too (a refresh, a browser approval left open),
+    -- so a player stuck on the wrong account can leave it; FafOnline_SignOut forgets the sign-in in any state.
+    if status.signIn and status.signIn ~= 'signedout' and rawget(_G, 'FafOnline_SignOut') then
         table.insert(items, { 'Use another FAF account', key = 'switchAccount', color = C.text })
         table.insert(items, { 'Sign out of FAF', key = 'signOut', color = C.warn })
     end
@@ -3465,6 +3466,14 @@ local function BuildTopBar(launcher, body)
     -- The account at the right: avatar, name and where the FAF connection stands; a click opens the account menu.
     -- Exit has the power icon: with log-out's door it was taken for signing out (#596), which is in the account menu.
     local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost', { icon = 'power', width = 40 })
+    exit.onHover = function(over)
+        if not launcher.topTip then return end
+        if over then
+            launcher.topTip:Say('Exit the game', C.text, exit)
+        else
+            launcher.topTip:Quiet()
+        end
+    end
     exit.Right:Set(function() return bar.Right() - Scale(16) end)
     LayoutHelpers.AtVerticalCenterIn(exit, bar)
     local account = Group(bar)

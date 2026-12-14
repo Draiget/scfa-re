@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
-// The launcher's icons (data/scfa/modules/lua/ui/launcher/icons.lua): every icon launcher.lua names is drawn, and
-// leaving the game doesn't use the sign-out icon.
+// The launcher's icons (data/scfa/modules/lua/ui/launcher/icons.lua): every icon the UI's Lua (launcher, room view,
+// in-game menus) names is drawn, and leaving the game doesn't use the sign-out icon.
 
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <regex>
@@ -14,12 +15,19 @@
 
 namespace
 {
+  std::string ReadFile(
+    const std::filesystem::path& path
+  )
+  {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  }
+
   std::string ReadLauncherFile(
     const std::string& name
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/" + name, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    return ReadFile(std::filesystem::path(SCFA_LAUNCHER_LUA_DIR) / name);
   }
 
   class LuaLauncherIcons : public scfa_lua_tests::LuaFixture
@@ -35,27 +43,35 @@ namespace
 
   TEST_F(
     LuaLauncherIcons,
-    EveryIconTheLauncherNamesIsDrawn
+    EveryIconTheUiNamesIsDrawn
   )
   {
-    const std::string launcher = ReadLauncherFile("launcher.lua");
-    ASSERT_FALSE(launcher.empty());
-    // A button's icon option, a Theme.Icon and a rail entry ({ 'icon', 'Label', ... }).
+    // A button's icon option, an Icon(parent, 'name'), a SetIconName and a rail entry ({ 'icon', 'Label', ... }), in
+    // every Lua file under data/scfa/modules/lua/ui (the launcher's folder and its siblings).
     const std::regex uses(
-      R"(icon = '([A-Za-z]+)'|Theme\.Icon\([A-Za-z.]+, '([A-Za-z]+)'|\{ '([A-Za-z]+)', '[A-Z][A-Za-z ]*', function)"
+      R"(icon = '([A-Za-z]+)'|Icon\([A-Za-z.]+, '([A-Za-z]+)'|SetIconName\('([A-Za-z]+)'\)|\{ '([A-Za-z]+)', '[A-Z][A-Za-z ]*', function)"
     );
+    const std::filesystem::path ui = std::filesystem::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
     std::set<std::string> names;
-    for (std::sregex_iterator it(launcher.begin(), launcher.end(), uses), end; it != end; ++it) {
-      for (std::size_t group = 1; group <= 3; ++group) {
-        if ((*it)[group].matched) {
-          names.insert((*it)[group].str());
+    std::size_t files = 0;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(ui)) {
+      if (!entry.is_regular_file() || entry.path().extension() != ".lua") {
+        continue;
+      }
+      ++files;
+      const std::string text = ReadFile(entry.path());
+      for (std::sregex_iterator it(text.begin(), text.end(), uses), end; it != end; ++it) {
+        for (std::size_t group = 1; group <= 4; ++group) {
+          if ((*it)[group].matched) {
+            EXPECT_TRUE(Bool("return type(Icons['" + (*it)[group].str() + "']) == 'string'"))
+              << (*it)[group].str() << " in " << entry.path().filename().string();
+            names.insert((*it)[group].str());
+          }
         }
       }
     }
-    ASSERT_GT(names.size(), 10u);
-    for (const std::string& name : names) {
-      EXPECT_TRUE(Bool("return type(Icons['" + name + "']) == 'string'")) << name;
-    }
+    EXPECT_GT(files, 30u);
+    EXPECT_GT(names.size(), 30u);
   }
 
   TEST_F(
