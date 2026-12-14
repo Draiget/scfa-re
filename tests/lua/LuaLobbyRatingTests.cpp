@@ -22,7 +22,9 @@ namespace
         { Human = true, PL = 800 }, { Human = false }, nil, { Human = true, PL = 1500 },
         { Human = true }, { Human = true, PL = '800' }, { Human = true, PL = 2000 },
       }
-      order = table.concat(ScfaRatingOrder(players, { [7] = true }, 7), ',')
+      local slots = ScfaRatingOrder(players, { [7] = true }, 7)
+      for i, slot in slots do slots[i] = tostring(slot) end
+      order = table.concat(slots, ',')
     )");
     EXPECT_EQ(Str("return order"), "4,1,6,5,2,3,7");
   }
