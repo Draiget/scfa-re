@@ -732,7 +732,7 @@ int moho::cfunc_ResumeThreadL(
 
   CTaskThread* const taskThread = threadTask->mOwnerThread;
   if (taskThread) {
-    taskThread->mPendingFrames = 0;
+    taskThread->SetPendingFrames(0);
     if (taskThread->mStaged) {
       taskThread->Unstage();
     }

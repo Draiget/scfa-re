@@ -306,6 +306,54 @@ namespace moho
     std::uint32_t mVersion = 0u; // counts inserts and erases
   };
 
+#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+  extern bool sim_SubsetUnitCap;
+
+  /**
+   * Engine addition (sim_SubsetUnitCap, 64-bit): per army, the entries of its unit id range in id order, each with the
+   * unit's cap cost and whether it counts (not UNITSTATE_NoCost), so the army's unit-cap total
+   * (CArmyImpl::GetArmyUnitCostTotal, walked by every army every tick) is the same sum in the same order without
+   * reading every unit. A unit is read once, when first summed after it is stored or its NoCost state is written
+   * (`NoteCostState`). Kept whether or not the switch is on, so turning it on finds it current.
+   */
+  class CUnitCapLists
+  {
+  public:
+    void Insert(std::uint32_t id, Entity* entity);
+    void Assign(std::uint32_t id, Entity* entity);
+    void Erase(std::uint32_t id);
+    /// The unit's UNITSTATE_NoCost bit may have changed: it is read again at the next sum.
+    void NoteCostState(std::uint32_t id) noexcept;
+
+    /**
+     * The total the binary's walk (0x006FDD60) gives for army `armyIndex`: from the army's first id, each unit's cost
+     * added (`cost + total`, single precision) unless it is NoCost, stopping at the end of the range or at an id with
+     * no entity yet. Defined beside the walk (CArmyImpl.cpp).
+     */
+    [[nodiscard]] float Total(std::uint32_t armyIndex);
+
+  private:
+    struct SEntry
+    {
+      std::uint32_t mId;
+      std::uint8_t mState; // 0 not read since stored or written, 1 counts, 2 NoCost
+      float mCost;
+      Entity* mEntity;
+    };
+    struct SArmy
+    {
+      std::vector<SEntry> mEntries;
+      float mTotal = 0.0f;
+      bool mDirty = true;
+    };
+
+    [[nodiscard]] SArmy* ArmyOf(std::uint32_t id) noexcept;
+    [[nodiscard]] static std::size_t PlaceOf(const SArmy& army, std::uint32_t id) noexcept;
+
+    std::vector<SArmy> mArmies; // by the id's army bits
+  };
+#endif
+
   class EntityDB
   {
   public:
@@ -562,11 +610,20 @@ namespace moho
     CEntityFlatList mFlatUnits;
     CEntityFlatList mFlatBlips;
 #endif
+#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+    CUnitCapLists mUnitCaps; // engine addition (sim_SubsetUnitCap)
+#endif
 
   private:
     /// The flat list `id` belongs in, null for the other families.
     [[nodiscard]] CEntityFlatList* FlatListOf(std::uint32_t id) noexcept;
   };
+
+#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+  /// Engine addition (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's unit-cap total reads
+  /// the unit again. Every writer of that bit on a sim unit calls it.
+  void SIM_NoteUnitCostState(Entity* unit) noexcept;
+#endif
 
   SCFA_LAYOUT_ASSERT(offsetof(EntityDB, mAllUnits) == 0x00, "EntityDB::mAllUnits offset must be 0x00");
   SCFA_LAYOUT_ASSERT(

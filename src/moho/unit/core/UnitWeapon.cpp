@@ -739,7 +739,7 @@ namespace moho
     weapon->mEnabled = enabled;
     if (enabled) {
       CTaskThread* const taskThread = weapon->mFireWeaponTask->mOwnerThread;
-      taskThread->mPendingFrames = 0;
+      taskThread->SetPendingFrames(0);
       if (taskThread->mStaged) {
         taskThread->Unstage();
       }
@@ -3749,7 +3749,7 @@ namespace moho
 
     // Restage the fire task so it re-evaluates against the new target next tick.
     CTaskThread* const fireThread = mFireWeaponTask->mOwnerThread;
-    fireThread->mPendingFrames = 0;
+    fireThread->SetPendingFrames(0);
     if (fireThread->mStaged) {
       fireThread->Unstage();
     }

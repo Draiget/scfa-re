@@ -18,7 +18,7 @@ namespace moho
     }
 
     moho::CTaskThread* const ownerThread = commandTask->mOwnerThread;
-    ownerThread->mPendingFrames = 0;
+    ownerThread->SetPendingFrames(0);
     if (ownerThread->mStaged) {
       ownerThread->Unstage();
     }

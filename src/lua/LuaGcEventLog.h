@@ -74,6 +74,9 @@ namespace lua
     /** QueryPerformanceCounter now. */
     [[nodiscard]] static long long Now() noexcept;
 
+    /** `Now()` ticks in milliseconds. */
+    [[nodiscard]] static double TicksToMs(long long ticks) noexcept;
+
     /** Parallel sweep detail: its classify, mark-reset and serial replay times, live and dead objects. */
     void NoteSweep(
       long long classifyTicks,
@@ -96,5 +99,6 @@ namespace lua
     bool mSweepNoted = false;
     const char* mDetailNames[8]{};
     long long mDetailTicks[8]{};
+    int mAb = -1; // SCFA_GC_AB: the setting this collection ran with (index), -1 without
   };
 } // namespace lua

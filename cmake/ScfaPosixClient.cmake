@@ -310,6 +310,15 @@ target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 
+# The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h), as Windows runs it
+# (tests/shell): header-only, no window.
+add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MouseButtonStateTests.cpp")
+target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
+set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_limits_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/LimitsTests.cpp")
