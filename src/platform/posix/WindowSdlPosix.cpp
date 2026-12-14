@@ -17,6 +17,7 @@
 
 #include "platform/Window.h"
 #include "platform/posix/Win32WindowPosix.h"
+#include "platform/sdl/SetFocusRaise.h"
 
 namespace
 {
@@ -37,13 +38,13 @@ namespace
     (void)SDL_WarpMouseGlobal(static_cast<float>(x), static_cast<float>(y));
   }
 
-  void Focus(
+  bool Focus(
     void* const window
   )
   {
-    if (window != nullptr) {
-      (void)SDL_RaiseWindow(AsWindow(window));
-    }
+    return platform::window::sdl::FocusWindow(window, SDL_GetKeyboardFocus(), [](void* const raised) {
+      (void)SDL_RaiseWindow(AsWindow(raised));
+    });
   }
 
   void ShowWindowCommand(

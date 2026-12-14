@@ -391,9 +391,20 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/UpdateRules.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp")
+    "${PROJECT_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_mbedtls gtest_main zlib123 scfa_zstd)
+  # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
+  add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamClient.cpp")
+  add_library(scfa_fake_steamoverlay MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamOverlay.cpp")
+  foreach(_fake scfa_fake_steamclient scfa_fake_steamoverlay)
+    target_include_directories(${_fake} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  endforeach()
+  add_dependencies(scfa_online_tests scfa_fake_steamclient scfa_fake_steamoverlay)
+  target_compile_definitions(scfa_online_tests PRIVATE
+    "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
+    "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
   add_test(NAME online COMMAND scfa_online_tests)
 else()
   message(STATUS "scfa_online: left out, no Mbed TLS in ${SCFA_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/ScfaDependencies.cmake)")
@@ -868,6 +879,20 @@ add_executable(scfa_startup_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/
 target_link_libraries(scfa_startup_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_startup_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME startup COMMAND scfa_startup_tests)
+
+# scfa-lua.nx2 and the mounted archives (tests/zip), as Windows runs them: scfa_sim compiles the zip
+# reader and the file system, among them the launcher's game-file update without a restart, which
+# swaps archives under a running game.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/zip/ScfaLuaOverridesTests.cpp")
+target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_fa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
+target_compile_definitions(scfa_fa_lua_tests PRIVATE
+  "SCFA_FA_LUA_ARCHIVE=\"${SCFA_FA_LUA_ARCHIVE}\"" "SCFA_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
+set_target_properties(scfa_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
+add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
+set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
 
 # Formation instances given units that are not Unit (the UI's own), as Windows runs them.
 add_executable(scfa_formation_iunit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ai/FormationInstanceIUnitTests.cpp")
