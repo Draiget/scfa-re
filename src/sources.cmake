@@ -1171,6 +1171,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/ResumableDownload.cpp
   moho/app/UpdateRules.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp
   moho/app/UserWorkerPool.cpp

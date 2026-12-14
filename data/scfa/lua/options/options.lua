@@ -1039,6 +1039,50 @@ do
     end
 end
 
+-- Steam (issue #560, the engine's Steam status, moho/app/SteamStatus.cpp): Steam shows the player in Supreme Commander:
+-- Forged Alliance, counts the time played, and its overlay draws over the game. Both on unless turned off; after the
+-- Discord toggles. The engine reads them at start (the overlay only then) and the status again each second.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_steam_status') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_discord_join' or (not at and item.key == 'scfa_auto_update') then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Show my game in Steam",
+                    key = 'scfa_steam_status',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                table.insert(items, at + 2, {
+                    title = "Steam overlay",
+                    key = 'scfa_steam_overlay',
+                    type = 'toggle',
+                    default = true,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Distant 3D sounds (`snd_DistantSounds`): 3D sounds stay audible at any zoom, still only where the
 -- player has explored (`snd_CheckLOS`), fading to the chosen level at a distance; 0 keeps the original.
 -- Local audio only. Older executables must neither show this option nor receive an unknown command

@@ -123,4 +123,47 @@ namespace
     Run("queues = { state = 'found', matched = 'ladder1v1', foundCount = 4 } fresh:PollMatch()");
     EXPECT_EQ(Num("return table.getn(sounds)"), 1.0);
   }
+
+  TEST_F(
+    LuaLauncherNotify,
+    DesktopNoticesKeepChatBodiesInTheLauncher
+  )
+  {
+    Run(R"(
+      desktop = {}
+      function FafOnline_DesktopNotice(title, body)
+        table.insert(desktop, { title = title, body = body })
+      end
+      notifier:Add('message', 'Message from Ada', 'private text')
+      notifier:Add('mention', 'Mention in chat', 'channel text')
+      notifier:Add('party', 'Party invite', 'Join Ada')
+      function prefs.GetOption(key) return key ~= 'scfa_menu_desktop' end
+      notifier:Add('friend', 'Bob', 'Online')
+    )");
+    EXPECT_EQ(Num("return table.getn(desktop)"), 3.0);
+    EXPECT_EQ(Str("return desktop[1].title"), "scfa-re - Message from Ada");
+    EXPECT_EQ(Str("return desktop[1].body"), "Open the game to read the message.");
+    EXPECT_EQ(Str("return desktop[2].body"), "Open the game to read the message.");
+    EXPECT_EQ(Str("return desktop[3].body"), "Join Ada");
+    EXPECT_EQ(Str("return notifier.notices[4].text"), "private text");
+  }
+
+  TEST_F(
+    LuaLauncherNotify,
+    UpdateAndDiscordNoticesStayInTheLauncher
+  )
+  {
+    Run(R"(
+      desktop = {}
+      function FafOnline_DesktopNotice(title, body)
+        table.insert(desktop, title)
+      end
+      notifier:Add('update', 'Game not started', 'C:/Users/someone/game.log')
+      notifier:Add('discord', 'Discord', 'Ada wants to join')
+      notifier:Add('match', 'Match found', 'In ladder')
+    )");
+    EXPECT_EQ(Num("return table.getn(desktop)"), 1.0);
+    EXPECT_EQ(Str("return desktop[1]"), "scfa-re - Match found");
+    EXPECT_EQ(Num("return table.getn(notifier.notices)"), 3.0);
+  }
 } // namespace
