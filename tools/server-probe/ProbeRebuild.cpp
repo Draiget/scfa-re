@@ -22,6 +22,7 @@
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/MatchLobbyMsg.h"
+#include "platform/FpControl.h"
 #include "moho/net/LaunchInfoBuilder.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
@@ -113,6 +114,7 @@ namespace scfa::probe
     moho::APP_InitializeIdentity();
     moho::PLAT_Init();
     (void)SetSse2Mode(0);
+    platform::UseBaselineCrtMath(); // the same C runtime math results as the client and server
     mState = std::make_unique<SState>();
     if (!mState->app.Init()) {
       return std::unexpected("the engine's services didn't start");

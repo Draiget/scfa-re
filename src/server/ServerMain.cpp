@@ -96,6 +96,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/FpControl.h"
 #include "platform/X87Precision.h"
 #include "remote/net/UdpSocket.h"
 #include "remote/ContentTables.h"
@@ -4095,6 +4096,7 @@ int main(
   moho::APP_InitializeIdentity();
   moho::PLAT_Init();
   (void)SetSse2Mode(0);
+  platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
 
   std::string matchPath;
   std::string outDir;

@@ -38,6 +38,7 @@
 #include "lua/LuaIncrementalGc.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/ScrDebugHooks.h"
+#include "platform/FpControl.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StatItem.h"
@@ -1347,6 +1348,8 @@ bool CScApp::Init()
   // *presence* of "/sse2", so a default launch passes false and the SSE2 lane
   // starts disabled.
   (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
+  // Engine addition: the same C runtime math results on every processor (platform/FpControl.h).
+  platform::UseBaselineCrtMath();
 
   if (moho::CFG_GetArgOption("/splash", 0, nullptr)) {
     const fa::string splashImagePath = BuildSplashImagePath();

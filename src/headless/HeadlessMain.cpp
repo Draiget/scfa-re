@@ -38,6 +38,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "platform/FpControl.h"
 #include "platform/X87Precision.h"
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
@@ -684,6 +685,7 @@ int HEADLESS_Main(
 
   // `CScApp::Init`, without the splash, fonts, UI manager and device.
   (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
+  platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
   ReplayApp app;
   if (!app.Init()) {
     std::println("[{}] VERDICT ended=False mismatches=0 crash=True", gLabel);

@@ -9,6 +9,9 @@
 #if SCFA_ARCH_X86 || SCFA_ARCH_X64
 #include <xmmintrin.h>
 #endif
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
+#include <cmath> // _set_FMA3_enable (the UCRT declares it for x64 only)
+#endif
 
 /**
  * Engine addition: the floating-point control registers simulation threads run under, per
@@ -73,6 +76,24 @@ namespace platform
   {
 #if SCFA_ARCH_ARM64
     WriteFpcr(kSimFpcr);
+#endif
+  }
+
+  /**
+   * Engine addition: the Windows x64 C runtime's math functions (sin, cos, acos, asin, atan2,
+   * pow, ...) take an FMA3 code path on processors that have FMA3, and that path rounds the last
+   * bit of some results differently, so two players' processors could disagree. This turns the
+   * path off for the whole process; the client, headless and server mains call it before the
+   * game starts. The simulation reaches these functions through fa::acos, asin and pow's /sse2
+   * lane (every argument; their x87 bodies run otherwise) and their special-operand lanes, and
+   * through visual code (decals, effects). Static initialisers run before any main: the ones
+   * that call sin and cos (QuaternionMath.h's yaw constants) give the same floats on both
+   * paths. Other platforms and x86 have no such path; there it does nothing.
+   */
+  inline void UseBaselineCrtMath() noexcept
+  {
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
+    (void)_set_FMA3_enable(0);
 #endif
   }
 } // namespace platform
