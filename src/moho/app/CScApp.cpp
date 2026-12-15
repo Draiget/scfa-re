@@ -1921,7 +1921,11 @@ namespace
       secondarySetupMode = true;
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
-      const fa::string primaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      const bool startWindowedForMenu = configuredPrimaryAdapter != "overridden" &&
+        !IsWindowedAdapterToken(configuredPrimaryAdapter) && !moho::CFG_GetArgOption("/load", 0, nullptr) &&
+        !moho::CFG_GetArgOption("/replay", 0, nullptr) && moho::OPTIONS_GetInt("windowed_menu") == 1;
+      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : configuredPrimaryAdapter;
 
       if (IsBorderlessAdapterToken(primaryAdapter)) {
         // Added in our engine implementation (issue #566): one head; the second adapter needs a
