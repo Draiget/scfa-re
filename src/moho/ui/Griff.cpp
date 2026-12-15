@@ -4443,7 +4443,11 @@ namespace
     ) {
       return 1;
     }
-    const float pixels = (std::min)(std::hypot(acrossX - x, acrossY - y), std::hypot(downX - x, downY - y));
+    // sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
+    const auto length = [](const float dx, const float dy) {
+      return std::sqrt(dx * dx + dy * dy);
+    };
+    const float pixels = (std::min)(length(acrossX - x, acrossY - y), length(downX - x, downY - y));
     return pixels > 0 && pixels < kCellPixels ? pixels / kCellPixels : 1;
   }
 

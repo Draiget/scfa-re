@@ -14,12 +14,14 @@
 namespace platform::touch
 {
   /// The length of (x, y), in double: float differences are widened first, as the comparisons with the slops want.
+  /// sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394). A
+  /// float difference squares exactly in double, so this rounds twice at most, the same on every platform.
   [[nodiscard]] inline double Hypot(
     const double x,
     const double y
   )
   {
-    return std::hypot(x, y);
+    return std::sqrt(x * x + y * y);
   }
 
   /// The int nearest to `value`, halves up (-2.5 gives -2), saturating; NaN gives 0.

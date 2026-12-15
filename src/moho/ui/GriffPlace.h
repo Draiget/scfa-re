@@ -279,7 +279,10 @@ namespace moho::griff::place
     const float startY = std::clamp(middleY, middles.top, middles.bottom);
     const float centreX = (view.left + view.right) / 2;
     const float centreY = (view.top + view.bottom) / 2;
-    const int steps = static_cast<int>(std::hypot(centreX - startX, centreY - startY) / reach) + 1;
+    // sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
+    const float dx = centreX - startX;
+    const float dy = centreY - startY;
+    const int steps = static_cast<int>(std::sqrt(dx * dx + dy * dy) / reach) + 1;
     for (int step = 0; step <= steps; ++step) {
       const float along = static_cast<float>(step) / static_cast<float>(steps);
       const float x = startX + (centreX - startX) * along;

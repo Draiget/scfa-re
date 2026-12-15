@@ -873,6 +873,18 @@ target_link_libraries(scfa_netcore_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_netcore_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
 
+# The touch controls' gestures and the touch scheme Griff's rules (issue #480), as tests/CMakeLists.txt builds them on
+# Windows; no engine, SDL or system needed, so CI's Linux job runs them.
+file(GLOB _scfa_touch_test_sources "${PROJECT_SOURCE_DIR}/tests/touch/*.cpp")
+add_executable(scfa_touch_tests EXCLUDE_FROM_ALL ${_scfa_touch_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/platform/touch/TouchInput.cpp" "${PROJECT_SOURCE_DIR}/src/platform/touch/Stroke.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/touch/Rail.cpp" "${PROJECT_SOURCE_DIR}/src/platform/touch/Draft.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/touch/PageInput.cpp")
+target_include_directories(scfa_touch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_touch_tests PRIVATE scfa_codegen gtest_main)
+target_link_options(scfa_touch_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME touch_controls COMMAND scfa_touch_tests)
+
 file(GLOB _scfa_container_test_sources "${PROJECT_SOURCE_DIR}/tests/containers/*.cpp")
 add_executable(scfa_container_tests EXCLUDE_FROM_ALL ${_scfa_container_test_sources})
 target_link_libraries(scfa_container_tests PRIVATE scfa_sim gtest_main)

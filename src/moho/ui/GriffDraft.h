@@ -242,7 +242,11 @@ namespace moho::griff::draft
       int at = -1;
       float best = (std::numeric_limits<float>::max)();
       for (std::size_t candidate = 0; candidate < deposits.size(); ++candidate) {
-        const float distance = std::hypot(deposits[candidate].place.x - place.x, deposits[candidate].place.z - place.z);
+        // sqrt, not std::hypot (here and below): glibc 2.35 versioned hypot anew, and the Linux package must run on
+        // glibc 2.34 (#394).
+        const float dx = deposits[candidate].place.x - place.x;
+        const float dz = deposits[candidate].place.z - place.z;
+        const float distance = std::sqrt(dx * dx + dz * dz);
         if (distance < best) {
           best = distance;
           at = static_cast<int>(candidate);
@@ -282,7 +286,7 @@ namespace moho::griff::draft
     std::size_t count = 0;
     for (const float pixelX : {std::floor(x), std::floor(x) + 1}) {
       for (const float pixelY : {std::floor(y), std::floor(y) + 1}) {
-        pixels[count++] = Pixel{pixelX, pixelY, std::hypot(pixelX - x, pixelY - y)};
+        pixels[count++] = Pixel{pixelX, pixelY, std::sqrt((pixelX - x) * (pixelX - x) + (pixelY - y) * (pixelY - y))};
       }
     }
     std::stable_sort(pixels.begin(), pixels.end(), [](const Pixel& one, const Pixel& other) {
@@ -439,7 +443,9 @@ namespace moho::griff::draft
       float bestDistance = reach;
       for (std::size_t at = 0; at < candidates.size(); ++at) {
         const Candidate& candidate = candidates[at];
-        const float distance = std::hypot(candidate.screenX - x, candidate.screenY - y);
+        const float dx = candidate.screenX - x;
+        const float dy = candidate.screenY - y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
         if (
           distance <= bestDistance && !OnPlan(building, candidate.place.x, candidate.place.z) &&
           free(building, candidate.place.x, candidate.place.z)
