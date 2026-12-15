@@ -259,6 +259,18 @@ set(_scfa_download_zstd
     "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz"
     "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
     "zstd-1.5.7")
+# libarchive 3.8.11 (BSD-2-Clause): reads the zip, rar, 7z or tar a player imports Forged Alliance's files from on
+# Android (src/update/FaArchiveAndroid.cpp). The release archive; cmake/deps/libarchive builds its readers.
+set(_scfa_download_libarchive
+    "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.gz"
+    "900fe9fc7237c2b04f090f3c3648de8fe597525771f5035016537ce2d667d12b"
+    "libarchive-3.8.11")
+# XZ Utils 5.8.5 (liblzma 0BSD): the LZMA decoders libarchive reads 7z archives with, on Android. The release archive;
+# cmake/deps/xz builds liblzma's decoders.
+set(_scfa_download_xz
+    "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz"
+    "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789"
+    "xz-5.8.5")
 
 # FreeType 2.15.0 (FTL): reads font outlines for MSDF text (moho/render/font, issue #306). The
 # release archive, checksum from the release announcement; cmake/deps/freetype builds it as a
@@ -579,6 +591,9 @@ if(SCFA_DEPENDENCIES_ONLY)
   scfa_dependency_download(dxc-spirv-headers)
   scfa_dependency_download(dxc-spirv-tools)
   scfa_dependency_download(dxc-directx-headers)
+  # Android only.
+  scfa_dependency_download(libarchive)
+  scfa_dependency_download(xz)
 endif()
 if(NOT SCFA_FREETYPE_DIR AND NOT DEFINED ENV{SCFA_FREETYPE_DIR})
   scfa_dependency_download(freetype)

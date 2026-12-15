@@ -49,6 +49,9 @@ dependencies/dxc-source/
 dependencies/dxc-spirv-headers/
 dependencies/dxc-spirv-tools/
 dependencies/dxc-directx-headers/
+# The Android app's (cmake/ScfaDependencies.cmake).
+dependencies/libarchive/
+dependencies/xz/
 dependencies/*.7z
 *.7z
 *.pdb
