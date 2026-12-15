@@ -3483,7 +3483,19 @@ void CMatchLobby::LaunchGame(
     throw;
   }
   if (build.failure != nullptr) {
-    const char* reason = build.failure;
+    // Engine addition: a launch that fails here says why in the log, and a map that isn't on this computer (no
+    // scenario, which the binary reports as an empty reason) is named in the reason the lobby shows. Before, the log
+    // had nothing and FAF's matchmaker lobby showed nothing: the player sat on its connection screen.
+    const LuaPlus::LuaObject scenarioObject = gameOptions["ScenarioFile"];
+    const char* const scenarioText = scenarioObject.IsString() ? scenarioObject.GetString() : nullptr;
+    const std::string scenario = scenarioText != nullptr ? scenarioText : "";
+    const std::string text = LaunchFailureText(build.failure, scenario, false); // keys stay keys for FAF's Lua
+    gpg::Logf(
+      "LOBBY: launch failed: %s (map %s)",
+      LaunchFailureText(build.failure, scenario, true).c_str(),
+      scenario.empty() ? "-" : scenario.c_str()
+    );
+    const char* reason = text.c_str();
     CallbackStr("LaunchFailed", &reason);
     return;
   }

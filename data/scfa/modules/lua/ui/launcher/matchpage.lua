@@ -33,6 +33,180 @@ local function QueueInfo(name)
     return text, name, 'FAF matchmaker queue'
 end
 
+--- The maps of each queue's pool this session, by queue name: {state = 'asking', 'downloading', 'done' or 'failed',
+--- total, done, failed, why, waiters}. As FAF's client (TeamMatchmakingService.joinQueue,
+--- MapService.downloadAllMatchmakerMaps), the search starts once the pool's maps are here: FAF's server gives a matched
+--- game's host a minute to open its lobby and counts a player who doesn't get in as having left the match
+--- (ladder_service.py launch_match), so a match must not wait for a download. A map that still isn't here when a match
+--- starts (a failed download, a pool changed since) is got then (the engine's BeginMatchMap). Generated maps aren't in
+--- the vault: a match makes its own.
+local pools = {}
+local kPoolWorkers = 3 -- downloads at once
+
+--- Whether the game's file system has a map in that folder (as the engine's LIBRARY_HasMap asks).
+local function HasMap(folder)
+    local ok, found = pcall(DiskFindFiles, '/maps/' .. string.lower(folder), '*_scenario.lua')
+    return ok and type(found) == 'table' and table.getn(found) > 0
+end
+
+--- Whether a download of that map already runs: the match's own (the engine names its job after the map's folder),
+--- or a pool fetch started from an earlier Lua state of the launcher, whose thread goes on. That one mounts it.
+local function Downloading(folder)
+    local ok, list = pcall(FafLibrary_Downloads)
+    if not ok or type(list) ~= 'table' then
+        return false
+    end
+    for _, download in list do
+        if download.kind == 'map' and string.lower(download.name or '') == string.lower(folder) then
+            return true
+        end
+    end
+    return false
+end
+
+--- A library job (FafLibrary_Job) to its end; `onState` sees it while it works. A finished map is mounted by then.
+local function WaitJob(id, onState)
+    local state = FafLibrary_Job(id)
+    while state and state.state == 'working' do
+        if onState then
+            onState(state)
+        end
+        WaitSeconds(0.25)
+        state = FafLibrary_Job(id)
+    end
+    return state
+end
+
+--- Whether the queue's pool needs nothing more before a search: its maps are here (or got as far as they could be), or
+--- this build can't get them.
+function PoolReady(name)
+    local pool = pools[name]
+    if pool then
+        return pool.state == 'done' or pool.state == 'failed'
+    end
+    return not (rawget(_G, 'FafLibrary_Api') and rawget(_G, 'FafLibrary_InstallMap') and rawget(_G, 'FafLibrary_Job')
+        and rawget(_G, 'FafLibrary_Downloads'))
+end
+
+--- Gets the maps of the queue `name`'s pool that aren't on this computer, once a session (again after a failed read),
+--- and calls `onDone()` when that is over, however it went (at once when it was over already). FAF's API lists the
+--- pool's maps (its map pool assignments, every rating bracket); the missing ones download from FAF's content server,
+--- kPoolWorkers at a time.
+function FetchPool(name, onDone)
+    local pool = pools[name]
+    if PoolReady(name) and not (pool and pool.state == 'failed') then
+        if onDone then
+            onDone()
+        end
+        return
+    end
+    if pool and pool.state ~= 'failed' then
+        if onDone then
+            table.insert(pool.waiters, onDone) -- still coming
+        end
+        return
+    end
+    pool = { state = 'asking', total = 0, done = 0, failed = 0, waiters = {} }
+    if onDone then
+        table.insert(pool.waiters, onDone)
+    end
+    pools[name] = pool
+    local function Finish(state)
+        pool.state = state
+        local waiters = pool.waiters
+        pool.waiters = {}
+        for _, waiter in waiters do
+            local ok, why = pcall(waiter)
+            if not ok then
+                WARN('LAUNCHER: after the maps of the queue ' .. name .. ': ' .. tostring(why))
+            end
+        end
+    end
+    ForkThread(function()
+        local id, why = FafLibrary_Api('/data/mapPoolAssignment', {
+            filter = 'mapPool.matchmakerQueueMapPool.matchmakerQueue.technicalName=="' .. name .. '"',
+            include = 'mapVersion', ['page[size]'] = '1000' })
+        local answer = id and WaitJob(id)
+        if not answer or answer.state ~= 'done' or type(answer.data) ~= 'table' then
+            pool.why = tostring(why or (answer and answer.message) or 'no answer')
+            WARN('LAUNCHER: the maps of the queue ' .. name .. ' couldn\'t be listed: ' .. pool.why)
+            Finish('failed')
+            return
+        end
+        local missing, seen, listed = {}, {}, 0
+        for _, item in answer.data.included or {} do
+            local attributes = item.type == 'mapVersion' and item.attributes
+            local folder = attributes and attributes.folderName
+            if folder and attributes.downloadUrl and not seen[string.lower(folder)] then
+                seen[string.lower(folder)] = true
+                listed = listed + 1
+                if not string.find(string.lower(folder), '^neroxis_map_generator_') and not HasMap(folder) then
+                    table.insert(missing, { folder = folder, url = attributes.downloadUrl })
+                end
+            end
+        end
+        pool.total = table.getn(missing)
+        LOG('LAUNCHER: the queue ' .. name .. ' plays ' .. listed .. ' maps; ' .. pool.total .. ' aren\'t here, downloading them')
+        pool.state = 'downloading'
+        local nextMap, running = 1, 0
+        -- No pcall around it: this Lua (5.0) can't wait (WaitSeconds) inside one. Nothing in it raises: the library
+        -- answers nil and why, and the scenario cache's reset is the one call guarded.
+        local function Worker()
+            while true do
+                local map = missing[nextMap]
+                if not map then
+                    running = running - 1
+                    return
+                end
+                nextMap = nextMap + 1
+                if not HasMap(map.folder) and not Downloading(map.folder) then -- got, or being got, meanwhile
+                    local job, err = FafLibrary_InstallMap({ url = map.url, name = map.folder })
+                    local state = job and WaitJob(job)
+                    if not state or state.state ~= 'done' then
+                        pool.failed = pool.failed + 1
+                        WARN('LAUNCHER: the queue\'s map ' .. map.folder .. ' didn\'t download: ' ..
+                            tostring(err or (state and state.message)))
+                    else
+                        pcall(Widgets.ForgetScenario, map.folder)
+                    end
+                end
+                pool.done = pool.done + 1
+            end
+        end
+        for _ = 1, math.min(kPoolWorkers, pool.total) do
+            running = running + 1
+            ForkThread(Worker)
+        end
+        -- A worker that died on an error never counts itself out: after 10 minutes the search goes on without it.
+        local deadline = GetSystemTimeSeconds() + 600
+        while running > 0 and GetSystemTimeSeconds() < deadline do
+            WaitSeconds(0.25)
+        end
+        if running > 0 then
+            WARN('LAUNCHER: the maps of the queue ' .. name .. ' took over 10 minutes; searching without the rest')
+        end
+        LOG('LAUNCHER: the maps of the queue ' .. name .. ' are here (' .. pool.failed .. ' didn\'t download)')
+        Finish('done')
+    end)
+end
+
+--- How the queue's maps are coming, for the banner; nil when there is nothing to say.
+function PoolNote(name)
+    local pool = pools[name]
+    if not pool then
+        return nil
+    elseif pool.state == 'asking' then
+        return 'Looking up its maps'
+    elseif pool.state == 'downloading' and pool.total > 0 then
+        return string.format('Downloading its maps: %d of %d', pool.done, pool.total)
+    elseif pool.state == 'done' and pool.failed > 0 then
+        return pool.failed .. ' of its maps didn\'t download; a match on one gets it before the game starts'
+    elseif pool.state == 'failed' then
+        return 'Its maps couldn\'t be listed (' .. tostring(pool.why) .. '); a match gets its map before the game starts'
+    end
+    return nil
+end
+
 local function Clock(seconds)
     seconds = math.max(0, math.floor(seconds or 0))
     return string.format('%d:%02d', math.floor(seconds / 60), math.mod(seconds, 60))
@@ -260,6 +434,32 @@ function Build(launcher, page)
     end
 
     function view:Toggle(queue)
+        -- Waiting for the queue's maps: pressed again, it doesn't search after all.
+        if self.pendingSearch == queue.name then
+            self.pendingSearch = nil
+            LOG('LAUNCHER: the search in ' .. queue.name .. ' that waited for its maps was cancelled')
+            self:Refresh()
+            return
+        end
+        -- The queue's maps first (FetchPool), as FAF's client gets them before it searches: then a match found starts
+        -- without waiting for its map. The search goes on by itself once they are here.
+        if not queue.searching and not PoolReady(queue.name) then
+            self.pendingSearch = queue.name
+            local name = queue.name
+            FetchPool(name, function()
+                if view.pendingSearch ~= name then
+                    return -- cancelled, or another queue was picked meanwhile
+                end
+                view.pendingSearch = nil
+                for _, now in (FafOnline_Queues().queues or {}) do
+                    if now.name == name and not now.searching then
+                        view:Toggle(now)
+                    end
+                end
+            end)
+            self:Refresh()
+            return
+        end
         -- FAF's game files first (updates.lua BeforeMatch): a match on older ones would play another game version
         -- than the other players. Newer ones staged go into place, without a restart, and the front end built on them
         -- searches; files not checked lately are checked, and the search runs once they are current. Not possible
@@ -416,6 +616,7 @@ function Build(launcher, page)
     end
 
     function view:StopAll()
+        self.pendingSearch = nil -- a search waiting for its maps doesn't start either
         for _, queue in (FafOnline_Queues().queues or {}) do
             if queue.searching then
                 FafOnline_Search(queue.name, false)
@@ -442,21 +643,33 @@ function Build(launcher, page)
             choice:Paint(false)
         end
         -- The banner: what the matchmaker is doing for this player.
-        local searching = {}
+        local searching, poolNote = {}, nil
         for _, queue in queues do
             if queue.searching then
                 table.insert(searching, (QueueInfo(queue.name)))
+                poolNote = poolNote or PoolNote(queue.name)
             end
         end
         local text, color, busy = 'Pick a queue to search for a match.', C.subtle, false
         if status.lobby ~= 'signedin' then
             text, color = 'Connect to FAF on Custom games first; the matchmaker is part of FAF\'s lobby.', C.warn
+        elseif status.match == 'preparing' and (status.matchMessage or '') ~= '' then
+            -- The match found is getting ready here (its map downloaded or made first): how far it is.
+            text, color, busy = status.matchMessage .. '...', C.good, true
         elseif info.state == 'found' then
             text, color, busy = 'Match found in ' .. (QueueInfo(info.matched or '')) .. '. Starting the game...', C.good, true
         elseif info.state == 'cancelled' then
             text, color = 'The match was cancelled (a player didn\'t answer). Search again when you\'re ready.', C.warn
+        elseif self.pendingSearch then
+            -- The search starts once the queue's maps are here (Toggle, FetchPool).
+            text, color, busy = 'Getting the maps of ' .. (QueueInfo(self.pendingSearch)) .. ' before the search: ' ..
+                (PoolNote(self.pendingSearch) or 'starting') .. '. Press Cancel to not search.', C.accent, true
         elseif table.getn(searching) > 0 then
-            text, color, busy = 'Searching in ' .. table.concat(searching, ', ') .. '.', C.accent, true
+            text, color, busy = 'Searching in ' .. table.concat(searching, ', ') .. '.' ..
+                (poolNote and (' ' .. poolNote .. '.') or ''), C.accent, true
+        elseif status.match == 'failed' and (status.matchMessage or '') ~= '' then
+            -- The last match didn't start (its map couldn't be had, the game couldn't launch): why, until a new search.
+            text, color = status.matchMessage, C.bad
         end
         if self.notice then
             text, color = self.notice, C.bad
@@ -471,7 +684,7 @@ function Build(launcher, page)
         Theme.SetColor(self.bannerText, color)
         self.bannerDot:SetDotColor(color)
         Theme.SetVisible(self.loader, busy)
-        Theme.SetVisible(self.stopAll, table.getn(searching) > 0)
+        Theme.SetVisible(self.stopAll, table.getn(searching) > 0 or self.pendingSearch ~= nil)
         -- The queues.
         table.sort(queues, function(a, b)
             if a.teamSize ~= b.teamSize then
@@ -491,7 +704,8 @@ function Build(launcher, page)
             Theme.SetText(card.rating, rating and tostring(math.floor(rating.rating or 0)) or '-')
             card.edge:SetSolidColor(queue.searching and C.good or C.accent)
             card:SetColors(queue.searching and 'ff0f2a24' or 'ff0d1c27', queue.searching and C.good or C.line)
-            card.button:SetLabel(queue.searching and 'Stop searching' or 'Search')
+            card.button:SetLabel(queue.searching and 'Stop searching' or
+                (self.pendingSearch == queue.name and 'Cancel' or 'Search'))
             -- In a party only its leader searches (FAF's lobby refuses the others).
             local follower = self.partyState and table.getn(self.partyState.members or {}) > 1 and not self.partyState.mine
             card.button:SetEnabled(status.lobby == 'signedin' and info.state ~= 'found' and not follower)

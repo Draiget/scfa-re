@@ -1680,20 +1680,14 @@ namespace
     return root;
   }
 
-  /** id = FafLibrary_InstallMap{url=}: a map from FAF's content server into the vault's maps folder, usable at once. */
-  int InstallMapBody(
-    lua_State* const L
+  /** A "map" job: the map archive at `url` (FAF's content server) unpacked into the vault's maps folder. */
+  int StartMapInstall(
+    const std::string& url,
+    const std::string& name
   )
   {
-    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
-    if (!AllowedModUrl(url)) {
-      lua_pushnil(L);
-      lua_pushstring(L, "maps download only from FAF's content server");
-      return 2;
-    }
     const std::filesystem::path maps = MapsFolder();
-    const std::string name = TableString(L, 1, "name");
-    lua_pushnumber(L, static_cast<lua_Number>(StartJob("map", [url, maps](Job& job) {
+    return StartJob("map", [url, maps](Job& job) {
       platform::http::Call call;
       call.url = url;
       call.userAgent = UserAgent();
@@ -1713,7 +1707,21 @@ namespace
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(maps / moho::PathFromUtf8(*installed));
       job.message = *installed;
-    }, name.empty() ? LinkFileName(url) : name)));
+    }, name.empty() ? LinkFileName(url) : name);
+  }
+
+  /** id = FafLibrary_InstallMap{url=}: a map from FAF's content server into the vault's maps folder, usable at once. */
+  int InstallMapBody(
+    lua_State* const L
+  )
+  {
+    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    if (!AllowedModUrl(url)) {
+      lua_pushnil(L);
+      lua_pushstring(L, "maps download only from FAF's content server");
+      return 2;
+    }
+    lua_pushnumber(L, static_cast<lua_Number>(StartMapInstall(url, TableString(L, 1, "name"))));
     return 1;
   }
 
@@ -1774,37 +1782,28 @@ namespace
   }
 
   /**
-   * id = FafLibrary_GenerateMap{name=}: the generated map `name` made in the maps folder, usable at once; nil and why
-   * for a name that is no generated map's, a generator version this game can't run, or a system that runs no programs.
+   * A "map" job making the generated map `name` in the maps folder: its id, or why not for a name that is no generated
+   * map's, a generator version this game can't run, or a system that runs no programs.
    */
-  int GenerateMapBody(
-    lua_State* const L
+  std::expected<int, std::string> StartMapGeneration(
+    const std::string& name
   )
   {
-    const std::string name = lua_istable(L, 1) ? TableString(L, 1, "name") : "";
     const std::optional<moho::mapgen::GeneratedMapName> map = moho::mapgen::ParseGeneratedMapName(name);
     if (!map) {
-      lua_pushnil(L);
-      lua_pushstring(L, ("not a generated map's name: " + name).c_str());
-      return 2;
+      return std::unexpected("not a generated map's name: " + name);
     }
     if (!moho::mapgen::SupportedGenerator(*map)) {
-      lua_pushnil(L);
-      lua_pushstring(
-        L,
-        ("the map was made by FAF's map generator " + map->version + ", and this game runs only its 1.x versions")
-          .c_str()
+      return std::unexpected(
+        "the map was made by FAF's map generator " + map->version + ", and this game runs only its 1.x versions"
       );
-      return 2;
     }
 #if SCFA_PLATFORM_ANDROID // an app starts no programs (platform/Process.h)
-    lua_pushnil(L);
-    lua_pushstring(L, "generated maps can't be made here: Android runs no programs for the game");
-    return 2;
+    return std::unexpected(std::string("generated maps can't be made here: Android runs no programs for the game"));
 #else
     const std::filesystem::path maps = MapsFolder();
     const std::string version = map->version;
-    lua_pushnumber(L, static_cast<lua_Number>(StartJob("map", [name, version, maps](Job& job) {
+    return StartJob("map", [name, version, maps](Job& job) {
       // A "map" job: once done, FafLibrary_Job mounts its folder at /maps/<folder> as for a vault download.
       // One generation at a time: a second Watch, or a launcher started again meanwhile, waits here for the first and
       // then finds the map made (each job keeps its own answer for its own caller).
@@ -1902,9 +1901,26 @@ namespace
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(folder);
       job.message = name;
-    }, name)));
-    return 1;
+    }, name);
 #endif
+  }
+
+  /**
+   * id = FafLibrary_GenerateMap{name=}: the generated map `name` made in the maps folder, usable at once; nil and why
+   * for a name that is no generated map's, a generator version this game can't run, or a system that runs no programs.
+   */
+  int GenerateMapBody(
+    lua_State* const L
+  )
+  {
+    const auto started = StartMapGeneration(lua_istable(L, 1) ? TableString(L, 1, "name") : "");
+    if (!started) {
+      lua_pushnil(L);
+      lua_pushstring(L, started.error().c_str());
+      return 2;
+    }
+    lua_pushnumber(L, static_cast<lua_Number>(*started));
+    return 1;
   }
 
   /** ok, why = FafLibrary_RemoveMap(folder): a vault map out of the file system and off the disk. */
@@ -2256,6 +2272,22 @@ namespace
     return PushThumbnail(L, lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
   }
 
+  /** A map's file on the chosen server's content server (MapContentUrl); empty for a generated map or no name. */
+  std::string ContentMapUrl(
+    const std::string& folder,
+    const char* const subfolder,
+    const char* const extension
+  )
+  {
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
+    return MapContentUrl(
+      (test != nullptr && test[0] != '\0') ? std::string(test) : moho::ONLINE_ContentBase(),
+      folder,
+      subfolder,
+      extension
+    );
+  }
+
   /**
    * The content server's small preview of a map by its folder name, the address FAF's own client shows for a game's
    * map (<content>/maps/previews/small/<folder, lower case>.png). Empty for a generated map, which has none there.
@@ -2264,23 +2296,7 @@ namespace
     const std::string& folder
   )
   {
-    const std::string name = Lower(folder);
-    if (name.empty() || name.size() > 200 || name.rfind("neroxis_map_generator", 0) == 0) {
-      return {};
-    }
-    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
-    std::string url = (test != nullptr && test[0] != '\0') ? std::string(test) : moho::ONLINE_ContentBase();
-    url += "/maps/previews/small/";
-    for (const unsigned char c : name) {
-      if (std::isalnum(c) != 0 || c == '.' || c == '_' || c == '-') {
-        url += static_cast<char>(c);
-      } else {
-        char escaped[4];
-        (void)std::snprintf(escaped, sizeof(escaped), "%%%02X", static_cast<unsigned>(c));
-        url += escaped;
-      }
-    }
-    return url + ".png";
+    return ContentMapUrl(folder, "previews/small/", ".png");
   }
 
   /** path, id = FafLibrary_MapPreview(folder): FafLibrary_Thumbnail of the map's preview on the content server. */
@@ -2512,6 +2528,30 @@ namespace
   }
 
   /**
+   * A finished map or mod job's folder into the game's file system (/maps/<folder>, /mods/<folder>), once; on the main
+   * thread, which owns the mounts. `L` (may be null) has its Lua file-info cache emptied after the change.
+   */
+  void MountFinishedJob(
+    Job& job,
+    lua_State* const L
+  )
+  {
+    if ((job.kind != "map" && job.kind != "mod") || job.failed || job.mounted) {
+      return;
+    }
+    job.mounted = true;
+    const std::string root = job.kind == "map" ? "/maps/" : "/mods/";
+    const std::string folder = job.message;
+    (void)moho::DISK_UnmountNow((root + folder).c_str()); // an older version's
+    if (!moho::DISK_MountDirectoryNow(moho::PathFromUtf8(job.path), (root + folder).c_str())) {
+      job.Fail("installed, but the game couldn't read it yet: it is there after a restart");
+    }
+    if (L != nullptr) {
+      ForgetFileInfo(L);
+    }
+  }
+
+  /**
    * table|nil FafLibrary_Job(id): {kind, state ("working", "done", "failed"), message, received, total, path, items,
    * totalPages, totalRecords}. A finished job is answered once, then forgotten; nil for one that isn't known.
    */
@@ -2548,24 +2588,7 @@ namespace
       std::lock_guard<std::mutex> guard(job->lock);
       gThumbnailsNew.insert(job->path); // readable after the next FafLibrary_MountThumbnails
     }
-    if (job->kind == "map" && !job->failed && !job->mounted) {
-      job->mounted = true;
-      const std::string folder = job->message;
-      (void)moho::DISK_UnmountNow(("/maps/" + folder).c_str()); // an older version's
-      if (!moho::DISK_MountDirectoryNow(moho::PathFromUtf8(job->path), ("/maps/" + folder).c_str())) {
-        job->Fail("installed, but the game couldn't read it yet: it is there after a restart");
-      }
-      ForgetFileInfo(L);
-    }
-    if (job->kind == "mod" && !job->failed && !job->mounted) {
-      job->mounted = true;
-      const std::string folder = job->message;
-      (void)moho::DISK_UnmountNow(("/mods/" + folder).c_str()); // an older version's
-      if (!moho::DISK_MountDirectoryNow(moho::PathFromUtf8(job->path), ("/mods/" + folder).c_str())) {
-        job->Fail("installed, but the game couldn't read it yet: it is there after a restart");
-      }
-      ForgetFileInfo(L);
-    }
+    MountFinishedJob(*job, L);
     {
       std::lock_guard<std::mutex> guard(job->lock);
       SetField(L, "state", job->failed ? "failed" : "done");
@@ -2901,4 +2924,83 @@ void moho::LIBRARY_Shutdown()
   }
   // A switch to another server shuts the library down too, and its downloads after it go on as usual.
   gJobsStop = false;
+}
+
+bool moho::LIBRARY_HasMap(
+  const std::string& folder
+)
+{
+  // FAF's client asks by folder name (MapService.isInstalled); here the game's file system says whether that folder
+  // holds a map: a vault map, an official one, or one made by the map generator, wherever it is mounted from.
+  if (!SafeFolderName(folder)) {
+    return false;
+  }
+  moho::FWaitHandleSet* const files = moho::FILE_GetWaitHandleSet();
+  if (files == nullptr || files->mHandle == nullptr) {
+    return false;
+  }
+  fa::vector<fa::string> scenarios;
+  // As DiskFindFiles asks it (FileWaitHandleSet.cpp), and on the main thread as it is.
+  files->mHandle->EnumerateFiles(("/maps/" + Lower(folder)).c_str(), "*_scenario.lua", true, &scenarios);
+  return !scenarios.empty();
+}
+
+std::expected<int, std::string> moho::LIBRARY_FetchMap(
+  const std::string& folder
+)
+{
+  if (!SafeFolderName(folder)) {
+    return std::unexpected("the map's name " + folder + " can't be a folder");
+  }
+  // As FAF's client (MapService.downloadAndInstallMap): a generated map is made again from its name, any other comes
+  // from the content server by its folder name.
+  if (Lower(folder).rfind("neroxis_map_generator_", 0) == 0) {
+    LogLine("the match's map " + folder + " isn't here; making it with FAF's map generator");
+    return StartMapGeneration(folder);
+  }
+  const std::string url = ContentMapUrl(folder, "", ".zip");
+  if (url.empty()) {
+    return std::unexpected("the map " + folder + " has no address on FAF's content server");
+  }
+  LogLine("the match's map " + folder + " isn't here; downloading " + url);
+  return StartMapInstall(url, folder);
+}
+
+moho::LibraryJobState moho::LIBRARY_PollJob(
+  const int id
+)
+{
+  LibraryJobState state;
+  std::shared_ptr<Job> job;
+  {
+    std::lock_guard<std::mutex> guard(gJobsLock);
+    const auto found = gJobs.find(id);
+    if (found == gJobs.end()) {
+      state.failed = true;
+      state.message = "the download is no longer known (the game's downloads were stopped)";
+      return state;
+    }
+    job = found->second;
+  }
+  state.received = job->received.load();
+  state.total = job->total.load();
+  if (!job->done.load()) {
+    std::lock_guard<std::mutex> guard(job->lock);
+    state.waiting = job->waitWhy;
+    return state;
+  }
+  if (job->thread.joinable()) {
+    job->thread.join();
+  }
+  LuaPlus::LuaState* const lua = moho::USER_GetLuaState();
+  MountFinishedJob(*job, lua != nullptr ? lua->m_state : nullptr);
+  {
+    std::lock_guard<std::mutex> guard(job->lock);
+    state.done = true;
+    state.failed = job->failed;
+    state.message = job->message;
+  }
+  std::lock_guard<std::mutex> guard(gJobsLock);
+  gJobs.erase(id);
+  return state;
 }

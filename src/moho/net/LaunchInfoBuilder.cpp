@@ -69,6 +69,26 @@ namespace moho
     return launchSpeed;
   }
 
+  std::string LaunchFailureText(
+    const char* const failure,
+    const std::string& scenarioFile,
+    const bool keysAsText
+  )
+  {
+    const std::string key = failure != nullptr ? failure : "";
+    if (key.empty()) {
+      return scenarioFile.empty() ? std::string("The game names no map.")
+                                  : "The map " + scenarioFile + " isn't on this computer, or can't be read.";
+    }
+    if (keysAsText && key == "StartSpots") {
+      return "The map does not support this number of players."; // FAF's lob_0002
+    }
+    if (keysAsText && key == "NoConfig") {
+      return "No valid game configurations found."; // FAF's lob_0003
+    }
+    return key;
+  }
+
   LuaPlus::LuaObject ILaunchParticipants::DefaultPlayerOptions(
     LuaPlus::LuaState* const state
   )

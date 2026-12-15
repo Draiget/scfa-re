@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include <memory>
@@ -143,5 +144,13 @@ namespace moho
   };
 
   [[nodiscard]] SLaunchSpeed ReadLaunchSpeed(const LuaPlus::LuaObject& gameOptions);
+
+  /**
+   * Engine addition: a launch failure in words, for the log and the player. `failure` is `SLaunchBuild::failure`. Its
+   * empty reason (the scenario didn't load; the binary passes "") becomes a sentence naming the map `scenarioFile`. Its
+   * keys (StartSpots, NoConfig) become FAF's sentences when `keysAsText`, else stay keys for FAF's lobby Lua, whose
+   * string tables word them in the player's language.
+   */
+  [[nodiscard]] std::string LaunchFailureText(const char* failure, const std::string& scenarioFile, bool keysAsText);
 
 } // namespace moho

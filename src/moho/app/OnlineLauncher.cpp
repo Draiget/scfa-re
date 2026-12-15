@@ -483,7 +483,7 @@ namespace
     std::vector<PartyMember> partyMembers;
     /// Invitations to other players' parties: the inviter's FAF id and when it came (the lobby keeps one for a day).
     std::map<std::string, std::chrono::steady_clock::time_point> partyInvites;
-    std::string partyNote; ///< the last thing that happened to the party, for the player ("You were removed ...")
+    std::string partyNote;     ///< the last thing that happened to the party, for the player ("You were removed ...")
     bool battleEnding = false; ///< a match waits for the launcher's background battle to end (asked once)
     bool lobbyStarted = false;
     /// A failed lobby connection is tried again at this time (unset: no try planned).
@@ -506,7 +506,7 @@ namespace
       std::string state;
     };
     std::shared_ptr<PageOpen> pageOpen = std::make_shared<PageOpen>();
-    std::string realInit; ///< the init file the game loaded (/init's, resolved): the game files it has mounted
+    std::string realInit;   ///< the init file the game loaded (/init's, resolved): the game files it has mounted
     std::string returnInit; ///< on a replay's own game files, the init file the game goes back to (kReturnInitArg)
 
     MatchState match = MatchState::Idle;
@@ -516,6 +516,16 @@ namespace
     std::atomic<bool> iceReady{false};
     std::string iceJson = "[]";
     bool forceRelay = false;
+    /// The match's map, its folder (empty: not known), and the library job getting it while it isn't on this computer
+    /// (0: none). The game starts once it is here, as FAF's client starts it (GameRunner.startOnlineGame).
+    std::string matchMap;
+    int mapJob = 0;
+    /// Map jobs of earlier matches still running when the next match began: polled until they end, so a map that
+    /// comes is mounted for the games after (and the library forgets the job).
+    std::vector<int> oldMapJobs;
+    /// Why the match's game couldn't start, as its lobby said it (FafOnline_MatchProblem): the launcher shows it once
+    /// the match is over, as a failed match.
+    std::string matchProblem;
     /// Shared: the game's launcher link holds it weakly, from the native links' thread too
     /// (LAUNCHLINK_AttachInProcess).
     std::shared_ptr<GameLink> link;
@@ -558,9 +568,12 @@ namespace
 
     // SCFA_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
     // launcher lists through its Join (join:<seconds>); leave after <seconds> in the lobby or the game, quit after.
-    std::string autotestMap; ///< the map to host; "join" for the join test
+    std::string autotestMap;       ///< the map to host; "join" for the join test, "map" for the map test
+    std::string autotestMapFolder; ///< map:<folder>: the map a match would get first
+    bool autotestMapShown = false; ///< map:<folder>:shown: as a match being prepared
+    std::string autotestShown;     ///< the last match message it logged
     bool autotestJoin = false;
-    bool autotestServer = false;      ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
+    bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
     /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
     std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
@@ -623,6 +636,17 @@ namespace
                  ", leave the " + (autotestGame ? "game" : "lobby") + " after " + std::to_string(autotestSeconds) +
                  " s")
                   .c_str());
+      } else if (test.starts_with("map:")) {
+        // map:<folder>[:shown]: what a match does with its map before the game starts (BeginMatchMap), then quit;
+        // with :shown as a match being prepared, logging what the launcher shows meanwhile (a map that comes only: a
+        // failure would end that match and tell FAF's lobby).
+        autotestMap = "map";
+        autotestMapFolder = test.substr(4);
+        autotestMapShown = autotestMapFolder.ends_with(":shown");
+        if (autotestMapShown) {
+          autotestMapFolder.resize(autotestMapFolder.size() - 6);
+        }
+        LogLine(("autotest: get the map " + autotestMapFolder + " as a match does, then quit").c_str());
       } else if (test.starts_with("join:")) {
         autotestMap = "join";
         autotestJoin = true;
@@ -798,6 +822,154 @@ namespace
     Fail(s, std::move(why));
   }
 
+  /** A size for the player: 820 KB, 12.4 MB. */
+  std::string MapBytes(
+    const std::uint64_t bytes
+  )
+  {
+    char text[32];
+    if (bytes >= 1024u * 1024u) {
+      (void)std::snprintf(text, sizeof(text), "%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+    } else {
+      (void)std::snprintf(text, sizeof(text), "%llu KB", static_cast<unsigned long long>(bytes / 1024u));
+    }
+    return text;
+  }
+
+  /**
+   * The match's map couldn't be had (`why`). A matchmaker game ends with the reason: it can't start without the map,
+   * and its other players wait for this one. A custom or co-op game goes on as it did before maps were got here, into
+   * FAF's lobby, which shows the map as missing (and its host may pick another). True when the match goes on.
+   */
+  bool MapNotHad(
+    Service& s,
+    const std::string& why
+  )
+  {
+    if (s.match != MatchState::Preparing || s.serverGame) {
+      LogLine(why.c_str()); // the match is over already (or none: the map test)
+      return false;
+    }
+    if (s.launch.gameType == "matchmaker") {
+      AbortMatch(s, why);
+      return false;
+    }
+    LogLine((why + " The game starts without it; its lobby shows the map as missing.").c_str());
+    s.matchMessage = "Preparing the game";
+    return true;
+  }
+
+  /**
+   * game_launch, its map: the game starts only once the map is on this computer, as FAF's client starts it
+   * (GameRunner.startOnlineGame, MapService.downloadIfNecessary). The server names the map of a game it sets up itself
+   * (matchmaker); a custom game's join names none, and the games list has it (FAF's client: the game's mapFolderName).
+   * A map that isn't here is downloaded from FAF's map vault, or made by FAF's map generator. False when the match
+   * can't go on (aborted, with the reason for the player: MapNotHad).
+   */
+  bool BeginMatchMap(
+    Service& s
+  )
+  {
+    s.matchMap = s.launch.mapName;
+    if (s.matchMap.empty()) {
+      for (const FafGame& game : s.lobby.Games()) {
+        if (game.uid == s.launch.uid) {
+          s.matchMap = game.mapname;
+          break;
+        }
+      }
+    }
+    if (s.mapJob != 0) {
+      s.oldMapJobs.push_back(s.mapJob); // a cancelled match's map, still coming
+    }
+    s.mapJob = 0;
+    if (s.matchMap.empty()) {
+      LogLine(("match " + s.launch.uid + ": its map isn't named; the game's lobby gets it from the host").c_str());
+      return true;
+    }
+    if (moho::LIBRARY_HasMap(s.matchMap)) {
+      LogLine(("match " + s.launch.uid + ": the map " + s.matchMap + " is on this computer").c_str());
+      return true;
+    }
+    const auto job = moho::LIBRARY_FetchMap(s.matchMap);
+    if (!job) {
+      return MapNotHad(
+        s, "The map " + s.matchMap + " isn't on this computer and can't be downloaded: " + job.error() + "."
+      );
+    }
+    s.mapJob = *job;
+    s.matchMessage = "Getting the map " + s.matchMap;
+    LogLine(
+      ("match " + s.launch.uid + ": the map " + s.matchMap + " isn't on this computer; getting it first").c_str()
+    );
+    return true;
+  }
+
+  /**
+   * On the main thread, each frame: the match map's download or making. True once the map is here (or nothing waits for
+   * it). While the match prepares its message says how far it is; a map that doesn't come goes to MapNotHad. A match
+   * that ended meanwhile (cancelled) leaves the download to finish, and it is mounted for the next game.
+   */
+  bool PollMatchMap(
+    Service& s
+  )
+  {
+    std::erase_if(s.oldMapJobs, [](const int id) {
+      const moho::LibraryJobState old = moho::LIBRARY_PollJob(id);
+      return old.done || old.failed;
+    });
+    if (s.mapJob == 0) {
+      return true;
+    }
+    const moho::LibraryJobState job = moho::LIBRARY_PollJob(s.mapJob);
+    const bool preparing = s.match == MatchState::Preparing && !s.serverGame;
+    const bool generated = Lower(s.matchMap).rfind("neroxis_map_generator_", 0) == 0;
+    if (job.failed) {
+      s.mapJob = 0;
+      return MapNotHad(
+        s,
+        "The map " + s.matchMap + " couldn't be " + (generated ? "made" : "downloaded") + ": " +
+          (job.message.empty() ? std::string("no reason given") : job.message) + "."
+      );
+    }
+    if (!job.done) {
+      if (preparing) {
+        std::string text;
+        // A generated map's job downloads the generator first when it isn't here yet (its sizes stay after), then runs.
+        if (generated && (job.total == 0 || job.received >= job.total)) {
+          text = "Making the generated map " + s.matchMap + " with FAF's map generator (up to a few minutes)";
+        } else {
+          text = (generated ? "Downloading FAF's map generator for " : "Downloading the map ") + s.matchMap;
+          if (job.total > 0) {
+            text += ": " + std::to_string(std::min<std::uint64_t>(99u, job.received * 100u / job.total)) + " % (" +
+              MapBytes(job.received) + " of " + MapBytes(job.total) + ")";
+          } else if (job.received > 0) {
+            text += ": " + MapBytes(job.received);
+          }
+        }
+        if (!job.waiting.empty()) {
+          text += "; waiting: " + job.waiting;
+        }
+        s.matchMessage = std::move(text);
+      }
+      return false;
+    }
+    s.mapJob = 0;
+    if (!moho::LIBRARY_HasMap(s.matchMap)) {
+      // The vault's archive held another folder than the one the game asks for: the game would still miss it.
+      return MapNotHad(
+        s,
+        "The map " + s.matchMap + " was " + (generated ? "made" : "downloaded") + " as " + job.message +
+          ", and the game still has no " + s.matchMap + "."
+      );
+    }
+    LogLine(("the map " + s.matchMap + " is here").c_str());
+    if (preparing) {
+      s.matchMessage = "Preparing the game";
+    }
+    return true;
+  }
+
   /** game_launch: the game's files must be the ones this process has mounted; then its ICE servers, off this thread. */
   void BeginLaunch(
     Service& s,
@@ -821,6 +993,10 @@ namespace
     }
     s.match = MatchState::Preparing;
     s.matchMessage = "Preparing the game";
+    s.matchProblem.clear();
+    if (!BeginMatchMap(s)) {
+      return;
+    }
     s.iceReady = false;
     if (s.iceThread.joinable()) {
       s.iceThread.join();
@@ -983,6 +1159,12 @@ namespace
     }
     s.match = MatchState::Idle;
     s.matchMessage.clear();
+    if (!s.matchProblem.empty()) {
+      // The game didn't start (its lobby said why): the launcher says so instead of nothing.
+      s.match = MatchState::Failed;
+      s.matchMessage = std::move(s.matchProblem);
+      s.matchProblem.clear();
+    }
     LogLine(("match " + s.launch.uid + " ended; back to the launcher").c_str());
     if (s.endedFromLobby) {
       (void)moho::UI_StartFrontEnd(); // after a game the session's end opened the front end already
@@ -1591,6 +1773,24 @@ namespace
     }
     lua_pushboolean(L, retry ? 1 : 0);
     return 1;
+  }
+
+  /**
+   * FafOnline_MatchProblem(text): the match's lobby couldn't start the game, and why (scfa/lua hook on FAF's autolobby
+   * controller). Logged now; shown in the launcher once the player is back there. Nothing outside a launcher match.
+   */
+  int MatchProblemBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string text = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    if (text.empty() || (s.match != MatchState::Running && s.match != MatchState::Ending) || s.serverGame) {
+      return 0;
+    }
+    LogLine(("match " + s.launch.uid + ": the game couldn't start: " + text).c_str());
+    s.matchProblem = "The game couldn't start: " + text;
+    return 0;
   }
 
   // --- FAF's chat (online/FafChat): started by the launcher's Chat page, not before
@@ -3918,6 +4118,14 @@ namespace
       "<global>",
       "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed."
     );
+    static CScrLuaBinder matchProblem(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_MatchProblem",
+      &Binding<&MatchProblemBody>,
+      nullptr,
+      "<global>",
+      "FafOnline_MatchProblem(text) - the match's lobby couldn't start the game: logged, and the launcher shows it."
+    );
     static CScrLuaBinder games(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_Games",
@@ -4381,6 +4589,7 @@ void moho::ONLINE_Frame()
     // An autotest (a test hook) starts the service on its own, as the launcher's screen would.
     static const bool autotest = TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("host:") ||
       TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("join:") ||
+      TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("map:") ||
       TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("server:");
     // A launcher's handoff (`/scfahandoff`, answered only when the startup check allowed it) starts it too.
     static const bool handoff = moho::CFG_GetArgOption("/scfahandoff", 2, nullptr);
@@ -4554,6 +4763,15 @@ void moho::ONLINE_Frame()
       LogLine("matchmaker: the match was cancelled");
       s.matchmaking = "cancelled";
       s.searching.clear();
+      // The server gave up on the game while this player still prepared it (getting its map, say): it gives the host
+      // a minute to open the game's lobby and every player a minute and some to join it (ladder_service.py
+      // launch_match). Started later, the game would wait for players who left.
+      if (
+        const JsonNode* const id = message.Get("game_id");
+        s.match == MatchState::Preparing && !s.serverGame && id != nullptr && id->text == s.launch.uid
+      ) {
+        AbortMatch(s, "FAF cancelled the match before this game was ready (a player didn't get into it in time).");
+      }
     } else if (command == "update_party") {
       // The whole party each time: its owner and members with their factions; one member or none when it broke up.
       s.partyMembers.clear();
@@ -4611,7 +4829,9 @@ void moho::ONLINE_Frame()
   PollHostedGame(s);
 #endif
   PollServerGame(s);
-  if (s.match == MatchState::Preparing && !s.serverGame && s.iceReady.load()) {
+  // The match's map first (it may end the match when it can't be had), polled while a download runs even after.
+  const bool mapReady = PollMatchMap(s);
+  if (s.match == MatchState::Preparing && !s.serverGame && mapReady && s.iceReady.load()) {
     if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
       // The launcher's background battle (a sandbox game behind it, battle.lua) ends first, also while it is still
       // loading; FAF's lobby takes the UI once no game runs or loads. Asked once; the next polls wait for it to go.
@@ -4640,7 +4860,41 @@ void moho::ONLINE_Frame()
   RunHandoff(s);
   if (!s.autotestMap.empty()) {
     const auto now = std::chrono::steady_clock::now();
-    if (s.autotestStep == 0 && s.autotestJoin) {
+    if (!s.autotestMapFolder.empty()) {
+      // map:<folder>: the match's map step on its own (no lobby, no game), then whether the game sees the map.
+      if (s.autotestStep == 0) {
+        s.launch = GameLaunch{};
+        s.launch.uid = "autotest";
+        s.launch.mapName = s.autotestMapFolder;
+        if (s.autotestMapShown) {
+          // As BeginLaunch has it; no ICE servers are asked for, so the game never starts.
+          s.match = MatchState::Preparing;
+          s.matchMessage = "Preparing the game";
+          s.iceReady = false;
+        }
+        (void)BeginMatchMap(s);
+        s.autotestStep = 1;
+      } else if (s.autotestStep == 1 && s.mapJob != 0 && s.autotestMapShown) {
+        if (s.matchMessage != s.autotestShown && now - s.autotestSince > std::chrono::milliseconds(500)) {
+          s.autotestSince = now;
+          s.autotestShown = s.matchMessage;
+          LogLine(("autotest: the launcher shows: " + s.matchMessage).c_str());
+        }
+      } else if (s.autotestStep == 1 && s.mapJob == 0) {
+        LogLine(("autotest: map " + s.autotestMapFolder + ": " +
+                 (moho::LIBRARY_HasMap(s.autotestMapFolder) ? "the game has it" : "the game still lacks it") +
+                 "; the launcher shows: " + s.matchMessage)
+                  .c_str());
+        if (s.match == MatchState::Preparing) {
+          s.match = MatchState::Idle;
+          s.matchMessage.clear();
+        }
+        s.autotestStep = 4;
+        if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
+          (void)moho::SCR_LuaDoString("ExitApplication()", state);
+        }
+      }
+    } else if (s.autotestStep == 0 && s.autotestJoin) {
       // The launcher's own Join on the first open game it lists (launcher.lua TestJoin), tried every 2 s.
       if (s.match != MatchState::Idle) {
         s.autotestStep = 1;

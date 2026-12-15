@@ -146,6 +146,7 @@ namespace scfa::online
     launch.team = OptionalInt(message, "team");
     launch.expectedPlayers = OptionalInt(message, "expected_players");
     launch.mapPosition = OptionalInt(message, "map_position");
+    launch.mapName = message.String("mapname");
     if (
       const JsonNode* const options = message.Get("game_options");
       options != nullptr && options->kind == JsonNode::Kind::Object

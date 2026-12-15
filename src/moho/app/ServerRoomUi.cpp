@@ -382,7 +382,19 @@ namespace
     moho::CLaunchRoster roster(uid, fa::string(name.c_str()), {});
     moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, 1, true, state); // the seed is the server's sim's
     if (build.failure != nullptr) {
-      gpg::Warnf("SERVER LOBBY: the server's launch can't be used: %s", build.failure);
+      // A missing map was an empty reason here, and the player saw nothing: the reason in words, in the log and the
+      // lobby's chat (FAF's lobby.lua; the matchmaker's autolobby.lua has no chat, and the log line covers it).
+      const LuaPlus::LuaObject options = config["GameOptions"];
+      const LuaPlus::LuaObject scenarioObject = options.IsTable() ? options["ScenarioFile"] : LuaPlus::LuaObject{};
+      const std::string scenario = scenarioObject.IsString() ? scenarioObject.GetString() : "";
+      const std::string text = "The game can't start here: " + moho::LaunchFailureText(build.failure, scenario, true);
+      gpg::Warnf("SERVER LOBBY: %s", text.c_str());
+      if (mLobby != nullptr) {
+        if (LuaPlus::LuaObject chat = (*mLobby)["AddChatText"]; chat.IsFunction()) {
+          LuaPlus::LuaFunction<void> addChatText(chat);
+          addChatText(text.c_str());
+        }
+      }
       return;
     }
     scfa::remote::client::SServerLaunch launch;

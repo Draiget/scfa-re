@@ -8,6 +8,7 @@
 // way back to the launcher when the match ends. Nothing here runs, and nothing goes to the network, until the
 // launcher's Lua calls one of its functions (FafOnline_*), so a game another launcher started behaves as it always did.
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <string>
@@ -56,6 +57,31 @@ namespace moho
 
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();
+
+  /** A library job (LauncherLibrary.cpp) as LIBRARY_PollJob finds it. */
+  struct LibraryJobState
+  {
+    bool done = false;   ///< finished: `failed` says how
+    bool failed = false; ///< then `message` says why
+    std::uint64_t received = 0;
+    std::uint64_t total = 0; ///< 0: not known (yet)
+    std::string message;     ///< done: a map's folder; failed: why
+    std::string waiting;     ///< a download waiting for the network: why
+  };
+
+  /** Whether the game's file system has a map in the folder `folder`: a <name>_scenario.lua in /maps/<folder>. */
+  [[nodiscard]] bool LIBRARY_HasMap(const std::string& folder);
+  /**
+   * Starts getting the map `folder` as FAF's client does before a game: a generated map (neroxis_map_generator_...) is
+   * made by FAF's map generator, any other downloads from FAF's content server (<content>/maps/<folder>.zip) into the
+   * vault's maps folder. The job's id for LIBRARY_PollJob, or why it can't start.
+   */
+  [[nodiscard]] std::expected<int, std::string> LIBRARY_FetchMap(const std::string& folder);
+  /**
+   * The job `id` now; on the main thread. A finished map is mounted at /maps/<folder> here, and a finished or failed
+   * job is forgotten after this answer.
+   */
+  [[nodiscard]] LibraryJobState LIBRARY_PollJob(int id);
 
   /** Ends the update and game files downloads (moho/app/LauncherUpdates.cpp). */
   void UPDATES_Shutdown();

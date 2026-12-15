@@ -49,6 +49,9 @@ namespace scfa::online
     std::optional<int> team;
     std::optional<int> expectedPlayers;
     std::optional<int> mapPosition;
+    /// "mapname": the map's folder (dualgap_adaptive.v0014, scmp_009, neroxis_map_generator_...). The server names it
+    /// for the games it sets up itself (matchmaker), never for a custom game's join; empty then.
+    std::string mapName;
     std::vector<std::pair<std::string, std::string>> gameOptions;
   };
 

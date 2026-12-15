@@ -121,6 +121,19 @@ namespace scfa::online
   /** Where a replay downloads from: the replay host follows on to the file (no sign-in). */
   [[nodiscard]] std::string ReplayDownloadUrl(const std::string& replayBase, const std::string& id);
 
+  /**
+   * A map's file on FAF's content server by its folder name: <contentBase>/maps/<subfolder><folder, lower case,
+   * escaped><extension>, as FAF's client names them (MapService.getDownloadUrl: vault.mapDownloadUrlFormat
+   * "<content>/maps/%s.zip"; getPreviewUrl: "<content>/maps/previews/<size>/%s.png"). Empty for a generated map
+   * (neroxis_map_generator_...), which isn't there, and for an empty or over-long name.
+   */
+  [[nodiscard]] std::string MapContentUrl(
+    const std::string& contentBase,
+    const std::string& folder,
+    const std::string& subfolder,
+    const std::string& extension
+  );
+
   /** What a mod search asks for. */
   struct ModQuery
   {
