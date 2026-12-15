@@ -2492,6 +2492,9 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     const std::size_t reliefAt = text.find(relief);
     if (reliefAt != std::string::npos && reliefAt > normalAt && count(relief) == 1) {
       text.replace(reliefAt, relief.size(), "WaterHdRelief * dot(N.xz - N.y * scfaExcessSlope, sunFlat)");
+    } else {
+      // The rest still patches; without this line a wake's relief takes the whole bend and shows dark bands again.
+      gpg::Warnf("Water: the relief line of WaterHdPS was not found once after its normal; wakes keep the full bend");
     }
     // The ripples of the simulation bend the normal (limited as in the shipped water: a steep one smears the
     // reflection and the refraction) and raise the crest, as in HighFidelityPS (PatchWaterSimulation).
