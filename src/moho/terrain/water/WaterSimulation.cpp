@@ -2485,6 +2485,14 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       result.error = "the anchor lines of WaterHdPS are not in the expected order";
       return result;
     }
+    // The bend is five times the slope at default strength. Feeding all of it to the extra light and shade of
+    // WaterHdPS paints dark bands across a wake. Keep one fifth for relief only. In slope space (xz / y) a
+    // normalisation cancels out, so subtracting the excess there leaves the map waves and any later ocean tilt alone.
+    const std::string relief = "WaterHdRelief * dot(N.xz, sunFlat)";
+    const std::size_t reliefAt = text.find(relief);
+    if (reliefAt != std::string::npos && reliefAt > normalAt && count(relief) == 1) {
+      text.replace(reliefAt, relief.size(), "WaterHdRelief * dot(N.xz - N.y * scfaExcessSlope, sunFlat)");
+    }
     // The ripples of the simulation bend the normal (limited as in the shipped water: a steep one smears the
     // reflection and the refraction) and raise the crest, as in HighFidelityPS (PatchWaterSimulation).
     text.insert(
@@ -2492,6 +2500,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
       "\n    float2 scfaBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
       "\n    scfaBend *= min(1.0, 0.5 / max(length(scfaBend), 0.0001));"
+      "\n    float2 scfaExcessSlope = scfaBend * (0.8 / max(N.y, 0.0001));"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
     );
